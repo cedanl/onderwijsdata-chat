@@ -7,8 +7,15 @@ import { PERSOONSGEGEVENS_WAARSCHUWING } from '../persoonsgegevens'
 import { fetchCatalogCounts } from '../api'
 import { heroStats } from '../catalogStats'
 import { useDocumentTitle, APP_NAME } from '../hooks/useDocumentTitle'
+import { PRODUCTNAAM } from '../constants'
 import { HOME_TEKST, doelgroepVan } from '../homeTekst'
 import { aantalBronnen, heeftGelicentieerd, onderwijsdata, useBronnenLijst } from '../bronnenLijst'
+import { useAppVersie } from '../hooks/useAppVersie'
+import { citeerReferentie } from '../citeerregel'
+
+const EUPL_URL = 'https://eupl.eu/1.2/nl/'
+const CC_BY_URL = 'https://creativecommons.org/licenses/by/4.0/deed.nl'
+const LICENTIE_LINK = { color: 'var(--muted-text)', textDecoration: 'underline' }
 
 const VOORDEEL_ICONEN = {
   tijd: <><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></>,
@@ -31,6 +38,7 @@ export default function HomePage({ dashboardsEnabled = false, feedbackEnabled = 
   // Met een gelicentieerde bron in de lijst is niet alles open data (#1010).
   const gelicentieerd = heeftGelicentieerd(bronnenLijst)
   const [kopBegin, kopNadruk] = tekst.kop(bronnenLijst)
+  const versie = useAppVersie()
   return (
     <div>
       {/* Hero */}
@@ -152,13 +160,15 @@ export default function HomePage({ dashboardsEnabled = false, feedbackEnabled = 
           <p className="home-disclaimer">
             Controleer altijd de bronnen bij beleidsbeslissingen. {PERSOONSGEGEVENS_WAARSCHUWING}
           </p>
+          {/* Besluit #1183 (26-11-2026): EUPL-1.2 voor de code, zoals LICENSE en CITATION.cff; de data en teksten volgen
+              de licentie van hun bron. Geen CC BY-SA voor de hele app meer (#1094). */}
           <p className="home-licentie">
-            Op deze tool is de{' '}
-            <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.nl" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--muted-text)', textDecoration: 'underline' }}>
-              Creative Commons ShareAlike Naamsvermelding 4.0-licentie
-            </a>
-            {' '}van toepassing.<br />Maak bij gebruik van dit werk vermelding van de volgende referentie:{' '}
-            <em>AI en data waarde(n)vol inzetten: CEDA. openEDUdata+. Utrecht: Npuls</em>
+            De code van {PRODUCTNAAM} valt onder de{' '}
+            <a href={EUPL_URL} target="_blank" rel="noopener noreferrer" style={LICENTIE_LINK}>EUPL-1.2</a>.
+            {' '}De getoonde data en teksten volgen de licentie van hun bron, bijvoorbeeld{' '}
+            <a href={CC_BY_URL} target="_blank" rel="noopener noreferrer" style={LICENTIE_LINK}>CC BY 4.0</a>
+            {' '}bij CBS en UWV.<br />Maak bij gebruik van dit werk vermelding van de volgende referentie:{' '}
+            <em data-onderdeel="referentie">{citeerReferentie({ versie, url: window.location.origin })}</em>
           </p>
         </div>
       </footer>
