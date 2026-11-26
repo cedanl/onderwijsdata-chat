@@ -1,3 +1,8 @@
+// De naam van het product, één keer (#1183, besluit 26-11-2026): tabtitels, rapport (kop, metaregel, voet), Word,
+// Markdown, de dashboardkop, de voet van de homepage en de citeerregel lezen hem hier. Gelijk aan `title` in CITATION.cff
+// en aan core/productnaam.py (tests/test_productnaam.py, productnaam.test.js).
+export const PRODUCTNAAM = 'openEDUdata+'
+
 // ─── localStorage / sessionStorage keys ─────────────────────────────────────
 export const STORAGE_WORKBOOKS = 'edudata_workbooks'
 export const STORAGE_CONVERSATIONS = 'openEDUdata_conversations'

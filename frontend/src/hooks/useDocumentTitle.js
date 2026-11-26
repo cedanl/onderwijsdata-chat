@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
+import { PRODUCTNAAM } from '../constants'
 
-export const APP_NAME = 'openEDUdata+'
+export const APP_NAME = PRODUCTNAAM
 
 // A page name followed by the app name, the form every tab title takes (#491).
 export function pageTitle(name) {

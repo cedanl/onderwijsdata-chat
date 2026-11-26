@@ -34,9 +34,12 @@ from typing import Any
 import tools
 from core import domeinregels
 from core.appversie import app_versie
+from core.productnaam import PRODUCTNAAM
 from tools import catalog, fouten, kernvragen
 from tools.schemas import TOOL_DATASET_COUNTS, TOOL_DATASET_DETAILS, TOOL_SCHEMAS, TOOL_SEARCH_CATALOG
 
+# De technische id: clientconfigs en de resource-URI's gebruiken hem, dus hij blijft; de productnaam staat in `title`
+# van serverInfo (#1132, docs/mcp.md).
 NAAM = "onderwijscatalogus"
 # De actualiteit van de bronnen als resource (#1266): geen tool, want het is een vast overzicht zonder argumenten.
 BRONACTUALITEIT_URI = "onderwijscatalogus://bronactualiteit"
@@ -441,6 +444,7 @@ def maak_server(uitvoerder: Uitvoerder = _direct):
     return Server(
         NAAM,
         version=_versie(),
+        title=PRODUCTNAAM,
         instructions=INSTRUCTIES,
         on_list_tools=lijst,
         on_call_tool=aanroep,

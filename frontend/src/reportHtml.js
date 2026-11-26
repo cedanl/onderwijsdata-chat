@@ -7,6 +7,7 @@ import { DARK_FIGURE_JS } from './darkFigure'
 import { veiligeBronUrl } from './bronLink'
 import { manifestRegels } from './manifestRegels'
 import { NPULS, NPULS_LETTER, NPULS_LOGO_SVG, NPULS_PRODUCTNAAM } from './npulsHuisstijl'
+import { PRODUCTNAAM } from './constants'
 
 export function escapeHtml(str) {
   return String(str)
@@ -202,7 +203,7 @@ var f=${scriptSafe(figureJson)},_h=document.documentElement.classList,_d=_h.cont
 // Afdrukken als PDF (#622): de browser drukt af, het rapport zorgt dat het op A4 past. Licht thema (de
 // printhandler zet de klasse), geen schaduwen of achtergrond, elke kaart en grafiek op één pagina, grafieken
 // op de breedte van een A4-kolom (de handler hieronder tekent ze daarop over vóór het afdrukken).
-// In Npuls-huisstijl (#1037, npulsHuisstijl.js): logo en "EDUdata" in de kop, zwarte tekst in de Npuls-letter.
+// In Npuls-huisstijl (#1037, npulsHuisstijl.js): logo en de productnaam in de kop, zwarte tekst in de Npuls-letter.
 // Oranje alleen op de titel (24 px, 18 pt: grote tekst, 3,06:1 op wit) en als lijn; blauw alleen op wit (4,78:1);
 // op roze alleen zwart, want blauw op roze haalt 3,6:1. Roze vlakken met print-color-adjust, anders laat de
 // browser ze weg. Het scherm verandert niet: daar staat het logoblok op display:none.
@@ -270,12 +271,14 @@ function afwijkingHtml(afwijkingen) {
   return `<div class="afwijking" role="note"><h2 class="section-label">Afwijking van je vraag</h2><ul>${bullets(regels)}</ul></div>`
 }
 
-// Wie het rapport opstelde, en waarmee (#748): de gebruiker blijft eigenaar, het gebruik van de tool staat erbij.
+// Wie het rapport opstelde, en waarmee (#748): de gebruiker blijft eigenaar, het gebruik van de tool staat erbij. De
+// naam is PRODUCTNAAM (#1122), dezelfde als in de kop en de voet; de Word- en Markdown-export lezen deze regel uit het
+// rapport, dus ook daar.
 export function auteursregel(auteur) {
   const naam = String(auteur || '').trim()
   return naam
-    ? `Opgesteld door <b>${escapeHtml(naam)}</b> met openEDUdata+ (AI-assistent)`
-    : 'Opgesteld met openEDUdata+ (AI-assistent)'
+    ? `Opgesteld door <b>${escapeHtml(naam)}</b> met ${PRODUCTNAAM} (AI-assistent)`
+    : `Opgesteld met ${PRODUCTNAAM} (AI-assistent)`
 }
 
 // Een definitie van meer zinnen leest sneller als opsomming (#748); een zin begint met een hoofdletter of cijfer.
@@ -458,7 +461,7 @@ ${(s.visualisaties || []).length ? plotlyScript() : ''}
   ${bronnenHtml}
 </div>
 ${verantwoording}
-<div class="footer">Gegenereerd door openEDUdata+ · Gebaseerd op open onderwijsdata</div>
+<div class="footer">Gegenereerd door ${PRODUCTNAAM} · Gebaseerd op open onderwijsdata</div>
 <script>${PRINT_JS}</script>
 </body></html>`
 }

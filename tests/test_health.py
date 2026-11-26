@@ -303,7 +303,7 @@ def test_info_onthult_geen_databasetype_of_omgeving(client):
     data = client.get("/info").json()
     assert "database_type" not in data
     assert "environment" not in data
-    assert data["name"] == "Onderwijsdata Chat"
+    assert data["name"] == "openEDUdata+"
 
 
 def test_debug_logniveau_geeft_een_waarschuwing_bij_opstarten(monkeypatch, caplog):

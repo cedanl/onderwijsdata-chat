@@ -1,3 +1,5 @@
+import { PRODUCTNAAM } from './constants'
+
 // Npuls-huisstijl voor de PDF van het rapport (#1037): kleuren, letter en logo, één bron voor reportHtml.js en
 // de tests. Bron: de npuls-huisstijl-skill (SKILL.md, assets/shared/logos/npuls-logo.svg). Geen @font-face en geen
 // extern bestand: General Sans staat alleen in de lettervolgorde, zonder die letter valt de PDF terug op Inter of
@@ -10,14 +12,15 @@ export const NPULS = {
   blauw: '#3D68EC',
 }
 
-// De naam naast het logo in de kop van de PDF van een rapport (reportHtml.js) en van een dashboard (DashboardPrintkop.jsx).
-export const NPULS_PRODUCTNAAM = 'EDUdata'
+// De naam naast het logo in de kop van de PDF van een rapport (reportHtml.js) en van een dashboard (DashboardPrintkop.jsx):
+// de productnaam zelf (#1122, #1183), niet een eigen variant.
+export const NPULS_PRODUCTNAAM = PRODUCTNAAM
 
 export const NPULS_LETTER = '"General Sans",Inter,Arial,sans-serif'
 
 // Het beeldmerk, zwart. De cirkels zoals in het bronbestand; op het svg-element zelf is xmlns weg (een inline svg
 // in HTML heeft die niet nodig, en zo staat er geen adres in het rapport) en role/aria-label vervangen door
-// aria-hidden: de naam "EDUdata" staat ernaast als tekst.
+// aria-hidden: de productnaam staat ernaast als tekst.
 export const NPULS_LOGO_SVG = '<svg viewBox="0 0 72 72" aria-hidden="true" focusable="false"><g fill="#000000">'
   + '<circle cx="36.0" cy="29.0" r="3.0"/><circle cx="42.1" cy="32.5" r="3.0"/><circle cx="42.1" cy="39.5" r="3.0"/>'
   + '<circle cx="36.0" cy="43.0" r="3.0"/><circle cx="29.9" cy="39.5" r="3.0"/><circle cx="29.9" cy="32.5" r="3.0"/>'

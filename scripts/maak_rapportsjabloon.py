@@ -30,6 +30,10 @@ from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from core.productnaam import PRODUCTNAAM
+
 DOEL = ROOT / "templates" / "rapport.docx"
 LOGO = ROOT / "templates" / "npuls-logo.png"
 
@@ -39,7 +43,7 @@ ROZE = "F4D9DC"
 BLAUW = "3D68EC"
 LETTER = "General Sans"
 TERUGVAL = "Inter"
-PRODUCT = "openEDUdata+"
+PRODUCT = PRODUCTNAAM  # één naam voor kop, voet en eigenschappen (#1183)
 VASTE_DATUM = datetime(2026, 11, 18, tzinfo=UTC)
 GEEN_GRAFIEK = "Grafiek niet beschikbaar"
 
