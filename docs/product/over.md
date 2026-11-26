@@ -2,9 +2,9 @@
 icon: lucide/info
 ---
 
-# Over Onderwijsdata Chat
+# Over openEDUdata+
 
-Onderwijsdata Chat is een AI-assistent voor open Nederlandse onderwijsdata. Je stelt een vraag in gewone taal. De app haalt de data op uit open bronnen, een taalmodel formuleert het antwoord en code controleert de getallen tegen de opgehaalde data. Je hoeft niet te programmeren en je hoeft niets te downloaden.
+openEDUdata+ is een AI-assistent voor open Nederlandse onderwijsdata. Je stelt een vraag in gewone taal. De app haalt de data op uit open bronnen, een taalmodel formuleert het antwoord en code controleert de getallen tegen de opgehaalde data. Je hoeft niet te programmeren en je hoeft niets te downloaden.
 
 ## Wat je krijgt
 
@@ -26,6 +26,18 @@ Zie [Wat kun je ermee](mogelijkheden.md) en [Voorbeeldvragen](voorbeelden.md).
 ## Voor wie
 
 De assistent is bedoeld voor iedereen die vragen heeft over het Nederlandse onderwijs en daarvoor niet zelf data wil downloaden en verwerken. Wie de analyse achter een antwoord wil zien en bijsturen, zet **Geavanceerd** aan. Techniek, API, MCP-koppeling en beheer staan onder [Techniek & beheer](../aan-de-slag.md).
+
+## Naam en licentie
+
+Het product heet **openEDUdata+** (besluit 26-11-2026, #1183): in de app, in rapporten, in `/info`, de API-documentatie,
+de MCP-server en `CITATION.cff`. Onder het icoon van een geïnstalleerde app staat de korte naam **EDUdata+**
+(`short_name` in het manifest en `apple-mobile-web-app-title`): een telefoon kapt een naam van meer dan 12 tekens af,
+en "EDUdata+" is de herkenbare kern van de naam. De MCP-server heet technisch `onderwijscatalogus`, met openEDUdata+
+als titel ([MCP-server](../mcp.md)).
+
+De code valt onder de EUPL-1.2 (`LICENSE`). De data en teksten die de app toont, volgen de licentie van hun bron,
+bijvoorbeeld CC BY 4.0 bij CBS en UWV. De voet van de homepage zegt hetzelfde en geeft de referentie om de app te
+citeren; een antwoord cite je met de knop **Citeer** ([Een antwoord citeren](../reproducibility.md#een-antwoord-citeren)).
 
 ## Wie zit erachter
 

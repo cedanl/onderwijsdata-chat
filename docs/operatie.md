@@ -101,11 +101,11 @@ voor de app, zodat de opschoonpod (100m) er nog bij past.
 Vastgesteld 09-11-2026 (ADR-011, #677). Deze tekst is publiek op de documentatiesite en is de input voor de afspraken
 met Npuls en SURF AI Chat (#711). Hij staat niet in de app.
 
-EDUdata draait als één serverproces. Dat houdt de dienst eenvoudig, maar je kunt het als gebruiker merken.
+openEDUdata+ draait als één serverproces. Dat houdt de dienst eenvoudig, maar je kunt het als gebruiker merken.
 
-- **Beschikbaarheid: best effort.** We streven ernaar dat EDUdata bereikbaar is, maar er is geen afgesproken
-  percentage en geen garantie. EDUdata is in de demofase.
-- **Updates komen wanneer ze nodig zijn.** Er zijn geen vaste onderhoudsvensters. Tijdens een update is EDUdata even
+- **Beschikbaarheid: best effort.** We streven ernaar dat openEDUdata+ bereikbaar is, maar er is geen afgesproken
+  percentage en geen garantie. openEDUdata+ is in de demofase.
+- **Updates komen wanneer ze nodig zijn.** Er zijn geen vaste onderhoudsvensters. Tijdens een update is openEDUdata+ even
   niet bereikbaar. Wat je dan ziet:
     - Een antwoord dat op dat moment wordt geschreven, breekt af met "Verbinding verbroken — antwoord onvolledig".
       Je gesprek en je rapporten blijven bewaard.
@@ -113,7 +113,7 @@ EDUdata draait als één serverproces. Dat houdt de dienst eenvoudig, maar je ku
       opnieuw zodra de nieuwe versie draait; je hoeft de pagina niet te verversen.
     - Is de verbinding terug, dan stel je de afgebroken vraag opnieuw met "Probeer opnieuw".
     - Duurt het langer dan 12 minuten, dan staat er "Geen verbinding." met de knop "Opnieuw verbinden".
-- **Bij een storing van de server** start het platform de server vanzelf opnieuw. Tot die weer draait, is EDUdata
+- **Bij een storing van de server** start het platform de server vanzelf opnieuw. Tot die weer draait, is openEDUdata+
   niet bereikbaar. Sluit de server netjes af, dan zie je dezelfde meldingen als bij een update. Valt hij weg zonder
   netjes af te sluiten (een crash, een node die verdwijnt, een time-out van de ingress), dan staat er na een halve
   minuut "Geen verbinding." met de knop "Opnieuw verbinden". Je hoeft er niet op te klikken: de app vraagt daarna

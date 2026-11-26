@@ -49,7 +49,7 @@ Over `/mcp` gelden voor `prompts/*` en `resources/*` dezelfde sleutel en limiete
 
 **Clientconfiguratie.** Er is niets extra's in te stellen: dezelfde configuratie als voor de tools
 ([stdio](#clientconfiguratie-stdio), [SURF AI Chat](#surf-ai-chat)). Een client die MCP-prompts ondersteunt, toont
-`bronregels` in zijn promptmenu (in VS Code: `/mcp.onderwijscatalogus.bronregels` in de chat); een client die alleen
+`bronregels` in zijn promptmenu (in VS Code: `/mcp.onderwijscatalogus.bronregels` in de chat; `onderwijscatalogus` is de technische naam van de server, zie [Starten](#starten)); een client die alleen
 resources kent, voegt `onderwijsdata://bronregels` als context toe. Een client die geen van beide toont, krijgt via de
 instructies van de server (in SURF AI Chat met `serverInstructions: true`) in elk geval de verwijzing naar
 `bronregels`. Welke prompts en resources SURF AI Chat zelf toont, is nog niet nagegaan (#705).
@@ -167,7 +167,7 @@ Het transport is stdio: de client start het proces zelf. Protocolberichten lopen
 over stderr. Er is geen API-sleutel nodig: de catalogus is openbaar en de server roept geen taalmodel
 aan. De eerste zoekactie laadt het instellingenregister van DUO (netwerk, enkele seconden); daarna is
 zoeken direct. Een datatool downloadt bij de eerste vraag het DUO-bestand van de maat (enkele seconden) en vraagt RIO
-naar fusies; daarna komt het bestand uit de begrensde cache van de app (`STORE_MAX_MB`). De server meldt zich als `onderwijscatalogus` met dezelfde versie als `/version`: `APP_VERSION`, en zonder die
+naar fusies; daarna komt het bestand uit de begrensde cache van de app (`STORE_MAX_MB`). De server meldt zich in `serverInfo` met de technische naam (`name`) `onderwijscatalogus` en de titel (`title`) `openEDUdata+`, de productnaam van de app (#1132, `core/productnaam.py`). De naam blijft `onderwijscatalogus`, zodat bestaande clientconfiguraties, promptnamen als `/mcp.onderwijscatalogus.bronregels` en de resource-URI `onderwijscatalogus://bronactualiteit` blijven werken; een client die de titel toont, laat openEDUdata+ zien. De versie is dezelfde als in `/version`: `APP_VERSION`, en zonder die
 het ontwikkellabel (`<pyproject>+dev.<commit>`, #1105), dus via stdio op een lokale checkout nooit als release. `APP_URL` (optioneel) is de app waar `vervolg` heen wijst; zonder staat er
 playground.
 

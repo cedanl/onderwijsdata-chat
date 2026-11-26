@@ -1,4 +1,4 @@
-site_name: Onderwijsdata Chat
+site_name: openEDUdata+
 site_description: Stel vragen over open Nederlandse onderwijsdata via een AI-assistent met toegang tot CBS, RIO, DUO, ROA en UWV.
 site_url: https://cedanl.github.io/onderwijsdata-chat/
 repo_url: https://github.com/cedanl/onderwijsdata-chat
@@ -44,7 +44,7 @@ extra_javascript:
 nav:
   - Home: index.md
   - Product & gebruik:
-    - Over Onderwijsdata Chat: product/over.md
+    - Over openEDUdata+: product/over.md
     - Aan de slag als gebruiker: product/aan-de-slag.md
     - Wat kun je ermee: product/mogelijkheden.md
     - Voorbeeldvragen: product/voorbeelden.md

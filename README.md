@@ -1,4 +1,4 @@
-# Onderwijsdata Chat
+# openEDUdata+
 
 **Een controleerbare chatbot voor onderwijsonderzoek.**
 

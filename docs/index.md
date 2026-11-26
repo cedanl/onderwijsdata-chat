@@ -2,7 +2,7 @@
 icon: lucide/house
 ---
 
-# Onderwijsdata Chat
+# openEDUdata+
 
 **Stel vragen over open Nederlandse onderwijsdata via een AI-assistent.**
 
@@ -16,7 +16,7 @@ De assistent heeft directe toegang tot CBS, RIO en DUO, kan grafieken en choropl
 
 | Je wilt | Ga naar |
 |---------|---------|
-| Weten wat dit is en voor wie | [Over Onderwijsdata Chat](product/over.md) |
+| Weten wat dit is en voor wie | [Over openEDUdata+](product/over.md) |
 | Zien wat je ermee kunt | [Wat kun je ermee](product/mogelijkheden.md) en [Voorbeeldvragen](product/voorbeelden.md) |
 | Zelf beginnen | [Aan de slag als gebruiker](product/aan-de-slag.md) |
 | Weten waar de cijfers vandaan komen | [Databronnen begrijpen](product/databronnen.md) |

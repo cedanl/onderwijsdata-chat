@@ -1,6 +1,6 @@
 """Schrijft de versieregel van de documentatie uit `pyproject.toml` (audit 26-11-2026, G2).
 
-De regel staat in `docs/.versie.md` en wordt op de startpagina en op "Over Onderwijsdata Chat" ingevoegd
+De regel staat in `docs/.versie.md` en wordt op de startpagina en op "Over openEDUdata+" ingevoegd
 (`--8<-- "docs/.versie.md"`). Een bestand met een punt vooraan wordt geen pagina van de site.
 
     uv run python scripts/docs_versie.py             # schrijf docs/.versie.md
