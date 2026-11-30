@@ -46,3 +46,15 @@ def test_de_test_ziet_een_verwijzing(tmp_path):
     pad.write_text("Zie (#1234) en `#188`.\n```\n#999\n```\nEn !747.\n", encoding="utf-8")
     gevonden = [m.group() for _, regel in _tekstregels(pad) for m in VERWIJZING.finditer(regel)]
     assert gevonden == ["#1234", "!747"]
+
+
+PRODUCT = sorted((ROOT / "docs" / "product").glob("*.md"))
+# Wat een gebruiker niet hoeft te kennen: pakketten, codepaden en interne bestanden.
+TECHNISCH = re.compile(r"onderwijsbronnen|\b(?:tools|agent|core|data|routes)/\w+\.py|`[a-z_]+\.py`|\bmanifests?/")
+
+
+@pytest.mark.parametrize("pad", PRODUCT, ids=lambda p: p.name)
+def test_gebruikerspagina_zonder_pakketnamen_of_codepaden(pad):
+    """docs/product/ is voor gebruikers: geen pakketnamen of codepaden (audit 26-11, P1-1)."""
+    treffers = [f"{nr}: {m.group()}" for nr, regel in _tekstregels(pad) for m in TECHNISCH.finditer(regel)]
+    assert not treffers, f"{pad.name}: technisch detail op een gebruikerspagina: {treffers[:5]}"

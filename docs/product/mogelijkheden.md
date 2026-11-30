@@ -15,4 +15,4 @@ icon: lucide/sparkles
 | **Code en data erbij** | Zet in Instellingen **Geavanceerd** aan voor de Python-code per stap, de technische key, CSV-downloads en een modelkiezer. | Zie [Aan de slag als gebruiker](aan-de-slag.md). |
 | **Herhalen en delen** | Exporteer een gesprek als Markdown, download "Bewijs (JSON)" bij een antwoord, of laat de analyse draaien met de code. | |
 
-De technische beschrijving van de tools staat onder [Tools](../tools.md).
+Welke hulpmiddelen de assistent gebruikt, staat in [Wat de assistent voor je opzoekt en uitrekent](tools.md). De technische beschrijving staat in de [naslag voor ontwikkelaars](../tools.md).
