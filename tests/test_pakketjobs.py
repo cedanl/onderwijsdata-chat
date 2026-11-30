@@ -58,7 +58,20 @@ def test_de_mr_jobs_hebben_git_en_lopen_nooit_tegelijk(ci):
 
 def test_de_pytest_job_heeft_git_voor_de_tests_van_de_bot(ci):
     """tests/test_pakketbot.py commit en pusht echt, naar een lokale bare remote; zonder git falen die tests."""
-    assert any("install" in regel and " git " in f"{regel} " for regel in ci["pytest"]["before_script"])
+    assert any("install" in regel and " git " in f"{regel} " for regel in ci[".pytest-basis"]["before_script"])
+    assert ci["pytest"]["extends"] == ci["pytest:2"]["extends"] == ".pytest-basis"
+
+
+def test_de_poort_wacht_op_beide_delen_van_de_suite(ci):
+    """De suite loopt in twee CI-jobs (OOMKilled bij één proces, #1303); docker:docker-build mag niet starten voordat
+    beide klaar zijn, en de dekking op main wordt pas na het samenvoegen bewaakt."""
+    needs = [n if isinstance(n, str) else n["job"] for n in ci["docker:docker-build"]["needs"]]
+    assert {"pytest", "pytest:2", "coverage:combine"} <= set(needs)
+    optioneel = [
+        n for n in ci["docker:docker-build"]["needs"] if not isinstance(n, str) and n["job"] == "coverage:combine"
+    ]
+    assert optioneel and optioneel[0]["optional"] is True
+    assert set(ci["coverage:combine"]["needs"]) == {"pytest", "pytest:2"}
 
 
 def test_de_wekelijkse_laatste_update_doorloopt_de_hele_keten_voor_de_mr(ci):
@@ -121,5 +134,5 @@ def test_de_helmjobs_loggen_alleen_in_bij_harbor(ci):
 def test_de_uv_cache_van_de_pakketjobs_staat_buiten_de_pakketbron(ci):
     """cbs:laatste-update draait de pakkettests, en test_release bouwt met `uv build` vanuit packages/onderwijsbronnen.
     Een relatieve UV_CACHE_DIR kwam daar terecht en ging de sdist in, waarna de build faalde (#974)."""
-    for naam in (".bronnen-python", "pytest"):
+    for naam in (".bronnen-python", ".pytest-basis"):
         assert ci[naam]["variables"]["UV_CACHE_DIR"] == "$CI_PROJECT_DIR/.uv-cache"
