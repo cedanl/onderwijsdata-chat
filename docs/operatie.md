@@ -98,8 +98,8 @@ voor de app, zodat de opschoonpod (100m) er nog bij past.
 
 ## Beschikbaarheid
 
-Vastgesteld 09-11-2026 (ADR-011). Deze tekst is publiek op de documentatiesite en is de input voor de afspraken
-met Npuls. Hij staat niet in de app.
+Vastgesteld 09-11-2026 (ADR-011). De gebruikersversie van deze tekst staat publiek in Problemen oplossen (`docs/product/problemen-oplossen.md`)
+en is de input voor de afspraken met Npuls. Hij staat niet in de app.
 
 Onderwijsdata Chat draait als één serverproces. Dat houdt de dienst eenvoudig, maar je kunt het als gebruiker merken.
 

@@ -22,7 +22,7 @@ De assistent heeft directe toegang tot CBS, RIO en DUO, kan grafieken en choropl
 | Weten waar de cijfers vandaan komen | [Databronnen begrijpen](product/databronnen.md) |
 | Een vraag of een probleem hebben | [Veelgestelde vragen](product/faq.md) en [Problemen oplossen](product/problemen-oplossen.md) |
 | De app zelf draaien of koppelen | [Installatie voor ontwikkelaars](aan-de-slag.md), [API](api.md) |
-| De app beheren | [Configuratie](configuratie/index.md), [Operatie & runbook](operatie.md) en [Hosting](hosting.md) |
+| De app beheren | [Configuratie](configuratie/index.md) en [Hosting](hosting.md) |
 
 De menubalk volgt dezelfde indeling: **Product & gebruik** en **Techniek & beheer**.
 

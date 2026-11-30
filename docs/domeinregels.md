@@ -105,7 +105,7 @@ formule zou worden. Een `bron` mag over meer regels lopen, tussen `"""…"""`. C
     niet.
 
 5. Open een MR. Na de merge staat de regel op test met de gewone deploy van `main`; playground krijgt
-   hem met de volgende promotie ([Promoten naar playground](promoten.md)). Het bestand zit in de image:
+   hem met de volgende promotie (`docs/promoten.md` in de repository). Het bestand zit in de image:
    er is geen manier om het in een draaiende omgeving te wijzigen.
 
 Een nieuwe **soort** regel (bijvoorbeeld hernoemde onderdelen of naamconventies) kan niet alleen in het
