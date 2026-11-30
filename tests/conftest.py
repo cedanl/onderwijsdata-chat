@@ -44,6 +44,13 @@ def geen_bronbewaking(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def geen_foutopslag(monkeypatch):
+    """Een interne fout in een test gaat niet de database in (#1305): veel tests hebben geen eigen database, en dan
+    schreef de achtergrondthread in `onderwijsdata.db` van de werkboom. tests/test_interne_fouten.py zet het zelf aan."""
+    monkeypatch.setattr("core.errors.BEWAREN", False)
+
+
+@pytest.fixture(autouse=True)
 def geen_dashboard_opwarming(monkeypatch):
     """Een test die de app start (lifespan) warmt de dashboards niet op (#1166): dat laadt live DUO-, CBS- en
     UWV-data. tests/test_dashboard_opwarmen.py zet hem zelf aan, met nagebootste laders."""

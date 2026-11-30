@@ -55,6 +55,7 @@ Per account, in `persistence/db.py` (SQLite lokaal, PostgreSQL op SDP):
 | Tokengebruik per dag: hoeveel de vragen van een account het model kostten, als één getal per dag, onder een pseudoniem van de accountnaam (een HMAC met een geheim van de server, `core/pseudoniem.py`, geen kale hash); geen vraag, antwoord of tijdstip | `tokengebruik` | 62 dagen (deze en de vorige maand, voor het dag- en maandbudget); de nachtelijke taak ruimt ze op; eerder als de gebruiker al zijn gegevens verwijdert, en in de export |
 | Tellers van de limieten (inloggen, berichten, feedback, Word-export, `/mcp`): één rij per meegetelde poging, onder een pseudoniem van de accountnaam, bij het inloggen samen met het IP-adres, of van het IP-adres (een HMAC met een geheim van de server, geen kale hash); geen inhoud. Alleen met PostgreSQL: lokaal telt het geheugen | `rate_limit_hits` | tot de poging uit het venster van de limiet valt (1 tot 10 minuten); verlopen rijen ruimt de nachtelijke taak op en elke start van de app |
 | De instelling "Geavanceerd": aan of uit, en wanneer je haar laatst wijzigde, onder een pseudoniem van de accountnaam (een HMAC met een geheim van de server, `core/pseudoniem.py`). Alleen met een eigen login, en pas als je een keuze maakt of als je account op de pilotlijst `GEAVANCEERD_PILOT` staat (dan bij je eerste login "aan"); geen rol, instelling of functie | `geavanceerd` | geen termijn: de rij blijft staan tot de gebruiker al zijn gegevens verwijdert, ook als het account daarna nooit meer inlogt. Een keuze, ook "uit", moet blijven staan, anders zet de pilotlijst haar bij de volgende login terug. De nachtelijke opschoning slaat haar over; de rij heeft alleen aan/uit en een tijdstip onder een pseudoniem, en staat in de export |
+| Interne fouten: het fout-ID uit de melding, het tijdstip, waar in de verwerking, het type van de fout met de lengte en een hash van de fouttekst, de plaats in de code (bestand, regel en functie) en de versie van de app; geen accountnaam, vraag, antwoord of fouttekst | `interne_fouten` | 30 dagen; de nachtelijke taak ruimt ze op en elke start van de app. Niet aan een account gekoppeld, dus niet in de export en niet bij "verwijder al mijn gegevens" |
 | Na "verwijder al mijn gegevens": de accountnaam als hash, zodat geen enkele sessie van vóór dat moment nog geldt | `revoked_users` | tot elke sessie van vóór het verwijderen verlopen is (standaard 24 uur) |
 
 Een oordeel op een antwoord (👍/👎 met toelichting en een kopie van vraag, antwoord en stappen) bewaart de server sinds
@@ -78,7 +79,7 @@ OTC-omgevingen zijn nog niet uitgerold). Op `development` en in de vervallen map
 termijnen staan in de tabel hierboven: gesprekken en feedback 90 dagen, rapporten en dashboards 365 dagen, langer
 omdat een rapport het resultaat is dat je bewaart en terugkijkt. Ze zijn in te stellen met
 `BEWAARTERMIJN_GESPREKKEN_DAGEN` en `BEWAARTERMIJN_RAPPORTEN_DAGEN`; een ongeldige waarde of een termijn onder de 7
-dagen verwijdert niets. Dezelfde taak ruimt ook de korte staat op: tokengebruik na 62 dagen, ingetrokken sessies en accounts als hun sessie is verlopen, en pogingen in `rate_limit_hits` als ze uit het venster van de limiet zijn gevallen; dat gebeurt dus ook op een pod die weken niet herstart. De instelling "Geavanceerd" (`geavanceerd`) heeft geen termijn en blijft dus staan tot "verwijder al mijn gegevens" (zie de tabel). De serverlogs en de back-ups van de beheerder vallen buiten deze opschoning.
+dagen verwijdert niets. Dezelfde taak ruimt ook de korte staat op: tokengebruik na 62 dagen, ingetrokken sessies en accounts als hun sessie is verlopen, pogingen in `rate_limit_hits` als ze uit het venster van de limiet zijn gevallen, en interne fouten na 30 dagen; dat gebeurt dus ook op een pod die weken niet herstart. De instelling "Geavanceerd" (`geavanceerd`) heeft geen termijn en blijft dus staan tot "verwijder al mijn gegevens" (zie de tabel). De serverlogs en de back-ups van de beheerder vallen buiten deze opschoning.
 
 Verwijderen maakt gegevens niet langer beschikbaar via de app; onmiddellijke, onherstelbare vernietiging op schijf wordt niet
 gegarandeerd. Op de lokale SQLite-terugval maakt de app verwijderde en overschreven tekst leeg in het databasebestand
@@ -112,6 +113,10 @@ log (`core.logging_util.tekst_kenmerk`), naast tijdstippen, toolnamen en het mod
 dat niet standaard aanstaat, staat tekst in het log (SECURITY.md S19). De app schrijft geen toegangslog van uvicorn
 (`logging_config.py`): dat zette per verzoek het client-adres en het volledige pad, met gespreks- en rapport-ID's,
 in het log. De bewaartermijn van het logplatform van SDP is een open punt.
+
+Een interne fout ("Er ging intern iets mis" met een fout-ID) staat daarnaast 30 dagen in de database (`interne_fouten`,
+zie de tabel hierboven), zodat een gemeld fout-ID ook na een herstart van de app na te gaan is: tijdstip, type, de
+plaats in de code en de versie, zonder fouttekst en niet gekoppeld aan een account.
 
 ## Wat je zelf kunt doen
 

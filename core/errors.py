@@ -8,7 +8,12 @@ log, de traceback op DEBUG (#502).
 """
 
 import logging
+import time
+import traceback
 import uuid
+from concurrent.futures import ThreadPoolExecutor
+from functools import lru_cache
+from pathlib import Path
 
 import litellm
 import openai
@@ -17,6 +22,15 @@ from core.config import get_available_models_for_user
 from core.logging_util import foutkenmerk
 
 logger = logging.getLogger(__name__)
+
+# Een interne fout gaat ook onder haar ID de database in (#1305): het log van een pod is weg na een uitrol of herstart,
+# en de vier fout-ID's uit de audit van 30-11 waren daardoor niet meer na te gaan. Eén thread, zodat een trage of
+# onbereikbare database de event loop niet ophoudt; de volgorde blijft die van de fouten. Tests zetten BEWAREN uit
+# (tests/conftest.py), behalve de test die het bewaren zelf toetst.
+BEWAREN = True
+_BEWAARDER = ThreadPoolExecutor(max_workers=1, thread_name_prefix="interne-fout")
+_MAX_FRAMES = 8
+_APP_MAP = Path(__file__).resolve().parent.parent
 
 
 class Gebruikersfout(Exception):
@@ -71,8 +85,56 @@ def log_interne_fout(exc: Exception, waar: str) -> str:
     # Fouttekst en traceback kunnen vraag, antwoord of toolargumenten citeren (#502): op ERROR het type en
     # een kenmerk, de traceback onder hetzelfde ID op DEBUG. Eerst DEBUG, zodat de ERROR-regel de laatste is.
     logger.debug("Interne fout %s in %s", fout_id, waar, exc_info=exc)
-    logger.error("Interne fout %s in %s: %s", fout_id, waar, foutkenmerk(exc))
+    kenmerk = foutkenmerk(exc)
+    logger.error("Interne fout %s in %s: %s", fout_id, waar, kenmerk)
+    if BEWAREN:
+        _BEWAARDER.submit(_bewaar, fout_id, int(time.time()), waar, kenmerk, plek(exc))
     return fout_id
+
+
+def _bestand(pad: str) -> str:
+    """Een pad uit de traceback zonder de map waar de app of een pakket staat: `agent/run.py`, `litellm/main.py`."""
+    p = Path(pad)
+    if "site-packages" in p.parts:
+        return "/".join(p.parts[p.parts.index("site-packages") + 1 :])
+    try:
+        return p.resolve().relative_to(_APP_MAP).as_posix()
+    except ValueError:
+        return p.name
+
+
+def plek(exc: BaseException) -> str:
+    """Waar de uitzondering ontstond, als `bestand:regel functie`, de diepste eerst: het diepste frame, ook als dat in
+    een pakket ligt, en daarboven de laatste frames uit de eigen code (de aanroep die erheen leidde).
+
+    Alleen code-plaatsen, nooit waarden of de fouttekst (#502); bij een keten (`raise … from …`) die van de oorzaak, want
+    die wijst naar de eigenlijke fout."""
+    while exc.__cause__ is not None:
+        exc = exc.__cause__
+    frames = traceback.extract_tb(exc.__traceback__)
+    if not frames:
+        return ""
+    eigen = [f for f in frames if "site-packages" not in Path(f.filename).parts][-_MAX_FRAMES:]
+    gekozen = eigen if eigen and eigen[-1] is frames[-1] else [*eigen, frames[-1]]
+    return " < ".join(f"{_bestand(f.filename)}:{f.lineno} {f.name}" for f in reversed(gekozen))
+
+
+@lru_cache(maxsize=1)
+def _versie() -> str:
+    from config import Config
+    from core.appversie import app_versie
+
+    return app_versie(Config.APP_VERSION)
+
+
+def _bewaar(fout_id: str, tijd: int, waar: str, kenmerk: str, plek: str) -> None:
+    """Schrijf de fout in `interne_fouten`; mislukt dat, dan blijft het bij het log (geen nieuwe interne fout)."""
+    try:
+        from persistence import db
+
+        db.interne_fout_bewaar(fout_id, tijd, waar, kenmerk, plek, _versie())
+    except Exception as exc:
+        logger.warning("Interne fout %s niet bewaard: %s", fout_id, type(exc).__name__)
 
 
 def friendly_error(exc: Exception, *, ander_model: bool = False) -> str:

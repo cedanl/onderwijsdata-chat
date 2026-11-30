@@ -190,7 +190,14 @@ kubectl --context testing logs -n services-onderwijsdata-chat deploy/fn-onderwij
 kubectl --context testing logs -n services-onderwijsdata-chat deploy/fn-onderwijsdata-chat --previous   # na een herstart
 ```
 
-Een fout in de chat toont een fout-ID; zoek dat ID in het log voor type en kenmerk.
+Een fout in de chat toont een fout-ID; zoek dat ID in het log voor type en kenmerk. Is het log weg (na een uitrol of
+herstart van de pod), dan staat een interne fout nog 30 dagen in de database, met tijdstip, waar, type en kenmerk, de
+plaats in de code (bestand, regel, functie) en de versie, zonder fouttekst of accountnaam:
+
+```bash
+kubectl --context testing -n services-onderwijsdata-chat exec deploy/fn-onderwijsdata-chat -- \
+  /app/.venv/bin/python -m persistence.interne_fout <fout-ID>
+```
 
 **Foutmeldingen: wat ziet de gebruiker, wat de beheerder**
 
