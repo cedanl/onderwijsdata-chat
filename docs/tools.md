@@ -354,7 +354,7 @@ voortijdig schoolverlaters die terugkeren in het onderwijs (`ho_markers.opent_vo
 doorstroom binnen het vo openen niets. Zo'n hit draagt het veld `context` met de waarde
 `vo-context voor vervolgonderwijs: leerlingen in het voortgezet onderwijs (ook vavo en vsv), geen mbo- of ho-studenten`;
 de bronregel en de maatkaart zeggen "…, vo-context voor vervolgonderwijs". Met een dataset-ID laadt de chat de data
-ook zonder zo'n vraag. Zie [Vo-context voor vervolgonderwijs](databronnen.md#vo-context-voor-vervolgonderwijs).
+ook zonder zo'n vraag. Zie [Waarom je soms vo-cijfers ziet](product/databronnen.md#waarom-je-soms-vo-cijfers-ziet).
 
 ---
 
@@ -392,7 +392,7 @@ korrel, sleutels naar andere bronnen, relaties, jaarkolommen), binnen hetzelfde 
 de kolomomschrijvingen korter en zegt `kolomdetail_weggelaten` dat. Elk antwoord draagt de bronregel van LCSK. Is de
 export er niet, dan staan de tabelnamen er met wat er kan en een `melding`. Een zoekhit op de bron heeft `schema` (de
 weg naar dit detail) en, als een zoekterm een tabelnaam raakt, `tabellen` met die tabel en wat de chat ermee kan.
-Zie [Databronnen](databronnen.md#studiekeuzedatabase-landelijk-centrum-studiekeuze-lcsk-alleen-test-en-playground).
+Zie `docs/databronnen.md` in de repository.
 
 ---
 
@@ -473,7 +473,7 @@ bieden roc's in Utrecht aan?" wel, een mbo-vraag of een aanroep buiten de chat n
 bronregel "…, vo-context voor vervolgonderwijs"; het herlaadrecept onthoudt dat (`vo_context`). Po- en (v)so-typen en
 de registers zonder typefilter blijven dicht.
 
-Zie [Databronnen → RIO](databronnen.md) voor beschikbare resources.
+Zie [Databronnen begrijpen](product/databronnen.md) voor de beschikbare bronnen.
 
 ---
 
@@ -493,7 +493,7 @@ opgeheven en ging ze op in een andere (RIO-overgang), dan geeft de tool `opgegaa
 `fusiemelding`: "… (25LG) is per 1 augustus 2023 opgegaan in Firda (08PG) (volledige overgang)". Zonder actieve
 instelling is de status `opgegaan` in plaats van `niet_gevonden`. De zin komt uit code en staat ook in het
 Telling-blok onder het antwoord. Relaties en erkenningen worden gelezen met `datumGeldigOp` op de peildatum. Zie
-[Databronnen → Fusies](databronnen.md#fusies-rio-overgangen).
+de sectie Fusies in `docs/databronnen.md` in de repository.
 
 | Parameter | Type | Beschrijving |
 |-----------|------|-------------|
@@ -677,7 +677,7 @@ De accreditatiedatums van één hbo- of wo-opleiding bij één instelling, uit D
 Het wettelijk collegegeld van één studiejaar, uit artikel 9 van de Regeling financiën hoger onderwijs (BWBR0024005;
 `tools/collegegeld.py`).
 - **Route:** geen bronaanroep. De bedragen staan in een vaste tabel in de code, per studiejaar met de versie van de
-  regeling waarin ze zijn nagelezen en de dag van dat nalezen (zie [Databronnen](databronnen.md)). Het model kiest
+  regeling waarin ze zijn nagelezen en de dag van dat nalezen (zie `docs/databronnen.md` in de repository). Het model kiest
   alleen het studiejaar; zonder studiejaar is het het lopende (vanaf 1 september het nieuwe).
 - **Resultaat:** precies één bedragenpaar: `voltijd.bedrag_euro` (volledig wettelijk collegegeld) en
   `deeltijd_en_duaal` met `minimum_euro` en `maximum_euro` (gedeeltelijk wettelijk collegegeld; de instelling kiest
@@ -756,7 +756,7 @@ playground); zonder sleutel staat de tool niet in de toolset en geeft de dispatc
   bij meer dan drie rijen), `bestand` (de app zet de tabel als CSV onder het antwoord, met de knop "Download data als
   CSV", die er met de instelling "Geavanceerd" staat; het model zegt dus niet dat het geen bestand kan geven), `koppelen` (BRIN en CROHO naar DUO en RIO) en `bron`
   met de verplichte bronregel van LCSK en het versienummer van de export. Afronden, sorteren en het landelijke oordeel
-  doet de code; zie de [verantwoording](databronnen.md#verantwoording-hoe-de-app-selecteert-sorteert-en-afrondt).
+  doet de code; zie de verantwoording in `docs/databronnen.md` in de repository.
 - **Niet uit deze tool:** aantallen studenten en eerstejaars (DUO: `get_maat`, `get_duo_data`), het
   wettelijk collegegeld (`get_collegegeld`), de accreditatie (`get_accreditatie`) en de aansluiting studie-baan (ROA).
   Een vaste zin in de voorbehouden van `opleidingen` en `studie` verwijst ernaar.

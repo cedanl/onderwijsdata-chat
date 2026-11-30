@@ -4,7 +4,7 @@ icon: lucide/database
 
 # Databronnen begrijpen
 
-De app gebruikt alleen open of gelicentieerde bronnen. Per bron staat hier wat erin zit en waar je op let. Welke hulpmiddelen de assistent daarvoor gebruikt, staat in [Wat de assistent voor je opzoekt en uitrekent](tools.md). De technische kant (clients, ID's, uitzonderingen) staat in de [naslag voor ontwikkelaars en beheerders](../databronnen.md).
+De app gebruikt alleen open of gelicentieerde bronnen. Per bron staat hier wat erin zit en waar je op let. Welke hulpmiddelen de assistent daarvoor gebruikt, staat in [Wat de assistent voor je opzoekt en uitrekent](tools.md).
 
 | Bron | Wat zit erin | Waar je op let |
 |---|---|---|
@@ -28,7 +28,7 @@ Een gearchiveerde CBS-tabel is een tabel die CBS niet meer bijwerkt. De app zet 
 
 ## Waarom je soms vo-cijfers ziet
 
-De chat werkt voor mbo, hbo en wo. Daarop is één uitzondering: negen CBS-tabellen en één DUO-dataset over het vo geven context bij een vraag over vervolgonderwijs, bijvoorbeeld wie vanuit het vo naar het mbo, hbo of wo doorstroomt. Die tabellen verschijnen alleen als vo-context ([Vo-context voor vervolgonderwijs](../databronnen.md#vo-context-voor-vervolgonderwijs)).
+De chat werkt voor mbo, hbo en wo. Daarop is één uitzondering: negen CBS-tabellen en één DUO-dataset over het vo geven context bij een vraag over vervolgonderwijs, bijvoorbeeld wie vanuit het vo naar het mbo, hbo of wo doorstroomt. Die tabellen verschijnen alleen als vo-context.
 
 ## Hoe actueel zijn de cijfers?
 

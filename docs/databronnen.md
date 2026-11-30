@@ -4,7 +4,7 @@ icon: lucide/database
 
 # Databronnen
 
-*Naslag voor ontwikkelaars en beheerders: clients, ID-contract, selectieregels en uitzonderingen per bron. Wat een gebruiker per bron moet weten, staat in [Databronnen begrijpen](product/databronnen.md).*
+*Naslag voor ontwikkelaars en beheerders: clients, ID-contract, selectieregels en uitzonderingen per bron. Deze pagina staat niet op de documentatiesite, alleen in de repository. Wat een gebruiker per bron moet weten, staat in [Databronnen begrijpen](product/databronnen.md).*
 
 De assistent haalt data op uit drie open bronnen: **CBS, DUO en RIO**. De juiste bron wordt automatisch gekozen op basis van je vraag.
 

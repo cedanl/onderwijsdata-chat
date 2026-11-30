@@ -111,7 +111,7 @@ De footer, de bronbadge en de ROA-teksten bij de grafieken tonen dit blok; de fr
 ## Vacatures: CBS 83599NED
 
 Inmiddels komen de vacatures van de dashboards uit CBS-tabel 83599NED "Openstaande vacatures; SBI
-2008, regio" (zie [Databronnen](databronnen.md#cbs-83599ned-openstaande-vacatures)), niet meer uit UWV Open Match (een
+2008, regio" (zie [Databronnen begrijpen](product/databronnen.md)), niet meer uit UWV Open Match (een
 momentopname van 16 mei 2023, die UWV niet meer bijwerkt). `data/vacatures_cbs.py` laadt de 12 provincies en alle
 kwartalen sinds 2011 in één lading (met de TTL van `actualiteit`):
 
@@ -418,7 +418,7 @@ peers en hetzelfde peergemiddelde geven.
 Het dashboard Opleidingen toont per opleiding van een hogeschool of universiteit de cijfers uit de
 Studiekeuzedatabase van het Landelijk Centrum Studiekeuze (LCSK). Een opleiding is één CROHO-code op één vestiging; de
 tabel heeft een rij per opleiding en vorm (voltijd, deeltijd, duaal). Bron, licentie, de koppeling op BRIN en CROHO en
-de verantwoording van de chat ([Verantwoording](databronnen.md#verantwoording-hoe-de-app-selecteert-sorteert-en-afrondt)) staan in [Databronnen](databronnen.md#studiekeuzedatabase-landelijk-centrum-studiekeuze-lcsk-alleen-test-en-playground);
+de verantwoording van de chat staan in `docs/databronnen.md` in de repository;
 hieronder wat voor het dashboard geldt.
 
 - **Waar:** alleen waar `STUDIEKEUZEDATABASE_API_KEY` staat (`tools/beschikbaarheid.studiekeuze`, test en playground).
