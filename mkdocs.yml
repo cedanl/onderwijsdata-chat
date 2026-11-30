@@ -12,6 +12,7 @@ exclude_docs: |
   betrouwbaarheid.md
   product/privacy.md
   product/betrouwbaarheid.md
+  /databronnen.md
 site_dir: site
 
 theme:
@@ -59,7 +60,6 @@ nav:
     - Veelgestelde vragen: product/faq.md
     - Problemen oplossen: product/problemen-oplossen.md
     - Naslag voor gebruikers:
-      - Databronnen (naslag voor ontwikkelaars en beheerders): databronnen.md
       - Tools (naslag voor ontwikkelaars): tools.md
       - Dashboards: dashboards.md
       - Kwaliteit & veiligheid: kwaliteit-en-veiligheid.md

@@ -83,7 +83,7 @@ Brengt de promotie een bron voor het eerst naar playground, dan kan de licentie 
   in `manifests/playground`): de tool `get_studiekeuze`, de suggestievragen in de categorie Studiekeuze en het
   dashboard Opleidingen. Stuur binnen drie weken na de merge een link of pdf naar info@lcsk.nl (art. 4.6 van de
   Algemene Leveringsvoorwaarden Data v25.1, zie
-  [Databronnen](databronnen.md#studiekeuzedatabase-landelijk-centrum-studiekeuze-lcsk-alleen-test-en-playground)) en
+  `docs/databronnen.md` in de repository) en
   zet in de promotie-MR wie dat doet. `promotie.py promote` toont deze melding zelf bij die promotie
   (`LAATSTE_ZONDER_SKDB`).
 
@@ -133,7 +133,7 @@ Rond 1 september: lees de tabel met het wettelijk collegegeld (`tools/collegegel
 de [Regeling financiën hoger onderwijs](https://wetten.overheid.nl/BWBR0024005), in de geldende versie en in een
 aangekondigde wijziging (`https://wetten.overheid.nl/BWBR0024005/<datum>`). Voeg het nieuwe studiejaar toe met zijn
 versie en ophaaldatum, zet de ophaaldatum van de nagelezen jaren bij, en werk de tabel in
-[Databronnen](databronnen.md) en `tests/test_collegegeld.py` mee bij. Neem alleen bedragen op die in de wettekst
+`docs/databronnen.md` en `tests/test_collegegeld.py` mee bij. Neem alleen bedragen op die in de wettekst
 staan. `bron:ping` wordt rood zodra het lopende studiejaar ontbreekt.
 
 ## Nooit
