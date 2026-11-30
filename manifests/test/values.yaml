@@ -141,12 +141,17 @@ env:
         name: onderwijsdata-chat-secrets
         key: METRICS_TOKEN
         optional: true
-  # API-sleutels voor /mcp (#939, docs/mcp.md), kommagescheiden. optional: zonder deze sleutel in het secret bestaat
-  # /mcp niet (404) en start de pod zoals nu; de waarde zetten is beheer (SOPS, #941).
+  # API-sleutels voor /mcp (#939), kommagescheiden. optional: zonder deze sleutel bestaat /mcp niet (404) en start de
+  # pod zoals nu. Eigen secret, niet onderwijsdata-chat-secrets: dat beheert Flux (onderwijsdata-chat-sync) uit git en
+  # zet een met kubectl toegevoegde sleutel binnen een minuut terug. Dit secret staat niet in git en is dus niet van
+  # Flux; de beheerder maakt het buiten een LLM-sessie aan (#941):
+  #   kubectl --context testing -n services-onderwijsdata-chat create secret generic onderwijsdata-chat-mcp \
+  #     --from-literal=MCP_API_KEYS="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
+  # Daarna een rollout restart: de app leest de sleutel bij de start.
   - name: MCP_API_KEYS
     valueFrom:
       secretKeyRef:
-        name: onderwijsdata-chat-secrets
+        name: onderwijsdata-chat-mcp
         key: MCP_API_KEYS
         optional: true
   # De app waar `vervolg` in een /mcp-resultaat heen wijst (#941): op test de testapp, niet de default (playground).
