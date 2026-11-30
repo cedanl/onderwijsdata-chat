@@ -415,6 +415,7 @@ def test_droog_telt_wat_de_echte_run_verwijdert_en_verwijdert_zelf_niets(pad):
         "revoked_users": 0,
         "oidc_gebruikers": 0,
         "rate_limit_hits": 0,
+        "interne_fouten": 0,
     }
     # Een tweede run vindt niets meer.
     assert set(opschonen.schoon_op(_grenzen()).values()) == {0}
