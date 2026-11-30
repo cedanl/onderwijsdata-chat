@@ -7,6 +7,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 _spec = importlib.util.spec_from_file_location("pytest_shard", ROOT / "scripts" / "pytest_shard.py")
+assert _spec is not None and _spec.loader is not None
 shard = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(shard)
 
