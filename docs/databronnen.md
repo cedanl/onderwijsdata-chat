@@ -4,6 +4,8 @@ icon: lucide/database
 
 # Databronnen
 
+*Naslag voor ontwikkelaars en beheerders: clients, ID-contract, selectieregels en uitzonderingen per bron. Wat een gebruiker per bron moet weten, staat in [Databronnen begrijpen](product/databronnen.md).*
+
 De assistent haalt data op uit drie open bronnen: **CBS, DUO en RIO**. De juiste bron wordt automatisch gekozen op basis van je vraag.
 
 **Vacatures** en **ROA** geeft de assistent als arbeidsmarkt-context bij een onderwijsvraag, met een eigen tool: landelijk of per provincie, niet per instelling. De actuele vacatures komen van CBS: [83599NED](#cbs-83599ned-openstaande-vacatures) per provincie en bedrijfstak (`get_vacatures`) en [85081NED](#cbs-85081ned-ontstane-vacatures-per-beroep) per beroep (`get_ontstane_vacatures`); [UWV](#uwv-uitvoeringsinstituut-werknemersverzekeringen) (`get_uwv_vacatures`) is een archief van mei 2023. ROA voedt ook de [dashboards](dashboards.md); hun vacatures komen uit CBS 83599NED, niet meer van UWV.

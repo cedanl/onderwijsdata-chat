@@ -4,6 +4,8 @@ icon: lucide/wrench
 
 # Tools
 
+*Naslag voor ontwikkelaars: parameters, resultaatvelden en routes per tool. Wat een tool voor een gebruiker doet, staat in [Wat de assistent opzoekt en uitrekent](product/tools.md).*
+
 De assistent beschikt over de volgende tools. Ze worden automatisch ingezet op basis van je vraag — je hoeft ze niet expliciet aan te roepen.
 
 Voor de laad- en bewerkingsstappen maakt de app een reproduceerbaar Python-snippet, zodat je de analyse lokaal kunt herhalen;

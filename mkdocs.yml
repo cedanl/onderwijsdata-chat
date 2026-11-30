@@ -55,11 +55,12 @@ nav:
     - Wat kun je ermee: product/mogelijkheden.md
     - Voorbeeldvragen: product/voorbeelden.md
     - Databronnen begrijpen: product/databronnen.md
+    - Wat de assistent opzoekt en uitrekent: product/tools.md
     - Veelgestelde vragen: product/faq.md
     - Problemen oplossen: product/problemen-oplossen.md
     - Naslag voor gebruikers:
-      - Databronnen (volledig): databronnen.md
-      - Tools: tools.md
+      - Databronnen (naslag voor ontwikkelaars en beheerders): databronnen.md
+      - Tools (naslag voor ontwikkelaars): tools.md
       - Dashboards: dashboards.md
       - Kwaliteit & veiligheid: kwaliteit-en-veiligheid.md
       - Catalogus CBS (nieuw tabblad): https://cedanl.github.io/onderwijsdata-chat/catalogus/cbs/
