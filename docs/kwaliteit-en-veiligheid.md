@@ -14,8 +14,9 @@ De app heeft meerdere lagen van kwaliteitscontrole. Ze verkleinen het risico op 
 
 Een regel in de systeemprompt is een verzoek aan het model, geen garantie. Meetbaar afgedwongen, in code, zijn:
 
-- **Getallen uit een tool**: de controle na het antwoord (hieronder) houdt een antwoord in met een getal dat niet in de
-  opgehaalde data staat; wat die controle wel en niet dekt staat in [Anti-hallucinatie architectuur](anti-hallucination-architecture.md).
+- **Getallen uit een tool**: de controle na het antwoord (hieronder) houdt een antwoord in met een getal van vier of meer
+  cijfers of een percentage dat niet in de opgehaalde data staat (jaartallen en kleinere getallen vallen buiten deze
+  generieke controle); wat die controle wel en niet dekt staat in [Anti-hallucinatie architectuur](anti-hallucination-architecture.md).
 - **Herleidbaarheid**: elke laad- of bewerkingsstap heeft een Python-snippet (`REPRODUCEER` in het log, en met de instelling
   "Geavanceerd" ook in de redeneerkaart; het doorzoeken van de catalogus heeft geen code), elk antwoord en
   rapport een manifest met model, prompt-, catalogus-, app- (met de korte build-commit uit `GIT_COMMIT`) en dataversie (de catalogusversie is dezelfde digest

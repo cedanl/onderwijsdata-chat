@@ -408,7 +408,7 @@ Primaire sleutel `(username, conv_id, tekst_hash)`. Die dekt ook beide leesvrage
   ingetrokken tekst blijven uit de blob komen.
 
 ### Bewaren en verwijderen
-Dezelfde termijn als het gesprek. `docs/privacy.md` krijgt een rij voor `beurtbewijs`, in de tabel en in de tekst in de
+Dezelfde termijn als het gesprek. `docs/privacy.md` (in de repository) krijgt een rij voor `beurtbewijs`, in de tabel en in de tekst in de
 app.
 
 - **Gesprek verwijderen:** `ruim_gesprek_op` (`persistence/db.py`) verwijdert de rijen van het gesprek in dezelfde
