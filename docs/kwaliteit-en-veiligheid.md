@@ -265,7 +265,7 @@ Vijf cases hebben er nu een: `ijk-hu-voltijd-reeks` (`get_maat` met vorm en scho
 - **Weigeringen:** vragen zonder open data, buiten de reeks, over een niet-bestaande opleiding of instelling of over een
   toekomstig jaar moeten geweigerd worden, zonder getal dat niet uit een tool komt (`expected.must_refuse` in
   `tests/e2e/evaluations.json`, gescoord door `refusal.js`). Ze zijn kritiek: een weigering moet in elke herhaling
-  slagen ([Promoten](promoten.md), stap 0)
+  slagen (`docs/promoten.md` in de repository, stap 0)
 
 ### Bekende beperkingen
 
@@ -339,7 +339,7 @@ Het eindpunt is niet openbaar en staat niet in het OpenAPI-schema.
 ### SLO's (voorstel)
 
 Interne doelen om de metrics op te lezen, geen afspraak met gebruikers: publiek blijft de beschikbaarheid best effort
-(ADR-011, [Operatie](operatie.md#beschikbaarheid)). De waarden zijn een startpunt; stel ze bij na een maand meten.
+(ADR-011, [Problemen oplossen](product/problemen-oplossen.md#als-de-app-wordt-bijgewerkt-of-even-niet-bereikbaar-is)). De waarden zijn een startpunt; stel ze bij na een maand meten.
 
 | SLO | Doel | Zo lees je het af |
 |---|---|---|

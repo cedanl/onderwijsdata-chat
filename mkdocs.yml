@@ -13,6 +13,10 @@ exclude_docs: |
   product/privacy.md
   product/betrouwbaarheid.md
   /databronnen.md
+  /operatie.md
+  /deployment.md
+  /promoten.md
+  /test-environment.md
 site_dir: site
 
 theme:
@@ -77,11 +81,6 @@ nav:
       - Anti-hallucinatie: anti-hallucination-architecture.md
       - Architecture Decisions: architecture-decisions.md
       - Reproduceerbare analyses: reproducibility.md
-    - Operatie:
-      - Operatie & runbook: operatie.md
-      - Uitrol naar SDP: deployment.md
-      - Promoten naar playground: promoten.md
-      - Testomgeving: test-environment.md
     - Hosting: hosting.md
 extra:
   generator: false
