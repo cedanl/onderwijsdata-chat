@@ -19,8 +19,9 @@ export const STATUS = {
   mislukt: 'Niet opgehaald',
 }
 
-// De stappen die een CBS-tabel laadden of erop selecteerden: zonder zo'n stap is er niets te herhalen.
-const CBS_STAPPEN = new Set(['get_cbs_data', 'query_data'])
+// De stappen die een CBS-tabel laadden of erop selecteerden: zonder zo'n stap is er niets te herhalen. De vaste maat
+// (get_maat) hoort erbij: haar recept is op de server herlaadbaar (agent/herhaling.py), een DUO-maat valt af op de key.
+const CBS_STAPPEN = new Set(['get_cbs_data', 'query_data', 'get_maat'])
 
 export function cbsStappen(msg) {
   return (msg?.tools || []).filter(t => t && !t.status && CBS_STAPPEN.has(t.name)
