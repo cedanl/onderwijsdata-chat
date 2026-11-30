@@ -63,7 +63,7 @@ demo = [
 ]
 docs = [
     # Gepind op één versie: Zensical is nog pre-1.0. Verhoog bewust, met een strikte build.
-    "zensical==0.1.3",
+    "zensical==0.1.4",
 ]
 
 [tool.uv]
