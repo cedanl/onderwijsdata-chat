@@ -195,7 +195,7 @@ def test_de_domeinregels_leggen_de_keuze_en_het_alternatief_vast():
     regels = (Path(__file__).resolve().parents[1] / "docs" / "domeinregels.md").read_text(encoding="utf-8")
     sectie = regels.split("## CBS: mbo-studenten landelijk", 1)[1].split("\n## ", 1)[0]
 
-    for tekst in (_DS, _BOL, _BBL, *_VAST.values(), "mbo-studenten-per-instelling", "ondergrens", "#805"):
+    for tekst in (_DS, _BOL, _BBL, *_VAST.values(), "mbo-studenten-per-instelling", "ondergrens"):
         assert tekst in sectie, tekst
     assert maten.MATEN[MBO_STUDENTEN_LANDELIJK].dataset == _DS
 

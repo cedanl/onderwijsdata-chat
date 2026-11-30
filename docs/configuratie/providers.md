@@ -1,6 +1,6 @@
 # Providers & modellen
 
-De app gebruikt [LiteLLM](https://docs.litellm.ai/docs/providers) als universele adapter. Dit betekent dat je met één instelling (`MODEL` in `.env`) kunt wisselen tussen vrijwel alle grote taalmodellen — zonder code te wijzigen.
+De app gebruikt [LiteLLM](https://docs.litellm.ai/docs/providers) als universele adapter. Dit betekent dat je met één instelling (`MODEL` in `.env`) kunt wisselen tussen veel taalmodellen zonder code te wijzigen. Het model moet tool-calling ondersteunen; niet elk voorbeeld hieronder is met deze app getest, dus test een nieuw model eerst.
 
 Het `MODEL` veld volgt altijd het formaat `provider/model-naam`.
 

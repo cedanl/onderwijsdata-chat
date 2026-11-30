@@ -82,7 +82,7 @@ def test_privacy_md_noemt_de_omgevingen_waar_de_opschoning_aanstaat():
         if (_values(omgeving).get("opschonen") or {}).get("enabled", _CHART["opschonen"]["enabled"])
     }
     privacy = (_ROOT / "docs/privacy.md").read_text()
-    alinea = next(a for a in privacy.split("\n\n") if a.startswith("Bewaartermijn (#485"))
+    alinea = next(a for a in privacy.split("\n\n") if a.startswith("Bewaartermijn"))
     alinea = " ".join(alinea.split())
     assert "niet op productie" not in privacy
     assert aan == _OPSCHONEN_AAN

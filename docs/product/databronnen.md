@@ -14,7 +14,7 @@ De app gebruikt alleen open of gelicentieerde bronnen. Per bron staat hier wat e
 | **ROA** | Arbeidsmarktprognoses per opleidingsniveau en -sector (AIS 2030, de nieuwste editie in de catalogus). | Landelijk, per opleidingsniveau. |
 | **Vacatures (CBS)** | 83599NED (openstaand, per provincie en bedrijfstak, per kwartaal) en 85081NED (ontstaan, per beroep, landelijk, per jaar). | Voorlopige kwartalen krijgen een regel "voorlopig cijfer". |
 | **UWV** | Open Match vacatures, momentopname van mei 2023. | Een archief: UWV maakt de reeks niet meer. In de chat staat het resultaat met een archiefveld. |
-| **Studiekeuzedatabase (LCSK)** | Gelicentieerde data van het Landelijk Centrum Studiekeuze, voor het dashboard Opleidingen. | Geen open data. Alleen op omgevingen waar de sleutel staat (test en playground). |
+| **Studiekeuzedatabase (LCSK)** | Gelicentieerde data van het Landelijk Centrum Studiekeuze (studententevredenheid, doorstroom, numerus fixus, toelatingseisen), voor het dashboard Opleidingen en voor vragen in de chat, ook in combinatie met DUO-aantallen. | Geen open data; alleen hbo en wo, geen mbo. Alleen op omgevingen waar de sleutel staat (test en playground). |
 
 ## Wat "gearchiveerd" betekent
 

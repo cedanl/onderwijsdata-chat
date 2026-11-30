@@ -13,7 +13,7 @@ een weigering slaagt alleen zonder verzonnen getal. De score zegt niets over vra
 over een andere omgeving of over gesprekken van meer beurten. Hij is geen garantie voor één antwoord: controleer een
 getal altijd aan de bron die het antwoord noemt. Een slechte score wordt net zo gepubliceerd als een goede.
 
-**Kritiek** zijn de ijk-cases, de weigeringen en het #742-paar (`expected.kritiek`). Een kritieke weigering moet in
+**Kritiek** zijn de ijk-cases, de weigeringen en het vaste paar kritieke vragen (`expected.kritiek`). Een kritieke weigering moet in
 elke herhaling slagen, een andere kritieke vraag in een meerderheid ([Promoten](promoten.md), stap 0).
 
 ## Overzicht

@@ -256,7 +256,7 @@ def test_de_domeinregels_leggen_de_keuze_en_het_alternatief_vast():
     regels = (Path(__file__).resolve().parents[1] / "docs" / "domeinregels.md").read_text(encoding="utf-8")
     sectie = regels.split("## CBS: vmbo → mbo", 1)[1].split("\n## ", 1)[0]
 
-    for tekst in (_DS, _BK, _GT, "instromende-mbo-studenten", "INSTROOM MBO", "ondergrens", "#667", "open"):
+    for tekst in (_DS, _BK, _GT, "instromende-mbo-studenten", "INSTROOM MBO", "ondergrens", "open"):
         assert tekst in sectie, tekst
     assert maten.MATEN[DOORSTROOM_VMBO_MBO].dataset == _DS
 

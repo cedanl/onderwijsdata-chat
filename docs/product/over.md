@@ -24,7 +24,7 @@ Zie [Wat kun je ermee](mogelijkheden.md) en [Voorbeeldvragen](voorbeelden.md).
 
 ## Voor wie
 
-De assistent is bedoeld voor iedereen die vragen heeft over het Nederlandse onderwijs en daarvoor niet zelf data wil downloaden en verwerken. Wie de analyse achter een antwoord wil zien en bijsturen, zet **Geavanceerd** aan. Techniek, API, MCP-koppeling en beheer staan onder [Techniek & beheer](../aan-de-slag.md).
+De assistent is bedoeld voor iedereen die vragen heeft over het Nederlandse onderwijs en daarvoor niet zelf data wil downloaden en verwerken. Wie de analyse achter een antwoord wil zien en bijsturen, zet **Geavanceerd** aan. Techniek, API en beheer staan onder [Techniek & beheer](../aan-de-slag.md).
 
 ## Wie zit erachter
 

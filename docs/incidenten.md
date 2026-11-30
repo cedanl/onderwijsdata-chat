@@ -5,11 +5,11 @@ icon: lucide/triangle-alert
 # Incidenten en datalekken
 
 Wat je doet als de app stuk is, fout antwoordt, wordt aangevallen of gegevens laat zien aan wie ze niet mogen zien.
-De techniek (probes, logs, uitrol) staat in [Operatie](operatie.md); back-up en herstel in #683, monitoring en alerts
-in #678. Deze pagina beschrijft rollen, meldroute en stappen (audit F-17, #1026).
+De techniek (probes, logs, uitrol) staat in [Operatie](operatie.md); back-up en herstel en monitoring en alerts staan
+nog open. Deze pagina beschrijft rollen, meldroute en stappen (audit F-17).
 
 **Stand:** de procedure is beschreven maar nog niet geoefend en de rollen zijn nog niet met namen ingevuld (zie
-[Nog open](#nog-open)). Er is nog geen alarmering (#678): een incident komt nu binnen via een gebruiker, een
+[Nog open](#nog-open)). Er is nog geen alarmering: een incident komt nu binnen via een gebruiker, een
 beheerder die het log leest of een melding van de instelling.
 
 ## Soorten incident
@@ -26,7 +26,7 @@ Twijfel je tussen twee soorten, behandel het als de zwaarste. Een datalek is elk
 
 ## Rollen
 
-De verwerkingsverantwoordelijke is de deelnemende instelling (#553); het team van de app is verwerker voor haar
+De verwerkingsverantwoordelijke is de deelnemende instelling; het team van de app is verwerker voor haar
 gebruikers. Het team beslist daarom over het indammen, de instelling over de melding aan de Autoriteit
 Persoonsgegevens (AP) en aan betrokkenen.
 
@@ -70,12 +70,12 @@ gesprekstekst of persoonsgegevens in het logboek of in een issue; verwijs naar f
 2. Vastleggen: tijdstip, fout-ID's, logregels.
 3. Melden: bij een storing langer dan een werkdag laat de coördinator de instellingen weten dat de app niet bereikbaar
    is. Dit is geen datalek.
-4. Nazorg: issue met oorzaak en maatregel; ontbrekende alerts naar #678, ontbrekende herstelstap naar #683.
+4. Nazorg: issue met oorzaak en maatregel; ontbrekende alerts en een ontbrekende herstelstap als open punt in Operatie.
 
 ### Onjuiste antwoorden op schaal
 
 1. Indammen: bepaal welke bron, tool of release de oorzaak is. Zet bij een verkeerde release de vorige terug; is een
-   bron de oorzaak, dan staat die in de bronstatus van de app ([operatie](operatie.md#bronstatus-in-de-app-1057)).
+   bron de oorzaak, dan staat die in de bronstatus van de app ([operatie](operatie.md#bronstatus-in-de-app)).
    Is niets te herstellen, schaal dan naar 0 (zie Datalek) in plaats van onjuiste cijfers te laten staan.
 2. Vastleggen: voorbeelden met fout-ID of verbindings-ID, en de feedbackrijen die erover gaan.
 3. Melden: aan de instellingen die de app gebruikt hebben, met de periode waarin antwoorden onbetrouwbaar waren.
@@ -89,7 +89,7 @@ gesprekstekst of persoonsgegevens in het logboek of in een issue; verwijs naar f
      deploy/fn-onderwijsdata-chat -n services-onderwijsdata-chat`). Een LLM-sleutel trek je ook bij de aanbieder in;
      een sleutel uit `MCP_API_KEYS` haal je uit de lijst.
    - **Misbruikt account:** trek alle tokens van dat account in via `revoked_users` (`sha256(gebruikersnaam)` met het
-     huidige moment; een login daarna werkt weer, zie `SECURITY.md`, #786) en wijzig of verwijder het wachtwoord in
+     huidige moment; een login daarna werkt weer, zie `SECURITY.md`) en wijzig of verwijder het wachtwoord in
      `CHAT_USERS`. Voor een SRAM-account blokkeert de instelling het account.
    - **Onbekende oorzaak of actief misbruik:** schaal de app naar 0 (zie Datalek).
 2. Vastleggen: bewaar de logregels van de periode (`kubectl logs`, ook `--previous`) buiten de pod, voordat ze
@@ -123,7 +123,7 @@ statuskolom: wie een rij niet leest, ziet haar niet. Daarom de afspraak:
 |---|---|
 | Wie leest | de technisch beheerder van de week (rooster in de besloten ruimte van het team) |
 | Hoe vaak | elke werkdag tijdens een les of pilot; anders minstens wekelijks |
-| Hoe | alleen-lezen query op de database via het platform, op `created_at` van de laatste periode; na 90 dagen verdwijnen rijen (#485) |
+| Hoe | alleen-lezen query op de database via het platform, op `created_at` van de laatste periode; na 90 dagen verdwijnen rijen |
 | Wanneer een issue | één melding over een feitelijk onjuist antwoord: een issue met fout-ID of rapport-ID, zonder gesprekstekst. Dezelfde klacht van twee accounts of meer: soort "onjuiste antwoorden op schaal", de coördinator beslist |
 | Wanneer een incident | feedback die meldt dat iemand andermans gegevens zag: direct de procedure Datalek |
 | Terugkoppeling | de app toont geen reactie; de beheerder reageert alleen via contactgegevens die de gebruiker zelf heeft achtergelaten |
@@ -147,5 +147,5 @@ weg, wie schaalt naar 0 en wie zet de app terug. Leg de uitkomst vast, met verbe
 
 - Rollen met namen en vervangers invullen, en benoemen waar de contactgegevens staan.
 - De eerste oefening plannen en de datum hierboven invullen.
-- Alerting (#678), back-up en herstel met RPO/RTO (#683) en een beheerderszicht op feedback (met status) zijn nog niet
+- Alerting, back-up en herstel met RPO/RTO en een beheerderszicht op feedback (met status) zijn nog niet
   gebouwd; tot dan geldt de handmatige route hierboven.

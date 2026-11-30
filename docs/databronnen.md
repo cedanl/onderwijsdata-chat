@@ -6,22 +6,22 @@ icon: lucide/database
 
 De assistent haalt data op uit drie open bronnen: **CBS, DUO en RIO**. De juiste bron wordt automatisch gekozen op basis van je vraag.
 
-**Vacatures** en **ROA** geeft de assistent als arbeidsmarkt-context bij een onderwijsvraag, met een eigen tool: landelijk of per provincie, niet per instelling. De actuele vacatures komen van CBS: [83599NED](#cbs-83599ned-openstaande-vacatures) per provincie en bedrijfstak (`get_vacatures`) en [85081NED](#cbs-85081ned-ontstane-vacatures-per-beroep) per beroep (`get_ontstane_vacatures`); [UWV](#uwv-uitvoeringsinstituut-werknemersverzekeringen) (`get_uwv_vacatures`) is een archief van mei 2023. ROA voedt ook de [dashboards](dashboards.md); hun vacatures komen sinds #1225 uit CBS 83599NED, niet meer van UWV.
+**Vacatures** en **ROA** geeft de assistent als arbeidsmarkt-context bij een onderwijsvraag, met een eigen tool: landelijk of per provincie, niet per instelling. De actuele vacatures komen van CBS: [83599NED](#cbs-83599ned-openstaande-vacatures) per provincie en bedrijfstak (`get_vacatures`) en [85081NED](#cbs-85081ned-ontstane-vacatures-per-beroep) per beroep (`get_ontstane_vacatures`); [UWV](#uwv-uitvoeringsinstituut-werknemersverzekeringen) (`get_uwv_vacatures`) is een archief van mei 2023. ROA voedt ook de [dashboards](dashboards.md); hun vacatures komen uit CBS 83599NED, niet meer van UWV.
 
 ---
 
 ## CBS — Centraal Bureau voor de Statistiek
 
-**132 datasets** met statistische onderwijsdata over mbo, hbo en wo, waarvan twee met vacatures als arbeidsmarkt-context ([83599NED](#cbs-83599ned-openstaande-vacatures) en [85081NED](#cbs-85081ned-ontstane-vacatures-per-beroep)): aantallen studenten, diploma's, voortijdig schoolverlaters en meer, uitgesplitst naar diverse dimensies. Tabellen over po/vo, en tabellen over alle onderwijssoorten zonder sectorselectie, laadt de chat niet. Bij de VSV-tabellen over mbo én vo (waaronder `85368NED` en `85367NED`, naar leeftijd) laadt hij alleen de mbo-rijen; bij de woonregiotabellen over alle onderwijssoorten (`85701NED` studenten, `85702NED` gediplomeerden) alleen de rijen voor mbo, hbo en wo. Bij een doorstroomvraag die zelf het vo noemt, komen hun vo- en vavo-rijen erbij, als [vo-context voor vervolgonderwijs](#vo-context-voor-vervolgonderwijs) (#879). Die regio is waar de student woont, niet waar de instelling staat. `84312NED` geeft de mbo-studenten van Caribisch Nederland (Bonaire, Sint Eustatius en Saba); de tabel over po, vo en mbo samen (`84732NED`) laadt de chat niet. Negen tabellen over het vo (doorstroom, vo-leerlingen en -gediplomeerden, vo-cohorten, vavo en de terugkeer van voortijdig schoolverlaters) zijn [vo-context voor vervolgonderwijs](#vo-context-voor-vervolgonderwijs): de zoekfunctie toont ze alleen bij een vraag over het ho of over doorstroom uit het vo, en elke bronvermelding zegt "…, vo-context voor vervolgonderwijs". Ongeveer twee derde van de tabellen is gearchiveerd: CBS werkt ze niet meer bij. De zoekfunctie toont ze pas als er geen lopende tabel past, en de zoektreffer, het resultaat van `get_cbs_data` (`gearchiveerd`, `laatste_periode`), de Bronnen, de bronregel onder een rapportgrafiek en de kop van een CSV-export zeggen "…, gearchiveerd, laatste periode 2016/'17" (#865).
+**132 datasets** met statistische onderwijsdata over mbo, hbo en wo, waarvan twee met vacatures als arbeidsmarkt-context ([83599NED](#cbs-83599ned-openstaande-vacatures) en [85081NED](#cbs-85081ned-ontstane-vacatures-per-beroep)): aantallen studenten, diploma's, voortijdig schoolverlaters en meer, uitgesplitst naar diverse dimensies. Tabellen over po/vo, en tabellen over alle onderwijssoorten zonder sectorselectie, laadt de chat niet. Bij de VSV-tabellen over mbo én vo (waaronder `85368NED` en `85367NED`, naar leeftijd) laadt hij alleen de mbo-rijen; bij de woonregiotabellen over alle onderwijssoorten (`85701NED` studenten, `85702NED` gediplomeerden) alleen de rijen voor mbo, hbo en wo. Bij een doorstroomvraag die zelf het vo noemt, komen hun vo- en vavo-rijen erbij, als [vo-context voor vervolgonderwijs](#vo-context-voor-vervolgonderwijs). Die regio is waar de student woont, niet waar de instelling staat. `84312NED` geeft de mbo-studenten van Caribisch Nederland (Bonaire, Sint Eustatius en Saba); de tabel over po, vo en mbo samen (`84732NED`) laadt de chat niet. Negen tabellen over het vo (doorstroom, vo-leerlingen en -gediplomeerden, vo-cohorten, vavo en de terugkeer van voortijdig schoolverlaters) zijn [vo-context voor vervolgonderwijs](#vo-context-voor-vervolgonderwijs): de zoekfunctie toont ze alleen bij een vraag over het ho of over doorstroom uit het vo, en elke bronvermelding zegt "…, vo-context voor vervolgonderwijs". Ongeveer twee derde van de tabellen is gearchiveerd: CBS werkt ze niet meer bij. De zoekfunctie toont ze pas als er geen lopende tabel past, en de zoektreffer, het resultaat van `get_cbs_data` (`gearchiveerd`, `laatste_periode`), de Bronnen, de bronregel onder een rapportgrafiek en de kop van een CSV-export zeggen "…, gearchiveerd, laatste periode 2016/'17".
 
 | Eigenschap | Details |
 |------------|---------|
 | Toegang | CBS Open Data OData API |
 | Catalogus | [catalogus/cbs](https://cedanl.github.io/onderwijsdata-chat/catalogus/cbs/) |
-| Pakket | `onderwijsbronnen.cbs` (tot #910 het pakket `onderwijsdata`), in deze repo onder `packages/onderwijsbronnen`; de versie staat in `/version` onder `catalogus`, met de commit waaruit hij komt (#888) |
+| Pakket | `onderwijsbronnen.cbs` (eerder het pakket `onderwijsdata`), in deze repo onder `packages/onderwijsbronnen`; de versie staat in `/version` onder `catalogus`, met de commit waaruit hij komt |
 | Granulariteit | Nationaal, regionaal, per onderwijstype |
 | Tijdreeksen | Beschikbaar voor de meeste datasets |
-| Periode in de catalogus | Volgt de tabel zelf (#1070): `85776NED` (uitstromers ho; arbeidsmarktpositie na verlaten onderwijs) loopt 2006/'07-2023/'24 |
+| Periode in de catalogus | Volgt de tabel zelf: `85776NED` (uitstromers ho; arbeidsmarktpositie na verlaten onderwijs) loopt 2006/'07-2023/'24 |
 
 **Voorbeeldvragen:**
 - *"Hoeveel studenten zaten er in 2022 in het mbo?"*
@@ -38,7 +38,7 @@ De assistent haalt data op uit drie open bronnen: **CBS, DUO en RIO**. De juiste
 |------------|---------|
 | Toegang | RIO LOD (Linked Open Data) API v3 (`https://lod.onderwijsregistratie.nl/api/rio/v3`; v2 is op 19-10-2026 verwijderd) |
 | Catalogus | [catalogus/rio](https://cedanl.github.io/onderwijsdata-chat/catalogus/rio/) |
-| Pakket | `onderwijsbronnen.duo` en `onderwijsbronnen.rio` (tot #910 het pakket `riodata`), in deze repo onder `packages/onderwijsbronnen`; de versie staat in `/version` onder `catalogus`, met de commit waaruit hij komt (#888) |
+| Pakket | `onderwijsbronnen.duo` en `onderwijsbronnen.rio` (eerder het pakket `riodata`), in deze repo onder `packages/onderwijsbronnen`; de versie staat in `/version` onder `catalogus`, met de commit waaruit hij komt |
 | Inhoud | Instellingen, locaties, opleidingen, besturen |
 
 **Beschikbare resources** (de namen van de RIO-API):
@@ -52,11 +52,11 @@ De assistent haalt data op uit drie open bronnen: **CBS, DUO en RIO**. De juiste
 | `erkenningen` | Besturen, instellingen en vestigingen met hun erkenning | alleen via `get_rio_instelling` |
 | `organisatorische-eenheden`, `onderwijslocaties` | Aanbieders en fysieke locaties | niet per sector te selecteren: niet |
 
-Bij een doorstroomvraag die zelf het vo noemt, laten `aangeboden-opleidingen`, `opleidingen`, `opleidingserkenningen` en `onderwijslicenties` ook hun vo- en vavo-typen toe (`AANGEBODENVAVOOPLEIDING`, `VOOPLEIDING`, …), als [vo-context voor vervolgonderwijs](#vo-context-voor-vervolgonderwijs) (#880). Po- en (v)so-typen blijven dicht.
+Bij een doorstroomvraag die zelf het vo noemt, laten `aangeboden-opleidingen`, `opleidingen`, `opleidingserkenningen` en `onderwijslicenties` ook hun vo- en vavo-typen toe (`AANGEBODENVAVOOPLEIDING`, `VOOPLEIDING`, …), als [vo-context voor vervolgonderwijs](#vo-context-voor-vervolgonderwijs). Po- en (v)so-typen blijven dicht.
 
 Sinds v3 heet het typefilter op elk register `type` (v2: `erkenningtype`, `opleidingseenheidtype`, …), en bestaan `aangeboden-opleiding-cohorten`, `contactadressen` en `onderwijslocatiegebruiken` alleen nog als sub-resource van een ander record, niet als lijst. De chat laadt ze daarom niet; de catalogus noemt ze wel.
 
-### Fusies (RIO-overgangen, #728)
+### Fusies (RIO-overgangen)
 
 RIO legt elke fusie en overdracht vast als instellingsrelatie `OVERGANG_VOLLEDIG` of `OVERGANG_GEDEELTELIJK`, van de oude
 erkenning naar de nieuwe, met de dag van de overgang. Het DUO-register "Basisgegevens instellingen" voegt daar bij mbo,
@@ -69,14 +69,14 @@ hbo en wo niets aan toe (onderzoek 04-11-2026, no-go): de chat gebruikt alleen R
   opgegaan` met de vaste zin "Regionaal Opleidingen Centrum Friesland College (25LG) is per 1 augustus 2023 opgegaan in
   Firda (08PG) (volledige overgang)." Vindt de naam ook een actieve instelling (Regio College → Talland), dan komt de
   zin naast het overzicht. De zin staat ook onder het antwoord, in het Telling-blok. Een opgeheven po/vo-instelling
-  krijgt geen zin (#355).
+  krijgt geen zin.
 - **Meerjarige DUO-reeks per instelling:** DUO rekent elke reeks om naar de huidige code. Firda telt in 2021 en 2022 dus
   ook Friesland College mee. Valt een fusie na de telling (1 oktober) van het eerste jaar en uiterlijk op die van het
   laatste, dan krijgt het Telling-blok de regel "Fusie bij Firda (08PG): DUO telt de jaren vóór de fusie (1 augustus
   2023) bij de huidige instelling (voorgangers: …)". In de reeksen 2021–2025 geldt dat voor vijf instellingen: Vonk, KW1C,
   Firda, Drenthe College Terra en Talland. Yuverta (fusie 1-8-2021) valt vóór de eerste telling.
   - Een voorganger uit po, vo of so (wet `WPO`, `WVO` of `WEC` in RIO, op de dag vóór de overgang) staat niet in de
-    regel: een mbo- of ho-reeks van DUO telt die leerlingen niet (#937). Landstede nam per 1-8-2025 Morgen College
+    regel: een mbo- of ho-reeks van DUO telt die leerlingen niet. Landstede nam per 1-8-2025 Morgen College
     (02EX, vmbo) op en krijgt daarom geen regel. Een voorganger waarvan RIO de wet niet kent, blijft staan.
   - De selectie legt de regel vast bij het afleiden (`dekking.van`, `KeyMeta.fusies`), alleen bij DUO, minstens twee
     jaren en hooguit tien instellingen: een ranglijst van alle instellingen vraagt RIO niets.
@@ -106,7 +106,7 @@ hbo en wo niets aan toe (onderzoek 04-11-2026, no-go): de chat gebruikt alleen R
 | Dekking | MBO, HBO, WO |
 | Licentie | CC0 1.0 (hieronder) |
 
-**Licentie, voor elke DUO-bron (#971):** CC0 1.0. DUO verklaart op
+**Licentie, voor elke DUO-bron:** CC0 1.0. DUO verklaart op
 [Hergebruik open onderwijsdata](https://duo.nl/open_onderwijsdata/veelgestelde-vragen/hergebruik.jsp) dat op de open
 onderwijsdata die DUO beschikbaar stelt een CC0-verklaring van toepassing is, met de Engelse Legal Code als leidend
 (nagelezen 06-11-2026). Dat geldt voor de CKAN-portal onderwijsdata.duo.nl en voor de bestanden op
@@ -122,14 +122,14 @@ in de repo (en dus op de publieke spiegel) valt onder dezelfde regel, met de URL
 | Prognoses | Studentprognoses MBO, HO |
 | Diplomering | Geslaagden per opleiding, sector |
 | Instroom | Eerstejaars inschrijvingen |
-| Adressen | Vestigingsadressen instellingen: `adressen_ho` en `adressen_mbo` hebben de besturen in bestand 0 en de instellingen (met BRIN) in bestand 1, de standaard zonder bestandskeuze (#1033) |
+| Adressen | Vestigingsadressen instellingen: `adressen_ho` en `adressen_mbo` hebben de besturen in bestand 0 en de instellingen (met BRIN) in bestand 1, de standaard zonder bestandskeuze |
 
-**Bestandskeuze per instelling en jaar (ho, #1238):** de ho-datasets `p01hoinges`, `p02ho1ejrs`, `p03hoinschr` en
+**Bestandskeuze per instelling en jaar (ho):** de ho-datasets `p01hoinges`, `p02ho1ejrs`, `p03hoinschr` en
 `p04hogdipl` hebben per sector (hbo, wo) drie bestanden met dezelfde telling en een andere uitsplitsing: inclusief
 geslacht, inclusief opleidingsvorm en niveau opleiding. Elk bestand onderdrukt andere kleine aantallen als -1, dus een
 totaal per instelling verschilt per bestand. De vaste maat in de chat (`get_maat`) en de dashboards
 (`data/dashboard._load_ho_dataset`) kiezen daarom per dataset, sector, instelling en jaar hetzelfde bestand, met
-dezelfde functie (`tools/duo_bestandskeuze.kies_rijen`, besluit #1214). De tiebreak:
+dezelfde functie (`tools/duo_bestandskeuze.kies_rijen`). De tiebreak:
 
 1. het bestand met de minste onderdrukte cellen (-1) in de telkolom voor die instelling en dat jaar;
 2. bij een gelijk aantal onderdrukte cellen het hoogste totaal (zonder de -1);
@@ -144,12 +144,12 @@ ho-instelling per reeks en jaar (`bestandskeuze`), en elk dashboard in zijn bron
 deeltijd, duaal) filtert op OPLEIDINGSVORM, die alleen het opleidingsvorm-bestand heeft: dan is dat het bestand. De
 verdeling naar geslacht op het dashboard komt uit het geslacht-bestand, het enige met GESLACHT; haar som kan een paar
 studenten van het totaal afwijken. Mbo (één bestand per instelling en leerweg) en de prognosebestanden vallen buiten
-deze keuze. Tot #1238 nam de chat het opleidingsvorm-bestand over alle jaren en telde het dashboard de twee
+deze keuze. Eerder nam de chat het opleidingsvorm-bestand over alle jaren en telde het dashboard de twee
 geslacht-bestanden: voor dezelfde instelling en hetzelfde jaar gaven ze een ander getal. Het eerste bestand van een
 groep heet nog leidend: over alle jaren zijn daarin de minste cellen onderdrukt, en `get_duo_data` zonder resource
 laadt het.
 
-**Regio en nevenlocaties (mbo, #744):** adressen en studentaantallen bestaan bij DUO alleen per instelling (BRIN), met
+**Regio en nevenlocaties (mbo):** adressen en studentaantallen bestaan bij DUO alleen per instelling (BRIN), met
 de plaats van de hoofdvestiging. Zone.college (31JC) heeft zijn hoofdvestiging in Lochem en geeft 22 opleidingen in
 Doetinchem, waar het Graafschap College (24ZZ) staat; het is geen vestiging van het Graafschap College. Filtert
 `query_data` een mbo-bestand op de plaats, de gemeente, de provincie of de arbeidsmarktregio van de instelling
@@ -168,7 +168,7 @@ regio blijft leeg. Op 05-11-2026 kregen alle 55 instellingen van mbo-studenten-p
 De snippet zet de kolom op dezelfde manier, met de CBS-tabel via `onderwijsbronnen.cbs.data`.
 
 **Totalen blijven bij de hoofdvestiging.** Een som over de instellingen heen (bijvoorbeeld per jaar) telt alleen de
-instellingen met hun hoofdvestiging in het gebied, zoals vóór #744: anders telde een instelling met één locatie in het
+instellingen met hun hoofdvestiging in het gebied, zoals eerder: anders telde een instelling met één locatie in het
 gebied met al haar studenten mee (Gelderland 2025: 53.761 werd 104.040, met KW1C, Landstede en Yuverta). Een lezing in
 de toolresponse zegt hoeveel instellingen met alleen een onderwijslocatie in het gebied niet in het totaal zitten; die
 telling gebruikt dezelfde dagcache als de vergelijking per instelling.
@@ -195,7 +195,7 @@ Bekende grenzen: de locaties zijn die van het huidige aanbod, ook bij een reeks 
 niet-bekostigde aanbieders, en aanbieders die RIO nog onder een opgeheven instelling of een eigen bestuur voert (de
 Zaanse locaties van het Regio College, nu Talland; de Kop van Noord-Holland, nu Vonk). Een selectie die het model met
 `run_analysis` zelf op regio maakt, gaat er buiten om. Het dashboard "mijn instelling" kiest zijn peers nog op het
-adres van de hoofdvestiging (#904).
+adres van de hoofdvestiging.
 
 **Twee-stap patroon:**
 DUO-data wordt in twee stappen geladen: eerst `get_duo_data` (schema + preview), dan `query_data` (gefilterde rijen). Eenmaal geladen data wordt hergebruikt binnen een gesprek via de sessiecache.
@@ -208,7 +208,7 @@ DUO-data wordt in twee stappen geladen: eerst `get_duo_data` (schema + preview),
 
 ## Vo-context voor vervolgonderwijs
 
-De chat werkt voor mbo, hbo en wo; po, so en vo vallen buiten het profiel. Daarop is één uitzondering (epic #554, besluit A van #877): negen CBS-tabellen en één DUO-dataset over het vo geven context bij een vraag over vervolgonderwijs, zoals wie er vanuit het vo naar het mbo, hbo of wo doorstroomt of kan doorstromen.
+De chat werkt voor mbo, hbo en wo; po, so en vo vallen buiten het profiel. Daarop is één uitzondering: negen CBS-tabellen en één DUO-dataset over het vo geven context bij een vraag over vervolgonderwijs, zoals wie er vanuit het vo naar het mbo, hbo of wo doorstroomt of kan doorstromen.
 
 | Dataset | Wat | Periode |
 |---------|-----|---------|
@@ -223,25 +223,25 @@ De chat werkt voor mbo, hbo en wo; po, so en vo vallen buiten het profiel. Daaro
 | `85948NED` (CBS) | Terugkeer in het onderwijs van voortijdig schoolverlaters uit vo en mbo | 2007/'08-2022/'23 |
 | `voprognoses` (DUO) | Leerlingenprognose vo per instelling, onderwijsniveau en jaar (geen leerjaar) | 2024-2043 |
 
-- **Alleen bij een vraag over vervolgonderwijs.** De zoekfunctie toont deze tien alleen als de vraag van de gebruiker het hoger onderwijs noemt (hbo, wo, ho, hoger onderwijs, hogeschool, universiteit), of een vo-niveau (vmbo, havo, vwo, vo, vavo, voortgezet onderwijs, middelbare school, havisten) samen met het mbo, een doorstroomwoord (doorstroom, stromen door, uitstroom, vervolgonderwijs, vervolgopleiding, na het examen, na hun diploma) of een instroomwoord (instroom, eerstejaars, aankomende, toekomstige of potentiële studenten: de bovenbouw als voorspeller van de ho-instroom, #1039; instroom binnen het vo zoals "instroom in de havo" of "eerstejaars op het vwo" telt niet), of voortijdig schoolverlaters die terugkeren in het onderwijs. Code beslist dat (`ho_markers.opent_vo_context`), op de vraag van de gebruiker (bij een keuze op een verduidelijkingsvraag samen met de vraag die ze afbakent), niet op de zoekterm die het model meegeeft. Een keuze op een kaart uit code telt niet mee: "Landelijk: mbo, hbo en wo samen" op de afbakeningskaart is tekst van code en opent de poort niet (#968). Buiten de chat (MCP) is er geen gebruikersvraag en beslist de zoekterm. Zie [`search_catalog`](tools.md#search_catalog).
+- **Alleen bij een vraag over vervolgonderwijs.** De zoekfunctie toont deze tien alleen als de vraag van de gebruiker het hoger onderwijs noemt (hbo, wo, ho, hoger onderwijs, hogeschool, universiteit), of een vo-niveau (vmbo, havo, vwo, vo, vavo, voortgezet onderwijs, middelbare school, havisten) samen met het mbo, een doorstroomwoord (doorstroom, stromen door, uitstroom, vervolgonderwijs, vervolgopleiding, na het examen, na hun diploma) of een instroomwoord (instroom, eerstejaars, aankomende, toekomstige of potentiële studenten: de bovenbouw als voorspeller van de ho-instroom; instroom binnen het vo zoals "instroom in de havo" of "eerstejaars op het vwo" telt niet), of voortijdig schoolverlaters die terugkeren in het onderwijs. Code beslist dat (`ho_markers.opent_vo_context`), op de vraag van de gebruiker (bij een keuze op een verduidelijkingsvraag samen met de vraag die ze afbakent), niet op de zoekterm die het model meegeeft. Een keuze op een kaart uit code telt niet mee: "Landelijk: mbo, hbo en wo samen" op de afbakeningskaart is tekst van code en opent de poort niet. Buiten de chat (MCP) is er geen gebruikersvraag en beslist de zoekterm. Zie [`search_catalog`](tools.md#search_catalog).
 - **Voorbeelden.** Wel: "Hoeveel vmbo-leerlingen stromen door naar het mbo?", "Waar gaan havo-leerlingen heen na hun diploma?", "Hoeveel voortijdig schoolverlaters keren terug in het onderwijs?". Niet: "Hoeveel leerlingen zitten er op het vwo in Utrecht?" (een losse vo-vraag krijgt de vaste scope-uitleg) en "Hoeveel mbo-studenten per instelling?" (het mbo zonder vo-niveau).
-- **Toelating tot een ho-opleiding (#878, #957).** Een vraag naar de toelatingseisen van een ho-opleiding met havo of vwo als vooropleiding ("Welk profiel heb ik met havo nodig voor Verpleegkunde?", "Kan ik met een havo-diploma naar Geneeskunde?") krijgt niet de vaste scope-uitleg (`ho_markers.TOELATING_HO` in `agent/po_vraag.py`): het vo-niveau is dan de vooropleiding, geen vo-data, en de eisen komen uit de Studiekeuzedatabase (weergave `toelating`). Die vraag opent de vo-context niet. Een los toelatingswoord of een losse graad telt niet (#968): "Hoeveel leerlingen worden toegelaten tot het vwo?", "…een vwo-advies na de toelatingstoets?" en "Hoeveel leraren in het vo hebben een master?" krijgen de scope-uitleg. Het telt alleen als havo of vwo de vooropleiding is met een doel ("met havo … nodig/naar/toegelaten/studeren"), als een opleiding of studie het doel is ("voor de bachelor Psychologie"), bij een toelatingseis voor iets anders dan een vo-niveau, of bij numerus fixus en associate degree; een vo-doel ("naar/tot het vwo") sluit uit.
+- **Toelating tot een ho-opleiding.** Een vraag naar de toelatingseisen van een ho-opleiding met havo of vwo als vooropleiding ("Welk profiel heb ik met havo nodig voor Verpleegkunde?", "Kan ik met een havo-diploma naar Geneeskunde?") krijgt niet de vaste scope-uitleg (`ho_markers.TOELATING_HO` in `agent/po_vraag.py`): het vo-niveau is dan de vooropleiding, geen vo-data, en de eisen komen uit de Studiekeuzedatabase (weergave `toelating`). Die vraag opent de vo-context niet. Een los toelatingswoord of een losse graad telt niet: "Hoeveel leerlingen worden toegelaten tot het vwo?", "…een vwo-advies na de toelatingstoets?" en "Hoeveel leraren in het vo hebben een master?" krijgen de scope-uitleg. Het telt alleen als havo of vwo de vooropleiding is met een doel ("met havo … nodig/naar/toegelaten/studeren"), als een opleiding of studie het doel is ("voor de bachelor Psychologie"), bij een toelatingseis voor iets anders dan een vo-niveau, of bij numerus fixus en associate degree; een vo-doel ("naar/tot het vwo") sluit uit.
 - **Altijd met label.** Elke zoektreffer en elke bronvermelding (de Bronnen, de bronregel onder een rapportgrafiek, de kop van een CSV-export) noemt ze "vo-context voor vervolgonderwijs": het gaat om leerlingen in het voortgezet onderwijs, vavo-deelnemers of schoolverlaters, niet om mbo- of ho-studenten.
-- **Het vo-deel van gemengde bronnen (#879, #880).** De VSV-tabellen `85368NED`/`85367NED` en de woonregiotabellen `85701NED`/`85702NED` laden hun vo- en vavo-rijen erbij, en de RIO-registers met een typefilter laten hun vo- en vavo-typen toe, maar alleen als de vraag de vo-context opent én zelf een vo-niveau of voortijdig schoolverlaters noemt, zonder po of (v)so (`ho_markers.vo_deel_poort`). Wel: "Hoeveel vo-leerlingen worden voortijdig schoolverlater en hoeveel daarvan in het mbo?", "Hoeveel havisten en vwo'ers in Utrecht stromen door naar het hbo?", "Welke vavo-opleidingen bieden roc's in Utrecht aan?". Niet: "Hoeveel mbo-studenten verlaten voortijdig de school?", en ook niet "Hoeveel hbo-studenten wonen er in Utrecht?": die opent de zoekpoort, maar zonder vo-niveau zouden vo-leerlingen tussen de studenten komen. De totalen over vo en mbo samen ("Totaal onderwijs") en de po- en (v)so-rijen blijven weg. De bronregel noemt het deel per lading: "…, alleen mbo en vo (vo-context voor vervolgonderwijs)" bij CBS, "…, vo-context voor vervolgonderwijs" bij een RIO-pagina met een vo-type; een eerdere lading houdt haar bronregel, ook als een latere beurt dezelfde tabel anders laadt.
-- **Inspectieoordelen van vo-scholen (#881).** Achter dezelfde poort (`vo_deel_poort`) geeft `get_inspectieoordeel_vo` de oordelen van de Inspectie per afdeling (vmbo, havo, vwo, pro) van de vo-scholen in één gemeente, met het etiket "vo-context voor vervolgonderwijs" in het resultaat, de bronregel en de Bronnen. Wel: "Hoe beoordeelt de inspectie de havo/vwo-afdelingen van de scholen waar onze eerstejaars hbo vandaan komen in Utrecht?". Niet: "Wat is het inspectieoordeel van ROC Midden Nederland?" (daarvoor is `get_inspectieoordeel`), "Hoe beoordeelt de inspectie de havo-afdelingen in Utrecht?" en een vraag over één vo-school, die het vaste vo-antwoord krijgt. Zie [Onderwijsinspectie — oordelen per vo-school](#onderwijsinspectie-oordelen-per-vo-school-vo-context).
+- **Het vo-deel van gemengde bronnen.** De VSV-tabellen `85368NED`/`85367NED` en de woonregiotabellen `85701NED`/`85702NED` laden hun vo- en vavo-rijen erbij, en de RIO-registers met een typefilter laten hun vo- en vavo-typen toe, maar alleen als de vraag de vo-context opent én zelf een vo-niveau of voortijdig schoolverlaters noemt, zonder po of (v)so (`ho_markers.vo_deel_poort`). Wel: "Hoeveel vo-leerlingen worden voortijdig schoolverlater en hoeveel daarvan in het mbo?", "Hoeveel havisten en vwo'ers in Utrecht stromen door naar het hbo?", "Welke vavo-opleidingen bieden roc's in Utrecht aan?". Niet: "Hoeveel mbo-studenten verlaten voortijdig de school?", en ook niet "Hoeveel hbo-studenten wonen er in Utrecht?": die opent de zoekpoort, maar zonder vo-niveau zouden vo-leerlingen tussen de studenten komen. De totalen over vo en mbo samen ("Totaal onderwijs") en de po- en (v)so-rijen blijven weg. De bronregel noemt het deel per lading: "…, alleen mbo en vo (vo-context voor vervolgonderwijs)" bij CBS, "…, vo-context voor vervolgonderwijs" bij een RIO-pagina met een vo-type; een eerdere lading houdt haar bronregel, ook als een latere beurt dezelfde tabel anders laadt.
+- **Inspectieoordelen van vo-scholen.** Achter dezelfde poort (`vo_deel_poort`) geeft `get_inspectieoordeel_vo` de oordelen van de Inspectie per afdeling (vmbo, havo, vwo, pro) van de vo-scholen in één gemeente, met het etiket "vo-context voor vervolgonderwijs" in het resultaat, de bronregel en de Bronnen. Wel: "Hoe beoordeelt de inspectie de havo/vwo-afdelingen van de scholen waar onze eerstejaars hbo vandaan komen in Utrecht?". Niet: "Wat is het inspectieoordeel van ROC Midden Nederland?" (daarvoor is `get_inspectieoordeel`), "Hoe beoordeelt de inspectie de havo-afdelingen in Utrecht?" en een vraag over één vo-school, die het vaste vo-antwoord krijgt. Zie [Onderwijsinspectie — oordelen per vo-school](#onderwijsinspectie-oordelen-per-vo-school-vo-context).
 - **Verder geen po, so of vo.** Alle andere po-, so- en vo-bronnen blijven buiten het profiel, ook met een dataset-ID uit de vraag: de gearchiveerde CBS-reeksen (zoals `80040ned`-`80043ned`), de DUO-bestanden t/m 2019 (`01/02voins-v1`, `03/04_voex-v1`), `06_vomtgo`, `adressen_vo` en alles over po en (v)so. Ze komen pas mee als een echte vraag erom vraagt.
 
 **Grenzen.** De uitzondering is minder streng dan ze klinkt:
 
-- **Een vervolgvraag zonder eigen woord blijft dicht.** "En voor het vwo?" na een doorstroomvraag noemt zelf geen ho en geen doorstroom; de poort kijkt alleen naar de vraag van deze beurt (#597).
-- **Een ho-vraag opent alles.** Wie het ho noemt, krijgt de hele vo-context, ook als de vraag niet over doorstroom gaat. Daarom staat `adressen_vo` er niet in: bij "Wat is het adres van de Hogeschool Utrecht?" kwam hij op rang 3 (#877).
+- **Een vervolgvraag zonder eigen woord blijft dicht.** "En voor het vwo?" na een doorstroomvraag noemt zelf geen ho en geen doorstroom; de poort kijkt alleen naar de vraag van deze beurt.
+- **Een ho-vraag opent alles.** Wie het ho noemt, krijgt de hele vo-context, ook als de vraag niet over doorstroom gaat. Daarom staat `adressen_vo` er niet in: bij "Wat is het adres van de Hogeschool Utrecht?" kwam hij op rang 3.
 - **Doorstroom binnen het vo telt niet**, als de vraag het doel noemt ("van het vmbo naar de havo"). Zonder doel ("Hoeveel vo-leerlingen stromen door?") gaat de poort wel open.
 - **Een vo-school blijft dicht.** Een vraag over één vo-school ("het Erasmus Gymnasium") krijgt het vaste vo-antwoord, ook met een doorstroomwoord: er is geen doorstroom per school in deze set.
-- **`85566NED` vindt trefwoorden, geen volzin.** De catalogus noemt zijn onderwijstype "VO", niet vmbo, havo of vwo; sinds #882 raakt een vo-schoolsoort het onderwijstype van een vo-contextrecord, zodat hij bij "doorstroom vmbo mbo" en "doorstroom vwo wo" op rang 4 staat en bij "havo doorstroom vervolgonderwijs" op rang 2. Met de volzin ("Hoeveel vmbo-leerlingen stromen door naar het mbo?") staat hij nog buiten de top 15: "vmbo-leerlingen" en "stromen door" raken hem niet. Een tabel over vo en mbo samen krijgt die schoolsoorten niet.
+- **`85566NED` vindt trefwoorden, geen volzin.** De catalogus noemt zijn onderwijstype "VO", niet vmbo, havo of vwo; een een vo-schoolsoort het onderwijstype van een vo-contextrecord, zodat hij bij "doorstroom vmbo mbo" en "doorstroom vwo wo" op rang 4 staat en bij "havo doorstroom vervolgonderwijs" op rang 2. Met de volzin ("Hoeveel vmbo-leerlingen stromen door naar het mbo?") staat hij nog buiten de top 15: "vmbo-leerlingen" en "stromen door" raken hem niet. Een tabel over vo en mbo samen krijgt die schoolsoorten niet.
 - **Een dataset-ID laadt zonder poort.** De poort zit alleen in het zoeken: met een van deze tien ID's (`dataset_details`, `get_cbs_data`, `get_duo_data`) laadt de chat de data ook zonder doorstroomvraag.
 - **Alle vo-rijen in de vo-tabellen.** De vo-tabellen krijgen geen sectorselectie: ze laden al hun rijen (bij `85566NED` ook vso, bij `85948NED` ook de mbo-kolommen).
 - **Het vo-deel van een gemengde bron alleen in de chat.** Buiten de chat (MCP, evals) is er geen gebruikersvraag; daar laden de gemengde CBS-tabellen alleen hun mbo/hbo/wo-rijen en weigeren de RIO-registers een vo-type, ook met een dataset-ID. Een herlaadrecept onthoudt wel of een lading het vo-deel had.
-- **Een vervolgvraag zonder vo-niveau laadt geen vo-rijen.** "En per gemeente?" na een doorstroomvraag noemt zelf geen vo: de poort kijkt naar de vraag van deze beurt (#597), net als de zoekpoort.
+- **Een vervolgvraag zonder vo-niveau laadt geen vo-rijen.** "En per gemeente?" na een doorstroomvraag noemt zelf geen vo: de poort kijkt naar de vraag van deze beurt, net als de zoekpoort.
 - **RIO geeft geen aantallen.** Het vavo-aanbod van een roc komt uit één pagina van het register, zonder totaal; vavo-deelnemers tellen doet `85329NED`. De retrieval-baseline vindt `aangeboden-opleidingen` bij "vavo opleidingsaanbod" op rang 4, met de vraag zelf niet in de top 15 (mbo-32).
 
 ---
@@ -250,9 +250,9 @@ De chat werkt voor mbo, hbo en wo; po, so en vo vallen buiten het profiel. Daaro
 
 **ROA-data** biedt landelijke referentiewaarden voor de aansluiting tussen onderwijs en arbeidsmarkt. In de chat via `get_roa_benchmark`: schoolverlatersinformatie (SIS, alleen landelijk) en de prognose tot 2030 per opleidingsniveau (mbo2-4, bachelor, master) of opleidingssector, landelijk of per arbeidsmarktregio of provincie. Het resultaat noemt per onderdeel de regio waar de cijfers vandaan komen. Ook gebruikt in het regiodashboard.
 
-**Welke editie (#1091).** Dashboards (Arbeidsmarkt, Mijn instelling), `get_roa_benchmark` en de snippet laden het arbeidsmarktbestand dat de catalogus van `onderwijsbronnen` (`roa_resources.json`) als `meest_recente_editie` markeert: nu `arbeidsmarkt_editie2026`, editie 2026 (`roa_bestand` in `data/arbeidsmarkt.py`). Tot #1091 laadden ze `arbeidsmarkt`, editie 2025, terwijl de catalogus 2026 als nieuwste noemde. Er is geen pin: een bewuste pin op een oudere editie staat in `ROA_PIN` met de reden in `ROA_PIN_REDEN`, en hoort dan hier met die reden; `tests/test_roa_editie.py` faalt als de app een oudere editie laadt dan de nieuwste zonder zo'n pin. De thema's komen uit het geladen bestand, niet uit vaste tekst: editie 2025 heeft "Schoolverlatersinformatie (SIS 2024)" en "Risicoindicatoren en arbeidsmarktprognoses tot 2030", editie 2026 "(SIS 2025)" en "…tot 2030, actualisering". Een bestand zonder herkend SIS- of prognosethema is een fout (`RoaThemaOnbekend`), geen lege tabel: het dashboard noemt het onderdeel dan als niet beschikbaar. Het bronblok van de dashboards, de bronregel in de chat ("editie 2026, SIS 2025, versie v20260901") en het venster Databronnen (via `/api/version`) noemen dezelfde editie en hetzelfde SIS-jaar. Editie 2026 verschuift cijfers: zo is de prognose voor bachelors landelijk "redelijk" (editie 2025: "matig").
+**Welke editie.** Dashboards (Arbeidsmarkt, Mijn instelling), `get_roa_benchmark` en de snippet laden het arbeidsmarktbestand dat de catalogus van `onderwijsbronnen` (`roa_resources.json`) als `meest_recente_editie` markeert: nu `arbeidsmarkt_editie2026`, editie 2026 (`roa_bestand` in `data/arbeidsmarkt.py`). Eerder laadden ze `arbeidsmarkt`, editie 2025, terwijl de catalogus 2026 als nieuwste noemde. Er is geen pin: een bewuste pin op een oudere editie staat in `ROA_PIN` met de reden in `ROA_PIN_REDEN`, en hoort dan hier met die reden; `tests/test_roa_editie.py` faalt als de app een oudere editie laadt dan de nieuwste zonder zo'n pin. De thema's komen uit het geladen bestand, niet uit vaste tekst: editie 2025 heeft "Schoolverlatersinformatie (SIS 2024)" en "Risicoindicatoren en arbeidsmarktprognoses tot 2030", editie 2026 "(SIS 2025)" en "…tot 2030, actualisering". Een bestand zonder herkend SIS- of prognosethema is een fout (`RoaThemaOnbekend`), geen lege tabel: het dashboard noemt het onderdeel dan als niet beschikbaar. Het bronblok van de dashboards, de bronregel in de chat ("editie 2026, SIS 2025, versie v20260901") en het venster Databronnen (via `/api/version`) noemen dezelfde editie en hetzelfde SIS-jaar. Editie 2026 verschuift cijfers: zo is de prognose voor bachelors landelijk "redelijk" (editie 2025: "matig").
 
-**Hbo- en wo-opleidingen (#745).** ROA deelt de opleidingen in naar ONR2019: niveau (Bachelor, "Master, doctor"), sector, subsector en opleidingstype. In AIS 2030 (editie 2025, versie v20251218) staan voor het ho 8 bachelor- en 7 master-subsectoren, ook per arbeidsmarktregio en provincie (de prognose, als typering), en 26 bachelor- en 21 master-opleidingstypen, alleen landelijk. De code in de kolom `waarde` geeft de hiërarchie: subsector 32120, haar typen 32121-32123. Met het argument `onderdeel` (het DUO-onderdeel, zoals `GEDRAG_EN_MAATSCHAPPIJ`) geeft de tool naast de ho-niveaus de gekoppelde subsector (of sector) voor de regio en de opleidingstypen eronder, landelijk.
+**Hbo- en wo-opleidingen.** ROA deelt de opleidingen in naar ONR2019: niveau (Bachelor, "Master, doctor"), sector, subsector en opleidingstype. In AIS 2030 (editie 2025, versie v20251218) staan voor het ho 8 bachelor- en 7 master-subsectoren, ook per arbeidsmarktregio en provincie (de prognose, als typering), en 26 bachelor- en 21 master-opleidingstypen, alleen landelijk. De code in de kolom `waarde` geeft de hiërarchie: subsector 32120, haar typen 32121-32123. Met het argument `onderdeel` (het DUO-onderdeel, zoals `GEDRAG_EN_MAATSCHAPPIJ`) geeft de tool naast de ho-niveaus de gekoppelde subsector (of sector) voor de regio en de opleidingstypen eronder, landelijk.
 
 - **De koppeling is een tabel van de app**, geen indeling van DUO of ROA: `data/roa_koppeling.py`. Ze is gemeten op de ISCED-rubrieken van de erkende opleidingen in DUO (`overzicht-erkenningen-ho`, 05-11-2026): een onderdeel hoort bij een subsector als ten hoogste 20% van zijn opleidingen aantoonbaar elders valt, anders bij de sector erboven, anders nergens. Op beide niveaus gekoppeld: Gezondheidszorg, Landbouw en natuurlijke omgeving, Onderwijs, Recht (ook op type: recht), Taal en cultuur en Techniek. Economie koppelt bij de master aan een subsector, bij de bachelor alleen aan de sector (logistiek, horeca en toerisme vallen bij ROA onder dienstverlening). Gedrag en maatschappij koppelt alleen bij de master. Natuur (informatica en kunstmatige intelligentie vallen bij ROA onder techniek en ict) en Sectoroverstijgend koppelen niet. Per niveau staat in het resultaat hoeveel opleidingen elders vallen.
 - **Wat de bron niet kan, zegt de tool zelf:** het opleidingstype is alleen landelijk ("opleidingstype alleen landelijk"), ROA splitst niet naar hbo en wo, een ongekoppeld onderdeel houdt alleen de cijfers per niveau, en UWV-vacatures hebben geen opleidingsniveau.
@@ -270,7 +270,7 @@ De chat werkt voor mbo, hbo en wo; po, so en vo vallen buiten het profiel. Daaro
 
 **Openstaande vacatures; SBI 2008, regio** ([83599NED](https://opendata.cbs.nl/#/CBS/nl/dataset/83599NED/table)) is
 de vacaturebron van de [dashboards](dashboards.md#vacatures-cbs-83599ned) Arbeidsmarkt en Mijn instelling (de
-payload van `/api/dashboard/regio`), sinds #1225 (besluit #1221), en sinds #1226 van de chat (`get_vacatures`, zie
+payload van `/api/dashboard/regio`), en van de chat (`get_vacatures`, zie
 [Tools](tools.md#get_vacatures)). Tot dan was dat UWV Open Match, een momentopname van 16 mei 2023 die UWV niet meer
 bijwerkt (zie [UWV](#uwv-uitvoeringsinstituut-werknemersverzekeringen)). De tabel staat in de CBS-catalogus
 (`cbs_datasets*.json`) met titel, licentie, frequentie en laatste periode; `search_catalog` en `dataset_details` wijzen
@@ -292,7 +292,7 @@ naar `get_vacatures`.
   "geen gegevens", nooit 0; een gemiddelde over een kwartaal zonder cijfer ook.
 - **Voorlopig in het bronblok:** de regel van 83599NED onder een dashboard noemt het kwartaal, het gemiddelde, de
   licentie en de kwartalen die CBS voorlopig noemt (`data/bronblok.py`).
-- **In de chat** (`get_vacatures`, #1226): dezelfde lader, voor één provincie, alle secties of één sectie, met het
+- **In de chat** (`get_vacatures`): dezelfde lader, voor één provincie, alle secties of één sectie, met het
   totaal erbij. Elke waarde heeft haar periode en status (voorlopig, definitief of geen gegevens); de tabel staat in de
   store, zodat bronregel ("laatste kwartaal 2026 3e kwartaal", met de voorlopige kwartalen), citaties, snippet,
   herlaad en CSV-export meelopen. De tabel gaat tot provincie: een gemeente, woonplaats of arbeidsmarktregio krijgt de
@@ -323,7 +323,7 @@ naar `get_vacatures`.
 
 **Ontstane vacatures; beroepenindeling ROA-CBS 2014 (BRC 2014), SBI 2008**
 ([85081NED](https://opendata.cbs.nl/#/CBS/nl/dataset/85081NED/table)) geeft de vacatures per beroep. In de chat via
-`get_ontstane_vacatures` (#1227, zie [Tools](tools.md#get_ontstane_vacatures)); de dashboards gebruiken haar niet. De
+`get_ontstane_vacatures` (zie [Tools](tools.md#get_ontstane_vacatures)); de dashboards gebruiken haar niet. De
 tabel staat in de CBS-catalogus (`cbs_datasets*.json`, `cbs_tableinfo.json`) met titel, licentie, frequentie en de
 status per jaar; `search_catalog` en `dataset_details` wijzen naar `get_ontstane_vacatures`.
 
@@ -354,7 +354,7 @@ status per jaar; `search_catalog` en `dataset_details` wijzen naar `get_ontstane
 
 ## UWV — Uitvoeringsinstituut Werknemersverzekeringen
 
-**UWV-vacaturedata** is in de chat een archief (#1226): `get_uwv_vacatures` geeft de vacatures per provincie of gemeente en beroepencluster op de laatste peildatum, 16-05-2023. Elk resultaat begint met het veld `archief` (de peildatum en de melding dat UWV deze reeks niet meer maakt, met de verwijzing naar `get_vacatures` en `get_ontstane_vacatures`); ook een melding zonder cijfers (een onbekende plaats of sector) begint ermee. Het model gebruikt de tool alleen bij een vraag naar mei 2023 of de oude momentopname. In de chat via `get_uwv_vacatures` per provincie of gemeente en onderwijssector. De dashboards gebruiken UWV sinds #1225 niet meer: hun vacatures komen uit [CBS 83599NED](#cbs-83599ned-openstaande-vacatures). Welke beroepenclusters bij een sector horen, is een indeling van deze app, gemaakt met een taalmodel (`data/sector_cluster_mapping.json`); UWV deelt vacatures niet in onderwijssectoren in. Welk model en welke prompt de huidige indeling maakten, is niet vastgelegd, en de indeling is nog niet gevalideerd: een steekproef van 30 clusters (`docs/sector-cluster-steekproef.csv`, `scripts/steekproef_sector_mapping.py`) wacht op handmatige beoordeling. Een cluster dat het model bij geen sector zette, staat in `_niet_toegewezen`; een test bewaakt dat elk cluster uit de snapshot een plaats heeft (#873). Het resultaat houdt de UWV-aantallen, die indeling (met versie en model) en het gewogen sectorgetal apart. Een beroepencluster dat bij meer sectoren hoort, telt per sector naar rato mee, zodat de sectoren samen nooit meer vacatures hebben dan het totaal. UWV legt bij vacatures geen opleidingsniveau vast.
+**UWV-vacaturedata** is in de chat een archief: `get_uwv_vacatures` geeft de vacatures per provincie of gemeente en beroepencluster op de laatste peildatum, 16-05-2023. Elk resultaat begint met het veld `archief` (de peildatum en de melding dat UWV deze reeks niet meer maakt, met de verwijzing naar `get_vacatures` en `get_ontstane_vacatures`); ook een melding zonder cijfers (een onbekende plaats of sector) begint ermee. De instructie aan het model is de tool alleen te gebruiken bij een vraag naar mei 2023, de oude momentopname of UWV-beroepenclusters. Dat is een instructie, geen afgedwongen routing: bij een actueel geformuleerde UWV-vraag kan het model toch het archief kiezen; het resultaat noemt dan altijd de peildatum. In de chat via `get_uwv_vacatures` per provincie of gemeente en onderwijssector. De dashboards gebruiken UWV niet meer: hun vacatures komen uit [CBS 83599NED](#cbs-83599ned-openstaande-vacatures). Welke beroepenclusters bij een sector horen, is een indeling van deze app, gemaakt met een taalmodel (`data/sector_cluster_mapping.json`); UWV deelt vacatures niet in onderwijssectoren in. Welk model en welke prompt de huidige indeling maakten, is niet vastgelegd, en de indeling is nog niet gevalideerd: een steekproef van 30 clusters (`docs/sector-cluster-steekproef.csv`, `scripts/steekproef_sector_mapping.py`) wacht op handmatige beoordeling. Een cluster dat het model bij geen sector zette, staat in `_niet_toegewezen`; een test bewaakt dat elk cluster uit de snapshot een plaats heeft. Het resultaat houdt de UWV-aantallen, die indeling (met versie en model) en het gewogen sectorgetal apart. Een beroepencluster dat bij meer sectoren hoort, telt per sector naar rato mee, zodat de sectoren samen nooit meer vacatures hebben dan het totaal. UWV legt bij vacatures geen opleidingsniveau vast.
 
 Een UWV- of ROA-resultaat is in de chat een dataset zoals elke andere: de tabel erachter (UWV: alle beroepenclusters van de plaats met het aantal vacatures; ROA: elk cijfer als rij met onderdeel, regio, opleiding en indicator) staat in de store onder een `data_key`, met de laadaanroep en de peildatum of versie. Daardoor lopen rapport en dashboard, het recept na een herstart, de bronnenlijst, de citaties, de snippet en de CSV-export mee; tot dan bestonden UWV en ROA voor het rapport niet en schreef het model dat er geen vacaturegegevens waren.
 
@@ -376,26 +376,26 @@ Een UWV- of ROA-resultaat is in de chat een dataset zoals elke andere: de tabel 
     [Spanningsindicator](https://www.uwv.nl/nl/arbeidsmarktinformatie/dashboards/dashboard-spanningsindicator) (per
     arbeidsmarktregio en beroepsgroep), en CBS, in tabel
     [83599NED](https://opendata.cbs.nl/#/CBS/nl/dataset/83599NED/table) (openstaande vacatures per provincie en
-    bedrijfstak, SBI 2008). De dashboards laden die CBS-tabel sinds #1225
-    ([CBS 83599NED](#cbs-83599ned-openstaande-vacatures)), de chat sinds #1226 met `get_vacatures`.
+    bedrijfstak, SBI 2008). De dashboards laden die CBS-tabel
+    ([CBS 83599NED](#cbs-83599ned-openstaande-vacatures)), de chat met `get_vacatures`.
 
     Daarom noemen de chat en haar bronregels de ouderdom van de peildatum ("peildatum 16 mei 2023, ruim 3 jaar oud");
     boven de 12 maanden (`VACATURES_VEROUDERD_MAANDEN` in `data/arbeidsmarkt.py`) staat er een waarschuwing met deze
-    verwijzingen (#1219).
+    verwijzingen.
 
 ---
 
 ## Onderwijsinspectie — oordelen per bestuur
 
 De Inspectie publiceert elke maand een peilbestand met het oordeel per bevoegd gezag (`…-oordeel-en-standaard-bg.ods`,
-CC0 1.0). In de chat via `get_inspectieoordeel`, alleen voor mbo-instellingen (#749).
+CC0 1.0). In de chat via `get_inspectieoordeel`, alleen voor mbo-instellingen.
 - **Per bestuur:** het oordeel geldt per bestuur, niet per instelling, vestiging of opleiding.
 - **Gemengd bestuur:** heeft het bestuur ook po, vo of ho, dan zegt het antwoord dat het oordeel over het hele bestuur
   gaat. Eind 2026 noemden ruim 160 besturen mbo; ongeveer 125 daarvan hebben alleen mbo (peil 1 november 2026; het bestand ververst maandelijks).
 - **Hoger onderwijs:** het hoger onderwijs heeft geen oordeel per bestuur. Daar accrediteert de NVAO de opleidingen.
   De accreditatiedatums per opleiding staan in `get_accreditatie` (zie hieronder); de NVAO-oordelen zitten (nog) niet
   in de app.
-- **Onderzoekskader:** de standaarden staan per kader in andere kolommen (#874). Onder het kader 2021 (`Kader` =
+- **Onderzoekskader:** de standaarden staan per kader in andere kolommen. Onder het kader 2021 (`Kader` =
   `BST2021` of `BST21_V25`) zijn dat BKA1-3, onder het kader 2017 (`BST2017`) KA1-3 en FB1-3 met daarnaast een oordeel
   per kwaliteitsgebied. De namen komen uit de [toelichting open data oordelen en standaarden
   2025/2026](https://www.onderwijsinspectie.nl/documenten/2025/09/02/toelichting-open-data-oordelen-en-standaarden-2025-2026).
@@ -415,7 +415,7 @@ CC0 1.0). In de chat via `get_inspectieoordeel`, alleen voor mbo-instellingen (#
 
 In hetzelfde maandelijkse document staat het peilbestand per school en onderwijssoort voor po, so en vo
 (`…-oordeel-en-standaard-po-so-vo.ods`, CC0 1.0 volgens de documentpagina). In de chat via `get_inspectieoordeel_vo`,
-alleen als vo-context voor vervolgonderwijs (#881): bij een vraag die de vo-context opent en zelf het vo noemt (zie
+alleen als vo-context voor vervolgonderwijs: bij een vraag die de vo-context opent en zelf het vo noemt (zie
 [Vo-context voor vervolgonderwijs](#vo-context-voor-vervolgonderwijs)).
 - **Per afdeling:** bij vo is het object van toezicht de onderwijssoort op één vestiging (`Elementtype` ODS): het oordeel
   geldt voor bijvoorbeeld de havo-afdeling van die vestiging, niet voor de school als geheel en niet voor het bestuur.
@@ -460,7 +460,7 @@ alleen als vo-context voor vervolgonderwijs (#881): bij een vraag die de vo-cont
 DUO publiceert elk voorjaar de indicatoren van het geïntegreerd jaardocument mbo
 (`…/images/{editie}-indicatoren-per-instelling.xlsx`, vindbaar via
 [indicatoren.jsp](https://duo.nl/open_onderwijsdata/middelbaar-beroepsonderwijs/indicatoren/indicatoren.jsp)). In de
-chat via `get_mbo_indicatoren`, alleen voor mbo-instellingen (#727).
+chat via `get_mbo_indicatoren`, alleen voor mbo-instellingen.
 - **Inhoud:** jaarresultaat, diplomaresultaat en het percentage nieuwe vsv'ers, drie schooljaren, elk naast de waarde
   van de vergelijkingsgroep: alle roc's (ROC) of alle beroepscolleges (BER), een gewogen gemiddelde op
   deelnemersaantallen. De code rondt af op één decimaal en berekent het verschil in procentpunt.
@@ -468,7 +468,7 @@ chat via `get_mbo_indicatoren`, alleen voor mbo-instellingen (#727).
   fusie, en het laatste vsv-jaar is voorlopig (zo gelabeld in het resultaat). Oudere edities (2021 en 2022 als `.xls`,
   met andere vergelijkingsgroepen) leest de app niet.
 - **Geen financiën:** de sheet `Financieel` (per bestuur, afgeleid van XBRL) leest de app niet: de financiën per bestuur
-  komen uit de verantwoording uit XBRL zelf (hieronder, #935).
+  komen uit de verantwoording uit XBRL zelf (hieronder).
 - **Geen cijfer:** een lege cel en een exacte 0 zijn "geen cijfer", tot DUO uitsluitsel geeft. In de editie 2026 staat
   0 bij de vsv van Talland College en Drenthe College Terra over 2023/24 en 2024/25.
 - **Per instelling:** de cijfers gelden per BRIN, niet per opleiding, vestiging of bestuur. Eén organisatie kan twee
@@ -496,11 +496,11 @@ chat via `get_mbo_indicatoren`, alleen voor mbo-instellingen (#727).
 DUO publiceert elk jaar (september/oktober) de jaarrekeningen die de besturen in XBRL aanleveren, per onderdeel als
 xlsx op [financiele-verantwoording-uit-xbrl.jsp](https://duo.nl/open_onderwijsdata/onderwijs-algemeen/financiele-overzichten/financiele-verantwoording-uit-xbrl.jsp).
 In de chat via `get_bestuursfinancien`; in het pakket `onderwijsbronnen.duo.financien`, in de catalogus als
-`duo:financien` (geen CKAN-dataset; `get_duo_data` verwijst naar de tool). Onderzoek en besluit: #725, bouw: #935.
+`duo:financien` (geen CKAN-dataset; `get_duo_data` verwijst naar de tool). 
 - **Inhoud:** solvabiliteit I en II, liquiditeit (current ratio), rentabiliteit en het totaal van de verantwoorde
   rijksbijdragen, per bestuur en verslagjaar (de laatste vijf; editie 2021-2025, gepubliceerd 15 september 2026).
   Weerstandsvermogen, kapitalisatiefactor en netto werkkapitaal zijn voor mbo, hbo en wo leeg en blijven weg.
-- **Alleen mbo, hbo en wo:** besturen die DUO aan po of vo toerekent, laadt de app niet (fail closed, #355). DUO rekent
+- **Alleen mbo, hbo en wo:** besturen die DUO aan po of vo toerekent, laadt de app niet (fail closed). DUO rekent
   een bestuur met meer sectoren toe aan één leidende sector: Aeres Hogeschool hoort bij een bestuur onder mbo.
 - **Editie uit de bestandsnaam:** de jaren staan in de naam, dus de app leest de pagina en neemt per onderdeel de
   nieuwste. Een vervallen bestand geeft HTTP 200 met een HTML-pagina (soft 404): dat telt niet als bestand. De
@@ -521,15 +521,15 @@ In de chat via `get_bestuursfinancien`; in het pakket `onderwijsbronnen.duo.fina
 - **Leeg is geen nul:** een lege cel blijft `null`. Bij de wo-besturen met umc staat de rijksbijdrage voor de
   werkplaatsfunctie apart; het totaal is zonder dat bedrag (nagerekend op alle 90 wo-rijen).
 - **Fusies:** XBRL rekent niet om naar het huidige bestuur, de DUO-studentbestanden wel. Een voorganger houdt eigen
-  rijen tot zijn laatste verslagjaar; het antwoord meldt een bestuursfusie binnen de reeks uit de RIO-overgangen (#728),
+  rijen tot zijn laatste verslagjaar; het antwoord meldt een bestuursfusie binnen de reeks uit de RIO-overgangen,
   alleen met voorgangers die zelf als mbo-, hbo- of wo-bestuur in de verantwoording staan.
 - **Vaste voorbehouden:** het hele bestuur (ook vo), geen uitspraak over kwaliteit, verslagjaar = boekjaar en niet door
   een accountant gecontroleerd, één variant, een signaal is geen oordeel.
 - **Licentie:** CC0 1.0, zoals alle open onderwijsdata van DUO ([de regel](#duo-dienst-uitvoering-onderwijs)); de
   pagina van het bestand noemt zelf geen licentie. Een schriftelijke bevestiging per bestand is er niet. `LICENTIE_BEVESTIGD` in `tools/beschikbaarheid.py` staat daarom op True; op False geeft de tool op playground en
   productie weer alleen een melding, en bepaalt dezelfde regel de status in search_catalog (dan `alleen_catalogus`), de
-  suggestievragen op het startscherm en de tellingen (#956).
-- **Citaties, telling en export (#956):** elk getal uit de tool krijgt een citatie (ook met decimale komma); de tabel
+  suggestievragen op het startscherm en de tellingen.
+- **Citaties, telling en export:** elk getal uit de tool krijgt een citatie (ook met decimale komma); de tabel
   achter het resultaat (`financien.overzicht`, onafgerond) staat in de store als `financien:<sleutel>` met dataset
   `duo:financien` en de editie als peilmoment, en is als CSV met inhoudshash te exporteren. De Telling noemt over hoeveel
   eenheden het sectorcijfer gaat en een fusie in de reeks.
@@ -549,9 +549,9 @@ In de chat via `get_bestuursfinancien`; in het pakket `onderwijsbronnen.duo.fina
 DUO publiceert dagelijks de erkende ho-opleidingen per instelling (`overzicht-erkenningen-ho`, CC0 zoals elke
 [DUO-bron](#duo-dienst-uitvoering-onderwijs); CKAN meldt `cc-by`), met de datums
 die de NVAO of de minister over de accreditatie vastlegt (toelichting v1.8). In de chat via `get_accreditatie`, per
-hbo- of wo-opleiding (#726, stap A).
+hbo- of wo-opleiding (stap A).
 - **Geen oordeel:** het overzicht bevat geen NVAO-oordeel (voldoende, goed, excellent), geen besluittekst en geen
-  rapport. De NVAO publiceert die zelf; of de app ze mag ophalen, wacht op toestemming van de NVAO (#726, stap B).
+  rapport. De NVAO publiceert die zelf; of de app ze mag ophalen, wacht op toestemming van de NVAO (stap B).
 - **Inleverdatum:** `ACCREDITATIE_INLEVERDATUM` is de uiterste indiening van het visitatierapport voor de volgende
   beoordeling, geen einddatum. De tool noemt hem zo en zegt het erbij.
 - **Vervaldatum:** `ACCREDITATIE_VERVALDATUM` geldt alleen voor de termijn van een nieuwe opleiding.
@@ -571,7 +571,7 @@ hbo- of wo-opleiding (#726, stap A).
 Het wettelijk collegegeld staat in artikel 9 van de Regeling financiën hoger onderwijs
 ([BWBR0024005](https://wetten.overheid.nl/BWBR0024005)). De app haalt de wettekst (ruim 700 KB HTML) niet bij elke
 vraag op: de bedragen staan in een kleine vaste tabel in `tools/collegegeld.py`, per studiejaar met de wetsversie en
-de dag waarop ze zijn nagelezen. In de chat via `get_collegegeld`, één studiejaar per aanroep (#729).
+de dag waarop ze zijn nagelezen. In de chat via `get_collegegeld`, één studiejaar per aanroep.
 - **Voltijd en deeltijd:** per studiejaar het volledig wettelijk collegegeld (voltijd, artikel 7.45a, derde lid, WHW)
   en het minimum- en maximumbedrag van het gedeeltelijk wettelijk collegegeld (deeltijd en duaal, vierde lid). Het
   bedrag voor deeltijd of duaal kiest de instelling tussen die twee (artikel 7.45, tweede lid); dat bedrag staat niet
@@ -606,7 +606,7 @@ de dag waarop ze zijn nagelezen. In de chat via `get_collegegeld`, één studiej
 
 Universiteiten van Nederland (UNL) publiceert jaarlijks het WOPI-personeelsbestand als xlsx met draaitabellen
 ([downloadpagina](https://www.universiteitenvannederland.nl/downloadbare-gegevens-personeel)). Het pakket leest het in
-`onderwijsbronnen.unl`, de chat via `get_wo_personeel` (#936; onderzoek en besluit op #731). Alleen wo: voor hbo en mbo
+`onderwijsbronnen.unl`, de chat via `get_wo_personeel`. Alleen wo: voor hbo en mbo
 bestaat geen open personeelsbestand per instelling, en de tool zegt dat bij zo'n vraag.
 - **Achter een vlag:** `ENABLE_WO_PERSONEEL` staat alleen in `manifests/test` aan. UNL zegt niets over hergebruik
   ("De universiteiten zijn eigenaar van deze gegevens"); playground wacht op een schriftelijk ja van UNL. Er staat geen
@@ -637,8 +637,8 @@ bestaat geen open personeelsbestand per instelling, en de tool zegt dat bij zo'n
 | Inhoud | fte per functiecategorie en vast/tijdelijk (Tabel 1), personen per leeftijdsklasse (Tabel 9), per universiteit |
 | Formaat | xlsx met draaitabellen, één editie per jaar (mei tot november); runtime-cache van 24 uur, geen opslag |
 | Koppeling | BRIN-code (`brincode` in de caches), via het register van de chat |
-| ID | `unl:wopi` in het ID-contract; niet in `catalog(source="all")`. In de zoekcatalogus van de chat alleen met de vlag `ENABLE_WO_PERSONEEL`, als `via_tool` naar `get_wo_personeel` (#956) |
-| Citaties en export | elk getal (fte, personen, aandeel) met citatie; de tabel staat in de store als `wopi:<brin>:…` met dataset `unl:wopi`, als CSV met inhoudshash te exporteren; de Telling zegt wat fte en personen tellen (#956) |
+| ID | `unl:wopi` in het ID-contract; niet in `catalog(source="all")`. In de zoekcatalogus van de chat alleen met de vlag `ENABLE_WO_PERSONEEL`, als `via_tool` naar `get_wo_personeel` |
+| Citaties en export | elk getal (fte, personen, aandeel) met citatie; de tabel staat in de store als `wopi:<brin>:…` met dataset `unl:wopi`, als CSV met inhoudshash te exporteren; de Telling zegt wat fte en personen tellen |
 
 ---
 
@@ -646,7 +646,7 @@ bestaat geen open personeelsbestand per instelling, en de tool zegt dat bij zo'n
 
 De Studiekeuzedatabase (SKDB) van het Landelijk Centrum Studiekeuze is de data achter Studiekeuze123
 ([studiekeuzedata raadplegen](https://lcsk.nl/over-ons/studiekeuzedata-raadplegen/)). Het pakket leest haar in `onderwijsbronnen.skdb`,
-de chat via `get_studiekeuze` (#957). Alleen hbo en wo: 109 hogescholen en universiteiten (ook niet-bekostigde) en
+de chat via `get_studiekeuze`. Alleen hbo en wo: 109 hogescholen en universiteiten (ook niet-bekostigde) en
 3.312 opleidingen, waarbij een opleiding één CROHO-code bij één BRIN op één vestiging is; per vorm (voltijd, deeltijd,
 duaal) zijn het er ruim 4.400.
 - **Alleen met een sleutel:** de API (`https://api.skdb.nl/v1`) vraagt een eigen Bearer-sleutel van LCSK,
@@ -660,17 +660,17 @@ duaal) zijn het er ruim 4.400.
   een tabel, dan is de vorm veranderd en geeft de tool een bronfout, geen cijfer. De bestandsnaam geeft het
   versienummer van de data (`export-skdb-26.6-…`) en de exportdatum; de app laadt de export één keer per 24 uur
   (`core/actualiteit.py`, in het geheugen) en bewaart haar niet op schijf.
-- **Bereikbaarheid (#878):** `bron:ping` (`skdb-openapi`) leest dagelijks de openbare OpenAPI-spec, zonder sleutel
+- **Bereikbaarheid:** `bron:ping` (`skdb-openapi`) leest dagelijks de openbare OpenAPI-spec, zonder sleutel
   (die staat niet in CI), en is rood zodra `/export/json` of een van de negen tabellen hierboven niet meer in de API
   staat. De inhoud van de export (velden, aantallen) ziet de ping niet: daar is de sleutel voor nodig.
-- **Welke lading (#981):** bij elke lading legt de app de versie, de exportdatum, de sha256 van het opgehaalde
+- **Welke lading:** bij elke lading legt de app de versie, de exportdatum, de sha256 van het opgehaalde
   ZIP-bestand en de laaddatum vast (`skdb.Herkomst`). Versie, exportdatum en laaddatum staan in de bronregel en als
   peilmoment in de store (CSV-kop, selecties); de sha256 staat, zoals de md5 van een DUO-bestand, als `bronhash` in
   het manifest, de logregel en de CSV-kop, en met twaalf tekens in de bronregel onder het antwoord en op het
   dashboard, niet in het toolresultaat voor het model. LCSK levert alleen de export van vandaag: de snippet leest live,
   noemt in zijn kop de export die de app las en waarschuwt als hij een andere leest (een andere hash). Een export van
   een eerdere dag opnieuw lezen kan de snippet niet; of hij een door de gebruiker bewaard bestand mag lezen, is een
-  open besluit (#981).
+  open besluit.
 - **Jaren uit de export:** het NSE-jaar (`enqueteJaar`) en het 1cijferHO-jaar (`eenCijferHoMeestRecenteJaar`, begin van
   het collegejaar) zijn de hoogste waarde in `opleidingvormen`. De tool noemt ze in de voorbehouden en de bronregel bij
   opleidingen en studies; ze staan niet vast in de code of de catalogus.
@@ -680,7 +680,7 @@ duaal) zijn het er ruim 4.400.
   voor havo, vwo en mbo (RATHO); per landelijke studie het ROA-opleidingstype en de arbeidsmarkt van afgestudeerden per
   SOI-rubriek (mediaan salaris, werkloosheid, baan op niveau; CBS-microdata en NAE/HBO-monitor); de doorstroom van
   mbo-4-kwalificaties naar hbo-studies en van bachelors naar masters.
-- **Andere bron leidend (afspraken #878):** wat SKDB overneemt van een bron die de chat al heeft, toont de chat uit
+- **Andere bron leidend:** wat SKDB overneemt van een bron die de chat al heeft, toont de chat uit
   die bron, niet uit SKDB. Aantallen studenten en eerstejaars komen uit DUO (SKDB telt een andere populatie), het
   wettelijk collegegeld uit `get_collegegeld`, de accreditatie uit `get_accreditatie` en de aansluiting studie-baan uit
   ROA-AIS (de chat heeft een nieuwere editie). Van AIS neemt de tool alleen de koppeling studie → ROA-opleidingstype
@@ -689,17 +689,17 @@ duaal) zijn het er ruim 4.400.
   een vraag over een mbo-instelling krijgt een vaste melding. Reeksen: de export is de stand van nu, één NSE-jaar en
   één 1cijferHO-jaar. Het aantal respondenten per NSE-thema: alleen het algemeen oordeel heeft een aantal; bij een
   thema noemt de chat dat aantal, met de zin dat het aantal per thema onbekend is. De landelijke thema's staan wel in
-  de bron (`studievormen`) en in de weergave `studie` (#979); de weergave `opleidingen` geeft alleen het landelijke
+  de bron (`studievormen`) en in de weergave `studie`; de weergave `opleidingen` geeft alleen het landelijke
   algemeen oordeel, en zegt dat als beperking van de weergave, niet van de bron. Arbeidsmarktcijfers bestaan alleen
   voor voltijd hbo-bachelor, associate degree en wo-master, gaan over een SOI-rubriek, niet over één studie, en vormen
   geen reeks met CBS StatLine.
 - **Koppelen:** `brin` is de instellingscode van RIO en DUO, `croho` de opleidingscode van RIO en DUO; daarmee vind je
   dezelfde opleiding in de DUO-bestanden en in RIO. `studiecode` is de landelijke studie van LCSK: meestal gelijk aan
-  de CROHO-code, maar niet altijd (samengevoegde studies; bij 20 hbo-opleidingen wijkt ze af, niet bij ICT, #1015).
+  de CROHO-code, maar niet altijd (samengevoegde studies; bij 20 hbo-opleidingen wijkt ze af, niet bij ICT).
   Koppel daarom op `croho`, niet op `studiecode`. `brin` en `croho` zijn canonieke sleutels van
-  `onderwijsbronnen.sleutels` (#958): het catalogusrecord noemt ze als `koppelbaar_via`, en `relatie` noemt een
+  `onderwijsbronnen.sleutels`: het catalogusrecord noemt ze als `koppelbaar_via`, en `relatie` noemt een
   SKDB-tabel en een DUO-tabel zo als koppelkandidaten.
-- **Komend studiejaar tegenover het vorige (#1015, #1060):** de SKDB toont het aanbod van het komende studiejaar, DUO
+- **Komend studiejaar tegenover het vorige:** de SKDB toont het aanbod van het komende studiejaar, DUO
   telt het vorige (peildatum 1 oktober). Een opleiding die na die peildatum begint, staat dus eerst alleen in de SKDB.
   Bij Avans (07GR) begint HBO-ICT (30020) op 1-9-2026 als opvolger van Informatica (34479, laatste instroom
   1-9-2025); de SKDB zette de oude Informatica-records al om naar 30020, DUO 2025 telt 34479 (928) en Technische
@@ -708,7 +708,7 @@ duaal) zijn het er ruim 4.400.
   RIO ("nieuw per 1-9-2026, nog niet in DUO 2025"), met de voorgangers en hun eigen DUO-aantal erbij, nooit opgeteld
   (zie `koppel_data` in `docs/tools.md`). De koppeling blijft brin + CROHO, zonder naamkoppeling of handmatige mapping:
   die veroudert met DUO 2026 en telt dan dubbel.
-- **Schema en wat de chat ermee kan (#978):** de export beschrijft zichzelf in `exporttabellen` (45 tabellen) en
+- **Schema en wat de chat ermee kan:** de export beschrijft zichzelf in `exporttabellen` (45 tabellen) en
   `exportkolommen` (639 kolommen). `onderwijsbronnen.skdb.schema` bouwt daaruit per tabel de omschrijving, de kolommen
   met type, de korrel (de parameters van het endpoint, zoals instelling × vestiging × product bij `tracks`), de
   relaties (tabellen waarvan de korrel in deze tabel staat), de jaarkolommen, de editie (versie, exportdatum, NSE- en
@@ -724,7 +724,7 @@ duaal) zijn het er ruim 4.400.
   uit de connectoren van `relatie` (`instellingCode` = BRIN, `opleidingCode` = CROHO, `gemeenteCode`).
   *Licentie:* de omschrijvingen zijn het gegevenswoordenboek van LCSK (art. 11.1, databankrechten) en de repo wordt
   publiek gespiegeld. Daarom staan alleen de tabelnamen in de code (zoals de veldnamen in de proefexport, het voorstel
-  in #878 "ja voor alleen veldnamen", waarop LCSK nog moet antwoorden); omschrijvingen, kolommen en types komen alleen
+  in de afspraak "ja voor alleen veldnamen", waarop LCSK nog moet antwoorden); omschrijvingen, kolommen en types komen alleen
   uit de export van vandaag, in het geheugen, en gaan niet naar de catalogussite. Zoeken downloadt daarom niets; pas
   `dataset_details` haalt de export op (dezelfde lading als `get_studiekeuze`). Zoeken op een kolomnaam of een woord uit
   een omschrijving kan zo niet.
@@ -774,8 +774,7 @@ doet de code, en het model neemt de getallen letterlijk over.
   dezelfde landelijke studie in dezelfde vorm over alle instellingen samen, zoals LCSK het berekent (tabel
   `studievormen`). Het is geen gemiddelde van de getoonde rijen.
 - **Onzekerheid:** het antwoord noemt het aantal respondenten. Een oordeel of thema op minder dan 30 respondenten, of
-  een thema zonder bekend aantal (geen algemeen oordeel in die rij), markeert de code zelf als onzeker (`nse_onzeker`,
-  #979), en een verschil van een paar honderdsten heet geen verschil.
+  een thema zonder bekend aantal (geen algemeen oordeel in die rij), markeert de code zelf als onzeker (`nse_onzeker`), en een verschil van een paar honderdsten heet geen verschil.
 - **Omvang:** het toolresultaat toont hooguit 15 rijen (de thema's van de NSE alleen bij hooguit 3) en zegt hoeveel er
   zijn; de hele selectie staat in de store (`skdb:<weergave>:…`, dataset `skdb:studiekeuzedatabase`).
 - **Dashboard Opleidingen:** dezelfde rijen per opleiding van één instelling, op naam en zonder rangorde; wat het toont
@@ -788,43 +787,43 @@ doet de code, en het model neemt de getallen letterlijk over.
 | Formaat | dagelijkse JSON-export als ZIP (`/export/json`, ongeveer 18 MB); runtime-cache van 24 uur, geen opslag |
 | Koppeling | `brin` = BRIN-code van RIO en DUO, `croho` = CROHO-code; `studiecode` is van LCSK en niet altijd een CROHO-code |
 | Licentie | Algemene Leveringsvoorwaarden Data van LCSK (v25.1): verplichte bronvermelding met link, versie en NSE-jaar, melding binnen drie weken na publicatie, geen doorlevering, publieke verantwoording bij selectie en ranking (hierboven) |
-| ID | `skdb:studiekeuzedatabase`; in de zoekcatalogus van de chat alleen waar de sleutel staat, als `via_tool` naar `get_studiekeuze`. Het schema van één tabel: `skdb:studiekeuzedatabase/<tabel>` in `dataset_details` (#978) |
+| ID | `skdb:studiekeuzedatabase`; in de zoekcatalogus van de chat alleen waar de sleutel staat, als `via_tool` naar `get_studiekeuze`. Het schema van één tabel: `skdb:studiekeuzedatabase/<tabel>` in `dataset_details` |
 
 ---
 
 ## ID's: één contract `bron:id`
 
 Elke dataset heeft één getypeerde sleutel `bron:id`, bijvoorbeeld `cbs:85423NED`, `duo:p01hoinges`,
-`rio:aangeboden-opleidingen` of `roa:ais2030` (#912, [ADR-010](architecture-decisions.md)). Het pakket
+`rio:aangeboden-opleidingen` of `roa:ais2030` ([ADR-010](architecture-decisions.md)). Het pakket
 `onderwijsbronnen` normaliseert elke vorm naar die sleutel (`parse_bron_id`, `normaliseer_bron_id`): met of zonder
 voorvoegsel (`cbs:`, `cbs_`, `rio/`, `duo:`), in elke hoofdletterspelling, en in de spelling van de catalogus (CBS
 schrijft `85423NED` naast `80040ned`). Een kale ID die bij twee bronnen past, is een fout met de opties, nooit een
 stille keuze; een test bewaakt dat geen ID in twee bronnen voorkomt. Alle vormen die in opgeslagen recepten en
-gesprekken staan (de nulmeting van #909, `tests/fixtures/bron_id_vormen.json`), blijven geldig.
+gesprekken staan (de nulmeting, `tests/fixtures/bron_id_vormen.json`), blijven geldig.
 
 De chat gebruikt alleen dit contract, via `tools/bron_ids.py`; de vlag `BRON_ID_CONTRACT` en de oude herleiding
-zijn weg sinds #914. Het model ziet de ID's zoals voorheen: zonder voorvoegsel, en `search_catalog` kent nog
+zijn weg. Het model ziet de ID's zoals voorheen: zonder voorvoegsel, en `search_catalog` kent nog
 `source="riodata"` (een waarde die het model kiest; wijzigen vraagt eerst een eval).
 
 ## Bronnen onder een antwoord
 
 Onder een antwoord met data staat het blok **Bronnen**: elke dataset die de beurt las, één keer, met titel, periode en dataset-ID. De lijst komt uit de stappen van de beurt, niet uit de tekst van het model.
 
-Een CBS-regel eindigt met de dag waarop CBS de tabel het laatst bijwerkte en de dag waarop de app hem ophaalde: "…, bijgewerkt door CBS op 20-10-2026, opgehaald op 02-11-2026" (#864). De eerste datum vraagt de app bij het laden live aan CBS (`TableInfos.Modified`), met de catalogus als terugval. Een opgehaalde tabel en de CBS-metadata gelden 24 uur; daarna haalt een gesprek dat ze nog gebruikt ze opnieuw op.
+Een CBS-regel eindigt met de dag waarop CBS de tabel het laatst bijwerkte en de dag waarop de app hem ophaalde: "…, bijgewerkt door CBS op 20-10-2026, opgehaald op 02-11-2026". De eerste datum vraagt de app bij het laden live aan CBS (`TableInfos.Modified`), met de catalogus als terugval. Een opgehaalde tabel en de CBS-metadata gelden 24 uur; daarna haalt een gesprek dat ze nog gebruikt ze opnieuw op.
 
-Elke regel is een link naar de bronpagina van die dataset (#621), die in een nieuw tabblad opent. Het is dezelfde link als onder een grafiek in een rapport: voor CBS de StatLine-tabelpagina (#638), voor de andere bronnen de documentatie-URL uit de catalogus. Op een telefoon is de hele regel aan te tikken.
+Elke regel is een link naar de bronpagina van die dataset, die in een nieuw tabblad opent. Het is dezelfde link als onder een grafiek in een rapport: voor CBS de StatLine-tabelpagina, voor de andere bronnen de documentatie-URL uit de catalogus. Op een telefoon is de hele regel aan te tikken.
 
 | Bron | Link naar |
 |------|-----------|
 | CBS | de tabelpagina op StatLine, bijv. `https://opendata.cbs.nl/#/CBS/nl/dataset/85423NED/table` (niet de OData-JSON; het ID in de spelling van de catalogus) |
-| DUO | de datasetpagina in de DUO-portal, bijv. `https://onderwijsdata.duo.nl/datasets/p01hoinges`; onder een rapportgrafiek de pagina van het geladen bestand (`…/datasets/p01hoinges/resources/<resource-id>`, #737) |
+| DUO | de datasetpagina in de DUO-portal, bijv. `https://onderwijsdata.duo.nl/datasets/p01hoinges`; onder een rapportgrafiek de pagina van het geladen bestand (`…/datasets/p01hoinges/resources/<resource-id>`) |
 | RIO | het register in de RIO-API, ook bij een opzoeking per instelling (`erkenningen`) |
 | UWV | UWV Open Match op data.overheid.nl |
 | ROA | de dataset AIS 2030 (DOI) |
-| Onderwijsinspectie (bg en po-so-vo), DUO-indicatoren mbo | het gelezen bestand zelf (#749, #881, #727) |
-| Wettelijk collegegeld | artikel 9 in de versie van de regeling op wetten.overheid.nl (#729) |
-| UNL, WOPI | de downloadpagina van UNL; de regel is vast: "WOPI {jaar}, Universiteiten van Nederland, peildatum 31-12-{jaar}, excl. sector Gezondheid" (of incl., #936) |
-| LCSK, Studiekeuzedatabase | de pagina [studiekeuzedata raadplegen](https://lcsk.nl/over-ons/studiekeuzedata-raadplegen/) van LCSK; de regel is vast: "Studiekeuzedatabase {versie} ({herkomst}), Landelijk Centrum Studiekeuze, export van {datum}, opgehaald op {laaddatum}, sha256 {eerste 12 tekens}. Er is gebruik gemaakt van de data van Landelijk Centrum Studiekeuze.", met als herkomst per weergave het NSE-jaar en de oorspronkelijke bron, bijv. "NSE 2026; studieverloop uit 1cijferHO 2025, bewerkt door LCSK" (verplicht volgens de leveringsvoorwaarden, #957, #878) |
+| Onderwijsinspectie (bg en po-so-vo), DUO-indicatoren mbo | het gelezen bestand zelf |
+| Wettelijk collegegeld | artikel 9 in de versie van de regeling op wetten.overheid.nl |
+| UNL, WOPI | de downloadpagina van UNL; de regel is vast: "WOPI {jaar}, Universiteiten van Nederland, peildatum 31-12-{jaar}, excl. sector Gezondheid" (of incl.) |
+| LCSK, Studiekeuzedatabase | de pagina [studiekeuzedata raadplegen](https://lcsk.nl/over-ons/studiekeuzedata-raadplegen/) van LCSK; de regel is vast: "Studiekeuzedatabase {versie} ({herkomst}), Landelijk Centrum Studiekeuze, export van {datum}, opgehaald op {laaddatum}, sha256 {eerste 12 tekens}. Er is gebruik gemaakt van de data van Landelijk Centrum Studiekeuze.", met als herkomst per weergave het NSE-jaar en de oorspronkelijke bron, bijv. "NSE 2026; studieverloop uit 1cijferHO 2025, bewerkt door LCSK" (verplicht volgens de leveringsvoorwaarden) |
 
 Een regel heeft bewust geen link:
 
@@ -833,7 +832,7 @@ Een regel heeft bewust geen link:
 
 Kopiëren en de gespreksexport geven de bronnen als tekst, zoals voorheen.
 
-**Een tweede bron bij een vaste maat (#1259).** Staat de maat van een antwoord in de gecureerde koppeltabel
+**Een tweede bron bij een vaste maat.** Staat de maat van een antwoord in de gecureerde koppeltabel
 `data/bronparen.toml`, dan haalt code ook de andere bron op hetzelfde niveau en staat die bron ook in de Bronnen. Nu is
 dat één paar: mbo-studenten landelijk, CBS 85354NED tegenover DUO "Mbo-studenten per instelling" opgeteld over alle
 instellingen. De regel "**Ter controle:**" onder het antwoord noemt het getal van de tweede bron, het verschil en de
@@ -844,7 +843,7 @@ bekende redenen uit de tabel. Welke bronnen een paar zijn, hoe een paar erbij ko
 
 ## Actualiteit van de bronnen
 
-De pagina **Actualiteit van de bronnen** (`/bronnen`, link onderaan de startpagina; #1266) toont per bron en per
+De pagina **Actualiteit van de bronnen** (`/bronnen`, link onderaan de startpagina) toont per bron en per
 dataset hoe actueel de data is: de laatste periode of editie, de laatste wijziging, de status (voorlopig of
 definitief), de frequentie en een verwachte volgende editie. Dezelfde inhoud geeft
 [`GET /api/bronactualiteit`](api.md#infrastructuur) en de MCP-resource
@@ -855,7 +854,7 @@ Drie regels gelden voor elke bron:
 
 - **Uit de catalogus, niet live.** Alles komt uit de metadata die de app al heeft: de catalogus van `onderwijsbronnen`
   (het broncontract, en bij CBS de vastgelegde TableInfos). Voor de pagina gaat geen verzoek naar een bron, dus een
-  trage bron houdt haar niet op. Of een bron nu antwoordt, komt uit de [bronstatus](operatie.md#bronstatus-in-de-app-1057):
+  trage bron houdt haar niet op. Of een bron nu antwoordt, komt uit de [bronstatus](operatie.md#bronstatus-in-de-app):
   een bron die niet antwoordt staat er als "niet bereikbaar", met de laatst bekende stand uit de catalogus.
 - **Een verwachte editie alleen uit de bron.** De app rekent geen volgende datum uit de frequentie. Noemt de bron zelf
   niets, dan is de verwachte editie "onbekend" en staat er "frequentie: …, laatste update …".
@@ -867,7 +866,7 @@ Drie regels gelden voor elke bron:
 | CBS | de tabellen die de chat kan laden, zonder de gearchiveerde | de laatste periode in de TableInfos (`perioden.codes`) | `TableInfos.Modified` uit de catalogus (`_laatste_update`) | de status van die laatste periode (Voorlopig, Nader voorlopig, Definitief) | de zin van CBS onder "Wanneer komen er nieuwe cijfers?" in de TableInfos van die tabel, letterlijk, met de tabel als bron; zonder zo'n zin "onbekend" |
 | DUO | de datasets die de chat kan laden | de periode uit de catalogus | `metadata_modified` van het CKAN-pakket toen de catalogus het vastlegde | voorlopig of definitief uit de gecontroleerde beschrijving (`_tijd`), anders "onbekend" | onbekend: DUO noemt geen datum |
 | RIO | de registers die de chat kan laden | "actueel": een live register | onbekend (geen wijzigingsdatum per register) | onbekend (een register kent geen voorlopige cijfers) | onbekend |
-| UWV | Open Match | de laatste peildatum (`2023-05-16`), met de leeftijd van de stand in dezelfde woorden als op de dashboards (`ouderdom_tekst`, #1219) | onbekend (bevroren reeks) | onbekend | onbekend |
+| UWV | Open Match | de laatste peildatum (`2023-05-16`), met de leeftijd van de stand in dezelfde woorden als op de dashboards (`ouderdom_tekst`) | onbekend (bevroren reeks) | onbekend | onbekend |
 | ROA | AIS tot 2030 en tot 2028 | de nieuwste editie in de catalogus | de DataverseNL-release van die editie | onbekend (ROA markeert niets als voorlopig) | onbekend |
 | SKDB | de Studiekeuzedatabase | onbekend (de exportdatum staat pas in een lading) | onbekend | definitief | onbekend |
 

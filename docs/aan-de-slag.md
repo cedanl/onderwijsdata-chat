@@ -111,18 +111,18 @@ de instelling **Geavanceerd** (hieronder) staat bij de datastappen ook een repro
 ## Instelling "Geavanceerd"
 
 In **Instellingen** (je naam rechtsboven) staat de schakelaar **Geavanceerd**, standaard uit. Hij is voor wie de
-analyse achter een antwoord zelf wil zien en bijsturen. Aan zet hij erbij (#1269):
+analyse achter een antwoord zelf wil zien en bijsturen. Aan zet hij erbij:
 
 - de Python-code per stap in de kaart "Redenering", en in de gespreksexport de keuze "Code per stap";
 - de technische key onder "Technische details" bij een getal met herkomst;
 - de downloads "Download data als CSV" en "Download cijfers als CSV", met "Vraag opnieuw stellen" als een download
   mislukt;
 - **Herhaal deze analyse** onder een antwoord met een CBS-tabel: de app haalt die tabellen opnieuw op en zet de stand
-  van nu naast die van toen, alleen getallen en bronversie (#1240, zie
+  van nu naast die van toen, alleen getallen en bronversie (zie
   [Reproduceerbare analyses](reproducibility.md#is-het-dezelfde-data-peildag-bestandsversie-en-hash));
 - de modelkiezer en "Opnieuw met <ander model>" na een fout. Uit gaat elke vraag met het standaardmodel (`MODEL`); de
   server houdt zich daar zelf ook aan;
-- de plankaart bij een vraag over meer bronnen die de app koppelt of naast elkaar zet (#1268): vóór er data geladen wordt,
+- de plankaart bij een vraag over meer bronnen die de app koppelt of naast elkaar zet: vóór er data geladen wordt,
   zie je per bron de titel, dataset en versie, de selectie in woorden, de koppelsleutel en hoe lang het ongeveer duurt.
   **Klopt, ga door** laadt precies dat plan; **Pas aan** zet je vraag met het plan in het invoerveld, zonder iets te
   laden. Na herladen is een open plankaart verlopen: dan kan alleen nog **Pas aan**.

@@ -88,7 +88,7 @@ uv run python scripts/promotie.py promote --version X.Y.Z   # op chore/promote-p
 - **test** volgt elke merge naar `main` (open chartrange); `kubernetes:verify-up` controleert de uitrol.
 - **playground** beweegt alleen via de promotie-MR die de pin in `manifests/playground/helmrelease.yaml` zet.
 - **production** heeft geen CI-pad: `.gitlab-ci.yml` zet nergens `ENVIRONMENT_CLUSTER=production`, en de omgeving is
-  nog niet uitrolbaar (#674).
+  nog niet uitrolbaar.
 
 ## Verification
 
@@ -162,20 +162,20 @@ kubectl get networkpolicy -n services-onderwijsdata-chat
 Alle omgevingen gebruiken `traefik-external` en draaien één pod zonder HPA; resources, quotum en toegang per
 omgeving staan in [Operatie](operatie.md#per-omgeving).
 
-**Ook productie draait één pod** (ADR-011, besluit 09-11 op #677). Waarom: de opgehaalde data en de gelijktijdigheidstellers
-leven in het geheugen van het proces, dus een tweede pod zou ze niet kennen; de SRAM-gebruikersinfo staat sinds #984 in
+**Ook productie draait één pod** (ADR-011). Waarom: de opgehaalde data en de gelijktijdigheidstellers
+leven in het geheugen van het proces, dus een tweede pod zou ze niet kennen; de SRAM-gebruikersinfo staat in
 Postgres (`oidc_gebruikers`). Wat dat betekent: elke uitrol
 of herstart is een korte onderbreking (lopende antwoorden breken af, de frontend verbindt vanzelf opnieuw), en de
 gelijktijdigheidstellers tellen per proces en beginnen na een herstart op nul (de tijdslimieten voor login, berichten,
-feedback en `/mcp` staan sinds #984 in Postgres). Zet geen `replicaCount` boven 1 en
-geen HPA; opschalen is de vervolgepic #984. Wat gebruikers bij een uitrol of storing zien, staat in
+feedback en `/mcp` staan in Postgres). Zet geen `replicaCount` boven 1 en
+geen HPA; opschalen is vervolgwerk. Wat gebruikers bij een uitrol of storing zien, staat in
 [Operatie](operatie.md#beschikbaarheid).
 
 ## Maintenance
 
 ### Update dependencies
 
-Renovate stelt dependency-updates voor als MR (Dependency Dashboard, #656). Met de hand:
+Renovate stelt dependency-updates voor als MR (Dependency Dashboard). Met de hand:
 
 ```bash
 uv lock --upgrade-package <pakket>          # Python
@@ -184,15 +184,15 @@ cd frontend && npm install <pakket>@<versie> # frontend
 
 Daarna een gewone MR; een release volgt [Promoten naar playground](promoten.md).
 
-Het bronpakket `onderwijsbronnen` (tot #910 `onderwijsdata` en `riodata`) heeft geen pin meer om te bumpen: het staat in `packages/` en een
-wijziging daar gaat mee in dezelfde MR als de chatwijziging (#885). Wijzigt een pakket zijn afhankelijkheden, draai dan
+Het bronpakket `onderwijsbronnen` (eerder `onderwijsdata` en `riodata`) heeft geen pin meer om te bumpen: het staat in `packages/` en een
+wijziging daar gaat mee in dezelfde MR als de chatwijziging. Wijzigt een pakket zijn afhankelijkheden, draai dan
 `uv lock` en commit `uv.lock` mee.
 
 ### Backup PostgreSQL
 
 Back-ups regelt het platform (SDP). Met de kubeconfig van het team zijn ze niet te zien: `kubectl get backups` en
 `scheduledbackups` geven *Forbidden* in `services-onderwijsdata-chat`. Schema, retentie, hersteltest en RPO/RTO zijn
-nog niet vastgelegd (#683).
+nog niet vastgelegd.
 
 ```bash
 # Handmatige dump, alleen als je bij de databasepod kunt (niet geverifieerd met de team-kubeconfig)
@@ -202,7 +202,7 @@ kubectl exec -it onderwijsdata-chat-rw-0 -n services-onderwijsdata-chat -- \
 
 ## References
 
-- [SDP Platform Documentation](https://git.sdp.surf.nl/surf-internal/sdp/platform-documentation)
+- SDP Platform Documentation (intern bij SURF; toegang via je SURF-account)
 - [Flux CD Documentation](https://fluxcd.io/docs/)
 - [CloudNativePG](https://cloudnative-pg.io/)
 - [Helm Documentation](https://helm.sh/docs/)
