@@ -5,14 +5,14 @@ icon: lucide/layout-dashboard
 # Dashboards
 
 De app heeft op de pagina `/dashboards` vaste dashboards per onderwijsinstelling: drie (Mijn instelling, Arbeidsmarkt
-en Landelijk), en waar de Studiekeuzedatabase aan staat vier, met Opleidingen (test en playground, #957). De LLM-gestuurde dashboardbouwer is verwijderd (#765); een analyse delen gaat met een rapport.
+en Landelijk), en waar de Studiekeuzedatabase aan staat vier, met Opleidingen (test en playground). De LLM-gestuurde dashboardbouwer is verwijderd; een analyse delen gaat met een rapport.
 
 ---
 
 ## Vaste dashboards
 
 De frontend toont drie dashboards, en waar de Studiekeuzedatabase aan staat vier; ze halen hun cijfers uit de eindpunten hieronder. Beide zijn er zolang `ENABLE_DASHBOARDS`
-op `true` staat (standaard uit in de code, #765; op test en playground staat hij aan, op productie uit).
+op `true` staat (standaard uit in de code; op test en playground staat hij aan, op productie uit).
 
 | Dashboard in de UI | Eindpunten | Inhoud |
 |--------------------|------------|--------|
@@ -23,7 +23,7 @@ op `true` staat (standaard uit in de code, #765; op test en playground staat hij
 
 **Bronnen.** De dashboards rekenen met DUO (open onderwijsdata per instelling, en de financiële verantwoording per
 bestuur), CBS-tabel 83599NED (openstaande vacatures per kwartaal, per provincie en bedrijfstak, licentie CC BY 4.0;
-sinds #1225, daarvoor de UWV-momentopname van mei 2023), ROA (schoolverlaters en prognoses, landelijk per
+sinds de overstap; daarvoor de UWV-momentopname van mei 2023), ROA (schoolverlaters en prognoses, landelijk per
 opleidingsniveau) en, alleen met `ENABLE_WO_PERSONEEL`, WOPI van Universiteiten van Nederland (personeel per
 universiteit); Opleidingen met de Studiekeuzedatabase van LCSK. Andere CBS-data gebruiken ze niet; de indeling in
 arbeidsmarktregio's (per gemeente) komt ook van CBS. Over de landelijke CBS-maat van de chat:
@@ -31,19 +31,19 @@ zie "Landelijk, groei en het regiogemiddelde" hieronder.
 
 **Frontend.** De dashboards staan in `frontend/src/components/dashboards/` (een map per dashboard, gedeelde delen in
 `shared/`) en tekenen met Chart.js (`react-chartjs-2`); alleen de kaart is een Plotly-figuur die de backend bouwt.
-`WorkbookViewer` laadt ze lazy, zodat de rapportenroute Chart.js niet meelaadt (#907). Een klik op de legenda volgt
+`WorkbookViewer` laadt ze lazy, zodat de rapportenroute Chart.js niet meelaadt. Een klik op de legenda volgt
 de standaard van Chart.js. Een liggende staaf noemt elke categorie op de as: `categorieTicks` in `shared/chart-opts.js`
 zet `autoSkip` uit voor elke liggende staaf, `labelRegels` breekt een lang label af in regels (ook een woord dat
-langer is dan de as, met een streepje) en `staafHoogte` geeft elke categorie de ruimte voor haar regels (#951; eerder
+langer is dan de as, met een streepje) en `staafHoogte` geeft elke categorie de ruimte voor haar regels (eerder
 sloeg Chart.js bij veel categorieën elk tweede label over, en viel op 390 px de voorkant van een lang woord weg). De tests staan in `frontend/src/__tests__/dashboard*.test.js` (bouwfuncties, legenda,
 laden, lege en mislukte lading, cijfers, toegankelijkheid) en voor de backend in `tests/test_dashboard_*.py` en
 `tests/test_instellingen.py`.
 
 Elk dashboard ontvangt een `instelling` query-parameter en retourneert JSON met figuren, data en bronvermeldingen
 (`bronnen`, zie hieronder). De data komt uit `data/dashboard.py`, voor Opleidingen uit `data/dashboard_opleidingen.py`.
-`/api/dashboard/instroom` is weg (#930): geen dashboard gebruikte het, en wat het gaf, staat ook in `regio`. Het pad
+`/api/dashboard/instroom` is weg: geen dashboard gebruikte het, en wat het gaf, staat ook in `regio`. Het pad
 geeft 410 met die uitleg; elk ander pad onder `/api/dashboard/` of `/api/dashboards` geeft 404 met de eindpunten
-erin, geen kale 404 (#954, `routes/instellingen.py`). `tests/test_openbare_oppervlakte.py` houdt de eindpunten in de
+erin, geen kale 404 (`routes/instellingen.py`). `tests/test_openbare_oppervlakte.py` houdt de eindpunten in de
 API, in `docs/api.md`, in deze pagina en in de hooks van de frontend gelijk.
 
 ## Waarop `instelling` zoekt
@@ -53,19 +53,18 @@ De parameter is een van deze sleutels, exact en hoofdletterongevoelig (`resolve_
 - de naam uit het register (`/api/instellingen`), ook met "de" of "het" ervoor;
 - een afkorting uit `ALIASSEN` of een SRAM-naam ("HU", "VU", "ROC MN");
 - een instellingscode (BRIN) uit DUO, zoals `25DW` of `21cy`. Heeft een instelling er meer (Curio: 21CY en 25LX), dan
-  staan ze alle in `instellingscodes` van het register en vindt elke code de instelling (#929). Een naam of afkorting
+  staan ze alle in `instellingscodes` van het register en vindt elke code de instelling. Een naam of afkorting
   die zo heet als een code, gaat voor.
 
 Het antwoord noemt in `instelling` de registernaam. Is de instelling onbekend, dan is `gevonden` `false`. Bij
 `/api/dashboard/regio` staan dan in `beschikbare_instellingen` hooguit vijf namen die er sterk op lijken (een tikfout,
-gelijkenis vanaf 0,85); lijkt er geen op, dan is die lijst leeg en zegt `geen_suggesties` waarop te zoeken (#901, #929,
-#1102). Het DUO-bestand heeft niet elke instelling (Horizon College en ROC Friese Poort ontbreken): de melding zegt dat
+gelijkenis vanaf 0,85); lijkt er geen op, dan is die lijst leeg en zegt `geen_suggesties` waarop te zoeken). Het DUO-bestand heeft niet elke instelling (Horizon College en ROC Friese Poort ontbreken): de melding zegt dat
 de instelling niet in het bestand staat, niet dat de naam fout is. Een bron die niet laadde, geeft 503, geen
 `gevonden: false`.
 
 ## Bronvermeldingen: het bronblok
 
-Een gevonden instelling krijgt in elke payload `bronnen`: per gebruikte bron één regel (#904, `data/bronblok.py`).
+Een gevonden instelling krijgt in elke payload `bronnen`: per gebruikte bron één regel (`data/bronblok.py`).
 De footer, de bronbadge en de ROA-teksten bij de grafieken tonen dit blok; de frontend heeft geen vaste bronlijst.
 
 ```json
@@ -89,21 +88,21 @@ De footer, de bronbadge en de ROA-teksten bij de grafieken tonen dit blok; de fr
   (`core/brongebruik.py`); `actualiteit.Lading` meldt die bestanden ook bij een cachetreffer opnieuw. Een bron die niet
   laadde, staat er niet in, wel in `niet_beschikbaar`. De ho-poging van een mbo-instelling (de naam zoeken in
   `p01hoinges`) telt niet mee.
-- **DUO:** per bestand het resource-ID en `last_modified` uit `onderwijsbronnen.duo` (#717); `peilmoment` in de woorden van de
+- **DUO:** per bestand het resource-ID en `last_modified` uit `onderwijsbronnen.duo`; `peilmoment` in de woorden van de
   bronregel in de chat. `peildatum` en `voorlopig_jaren` komen uit de DUO-beschrijving in de catalogus.
-- **CBS 83599NED** (de vacatures, #1225): titel, link (de tabel in StatLine) en `licentie` ("CC BY 4.0") uit de
+- **CBS 83599NED** (de vacatures): titel, link (de tabel in StatLine) en `licentie` ("CC BY 4.0") uit de
   melding van `data/vacatures_cbs.py`; `peilmoment` noemt het laatste kwartaal en het gemiddelde ("2026 3e kwartaal;
   gemiddelde 2025 4e kwartaal t/m 2026 3e kwartaal"), `voorlopig_jaren` de kwartalen daarvan die CBS voorlopig noemt.
   Geen `peildatum`: het kwartaal staat in het peilmoment.
 - **ROA:** `editie` uit het schema van `onderwijsbronnen.roa`, `versie` uit de kolom `versie` van het bestand.
-- **DUO-financiën en WOPI** (#935, #936): één editie per lading, geen versie per bestand. De lader meldt `editie`
+- **DUO-financiën en WOPI**: één editie per lading, geen versie per bestand. De lader meldt `editie`
   ("verslagjaren 2021-2025", "2025"), `peildatum` en bij de financiën de publicatiedatum als versie; WOPI noemt titel en
   link zelf, want de catalogus kent het niet. Dataset-ID `financien` (de CKAN-naam, zoals de andere DUO-regels) en
   `unl:wopi`, bron `DUO` en `UNL`.
 - **LCSK** (Opleidingen): `editie` is het versienummer van de export (26.6), `peilmoment` versie, exportdatum, NSE-jaar
   en 1cijferHO-jaar ("versie 26.6, export van 2026-11-06, NSE 2026, 1cijferHO 2025/26"), en `vermelding` de bronregel
   van de chat (die van de weergave `studie`: NSE-jaar, studieverloop uit 1cijferHO en arbeidsmarkt uit CBS-microdata
-  en de NAE/HBO-monitor), met de laaddatum en de eerste twaalf tekens van de sha256 van de geladen export (#981), en
+  en de NAE/HBO-monitor), met de laaddatum en de eerste twaalf tekens van de sha256 van de geladen export, en
   met de zin die LCSK verplicht stelt. De footer toont die zin letterlijk, met de link naar
   lcsk.nl/over-ons/studiekeuzedata-raadplegen.
 - `/api/dashboard/regio` dient Mijn instelling (de DUO-regels) en Arbeidsmarkt (CBS en ROA): elk dashboard neemt er zijn
@@ -111,7 +110,7 @@ De footer, de bronbadge en de ROA-teksten bij de grafieken tonen dit blok; de fr
 
 ## Vacatures: CBS 83599NED
 
-Sinds #1225 (besluit #1221) komen de vacatures van de dashboards uit CBS-tabel 83599NED "Openstaande vacatures; SBI
+Inmiddels komen de vacatures van de dashboards uit CBS-tabel 83599NED "Openstaande vacatures; SBI
 2008, regio" (zie [Databronnen](databronnen.md#cbs-83599ned-openstaande-vacatures)), niet meer uit UWV Open Match (een
 momentopname van 16 mei 2023, die UWV niet meer bijwerkt). `data/vacatures_cbs.py` laadt de 12 provincies en alle
 kwartalen sinds 2011 in één lading (met de TTL van `actualiteit`):
@@ -124,7 +123,7 @@ kwartalen sinds 2011 in één lading (met de TTL van `actualiteit`):
 - **Matchscore**: het gemiddelde van de laatste vier kwartalen per bedrijfstak, via de koppeltabel naar onderwijssectoren
   (zie "Aansluiting op de arbeidsmarkt" hieronder).
 - **Ouderdom**: `peildatum_ouderdom_maanden` en `verouderd` gelden voor het laatste kwartaal (zijn laatste dag), met de
-  grens van tot #1225 bij UWV (`VACATURES_VEROUDERD_MAANDEN` in `data/arbeidsmarkt.py`: meer dan 12 maanden is
+  grens van vóór de overstap naar CBS bij UWV (`VACATURES_VEROUDERD_MAANDEN` in `data/arbeidsmarkt.py`: meer dan 12 maanden is
   verouderd). Een kwartaalcijfer is jong; stopt CBS met de tabel, dan wordt de bronregel een amberen waarschuwing. De
   backend rekent, de frontend schrijft de ouderdom alleen in woorden ("minder dan een maand", "11 maanden", "ruim 1
   jaar").
@@ -135,30 +134,30 @@ kwartalen sinds 2011 in één lading (met de TTL van `actualiteit`):
 - Laadt CBS niet, dan staat het gat in `niet_beschikbaar` ("Vacatures (CBS)", bron `CBS`) en heeft geen sector een
   score; er staat nergens een 0.
 
-De chat gebruikt dezelfde CBS-tabel met `get_vacatures` (#1226, [Tools](tools.md#get_vacatures)); de chattool
+De chat gebruikt dezelfde CBS-tabel met `get_vacatures` ([Tools](tools.md#get_vacatures)); de chattool
 `get_uwv_vacatures` geeft UWV Open Match nog als archief, met de peildatum, de archiefmelding en de ouderdom van de
-UWV-peildatum (#1219, [Tools](tools.md#get_uwv_vacatures)).
+UWV-peildatum ([Tools](tools.md#get_uwv_vacatures)).
 
 ## Jaren en getalnotatie
 
 De reeksen hebben jaartallen als sleutel (`{2025: n}`); een gevonden instelling krijgt in elke payload `perioden` erbij:
-welk soort jaar elke reeks heeft (#904, `PERIODEN` in `data/dashboard.py`).
+welk soort jaar elke reeks heeft (`PERIODEN` in `data/dashboard.py`).
 
 ```json
 {"ingeschrevenen": "schooljaar", "eerstejaars": "schooljaar", "cohorten": "schooljaar", "gediplomeerden": "diplomajaar"}
 ```
 
 - **Schooljaar:** ingeschrevenen en eerstejaars (ho `STUDIEJAAR`, mbo `JAAR`, peildatum 1 oktober) en de cohorten van
-  het rendement (het jaar van de eerstejaars). De frontend schrijft ze als "2025/26", zoals chat en rapport (#847).
+  het rendement (het jaar van de eerstejaars). De frontend schrijft ze als "2025/26", zoals chat en rapport.
   Geslacht, sectoren, leerwegen, hoofdgroepen en Landelijk volgen de ingeschrevenen.
 - **Diplomajaar:** de gediplomeerden (ho `DIPLOMAJAAR`, mbo de `DIP…`-kolommen). DUO legt niet vast of dat een kalender-
   of studiejaar is, dus het blijft een jaartal: "diplomajaar 2024" (CH-41, domeinregel `p04-diplomajaar`,
   `tools/periode.GEEN_SCHOOLJAAR`). De tegel en de grafiek "Diploma's per 100 ingeschrevenen" delen een diplomajaar door
-  een schooljaar met hetzelfde jaartal (#927) en noemen beide.
+  een schooljaar met hetzelfde jaartal en noemen beide.
 
 Alle getallen gaan door één formatter, `fmt` in `frontend/src/components/dashboards/shared/getal.js`: komma als
 decimaalteken, punt als duizendtal, in tegels, tabellen, tooltips en de callbacks van de assen. Een aandeel vrouw staat
-met `fmtProcent` altijd op één decimaal ("32,0%" naast "67,2%", #951). Een sector heet bij zijn naam uit
+met `fmtProcent` altijd op één decimaal ("32,0%" naast "67,2%"). Een sector heet bij zijn naam uit
 `SECTOR_LABELS` ("Gedrag & Maatschappij"), ook in de genderbalken en de ondergrensnoot; de leerwegen op
 Landelijk heten zoals op Mijn instelling ("BOL voltijd", "Extraneus"), niet naar hun DUO-kolom (`_mbo_per_leerweg`). Chart.js zelf staat op
 `nl-NL` voor de ticks zonder eigen callback.
@@ -166,40 +165,40 @@ Landelijk heten zoals op Mijn instelling ("BOL voltijd", "Extraneus"), niet naar
 ## Wat de getallen tellen
 
 - **Mbo per leerweg** (`sectoren`, `leerwegen`): BBL, BOL voltijd, BOL deeltijd en Extraneus uit
-  `mbo-studenten-per-instelling`. Samen zijn ze het totaal ingeschrevenen (#899).
+  `mbo-studenten-per-instelling`. Samen zijn ze het totaal ingeschrevenen.
 - **Mbo per hoofdgroep** (`ingeschrevenen_per_hoofdgroep`): `TOTAAL MBO` uit het hoofdgroep-bestand van het laatste
   jaar van `instromende-mbo-studenten`, met dat jaar in `ingeschrevenen_per_hoofdgroep_jaar` (het bestand heeft geen
-  `JAAR`-kolom; tot #934 was het stil het bestand van 2021). Dat zijn ingeschrevenen, nieuw of niet, geen eerstejaars
+  `JAAR`-kolom; eerder was het stil het bestand van 2021). Dat zijn ingeschrevenen, nieuw of niet, geen eerstejaars
   (domeinregel `mbo-instroom-totaal-mbo` in `data/domeinregels.toml`). Het is een ander DUO-bestand dan dat van het
   totaal, dus de som wijkt daarvan af.
 - **Aanbod in de arbeidsmarktmatch** (`gediplomeerden_per_sector`): gediplomeerden per sector, gemiddeld over de
   laatste drie diplomajaren: per ho-onderdeel uit `p04hogdipl`, per mbo-hoofdgroep uit `gediplomeerde-mbo-studenten`.
-  Tot #899 stond voor het mbo `TOTAAL MBO` (ingeschrevenen) in dit veld.
+  Eerder stond voor het mbo `TOTAAL MBO` (ingeschrevenen) in dit veld.
 - **Aansluiting op de arbeidsmarkt** (`match_score`): per sector het aandeel in de vacatures van zijn bedrijfstakken
   (`vacatures_per_sector`) tegenover het aandeel in de gediplomeerden, beide binnen de sectoren van de instelling. De
   vacatures zijn het gemiddelde van de laatste vier kwartalen van CBS 83599NED per SBI-sectie
   (`vacatures_per_bedrijfstak`), verdeeld over de sectoren met de koppeltabel `data/sbi_onderwijssector.csv` (kolom mbo,
   of hbo of wo naar het type van de instelling; `sector_sbi_mapping` geeft per sector zijn secties). Een sectie bij meer
-  sectoren telt voor elk naar rato mee, zodat de som het totaal blijft (#455, #1225). Schaarste als het
+  sectoren telt voor elk naar rato mee, zodat de som het totaal blijft. Schaarste als het
   vacature-aandeel meer dan `_MATCH_DREMPEL` (1,2) keer het diploma-aandeel is, overaanbod omgekeerd, anders evenwicht;
   `None` voor een sector zonder koppeling, met in `match_weggelaten` "geen vacaturegegevens per bedrijfstak voor deze
-  sector" (zoals Entree en sectoroverstijgend). `match_duiding` zegt waar de score op rust (#900, #1225): `drempel`,
+  sector" (zoals Entree en sectoroverstijgend). `match_duiding` zegt waar de score op rust: `drempel`,
   `min_gediplomeerden`, `vacatures` (bron, tabel, link, licentie, `periode` en `perioden` van het gemiddelde,
   `kwartalen` en `voorlopig`) met `peildatum_ouderdom_maanden` en `verouderd` van het laatste kwartaal, `diplomajaren`
   (de jaren van het gemiddelde), `roa_versie`, `koppeltabel` (herkomst: met de hand opgesteld, en de datum) en `uitleg`
   met `indicatief`: de vacatures tellen per bedrijfstak van de werkgever, niet per beroep, dus het label per sector is
   indicatief. De tegels, de grafiek "Gediplomeerden en vacatures per sector" en het vacatureaanbod tonen kwartaal en
   voorlopig uit de payload; onder de tegels staan de drie labels met de drempel en die uitleg.
-- **Match als staafgrafiek** (#949): vanaf acht sectoren met een score (`MATCH_GRAFIEK_VANAF` in
+- **Match als staafgrafiek**: vanaf acht sectoren met een score (`MATCH_GRAFIEK_VANAF` in
   `shared/charts-arbeidsmarkt.jsx`) staat de match niet als tegels maar als liggende staafgrafiek "Aansluiting per sector";
   onder de acht blijven het tegels. De staaf is `match_verhouding`: per sector het vacature-aandeel gedeeld door het
   diploma-aandeel, op twee decimalen (`_match_verhoudingen`; `null` zonder label of zonder gediplomeerden). Stippellijnen
   staan op `drempel` (daarboven schaarste) en 1 / `drempel` (daaronder overaanbod), getekend door de inline-plugin
   `DREMPELLIJNEN` (`shared/chart-opts.js`); een noot onder de grafiek noemt beide drempels in tekst. Er is één reeks per
   label, zodat legenda en waardentabel het label in woorden geven en de kleur niet de enige drager is. Een payload
-  zonder `match_verhouding` krijgt de tegels. Een staaf is hoogstens `MATCH_KAP` (5) lang (#952): de echte waarde
+  zonder `match_verhouding` krijgt de tegels. Een staaf is hoogstens `MATCH_KAP` (5) lang: de echte waarde
   staat in de tooltip, de waardentabel, het tekstalternatief en een noot ("Staaf afgekapt bij 5: Techniek (52,15)").
-- **Kleine sectoren** (#952): een sector met minder dan `_MATCH_MIN_GEDIPLOMEERDEN` (30) gediplomeerden per jaar (het
+- **Kleine sectoren**: een sector met minder dan `_MATCH_MIN_GEDIPLOMEERDEN` (30) gediplomeerden per jaar (het
   gemiddelde over drie jaar) krijgt geen label en geen verhouding: daar verschoof één diploma de verhouding met
   tientallen procenten (Tilburg University, Techniek: 52,15 bij 63 gediplomeerden; BUas 7,73 bij 13). Hij telt wel mee
   in de totalen, dus de aandelen van de andere sectoren veranderen niet. `match_weggelaten` geeft per sector zonder
@@ -208,36 +207,36 @@ Landelijk heten zoals op Mijn instelling ("BOL voltijd", "Extraneus"), niet naar
   gemiddelde voorraad vacatures over vier kwartalen in de provincie tegen een jaarlijkse stroom diploma's van één
   instelling.
 - **ROA-prognose** (`arbeidsmarkt_prognose`): per niveau de typering van het arbeidsmarktperspectief en de aantallen
-  verwachte baanopeningen en instroom van schoolverlaters tot 2030. ROA geeft die twee als aantal, zonder typering; tot
-  #951 las het dashboard alleen typeringen en stonden ze overal als "—".
+  verwachte baanopeningen en instroom van schoolverlaters tot 2030. ROA geeft die twee als aantal, zonder typering; eerder
+  las het dashboard alleen typeringen en stonden ze overal als "—".
 
 ## Diploma's na 3 jaar per eerstejaars (mbo) en geen rendement bij hbo en wo
 
-`/api/dashboard/rendement` heette een "rendement", maar DUO volgt geen studenten. Besluit 05-11 (#898): mbo houdt de
+`/api/dashboard/rendement` heette een "rendement", maar DUO volgt geen studenten. Besluit 05-11: mbo houdt de
 tegel onder de naam van wat hij telt, hbo en wo krijgen geen tegel tot er een echte cohortbron is.
 
 - **Mbo** (`type: "mbo"`): per cohort (het jaar van de eerstejaars) de mbo-diploma's van de instelling in diplomajaar
   cohort + 3 (`_RENDEMENT_TERMIJN`), gedeeld door haar eerstejaars van dat cohort (`INSTROOM MBO = J` in
-  `instromende-mbo-studenten`), beide over al haar codes (#923). Het is een ruwe verhouding, geen cohortrendement: de
+  `instromende-mbo-studenten`), beide over al haar codes. Het is een ruwe verhouding, geen cohortrendement: de
   diploma's zijn niet die van dit cohort. De payload draagt de naam, de termijn, de definitie, wat niet meetelt en wat
-  wel (`definitie`, `_RENDEMENT_MBO`); het dashboard toont dat boven de cijfers, zoals het definitieblok (#736) en
-  "Niet meegeteld" (#743) in het rapport. Wat niet meetelt, staat in de teldefinities van DUO en de domeinregel
+  wel (`definitie`, `_RENDEMENT_MBO`); het dashboard toont dat boven de cijfers, zoals het definitieblok en
+  "Niet meegeteld" in het rapport. Wat niet meetelt, staat in de teldefinities van DUO en de domeinregel
   `mbo-instroom-mbo`; `tests/test_dashboard_rendement.py` leest het na.
 - **Eén regel** (`_rendement`): de instelling en elke peer gaan door dezelfde functie, over dezelfde cohorten (alle jaren
   van de eerstejaars waarvan DUO het diplomajaar + 3 al publiceert). Elk cohort krijgt een verhouding of een reden in
   `weggelaten` (de instelling) of `peers_weggelaten` (per peer): geen eerstejaars, geen diploma's bekend, of meer
   diploma's dan eerstejaars (geen cohortmaat, voor instelling en peers gelijk). Niets valt stil weg; het dashboard noemt
-  ze per reden, ook als er geen cohort overblijft. Tot #898 gold de bovengrens alleen voor de instelling, en kwam het
+  ze per reden, ook als er geen cohort overblijft. Eerder gold de bovengrens alleen voor de instelling, en kwam het
   regiogemiddelde daardoor boven 100 %.
 - **Regiogemiddelde**: `benchmark_rendement` per cohort over de peers met een verhouding, met hun aantal in
   `benchmark_n_per_jaar`. `benchmark_label` (de ondertitel) telt de peers in dat gemiddelde, niet de gevonden peers
-  (#951: Curio kreeg "7 andere" naast een legenda met 6; BBO de Schalm heeft geen eerstejaars).
+  (Curio kreeg "7 andere" naast een legenda met 6; BBO de Schalm heeft geen eerstejaars).
   `benchmark_populatie` is de groep zonder aantal en terugval, voor de legenda ("Gemiddelde mbo-instellingen in
   provincie Noord-Brabant").
 - **Ondergrenzen**: teller en noemer missen de cellen met 1 tot en met 4 studenten die DUO leeg laat. De diploma's
   staan ook per geslacht, in kleinere cellen, dus daar valt meestal meer weg (in de fixtures Curio ~19 % tegen ~15 %,
   Albeda ~10 % tegen ~5 %, geschat op 2,5 per lege cel) en is de verhouding eerder te laag dan te hoog. De definitie
-  zegt dat (#951).
+  zegt dat.
 - **Hbo en wo** (`type: "ho"`): alleen `geen_rendement`, een noot waarom er geen rendement staat en dat de chat en het
   rapport het landelijk uit de CBS-cohorttabellen halen. De diploma's van `p04hogdipl` tellen ook masters, associate
   degrees en eerdere cohorten, de eerstejaars van `p02ho1ejrs` geen hbo-masters en niemand die eerder in het ho stond;
@@ -252,7 +251,7 @@ Twee kaarten op Mijn instelling, elk met een eigen lading (`DeelLading`): een br
 en geven hun vaste zinnen zonder de aanwijzingen aan het model ("Zeg dat", "Noem geen getal"); een dashboard bewaart
 niets in de store. De LLM komt er niet aan te pas.
 
-- **Financiën van het bestuur** (`/api/dashboard/financien`, `data/dashboard_financien.py`, #935): voor mbo, hbo en wo,
+- **Financiën van het bestuur** (`/api/dashboard/financien`, `data/dashboard_financien.py`): voor mbo, hbo en wo,
   overal waar `beschikbaarheid.financien()` (CC0, geen vlag). De instelling gaat via het register naar haar bestuur in
   DUO's adressenbestand, of naar haar eigen eenheid als het bestuur er een per BRIN heeft (40833);
   `tools.financien.voor_instelling` geeft per verslagjaar solvabiliteit I en II, liquiditeit, rentabiliteit en
@@ -264,7 +263,7 @@ niets in de store. De LLM komt er niet aan te pas.
   besturen. Zonder bestuur in het adressenbestand (transnationale Universiteit Limburg) geeft de payload `melding` en
   `financien: null`. Een waarde die in de bron ontbreekt, is `null` en staat er als "—", nooit als 0. Fusies binnen de
   reeks (RIO) noemt alleen de chat.
-- **Personeel** (`/api/dashboard/personeel`, `data/dashboard_personeel.py`, #936): alleen voor wo en alleen met
+- **Personeel** (`/api/dashboard/personeel`, `data/dashboard_personeel.py`): alleen voor wo en alleen met
   `ENABLE_WO_PERSONEEL` (nu alleen op test). Zonder vlag geeft het eindpunt 404 en vraagt de frontend het niet op
   (`bronnen.wo_personeel` uit `/api/config`). `tools.wo_personeel.reeks_van` geeft per jaar de fte zonder GEZO, naar
   wetenschappelijk personeel en OBP (`reken` met `wp_obp`) en naar vast en tijdelijk (vanaf 2003; daarvoor `null`), met
@@ -277,9 +276,9 @@ niets in de store. De LLM komt er niet aan te pas.
 
 DUO zet kleine aantallen op -1; de dashboards laden DUO via `_duo_load`, dat zo'n cel leeg maakt (`core/sentinels.py`).
 Een som telt een lege cel niet mee en is dan een ondergrens. Elke reeks meldt in `onderdrukt` per jaar (of per sector)
-hoeveel lege cellen erin vallen, en het frontend zegt dan "ten minste" (#902). De dashboards houden die "ten minste"
+hoeveel lege cellen erin vallen, en het frontend zegt dan "ten minste". De dashboards houden die "ten minste"
 per reeks; de grafiek in de chat toont de ondergrens nu per punt: een open marker of arcering, "ten minste" in de hover
-en "≥" in de tabel, en een trendbreuk (CBS-definitiebreuk of fusie) als gestippelde lijn met noot (#1261, #1262; zie
+en "≥" in de tabel, en een trendbreuk (CBS-definitiebreuk of fusie) als gestippelde lijn met noot (zie
 `create_plot` in [tools.md](tools.md#create_plot)). Een jaar of sector met alleen lege
 cellen krijgt geen waarde: een gat, geen 0. Een positie landelijk waarin een lege cel meetelt, staat in
 `onderdrukt.eigen_positie` en heet in de UI indicatief; een sector zonder eigen waarde staat in `positie_weggelaten`.
@@ -287,36 +286,36 @@ cellen krijgt geen waarde: een gat, geen 0. Een positie landelijk waarin een leg
 ## Landelijk, groei en het regiogemiddelde
 
 - **Landelijk** (`/api/dashboard/nationaal`) is de som van het DUO-bestand per instelling (`p01hoinges`,
-  `mbo-studenten-per-instelling`). De chat geeft een landelijk aantal uit een vaste CBS-maat (`tools/maten.py`, #805:
+  `mbo-studenten-per-instelling`). De chat geeft een landelijk aantal uit een vaste CBS-maat (`tools/maten.py`:
   85423NED en 85354NED), een andere telling. Het dashboard blijft bij de DUO-som, omdat het per instelling rangschikt
-  en aandelen per DUO-sector rekent, en zegt dat in het veld `landelijk` en op de pagina (#903). Per mbo-instelling
+  en aandelen per DUO-sector rekent, en zegt dat in het veld `landelijk` en op de pagina. Per mbo-instelling
   geven dashboard en `get_maat` hetzelfde aantal; per ho-instelling leest de chat het bestand met opleidingsvorm, dat
   andere cellen onderdrukt, dus daar kan het een paar studenten schelen in een jaar met onderdrukte cellen
   (`tests/test_dashboard_cijfers.py`).
-- **Ranking en positie per sector** op Landelijk lopen over de instellingen van het eigen type (#928): een
+- **Ranking en positie per sector** op Landelijk lopen over de instellingen van het eigen type: een
   universiteit staat naast de universiteiten, een hogeschool naast de hogescholen, een mbo-instelling naast de
   mbo-instellingen. Het type komt uit het register, zoals bij de vergelijkingsgroep hieronder; een hogeschool met een
   paar wo-studenten (HvA, Hanze, BUas staan ook in de wo-resource van `p01hoinges`) blijft een hogeschool en telt
   met al haar studenten. `populatie` noemt type en aantal in de ranking (`{"soort": "wo", "n": 18}`),
   `positie_populatie` per sector het aantal instellingen van dat type met ingeschrevenen in die sector; de pagina
   toont "4e van 9 wo".
-- **Marktaandeel** op Landelijk is per type (#950): de landelijke sectortotalen (`sectoren_landelijk`, de noemer) lopen
+- **Marktaandeel** op Landelijk is per type: de landelijke sectortotalen (`sectoren_landelijk`, de noemer) lopen
   over de instellingen van het eigen type, met het type uit het register zoals bij de ranking. Een universiteit heeft
   zo een aandeel in alle wo-studenten van een sector, een hogeschool in alle hbo-studenten (een hogeschool met een paar
   wo-studenten telt met al haar studenten bij de hogescholen). Titel, ondertitel, reeksnaam en tooltip noemen die
   populatie ("aandeel van alle wo-studenten in Recht"), net als `landelijk.definitie` ("de som van DUO p01hoinges over
-  alle universiteiten"). Het mbo was al type-zuiver: het bestand kent alleen mbo-instellingen. Tot #950 was de noemer
+  alle universiteiten"). Het mbo was al type-zuiver: het bestand kent alleen mbo-instellingen. Eerder was de noemer
   alle hbo- plus wo-studenten.
 - **Groei** op Mijn instelling loopt voor elke instelling vanaf hetzelfde startjaar (het laatste van de eerste jaren
   met data, over eigen instelling en peers) tot het laatste jaar, in grafiek, ranking en tabel; het startjaar staat in
   de kop.
 - **Regiogemiddelde**: per jaar het gemiddelde over de peers met data in dat jaar; `benchmark.n_per_jaar` geeft hoeveel
   dat er zijn, `n_instellingen` het aantal in het laatste jaar. Ingeschrevenen, eerstejaars en gediplomeerden hebben elk
-  een gemiddelde, ook bij het mbo (tot #951 had het mbo bij de gediplomeerden alleen de peers, terwijl de grafiek een
+  een gemiddelde, ook bij het mbo (eerder had het mbo bij de gediplomeerden alleen de peers, terwijl de grafiek een
   vergelijking beloofde; een grafiek zonder gemiddelde zegt dat nu). Een peer met in elk jaar 0 of een lege cel telt
   niet mee in gemiddelde, aantal, totaal en `onderdrukt`; hij staat per reeks in `benchmark.geen_gegevens` en in de
-  concurrententabel met "geen gegevens" (#925). Een peer met één echt nuljaar telt wel mee.
-- **Te weinig peers met cijfers** (#1007): de drempel van de vergelijkingsgroep (`_MIN_PEERS`) geldt ook per reeks.
+  concurrententabel met "geen gegevens". Een peer met één echt nuljaar telt wel mee.
+- **Te weinig peers met cijfers**: de drempel van de vergelijkingsgroep (`_MIN_PEERS`) geldt ook per reeks.
   Hebben in het laatste jaar van een reeks minder dan drie peers een waarde (`n_per_jaar` van dat jaar, niet de
   grootte van de groep), dan staat de reden onder `benchmark.te_weinig_peers` ("te weinig vergelijkbare instellingen
   met cijfers") en toont die kerncijfertegel de reden in plaats van een gemiddelde. De Universiteit Utrecht heeft drie
@@ -324,17 +323,17 @@ cellen krijgt geen waarde: een gat, geen 0. Een positie landelijk waarin een leg
   instelling. De reeks zelf blijft in de payload; de grafieken in de andere secties veranderen niet.
 - **Regiototaal** (`benchmark.totaal_regio`): per jaar de ingeschrevenen van de eigen instelling plus die van de peers,
   alleen voor jaren met beide. Het is de tegel "Regio totaal" (of "Landelijk totaal" bij een landelijke vergelijking)
-  met "Curio en 6 andere mbo-instellingen in provincie Noord-Brabant", en de noemer van het marktaandeel. Tot #951 was
+  met "Curio en 6 andere mbo-instellingen in provincie Noord-Brabant", en de noemer van het marktaandeel. Eerder was
   het veld `totaal_ingeschrevenen`, de som van de peers zonder de eigen instelling, onder "Regio totaal" en "6
   instellingen in regio" (Curio: 56.816, terwijl de concurrententabel 72.104 gaf, met Curio).
 
 ## De vergelijkingsgroep van Mijn instelling
 
-De peers zijn de andere instellingen van hetzelfde type (#926): een hogeschool vergelijkt met hogescholen, een
+De peers zijn de andere instellingen van hetzelfde type: een hogeschool vergelijkt met hogescholen, een
 universiteit met universiteiten, een mbo-instelling met mbo-instellingen. Het type komt uit het register
 (`data/instellingen.py`), de regio van instelling en peers uit hetzelfde DUO-adres (`get_adres_lookup`).
 
-Een peer telt alleen als hij ten minste 10% zo groot is als de instelling zelf (`_MIN_PEER_OMVANG`, #1008), in elke
+Een peer telt alleen als hij ten minste 10% zo groot is als de instelling zelf (`_MIN_PEER_OMVANG`), in elke
 trede, ook landelijk; precies 10% telt. De omvang is het aantal ingeschrevenen in het laatste jaar van het bestand: bij
 het ho `AANTAL_INGESCHREVENEN` van p01hoinges per `INSTELLINGSCODE_ACTUEEL` (hbo en wo samen), bij het mbo de
 leerwegen van mbo-studenten-per-instelling opgeteld per instellingsnaam, over al haar codes. Een lege cel telt niet
@@ -343,7 +342,7 @@ niet en blijft de groep zoals zonder omvang. Het is alleen een ondergrens: een v
 
 De regio verbreedt in vaste treden tot er ten minste drie andere instellingen van het type en van vergelijkbare
 omvang in zitten (`_MIN_PEERS`; een gemiddelde over één andere instelling is die instelling, over twee nog erg smal;
-tot #948 was de drempel twee):
+eerder was de drempel twee):
 
 1. de arbeidsmarktregio van de instelling;
 2. haar provincie;
@@ -362,19 +361,19 @@ terugval:
 Vielen er in de trede instellingen af op omvang, dan noemt de reden hoeveel er van vergelijkbare omvang waren van
 hoeveel andere: "te weinig universiteiten van vergelijkbare omvang in provincie Utrecht (0 van 3 andere; minder dan 10%
 van de eigen omvang)". Viel er geen af, dan blijft de reden zoals hierboven. Het aantal in het label is
-`n_instellingen`, het aantal peers achter het gemiddelde in het laatste jaar. Tot #926 stonden hogescholen en
+`n_instellingen`, het aantal peers achter het gemiddelde in het laatste jaar. Eerder stonden hogescholen en
 universiteiten samen in één regio (Breda: vijf hogescholen en twee universiteiten in Noord-Brabant) en vergeleek elke
 universiteit stil landelijk; een hogeschool zonder andere ho-instelling in haar provincie (HZ, NHL Stenden) kreeg geen
-vergelijking. Tot #1008 telde de drempel van #948 instellingen, niet hun omvang: de Universiteit Utrecht (37.090
+vergelijking. Eerder telde de drempel het aantal instellingen, niet hun omvang: de Universiteit Utrecht (37.090
 ingeschrevenen) vergeleek in Midden-Utrecht met PThU, TUU en de Universiteit voor Humanistiek (118 tot 445). Die drie
 halen geen 10% van haar omvang, dus vergelijkt zij landelijk, met de universiteiten van vergelijkbare omvang. De kaart,
 de reeksen, het aantal en het label volgen dezelfde groep, net als het rendement en de arbeidsmarktmatch. Een instelling
 dicht bij de grens kan per jaar in of uit de groep vallen.
 
-Gemeten op live DUO (05-11, #948), per type arbeidsmarktregio / provincie / landelijk: hbo 20 / 12 / 4 bij drempel
+Gemeten op live DUO (05-11), per type arbeidsmarktregio / provincie / landelijk: hbo 20 / 12 / 4 bij drempel
 twee, 8 / 21 / 7 bij drie; wo 4 / 6 / 8 → 4 / 0 / 14; mbo 25 / 24 / 5 → 16 / 33 / 5.
 
-**Dezelfde groep in de chat (#1267).** Vraagt iemand in de chat naar "vergelijkbare instellingen", "peers" of "de
+**Dezelfde groep in de chat.** Vraagt iemand in de chat naar "vergelijkbare instellingen", "peers" of "de
 vergelijkingsgroep", dan roept het model de tool `vergelijkingsgroep` aan (`tools/vergelijkingsgroep.py`, zie
 [Tools](tools.md#vergelijkingsgroep)). Die vraagt `data.dashboard.vergelijkingsgroep`, met dezelfde context
 (`_build_regio_context`) en dezelfde peerreeks (`_ho_regio_benchmark`, `_mbo_regio_benchmark`) als dit dashboard: dezelfde
@@ -391,32 +390,32 @@ peers en hetzelfde peergemiddelde geven.
 
 - **Kaart**: de punten staan op benaderde coördinaten van de plaats van de hoofdvestiging (`_CITY_COORDS` in
   `data/dashboard.py`, gespeld zoals de DUO-adressen: "HENGELO OV", "VELP GLD"). Elke plaats uit `adressen_ho` en
-  `adressen_mbo` staat erin; `tests/test_dashboard_kaart.py` legt dat vast tegen de bevroren bestanden. Tot #951
+  `adressen_mbo` staat erin; `tests/test_dashboard_kaart.py` legt dat vast tegen de bevroren bestanden. Eerder
   ontbrak Etten-Leur, en daarmee stond Curio niet op haar eigen kaart. Een instelling zonder bekende plaats noemt de
-  kaart onder `zonder_locatie` (#906). Onder de punten liggen de provinciegrenzen (`data/provincies.geojson`, CBS en
+  kaart onder `zonder_locatie`. Onder de punten liggen de provinciegrenzen (`data/provincies.geojson`, CBS en
   Kadaster via cartomap, vereenvoudigd; in de figuur zelf, dus zonder verzoek naar buiten). Instellingen in dezelfde
-  plaats delen één punt met hun aantal; de tooltip en de tekst voor schermlezers noemen ze (#1079).
+  plaats delen één punt met hun aantal; de tooltip en de tekst voor schermlezers noemen ze.
 
 - **Regio en provincie** komen uit één adres per instelling: de hoofdvestiging in het DUO-adressenbestand
   (`adressen_ho`, `adressen_mbo`; `get_adres_lookup` in `data/instellingen.py`). Vestigingen elders tellen niet mee
-  (#744). Staat er geen adres met een provincie, dan is de provincie die welke in het DUO-bestand het vaakst bij de
+. Staat er geen adres met een provincie, dan is de provincie die welke in het DUO-bestand het vaakst bij de
   instelling staat; die kan per lading anders uitvallen. `provincie_herkomst` in `regio` en `arbeidsmarktmatch` zegt
   welke van de twee het is: `"adres"`, `"inschrijvingen"`, of `null` als er geen provincie is (`_provincie` in
-  `data/dashboard.py`, #904).
-- **Het voorbehoud** (besluit B op #904): de regio- en provinciebadge krijgen een sterretje en één noot eronder
+  `data/dashboard.py`).
+- **Het voorbehoud**: de regio- en provinciebadge krijgen een sterretje en één noot eronder
   (`RegioBadges`, `regioNoot` in `shared/shell.jsx`). Zonder adres zegt de noot dat de provincie uit de inschrijvingen
   komt; zonder herkomst staat er geen provinciebadge. Op Arbeidsmarkt zegt de noot ook dat de vacatures (CBS) over deze
   provincie gaan.
-- **Afdrukken** (besluit B op #904): elk dashboard heeft een knop "Afdrukken of als pdf bewaren" (`AfdrukKnop` in de
+- **Afdrukken**: elk dashboard heeft een knop "Afdrukken of als pdf bewaren" (`AfdrukKnop` in de
   `DashboardShell`). De print-CSS in `styles.css` toont alleen het dashboard over zijn volle lengte, zonder knoppen, met
   het bronblok onderaan en de links ervan uitgeschreven. Bovenaan staat dezelfde Npuls-printkop als in de rapport-PDF
-  (`DashboardPrintkop`, #1127; logo, productnaam en kleuren uit `npulsHuisstijl.js`): de naam van het dashboard, de
+  (`DashboardPrintkop`; logo, productnaam en kleuren uit `npulsHuisstijl.js`): de naam van het dashboard, de
   instelling en de datum van afdrukken. Op het scherm staat die kop uit. Er is geen CSV-export: wie verder wil rekenen,
   gebruikt chat of rapport.
 
 ## Opleidingen: Studiekeuzedatabase
 
-Het dashboard Opleidingen (#957) toont per opleiding van een hogeschool of universiteit de cijfers uit de
+Het dashboard Opleidingen toont per opleiding van een hogeschool of universiteit de cijfers uit de
 Studiekeuzedatabase van het Landelijk Centrum Studiekeuze (LCSK). Een opleiding is één CROHO-code op één vestiging; de
 tabel heeft een rij per opleiding en vorm (voltijd, deeltijd, duaal). Bron, licentie, de koppeling op BRIN en CROHO en
 de verantwoording van de chat ([Verantwoording](databronnen.md#verantwoording-hoe-de-app-selecteert-sorteert-en-afrondt)) staan in [Databronnen](databronnen.md#studiekeuzedatabase-landelijk-centrum-studiekeuze-lcsk-alleen-test-en-playground);
@@ -429,9 +428,9 @@ hieronder wat voor het dashboard geldt.
 - **Instelling:** dezelfde `?instelling=` als Mijn instelling: het register geeft naam, type en BRIN-code
   (`instellingsprofiel`). Een mbo-instelling krijgt een vaste melding (de bron heeft alleen hbo en wo) en de export
   wordt niet geladen; een hogeschool of universiteit die niet in de export staat, krijgt de melding met haar BRIN-code.
-- **Registergrens (#980, besluit B):** de export kent 109 instellingen, het DUO-register van de dashboards alleen de
+- **Registergrens (besluit B):** de export kent 109 instellingen, het DUO-register van de dashboards alleen de
   bekostigde: 54 ervan op BRIN-code (export 26.6). Een naam die het register niet kent maar de export wel (BRIN-code
-  of woordbegin, hetzelfde zoekpad als de chat, #971), zoals Nyenrode of de Open Universiteit, krijgt een vaste melding
+  of woordbegin, hetzelfde zoekpad als de chat), zoals Nyenrode of de Open Universiteit, krijgt een vaste melding
   (`BUITEN_REGISTER`): de instelling staat niet in het DUO-register waarop dit dashboard steunt, de Studiekeuzedatabase
   heeft er wel gegevens over, vraag ernaar in de chat. Geen tabellen, wel het bronblok van LCSK. Een naam uit de export
   voor een instelling die wel in het register staat, geeft "niet gevonden" met de registernaam als eerste suggestie;
@@ -454,13 +453,13 @@ hieronder wat voor het dashboard geldt.
   numerus fixus (capaciteit van het nieuwste studiejaar). Landelijk is het cijfer dat LCSK berekent voor dezelfde
   landelijke studie in dezelfde vorm over alle instellingen (`studievormen`), geen gemiddelde van de rijen; is de
   instelling de enige aanbieder (`aanbieders_landelijk` 1), dan staat dat erbij. Aantallen studenten en eerstejaars
-  staan er niet in: daarvoor is DUO leidend (afspraken #878), en die staan op Mijn instelling; de uitleg `aantallen`
+  staan er niet in: daarvoor is DUO leidend, en die staan op Mijn instelling; de uitleg `aantallen`
   zegt dat.
 - **NSE-thema's** per vorm, achter een uitklap: de tien thema's van `skdb.NSE_THEMAS`, met het aantal respondenten van
   het algemeen oordeel. Het aantal per thema is onbekend; de uitleg `themas` zegt dat.
 - **Arbeidsmarkt van de opleidingsrichting**: per opleiding (CROHO-code) de SOI-rubriek, het mediane bruto
   maandsalaris, het percentage werklozen, het percentage met een baan op niveau en het ROA-opleidingstype: de sleutel
-  naar de ROA-cijfers. De aansluiting studie-baan zelf staat er niet in, want die komt uit ROA-AIS (#878). Het
+  naar de ROA-cijfers. De aansluiting studie-baan zelf staat er niet in, want die komt uit ROA-AIS. Het
   zijn landelijke cijfers per rubriek van voltijdafgestudeerden (LCSK geeft ze alleen voor voltijd), niet over de eigen
   afgestudeerden van de instelling; de tabel zegt dat erbij. Een wo-bachelor heeft ze niet (ze staan bij de master) en
   krijgt die uitleg in de rij.
@@ -506,18 +505,18 @@ sleutel) en `frontend/src/__tests__/dashboardOpleidingen.test.js`, met een fixtu
 `mbo-studenten-per-instelling` kent een instelling onder meer codes (Curio: 21CY en 25LX); de instroom- en
 diplomabestanden tellen per code. Elke mbo-telling per instelling loopt daarom over de naam die
 `mbo-studenten-per-instelling` bij de code geeft: eigen eerstejaars, de peers (ingeschrevenen, eerstejaars,
-gediplomeerden) en het rendement (#923). Een peer met twee codes is één peer. De chat (`get_maat`
+gediplomeerden) en het rendement. Een peer met twee codes is één peer. De chat (`get_maat`
 `mbo_studenten_instelling`) en de MCP-tools `aantallen_per_jaar` en `vergelijk_instellingen` tellen ook over alle codes
-uit `instellingscodes` van het register, met beide codes als filter in het recept en het bewijs (#1069): Curio heeft
+uit `instellingscodes` van het register, met beide codes als filter in het recept en het bewijs: Curio heeft
 in 2025/26 15.288 studenten, niet de 901 van 21CY alleen.
 
 De mbo-eerstejaars komen uit de bestanden "met soorten instroom" van `instromende-mbo-studenten`, één per jaar, in de
 vaste lijst `_INSTROMENDE_MBO_HISTORISCH` (`data/dashboard.py`). De ingeschrevenen per hoofdgroep komen uit het
 hoofdgroep-bestand van het laatste jaar, `_INSTROMENDE_MBO_HOOFDGROEP` met het jaar uit de resourcenaam in
-`_INSTROMENDE_MBO_HOOFDGROEP_JAAR` (#934). DUO publiceert per jaar beide bestanden. Komt er een jaar bij of verschuift de
+`_INSTROMENDE_MBO_HOOFDGROEP_JAAR`. DUO publiceert per jaar beide bestanden. Komt er een jaar bij of verschuift de
 volgorde, dan wordt de ping `duo-instroom-mbo` van `bron:ping` rood en noemt hij de bestanden. Dan:
 
-1. voeg de index van het nieuwe bestand "met soorten instroom" toe aan `_INSTROMENDE_MBO_HISTORISCH` (#924);
+1. voeg de index van het nieuwe bestand "met soorten instroom" toe aan `_INSTROMENDE_MBO_HISTORISCH`;
 2. zet `_INSTROMENDE_MBO_HOOFDGROEP` en `_INSTROMENDE_MBO_HOOFDGROEP_JAAR` op het nieuwe hoofdgroep-bestand en zijn
    jaar, na een blik op de kopregel: dezelfde kolommen, en `TOTAAL MBO` nog de ingeschrevenen (domeinregel
    `mbo-instroom-totaal-mbo`);
@@ -525,7 +524,7 @@ volgorde, dan wordt de ping `duo-instroom-mbo` van `bron:ping` rood en noemt hij
    werk de verwachte jaren en getallen in `tests/test_dashboard_mbo_reeksen.py` en `tests/test_dashboard_cijfers.py`
    bij.
 
-## Laadtijd van de eerste lading (#1166)
+## Laadtijd van de eerste lading
 
 Een dashboard-eindpunt laadt zijn bronnen bij de eerste aanvraag na een start: gemeten op 23-11-2026 (één proces, DUO
 live) duurt `regio` voor Hogeschool Utrecht 15,6 s koud en 0,7 s warm, ook voor een andere instelling; `financien` 12,5 s
@@ -546,7 +545,7 @@ niet geladen. De opwarming:
 - stopt niet bij een fout of een volle wachtrij: per eindpunt één WARNING `DASHBOARD opwarmen mislukt: eindpunt=…`
   met alleen het foutkenmerk, en de volgende lading gaat door;
 - schrijft aan het eind één INFO-regel `DASHBOARD opgewarmd: eindpunten=… mislukt=… instellingen=… duur=… s`, zonder
-  namen van instellingen (#475);
+  namen van instellingen;
 - wordt bij het afsluiten geannuleerd. Een lading die dan in haar thread loopt, maakt die af.
 
 `DASHBOARD_WARMUP=false` (of `0`) zet de opwarming uit; standaard staat ze aan. Ze dekt de eerste 24 uur na een start:

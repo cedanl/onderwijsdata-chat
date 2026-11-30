@@ -10,7 +10,6 @@ This document captures major architectural decisions and their rationale. Each d
 
 **Date:** 2026-09-22 (revised 2026-10-02: limits stated; 2026-11-02: percentages in reports)  
 **Status:** Decided  
-**Issue:** #39, #8
 
 ### Problem
 Language models hallucinate numbers when unsupervised.
@@ -21,7 +20,7 @@ The server loads and computes; the model selects and phrases. Four layers:
 1. **data_key** — No data rows in context; the model gets a key, the schema and a short preview.
 2. **Compute in code** — `query_data` (aggregation) and `compute_kpi` (difference, percentage, index, largest drop/rise) return the numbers; the model copies them.
 3. **run_analysis guard** — An AST check rejects a script with a literal data structure of six or more numbers (retyped data) or one that reads no data.
-4. **Answer checks** — Every chat answer is checked against the tool results: numbers (`agent/grounding.py`), selection, labels and binding (`agent/selectie.py`, `agent/labels.py`, `agent/binding.py`). A failure triggers one correction round; a remaining problem stays visible on the answer. Reports use `agent/report_checks.py`. The report run has `compute_kpi` too, and checks every percentage the model wrote with the same rule as the chat (`unsourced_percentages` in `agent/grounding.py`, #872).
+4. **Answer checks** — Every chat answer is checked against the tool results: numbers (`agent/grounding.py`), selection, labels and binding (`agent/selectie.py`, `agent/labels.py`, `agent/binding.py`). A failure triggers one correction round; a remaining problem stays visible on the answer. Reports use `agent/report_checks.py`. The report run has `compute_kpi` too, and checks every percentage the model wrote with the same rule as the chat (`unsourced_percentages` in `agent/grounding.py`).
 
 ### Rationale
 - **Auditable:** each number can be traced to the tool call that produced it.
@@ -33,8 +32,8 @@ More orchestration, and the checks reduce the risk; they do not eliminate it. Kn
 
 - Numbers under four digits and years are not checked; percentages are matched as value or fraction, in chat answers and in the model text of a report (not in the definitions a report quotes from the source). A percentage that matches some value in the data counts as sourced, whatever that value measures, and its sign is not checked.
 - Binding only works when a sentence names exactly one year and one institution.
-- Numbers from earlier assistant messages in the conversation count as sourced. Numbers the user gave do not (#211): they are a claim to test, not evidence (`agent/controles.py`, `agent/grounding.py`). In a live session every assistant message counts: the server put it there itself. After reopening or reconnecting, the history comes from the client, so only an assistant message whose text hash has a row in `beurtbewijs` (ADR-009, #876) counts; one without a row (a conversation from before the table, a restart before the save, a stopped answer, or a text the client added or changed) does not, also not as "earlier conversation" for the refusal. A follow-up on such a conversation therefore gets a rewrite or an omitted number more often, until it fetches the data again. Identical text is the only link: an answer the server wrote and the client then copied verbatim into another place still counts.
-- `run_analysis` executes model-written Python in a separate process (AST check, resource limits, audit hook blocking network, writes and subprocesses; #62). That sandbox limits damage but is not a kernel-level security boundary (#443).
+- Numbers from earlier assistant messages in the conversation count as sourced. Numbers the user gave do not: they are a claim to test, not evidence (`agent/controles.py`, `agent/grounding.py`). In a live session every assistant message counts: the server put it there itself. After reopening or reconnecting, the history comes from the client, so only an assistant message whose text hash has a row in `beurtbewijs` (ADR-009) counts; one without a row (a conversation from before the table, a restart before the save, a stopped answer, or a text the client added or changed) does not, also not as "earlier conversation" for the refusal. A follow-up on such a conversation therefore gets a rewrite or an omitted number more often, until it fetches the data again. Identical text is the only link: an answer the server wrote and the client then copied verbatim into another place still counts.
+- `run_analysis` executes model-written Python in a separate process (AST check, resource limits, audit hook blocking network, writes and subprocesses). That sandbox limits damage but is not a kernel-level security boundary.
 - Each check covers one class of error; a new class of error passes until a check exists for it. When the set of check modules keeps growing, revisit this decision (see ADR-007 for when).
 
 ---
@@ -43,7 +42,6 @@ More orchestration, and the checks reduce the risk; they do not eliminate it. Kn
 
 **Date:** 2026-09-22  
 **Status:** Decided  
-**Issue:** #43
 
 ### Problem
 Research institutions need to audit and reproduce analyses. "Chat gave me this number" is not reproducible.
@@ -54,8 +52,8 @@ Every tool call automatically generates a Python snippet. Users can export and r
 ### Implementation
 - `tools/snippet.py` generates code for each tool type (query_data, compute_kpi, create_plot, etc.)
 - Gebruikers zien de snippet bij elke stap in de chat en exporteren het gesprek als Markdown ("Exporteer gesprek"): per
-  antwoord de stappen, elk met zijn snippet als `python`-codeblok (`frontend/src/conversationExport.js`, #366)
-- Of als Jupyter-notebook (#1247): per beurt een markdowncel met vraag, antwoord en herkomst, per stap zijn snippet als
+  antwoord de stappen, elk met zijn snippet als `python`-codeblok (`frontend/src/conversationExport.js`)
+- Of als Jupyter-notebook: per beurt een markdowncel met vraag, antwoord en herkomst, per stap zijn snippet als
   codecel, bovenaan één cel met de versiekop en `%pip install`. De browser maakt het uit dezelfde snippets, zonder
   endpoint; `tests/test_notebook_export.py` draait het in een kernel
 - Code matches what the model actually called
@@ -71,7 +69,6 @@ Every tool call automatically generates a Python snippet. Users can export and r
 
 **Date:** 2026-09-22  
 **Status:** Decided  
-**Issue:** #53
 
 ### Problem
 Provider-to-API-key associations lived in two places:
@@ -104,7 +101,6 @@ Both `routes/chat.py` and `tests/` depend on this mapping.
 
 **Date:** 2026-09-22  
 **Status:** Decided  
-**Issue:** #28
 
 ### Problem
 Renovate generated 24+ PRs with three patterns of failures:
@@ -150,13 +146,12 @@ LLM sessions have full visibility to stdout, logging, variable inspection. Secre
 
 **Date:** 2026-10-12  
 **Status:** Decided  
-**Issue:** #343 (bouwt op #342; past in epic #191)
 
 ### Problem
 `get_cbs_data(filters={"$filter": "…"})` liet het model OData schrijven: de filtertaal van de
 bron zat in de modelinterface. Het model koos ook `$top`, en daarmee of een selectie volledig
 was. De volledigheidscontrole (`check_dimensions_pinned`) deed het goede werk, maar pas ná het
-ophalen van 5.000 rijen, en een stilzwijgend opengelaten dimensie telde later dubbel (#162).
+ophalen van 5.000 rijen, en een stilzwijgend opengelaten dimensie telde later dubbel.
 
 ### Decision
 - De modelinterface van `get_cbs_data` is een **`selectie`**: per dimensie een enum-code uit
@@ -165,7 +160,7 @@ ophalen van 5.000 rijen, en een stilzwijgend opengelaten dimensie telde later du
   kolomsleutels. De server compileert hieruit `$filter`/`$select` (`tools/cbs_selectie.py`), elke
   vergelijking als `trim(Dimensie) eq 'code'`: CBS vult de sleutels van een dimensie op tot één
   breedte (`4000   ` naast `T001038`) en toont ze gestript, dus de kale code matcht zonder `trim`
-  niets (#531).
+  niets.
 - De **volledigheidspoort** zit vóór het laden: een dimensie die noch gepind noch `"*"` is,
   of een onbenoemde periode, weigert de aanroep vóór de datacall en noemt wat ontbreekt.
 - De **rijlimiet is beleid** (`CBS_ROW_LIMIT`), geen modelparameter.
@@ -179,11 +174,11 @@ ophalen van 5.000 rijen, en een stilzwijgend opengelaten dimensie telde later du
   zie `docs/reproducibility.md`). De modelinterface biedt hem niet meer aan.
 
 ### Rationale
-- **LLM kiest, code selecteert** (epic #191): de bron-filtertaal is een implementatiedetail;
+- **LLM kiest, code selecteert**: de bron-filtertaal is een implementatiedetail;
   codes en compilatie horen in code, waar ze deterministisch en testbaar zijn.
 - **Fail-closed op volledigheid**: dubbeltellen door totaalrijen wordt onmogelijk gemaakt
   vóór het laden, in plaats van gerepareerd erna.
-- **Canoniek by construction** (#342): de compiler sorteert codes en dimensies, dus dezelfde
+- **Canoniek by construction**: de compiler sorteert codes en dimensies, dus dezelfde
   selectie in een andere spelling geeft dezelfde `$filter`, dezelfde `data_key` en één load.
 
 ### Trade-off(s)
@@ -201,7 +196,6 @@ ophalen van 5.000 rijen, en een stilzwijgend opengelaten dimensie telde later du
 
 **Date:** 2026-10-19  
 **Status:** Decided  
-**Issue:** #349 (raakt #191, #197, #212)
 
 ### Problem
 Een blueprint (`audits/HARNESS-BLUEPRINT.md`, 03-10-2026; niet in de repo, zie hieronder) stelde na de normalisatielaag een
@@ -226,23 +220,23 @@ blijft het feitenblok staan (fail closed). Dat raakt `agent/grounding.py`, `agen
   (`agent/scopevraag.py`) blijven zoals ze zijn; zij halen geen data op en zijn geen plan.
 - **Migratiepad:** de drie stappen vóór het grootboek staan al op `main`, en elk levert los winst
   op. Alleen het grootboek bleef over; daarvoor zijn geen vervolgissues nodig.
-    1. Canonieke selectie (#342, `tools/canoniek.py`): dezelfde selectie in een andere spelling
+    1. Canonieke selectie (`tools/canoniek.py`): dezelfde selectie in een andere spelling
        geeft één digest, één `data_key` en één load.
-    2. Gesloten foutcodes en herhaal-detectie (#331, `tools/fouten.py`, `agent/loop.py`): een
+    2. Gesloten foutcodes en herhaal-detectie (`tools/fouten.py`, `agent/loop.py`): een
        ruwe providerfout wordt een vaste code met een vaste tekst, en een tool die twee keer
        dezelfde fout geeft, gaat voor de rest van de beurt op slot.
-    3. Gesloten selectieschema (#343, ADR-006): het model kiest codes, de server bouwt de filter
+    3. Gesloten selectieschema (ADR-006): het model kiest codes, de server bouwt de filter
        en weigert een onvolledige selectie vóór het laden.
-- **#197 en #212** (binding op de gezamenlijke rij) blijven in `agent/binding.py`: een getal moet
+- **Binding op de gezamenlijke rij** blijft in `agent/binding.py`: een getal moet
   in een rij staan die past bij het jaar én de instelling die dezelfde zin of tabelrij noemt.
 
 ### Rationale
 - **Geen tweede laag:** de controlelaag telde in audit 11 en 12 al 23 regexguards ("tactical
-  tornado", #349). Een grootboek vervangt binding en grounding, en dat is een herbouw van het
+  tornado"). Een grootboek vervangt binding en grounding, en dat is een herbouw van het
   antwoordpad, of het komt er als tweede, parallelle laag naast. Het eerste is te groot voor de
-  demofase, het tweede is wat #349 juist wil voorkomen.
+  demofase, het tweede is wat dit besluit juist wil voorkomen.
 - **De winst zonder grootboek is binnen:** canonieke selectie, foutcodes en het selectieschema
-  brengen codes, selectie en foutafhandeling in code (epic #191), zonder het antwoordpad om te
+  brengen codes, selectie en foutafhandeling in code, zonder het antwoordpad om te
   bouwen.
 - **ADR-001 voorziet het heroverwegen al** ("When the set of check modules keeps growing, revisit
   this decision"). Dit besluit maakt dat moment concreet (zie hieronder).
@@ -254,7 +248,7 @@ blijft het feitenblok staan (fail closed). Dat raakt `agent/grounding.py`, `agen
 - Een nieuwe klasse fout vraagt een nieuwe controle; de controlelaag kan dus verder groeien.
 - **Heroverwegen** zodra een van deze zich voordoet:
     - een nieuwe klasse getalfout vraagt nog een guard die niet in de bestaande controlemodules past;
-    - een bindingsfout van het type #197/#212 is niet in `agent/binding.py` op te lossen;
+    - een bindingsfout van het type gezamenlijke rij is niet in `agent/binding.py` op te lossen;
     - de app gaat van de demofase naar productie.
 
 ---
@@ -263,13 +257,12 @@ blijft het feitenblok staan (fail closed). Dat raakt `agent/grounding.py`, `agen
 
 **Date:** 2026-10-30  
 **Status:** Decided  
-**Issue:** #812 (restpunt van #689; raakt #642, #660, #796)
 
 ### Problem
 Een rapport tekent zijn grafieken met Plotly. In het rapportframe van de viewer laadt het de eigen build zonder
-maplibre (`plotly-rapport`, #660, `frontend/src/plotlyBron.js`), ongeveer 1,1 MB gzip bovenop de route. De download
+maplibre (`plotly-rapport`, `frontend/src/plotlyBron.js`), ongeveer 1,1 MB gzip bovenop de route. De download
 krijgt Plotly inline (`frontend/src/offlineHtml.js`), zodat het bestand zonder app en zonder netwerk opent; die
-weegt ongeveer 3,4 MB (gemeten 29-10: 3.376.438 B, vóór #660 4.895.353 B). Op een geknepen 3G-verbinding of een
+weegt ongeveer 3,4 MB (gemeten 29-10: 3.376.438 B, daarvoor 4.895.353 B). Op een geknepen 3G-verbinding of een
 databundel kost één rapport daardoor tientallen seconden (mobiel ronde 8, N41).
 
 ### Decision
@@ -279,11 +272,11 @@ databundel kost één rapport daardoor tientallen seconden (mobiel ronde 8, N41)
   1.150.000 B gzip. Groei daarboven is een besluit, geen ongeluk; het budget gaat niet omhoog zonder nieuw besluit.
 - **Niet gekozen:** een Plotly-bundel op maat met alleen de traces die `tools/plot.py` maakt (elk nieuw grafiektype
   moet dan in de bundel, met een test die de dekking bewaakt), en een download die naar een gecachet asset
-  verwijst (dan werkt het rapport niet meer als los, offline bestand, wat #642 en #660 juist wilden).
+  verwijst (dan werkt het rapport niet meer als los, offline bestand, wat een kleiner rapport juist wilde).
 
 ### Rationale
 - **Offline en deelbaar:** een rapport is iets om door te sturen en later te openen; de download moet zonder app,
-  netwerk of CDN werken (#486, #642).
+  netwerk of CDN werken.
 - **Eén bron:** dezelfde build tekent in de viewer, in de download en in "Opslaan als PDF"; geen tweede bundel om
   gelijk te houden met de grafiektypen van `tools/plot.py`.
 - **Gecachet in de viewer:** het frame laadt het asset onder een gehashte naam en de browser bewaart het een jaar;
@@ -294,17 +287,16 @@ databundel kost één rapport daardoor tientallen seconden (mobiel ronde 8, N41)
 - **Heroverwegen** zodra een van deze zich voordoet:
     - er komen klachten over laadtijd of downloadgrootte op mobiel;
     - `npm run budget` faalt op `plotly-rapport` en de groei is niet terug te dringen;
-    - een .docx- of andere export vraagt toch statische grafieken (#746).
+    - een .docx- of andere export vraagt toch statische grafieken.
 
 ---
 
 ## ADR-009: Het gesprek blijft van de client; de server bewaart per beurt wat rapport en controles nodig hebben
 
 **Date:** 2026-11-03 (besluit 2026-10-30); bijgewerkt 2026-11-09 (besluiten op open vragen 1 en 2; feedback verwijderd)  
-**Status:** Decided; stap 1 gebouwd (#875: tabel, schrijven, herstellen, levenscyclus), stap 2 gebouwd (#876: alleen
+**Status:** Decided; stap 1 gebouwd (tabel, schrijven, herstellen, levenscyclus), stap 2 gebouwd (alleen
 eigen beurten als bewijs na heropenen, de controle in de rij en `server_beurt` in de feedbacktrace); feedback per
-antwoord verwijderd 09-11 (#983), de feedbacktrace en de kolom `controle` zijn daarmee weg  
-**Issue:** #784 (raakt #472, #677, #760, #785)
+antwoord verwijderd 09-11, de feedbacktrace en de kolom `controle` zijn daarmee weg  
 
 ### Problem
 De server schrijft zelf geen chatbeurt weg; de browser bezit de gezaghebbende kopie van elk gesprek.
@@ -315,17 +307,17 @@ De server schrijft zelf geen chatbeurt weg; de browser bezit de gezaghebbende ko
 - Bij heropenen en na elke herverbinding stuurt de frontend het open gesprek als `history`-frame over de WebSocket
   (`ChatPage.jsx`, `sendHistory` in `useChat.js`). De server neemt die tekst over (`_handle_history` en
   `_open_conversation` in `routes/chat.py`), niet de kopie in de database. Alleen de data-keys komen uit de database,
-  via de recepten (#472).
+  via de recepten.
 - `_open_conversation` begint met een verse sessie: `turns`, `data_provenance` en `rekenbewijs` zijn leeg.
 
-De gevolgen uit #784:
+De gevolgen:
 
 1. **Assistentbeurten uit de client tellen als bewijs.** `agent/run.py` bouwt `earlier` uit de geschiedenis, en de
    getalcontrole (`maak_getalcontrole` in `agent/controles.py`) telt getallen daaruit als gedekt. Na heropenen komt
    die geschiedenis van de client.
 2. **Feedback op een antwoord dat er misschien niet stond.** `core/answer_feedback.py` leest vraag, antwoord, controle
    en stappen via `message_index` uit het opgeslagen gesprek, en dat gesprek schreef de client.
-3. **Twee tabbladen** overschreven elkaars beurten (#760).
+3. **Twee tabbladen** overschreven elkaars beurten.
 4. **Een antwoord dat klaarkomt terwijl de client weg is**, wordt nooit bewaard (privacyaudit 29-10, F2).
 5. **Een heropend gesprek is armer dan een levend.** Het rapport leest de lineage (`data_lineage` in
    `agent/session_data.py`; zonder lineage staat "onbekend (niet vastgelegd in dit gesprek)" in de prompt,
@@ -344,7 +336,7 @@ De gevolgen uit #784:
 ### Decision
 - **C.** De client blijft de bron van de gesprekstekst: de PUT, de GET en het `history`-frame houden hun vorm. Naast de
   blob komt per beurt één rij met wat de server zelf vastlegde (zie Datamodel).
-- **Twee tabbladen (#760) los van dit besluit, met een eigen controle op de PUT.** Gebouwd in !747: `upsert_conversation`
+- **Twee tabbladen los van dit besluit, met een eigen controle op de PUT.** Gebouwd: `upsert_conversation`
   weigert met 409 een versie die al bewaarde vragen weglaat, en schrijft alleen op de versie die het las
   (`... AND messages = ?`). De frontend bewaart haar versie dan onder een nieuw id (`afsplitsing` in
   `conversationStore.js`). Dat blijft zo.
@@ -352,7 +344,7 @@ De gevolgen uit #784:
   rekenbewijs maakt een heropend gesprek niet rijker, en bericht-ID's raken elk pad dat berichten maakt of filtert.
 
 ### Datamodel
-Nieuwe tabel `beurtbewijs`, in `_SCHEMA` van `persistence/db.py` (dezelfde DDL voor SQLite en PostgreSQL, #825):
+Nieuwe tabel `beurtbewijs`, in `_SCHEMA` van `persistence/db.py` (dezelfde DDL voor SQLite en PostgreSQL):
 
 | Kolom | Type | Inhoud |
 |---|---|---|
@@ -360,13 +352,13 @@ Nieuwe tabel `beurtbewijs`, in `_SCHEMA` van `persistence/db.py` (dezelfde DDL v
 | `conv_id` | TEXT NOT NULL | het gesprek-id van de PUT waarin de tekst stond |
 | `tekst_hash` | TEXT NOT NULL | sha256 (hex) van de UTF-8-tekst die `message_end` als `content` stuurde: de tekst na de controles, die de frontend ongewijzigd als `content` bewaart |
 | `lineage` | TEXT NOT NULL | JSON `{data_key: {name, arguments}}`: wat `record_data_key` sinds de vorige beurt van deze sessie aan `data_provenance` toevoegde |
-| `rekenbewijs` | TEXT NOT NULL | JSON-lijst van `{tool, argumenten, resultaat}`: wat `record_rekenbewijs` sinds de vorige beurt toevoegde. Een bron zonder tabel in de store (`BEWIJSTOOLS`, nu `get_mbo_indicatoren`, #1077) heeft er ook `vraag`: het nummer van de vraag, dat bij heropenen de plaats van het antwoord volgt |
-| `bronnen` | TEXT NOT NULL DEFAULT '{}' | JSON `{data_key: [{bron, dataset, regel}]}`: per nieuwe key de bronregels van de geladen tabellen erachter, zoals bij het laden (`bronvermelding.vastgelegde_bronnen`); een vervolgantwoord zonder toolaanroep leest ze na heropenen, ook als de store de data kwijt is (#987). `_migrate` voegt de kolom toe (`_voeg_kolom_toe`); een oudere rij heeft `{}` en valt terug op de store |
-| `figuren` | TEXT NOT NULL DEFAULT '[]' | JSON-lijst van `{id, tool, arguments, titel, keys}`: de stappen achter de figuren die de beurt maakte (`create_plot`, `create_choropleth_map` of een script van `run_analysis`, `agent/figuurstappen.py`), zodat het rapport een gekozen figuur opnieuw maakt uit haar stap in plaats van uit figuur-JSON van de client (#993). Geen figuur-JSON en geen rijen; het script van `run_analysis` staat ook al in `rekenbewijs`. `_migrate` voegt de kolom toe; een oudere rij heeft `[]`, dat gesprek toont geen figuren in de checklist |
+| `rekenbewijs` | TEXT NOT NULL | JSON-lijst van `{tool, argumenten, resultaat}`: wat `record_rekenbewijs` sinds de vorige beurt toevoegde. Een bron zonder tabel in de store (`BEWIJSTOOLS`, nu `get_mbo_indicatoren`) heeft er ook `vraag`: het nummer van de vraag, dat bij heropenen de plaats van het antwoord volgt |
+| `bronnen` | TEXT NOT NULL DEFAULT '{}' | JSON `{data_key: [{bron, dataset, regel}]}`: per nieuwe key de bronregels van de geladen tabellen erachter, zoals bij het laden (`bronvermelding.vastgelegde_bronnen`); een vervolgantwoord zonder toolaanroep leest ze na heropenen, ook als de store de data kwijt is. `_migrate` voegt de kolom toe (`_voeg_kolom_toe`); een oudere rij heeft `{}` en valt terug op de store |
+| `figuren` | TEXT NOT NULL DEFAULT '[]' | JSON-lijst van `{id, tool, arguments, titel, keys}`: de stappen achter de figuren die de beurt maakte (`create_plot`, `create_choropleth_map` of een script van `run_analysis`, `agent/figuurstappen.py`), zodat het rapport een gekozen figuur opnieuw maakt uit haar stap in plaats van uit figuur-JSON van de client. Geen figuur-JSON en geen rijen; het script van `run_analysis` staat ook al in `rekenbewijs`. `_migrate` voegt de kolom toe; een oudere rij heeft `[]`, dat gesprek toont geen figuren in de checklist |
 | `created_at` | TEXT NOT NULL | ISO-tijd van `message_end` |
 
-Van #876 tot #983 had de tabel ook een kolom `controle` (de meldingen van `message_end`, besluit 2), en van #875 tot
-#1044 een kolom `kaarten` (per data_key de velden van de kaartregel, die na #993 niets meer las: een kaart uit het
+Eerder had de tabel ook een kolom `controle` (de meldingen van `message_end`, besluit 2) en een kolom `kaarten`
+(per data_key de velden van de kaartregel, die niets meer las: een kaart uit het
 gesprek staat als figuurstap in `figuren`); `_migrate` haalt beide weg (`_verwijder_kolom`).
 
 Primaire sleutel `(username, conv_id, tekst_hash)`. Die dekt ook beide leesvragen: per gesprek, en per gesprek en hash.
@@ -381,14 +373,14 @@ Primaire sleutel `(username, conv_id, tekst_hash)`. Die dekt ook beide leesvrage
   van de server (fail closed). Dezelfde tekst twee keer in één gesprek geeft één rij: de tweede beurt voegt haar items
   toe, en voor de lineage wint de eerste maker, zoals in `data_provenance`.
 - **Waarom op de server en niet in de blob:** het rapport zet de lineage als `herkomst` in de datasetcontext die zijn
-  controles lezen, en het rekenbewijs is bewijs voor die controles (#397). Wat de client kan schrijven, hoort daar
+  controles lezen, en het rekenbewijs is bewijs voor die controles. Wat de client kan schrijven, hoort daar
   niet in.
 - **Grootte:** het rekenbewijs bewaart het hele toolresultaat, zoals nu in de sessie. Bij het lezen geldt dezelfde grens
   als live (`_MAX_REKENBEWIJS`, de laatste 30). Ter vergelijking: een PUT met twee kaarten en tien figuren is 0,40 MiB
-  (#785).
+.
 
 ### Koppeling aan de PUT, heropenen, rapport en feedback
-- **Schrijven, zoals de recepten (#472).** Bij `message_end` kent de server het gesprek-id niet; dat kiest de frontend.
+- **Schrijven, zoals de recepten.** Bij `message_end` kent de server het gesprek-id niet; dat kiest de frontend.
   De sessie zet de rij daarom klaar in het geheugen, per `(username, tekst_hash)` en begrensd zoals `_wachtend` in
   `agent/recepten.py`. Na een geslaagde PUT (`routes/persistence.py`, naast `recepten.bewaar`) schrijft de server een
   rij onder dat gesprek-id voor elk assistentbericht in de body waarvan de hash klaarstaat. Een klaarstaande rij blijft
@@ -398,17 +390,17 @@ Primaire sleutel `(username, conv_id, tekst_hash)`. Die dekt ook beide leesvrage
   een hash uit het frame. `_open_conversation` vult daarmee `data_provenance`, `rekenbewijs`, de bronregels en de
   figuurstappen van de sessie, in de volgorde van de beurten. De hash gaat over de tekst zoals het frame haar brengt, vóór `_parse_history`
   inkort of markeert; zo krijgen ook beurten die buiten de modelgeschiedenis vallen hun lineage terug. Het vraagnummer
-  per key (`data_vraag`, #733) wordt niet bewaard: het volgt uit de plaats van de beurt in het heropende gesprek, net als
+  per key (`data_vraag`) wordt niet bewaard: het volgt uit de plaats van de beurt in het heropende gesprek, net als
   `gebruikersvragen`. De gesprekstekst zelf blijft uit het frame komen, niet uit de database.
 - **Wat een rapport voortaan leest:** dezelfde sessievelden als live (`data_lineage`, `rekenbewijs`, `data_vraag`, de
-  figuurstappen, #993). Een gesprek zonder rijen geeft hetzelfde rapport als nu.
+  figuurstappen). Een gesprek zonder rijen geeft hetzelfde rapport als nu.
 - **Controles.** In een live sessie verandert niets: daar zette de server de berichten zelf in `session["messages"]`. Na
   heropenen of herverbinden telt een assistentbericht alleen als bewijs in `earlier` als het een rij heeft (besluit 1):
   `zet_terug` onthoudt de hashes van de berichten zonder rij, en `eerdere_antwoorden` (`agent/beurtbewijs.py`) laat ze
   weg uit `earlier` in `agent/run.py`. Dat geldt voor de getalcontrole (`maak_getalcontrole`) en voor het "eerdere
   gesprek" van `weigering`. Wat de server na heropenen in dezelfde sessie schrijft, telt wel. De controles zelf
   (`agent/controles.py`) veranderen niet.
-- **Feedback** (verwijderd 09-11, #983; zie hieronder). De sleutel van `answer_feedback` blijft `(username, conversation_id, message_index)`. `antwoord_trace`
+- **Feedback** (verwijderd 09-11; zie hieronder). De sleutel van `answer_feedback` blijft `(username, conversation_id, message_index)`. `antwoord_trace`
   zoekt de rij van het bericht op die index op via de hash (`beurtbewijs_controles`, alleen hash en controle), en de
   trace krijgt `tekst_hash` en `server_beurt`. Zo is ook na een verschoven index na te gaan bij welk antwoord de melding
   hoort. De `controle` in de trace komt uit de rij, niet uit de blob; feedback op een tekst zonder rij wordt aangenomen
@@ -426,8 +418,8 @@ app.
 - **"Verwijder al mijn gegevens"** (`persistence/verwijderen.py`): één `DELETE ... WHERE username = ?` in `DELETES`, en
   de klaarstaande rijen van de gebruiker gaan uit het geheugen, zoals bij `recepten.vergeet_gebruiker`.
 - **Export** (`persistence/export.py`): een soort `beurtbewijs` met `conv_id`, `tekst_hash`, `lineage`, `rekenbewijs`,
-  `bronnen` (#987), `figuren` (#993) en `created_at` (van #876 tot #983 ook `controle`, van #875 tot #1044 ook `kaarten`), in de volgorde van `DELETES` (`tests/test_mijn_gegevens_verwijderen.py` bewaakt dat).
-- **Log:** op INFO alleen aantallen en kenmerken, nooit lineage, argumenten of resultaten (#475).
+  `bronnen`, `figuren` en `created_at` (eerder ook `controle` en `kaarten`), in de volgorde van `DELETES` (`tests/test_mijn_gegevens_verwijderen.py` bewaakt dat).
+- **Log:** op INFO alleen aantallen en kenmerken, nooit lineage, argumenten of resultaten.
 
 ### Migratie
 - Alleen een nieuwe tabel (`CREATE TABLE IF NOT EXISTS` in `_SCHEMA`). `conversations`, de PUT, de GET en het
@@ -442,23 +434,23 @@ app.
   context als live) en gevolg 1 (na heropenen telt alleen een eigen beurt als bewijs). Voor gevolg 2 geeft de hash de
   koppeling.
 - **Klein en omkeerbaar:** één tabel, geen migratie van gesprekken, geen nieuw protocol. De deelteksten na een
-  verbindingsbreuk (#635, #652) blijven van de client.
-- **Hetzelfde patroon als de recepten (#472):** klaarzetten in de sessie, schrijven bij de PUT, opruimen met het
+  verbindingsbreuk blijven van de client.
+- **Hetzelfde patroon als de recepten:** klaarzetten in de sessie, schrijven bij de PUT, opruimen met het
   gesprek.
 
 ### Trade-off(s)
 - **Niet opgelost: gevolg 4.** Een antwoord dat klaarkomt terwijl de client weg is, staat niet op de server, en zonder
   PUT komt er ook geen rij.
-- **Eén pod:** de PUT moet bij hetzelfde proces uitkomen als de WebSocket, zoals nu al voor de recepten (#677).
+- **Eén pod:** de PUT moet bij hetzelfde proces uitkomen als de WebSocket, zoals nu al voor de recepten.
 - Twee kopieën: de tekst in de blob, het bewijs in de tabel. De hash is het enige verband.
 - **B wordt nodig** zodra een van deze zich voordoet:
-    - #677 kiest voor meer dan één pod: de PUT kan dan op een andere pod landen dan de WebSocket, en daar staan de rijen
+    - Een keuze voor meer dan één pod: de PUT kan dan op een andere pod landen dan de WebSocket, en daar staan de rijen
       (en de recepten) niet klaar;
     - gevolg 4 moet dicht, bijvoorbeeld omdat de privacytekst belooft dat elk antwoord op de server staat;
     - feedback of controles hebben een vast bericht-ID nodig dat de hash niet kan geven;
-    - de blob haalt de verzoeklimiet van 4 MiB (#785).
+    - de blob haalt de verzoeklimiet van 4 MiB.
 
-### Besluiten op de open vragen (2026-11-09, #876)
+### Besluiten op de open vragen (2026-11-09)
 1. **Een assistentbericht zonder rij telt niet als bewijs** na heropenen of herverbinden: niet voor `earlier` en de
    getalcontrole, en niet als "eerder gesprek" voor de weigering. Dat geldt voor een gesprek van vóór de migratie, een
    herstart vóór de PUT, een gestopt antwoord en een tekst die de client toevoegde of veranderde. Alleen een bericht
@@ -469,7 +461,7 @@ app.
    en `server_beurt`. **De controle-uitkomst staat in de rij** (kolom `controle`), zodat de trace haar niet uit de blob
    leest die de client schreef. Zonder rij heeft de trace geen controle.
 
-### Feedback verwijderd (2026-11-09, #983)
+### Feedback verwijderd (2026-11-09)
 De duimpjes onder een antwoord zijn uit de app (besluit gebruiker 09-11), en daarmee `POST`/`GET /api/answer-feedback`,
 de trace (`core/answer_feedback.py`, `antwoord_trace`, `als_markdown`, `scripts/antwoordfeedback.py`) en
 `beurtbewijs_controles`. Gevolg 2 hierboven bestaat dus niet meer, en besluit 2 ook niet: de kolom `controle` las
@@ -479,27 +471,26 @@ geven haar niet meer door. De rij met de tekst-hash en besluit 1 (alleen eigen b
 ongewijzigd. In een tweede stap (besluit 09-11) is ook de
 opgeslagen feedback weg: `init_db` haalt de tabel `answer_feedback` weg met `DROP TABLE IF EXISTS` (bij elke start,
 op SQLite en PostgreSQL), en export, verwijderen, opschonen en het loskoppelen bij het verwijderen van een gesprek
-(#476) raken haar niet meer.
+ raken haar niet meer.
 
 ### Open vragen
-3. De instelling per beurt (`turns[].instelling`, #543) valt buiten de vier velden van het besluit. Na heropenen weet
+3. De instelling per beurt (`turns[].instelling`) valt buiten de vier velden van het besluit. Na heropenen weet
    `_beurtcontext` daardoor niet dat de instelling in het gesprek wisselde. Hoort die in de rij? (Zonder besluit niet
-   meegenomen in #875.)
+   meegenomen.)
 
 ---
 
 ## ADR-010: Eén ID-contract `bron:id` voor alle bronnen, eerst in schaduwmodus
 
-**Date:** 2026-11-05 (besluit 2026-11-04 op #890); bijgewerkt 2026-11-05 (#914)
-**Status:** Decided; sinds #914 het enige pad: de vlag `BRON_ID_CONTRACT` en de oude herleiding zijn weg
-**Issue:** #912 (epic #890; nulmeting #909, verhuizing #910, importgrenzen #911, acceptatie #913, opruimen #914)
+**Date:** 2026-11-05; bijgewerkt 2026-11-05
+**Status:** Decided; het enige pad: de vlag `BRON_ID_CONTRACT` en de oude herleiding zijn weg
 
 ### Problem
 Welke bron bij een ID hoort, werd op drie plekken beslist, elk met een eigen regel: `tools/catalog.py` `bron_id` en
 `cbs_bron_id` (voorvoegsel eraf, hoofdletterongevoelig zoeken in de inventaris) en `tools/duo.py` `bron_van` (het
 voorvoegsel van een datasleutel). Het CBS-pakket en riodata hadden elk een eigen catalogus en een eigen validatie; de
 chat voegde ze zelf samen. Foutieve bronkeuzes ontstaan op die naden. Tegelijk staan in opgeslagen recepten,
-gesprekken en rapporten op test en playground allerlei ID-vormen (#909): `85423NED` naast `80040ned`, `cbs_85423ned`,
+gesprekken en rapporten op test en playground allerlei ID-vormen: `85423NED` naast `80040ned`, `cbs_85423ned`,
 `duo:p01hoinges`, `P01HOINGES`, `rio/aangeboden-opleidingen`, `ais2030`. Recepten worden niet gemigreerd.
 
 ### Decision
@@ -515,41 +506,41 @@ gesprekken en rapporten op test en playground allerlei ID-vormen (#909): `85423N
 - **In de chat één plek**: `tools/bron_ids.py` (`bron_id`, `cbs_tabel_id`, `bron_van`) vervangt de drie oude
   functies. De vlag `BRON_ID_CONTRACT` kiest: `uit` (oude herleiding), `schaduw` (oude herleiding beslist, de nieuwe
   draait ernaast; elk verschil komt als `BRON_ID_VERSCHIL` met een telling in het log) of `aan` (het contract
-  beslist). Standaard `uit`; test draait `schaduw`. Dat was de overgang; zie **Afgerond (#914)** hieronder.
+  beslist). Standaard `uit`; test draait `schaduw`. Dat was de overgang; zie **Afgerond** hieronder.
 - **Niet nu:** waarden die het model ziet (`source="riodata"` in `search_catalog`, toolbeschrijvingen) en het
   catalogusformaat blijven gelijk; dat vraagt een eval tegen de nulmeting. BRIN- en bestuursnummers vallen buiten dit
-  contract (#728): die identificeren een instelling, geen dataset.
+  contract: die identificeren een instelling, geen dataset.
 
 ### Rationale
 - **Eén regel, één plek:** een nieuwe bron of een nieuwe spelling verandert één functie, en de test "elk ID hoort bij
   precies één bron" maakt een botsing rood vóór ze een verkeerde bronkeuze wordt.
 - **Bewijs vóór overstap:** de nulmeting (`tests/test_bron_id_vormen.py`) draait onder `uit`, `schaduw` en `aan` en
   eist in `schaduw` nul verschillen voor elke opgeslagen vorm. Op test laat het schaduwlog zien of echte gesprekken
-  vormen bevatten die de fixture mist (#913).
+  vormen bevatten die de fixture mist.
 - **Terugvalknop:** de vlag schakelt zonder nieuwe release terug (`docs/promoten.md`, bevriezing).
 
 ### Trade-off(s)
 - In `aan` herleidt het contract ook vormen die de oude regel niet kende (`roa:ais2030` → `ais2030`); dat zijn
   verbeteringen, en ze staan vooraf in het schaduwlog.
 - Zonder vlag is er geen terugval meer zonder release: een fout in het contract herstel je met een fix of met de pin
-  van playground terug naar een release van vóór #914 (`docs/promoten.md`).
+  van playground terug naar een eerdere release (zonder de vlag) (`docs/promoten.md`).
 - **Heroverwegen** zodra een van deze zich voordoet:
     - het schaduwlog op test toont een verschil voor een vorm die gebruikers echt opsloegen;
     - een nieuwe bron heeft ID's die met een bestaande bron botsen (de test wordt rood);
     - het model moet het volledige `bron:id` gaan zien (dan eerst een eval tegen de nulmeting).
 
-### Afgerond (#914, 2026-11-05)
-- **Geen schaduwperiode** (besluit gebruiker 05-11, comment op #913): het schaduwlog op test gaf 0 verschillen sinds
+### Afgerond
+- **Geen schaduwperiode**: het schaduwlog op test gaf 0 verschillen sinds
   de deploy van 80a77d9a, en de nulmeting en de volledige suite waren groen onder alle drie de standen. Release 2.7.0
   ging met `BRON_ID_CONTRACT=aan` naar test en playground.
 - **De vlag en de oude herleiding zijn weg:** `tools/bron_ids.py` volgt alleen het contract (`parse_bron_id`,
   `bron_van_sleutel`); `_oud_*`, de modus, de telling en de logregel `BRON_ID_VERSCHIL` bestaan niet meer, en
   `core/config.py` leest de vlag niet meer. `manifests/test` zet hem niet meer; `manifests/playground` houdt hem tot
-  de eerste promotie van een release met #914, omdat 2.7.0 hem nog leest (zonder vlag zou 2.7.0 terugvallen op `uit`).
+  de eerste promotie van een release zonder de vlag, omdat 2.7.0 hem nog leest (zonder vlag zou 2.7.0 terugvallen op `uit`).
 - **De aliassen blijven:** elke vorm uit de nulmeting (`tests/fixtures/bron_id_vormen.json`, ongewijzigd) herleidt
   onder het contract naar dezelfde bron, dataset en hetzelfde bestand (`tests/test_bron_id_vormen.py`).
-- **Ook weg:** de overgangsnamen `riodata` en `onderwijsdata` (shims uit #910). Opgeslagen recepten noemen geen
-  modulepaden (#909); oude snippets installeren hun eigen commit van de oude pakketten en draaien daartegen
+- **Ook weg:** de overgangsnamen `riodata` en `onderwijsdata` (shims uit de samenvoeging). Opgeslagen recepten noemen geen
+  modulepaden; oude snippets installeren hun eigen commit van de oude pakketten en draaien daartegen
   (live-test in `tests/test_bron_id_vormen.py`). Pakketversie 0.9.0.
 - **Nog niet:** `source="riodata"` in `search_catalog` en de toolbeschrijvingen; dat vraagt een eval (vervolg).
 
@@ -557,25 +548,24 @@ gesprekken en rapporten op test en playground allerlei ID-vormen (#909): `85423N
 
 ## ADR-011: De eerste productie draait bewust één pod; schaalbaar maken is een vervolgepic
 
-**Date:** 2026-11-09 (besluit gebruiker 09-11 op #677); bijgewerkt 2026-11-19 en 2026-11-25 (stand #984 stap 1)
-**Status:** Decided; van #984 stap 1 zijn de tijdslimieten (login, berichten, feedback, rapport-docx, `/mcp`) naar
+**Date:** 2026-11-09; bijgewerkt 2026-11-19 en 2026-11-25
+**Status:** Decided; van de eerste stap zijn de tijdslimieten (login, berichten, feedback, rapport-docx, `/mcp`) naar
 Postgres verhuisd (`rate_limit_hits`, gedeeld door alle pods en bestand tegen een herstart), migreren startende pods om
 de beurt onder een advisory lock en staat de SRAM-gebruikersinfo in Postgres (`oidc_gebruikers`, 2026-11-25). De
 gelijktijdigheidstellers blijven bewust per pod (Decision, hieronder). Nog open: de herlaadvlag (`tools/herlaad.py`);
 "Limieten beginnen na een herstart op nul" (Trade-offs) geldt alleen nog voor de gelijktijdigheidstellers, en die zijn na
 een herstart ook echt nul
-**Issue:** #677 (vervolgepic #984; graceful shutdown #675; productie uitrolbaar #674)
 
 ### Problem
-Dit beschrijft de situatie vóór #984 stap 1; de stand na die stap staat in de status hierboven.
+Dit beschrijft de situatie vóór de eerste stap; de stand na die stap staat in de status hierboven.
 
 De app kan maar met één pod draaien. De datastore (`tools/store.py`), de limieten (`core/rate_limit.py` voor login,
-berichten en feedback; `core/gelijktijdig.py` voor verbindingen, runs en sandboxplaatsen, #688), de SRAM-gebruikerscache
+berichten en feedback; `core/gelijktijdig.py` voor verbindingen, runs en sandboxplaatsen), de SRAM-gebruikerscache
 (toen `routes/auth.py` `_oidc_user_cache`; nu `oidc_gebruikers` in Postgres) en de nog niet opgeslagen recepten (`agent/recepten.py` `_wachtend`) leven in het
 geheugen van het proces. Met twee pods komt een CSV-download, een dashboard-refresh of het opslaan van een gesprek
 (`PUT /api/conversations/{id}`) soms bij de pod die die staat niet kent, en tellen alle limieten per pod. Tegelijk
 betekent één pod: geen hoge beschikbaarheid, en elke uitrol een onderbreking (op test bij `Recreate` 8 minuten 503,
-29-10). De docs beloofden eerder 3–10 replica's met HPA; dat is in !655 rechtgezet.
+29-10). De docs beloofden eerder 3–10 replica's met HPA; dat is rechtgezet.
 
 ### Decision
 - **Optie A nu:** de eerste productie draait bewust één pod. `replicaCount: 1` in elke omgeving, geen HPA en geen PDB;
@@ -586,17 +576,17 @@ betekent één pod: geen hoge beschikbaarheid, en elke uitrol een onderbreking (
   chat-WebSocket bij het stoppen met 1012. De frontend herkent 1012, zegt "De app wordt bijgewerkt" en blijft tot
   12 minuten herverbinden; het afgebroken antwoord krijgt "Probeer opnieuw".
 - **Productie houdt de standaard RollingUpdate** (`maxSurge 1`, `maxUnavailable 0`): de oude pod stopt pas als de
-  nieuwe klaar is. Laat het quotum van de productie-tenant geen tweede pod toe, dan `Recreate` zoals op test (#674).
+  nieuwe klaar is. Laat het quotum van de productie-tenant geen tweede pod toe, dan `Recreate` zoals op test.
 - **Beschikbaarheid eerlijk benoemen** (besluit gebruiker 09-11), in `docs/operatie.md` (Beschikbaarheid):
     - **Geen vaste onderhoudsvensters.** Productie rolt uit wanneer dat nodig is; de melding "De app wordt bijgewerkt"
       en het automatisch opnieuw verbinden vangen dat op.
     - **Best effort, geen streefwaarde.** Geen percentage. De tekst beschrijft wat gebruikers bij een uitrol of storing
       zien en, in algemene termen, hoe we reageren, zonder reactie- of hersteltijd.
     - **Plek:** `docs/operatie.md`, publiek op de documentatiesite, en input voor de afspraken met Npuls en SURF AI
-      Chat (#711). Niet in de app.
-- **Optie B als vervolgepic (#984):** limieten en SRAM-cache naar Postgres, sticky sessions of een gedeelde store,
+      Chat. Niet in de app.
+- **Optie B als vervolgepic:** limieten en SRAM-cache naar Postgres, sticky sessions of een gedeelde store,
   daarna twee replica's met RollingUpdate en een PDB.
-- **Gelijktijdigheidstellers per pod** (#984 stap 1, 2026-11-25; `core/gelijktijdig.py`): alle drie blijven in het
+- **Gelijktijdigheidstellers per pod** (eerste stap, 2026-11-25; `core/gelijktijdig.py`): alle drie blijven in het
   geheugen van de pod, ook met twee pods. Ze beschermen de pod zelf, niet het account of de kosten (dat doen de
   tijdslimieten en het tokenbudget, in Postgres):
     - **Verbindingen per gebruiker en in totaal** (`MAX_WS_PER_USER`, `MAX_WS_TOTAL`): een open WebSocket kost geheugen
@@ -625,12 +615,12 @@ betekent één pod: geen hoge beschikbaarheid, en elke uitrol een onderbreking (
 - Elke uitrol, herstart, node-drain of OOM is een onderbreking voor alle gebruikers; lopende antwoorden gaan verloren.
 - Limieten beginnen na een herstart op nul (login, berichten).
 - Met RollingUpdate draaien tijdens een uitrol kort twee pods; een CSV-download of dashboard-refresh in dat venster
-  kan de verkeerde pod treffen. De recepten (#472) maken de data daarna weer herstelbaar.
+  kan de verkeerde pod treffen. De recepten maken de data daarna weer herstelbaar.
 - **Heroverwegen** zodra een van deze zich voordoet:
     - productie krijgt gebruikers die een onderbreking midden op de dag niet accepteren, of er komt een SLA met een
       streefwaarde;
-    - het quotum laat twee pods toe en #984 stap 1 (limieten en cache naar Postgres) is klaar;
-    - de server schrijft zijn beurten zelf weg (#784), waardoor de recepten niet meer per proces hoeven te wachten.
+    - het quotum laat twee pods toe en de eerste stap (limieten en cache naar Postgres) is klaar;
+    - de server schrijft zijn beurten zelf weg, waardoor de recepten niet meer per proces hoeven te wachten.
 
 ---
 

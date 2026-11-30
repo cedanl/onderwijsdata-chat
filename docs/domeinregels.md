@@ -17,14 +17,14 @@ bron, en de tests lopen vanzelf over elke regel in het bestand.
 
 | Regelsoort | Wat de tools ermee doen | Waar je het ziet |
 |---|---|---|
-| `[sentinel]` | Maken de waarden leeg in elke DUO-tabel die de chat laadt en melden hoeveel cellen dat waren; een totaal over zo'n cel heet een ondergrens. Een onderdrukte cel terugrekenen als totaal min de zichtbare delen weigeren `run_analysis` en `compute_kpi`, en het antwoord mag zo'n getal niet noemen (zie onder de tabel, #1265). | `get_duo_data`, `query_data`, het Telling-blok, de voetnoot onder een tabel met lege cellen (#811), de grafiek in de chat per punt (open marker of arcering, "ten minste" in de hover, "≥" in de tabel, #1261), de kolom `ondergrens` in de CSV (#1257), dashboards en code-snippets |
+| `[sentinel]` | Maken de waarden leeg in elke DUO-tabel die de chat laadt en melden hoeveel cellen dat waren; een totaal over zo'n cel heet een ondergrens. Een onderdrukte cel terugrekenen als totaal min de zichtbare delen weigeren `run_analysis` en `compute_kpi`, en het antwoord mag zo'n getal niet noemen (zie onder de tabel). | `get_duo_data`, `query_data`, het Telling-blok, de voetnoot onder een tabel met lege cellen, de grafiek in de chat per punt (open marker of arcering, "ten minste" in de hover, "≥" in de tabel), de kolom `ondergrens` in de CSV, dashboards en code-snippets |
 | `[opleidingsvorm]` | Geven de codes een definitie en een woord (VT → Voltijd), alleen bij de genoemde bestanden; de antwoordcontrole toetst "deeltijd (DU)" eraan. | kolomdefinitie in `get_duo_data`, grafieklabels, rapportdefinities |
 | `[[kolomcorrectie]]` | Vervangen de definitie uit `onderwijsbronnen` van één kolom in de genoemde bestanden. | `get_duo_data`, `dataset_details`, `search_catalog` |
 | `[[herkomst_is_vestiging]]` | Zetten een melding `niet_geschikt_voor` op de genoemde bestanden en herschrijven voorbeeldvragen die naar woonplaats vragen. | `dataset_details`, `search_catalog` |
 
 `[soort]` komt precies één keer voor; `[[soort]]` is een lijst: elk blok met die kop is één regel.
 
-**Geen terugrekenen (#1265).** Een onderdrukte cel (DUO -1, ook een CBS-cel met '.') is vaak terug te rekenen: staat
+**Geen terugrekenen.** Een onderdrukte cel (DUO -1, ook een CBS-cel met '.') is vaak terug te rekenen: staat
 het totaal in een totaalrij of in een totaalbestand, dan is totaal min de zichtbare delen precies de cel. Dat heet
 differencing, en de bron onderdrukte de cel juist om dat kleine aantal (bij DUO 1 tot en met 4) niet te publiceren.
 `tools/terugrekenen.py` zoekt per onderdrukte cel de rijen die alleen in één dimensie van haar verschillen en de
@@ -51,7 +51,7 @@ Daarnaast per soort:
 |---|---|---|---|
 | `sentinel` | `waarden` | lijst van gehele getallen | Celwaarden die een onderdrukte cel zijn, bijv. `[-1]`. |
 | | `betekenis` | tekst | Wat zo'n cel is, zoals de tool-output en snippets het zeggen. |
-| | `uitgezonderd_als_kolom_bevat` | lijst van teksten | Een kolom waarvan de naam een van deze delen bevat, blijft ongemaskeerd (daar kan −1 een echte waarde zijn), een lege CBS-cel telt er niet als onderdrukt (#862), en `query_data` en `compute_kpi` weigeren er een som over (#866). In hoofdletters. |
+| | `uitgezonderd_als_kolom_bevat` | lijst van teksten | Een kolom waarvan de naam een van deze delen bevat, blijft ongemaskeerd (daar kan −1 een echte waarde zijn), een lege CBS-cel telt er niet als onderdrukt, en `query_data` en `compute_kpi` weigeren er een som over. In hoofdletters. |
 | `opleidingsvorm` | `datasets` | lijst van dataset-ID's | De bestanden waarvan de DUO-beschrijving de codes noemt. |
 | | `codes` | tabel `CODE = "woord"` | Bijv. `{ VT = "voltijd", DT = "deeltijd", DU = "duaal" }`. Losse woorden, geen leestekens. |
 | `kolomcorrectie` | `datasets` | lijst van dataset-ID's | De bestanden waarin de kolom deze betekenis heeft. |
@@ -119,7 +119,7 @@ Genoeg om de regel na te gaan zonder jou te vragen:
   dataset-ID waar ze staat;
 - of een **URL** naar de documentatie (duo.nl, onderwijsdata.duo.nl);
 - of een **controle in de data**: welk bestand, wat je hebt geteld of vergeleken, en in welk jaar;
-- en het **issuenummer** als een fout antwoord tot de regel leidde (#451).
+- en het **issuenummer** als een fout antwoord tot de regel leidde.
 
 "Bekend", "zie code" of alleen een issuenummer is te weinig. Pas `gecontroleerd` aan als je de regel
 opnieuw nagaat, ook als de tekst niet verandert.
@@ -175,7 +175,7 @@ een image met zo'n bestand start niet.
 
 Eén regel over CBS-data staat niet in `domeinregels.toml` maar in code,
 [`tools/cbs_standaard.py`](https://github.com/cedanl/onderwijsdata-chat/blob/main/tools/cbs_standaard.py):
-een soort regel met maar één geval, en hij werkt op de selectie van het model, niet op een DUO-bestand (#653).
+een soort regel met maar één geval, en hij werkt op de selectie van het model, niet op een DUO-bestand.
 
 In veertien mbo-tabellen van CBS heeft de dimensie `Leerweg` twee totalen: `A025290` "Totaal mbo (incl.
 extranei)" en `A041867` "Totaal mbo (excl. extranei)". Het model koos daar per run een ander totaal, dus
@@ -191,7 +191,7 @@ dezelfde vraag gaf een ander getal (op 85569NED 157.450 of 155.270 mbo-instromer
   "excl. extranei", "exclusief extranei", "geen extranei", "extranei niet …", "bol en bbl". Een uitsluiting
   in een eerdere vraag geldt ook voor de vervolgvragen.
 - Waar de code de smallere telling verving, laadt `get_cbs_data` hem in dezelfde CBS-aanroep mee (één aanroep met
-  beide codes) en bewaart hem onder een eigen `data_key` in `alternatieve_telling` (#658). De standaardtelling blijft
+  beide codes) en bewaart hem onder een eigen `data_key` in `alternatieve_telling`. De standaardtelling blijft
   het antwoord; het model noemt de telling zonder extranei alleen als de gebruiker erom vraagt, en dan gegrond met
   die `data_key`. Past de aanroep met twee totalen niet in een pagina, of weigert de bron hem, dan laadt
   `get_cbs_data` de standaard alleen en is er geen `alternatieve_telling`. Heeft het model de standaard zelf gekozen,
@@ -207,13 +207,13 @@ dezelfde vraag gaf een ander getal (op 85569NED 157.450 of 155.270 mbo-instromer
 
 Dezelfde vraag "hoeveel leerlingen stromen van het vmbo door naar het mbo?" kreeg in verschillende runs een andere
 bron: CBS 85569NED (83.020 in 2025/26) of DUO "Instromende mbo-studenten" (96.629 in 2025). Beide getallen klopten;
-ze tellen iets anders. Nu kiest de code de bron (#667, #191): de vaste maat `doorstroom_vmbo_mbo` in
+ze tellen iets anders. Nu kiest de code de bron: de vaste maat `doorstroom_vmbo_mbo` in
 [`tools/maten.py`](https://github.com/cedanl/onderwijsdata-chat/blob/main/tools/maten.py). Elk antwoord dat op die
 maat rust, eindigt met een regel uit code, "**Bron en definitie:** …", die de gekozen bron en het alternatief elk met
 hun definitie noemt (`agent/bronkeuze.py`).
 
 **De beslissing is nog open.** Gebouwd is optie A (vaste bron CBS) met optie B (het alternatief als tekstregel), de
-aanbeveling uit #667. Kiest de gebruiker anders, dan verandert alleen het recept `DOORSTROOM_VMBO_MBO`.
+aanbeveling. Kiest de gebruiker anders, dan verandert alleen het recept `DOORSTROOM_VMBO_MBO`.
 
 **Gekozen: CBS 85569NED**, per schooljaar, landelijk:
 
@@ -230,7 +230,7 @@ tientallen, dus de som van de twee kan tot 10 afwijken van een exacte telling. O
 dan krijgt dat jaar geen som.
 
 **Alternatief: DUO `instromende-mbo-studenten`**, alleen als de gebruiker erom vraagt (via `get_duo_data`, met de
-gewone gronding). Het recept zoals in #667 nagerekend (22-10-2026, 96.629 voor 2025):
+gewone gronding). Het recept nagerekend (22-10-2026, 96.629 voor 2025):
 
 - het bestand "met soorten instroom";
 - rijen met `VOOROPLEIDING VO` die "vmbo" bevat en niet "ongediplomeerd" (de gemengde leerweg telt mee);
@@ -249,7 +249,7 @@ waarden (83.020 incl. en 82.780 excl. extranei voor 2025/26).
 "Hoeveel mbo-studenten waren er in 2024/25?" kreeg in één sessie (functionele test van 29-10-2026) twee getallen:
 DUO 474.963 (de som van het bestand per sectorkamer, leerweg, niveau en woonprovincie) en CBS 475.460 (85354NED, incl.
 extranei); een derde stap gaf hetzelfde CBS-getal uit 85353NED. Alle klopten bij hun eigen definitie, maar de bron koos
-het model. Nu kiest de code (#805, #191): de vaste maat `mbo_studenten_landelijk` in
+het model. Nu kiest de code: de vaste maat `mbo_studenten_landelijk` in
 [`tools/maten.py`](https://github.com/cedanl/onderwijsdata-chat/blob/main/tools/maten.py), met dezelfde regel
 "**Bron en definitie:** …" onder het antwoord als bij vmbo → mbo (`agent/bronkeuze.py`).
 
@@ -285,7 +285,7 @@ waarden (475.460 incl. en 465.820 excl. extranei voor 2024/25).
 ## Andere definities per vaste maat
 
 Bij een vaste maat (`get_maat`) rekent code het getal ook uit onder de gangbare andere definities en zet het in één
-regel onder het antwoord, "**Andere definities:** …" (#1256). Beide getallen kloppen bij hun eigen definitie; de regel
+regel onder het antwoord, "**Andere definities:** …". Beide getallen kloppen bij hun eigen definitie; de regel
 maakt de keuze zichtbaar in plaats van één getal met schijnzekerheid. De lijst staat in
 [`tools/andere_definities.py`](https://github.com/cedanl/onderwijsdata-chat/blob/main/tools/andere_definities.py), per
 maat hooguit drie, elk met een uitleg van één regel en een recept (de get_maat-argumenten die anders zijn):
@@ -307,7 +307,7 @@ maat hooguit drie, elk met een uitleg van één regel en een recept (de get_maat
   "in 2024/25 telt dit antwoord 475.460; zonder extranei 465.820 (-2,0%)". Anders de vaste zin "andere definities
   geven hetzelfde beeld", zonder getallen.
 - `met_extranei` en `zonder_extranei` zijn interne vormen: het schema van `get_maat` noemt ze niet en het model krijgt
-  een melding als het ze toch kiest. De telling in het antwoord volgt de standaard van de tabel en het gesprek (#653).
+  een melding als het ze toch kiest. De telling in het antwoord volgt de standaard van de tabel en het gesprek.
 - Geen alternatief bij geslacht per opleiding, en geen bij vrije `query_data`- of `run_analysis`-antwoorden.
 
 `tests/test_andere_definities.py` faalt als een maat geen alternatief heeft, of een alternatief geen recept dat
@@ -317,7 +317,7 @@ maat hooguit drie, elk met een uitleg van één regel en een recept (de get_maat
 
 Voor een deel van de maten tellen DUO en CBS hetzelfde, met een andere definitie of peildatum. Welke DUO-maat bij
 welke CBS-maat hoort, is een gecureerde tabel: [`data/bronparen.toml`](https://github.com/cedanl/onderwijsdata-chat/blob/main/data/bronparen.toml)
-(#1259). Het model koppelt nooit zelf, en geen toolargument kiest een paar: alleen de maat en het niveau van het
+. Het model koppelt nooit zelf, en geen toolargument kiest een paar: alleen de maat en het niveau van het
 get_maat-resultaat tellen (`tools/bronparen.paar_voor`).
 
 Per paar:
@@ -332,7 +332,7 @@ Per paar:
 | `[paar.duo]` | dataset, bestand (woorden in de titel), periodekolom, telkolommen en afbakening |
 | `[[paar.reden]]` | per bekende reden de tekst en de bron; een reden zonder bron laadt niet |
 
-Het enige paar nu is **mbo-studenten landelijk** (vastgesteld 25-11-2026, #1259): CBS 85354NED (incl. extranei, de
+Het enige paar nu is **mbo-studenten landelijk** (vastgesteld 25-11-2026): CBS 85354NED (incl. extranei, de
 standaard van de tabel) tegenover DUO "Mbo-studenten per instelling", het bestand per instelling en leerweg van
 `mbo_studenten_instelling`, opgeteld over alle instellingen. Dat bestand onderdrukt de minste cellen (zie de tabel
 hierboven: 476.079 voor 2024, vier cellen op -1); het getal van de waarneming, 474.963, kwam uit het bestand per

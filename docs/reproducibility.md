@@ -28,9 +28,9 @@ Achter de schermen roept de app functies aan, bijvoorbeeld:
 
 ### 3. De code per stap
 
-Een laad- of bewerkingsstap krijgt een Python-snippet (`tools/snippet.py`); niet elke stap heeft code, zoals het doorzoeken van de catalogus. Met de instelling "Geavanceerd" (#1269, in
+Een laad- of bewerkingsstap krijgt een Python-snippet (`tools/snippet.py`); niet elke stap heeft code, zoals het doorzoeken van de catalogus. Met de instelling "Geavanceerd" (in
 Instellingen) staat die in de chat bij de stap, onder "Redenering". "Exporteer gesprek" zet het hele gesprek in één
-bestand (`frontend/src/conversationExport.js`, #366, #1247). Zonder Geavanceerd toont de kaart de stappen zonder code en
+bestand (`frontend/src/conversationExport.js`). Zonder Geavanceerd toont de kaart de stappen zonder code en
 is de export een Markdown-bestand zonder code. Met Geavanceerd kies je Markdown (de standaard) of een Jupyter-notebook.
 In het Markdown-bestand staan per antwoord de stappen, elk met zijn snippet als `python`-codeblok. Het notebook (`.ipynb`, nbformat 4) open je in Jupyter, VS Code, Hex of Deepnote en draai
 je van boven naar beneden:
@@ -54,11 +54,11 @@ van het DUO-bestand.
 
 Vraag je in de chat om de code ("Geef de code om dit zelf na te rekenen"), dan zet de app de snippet van de laatste
 datastap van het gesprek onder het antwoord, onder de kop **Code**: dezelfde tekst als bij de stap. Het model schrijft
-geen eigen script; dat las eerder een verzonnen CSV-bestand in (#959, `agent/codeverzoek.py`). Heeft de laatste
+geen eigen script; dat las eerder een verzonnen CSV-bestand in (`agent/codeverzoek.py`). Heeft de laatste
 datastap geen snippet (collegegeld, een Inspectie-oordeel, mbo-indicatoren, accreditatie, een instelling uit RIO), dan
 zegt een vaste zin dat er voor die stap geen code is, in plaats van de code van een eerdere stap te tonen; in een
-heropend gesprek zonder nieuwe datastap verwijst die zin naar "Bekijk code" bij het eerdere antwoord (#969), met de
-instelling "Geavanceerd" erbij: zonder die instelling staat die knop er niet (#1269). Alleen een
+heropend gesprek zonder nieuwe datastap verwijst die zin naar "Bekijk code" bij het eerdere antwoord, met de
+instelling "Geavanceerd" erbij: zonder die instelling staat die knop er niet. Alleen een
 verzoek om programmacode telt: een vraag naar een CROHO-, BRIN-, ISCED- of opleidingscode, naar "de code van" een
 instelling of naar Python-cursussen niet.
 
@@ -124,32 +124,32 @@ ondergrens: in die selectie vallen onderdrukte cellen (-1).
 
 ## Zelfstandig draaien
 
-Een snippet begint altijd met de echte laadstap van zijn bron (bron-ID, resource en filters) via het publieke pakket `onderwijsbronnen` (`onderwijsbronnen.cbs`, `.duo`, `.rio`, `.uwv`, `.roa`; tot #910 de pakketten `onderwijsdata` en `riodata`). Het gebruikt dus nooit iets dat alleen in de app bestaat. Voor DUO-data met een `STUDIEJAAR` voegt de snippet ook `STUDIEJAAR_LABEL` toe (2021 → 2021/2022), zoals de app dat doet.
+Een snippet begint altijd met de echte laadstap van zijn bron (bron-ID, resource en filters) via het publieke pakket `onderwijsbronnen` (`onderwijsbronnen.cbs`, `.duo`, `.rio`, `.uwv`, `.roa`; eerder de pakketten `onderwijsdata` en `riodata`). Het gebruikt dus nooit iets dat alleen in de app bestaat. Voor DUO-data met een `STUDIEJAAR` voegt de snippet ook `STUDIEJAAR_LABEL` toe (2021 → 2021/2022), zoals de app dat doet.
 
-De laadstap is de aanroep die de app deed, niet de ruwe argumenten van het model (#945): bij DUO de index van het bestand dat de app koos (ook bij een bestandsnaam, een resource-ID, `"4"` of geen resource), de dataset-ID in de spelling van de catalogus (`duo:p01hoinges` en `P01HOINGES` worden `p01hoinges`), bij CBS de `$select` met de dimensies erbij en bij RIO de peildag. Het enige bedoelde verschil is de paginagrens van CBS: de app vraagt hoogstens een pagina rijen, de snippet de hele selectie, met bovenaan een opmerking als de app afkapte. `tests/test_snippet_equivalentie.py` bewaakt dit per tool: het zet de app-tool en de snippet aan het werk op dezelfde invoer, met een opnemer op de laders van `onderwijsbronnen`, en vergelijkt de aanroepen. Een nieuwe tool zonder zo'n geval maakt die test rood.
+De laadstap is de aanroep die de app deed, niet de ruwe argumenten van het model: bij DUO de index van het bestand dat de app koos (ook bij een bestandsnaam, een resource-ID, `"4"` of geen resource), de dataset-ID in de spelling van de catalogus (`duo:p01hoinges` en `P01HOINGES` worden `p01hoinges`), bij CBS de `$select` met de dimensies erbij en bij RIO de peildag. Het enige bedoelde verschil is de paginagrens van CBS: de app vraagt hoogstens een pagina rijen, de snippet de hele selectie, met bovenaan een opmerking als de app afkapte. `tests/test_snippet_equivalentie.py` bewaakt dit per tool: het zet de app-tool en de snippet aan het werk op dezelfde invoer, met een opnemer op de laders van `onderwijsbronnen`, en vergelijkt de aanroepen. Een nieuwe tool zonder zo'n geval maakt die test rood.
 
-Boven de code staan twee commentaarregels met de pakketversie waarmee de snippet is gemaakt (`onderwijsbronnen`, en de appversie als die bekend is) en een `pip install` die precies die code ophaalt (#714, #888). Het pakket staat in deze repo (`packages/`) en niet op PyPI, dus de regel installeert het uit een subdirectory van de publieke GitHub-spiegel, op de volledige commit waaruit de app is gebouwd:
+Boven de code staan twee commentaarregels met de pakketversie waarmee de snippet is gemaakt (`onderwijsbronnen`, en de appversie als die bekend is) en een `pip install` die precies die code ophaalt. Het pakket staat in deze repo (`packages/`) en niet op PyPI, dus de regel installeert het uit een subdirectory van de publieke GitHub-spiegel, op de volledige commit waaruit de app is gebouwd:
 
 ```text
 # Gemaakt met onderwijsbronnen 0.8.0, app 2.6.0, commit 7d3488aa.
 # Dezelfde versies installeren: pip install "onderwijsbronnen @ git+https://github.com/cedanl/onderwijsdata-chat@7d3488aa0da386a087f6363b3f2ffa40049f604b#subdirectory=packages/onderwijsbronnen"
 ```
 
-Wie de snippet later draait, installeert dus wat de app toen gebruikte, niet wat dan actueel is. De versienummers komen uit het geïnstalleerde pakket en de commit uit het image (`GIT_COMMIT`, hetzelfde als `commit` in `/version`, dat hem per pakket noemt), dus een versiebump verandert de regels vanzelf. Kent de omgeving haar commit niet (lokaal, zonder build-arg), dan zegt de kop "Commit onbekend, dus de nieuwste versie installeren" en laat de regel de revisie weg: geen schijnzekerheid. Een commit die niet op `main` staat (een MR-build) bestaat niet op de spiegel; snippets uit test en playground wel. Snippets van vóór de verhuizing naar de monorepo (#883) noemen `git+https://github.com/cedanl/<pakket>-onderwijsdata@<commit>`; die blijven installeren zolang de oude repo's bestaan (gearchiveerd, niet verwijderd, #889). Snippets van vóór #910 importeren `riodata` of `onderwijsdata` en installeren `#subdirectory=packages/riodata` of `packages/onderwijsdata` op hun eigen commit; die commit heeft die mappen nog, dus ook zij blijven werken. Snippets van vóór #714 hebben geen kop; ze horen bij de oude repo's (`pip install git+https://github.com/cedanl/rio-onderwijsdata.git`, `…/cbs-onderwijsdata.git`). Het huidige pakket `onderwijsbronnen` kent de oude namen niet meer (#914): draai een oude snippet tegen zijn eigen installatie, of vervang de importregel (`from onderwijsbronnen import duo`, `from onderwijsbronnen.cbs import data`). `tests/test_bron_id_vormen.py` toont met `-m live` dat elke opgeslagen importregel tegen zijn eigen installatie draait.
+Wie de snippet later draait, installeert dus wat de app toen gebruikte, niet wat dan actueel is. De versienummers komen uit het geïnstalleerde pakket en de commit uit het image (`GIT_COMMIT`, hetzelfde als `commit` in `/version`, dat hem per pakket noemt), dus een versiebump verandert de regels vanzelf. Kent de omgeving haar commit niet (lokaal, zonder build-arg), dan zegt de kop "Commit onbekend, dus de nieuwste versie installeren" en laat de regel de revisie weg: geen schijnzekerheid. Een commit die niet op `main` staat (een MR-build) bestaat niet op de spiegel; snippets uit test en playground wel. Snippets van vóór de verhuizing naar de monorepo noemen `git+https://github.com/cedanl/<pakket>-onderwijsdata@<commit>`; die blijven installeren zolang de oude repo's bestaan (gearchiveerd, niet verwijderd). Oudere snippets importeren `riodata` of `onderwijsdata` en installeren `#subdirectory=packages/riodata` of `packages/onderwijsdata` op hun eigen commit; die commit heeft die mappen nog, dus ook zij blijven werken. Nog oudere snippets hebben geen kop; ze horen bij de oude repo's (`pip install git+https://github.com/cedanl/rio-onderwijsdata.git`, `…/cbs-onderwijsdata.git`). Het huidige pakket `onderwijsbronnen` kent de oude namen niet meer: draai een oude snippet tegen zijn eigen installatie, of vervang de importregel (`from onderwijsbronnen import duo`, `from onderwijsbronnen.cbs import data`). `tests/test_bron_id_vormen.py` toont met `-m live` dat elke opgeslagen importregel tegen zijn eigen installatie draait.
 
-Is de data het resultaat van een eerdere stap (een selectie, een vaste maat of een eigen berekening), dan herhaalt de snippet de stappen van die ouder uit het recept dat de sessie bewaart: eerst de laadstap van de bron, dan de filters, kolommen en aggregaties, of het script van de berekening, gevolgd door `df = pd.DataFrame(result)` als overgang naar de volgende stap. Zo ontstaat `df` binnen één snippet en draait de code opnieuw tegen actuele data, hoeveel rijen het resultaat ook heeft (#624). Het script van een eigen berekening kent alleen het geheugen van de sessie die haar maakte; de database bewaart geen script (#472). Zonder bekend recept of script — na een herstart — blijft alleen een kopie van de rijen over, tot 200 rijen, met een opmerking dat die waarden niet meegroeien met de bron. Bij meer rijen laadt de snippet de hele bron met een `# NB:` dat de uitkomst kan afwijken van wat de app toonde. Is voor een key geen laadstap bekend, dan zegt de snippet dat in een opmerking.
+Is de data het resultaat van een eerdere stap (een selectie, een vaste maat of een eigen berekening), dan herhaalt de snippet de stappen van die ouder uit het recept dat de sessie bewaart: eerst de laadstap van de bron, dan de filters, kolommen en aggregaties, of het script van de berekening, gevolgd door `df = pd.DataFrame(result)` als overgang naar de volgende stap. Zo ontstaat `df` binnen één snippet en draait de code opnieuw tegen actuele data, hoeveel rijen het resultaat ook heeft. Het script van een eigen berekening kent alleen het geheugen van de sessie die haar maakte; de database bewaart geen script. Zonder bekend recept of script — na een herstart — blijft alleen een kopie van de rijen over, tot 200 rijen, met een opmerking dat die waarden niet meegroeien met de bron. Bij meer rijen laadt de snippet de hele bron met een `# NB:` dat de uitkomst kan afwijken van wat de app toonde. Is voor een key geen laadstap bekend, dan zegt de snippet dat in een opmerking.
 
 ## Is het dezelfde data? Peildag, bestandsversie en hash
 
 Een snippet laadt de bron opnieuw, dus de data kan intussen zijn veranderd. Twee dingen laten dat zien:
 
-- **RIO is een levend register** met tijdreizen via `datumGeldigOp` (#718). De app zet voor elke resource die dat filter kent de dag van de aanroep zelf (dezelfde rijen als zonder filter, gemeten op elf resources), en de snippet herhaalt die dag: `fetch("erkenningen", **{'type': 'BEVOEGD_GEZAG', 'datumGeldigOp': '2026-10-26', …})` geeft dezelfde stand, ook als het register veranderd is. Het manifest en de bronregel noemen de dag ("stand van 26-10-2026"). Een eigen `datumGeldigOp` van de gebruiker blijft staan. Een resource zonder dat filter krijgt in de snippet een opmerking dat de uitkomst kan afwijken.
-- **Een inhoudshash van de brontabel** (#715) voor CBS en RIO: het manifest noemt per dataset `inhoudshash`, de logregel `GEPUBLICEERD` noemt hem bij de bronkey en de CSV-export zet hem in de kop, bij een tabel en bij een grafiek of kaart (`tools/exportnoten.py`, #809). Het is de eerste 12 tekens van de sha256 van de CSV-vorm van de geladen tabel (`df.to_csv(index=False)`), te narekenen met `hashlib.sha256(df.to_csv(index=False).encode()).hexdigest()[:12]`. Alleen de brontabel, niet de selecties erop: die volgen uit bron plus stappen. UWV en ROA zijn momentopnamen met een peilmoment.
-- **DUO levert een bestandsversie en een md5** (#717). `onderwijsbronnen.duo` (vanaf riodata 0.7.0) neemt uit CKAN over wanneer DUO het bestand verving en zet de md5 van de geladen bytes in `df.attrs["bron"]`. De bronregel en het manifest noemen de versie ("versie van 10-07-2026", de dag in UTC zoals DUO hem geeft). Het manifest (`bronhash`), de logregel `GEPUBLICEERD` en de CSV-kop (tabel, grafiek en kaart) noemen de md5. Die is gelijk aan de `hash` die DUO bij het bestand vermeldt (`resource_show`, gemeten op `p01hoinges`), en je rekent hem na met `md5sum` op een download van het bestand. Een DUO-bestand dat als datastore-dump wordt geleverd (15 van de 288) heeft geen versie: dan staat alleen de md5 er.
-- **Een koppeling noemt elke bron** (#977). Las een eigen berekening meer tabellen (`df` en `store_get`), dan is de kop van haar CSV, en van elke grafiek of selectie die eruit voortkomt, de unie van hun herkomst: elke bronregel één keer, met de stappen die erop volgden en daarna de berekening, en per brontabel de inhoudshash of md5 met de dataset erbij. Een koppeling van de Studiekeuzedatabase met DUO draagt zo altijd de verplichte zin, versie en link van LCSK, in welke volgorde het script de tabellen ook las. Eén functie maakt die regels voor tabel, grafiek en kaart (`tools/exportnoten.py`, #809). De berekening is zo oud als haar oudste bron en onvolledig als één bron dat is.
-- **De Studiekeuzedatabase: versie, exportdatum, laaddatum en sha256** (#981). LCSK levert één ZIP met de export van vandaag. De app legt per lading de versie en exportdatum (uit de bestandsnaam), de laaddatum en de sha256 van het ZIP-bestand vast. De bronregel noemt versie, exportdatum en laaddatum, onder het antwoord ook de eerste twaalf tekens van de sha256; het manifest (`bronhash`), de logregel `GEPUBLICEERD` en de CSV-kop noemen de volle sha256, na te rekenen met `sha256sum` op hetzelfde bestand. De snippet leest de export van vandaag, noemt in zijn kop de lading van de app en print een waarschuwing als de hash anders is. Een export van een eerdere dag haalt hij niet op: LCSK biedt die niet aan, en de data mag niet in de repo (leveringsvoorwaarden). Of de snippet een bestand mag lezen dat de gebruiker zelf bewaarde, is een open besluit.
-- **De herkomst staat vast bij het afleiden** (#985). Een selectie, vaste maat of eigen berekening legt in haar meta de keten vast waar ze op rust: per ouder, brontabel en tussenstap de meta zoals die toen was (dataset, versie of peilmoment met de LCSK-zin en link, afronding, md5) en per brontabel de inhoudshash (`tools/store.py`, `KeyMeta.keten`). Gooit de store een bron weg terwijl de afgeleide key blijft (boven `STORE_MAX_MB`, #13), dan noemt haar CSV-kop die bron toch, met dezelfde regels. Laadt de app de bron later opnieuw met een nieuwere stand, dan blijft de kop van de afgeleide key de stand noemen waaruit ze berekend is. Na een herstart zet het recept (#472) een selectie opnieuw op haar herladen ouder, en die legt de keten dan opnieuw vast.
-- **"Herhaal deze analyse" zet de stand van nu naast die van toen** (#1240). Met de instelling "Geavanceerd" staat onder
+- **RIO is een levend register** met tijdreizen via `datumGeldigOp`. De app zet voor elke resource die dat filter kent de dag van de aanroep zelf (dezelfde rijen als zonder filter, gemeten op elf resources), en de snippet herhaalt die dag: `fetch("erkenningen", **{'type': 'BEVOEGD_GEZAG', 'datumGeldigOp': '2026-10-26', …})` geeft dezelfde stand, ook als het register veranderd is. Het manifest en de bronregel noemen de dag ("stand van 26-10-2026"). Een eigen `datumGeldigOp` van de gebruiker blijft staan. Een resource zonder dat filter krijgt in de snippet een opmerking dat de uitkomst kan afwijken.
+- **Een inhoudshash van de brontabel** voor CBS en RIO: het manifest noemt per dataset `inhoudshash`, de logregel `GEPUBLICEERD` noemt hem bij de bronkey en de CSV-export zet hem in de kop, bij een tabel en bij een grafiek of kaart (`tools/exportnoten.py`). Het is de eerste 12 tekens van de sha256 van de CSV-vorm van de geladen tabel (`df.to_csv(index=False)`), te narekenen met `hashlib.sha256(df.to_csv(index=False).encode()).hexdigest()[:12]`. Alleen de brontabel, niet de selecties erop: die volgen uit bron plus stappen. UWV en ROA zijn momentopnamen met een peilmoment.
+- **DUO levert een bestandsversie en een md5**. `onderwijsbronnen.duo` (vanaf riodata 0.7.0) neemt uit CKAN over wanneer DUO het bestand verving en zet de md5 van de geladen bytes in `df.attrs["bron"]`. De bronregel en het manifest noemen de versie ("versie van 10-07-2026", de dag in UTC zoals DUO hem geeft). Het manifest (`bronhash`), de logregel `GEPUBLICEERD` en de CSV-kop (tabel, grafiek en kaart) noemen de md5. Die is gelijk aan de `hash` die DUO bij het bestand vermeldt (`resource_show`, gemeten op `p01hoinges`), en je rekent hem na met `md5sum` op een download van het bestand. Een DUO-bestand dat als datastore-dump wordt geleverd (15 van de 288) heeft geen versie: dan staat alleen de md5 er.
+- **Een koppeling noemt elke bron**. Las een eigen berekening meer tabellen (`df` en `store_get`), dan is de kop van haar CSV, en van elke grafiek of selectie die eruit voortkomt, de unie van hun herkomst: elke bronregel één keer, met de stappen die erop volgden en daarna de berekening, en per brontabel de inhoudshash of md5 met de dataset erbij. Een koppeling van de Studiekeuzedatabase met DUO draagt zo altijd de verplichte zin, versie en link van LCSK, in welke volgorde het script de tabellen ook las. Eén functie maakt die regels voor tabel, grafiek en kaart (`tools/exportnoten.py`). De berekening is zo oud als haar oudste bron en onvolledig als één bron dat is.
+- **De Studiekeuzedatabase: versie, exportdatum, laaddatum en sha256**. LCSK levert één ZIP met de export van vandaag. De app legt per lading de versie en exportdatum (uit de bestandsnaam), de laaddatum en de sha256 van het ZIP-bestand vast. De bronregel noemt versie, exportdatum en laaddatum, onder het antwoord ook de eerste twaalf tekens van de sha256; het manifest (`bronhash`), de logregel `GEPUBLICEERD` en de CSV-kop noemen de volle sha256, na te rekenen met `sha256sum` op hetzelfde bestand. De snippet leest de export van vandaag, noemt in zijn kop de lading van de app en print een waarschuwing als de hash anders is. Een export van een eerdere dag haalt hij niet op: LCSK biedt die niet aan, en de data mag niet in de repo (leveringsvoorwaarden). Of de snippet een bestand mag lezen dat de gebruiker zelf bewaarde, is een open besluit.
+- **De herkomst staat vast bij het afleiden**. Een selectie, vaste maat of eigen berekening legt in haar meta de keten vast waar ze op rust: per ouder, brontabel en tussenstap de meta zoals die toen was (dataset, versie of peilmoment met de LCSK-zin en link, afronding, md5) en per brontabel de inhoudshash (`tools/store.py`, `KeyMeta.keten`). Gooit de store een bron weg terwijl de afgeleide key blijft (boven `STORE_MAX_MB`), dan noemt haar CSV-kop die bron toch, met dezelfde regels. Laadt de app de bron later opnieuw met een nieuwere stand, dan blijft de kop van de afgeleide key de stand noemen waaruit ze berekend is. Na een herstart zet het recept een selectie opnieuw op haar herladen ouder, en die legt de keten dan opnieuw vast.
+- **"Herhaal deze analyse" zet de stand van nu naast die van toen**. Met de instelling "Geavanceerd" staat onder
   een data-antwoord met een CBS-tabel de knop **Herhaal deze analyse**. Die haalt de CBS-tabellen achter dat antwoord
   opnieuw op, uit het recept van de gebruiker en langs dezelfde laadtool, scopegrens en meldingen als het herladen na een
   herstart, maar buiten de store: het antwoord en ieder ander die op die data rust, houden de data van toen. Per tabel
@@ -159,9 +159,8 @@ Een snippet laadt de bron opnieuw, dus de data kan intussen zijn veranderd. Twee
   bijgewerkt op 15-06-2026; cijfer verschilt: 367.960 → 369.120 (…); versie van 14-04-2026 → 15-06-2026". De modeltekst
   wordt nooit vergeleken en er wordt geen model aangeroepen; de herhaling staat als tak onder het antwoord, vervangt
   niets en wordt niet bewaard. "Toen" is de tabel die de app nog in het geheugen heeft, als die niet later is opgehaald
-  dan het antwoord af was; na een herstart, de bovengrens of de termijn van een dag (#864) is die stand weg en toont de
-  regel alleen de stand van nu. Een eigen berekening (`run_analysis`) en een koppeling gaan niet opnieuw (geen script,
-  #472); de tabel waar ze op rekenden wel. Dit is een prototype voor CBS: DUO (bestandsversie en md5) en RIO
+  dan het antwoord af was; na een herstart, de bovengrens of de termijn van een dag is die stand weg en toont de
+  regel alleen de stand van nu. Een eigen berekening (`run_analysis`) en een koppeling gaan niet opnieuw (geen script); de tabel waar ze op rekenden wel. Dit is een prototype voor CBS: DUO (bestandsversie en md5) en RIO
   (`datumGeldigOp`) volgen in een eigen issue. Het eindpunt (`POST /api/conversations/{id}/antwoorden/{hash}/herhaal`)
   staat in de [API-referentie](api.md#persistentie).
 
@@ -169,7 +168,7 @@ Een snippet laadt de bron opnieuw, dus de data kan intussen zijn veranderd. Twee
 
 Elke CSV uit de app (de data-CSV onder een antwoord, de CSV bij een grafiek of kaart en de geciteerde cijfers) begint
 met regels die met `#` beginnen; `pandas.read_csv(bestand, sep=";", comment="#")` slaat ze over en leest de tabel
-ongewijzigd. Bovenaan staat het voorbehoud van het antwoord (#1257), zoals onder het antwoord in de app:
+ongewijzigd. Bovenaan staat het voorbehoud van het antwoord, zoals onder het antwoord in de app:
 
 ```text
 # Uitgangspunt: Hogeschool Utrecht (25DW), voltijd en deeltijd.
@@ -179,8 +178,8 @@ ongewijzigd. Bovenaan staat het voorbehoud van het antwoord (#1257), zoals onder
 # Wat is gecontroleerd: 2 getallen tegen de opgehaalde data gelegd. … Niet gecontroleerd: …
 ```
 
-Daarna de herkomst van de tabel zelf (`tools/exportnoten.py`, #809): bron, selecties, afronding, de inhoudshash of de
-md5 van het DUO-bestand, afkap en de onderdrukte cellen per kolom. Een trendbreuk in een grafiek (#1262) staat er als
+Daarna de herkomst van de tabel zelf (`tools/exportnoten.py`): bron, selecties, afronding, de inhoudshash of de
+md5 van het DUO-bestand, afkap en de onderdrukte cellen per kolom. Een trendbreuk in een grafiek staat er als
 `# Trendbreuk vanaf 2020 (CBS, …): "…"` bij, met de passage letterlijk.
 
 Heeft de tabel onderdrukte cellen die per rij bekend zijn (DUO -1, CBS '.'; ook een groepstotaal van `query_data`),
@@ -193,7 +192,7 @@ Wat dit **niet** zegt: dat het frame ná de verwerking van de app (maskering van
 
 ## Bewijs per antwoord
 
-Onder elk dataantwoord staat bij Export de knop **Bewijs (JSON)** (#1244). Het bestand bevat wat het antwoord al over
+Onder elk dataantwoord staat bij Export de knop **Bewijs (JSON)**. Het bestand bevat wat het antwoord al over
 zijn herkomst weet, in één vorm: geen nieuwe gegevens, geen serveraanroep en geen model. De browser maakt het uit het
 bericht (`frontend/src/bewijsJson.js`); een heropend gesprek geeft hetzelfde bestand, want elk veld staat in het
 bewaarde gesprek. Een vast antwoord uit code zonder bronnen heeft geen bewijsbestand.
@@ -205,15 +204,15 @@ bewaarde gesprek. Een vast antwoord uit code zonder bronnen heeft geen bewijsbes
 | `bronnen`, `bronlinks` | De bronregels onder het antwoord en hun links naar de bronpagina |
 | `citaties` | Per gecontroleerd getal de maat, selectie, bron en stap |
 | `controle` | Wat de controle nog vond (de regels "Let op: …") |
-| `controles` | Wat de controle deed (#1260): `regel` is de regel "Wat is gecontroleerd" zoals onder het antwoord, altijd met de vaste zin over wat niet gecontroleerd is; daarnaast de tellingen uit code waar die regel op rust (`per_controle`, `getallen`, `gebonden`, `jaar_en_instelling`, `niet_gedraaid`, `ingetrokken`, `gecorrigeerd`) |
+| `controles` | Wat de controle deed: `regel` is de regel "Wat is gecontroleerd" zoals onder het antwoord, altijd met de vaste zin over wat niet gecontroleerd is; daarnaast de tellingen uit code waar die regel op rust (`per_controle`, `getallen`, `gebonden`, `jaar_en_instelling`, `niet_gedraaid`, `ingetrokken`, `gecorrigeerd`) |
 | `toolstappen` | Per geslaagde stap `name`, `arguments` en `snippet`; nooit de ruwe uitvoer van de tool |
-| `vaste_maat` | Het label "Vaste maat" (#1242): `maat`, `teldefinitie`, `vastgelegd_in`, `vastgelegd_op` |
+| `vaste_maat` | Het label "Vaste maat": `maat`, `teldefinitie`, `vastgelegd_in`, `vastgelegd_op` |
 | `antwoord` | De antwoordtekst zoals hij er staat |
 
 Een sleutel die niet van toepassing is, is `null`: een antwoord zonder vaste maat heeft `"vaste_maat": null`, een
-antwoord van vóór #1244 heeft per stap `"arguments": null`, een antwoord van vóór #1260 `"controles": null`.
+oud antwoord heeft per stap `"arguments": null` en kan `"controles": null` hebben.
 
-De regels die code onder het antwoord zet ("Andere definities", "Ter controle", "Vergelijkingsgroep", #1271) staan in
+De regels die code onder het antwoord zet ("Andere definities", "Ter controle", "Vergelijkingsgroep") staan in
 `antwoord`, want ze horen bij de tekst. Hun stappen staan in `toolstappen` na die van het model, met hun argumenten
 (een andere telling als `vorm`, het bronpaar en het schooljaar), en hun getallen in `citaties`, met de stap waaruit ze
 komen. Het schema blijft daarmee `onderwijsdata-chat/bewijs/1`. Een voorbeeld, ingekort:
@@ -264,7 +263,7 @@ data is.
 
 ## Voor onderzoekers
 
-- Export je chat-sessie na elke analyse: per antwoord staat er een blok "Herkomst" in met model, versies en dataversie (#713); bij een teruggezet gesprek ontbreekt dat
+- Export je chat-sessie na elke analyse: per antwoord staat er een blok "Herkomst" in met model, versies en dataversie; bij een teruggezet gesprek ontbreekt dat
 - Voeg snippets toe aan je rapport als "methodologie"
 - Laat collega's ze draaien ter verificatie
 - Archiveer ze met je onderzoeksgegevens

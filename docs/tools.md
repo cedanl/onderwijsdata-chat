@@ -7,7 +7,7 @@ icon: lucide/wrench
 De assistent beschikt over de volgende tools. Ze worden automatisch ingezet op basis van je vraag — je hoeft ze niet expliciet aan te roepen.
 
 Voor de laad- en bewerkingsstappen maakt de app een reproduceerbaar Python-snippet, zodat je de analyse lokaal kunt herhalen;
-met de instelling "Geavanceerd" (#1269) staat het in de chat bij de stap. Niet elke stap heeft een snippet, bijvoorbeeld
+met de instelling "Geavanceerd" staat het in de chat bij de stap. Niet elke stap heeft een snippet, bijvoorbeeld
 het doorzoeken van de catalogus; de export zegt dat dan.
 
 ## Hoe tool calling werkt
@@ -64,12 +64,12 @@ routes; het model slaat een stap over die niet nodig is.
 
 ### Vóór de route: verduidelijking
 
-Vier open slots herkent de app zelf, vóór het model de vraag ziet (`agent/scopevraag.py`, #348):
+Vier open slots herkent de app zelf, vóór het model de vraag ziet (`agent/scopevraag.py`):
 - een telling bij een plaats die in meer dan één instellingsnaam uit het register zit ("Hoeveel studenten heeft
   Utrecht?"): een kaart met de instellingen uit het register en de woonplaats als opties;
 - een kort thema zonder maat ("arbeidsmarkt"): een kaart met de catalogusrecords die `search_catalog` bovenaan zet,
   mits elke term raakt;
-- instroom in het hoger onderwijs zonder fase ("de instroom van de HvA", #743): een kaart met twee opties. De eerste is
+- instroom in het hoger onderwijs zonder fase ("de instroom van de HvA"): een kaart met twee opties. De eerste is
   eerstejaars ho per instelling (DUO, zonder doorstroom naar een master). De tweede is landelijk per hbo en wo, met de
   masters erbij (CBS 85422NED). Dezelfde vraag geeft zo altijd dezelfde eerste stap; de opties zijn
   altijd geldig. Noemt de vraag een instelling, of bepaalt het profiel haar, dan komt er geen kaart;
@@ -82,9 +82,9 @@ Een vraag kan tot **drie kaarten** achter elkaar krijgen. Code leest daarvoor de
 vraagt een slot nooit twee keer (`clarify_slots` in de sessie) en laat het model daarna, tot de limiet, zelf een
 `clarify_scope` stellen als er nog een dimensie openstaat waar het antwoord van afhangt. Is een vraag op een andere
 manier dubbelzinnig, dan stelt het model zelf die vraag. Na de keuze volgt een van de routes hieronder; na de derde
-kaart is `clarify_scope` weg (#75) en gaat het model door met aannames die het noemt.
+kaart is `clarify_scope` weg en gaat het model door met aannames die het noemt.
 
-**De plankaart (#1268), alleen met Geavanceerd.** Gaat de vraag over twee of meer bronnen die het model koppelt of naast
+**De plankaart, alleen met Geavanceerd.** Gaat de vraag over twee of meer bronnen die het model koppelt of naast
 elkaar zet (route 3), dan legt het na het zoeken en controleren, vóór het eerste laden, het plan voor met de halt-tool
 `plan_voorleggen`: per bron de laadaanroep (tool en argumenten) en de koppelsleutel. De beurt stopt dan, zoals na
 `clarify_scope`, en de app toont de kaart uit code (`agent/plankaart.py`): per bron titel, dataset en versie uit de
@@ -138,9 +138,9 @@ Past geen maat, of weigert `get_maat` (bijvoorbeeld een onbekende instelling), d
 1. Laad elke bron via route 1 of 2. Met Geavanceerd eerst de plankaart (zie "Vóór de route").
 2. `relatie(data_key, andere_key)` — welke kolommen dezelfde sleutel dragen, hoe de waarden vertalen
    (GM0344 ↔ 344, 2021SJ00 ↔ 2021) en hoe groot de overlap is.
-3. Alleen met een gedeelde sleutel: `koppel_data(data_key, andere_key, sleutels)` koppelt in code (#988). Zonder gedeelde
+3. Alleen met een gedeelde sleutel: `koppel_data(data_key, andere_key, sleutels)` koppelt in code. Zonder gedeelde
    sleutel koppelt het model niet en antwoordt het per bron apart. Een eigen `merge`, `join` of `concat` van twee keys
-   in `run_analysis` wordt vooraf geweigerd (#1014): die verloor rijen zonder match. Moet een bron eerst per instelling
+   in `run_analysis` wordt vooraf geweigerd: die verloor rijen zonder match. Moet een bron eerst per instelling
    opgeteld worden, dan doet elke bron dat in een eigen `run_analysis`-stap (één key, een eigen `analysis:`-key) en
    koppelt `koppel_data` daarna die keys.
 4. `create_plot` op de `data_key` van het resultaat; één y-as, `color_by` voor groepen.
@@ -166,7 +166,7 @@ Bij elke vraag bepaalt het LLM automatisch:
 
 Het LLM springt stappen over als ze niet nodig zijn. Dit heet **"lazy evaluation"** — efficiënter en sneller.
 
-**Richting in de vraag (#1255).** Neemt de vraag een richting aan ("Waarom is het aantal gedaald?", "Wat verklaart
+**Richting in de vraag.** Neemt de vraag een richting aan ("Waarom is het aantal gedaald?", "Wat verklaart
 de groei?"), dan hoort het model vooraf in een beurtinstructie dat de app die richting toetst. Na de tools toetst code
 (`agent/premisse.py`) de richting tegen de ene reeks van de beurt: een `get_maat`-resultaat, of een tabel van
 `query_data` of `run_analysis` met één rij per periode en één meetkolom. Zonder jaartal vergelijkt de toets het eerste
@@ -180,7 +180,7 @@ noemt maar de reeks niet (de toets kent alleen de reeks die de tools ophaalden).
 
 ## get_maat
 
-Vaste maat uit een vast recept (#188): het model kiest de maat en de afbakening, de code kiest dataset, bestand,
+Vaste maat uit een vast recept: het model kiest de maat en de afbakening, de code kiest dataset, bestand,
 kolommen en codes (`tools/maten.py`). Elke fout uit de audits die in de keten zoeken → details → bestand → codes
 zat (verkeerde instellingscode, T001228 als voltijd, het bestand zonder OPLEIDINGSVORM, personen of inschrijvingen
 per sessie anders, verkeerd schooljaar) is zo een beslissing van code.
@@ -188,36 +188,36 @@ per sessie anders, verkeerd schooljaar) is zo een beslissing van code.
 | Parameter | Type | Beschrijving |
 |-----------|------|-------------|
 | `maat` | string | `ingeschreven_personen_ho` (p01hoinges), `inschrijvingen_ho` (p03hoinschr), `eerstejaars_ho` (p02ho1ejrs), `deelnemers_ho_landelijk` (CBS 85423NED), `mbo_studenten_instelling` (mbo-studenten-per-instelling), `mbo_studenten_landelijk` (CBS 85354NED), `doorstroom_vmbo_mbo` (CBS 85569NED, landelijk) |
-| `instelling` | string | Officiële naam of alias; het register (`data/instellingen.py`) geeft code en sector. Onbekend is een fout, geen gok; bij een landelijke maat ook een fout (#805) |
+| `instelling` | string | Officiële naam of alias; het register (`data/instellingen.py`) geeft code en sector. Onbekend is een fout, geen gok; bij een landelijke maat ook een fout |
 | `sector` | string | Alleen bij `deelnemers_ho_landelijk`: `hbo` of `wo` |
 | `vorm` | string | `alle` (standaard), `voltijd`, `deeltijd`, `duaal` (ho) of `bol`, `bbl` (mbo) |
 | `schooljaren` | array | `2024/25` of `2024`; weglaten voor alle beschikbare |
-| `opleiding_naar_geslacht` | string | Geslacht van één opleiding (naam of CROHO-code) bij een hbo/wo-instelling, met `ingeschreven_personen_ho`, `eerstejaars_ho` of `inschrijvingen_ho` en zonder vorm (#742) |
+| `opleiding_naar_geslacht` | string | Geslacht van één opleiding (naam of CROHO-code) bij een hbo/wo-instelling, met `ingeschreven_personen_ho`, `eerstejaars_ho` of `inschrijvingen_ho` en zonder vorm |
 
-Per maat ligt vast: het DUO-bestand (het opleidingsvorm-bestand per sector, #325), de telkolom, de codes van de
+Per maat ligt vast: het DUO-bestand (het opleidingsvorm-bestand per sector), de telkolom, de codes van de
 vorm (`VT`/`DT`/`DU`, bij CBS `A028666`…), de vaste CBS-totaalcodes (fase, geslacht) en de teldefinitie. De tool
 laadt en selecteert met `get_duo_data`/`get_cbs_data` en `query_data`, dus scopegrens, sentinelmaskering, afronding
 en KeyMeta gelden gewoon. Het resultaat: `data_key` met één rij per studiejaar, `teldefinitie`, `recept` (wat de
 code koos), `periodekolom`/`waardekolom`, en `ontbrekende_schooljaren` als de bron een gevraagd jaar niet heeft.
-Bij mbo is `AANTAL` de som van de leerwegkolommen van de vorm, als eigen key. `doorstroom_vmbo_mbo` (#667) is de
+Bij mbo is `AANTAL` de som van de leerwegkolommen van de vorm, als eigen key. `doorstroom_vmbo_mbo` is de
 som van twee vmbo-posities een jaar eerder (`A041923` + `A041922`) in CBS 85569NED, ook als eigen key; het resultaat
 heeft `alternatieve_bron` (DUO "Instromende mbo-studenten") en het antwoord eindigt met een regel uit code over de
-bron, de definitie en dat alternatief (zie `docs/domeinregels.md`). `mbo_studenten_landelijk` (#805) is het
+bron, de definitie en dat alternatief (zie `docs/domeinregels.md`). `mbo_studenten_landelijk` is het
 landelijke totaal uit CBS 85354NED: `Leerweg` volgt bij vorm `alle` de extranei-standaard, `bol`/`bbl` pinnen
 `A041868`/`A025293`; het alternatief is DUO "Mbo-studenten per instelling", met dezelfde regel onder het antwoord. Een key uit `get_maat` komt na een
 herstart terug door het recept opnieuw te draaien (`tools/herlaad.py`); de snippet is het recept als script.
 
 **Standaard:** "studenten" = personen (p01); inschrijvingen (p03) alleen op expliciete vraag, met vermelding.
 
-**Vastlegging per recept** (#1242). Elk recept in `MATEN` heeft de verplichte velden `vastgelegd_in` (het issue,
+**Vastlegging per recept**. Elk recept in `MATEN` heeft de verplichte velden `vastgelegd_in` (het issue,
 bijvoorbeeld `#188`) en `vastgelegd_op` (de datum, ISO, bijvoorbeeld `2026-10-14`); een recept zonder kan niet worden
-gemaakt, en `tests/test_vaste_maat_label.py` toetst de vorm. Nu: de vijf maten van #188 op 2026-10-14,
-`doorstroom_vmbo_mbo` #667 op 2026-10-22 en `mbo_studenten_landelijk` #805 op 2026-10-29. Rust een antwoord alleen op
+gemaakt, en `tests/test_vaste_maat_label.py` toetst de vorm. Nu: de vijf maten op 2026-10-14,
+`doorstroom_vmbo_mbo` op 2026-10-22 en `mbo_studenten_landelijk` op 2026-10-29. Rust een antwoord alleen op
 `get_maat`, dan noemt het label "Vaste maat" onder het antwoord die vastlegging (`agent/vaste_maat.py`, zie
 `docs/anti-hallucination-architecture.md`). Een nieuw recept krijgt het issue en de datum waarop het erbij kwam; een
 recept dat inhoudelijk verandert (ander bestand, andere codes of teldefinitie), het issue en de datum van die wijziging.
 
-**Andere definities onder het antwoord** (#1256, `tools/andere_definities.py`, `agent/controlestappen.py`). Per maat
+**Andere definities onder het antwoord** (`tools/andere_definities.py`, `agent/controlestappen.py`). Per maat
 ligt in code een korte lijst andere definities vast (personen ↔ inschrijvingen, alle vormen ↔ alleen voltijd, met ↔
 zonder extranei), elk met een uitleg van één regel en een recept: de get_maat-argumenten die anders zijn. Na het
 antwoord roept code `get_maat` zelf aan met elk recept, op dezelfde afbakening en voor het schooljaar van het
@@ -225,16 +225,16 @@ hoofdgetal; die stappen staan in de redeneerkaart als "Andere definitie berekend
 "**Andere definities:** in 2024/25 telt dit antwoord 475.460; zonder extranei 465.820 (-2,0%)." Wijkt geen alternatief
 meer dan 1% af, dan de vaste zin "andere definities geven hetzelfde beeld", zonder getallen. Met en zonder extranei zijn
 de interne vormen `met_extranei` en `zonder_extranei`: alleen code kiest ze (`maten.codestap`), het schema noemt ze
-niet en het model krijgt een melding, want de standaard van de tabel en het gesprek beslissen de telling (#653).
+niet en het model krijgt een melding, want de standaard van de tabel en het gesprek beslissen de telling.
 
-**Kruiscontrole met de andere bron** (#1259, `data/bronparen.toml`, `tools/bronparen.py`). Staat de maat met haar
+**Kruiscontrole met de andere bron** (`data/bronparen.toml`, `tools/bronparen.py`). Staat de maat met haar
 niveau in de koppeltabel (nu alleen `mbo_studenten_landelijk`, landelijk), dan haalt code ook de DUO-kant op (stap
 "Kruiscontrole met de andere bron") en zet de regel "**Ter controle:** …" onder het antwoord: het DUO-getal, het verschil
 met het CBS-getal (absoluut en in %) en de bekende redenen uit de tabel. Geen toolargument kiest een paar; zie
 `docs/domeinregels.md`, "Bronparen". De stappen van code onder het antwoord tellen niet mee voor het label "Vaste
-maat" (#1242): dat leest alleen de stappen van het model, want de route van het hoofdgetal blijft dezelfde.
+maat": dat leest alleen de stappen van het model, want de route van het hoofdgetal blijft dezelfde.
 
-**Geslacht per opleiding** (#742, `tools/geslacht_opleiding.py`). DUO heeft geslacht niet per opleiding: het
+**Geslacht per opleiding** (`tools/geslacht_opleiding.py`). DUO heeft geslacht niet per opleiding: het
 geslachtsbestand telt per instelling, vestigingsgemeente, onderdeel, subonderdeel en type ho, het niveaubestand in
 dezelfde cellen per opleiding. Met `opleiding_naar_geslacht` legt de code ze naast elkaar. In een jaar is de verdeling
 exact als de opleiding de enige is in haar cel, er geen -1 in die cel staat en de totalen van beide bestanden gelijk
@@ -247,7 +247,7 @@ meer, dan noemt de melding ze met hun code. Het resultaat noemt de gekozen `ople
 
 ## vergelijkingsgroep
 
-De vergelijkingsgroep van het dashboard Mijn instelling, ook in de chat (#1267, `tools/vergelijkingsgroep.py`). De
+De vergelijkingsgroep van het dashboard Mijn instelling, ook in de chat (`tools/vergelijkingsgroep.py`). De
 tool vraagt dezelfde functie als het dashboard (`data.dashboard.vergelijkingsgroep`: `_build_regio_context` en
 `_ho_regio_benchmark`/`_mbo_regio_benchmark`), dus dezelfde peers, regio-trede, terugval en hetzelfde peergemiddelde.
 Het model roept haar aan bij "vergelijkbare instellingen", "peers" of "de vergelijkingsgroep"; het kiest de peers niet
@@ -262,7 +262,7 @@ Het resultaat: `peers` (naam, code, omvang en waarom elke peer erin zit), `regio
 in woorden, `rijen` per schooljaar (de eigen ingeschrevenen, het peergemiddelde en het aantal peers met cijfers) en
 `zin`, de vaste zin over de groep. De app zet die zin zelf onder het antwoord: "**Vergelijkingsgroep:** Vergeleken met de
 dashboardgroep van Mijn instelling: 3 hogescholen landelijk, …". Hebben in het laatste jaar minder dan drie peers
-cijfers, dan geen gemiddelde, zoals het dashboard (#1007), en de zin zegt dat. Een eigen groep heet in de zin "niet de
+cijfers, dan geen gemiddelde, zoals het dashboard, en de zin zegt dat. Een eigen groep heet in de zin "niet de
 dashboardgroep van Mijn instelling".
 
 ---
@@ -280,13 +280,13 @@ Doorzoekt de gecombineerde catalogus van CBS, RIO en DUO.
 **Gebruik:** Als startpunt bij onduidelijke vragen of om te verkennen welke datasets beschikbaar zijn.
 
 Een hit met koppelsleutels heeft `koppelbaar_via`: de codesleutels van de dataset, kort (`"brin, croho, gemeente,
-provincie, schooljaar"`), zodat het model een koppeling tussen bronnen plant vóór het laadt (#958). Namen
+provincie, schooljaar"`), zodat het model een koppeling tussen bronnen plant vóór het laadt. Namen
 (`instellingsnaam`, `gemeentenaam`) staan er niet in: op een naam plant het model geen koppeling. De kolommen per
 sleutel staan in `dataset_details`, ook daar alleen codes. Het veld scoort niet mee in de zoekscore.
 
 ### De envelope
 
-Het antwoord is altijd dezelfde JSON-envelope (#358, stap 2), ook bij een fout. Voorheen was het een lijst met treffers,
+Het antwoord is altijd dezelfde JSON-envelope (stap 2), ook bij een fout. Voorheen was het een lijst met treffers,
 platte tekst bij een miss en pseudo-records met een `melding`; het model las drie vormen.
 
 ```json
@@ -297,10 +297,10 @@ platte tekst bij een miss en pseudo-records met een `melding`; het model las dri
 | Veld | Betekenis |
 |------|-----------|
 | `status` | Wat er gebeurde, zie hieronder |
-| `catalogus` | Korte hash van de geladen catalogus (#344): een verschoven top is zo terug te voeren op een andere catalogus |
+| `catalogus` | Korte hash van de geladen catalogus: een verschoven top is zo terug te voeren op een andere catalogus |
 | `gezocht` | Bij `no_match` en `needs_clarification`: de zoektermen na het schrappen van stopwoorden, zodat een tweede poging ze niet loslaat |
 | `melding` | Wat het model moet weten bij een uitkomst zonder kandidaten |
-| `meldingen` | Teksten bij kandidaten: een volzin als zoekterm (#351), onbekende geodekking, weggelaten treffers |
+| `meldingen` | Teksten bij kandidaten: een volzin als zoekterm, onbekende geodekking, weggelaten treffers |
 | `kandidaten` | Zie hieronder; bij `needs_clarification` alleen `{dataset_id, bron}` |
 | `vervolgstap` | Wat het model daarna doet; de begrensde herformulering staat hier |
 
@@ -308,7 +308,7 @@ platte tekst bij een miss en pseudo-records met een `melding`; het model las dri
 |----------|---------|--------------------|
 | `candidates` | Minstens één treffer | Kiest er één tot drie, controleert ze met `dataset_details`, laadt daarna data |
 | `no_match` | Niets raakt de vraag (of het geo-niveau) | Zoekt hooguit één keer opnieuw met andere of bredere termen, zonder sector, periode of populatie los te laten; vindt ook dat niets, dan zegt het dat de catalogus geen dataset vindt, niet dat de data niet bestaat |
-| `needs_clarification` | Alleen zwakke suggesties (drempel #351) | Laadt er geen, stelt met `clarify_scope` één vraag met deze datasets als opties |
+| `needs_clarification` | Alleen zwakke suggesties (onder de drempel) | Laadt er geen, stelt met `clarify_scope` één vraag met deze datasets als opties |
 | `out_of_scope` | De zoekterm gaat over po, so of vo en noemt geen ho of mbo, ook als er treffers zouden zijn; bij een beurt waarvan de vraag over vervolgonderwijs gaat blijft het een zoekvraag (dezelfde regel als `agent/po_vraag.py`, behalve de toelatingsvraag over een ho-opleiding, die alleen `po_vraag` doorlaat) | Legt uit dat de assistent alleen mbo, hbo en wo behandelt |
 | `metadata_unknown` | Met `geo_niveau`: geen dataset heeft het niveau zeker, wel van enkele is de dekking onbekend | Controleert de dekking met `dataset_details` |
 | `source_unavailable` | De catalogus (package `onderwijsbronnen`) is niet leesbaar | Zegt dat zoeken nu niet werkt |
@@ -318,7 +318,7 @@ Een kandidaat is de compacte hit, plus `dataset_id` (het ID om in `dataset_detai
 `geraakt`: de zoektermen die hij raakt. Raakt een kandidaat maar één van meer termen, dan weegt het model of hij de
 rest van de vraag dekt.
 
-Een zoekhit is compact (#358): het dataset-ID, `bron` (de titel), `status`, `leverancier`, `periode`, `onderwijstype`, één
+Een zoekhit is compact: het dataset-ID, `bron` (de titel), `status`, `leverancier`, `periode`, `onderwijstype`, één
 `samenvatting` van hoogstens 200 tekens (anders de beschrijving of het doel), bij CBS `_dimensies`, `_meetwaarden` (de eerste
 twaalf), `_geo_niveau`, `_perioden_formaat` en `_periode_waarden`, bij DUO de `zoekkaart`, bij RIO `filters` en `sub_resources`,
 en `niet_geschikt_voor` (de eerste drie). Lege velden staan er niet in. De documentatielink, voorbeeldvragen, tags,
@@ -330,25 +330,25 @@ het model geldige JSON leest; minstens één kandidaat blijft staan.
 
 **Let op:** Deze tool is beperkt tot **3 aanroepen per vraag** (`SEARCH_CATALOG_LIMIT`) om oneindige zoeklussen te voorkomen; de systeemprompt noemt hetzelfde getal.
 
-Elke hit draagt een `status` (#356): `opvraagbaar` (een datatool laadt hem), `via_tool` (alleen met de genoemde eigen
+Elke hit draagt een `status`: `opvraagbaar` (een datatool laadt hem), `via_tool` (alleen met de genoemde eigen
 tool, zoals `get_uwv_vacatures`), `alleen_documentatie` (de bron heeft alleen een PDF of changelog) of
 `alleen_catalogus` (vindbaar en voor de package leesbaar, maar zonder chat-adapter). Zoekbaar, package-leesbaar en
 chat-opvraagbaar zijn zo drie verschillende dingen; `_niet_opvraagbaar` in `tools/catalog.py` is de enige plek die
 beslist, de package meldt alleen wat ze kan lezen. De interne bronfilter `source` betekent wat hij zegt: `cbs`,
-`rio` (alleen RIO), `duo` (alleen DUO), `riodata` (RIO, DUO, ROA en UWV: wat tot #910 het pakket `riodata` was) of `both`.
-Een CBS-tabel met een eigen tool (de vacatures 83599NED en 85081NED, #1226, #1227) blijft `opvraagbaar` (get_cbs_data
+`rio` (alleen RIO), `duo` (alleen DUO), `riodata` (RIO, DUO, ROA en UWV: wat eerder het pakket `riodata` was) of `both`.
+Een CBS-tabel met een eigen tool (de vacatures 83599NED en 85081NED) blijft `opvraagbaar` (get_cbs_data
 laadt de ruwe tabel), maar haar treffer en `dataset_details` noemen `via_tool` (`get_vacatures`,
 `get_ontstane_vacatures`) met een `melding` waarom die tool de juiste is.
 
-De tien vo-bronnen in `VO_CONTEXT` (`tools/scopeprofiel.py`, epic #554, #877) zitten achter een zoekpoort in code
-(`_zoekbaar` in `tools/catalog.py`, #557): ze komen alleen in de resultaten als `ho_markers.vo_context_poort` waar is.
-Die kijkt naar de vraag van de gebruiker, niet naar de zoekterm die het model meestuurt (#597): `run()` zet de vraag
+De tien vo-bronnen in `VO_CONTEXT` (`tools/scopeprofiel.py`) zitten achter een zoekpoort in code
+(`_zoekbaar` in `tools/catalog.py`): ze komen alleen in de resultaten als `ho_markers.vo_context_poort` waar is.
+Die kijkt naar de vraag van de gebruiker, niet naar de zoekterm die het model meestuurt: `run()` zet de vraag
 per beurt (`ho_markers.beurtvraag`), bij een keuze op een verduidelijkingsvraag samen met de vraag die ze afbakent.
 Buiten de chat (MCP) beslist de zoekterm. De poort gaat open als de vraag het ho noemt (hbo, wo, ho, hoger onderwijs,
-hogeschool, universiteit; havo en vwo niet, want dat is vo, #597), of een vo-niveau samen met het mbo of een
+hogeschool, universiteit; havo en vwo niet, want dat is vo), of een vo-niveau samen met het mbo of een
 doorstroomwoord ("Hoeveel vmbo-leerlingen stromen door naar het mbo?", "Waar gaan havisten heen na hun diploma?") of
-een instroomwoord ("Hoeveel potentiële eerstejaars zitten nu in havo 4?", #1039; niet "instroom in de havo"), of
-voortijdig schoolverlaters die terugkeren in het onderwijs (`ho_markers.opent_vo_context`, #877). Po, (v)so en
+een instroomwoord ("Hoeveel potentiële eerstejaars zitten nu in havo 4?"; niet "instroom in de havo"), of
+voortijdig schoolverlaters die terugkeren in het onderwijs (`ho_markers.opent_vo_context`). Po, (v)so en
 doorstroom binnen het vo openen niets. Zo'n hit draagt het veld `context` met de waarde
 `vo-context voor vervolgonderwijs: leerlingen in het voortgezet onderwijs (ook vavo en vsv), geen mbo- of ho-studenten`;
 de bronregel en de maatkaart zeggen "…, vo-context voor vervolgonderwijs". Met een dataset-ID laadt de chat de data
@@ -366,24 +366,24 @@ Haalt metagegevens van een specifieke dataset op (kolommen, dimensies, beschrijv
 
 **Gebruik:** Verken beschikbare dimensies/filters voordat je data ophaalt.
 
-Voor een CBS-tabel komen de velden uit het contract van de CBS-package (`tools/cbs_meta.py`, #383, #370):
+Voor een CBS-tabel komen de velden uit het contract van de CBS-package (`tools/cbs_meta.py`):
 `populatie` (bronpassages), `sectoren` (mbo/hbo/wo in het profiel), `teldefinitie`, `methodiek` (afronding,
 additiviteit, definitiebreuken, publicatiestatus), `perioden` (frequentie, eerste en laatste periode, en per
 periodecode de titel met de CBS-status zolang die niet definitief is) en `geografie` (niveaus, dekking). Wat het
 contract niet vastlegt, staat er niet in. Het contract-ID `cbs:85423NED`, `cbs_85423ned` en `85423NED` wijzen in
 `dataset_details`, `get_cbs_data` en `get_cbs_dimension` naar dezelfde tabel (`tools/bron_ids.py::cbs_tabel_id`, het ID-contract van ADR-010: zonder voorvoegsel, in de spelling van de catalogus).
-Hetzelfde geldt voor DUO en RIO (#356): `duo:p01hoinges`, `DUO/P01HOINGES` en `rio:erkenningen` wijzen in `dataset_details`,
+Hetzelfde geldt voor DUO en RIO: `duo:p01hoinges`, `DUO/P01HOINGES` en `rio:erkenningen` wijzen in `dataset_details`,
 `get_duo_data`, `get_rio_data` en de scopegrens naar hetzelfde record (`tools/bron_ids.py::bron_id`); de evals en de packages
 spellen `<bron>:<id>`. Het detailrecord draagt dezelfde `status` als een zoekhit.
 
-Elk detailrecord heeft `koppelbaar_via` (#958): per sleutel de kolommen (`"brin (INSTELLINGSCODE_ACTUEEL), croho
+Elk detailrecord heeft `koppelbaar_via`: per sleutel de kolommen (`"brin (INSTELLINGSCODE_ACTUEEL), croho
 (OPLEIDINGSCODE_ACTUEEL), …"`, bij CBS `"gemeente (Regiokenmerken), provincie (Regiokenmerken), schooljaar (Perioden)"`)
 met de regel dat twee datasets alleen op een gedeelde sleutel koppelen, of `"geen sleutel naar een andere bron: <reden>"`.
 De sleutels komen uit het catalogusrecord (`_sleutels`, `onderwijsbronnen.sleutels`): bij DUO uit de kolommen van de
 schemasnapshot, bij CBS uit de regiodimensie (de niveaus uit `_geo_niveau`) en Perioden (alleen schooljaarcodes `SJ`),
 bij RIO uit de kolommen van het register, en vast bij de Studiekeuzedatabase, WOPI en de financiën.
 
-De Studiekeuzedatabase (alleen waar haar sleutel staat, #978): `skdb:studiekeuzedatabase` geeft naast `via_tool` het
+De Studiekeuzedatabase (alleen waar haar sleutel staat): `skdb:studiekeuzedatabase` geeft naast `via_tool` het
 schema uit de export van vandaag (`schema`: editie, betekenis van een leeg veld, en per tabel de omschrijving, het aantal
 kolommen en wat de chat ermee kan); `skdb:studiekeuzedatabase/<tabel>` het schema van één tabel (kolommen met type,
 korrel, sleutels naar andere bronnen, relaties, jaarkolommen), binnen hetzelfde detailbudget: past het niet, dan worden
@@ -398,16 +398,16 @@ Zie [Databronnen](databronnen.md#studiekeuzedatabase-landelijk-centrum-studiekeu
 
 Geeft het aantal datasets per bron (CBS, DUO, RIO) dat de chat kan opvragen, plus het aantal gearchiveerde CBS-tabellen. Geen parameters. Dezelfde telling voedt de startpagina.
 
-**Gebruik:** bij een vraag naar hoeveel datasets er zijn. Een telling van zoekresultaten is geen catalogustotaal (#168).
+**Gebruik:** bij een vraag naar hoeveel datasets er zijn. Een telling van zoekresultaten is geen catalogustotaal.
 
-De chat telt alleen RIO/DUO-records binnen het profiel mbo/hbo/wo (`tools/scopeprofiel.py`, #355). Een record valt erbinnen als `onderwijstype` alleen MBO, HBO, WO of HO noemt, of als het ID met een reden in `TOEGELATEN` staat. De enige vo-uitzondering zijn de tien bronnen in `VO_CONTEXT`: ze vallen binnen het profiel en tellen mee, maar zoeken toont ze alleen bij een vraag over het ho of over doorstroom uit het vo (zie [`search_catalog`](#search_catalog)). Al het andere valt erbuiten: po/so/vo, gemengde bestanden, records zonder besluit, en wat `onderwijsbronnen` als `buiten_scope` markeert (#375). Zoeken telt ze niet mee; `dataset_details`, `get_duo_data` en `get_rio_data` geven voor zo'n ID `opvraagbaar: false` en `buiten_scope: true` in plaats van data, ook als het ID rechtstreeks uit de vraag komt.
+De chat telt alleen RIO/DUO-records binnen het profiel mbo/hbo/wo (`tools/scopeprofiel.py`). Een record valt erbinnen als `onderwijstype` alleen MBO, HBO, WO of HO noemt, of als het ID met een reden in `TOEGELATEN` staat. De enige vo-uitzondering zijn de tien bronnen in `VO_CONTEXT`: ze vallen binnen het profiel en tellen mee, maar zoeken toont ze alleen bij een vraag over het ho of over doorstroom uit het vo (zie [`search_catalog`](#search_catalog)). Al het andere valt erbuiten: po/so/vo, gemengde bestanden, records zonder besluit, en wat `onderwijsbronnen` als `buiten_scope` markeert. Zoeken telt ze niet mee; `dataset_details`, `get_duo_data` en `get_rio_data` geven voor zo'n ID `opvraagbaar: false` en `buiten_scope: true` in plaats van data, ook als het ID rechtstreeks uit de vraag komt.
 
 ---
 
 ## get_cbs_data
 
 Haalt rijen op uit een CBS-dataset via de OData API. Het model stuurt een gesloten
-`selectie`; de server compileert daaruit de OData-parameters (#343, ADR-006). Een selectie
+`selectie`; de server compileert daaruit de OData-parameters (ADR-006). Een selectie
 waarin een dimensie noch gepind noch bewust uitgesplitst is, wordt geweigerd vóór de
 datacall, met de ontbrekende dimensie(s) erbij.
 
@@ -419,18 +419,18 @@ datacall, met de ontbrekende dimensie(s) erbij.
 Voorbeeld: `{"dimensies": {"Geslacht": "T001038", "Opleidingsfase": "*"}, "periode": ["2024/25"]}`.
 Schooljaarspelling (`2024/25`) wordt in code vertaald naar de CBS-periodecode (`2024SJ00`).
 Elke vergelijking in `$filter` gaat als `trim(Dimensie) eq 'code'`, omdat CBS de sleutels van een
-dimensie opvult tot één breedte (`4000   ` naast `T001038`) en gestript toont (#531).
+dimensie opvult tot één breedte (`4000   ` naast `T001038`) en gestript toont.
 De rijlimiet is een beleidsregel van de server, geen modelparameter.
 
 Na de selectiepoort vraagt `tools/cbs_preflight.py` het contract van de CBS-package (`validate_selection`,
-live en gecachet) of de tabel de selectie kan leveren (#370): bestaat elke code in haar dimensie, komt de
+live en gecachet) of de tabel de selectie kan leveren: bestaat elke code in haar dimensie, komt de
 periode in de tabel voor, en past de code bij de opgegeven `sector` (`hbo` met `Onderwijssoort=A025297`, wo,
 is tegenstrijdig). Alleen `unsupported` houdt de datacall tegen; de weigering noemt per controle de reden en
 wat wél in de tabel staat. `unknown` (bronuitval, een dimensie die het contract niet kent) laat door.
 
 Een tabel over meer onderwijssoorten (`scopeprofiel.CBS_SECTORFILTER`: de VSV-tabellen `85368NED`/`85367NED`, de
 woonregiotabellen `85701NED`/`85702NED`) laadt alleen haar mbo/hbo/wo-rijen, ook als het model iets anders vraagt.
-Haar vo- en vavo-rijen komen alleen mee als `ho_markers.vo_deel_poort` waar is (#879): de vraag van de gebruiker
+Haar vo- en vavo-rijen komen alleen mee als `ho_markers.vo_deel_poort` waar is: de vraag van de gebruiker
 opent de vo-context én noemt zelf een vo-niveau of voortijdig schoolverlaters, zonder po of (v)so. Een hbo-vraag
 zonder vo-niveau opent de zoekpoort wel, maar laadt geen vo-rijen. Buiten de chat (MCP) blijven ze dicht. Code
 beslist dat, niet het model: `get_cbs_data` kent geen argument ervoor, de lading houdt het vast (`KeyMeta.vo_context`,
@@ -466,7 +466,7 @@ Haalt records op uit het RIO-register.
 
 Een register over alle sectoren (`scopeprofiel.SECTORFILTER`) haalt de chat alleen op met `type` op een mbo/ho-waarde.
 Een vo- of vavo-type (`SECTORFILTER_VO_CONTEXT`, zoals `AANGEBODENVAVOOPLEIDING`) mag alleen als
-`ho_markers.vo_deel_poort` waar is, dezelfde poort als bij de gemengde CBS-tabellen (#880): "Welke vavo-opleidingen
+`ho_markers.vo_deel_poort` waar is, dezelfde poort als bij de gemengde CBS-tabellen: "Welke vavo-opleidingen
 bieden roc's in Utrecht aan?" wel, een mbo-vraag of een aanroep buiten de chat niet. Zo'n pagina draagt `context` en de
 bronregel "…, vo-context voor vervolgonderwijs"; het herlaadrecept onthoudt dat (`vo_context`). Po- en (v)so-typen en
 de registers zonder typefilter blijven dicht.
@@ -477,7 +477,7 @@ Zie [Databronnen → RIO](databronnen.md) voor beschikbare resources.
 
 ## get_rio_instelling
 
-Overzicht van één onderwijsinstelling uit RIO, in een vaste route in code (#412): zoek het
+Overzicht van één onderwijsinstelling uit RIO, in een vaste route in code: zoek het
 bevoegd gezag op naam (of via de instelling met die naam), volg de hiërarchische
 instellingsrelaties naar de erkende instellingen en van daar naar de vestigingen, geldig op de
 peildatum. Het resultaat noemt het bevoegd gezag, per instelling de vestigingscodes, en
@@ -487,11 +487,11 @@ registertoestand geeft hetzelfde resultaat. Past de naam op meer besturen, dan k
 buiten het profiel; po/vo/so-instellingen onder een mbo-bestuur tellen niet mee.
 
 Een BRIN-code (`"25LG"`) zoekt de instelling zelf in plaats van op naam. Is de instelling met die naam of code
-opgeheven en ging ze op in een andere (RIO-overgang, #728), dan geeft de tool `opgegaan` (de stappen) en
+opgeheven en ging ze op in een andere (RIO-overgang), dan geeft de tool `opgegaan` (de stappen) en
 `fusiemelding`: "… (25LG) is per 1 augustus 2023 opgegaan in Firda (08PG) (volledige overgang)". Zonder actieve
 instelling is de status `opgegaan` in plaats van `niet_gevonden`. De zin komt uit code en staat ook in het
 Telling-blok onder het antwoord. Relaties en erkenningen worden gelezen met `datumGeldigOp` op de peildatum. Zie
-[Databronnen → Fusies](databronnen.md#fusies-rio-overgangen-728).
+[Databronnen → Fusies](databronnen.md#fusies-rio-overgangen).
 
 | Parameter | Type | Beschrijving |
 |-----------|------|-------------|
@@ -501,14 +501,14 @@ Telling-blok onder het antwoord. Relaties en erkenningen worden gelezen met `dat
 
 ## get_inspectieoordeel
 
-Het oordeel van de Onderwijsinspectie over het bestuur (bevoegd gezag) van een mbo-instelling (#749,
+Het oordeel van de Onderwijsinspectie over het bestuur (bevoegd gezag) van een mbo-instelling (
 `tools/inspectie.py`).
 - **Route:** de code zoekt de instelling in het register en haar bestuur in DUO's adressenbestand (`BEVOEGD GEZAG
   NUMMER`). Daarna leest ze het nieuwste peilbestand per bestuur van de Inspectie. Dat vindt ze via de
   schooljaarpagina, omdat de bestandsnaam elke maand wisselt, en ze haalt het één keer per dag op.
 - **Resultaat:** het eindoordeel, het onderzoekskader (`kader`), de standaarden met hun naam, de vaststellingsdatum, de
   peildatum, de sectoren van het bestuur en de bron (CC0 1.0).
-  - Welke kolommen de standaarden zijn, hangt af van het kader (#874): bij het onderzoekskader 2021 (`BST2021`,
+  - Welke kolommen de standaarden zijn, hangt af van het kader: bij het onderzoekskader 2021 (`BST2021`,
     `BST21_V25`) BKA1-3, bij het kader 2017 (`BST2017`) KA1-3 en FB1-3, met daarnaast het oordeel per kwaliteitsgebied
     (`kwaliteitsgebieden`). Standaarden uit verschillende kaders zijn niet te vergelijken; dat staat in de uitkomst.
   - Een onbekend kader of een nieuwe kolom in het bestand komt als `INSPECTIE_KADER_ONBEKEND` in het log, en een
@@ -530,9 +530,9 @@ Het oordeel van de Onderwijsinspectie over het bestuur (bevoegd gezag) van een m
 ## get_inspectieoordeel_vo
 
 De oordelen van de Onderwijsinspectie over de afdelingen van de vo-scholen in één gemeente, als vo-context voor
-vervolgonderwijs (#881, `tools/inspectie_vo.py`). Los van `get_inspectieoordeel`, dat alleen over mbo-besturen gaat.
+vervolgonderwijs (`tools/inspectie_vo.py`). Los van `get_inspectieoordeel`, dat alleen over mbo-besturen gaat.
 - **Poort:** de tool geeft alleen data als de vraag van de gebruiker de vo-context opent én zelf een vo-niveau noemt,
-  zonder po of (v)so (`ho_markers.vo_deel_poort`, dezelfde poort als het vo-deel van CBS en RIO, #879/#880). Code
+  zonder po of (v)so (`ho_markers.vo_deel_poort`, dezelfde poort als het vo-deel van CBS en RIO). Code
   beslist dat, niet het model: zijn argumenten openen niets. Anders komt er een vaste weigering (`POORT_DICHT`) en
   laadt de tool geen bestand. Buiten de chat (MCP, evals) is er geen vraag en blijft de poort dicht.
   - Open: "Hoe beoordeelt de inspectie de havo/vwo-afdelingen van de scholen waar onze eerstejaars hbo vandaan komen
@@ -572,7 +572,7 @@ vervolgonderwijs (#881, `tools/inspectie_vo.py`). Los van `get_inspectieoordeel`
 ## get_mbo_indicatoren
 
 Jaarresultaat, diplomaresultaat en nieuwe vsv'ers van een mbo-instelling, elk met de waarde van de vergelijkingsgroep,
-uit DUO's indicatoren per instelling (#727, `tools/mbo_indicatoren.py`).
+uit DUO's indicatoren per instelling (`tools/mbo_indicatoren.py`).
 - **Route:** de code zoekt de instelling in het register en haar instellingscode (BRIN) in de nieuwste editie. Die
   vindt ze via `indicatoren.jsp`, en ze haalt het bestand één keer per dag op. Alleen de sheets `JR en DR` en `VSV`.
 - **Resultaat:** per indicator (`jaarresultaat`, `diplomaresultaat`, `nieuwe_vsv`) per schooljaar de instelling en de
@@ -596,7 +596,7 @@ uit DUO's indicatoren per instelling (#727, `tools/mbo_indicatoren.py`).
 ## get_bestuursfinancien
 
 De financiële positie van het bestuur (bevoegd gezag) van een mbo-, hbo- of wo-instelling, uit DUO's financiële
-verantwoording uit XBRL (#935, besluit op #725; `tools/financien.py`, bron en rekenen in
+verantwoording uit XBRL (`tools/financien.py`, bron en rekenen in
 `onderwijsbronnen.duo.financien`).
 - **Route:** de code zoekt de instelling in het register, het bestuur via DUO's adressenbestand (`bestuur_van`) en de
   verslagjaren in de nieuwste editie. Een bestuursnummer (`40597`) of de bestuursnaam uit de verantwoording werkt ook.
@@ -614,7 +614,7 @@ verantwoording uit XBRL (#935, besluit op #725; `tools/financien.py`, bron en re
     € 25 mln, daarboven). Rentabiliteit heeft er geen.
   - **Bestuur 40833** heeft drie eenheden (`40833-25LR`, `-25PZ`, `-30RM`): ROC van Amsterdam krijgt alleen 25PZ, het
     bestuur alle drie, nooit een som.
-  - **Over meerdere jaren** (#964): per eenheid `ten_opzichte_van_sector`, per kengetal de verslagjaren `onder`,
+  - **Over meerdere jaren**: per eenheid `ten_opzichte_van_sector`, per kengetal de verslagjaren `onder`,
     `gelijk` en `boven` het sectorcijfer (uit het `verschil`; `zonder_vergelijking` bij een lege waarde), en
     `onder_signaleringswaarde`, per kengetal de jaren met een signalering. Boven of onder, geen beter of slechter. De
     noot staat een uitspraak als "in alle jaren" alleen toe als dit veld dat zegt; een signalering is een berekend
@@ -625,7 +625,7 @@ verantwoording uit XBRL (#935, besluit op #725; `tools/financien.py`, bron en re
     en bij een bestuursfusie binnen de reeks (RIO-overgangen, `fusies.bestuur_in_reeks`).
 - **Geen cijfers:** een bestuur dat DUO niet aan mbo, hbo of wo toerekent (po, vo), een onbekende instelling, een
   instelling zonder bestuur in het adressenbestand (27YA). Op playground en productie geeft de tool alleen een melding als
-  `LICENTIE_BEVESTIGD` in `tools/beschikbaarheid.py` op False staat (nu True: CC0 van DUO, #956).
+  `LICENTIE_BEVESTIGD` in `tools/beschikbaarheid.py` op False staat (nu True: CC0 van DUO).
 - **Bronregel:** "DUO · Financiële verantwoording uit XBRL (variant standaard), editie verslagjaren …, peildatum …,
   versie van …", met een link naar de pagina van DUO.
 - **Snippet:** `financien.overzicht(financien.laad(), "<bestuur>")`, dezelfde pakketfunctie als de tool, onafgerond.
@@ -638,7 +638,7 @@ verantwoording uit XBRL (#935, besluit op #725; `tools/financien.py`, bron en re
 
 ## get_accreditatie
 
-De accreditatiedatums van één hbo- of wo-opleiding bij één instelling, uit DUO's Overzicht Erkenningen ho (#726 stap A,
+De accreditatiedatums van één hbo- of wo-opleiding bij één instelling, uit DUO's Overzicht Erkenningen ho (
 `tools/accreditatie.py`).
 - **Route:** de code zoekt de instelling in het register en laadt het erkenningenbestand via `get_duo_data`
   (`overzicht-erkenningen-ho`, bestand 0; CC0 zoals elke DUO-bron, dagelijks bijgewerkt). De opleiding zoekt ze op CROHO-code (vijf
@@ -654,7 +654,7 @@ De accreditatiedatums van één hbo- of wo-opleiding bij één instelling, uit D
   - Een datum die een termijn afsluit (`verlengd_tot`, `intrekking`, `afbouw`, `vervaldatum_nieuwe_opleiding`) krijgt
     `verstreken`: ligt hij vóór de dag van het peilmoment (zonder peilmoment: vandaag). Een verstreken `verlengd_tot`
     krijgt in de `noot` een vaste zin: de verlenging liep tot die datum, het overzicht toont geen nieuwer besluit en de
-    status daarna staat niet in de bron (#1005). De uiterste indieningen krijgen geen `verstreken`.
+    status daarna staat niet in de bron. De uiterste indieningen krijgen geen `verstreken`.
   - Verder: niveau en vormen, of de erkenning actueel of toekomstig is, `geen_oordeel` (er zit geen NVAO-oordeel in)
     en de bron met peilmoment.
 - **Geen datums:** een vaste melding voor een onbekende instelling, een mbo-instelling, een onbekende opleiding, een
@@ -673,7 +673,7 @@ De accreditatiedatums van één hbo- of wo-opleiding bij één instelling, uit D
 ## get_collegegeld
 
 Het wettelijk collegegeld van één studiejaar, uit artikel 9 van de Regeling financiën hoger onderwijs (BWBR0024005;
-#729, `tools/collegegeld.py`).
+`tools/collegegeld.py`).
 - **Route:** geen bronaanroep. De bedragen staan in een vaste tabel in de code, per studiejaar met de versie van de
   regeling waarin ze zijn nagelezen en de dag van dat nalezen (zie [Databronnen](databronnen.md)). Het model kiest
   alleen het studiejaar; zonder studiejaar is het het lopende (vanaf 1 september het nieuwe).
@@ -695,7 +695,7 @@ Het wettelijk collegegeld van één studiejaar, uit artikel 9 van de Regeling fi
 
 ## get_wo_personeel
 
-Personeel in dienst van een universiteit of van de 14 universiteiten samen, uit het WOPI-bestand van UNL (#936,
+Personeel in dienst van een universiteit of van de 14 universiteiten samen, uit het WOPI-bestand van UNL (
 `tools/wo_personeel.py`). Alleen met de vlag `ENABLE_WO_PERSONEEL` (alleen op test); zonder vlag staat de tool niet in
 de toolset en geeft de dispatch "Onbekende tool".
 - **Route:** `onderwijsbronnen.unl` haalt de nieuwste editie op en leest de records van de draaitabellen; één lading
@@ -717,7 +717,7 @@ de toolset en geeft de dispatch "Onbekende tool".
 | `instelling` | string, optioneel | Naam, afkorting of BRIN-code, of `landelijk` (standaard) |
 | `jaar` | integer, optioneel | Peiljaar (31 december); standaard het nieuwste |
 | `reeks` | boolean, optioneel | Alle beschikbare jaren |
-| `uitsplitsing` | enum, optioneel | `wp_obp` (standaard bij fte: WP en OBP naast het totaal, #965), `geen` (alleen het totaal; standaard bij personen), `functie`, `vast_tijdelijk`, `geslacht`, `leeftijd` (alleen personen) |
+| `uitsplitsing` | enum, optioneel | `wp_obp` (standaard bij fte: WP en OBP naast het totaal), `geen` (alleen het totaal; standaard bij personen), `functie`, `vast_tijdelijk`, `geslacht`, `leeftijd` (alleen personen) |
 | `eenheid` | enum, optioneel | `fte` (standaard) of `personen` |
 | `gezo` | enum, optioneel | `excl` (standaard) of `incl`, nooit gemengd |
 
@@ -725,7 +725,7 @@ de toolset en geeft de dispatch "Onbekende tool".
 
 ## get_studiekeuze
 
-Opleidingen van hogescholen en universiteiten uit de Studiekeuzedatabase van het Landelijk Centrum Studiekeuze (#957,
+Opleidingen van hogescholen en universiteiten uit de Studiekeuzedatabase van het Landelijk Centrum Studiekeuze (
 `tools/studiekeuze.py`, rekenen in `onderwijsbronnen.skdb`). Alleen waar `STUDIEKEUZEDATABASE_API_KEY` staat (test en
 playground); zonder sleutel staat de tool niet in de toolset en geeft de dispatch "Onbekende tool".
 - **Route:** `onderwijsbronnen.skdb` haalt de dagexport op (één ZIP met alle tabellen); één lading per 24 uur
@@ -739,7 +739,7 @@ playground); zonder sleutel staat de tool niet in de toolset en geeft de dispatc
     aantal respondenten van het algemeen oordeel (het aantal per thema is onbekend, dat zegt een vaste zin). De
     landelijke thema's geeft deze weergave niet; die staan bij `studie`.
   - `studie`: één landelijke studie per vorm, met het NSE-oordeel en de tien landelijke NSE-thema's (met het aantal
-    respondenten van het algemeen oordeel, #979), het aantal aanbieders, `roa_opleidingstype` (de sleutel naar de
+    respondenten van het algemeen oordeel), het aantal aanbieders, `roa_opleidingstype` (de sleutel naar de
     ROA-cijfers van `get_roa_benchmark`) en de arbeidsmarkt van de SOI-rubriek.
   - `toelating`: per opleiding de wettelijke vooropleidingseisen (`havo`, `vwo`, `mbo`, `aanvullend_havo`,
     `aanvullend_vwo`, uit RATHO via LCSK), één rij per gelijke set eisen met `instellingen` en `aantal_instellingen`.
@@ -749,13 +749,13 @@ playground); zonder sleutel staat de tool niet in de toolset en geeft de dispatc
 - **Resultaat:** `rijen` (hooguit 15; `afgekapt` zegt hoeveel er zijn, de hele tabel staat onder `data_key`),
   `selectie` met de opgeloste aanroep, vaste `voorbehouden` per weergave (NSE-jaar en schaal, onzekerheid onder 30
   respondenten, 1cijferHO-jaar, wat de percentages betekenen, de SOI-rubriek, en bij een sortering op een cijfer dat
-  het een rangorde op één cijfer is en geen kwaliteitsoordeel), `toolbeperkingen` (#979: wat deze weergave weglaat in
+  het een rangorde op één cijfer is en geen kwaliteitsoordeel), `toolbeperkingen` (wat deze weergave weglaat in
   vaste woorden, als keuze van de tool en niet als gat in de bron: de landelijke thema's bij `opleidingen`, de thema's
   bij meer dan drie rijen), `bestand` (de app zet de tabel als CSV onder het antwoord, met de knop "Download data als
-  CSV", die er met de instelling "Geavanceerd" staat, #1269; het model zegt dus niet dat het geen bestand kan geven), `koppelen` (BRIN en CROHO naar DUO en RIO) en `bron`
+  CSV", die er met de instelling "Geavanceerd" staat; het model zegt dus niet dat het geen bestand kan geven), `koppelen` (BRIN en CROHO naar DUO en RIO) en `bron`
   met de verplichte bronregel van LCSK en het versienummer van de export. Afronden, sorteren en het landelijke oordeel
   doet de code; zie de [verantwoording](databronnen.md#verantwoording-hoe-de-app-selecteert-sorteert-en-afrondt).
-- **Niet uit deze tool (afspraken #878):** aantallen studenten en eerstejaars (DUO: `get_maat`, `get_duo_data`), het
+- **Niet uit deze tool:** aantallen studenten en eerstejaars (DUO: `get_maat`, `get_duo_data`), het
   wettelijk collegegeld (`get_collegegeld`), de accreditatie (`get_accreditatie`) en de aansluiting studie-baan (ROA).
   Een vaste zin in de voorbehouden van `opleidingen` en `studie` verwijst ernaar.
 - **Geen cijfer:** voor een mbo-instelling of `soort_ho="mbo"` (vaste melding: alleen hbo en wo), voor een instelling
@@ -770,8 +770,8 @@ playground); zonder sleutel staat de tool niet in de toolset en geeft de dispatc
   (RATHO)"; `numerus_fixus` "capaciteit uit Studielink"; `doorstroom_mbo_hbo` "doorstroombestand mbo-hbo, bewerkt door
   LCSK"; `doorstroom_bachelor_master` zonder toevoeging. Onder het antwoord en op het dashboard zet de app de sha256
   van de geladen export erbij (", sha256 {12 tekens}" vóór de verplichte zin, `studiekeuze.met_hash`, uit de store);
-  het toolresultaat zelf heeft geen hash (#981).
-- **Herkomst in de store (#981):** `peilmoment` "versie {versie}, export van {datum}, opgehaald op {laaddatum}" plus de
+  het toolresultaat zelf heeft geen hash.
+- **Herkomst in de store:** `peilmoment` "versie {versie}, export van {datum}, opgehaald op {laaddatum}" plus de
   verplichte zin, en `bronhash` de sha256 van het ZIP-bestand: in het manifest, de logregel en de CSV-kop.
 - **Snippet:** dezelfde functie van `onderwijsbronnen.skdb` met de opgeloste argumenten (`pakketaanroep`), op een
   export die de snippet zelf ophaalt met de eigen sleutel van de gebruiker. De kop noemt de export die de app las
@@ -795,8 +795,7 @@ playground); zonder sleutel staat de tool niet in de toolset en geeft de dispatc
 
 ## get_vacatures
 
-De actuele openstaande vacatures per provincie en bedrijfstak uit CBS 83599NED (#1226, besluit #1221,
-`tools/vacatures.py`; de lader `data/vacatures_cbs.py` is die van de dashboards). De eerste keus bij elke vacaturevraag.
+De actuele openstaande vacatures per provincie en bedrijfstak uit CBS 83599NED (`tools/vacatures.py`; de lader `data/vacatures_cbs.py` is die van de dashboards). De eerste keus bij elke vacaturevraag.
 Een stand: wat op de laatste dag van het kwartaal openstond, bij de bedrijfstak van de werkgever. Niet per gemeente of
 arbeidsmarktregio, niet per beroep (daarvoor [get_ontstane_vacatures](#get_ontstane_vacatures)), niet per instelling
 en zonder opleidingsniveau.
@@ -816,7 +815,7 @@ en zonder opleidingsniveau.
   gemiddelde (`PROVINCIE`, `SECTIE`, `MAAT`, `Perioden`, `Periodestatus`, `VACATURES`); dezelfde tabel staat in de
   store, voor `query_data`, `create_plot`, de citaties, de snippet, herlaad en de CSV-export.
 - **Geen gegevens:** een lege cel is `null`, nooit 0; een gemiddelde over een kwartaal zonder cijfer ook.
-- **Alleen provincie** (criterium van #1226): met `gemeente` of `regio`, of een plaatsnaam als `provincie`
+- **Alleen provincie** (afspraak bij de bouw): met `gemeente` of `regio`, of een plaatsnaam als `provincie`
   (`"Arnhem"`), geeft de tool de provincie waarin die ligt en zegt in `plaatsniveau` dat de actuele bron tot provincie
   gaat. De ligging komt uit de CBS-indelingen van de app (`data/woonplaatsen.py`, `data/arbeidsmarktregio.py`): een
   regio over meer provincies krijgt die met de meeste van haar gemeenten (de andere staan erbij), een plaats die even
@@ -828,7 +827,7 @@ en zonder opleidingsniveau.
 
 ## get_ontstane_vacatures
 
-De ontstane vacatures per jaar en beroep uit CBS 85081NED (#1227, `tools/vacatures.py`, lader
+De ontstane vacatures per jaar en beroep uit CBS 85081NED (`tools/vacatures.py`, lader
 `data/vacatures_ontstaan.py`), landelijk. Een stroom: alle vacatures die in het jaar ontstonden, niet wat er openstaat.
 Voor een vraag per beroep; voor een provincie of bedrijfstak [get_vacatures](#get_vacatures).
 
@@ -849,12 +848,12 @@ Voor een vraag per beroep; voor een provincie of bedrijfstak [get_vacatures](#ge
 
 ## get_uwv_vacatures
 
-Archief (#1226): vacatures van UWV (Open Match) per provincie of gemeente en beroepencluster op de laatste peildatum,
-16-05-2023 (#441, `tools/arbeidsmarkt.py`). UWV maakt deze reeks niet meer; de actuele vacatures geven
+Archief: vacatures van UWV (Open Match) per provincie of gemeente en beroepencluster op de laatste peildatum,
+16-05-2023 (`tools/arbeidsmarkt.py`). UWV maakt deze reeks niet meer; de actuele vacatures geven
 [get_vacatures](#get_vacatures) en [get_ontstane_vacatures](#get_ontstane_vacatures). De tooltoelichting en de
 systeemprompt sturen het model eerst daarheen; deze tool alleen bij een vraag naar mei 2023 of de oude momentopname. De
 peildatum komt uit de data, niet uit tekst. Geen reeks, niet per instelling en zonder opleidingsniveau: UWV legt dat bij
-vacatures niet vast (#449).
+vacatures niet vast.
 
 | Parameter | Type | Beschrijving |
 |-----------|------|-------------|
@@ -868,23 +867,23 @@ vacatures niet vast (#449).
   "Archief (UWV Open Match, peildatum 16-05-2023): …".
 - **Resultaat:** `peildatum`, `totaal_vacatures` en de 15 grootste beroepenclusters (`clusters_getoond` zegt het als
   er meer zijn).
-- **Ouderdom** (#1219): `peildatum_ouderdom_maanden` (hele maanden van de peildatum tot nu) en `verouderd` (meer dan
+- **Ouderdom**: `peildatum_ouderdom_maanden` (hele maanden van de peildatum tot nu) en `verouderd` (meer dan
   12 maanden, `VACATURES_VEROUDERD_MAANDEN`). Bij `verouderd` ook `ouderdom_toelichting`: hoe oud de peildatum is in
   woorden ("ruim 3 jaar"), dat UWV de dataset niet meer bijwerkt en dat de actuele kwartaalcijfers bij CBS (83599NED,
   `get_vacatures`) en UWV (Vacaturemarkt) staan. De systeemprompt laat het model die ouderdom dan noemen; de bronregel
   onder het antwoord noemt haar altijd ("peildatum 16 mei 2023, ruim 3 jaar oud").
-- **Met `sector`** staan drie lagen apart (#460): `uwv_broncijfer` (de ongewogen aantallen van UWV),
+- **Met `sector`** staan drie lagen apart: `uwv_broncijfer` (de ongewogen aantallen van UWV),
   `lokale_classificatie` (welke clusters bij de sector horen: een indeling van deze app, gemaakt met een taalmodel) en
   `gewogen_aandeel` (het sectorgetal; een cluster dat de sector met andere deelt, telt naar rato mee).
 - **`data_key`:** de tabel met alle beroepenclusters (`BEROEPENCLUSTER`, `VACATURES`), voor `query_data` en
-  `create_plot` (#577).
+  `create_plot`.
 - Een onbekende provincie, gemeente of sector geeft een melding met de keuzes die wel bestaan.
 
 ---
 
 ## get_roa_benchmark
 
-Cijfers van ROA (AIS 2030) als arbeidsmarkt-context (#441, `tools/arbeidsmarkt.py`): de schoolverlatersinformatie (SIS
+Cijfers van ROA (AIS 2030) als arbeidsmarkt-context (`tools/arbeidsmarkt.py`): de schoolverlatersinformatie (SIS
 2024: werkloosheid, vast dienstverband, werk buiten de vakrichting; alleen landelijk) en de prognose tot 2030
 (landelijk, of per arbeidsmarktregio of provincie). Per opleidingsniveau (mbo 2-4, bachelor, master) of voor één
 opleidingssector; niet per instelling.
@@ -895,18 +894,18 @@ opleidingssector; niet per instelling.
 | `regio` | string | Optioneel: een arbeidsmarktregio (bijv. `"Midden-Utrecht"`) of provincie; zonder regio landelijk |
 
 - **Resultaat:** `editie`, `sis` (het SIS-jaar van het geladen bestand, bijv. `SIS 2025`), `versie`, `regio`,
-  `schoolverlaters` en `prognose_tot_2030` (#1091; tot dan heette `schoolverlaters` `schoolverlaters_sis_2024`).
+  `schoolverlaters` en `prognose_tot_2030` (tot dan heette `schoolverlaters` `schoolverlaters_sis_2024`).
 - **Met een regio** ook `regiotype` en per onderdeel `herkomst`. Heeft ROA voor die regio geen cijfers voor een
   onderdeel (de schoolverlaters zijn er alleen landelijk), dan staan daar de landelijke cijfers en zegt `terugval` dat,
   met het onderdeel in woorden: "ROA heeft voor Midden-Utrecht geen cijfers voor schoolverlaters (SIS 2025); daar staan
-  de landelijke cijfers." De app zet die zin als vaste regel "**Regio:** …" onder het antwoord (#1100).
-- **Een naam voor meer regio's** (#966): een provincie op haar eigen naam wordt de provincie (`Utrecht` →
+  de landelijke cijfers." De app zet die zin als vaste regel "**Regio:** …" onder het antwoord.
+- **Een naam voor meer regio's**: een provincie op haar eigen naam wordt de provincie (`Utrecht` →
   `provincie Utrecht`), een naam die ook een arbeidsmarktregio is wordt die regio (`Groningen`). Draagt een andere
   ROA-regio dezelfde naam als heel woord (`Midden-Utrecht`, `provincie Groningen`, `Noord-/Midden-/Zuid-Limburg`), dan
   noemt `aanname` de gekozen regio en de andere, met het argument om die op te vragen. Een volledige naam
   (`Midden-Utrecht`, `provincie Utrecht`) is eenduidig.
 - **`data_key`:** de tabel met elk cijfer als rij (`ONDERDEEL`, `REGIO`, `OPLEIDING`, `INDICATOR`, `PERCENTAGE`,
-  `AANTAL`, `TYPERING`), voor `query_data` en `create_plot` (#577).
+  `AANTAL`, `TYPERING`), voor `query_data` en `create_plot`.
 - Een onbekende sector of regio geeft een melding met de keuzes die wel bestaan.
 
 ---
@@ -940,7 +939,7 @@ Filtert, groepeert en aggregeert rijen uit gecachede data. Werkt voor alle datab
 | `weights` | object | Alleen bij `weighted_mean`: per kolom de gewichtskolom, bijv. `{"nse_algemeen": "nse_respondenten"}` |
 
 `weighted_mean` rekent per groep som(waarde × gewicht) / som(gewicht), over de rijen met een waarde én een gewicht
-(#1017). Een rij met een lege, onleesbare of onderdrukte waarde of gewicht telt in teller en noemer niet mee; de
+. Een rij met een lege, onleesbare of onderdrukte waarde of gewicht telt in teller en noemer niet mee; de
 `databewerking` noemt per kolom hoeveel rijen. Een groep zonder zo'n rij, of met gewichtssom 0, krijgt null, nooit 0.
 Een gewicht moet een bestaande, numerieke kolom zonder negatieve waarden zijn en niet in `group_by` staan; zonder
 gewicht weigert de tool, en de app kiest nooit zelf een gewicht. Zo aggregeer je een bron eerst per instelling
@@ -951,7 +950,7 @@ daarna met `koppel_data`.
 
 ## dataset_profiel
 
-Het profiel van een geladen tabel (#59, #61): per kolom het type, waar hij op lijkt (`identificatie`, `jaar`,
+Het profiel van een geladen tabel: per kolom het type, waar hij op lijkt (`identificatie`, `jaar`,
 `schooljaar`, `geocode`, `categorie`, `getal`, `datum`, `tekst`), lege en unieke cellen, bereik en kwartielen
 (meetkolommen) of de vaakste waarden, plus `dubbele_rijen_pct` en `kandidaat_sleutels`: de kleinste
 kolomcombinaties (tot drie kolommen) die elke rij apart aanwijzen. `korrel` zegt het in woorden.
@@ -970,7 +969,7 @@ een kolom buiten de korrel telt dubbel (totaalrijen naast onderdelen, meerdere r
 
 ## relatie
 
-Relatielaag (#63, #958): wat hangt aan wat tussen CBS, DUO, RIO en de Studiekeuzedatabase, uit bestaande kennis en
+Relatielaag: wat hangt aan wat tussen CBS, DUO, RIO en de Studiekeuzedatabase, uit bestaande kennis en
 zonder model (`tools/relaties.py`). De sleutels die bronnen delen staan in het pakket, `onderwijsbronnen.sleutels`
 (`_kern/sleutels.py`): `brin`, `vestiging` (BRIN plus twee cijfers), `bestuur`, `croho`, `crebo`, `opleidingseenheid`,
 `aangeboden_opleiding`, `gemeente`, `provincie`, `arbeidsmarktregio`, `schooljaar`, `soi`, `roa_opleidingstype` en de
@@ -995,7 +994,7 @@ Met één key: per sleutelkolom `koppelt_aan` (register, gebiedsindeling, RIO), 
 `confidence` (1.0 voor codes met vaste vertaling, 0.8 voor namen) en `dekking` (hoeveel waarden het
 instellingsregister, de arbeidsmarktregio-indeling of de provinciecodes kennen). Met twee keys ook
 `koppelingen`: de kolomparen met dezelfde sleutel, `type` (one_to_one … many_to_many) en `overlap` van de
-genormaliseerde waarden, en bij minstens één kandidaat de vaste `koppelregel` (#962, #988): koppel met `koppel_data`,
+genormaliseerde waarden, en bij minstens één kandidaat de vaste `koppelregel`: koppel met `koppel_data`,
 niet met een eigen `merge` of `how="left"` in `run_analysis`; een rij zonder match houdt een leeg veld met uitleg,
 nooit 0, en geen `dropna` of inner join. De tool koppelt niets; de kandidaten staan in het log
 (`RELATIE kandidaten=…`, zonder waarden) en de koppeling zelf is de volgende stap, `koppel_data`.
@@ -1004,7 +1003,7 @@ nooit 0, en geen `dropna` of inner join. De tool koppelt niets; de kandidaten st
 
 ## koppel_data
 
-Koppelt twee geladen tabellen in code (`tools/koppel.py`, #988): het model kiest de twee keys en de sleutels, de code
+Koppelt twee geladen tabellen in code (`tools/koppel.py`): het model kiest de twee keys en de sleutels, de code
 koppelt. Een koppeling die het model zelf in `run_analysis` schreef, verloor rijen (een draaitabel met `dropna=True`,
 een filter op een lege score vóór de koppeling, `how="left"` vanuit de verkeerde kant; reaudit A02/A03).
 
@@ -1018,7 +1017,7 @@ een filter op een lege score vóór de koppeling, `how="left"` vanuit de verkeer
 
 De kolommen per sleutel komen uit dezelfde herkenning als bij `relatie` (`relaties.sleutelkolommen`). Heeft een tabel
 de sleutel niet, of staat hij in meer kolommen zonder opgave, dan is de uitkomst een `melding` met de `kandidaten` en
-komt er niets in de store. Eén uitzondering (#1032): staat de sleutel in een bronkolom en haar labelkolom
+komt er niets in de store. Eén uitzondering: staat de sleutel in een bronkolom en haar labelkolom
 (`STUDIEJAAR` en `STUDIEJAAR_LABEL` bij DUO-ho) en geven ze na normalisatie in elke rij dezelfde waarde (leeg is gelijk
 aan leeg, 2021 = 2021/2022), dan kiest de code zelf de bronkolom. Twee bronkolommen (`INSTELLINGSCODE` en
 `INSTELLINGSCODE_ACTUEEL`) blijven een keuze, ook als hun waarden nu gelijk zijn. De koppeling is een outer join over de vereniging van de genormaliseerde sleutelwaarden
@@ -1033,9 +1032,9 @@ botst (met een sleutel, met `koppelstatus` of met een kolom van de andere tabel)
 De koppeling draait in het serverproces, niet in de sandbox van `run_analysis`. Daarom telt de code eerst, per kant
 het aantal rijen per sleutelwaarde, en koppelt pas daarna.
 
-Veel-op-veel (n:m) gaat nooit door (#1031): heeft minstens één gedeelde sleutelwaarde aan beide kanten meer dan één
+Veel-op-veel (n:m) gaat nooit door: heeft minstens één gedeelde sleutelwaarde aan beide kanten meer dan één
 rij, dan is de uitkomst een `melding` ("Er is niets gekoppeld") en komt er niets in de store, ook bij een kleine
-koppeling en vóór de grenzen hieronder. Meting #1009 gaf geen enkele zinnige n:m-koppeling: elke rij van de ene kant
+koppeling en vóór de grenzen hieronder. Een meting gaf geen enkele zinnige n:m-koppeling: elke rij van de ene kant
 komt dan naast elke rij van de andere. Rijen met een lege sleutel tellen niet mee. De melding geeft
 `verwachte_rijen`, `nm_waarden` (zoveel gedeelde waarden zijn n:m) en per kant `korrel_kolommen`: de kolommen die
 samen met de sleutels elke rij van die kant uniek maken. De zoeker neemt eerst kolommen met een sleutel die beide
@@ -1063,7 +1062,7 @@ kolommen) met `rijen` (begrensd zoals bij `run_analysis`),
 waarde van de andere kant staat dan per rij herhaald en telt niet zonder meer op (zie `dataset_profiel`). Een
 naamsleutel draagt de naamwaarschuwing van `relatie`.
 
-**Een SKDB-rij zonder DUO-rij (#1060, `tools/opvolger.py`).** De Studiekeuzedatabase toont het komende studiejaar,
+**Een SKDB-rij zonder DUO-rij (`tools/opvolger.py`).** De Studiekeuzedatabase toont het komende studiejaar,
 DUO het vorige; een nieuwe opleiding staat eerst alleen in de SKDB. Koppelt `koppel_data` een SKDB-tabel en een
 DUO-tabel op precies `brin` en `croho` (geen van beide zelf een koppeling), dan bepaalt de code per SKDB-rij zonder
 DUO-rij de reden uit de onderwijslicenties van RIO (`onderwijsbronnen.rio.licenties`), op de DUO-peildatum (1 oktober
@@ -1083,11 +1082,11 @@ Geeft RIO minstens één opvolger, dan krijgt de koppeling de kolom `koppelreden
 `reden`, `voorgangers` en een vaste `tekst`) en de `toelichting` van `alleen SKDB` een zin dat zo'n rij nieuw is, niet
 ontbrekend, en dat de voorgangers niet bij de nieuwe opleiding opgeteld worden. De `telling` verandert niet. Zonder
 opvolger blijft de koppeling zoals ze was. Een storing bij RIO breekt de koppeling niet: de rijen houden "geen
-DUO-rij" en de `waarschuwing` zegt voor welke instellingen het niet is nagegaan (#970). Kosten: per instelling twee
+DUO-rij" en de `waarschuwing` zegt voor welke instellingen het niet is nagegaan. Kosten: per instelling twee
 licentielijsten en één aanroep per licentie die tussen de twee dagen wisselt (bij Avans zes), een dag in de cache;
 boven 10 instellingen met een SKDB-rij zonder DUO-rij vraagt de koppeling RIO niets, zoals bij de fusieregels.
 
-**Onzeker en per graad, in code (#1231).** Bij dezelfde koppeling (SKDB naast DUO op `brin` en `croho`) telt de code
+**Onzeker en per graad, in code.** Bij dezelfde koppeling (SKDB naast DUO op `brin` en `croho`) telt de code
 ook wat het model eerder zelf telde. Heeft de SKDB-kant een NSE-cijfer (`nse_oordeel` of een thema), dan krijgt de
 koppeling de kolom `onzeker` (na `koppelstatus` en een eventuele `koppelreden`): `true` bij een SKDB-rij met minder dan
 30 NSE-respondenten of zonder bekend aantal terwijl er een cijfer is, `false` bij een andere SKDB-rij, leeg bij een rij
@@ -1098,12 +1097,12 @@ koppeling de kolom `onzeker` (na `koppelstatus` en een eventuele `koppelreden`):
 die aantallen over te nemen en niet zelf te tellen. Heeft de SKDB-tabel zelf al een kolom `onzeker`, dan blijft die
 staan. Dat geldt ook bij een koppeling op alleen `croho`, mits beide kanten uit één BRIN bestaan: elke kolom met de
 sleutel brin (de SKDB-kolom `brin`, bij DUO `INSTELLINGSCODE_ACTUEEL`) heeft in elke rij dezelfde BRIN, aan beide kanten
-dezelfde (#1273). Twee tabellen die al tot één instelling zijn begrensd, krijgen zo dezelfde waarborgen als op `brin` en
+dezelfde. Twee tabellen die al tot één instelling zijn begrensd, krijgen zo dezelfde waarborgen als op `brin` en
 `croho`. Over meer dan één BRIN, met een lege brin-cel of zonder brin-kolom krijgt een koppeling op alleen `croho` geen
 van beide, en de opvolgers uit RIO (`koppelreden`) blijven bij `brin` en `croho`. Andere koppelingen krijgen geen van
 beide.
 
-**Alle opleidingen: per graad, met score, en alleen DUO met reden (#1274).** Dezelfde koppeling telt ook de rijen
+**Alle opleidingen: per graad, met score, en alleen DUO met reden.** Dezelfde koppeling telt ook de rijen
 `beide` per graad in `gekoppeld_per_graad`. Elke graad in `gekoppeld_per_graad` en `niet_gekoppeld_per_graad` is een
 object met `rijen`, `met_score` (rijen met een NSE-cijfer: `nse_oordeel` of een thema) en `onzeker` (dezelfde regel als
 de kolom `onzeker`, ook als de SKDB-tabel een eigen kolom met die naam heeft), bijv. bij HU `"master": {"rijen": 29,
@@ -1115,10 +1114,10 @@ hooguit 50 opleidingen, de rest geteld in `niet_getoond`. Samen tellen `gekoppel
 tooltekst) zegt bij een vraag naar alle opleidingen één tabel per graad te tonen (een graad zonder DUO-rij met score,
 zoals master, ook), daarna de rijen zonder match met hun reden, onzekere rijen met label en niet weggelaten, en de
 graad niet te vernauwen zonder dat de gebruiker erom vroeg. Koppelen op alleen `croho` krijgt deze velden nog niet
-(#1273). De velden zijn alleen in het toolresultaat; de koppeling krijgt geen nieuwe kolommen.
+. De velden zijn alleen in het toolresultaat; de koppeling krijgt geen nieuwe kolommen.
 
 De key is afgeleid van de eerste tabel en rust op beide (`gelezen`): de herkomst en de CSV-kop noemen beide bronnen,
-bij de Studiekeuzedatabase met de verplichte zin van LCSK (#977, #985), en de CSV-knop staat eronder zoals bij
+bij de Studiekeuzedatabase met de verplichte zin van LCSK, en de CSV-knop staat eronder zoals bij
 `run_analysis`. `query_data`, `run_analysis` en `create_plot` werken op de key als op elke afgeleide key. Na een
 herstart komt een koppeling niet vanzelf terug (haar recept is niet herlaadbaar) en een snippet op haar key toont de
 rijen als kopie: `koppel_data` heeft nog geen eigen snippet.
@@ -1148,7 +1147,7 @@ Voert pandas/numpy-code uit op eerder opgehaalde data, in een apart, afgeschermd
 | `code` | string | Python-code (pandas, numpy, plotly express beschikbaar) |
 | `data_key` | string | Optionele data_key — het bijbehorende DataFrame is beschikbaar als `df` |
 
-**Grafiekregels voor een eigen figuur (#1264).** Een figuur in `figure` krijgt dezelfde regels als `create_plot`, na de
+**Grafiekregels voor een eigen figuur.** Een figuur in `figure` krijgt dezelfde regels als `create_plot`, na de
 leesbare titels (`tools/grafiekregels.py`): een staafgrafiek met een waardeas zonder nul (`yaxis.range=[100, 200]`)
 wordt naar een range met nul gezet; een lijn met een as die niet bij 0 begint, krijgt "(as begint niet bij 0)" in de
 astitel; `barmode="overlay"` met dekkende staven wordt `group`. Een tweede y-as op hetzelfde plotvlak (`yaxis2`,
@@ -1156,12 +1155,12 @@ astitel; `barmode="overlay"` met dekkende staven wordt `group`. Een tweede y-as 
 naast elkaar: twee figuren, of één figuur met subplots onder elkaar". Subplots onder of naast elkaar mogen. Wat de
 regels veranderden, staat onder `grafiek` in het toolresultaat en als noot onder de figuur (`layout.meta.figuurnoten`).
 Een eigen figuur weet niet per punt welke waarde een onderdrukte cel bevat: rust ze op data met onderdrukte cellen, dan
-zegt de noot "ondergrens niet per punt bekend" (#1261).
+zegt de noot "ondergrens niet per punt bekend".
 
 Een AST-controle weigert vooraf onder meer imports, namen met `__` en `exec`, `eval` en `open`, en een `merge`, `join`
 of `concat` die tabellen van twee of meer keys samenvoegt (`df` plus `store_get`, of twee keer `store_get`, ook via
-tussenliggende namen; #1014). Die melding noemt de keys, `relatie` en `koppel_data`. Het is een patroonwacht: `map`,
-`isin` of een opzoeking in een dict over twee keys ziet ze niet. Het script draait daarna in een eigen proces zonder geheimen, netwerk of schrijfrechten, met limieten op CPU-tijd en geheugen en een time-out van 10 seconden. Beschikbare namen: `pd`, `np`, `math`, `px`, `go`, `df` en `store_get`. De afscherming is geen beveiligingsgrens: het model kan willekeurige Python laten uitvoeren binnen de sandbox. Zie #62 en #443.
+tussenliggende namen). Die melding noemt de keys, `relatie` en `koppel_data`. Het is een patroonwacht: `map`,
+`isin` of een opzoeking in een dict over twee keys ziet ze niet. Het script draait daarna in een eigen proces zonder geheimen, netwerk of schrijfrechten, met limieten op CPU-tijd en geheugen en een time-out van 10 seconden. Beschikbare namen: `pd`, `np`, `math`, `px`, `go`, `df` en `store_get`. De afscherming is geen beveiligingsgrens: het model kan willekeurige Python laten uitvoeren binnen de sandbox.
 
 ---
 
@@ -1181,17 +1180,17 @@ Maakt een interactieve Plotly-grafiek.
 | `data` | array | Lijst van datarijen als objecten (optioneel, alternatief voor `data_key`) |
 | `color_by` | string | Veldnaam voor groepering (optioneel) |
 
-**Sankey (#995).** Voor stromen van een herkomst naar een bestemming (doorstroom mbo → hbo, bachelor → master). De
+**Sankey.** Voor stromen van een herkomst naar een bestemming (doorstroom mbo → hbo, bachelor → master). De
 knopen zijn de unieke herkomsten en bestemmingen, elk van groot naar klein; een rij met aantal 0 of leeg tekent geen
 stroom, en het toolbericht zegt hoeveel rijen dat waren. Boven 40 knopen komt er geen figuur, maar een melding om te
 filteren of te groeperen. De hover toont het aantal, en bij een herkomst met meer stromen het aandeel van die stroom.
 
-**Eerlijke grafiekregels (#1264).** Elke figuur gaat na het tekenen door `tools/grafiekregels.py`: staven hebben nul op
+**Eerlijke grafiekregels.** Elke figuur gaat na het tekenen door `tools/grafiekregels.py`: staven hebben nul op
 de waardeas, er is geen tweede y-as op één plotvlak, een lijn met een as die niet bij 0 begint draagt dat in de
 astitel, en staven staan alleen over elkaar (`overlay`) als ze doorschijnend zijn. Een eigen figuur uit `run_analysis`
 krijgt dezelfde controle (zie daar).
 
-**Vaste kleuren (#1264).** Met `color_by` krijgt elke reeks een kleur op basis van haar code (BRIN, bron, sector), niet
+**Vaste kleuren.** Met `color_by` krijgt elke reeks een kleur op basis van haar code (BRIN, bron, sector), niet
 van haar plek in de volgorde (`reekskleuren` in `tools/plot.py`): dezelfde instelling heeft in elk antwoord dezelfde
 kleur, ook als de reeksen anders staan. Twee codes met dezelfde voorkeur krijgen verschillende kleuren, in de volgorde
 van de codes zelf. De accentkleur (Npuls-blauw `#3D68EC`) blijft voor een grafiek met één reeks en voor de eigen
@@ -1199,25 +1198,25 @@ instelling die `highlight` uitlicht; de andere reeksen zijn dan grijs (`#808080`
 `#A855F7`, `#B8860B`, `#1F8FA6` en `#D14B8F`: elke kleur haalt 3:1 contrast (WCAG 2.2 AA, 1.4.11) op het lichte
 (`#FFFFFF`, `#F9FAFB`) en het donkere thema (`#1E293B`, `#111827`); `tests/test_grafiekregels.py` meet het.
 
-**Ondergrens per punt (#1261).** Kent de bron van de `data_key` per rij haar onderdrukte cellen (DUO -1, CBS '.'; ook
+**Ondergrens per punt.** Kent de bron van de `data_key` per rij haar onderdrukte cellen (DUO -1, CBS '.'; ook
 een groepstotaal van `query_data`), dan krijgt elk punt waarvan de waarde in `y` zo'n cel bevat een open, grotere
 marker (lijn) of arcering (staaf), "≥" voor zijn waardelabel en in de hover "ten minste 1.234 (onderdrukte cellen)".
 Vorm en tekst, niet alleen kleur. De exportrijen in `layout.meta.data` krijgen de kolom `ondergrens` (`ja`/`nee`, per
 rij: valt er een onderdrukte cel in), `layout.meta.ondergrens_rijen` noemt de rijen van de punten, en de tabel onder de
 grafiek toont zo'n waarde als "≥ 1.234". In afdruk en rapport staat de bronregel met "ten minste" ín de figuur
-(`layout.meta.bronregel`, #1257); op het scherm in de chat niet (#651).
+(`layout.meta.bronregel`); op het scherm in de chat niet.
 
-**Trendbreuken (#1262).** Op een tijdas krijgt elke breuk binnen de getekende jaren een gestippelde verticale lijn met
+**Trendbreuken.** Op een tijdas krijgt elke breuk binnen de getekende jaren een gestippelde verticale lijn met
 een label (`tools/trendbreuken.py`): een CBS-definitiebreuk uit de tabeltoelichting (`cbs_meta.metadata`,
 methodiek.definitiebreuken; het jaar uit de passage, "vanaf 2016/'17") en een fusie binnen een DUO-reeks uit de vaste
-fusieregel van de selectie (`KeyMeta.fusies`, #728), met de voorganger in het label en de lijn bij het eerste jaar dat
+fusieregel van de selectie (`KeyMeta.fusies`), met de voorganger in het label en de lijn bij het eerste jaar dat
 DUO na de fusie telde. Een breuk telt als ze na het eerste en uiterlijk op het laatste getekende jaar valt; een breuk
 daarbuiten krijgt geen lijn. Elke lijn staat met bron en letterlijke passage in `layout.meta.trendbreuken`, als noot
 onder de figuur en als `#`-regel boven de CSV. Een passage zonder jaar gaat alleen in de noot, een passage over
 voorlopige of definitieve cijfers is geen breuk. Op een smal scherm (tot 480 px in de chat, tot 640 px in het rapport)
 gaat het label uit de figuur; de noot eronder blijft.
 
-**Indeling in de titel (#1232).** Staan op de categorie-as de groepen van een indeling, dan noemt de titel die
+**Indeling in de titel.** Staan op de categorie-as de groepen van een indeling, dan noemt de titel die
 indeling en de bron, uit de metadata van de `data_key` en niet uit het model: "per sector (DUO)" bij de DUO-kolommen
 `ONDERDEEL` (ho) en `HOOFDGROEP NAAM` (mbo), "per studierichting (CBS)" bij een CBS-dimensie op studie- of
 opleidingsrichting of sector (de titel uit `kolomtitels`). Wat de titel van het model al noemt, komt er niet nog eens
@@ -1226,13 +1225,12 @@ rapportfiguur (`tools/indeling.py`). Een grafiek zonder `data_key`, of op jaren,
 haar titel.
 
 De grafiek wordt direct in de chat weergegeven. In een rapport staat onder elke grafiek een bronregel uit code
-(`agent/figuurbron.py`, #569): bron en catalogustitel, dataset-ID, bij meer bestanden het bestand, de periode en de
-CBS-periodestatus van de getekende rijen, en als link de StatLine-pagina (CBS, #638) of de documentatie-URL uit de
+(`agent/figuurbron.py`): bron en catalogustitel, dataset-ID, bij meer bestanden het bestand, de periode en de
+CBS-periodestatus van de getekende rijen, en als link de StatLine-pagina (CBS) of de documentatie-URL uit de
 catalogus (andere bronnen). De regel komt uit de
 `data_key` van de aanroep; een grafiek uit losse `data` heeft geen herleidbare bron en zegt dat. Rust een rapport
-op een afgekapte bron (één pagina, niet de hele bron, #186), dan zet de code per laadkey één vaste regel met bron,
-catalogustitel en het aantal opgehaalde rijen vooraan in "Wat dit rapport niet beantwoordt" (`agent/afkapping.py`,
-#578).
+op een afgekapte bron (één pagina, niet de hele bron), dan zet de code per laadkey één vaste regel met bron,
+catalogustitel en het aantal opgehaalde rijen vooraan in "Wat dit rapport niet beantwoordt" (`agent/afkapping.py`).
 
 ---
 
@@ -1248,7 +1246,7 @@ Maakt een choropleth-kaart van Nederland op provincie-, gemeente- of COROP-nivea
 | `title` | string | Titel van de kaart |
 | `level` | string | `"auto"`, `"provincie"`, `"gemeente"` of `"corop"` (standaard: auto) |
 
-**Locaties (#628).** De kaart tekent tegen CBS-codes. Namen gaan naar dezelfde code (`tools/kaartlocaties.py`),
+**Locaties.** De kaart tekent tegen CBS-codes. Namen gaan naar dezelfde code (`tools/kaartlocaties.py`),
 dus een DUO-kolom als `PROVINCIE INSTELLING` of `GEMEENTE INSTELLING` en elke `query_data`-groepering op een
 naamkolom werken: hoofdletters, een voorloopapostrof (`'S-GRAVENHAGE`), het punt in `Hengelo (O.)` en het
 gemeentenummer van DUO (`344`) maken niet uit, en `HENGELO` past bij `Hengelo (O.)` zolang er één gebied zo heet
@@ -1278,7 +1276,7 @@ Deze tool wordt afgehandeld door de UI — de gebruiker ziet een keuzemenu en ka
 ## Vervolgvragen
 
 Onder elk gewoon antwoord met data zet de app tot drie klikbare vervolgvragen. Dat is geen tool: het model beslist er
-niets over en schrijft zelf geen vervolgvragen (#539). De app (`agent/vervolgvragen.py`) neemt voorbeeldvragen uit de
+niets over en schrijft zelf geen vervolgvragen. De app (`agent/vervolgvragen.py`) neemt voorbeeldvragen uit de
 catalogus van de datasets die de beurt laadde, om en om per dataset. Een voorbeeldvraag komt alleen in aanmerking als
 de chat haar kan beantwoorden:
 
