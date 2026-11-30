@@ -8,8 +8,15 @@ kan. Alleen bij deze ene dubbelzinnigheid: buiten de vaste lijst vraagt de app n
 import pytest
 
 from agent import scopevraag as module
-from agent.scopevraag import fasevraag, scopevraag
+from agent.scopevraag import Kaart, fasevraag, scopevragen
 from tools import instelling
+
+
+def _eerste_kaart(vraag: str, settings: dict | None = None) -> Kaart | None:
+    """Het eerste open slot in het formulier (#1306), of None als code niets vraagt."""
+    kaarten = scopevragen(vraag, settings)
+    return kaarten[0] if kaarten else None
+
 
 _REGISTER = [
     {"naam": "Hogeschool van Amsterdam", "type": "hbo", "aliassen": ["HvA"]},
@@ -34,7 +41,7 @@ def register(monkeypatch):
     ],
 )
 def test_instroom_in_het_ho_zonder_fase_vraagt_welke_instroom(vraag):
-    kaart = scopevraag(vraag)
+    kaart = _eerste_kaart(vraag)
 
     assert kaart is not None and kaart.slot == "fase"
     assert kaart.vraag == "Welke instroom bedoel je?"

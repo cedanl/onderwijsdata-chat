@@ -201,7 +201,7 @@ def _vo_antwoord_zonder_model(tekst: str, events: list[dict]) -> None:
 
 
 def test_de_vo_vraag_komt_voor_de_scopevraag_en_het_model():
-    with patch.object(run_module, "scopevraag", side_effect=AssertionError("scopevraag aangeroepen")):
+    with patch.object(run_module, "scopevragen", side_effect=AssertionError("scopevraag aangeroepen")):
         tekst, events = _beurt("Hoeveel leerlingen heeft het Erasmus Gymnasium in Rotterdam?")
     _vo_antwoord_zonder_model(tekst, events)
 
@@ -214,7 +214,7 @@ def test_een_plaats_krijgt_nog_steeds_de_kaart():
     tekst, events = _beurt("Hoeveel studenten heeft Rotterdam?")
     assert tekst == ""
     assert [e["type"] for e in events] == ["clarification"]
-    assert "Rotterdam" in events[0]["vraag"]
+    assert "Rotterdam" in events[0]["vragen"][0]["vraag"]
 
 
 def test_een_genoemde_universiteit_gaat_naar_het_model():

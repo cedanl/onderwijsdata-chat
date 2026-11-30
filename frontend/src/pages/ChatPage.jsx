@@ -46,6 +46,7 @@ import OnderzoeksvraagDialoog from '../components/OnderzoeksvraagDialoog'
 import { onderzoeksvraagVoorstel } from '../onderzoeksvraagVoorstel'
 import { clarificationAnswer, hasOpenClarification, originalQuestion } from '../clarificationState'
 import { planStatus } from '../planState'
+import { formulierStatus } from '../formulierState'
 import { SEARCH_LIMIT, useConversationSearch } from '../hooks/useConversationSearch'
 import { platteTekst } from '../platteTekst'
 import { welkomstSub } from '../functies'
@@ -81,7 +82,7 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
   useDocumentTitle(pageTitle('Chat'))
   // Vóór useChat: zonder login gaat de stand van "Geavanceerd" mee in de vraag, voor de plankaart (#1268).
   const geavanceerd = useGeavanceerd()
-  const { messages, openPlanId, sendPlanBevestiging, planAanpassen, withBufferedText, busy, stopping, slow, rejectedDraft, clearRejectedDraft, thinking, connected, opgegeven, bijwerken, verbindOpnieuw, resetting, historyDataKeys, toasts, reportBusy, reportProgress, reportSlow, reportSpec, reportChecklist, send, sendClarification, sendEigenGetal, sendSettings, sendHistory, stop, verlaat, checkReportStart, requestReportChecklist, generateReport, cancelReport, clearReport, startNewConversation, openConversation: openInChat, addToast } = useChat({ maxHistory, geavanceerd })
+  const { messages, openPlanId, sendPlanBevestiging, planAanpassen, openFormulierId, sendFormulier, withBufferedText, busy, stopping, slow, rejectedDraft, clearRejectedDraft, thinking, connected, opgegeven, bijwerken, verbindOpnieuw, resetting, historyDataKeys, toasts, reportBusy, reportProgress, reportSlow, reportSpec, reportChecklist, send, sendClarification, sendEigenGetal, sendSettings, sendHistory, stop, verlaat, checkReportStart, requestReportChecklist, generateReport, cancelReport, clearReport, startNewConversation, openConversation: openInChat, addToast } = useChat({ maxHistory, geavanceerd })
   // Weggaan tijdens een antwoord of rapport (#772): eerst een bevestiging, dan stopt de run netjes (runBewaking.jsx).
   const bewaak = useBewaak()
   const runSoort = reportBusy ? 'rapport' : busy ? 'antwoord' : null
@@ -733,6 +734,12 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
     return false
   }, [sendPlanBevestiging, weiger])
   const pasPlanAan = useCallback((msg) => prefillComposer(planAanpassen(msg.id, msg.plan)), [planAanpassen, prefillComposer])
+  // Het verduidelijkingsformulier (#1306) maakt net als een kaart een gestelde vraag af: geen weigering op de limiet.
+  const verstuurFormulier = useCallback((msg, antwoorden) => {
+    if (sendFormulier(msg.id, msg.formulier, antwoorden)) return true
+    weiger()
+    return false
+  }, [sendFormulier, weiger])
   const reportState = canGenerateReport(messages, restoredMessages, historyDataKeys)
 
   // Op een telefoon staat de knop onder het laatste antwoord, in de berichten (#596); op desktop in de statusrij.
@@ -845,7 +852,9 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
                 onVervolgvraag={i === vervolgIndex && !atContextLimit ? prefillComposer : null}
                 onEigenGetal={sendEigenGetal}
                 clarification={msg.clarification ? clarificationAnswer(displayMessages, i) : null}
-                onAndersFormuleren={msg.clarification && !atContextLimit ? andersFormulerenVoor(i) : null}
+                onAndersFormuleren={(msg.clarification || msg.formulier) && !atContextLimit ? andersFormulerenVoor(i) : null}
+                formulier={msg.formulier ? formulierStatus(displayMessages, i, openFormulierId) : null}
+                onFormulier={msg.formulier ? antwoorden => verstuurFormulier(msg, antwoorden) : null}
                 planStatus={msg.plan ? planStatus(displayMessages, i, openPlanId) : null}
                 onPlanBevestig={msg.plan ? () => verstuurPlan(msg) : null}
                 onPlanAanpassen={msg.plan ? () => pasPlanAan(msg) : null}

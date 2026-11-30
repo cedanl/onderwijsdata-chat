@@ -2,7 +2,7 @@
 
 agent/ongekozen.py keek alleen naar "Meer studies passen". get_studiekeuze geeft ook "Meer instellingen passen" met
 dezelfde vaste zin (`studiekeuze.KIES_EERST`); haalde het model daarna zelf een van die instellingen op, dan zag geen
-controle het. En na drie kaarten is clarify_scope niet meer in de toolset, terwijl melding en herkansing het model er
+controle het. En na een verduidelijking is clarify_scope niet meer in de toolset, terwijl melding en herkansing het model er
 alleen naar verwezen: nu zeggen ze ook wat het dan doet (de keuze als vraag in het antwoord).
 
 Zonder netwerk: het proefbestand van `onderwijsbronnen.skdb`, zoals tests/test_review08_modelgedrag.py.
@@ -91,11 +91,11 @@ def test_de_antwoordcontrole_ziet_de_ongekozen_instelling():
     assert any(brin in p and "meer instellingen" in p for p in problemen)
 
 
-# --- na drie kaarten is clarify_scope weg ------------------------------------------------------------------------
+# --- na een verduidelijking is clarify_scope weg ----------------------------------------------------------------
 
 
-def test_na_drie_kaarten_is_clarify_scope_weg():
-    namen = {t["function"]["name"] for t in run.tools_for({"clarify_rondes": 3})}
+def test_na_een_verduidelijking_is_clarify_scope_weg():
+    namen = {t["function"]["name"] for t in run.tools_for({"clarify_rondes": 1})}
     assert TOOL_CLARIFY_SCOPE not in namen
 
 

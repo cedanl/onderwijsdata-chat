@@ -28,7 +28,7 @@ def _poort_tijdens_de_loop(messages, session=None, zoekterm="vwo leerlingen hbo"
 
     with (
         patch.object(run_module, "tool_loop", nep_loop),
-        patch.object(run_module, "scopevraag", lambda *a, **k: None),
+        patch.object(run_module, "scopevragen", lambda *a, **k: []),
         patch.object(run_module, "vo_schoolvraag", lambda *a, **k: None),
         # Een zuivere vo-vraag stopt anders vóór de loop (#647); hier gaat het om de poort in de tools.
         patch.object(run_module, "po_vraag", lambda *a, **k: None),
@@ -56,7 +56,8 @@ def test_een_keuze_op_een_verduidelijkingsvraag_telt_met_de_vraag_die_ze_afbaken
         {"role": "user", "content": "2023/24"},
     ]
 
-    gezien = _poort_tijdens_de_loop(messages, session={"clarify_rondes": 1}, zoekterm="doorstroom vwo")
+    session = {"clarify_rondes": 1, "clarify_keuzes": ["2023/24"]}
+    gezien = _poort_tijdens_de_loop(messages, session=session, zoekterm="doorstroom vwo")
 
     assert gezien == {"poort": True, "vraag": "Aansluiting vo-hbo? 2023/24"}
 
@@ -91,7 +92,8 @@ def test_een_keuze_na_een_doorstroomvraag_telt_met_die_vraag():
         {"role": "assistant", "content": "Welk schooljaar bedoel je?"},
         {"role": "user", "content": "2023/24"},
     ]
-    assert _poort_tijdens_de_loop(messages, session={"clarify_rondes": 1}, zoekterm="vmbo")["poort"] is True
+    session = {"clarify_rondes": 1, "clarify_keuzes": ["2023/24"]}
+    assert _poort_tijdens_de_loop(messages, session=session, zoekterm="vmbo")["poort"] is True
 
 
 def test_een_keuze_op_een_kaart_uit_code_opent_de_poort_niet(monkeypatch):
@@ -106,10 +108,13 @@ def test_een_keuze_op_een_kaart_uit_code_opent_de_poort_niet(monkeypatch):
     async def emit(ev):
         pass
 
-    asyncio.run(run_module._vaste_verduidelijking(kaart, messages, session, emit))
+    asyncio.run(run_module._vaste_verduidelijking([kaart], messages, session, emit))
+    # Zoals de route het antwoord op het formulier vastlegt (#1306): één beurt met de kop, de keuzes los in de sessie.
+    label = kaart.opties[0]["label"]
     session["clarify_rondes"] = 1
-    messages.append({"role": "user", "content": kaart.opties[0]["label"]})
-    assert ho_markers.opent_vo_context(f"Hoeveel leerlingen? {kaart.opties[0]['label']}")
+    session["clarify_keuzes"] = [label]
+    messages.append({"role": "user", "content": f"Afbakening: {label}"})
+    assert ho_markers.opent_vo_context(f"Hoeveel leerlingen? {label}")
 
     gezien = _poort_tijdens_de_loop(messages, session=session, zoekterm="aantal leerlingen")
 
@@ -132,8 +137,10 @@ def test_de_kaart_uit_code_is_vast_en_krijgt_geen_modelnaam_eronder(monkeypatch)
     async def emit(ev):
         events.append(ev)
 
-    asyncio.run(run_module._vaste_verduidelijking(kaart, [], {}, emit))
+    asyncio.run(run_module._vaste_verduidelijking([kaart], [], {}, emit))
 
-    assert [e for e in events if e["type"] == "clarification"] == [
-        {"type": "clarification", "vraag": kaart.vraag, "opties": kaart.opties, "vast": True}
+    [formulier] = [e for e in events if e["type"] == "clarification"]
+    assert formulier["vast"] is True
+    assert [(v["vraag"], [o["label"] for o in v["opties"]]) for v in formulier["vragen"]] == [
+        (kaart.vraag, [o["label"] for o in kaart.opties])
     ]

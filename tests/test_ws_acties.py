@@ -37,6 +37,7 @@ def test_elke_actie_van_de_frontend_heeft_een_handler():
         "history",
         "message",
         "clarification_choice",
+        "clarification_form",  # het verduidelijkingsformulier (#1306)
         "plan_bevestigen",  # "Klopt, ga door" op de plankaart (#1268)
         "plan_aanpassen",  # "Pas aan" op de plankaart (#1268)
         "generate_report",

@@ -18,16 +18,16 @@ Hier leest code de vraag vóór het model haar ziet, op twee slots:
 
 - **afbakening**: een telling van personen zonder instelling, sector, studierichting of gebied ("Hoeveel studenten?").
   Het model koos dan stilzwijgend een afbakening; de kaart vraagt landelijk of per sector. Een instelling of regio
-  noemt de gebruiker via "Anders formuleren". Een studierichting ("eerstejaars techniek") of een waarom-vraag krijgt
+  noemt de gebruiker bij "Anders" in het formulier. Een studierichting ("eerstejaars techniek") of een waarom-vraag krijgt
   de kaart niet: geen van haar opties bakent die vraag af (#1049).
 
 Een vraag die zelf een dataset noemt (het woord dataset of catalogus, of een ID als `85421NED` of
 `studentenwelzijn_2025`) krijgt geen kaart (#1021): de gebruiker koos de data al.
 
 De opties komen uit het register en de catalogus, dus ze zijn altijd geldig; het model formuleert na
-de keuze het antwoord en beslist niet óf de vraag komt. Een vraag kan zo tot `MAX_CLARIFY_RONDES` kaarten achter
-elkaar krijgen (de beurt leest de vraag samen met de gekozen opties), maar een slot komt nooit twee keer, en een
-slot dat het profiel al bepaalt (de instelling, de sector) komt niet. De vaste plannen voor de aanbevolen
+de keuze het antwoord en beslist niet óf de vraag komt. Alle open slots komen samen in één formulier (#1306,
+agent/formulier.py), en een vraag krijgt er hoogstens één; een slot dat het profiel al bepaalt (de instelling, de sector)
+komt niet. De vaste plannen voor de aanbevolen
 startvragen, het tweede deel van #348, wachten op het besluit in #349.
 """
 
@@ -384,26 +384,21 @@ def afbakeningsvraag(vraag: str, settings: dict | None = None) -> Kaart | None:
     return Kaart(
         "afbakening",
         "Waarvoor wil je dit aantal: heel Nederland of per sector? Wil je één instelling of regio, "
-        "kies dan 'Anders formuleren' en noem die.",
+        "vul die dan in bij 'Anders'.",
         [dict(optie) for optie in _AFBAKENING_OPTIES],
     )
 
 
-def scopevraag(vraag: str, settings: dict | None = None, eerder: Iterable[str] = ()) -> Kaart | None:
-    """De vaste eerste stap voor een vraag met een open slot; None als code niets te vragen heeft.
-
-    `vraag` is de vraag samen met de keuzes van eerdere kaarten; `eerder` zijn de slots die al gevraagd zijn. Een
-    vraag die zelf een dataset noemt, krijgt geen kaart van welk slot ook (#1021)."""
+def scopevragen(vraag: str, settings: dict | None = None) -> list[Kaart]:
+    """De vaste vragen voor een vraag met open slots, in de volgorde plaats, maat, fase, afbakening; leeg als code niets
+    te vragen heeft. Ze komen samen in één formulier (#1306). Een vraag die zelf een dataset noemt, krijgt geen enkele
+    (#1021)."""
     if noemt_dataset(vraag):
-        return None
-    gevraagd = set(eerder)
+        return []
     stappen = (
-        ("scope", lambda: plaatsvraag(vraag, settings)),
-        ("maat", lambda: maatvraag(vraag)),
-        ("fase", lambda: fasevraag(vraag)),
-        ("afbakening", lambda: afbakeningsvraag(vraag, settings)),
+        lambda: plaatsvraag(vraag, settings),
+        lambda: maatvraag(vraag),
+        lambda: fasevraag(vraag),
+        lambda: afbakeningsvraag(vraag, settings),
     )
-    for slot, stel in stappen:
-        if slot not in gevraagd and (kaart := stel()) is not None:
-            return kaart
-    return None
+    return [kaart for stel in stappen if (kaart := stel()) is not None]

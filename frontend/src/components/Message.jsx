@@ -9,6 +9,7 @@ import CopyButton from './CopyButton'
 import ErrorRetry from './ErrorRetry'
 import ClarificationButtons from './ClarificationButtons'
 import PlanKaart from './PlanKaart'
+import VerduidelijkingsFormulier from './VerduidelijkingsFormulier'
 import EigenGetal from './EigenGetal'
 import HerhaalAnalyse from './HerhaalAnalyse'
 import { answerBlocks, kopieerTekst } from '../answerBlocks'
@@ -63,6 +64,7 @@ function hasAssistantContent(msg) {
     msg.content ||
     msg.figures?.length ||
     msg.clarification ||
+    msg.formulier ||
     msg.starterQuestions ||
     msg.stopped ||
     msg.interrupted ||
@@ -86,9 +88,14 @@ function kopieVan(msg) {
 // onEigenGetal: (id, getal) => verstuurd?; onder een antwoord met één hoofdgetal de knop "Wijkt af van je eigen cijfer?" (#1258).
 // planStatus, onPlanBevestig, onPlanAanpassen: de plankaart (#1268), zie planState.js.
 // gesprekId: het gesprek van dit antwoord; daarmee vraagt "Herhaal deze analyse" de server om de tabellen (#1240).
-export function Message({ msg, gesprekId = null, vraag = null, figures = null, verbinding = false, onClarification, onSend, busy, settled = true, settings = {}, retry = null, herhaal = null, modelLabel = null, clarification = null, onVervolgvraag = null, onAndersFormuleren = null, onEigenGetal = null, planStatus = null, onPlanBevestig = null, onPlanAanpassen = null }) {
+// formulier, onFormulier: het verduidelijkingsformulier (#1306): { status, antwoord, wijzigbaar } uit formulierStatus
+// (formulierState.js) en (antwoorden) => verstuurd?.
+export function Message({ msg, gesprekId = null, vraag = null, figures = null, verbinding = false, onClarification, onSend, busy, settled = true, settings = {}, retry = null, herhaal = null, modelLabel = null, clarification = null, onVervolgvraag = null, onAndersFormuleren = null, onEigenGetal = null, planStatus = null, onPlanBevestig = null, onPlanAanpassen = null, formulier = null, onFormulier = null }) {
   const smal = useMediaQuery(NARROW_SCREEN)
   const geavanceerd = useGeavanceerd()
+  // Het antwoord op een formulier (#1306) staat ingeklapt in het formulier zelf, niet als losse bubbel; in de
+  // berichtenlijst (geschiedenis, export, opslag) blijft het gewoon staan.
+  if (msg.role === 'user' && msg.formulierAntwoord) return null
   if (msg.role === 'user') {
     return (
       <div className="message user">
@@ -122,6 +129,23 @@ export function Message({ msg, gesprekId = null, vraag = null, figures = null, v
         <div className="message-avatar">{AVATAR}</div>
         <div className="message-bubble message-bubble-assistant message-bubble-plan">
           <PlanKaart plan={msg.plan} status={planStatus || 'verlopen'} onBevestig={onPlanBevestig} onAanpassen={onPlanAanpassen} busy={busy} />
+        </div>
+      </div>
+    )
+  }
+
+  // Het verduidelijkingsformulier (#1306): alleen het formulier, de tekstversie van de vragen (voor de geschiedenis)
+  // staat niet in de bubbel. Een modellabel alleen als het model de vraag stelde, niet bij een formulier uit code (`vast`).
+  if (msg.formulier) {
+    return (
+      <div className="message assistant">
+        <div className="message-avatar">{AVATAR}</div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: 1, minWidth: 0 }}>
+          <div className="message-bubble message-bubble-assistant message-bubble-formulier">
+            <VerduidelijkingsFormulier formulier={msg.formulier} {...(formulier ?? { status: 'verlopen' })}
+              onVerstuur={onFormulier} onAndersFormuleren={onAndersFormuleren} busy={busy} />
+          </div>
+          {modelLabel && <div className="message-model">Antwoord van {modelLabel}</div>}
         </div>
       </div>
     )

@@ -7,7 +7,7 @@
 
 export const isFiguurBericht = m =>
   !!m && m.role === 'assistant' && m.figures?.length > 0 &&
-  !m.content && !m.tools?.length && !m.clarification && !m.vervangen?.length && !m.isError
+  !m.content && !m.tools?.length && !m.clarification && !m.formulier && !m.vervangen?.length && !m.isError
 
 // De berichten zoals ze getoond worden: elk grafiekbericht direct na een antwoord gaat op in dat antwoord.
 // `index` is de plaats van het antwoord in de lijst (voor vervolgvragen, feedback en herhalen); `laatsteId`

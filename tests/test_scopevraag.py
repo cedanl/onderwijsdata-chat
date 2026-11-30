@@ -12,9 +12,16 @@ from unittest.mock import patch
 import pytest
 
 from agent import scopevraag as module
-from agent.scopevraag import Kaart, maatvraag, plaatsvraag, scopevraag
+from agent.scopevraag import Kaart, maatvraag, plaatsvraag, scopevragen
 from tools import instelling, scopeprofiel
 from tools.schemas import TOOL_GET_ONTSTANE_VACATURES, TOOL_GET_UWV_VACATURES, TOOL_GET_VACATURES
+
+
+def _eerste_kaart(vraag: str, settings: dict | None = None) -> Kaart | None:
+    """Het eerste open slot in het formulier (#1306), of None als code niets vraagt."""
+    kaarten = scopevragen(vraag, settings)
+    return kaarten[0] if kaarten else None
+
 
 _REGISTER = [
     {"naam": "Hogeschool Utrecht", "type": "hbo", "aliassen": ["HU"]},
@@ -55,7 +62,7 @@ def test_een_telling_bij_een_plaats_vraagt_instelling_of_woonplaats():
     "vraag", ["Hoeveel studenten heeft Utrecht?", "hoeveel studenten heeft utrecht", "Aantal studenten Utrecht 2024/25"]
 )
 def test_dezelfde_vraag_in_elke_spelling_geeft_dezelfde_kaart(vraag):
-    assert scopevraag(vraag) == scopevraag("Hoeveel studenten heeft Utrecht?")
+    assert _eerste_kaart(vraag) == _eerste_kaart("Hoeveel studenten heeft Utrecht?")
 
 
 @pytest.mark.parametrize(
@@ -142,7 +149,7 @@ _UWV_PROVINCIE = "Hoeveel vacatures in de zorg staan er in de provincie Utrecht 
 def test_een_gebied_of_de_arbeidsmarkt_krijgt_geen_plaatskaart(vraag):
     """Een vraag die de plaats een gebied noemt of over vacatures gaat, gaat niet over een instelling (#953)."""
     assert plaatsvraag(vraag) is None
-    assert scopevraag(vraag) is None
+    assert _eerste_kaart(vraag) is None
 
 
 @pytest.mark.parametrize(
@@ -150,14 +157,14 @@ def test_een_gebied_of_de_arbeidsmarkt_krijgt_geen_plaatskaart(vraag):
 )
 def test_een_telling_van_studenten_bij_een_plaats_houdt_de_plaatskaart(vraag):
     """Regressie #953: 'beroepsonderwijs' is een sector, geen arbeidsmarktwoord."""
-    kaart = scopevraag(vraag)
+    kaart = _eerste_kaart(vraag)
     assert kaart is not None and kaart.slot == "scope"
     assert [o["label"] for o in kaart.opties] == ["Universiteit Utrecht", "Hogeschool Utrecht", _WOON_UTRECHT]
 
 
 def test_een_uwv_vraag_zonder_plaats_laat_de_provinciekaart_aan_het_model():
     """Zonder plaats stelt code geen kaart: het model vraagt de provincie met clarify_scope, zoals vóór #953."""
-    assert scopevraag("Welke beroepsclusters met openstaande vacatures in de zorg noemt UWV?") is None
+    assert _eerste_kaart("Welke beroepsclusters met openstaande vacatures in de zorg noemt UWV?") is None
 
 
 # Amsterdam heeft in het echte register meer instellingen in de naam; hier een hbo en twee wo.
@@ -186,7 +193,7 @@ def test_een_vergelijking_van_alle_instellingen_in_een_plaats_krijgt_geen_plaats
     monkeypatch.setattr(module, "get_all", lambda: register)
     monkeypatch.setattr(instelling, "get_all", lambda: register)
     assert plaatsvraag(vraag) is None
-    kaart = scopevraag(vraag)
+    kaart = _eerste_kaart(vraag)
     assert kaart is None or kaart.slot != "scope"
 
 
@@ -280,10 +287,10 @@ def test_een_vraag_met_maat_of_getal_krijgt_geen_maatkaart(vraag):
 def test_scopevraag_kiest_eerst_de_scope_en_dan_de_maat():
     a, b = _met_catalogus(_CATALOGUS)
     with a, b:
-        scope, maat = scopevraag("Hoeveel studenten heeft Utrecht?"), scopevraag("welzijn van studenten")
+        scope, maat = _eerste_kaart("Hoeveel studenten heeft Utrecht?"), _eerste_kaart("welzijn van studenten")
         assert scope is not None and scope.slot == "scope"
         assert maat is not None and maat.slot == "maat"
-        assert scopevraag("Hoeveel studenten heeft de HU?") is None
+        assert _eerste_kaart("Hoeveel studenten heeft de HU?") is None
 
 
 # --- de beurt: de kaart komt vóór het model ---------------------------------------------------
@@ -313,9 +320,13 @@ def test_de_beurt_stelt_de_kaart_zonder_het_model():
     tekst, events, messages = _beurt("Hoeveel studenten heeft Utrecht?", session)
     assert tekst == ""
     assert [e["type"] for e in events] == ["clarification"]
-    assert [o["label"] for o in events[0]["opties"]] == ["Universiteit Utrecht", "Hogeschool Utrecht", _WOON_UTRECHT]
+    assert [o["label"] for o in events[0]["vragen"][0]["opties"]] == [
+        "Universiteit Utrecht",
+        "Hogeschool Utrecht",
+        _WOON_UTRECHT,
+    ]
     assert session["_clarified"] is True
-    assert messages[-1] == {"role": "assistant", "content": events[0]["vraag"]}
+    assert messages[-1]["role"] == "assistant" and events[0]["vragen"][0]["vraag"] in messages[-1]["content"]
 
 
 def test_een_vaag_kort_thema_krijgt_de_maatkaart_zonder_het_model():
@@ -326,13 +337,13 @@ def test_een_vaag_kort_thema_krijgt_de_maatkaart_zonder_het_model():
         tekst, events, messages = _beurt("welzijn van studenten", session)
     assert tekst == ""
     assert [e["type"] for e in events] == ["clarification"]
-    assert events[0]["vraag"] == "Welke maat bedoel je bij 'welzijn van studenten'?"
-    assert {o["label"] for o in events[0]["opties"]} == {
+    assert events[0]["vragen"][0]["vraag"] == "Welke maat bedoel je bij 'welzijn van studenten'?"
+    assert {o["label"] for o in events[0]["vragen"][0]["opties"]} == {
         "Studenten; welzijn en studiedruk",
         "Welzijn van studenten; regio",
     }
     assert session["_clarified"] is True
-    assert messages[-1] == {"role": "assistant", "content": events[0]["vraag"]}
+    assert messages[-1]["role"] == "assistant" and events[0]["vragen"][0]["vraag"] in messages[-1]["content"]
 
 
 def test_de_uwv_vraag_over_een_provincie_gaat_naar_het_model_met_de_uwv_tool():
@@ -386,10 +397,23 @@ def test_een_vacaturevraag_gaat_naar_het_model_met_de_actuele_vacaturetools(vraa
     assert gezien["tools"].index(TOOL_GET_VACATURES) < gezien["tools"].index(TOOL_GET_UWV_VACATURES)
 
 
-def test_na_drie_beantwoorde_kaarten_vraagt_code_niets_meer():
-    session = {"chat_settings": {}, "clarify_rondes": 3}
+def test_alle_open_slots_komen_samen_in_een_formulier():
+    """#1306: plaats en fase in één formulier, in de vaste volgorde, niet als twee kaarten na elkaar."""
+    session: dict = {"chat_settings": {}, "clarify_rondes": 0}
+    tekst, events, messages = _beurt("Hoeveel instroom heeft Utrecht in het hbo?", session)
+    assert tekst == ""
+    [formulier] = events
+    assert formulier["type"] == "clarification" and formulier["vast"] is True
+    assert [v["sleutel"] for v in formulier["vragen"]] == ["scope", "fase"]
+    assert all(sum(o.get("aanbevolen", False) for o in v["opties"]) == 1 for v in formulier["vragen"])
+    assert session["clarify_formulier"]["id"] == formulier["id"]
+    assert all(v["vraag"] in messages[-1]["content"] for v in formulier["vragen"])
+
+
+def test_na_een_beantwoord_formulier_vraagt_code_niets_meer():
+    session = {"chat_settings": {}, "clarify_rondes": 1}
     with (
-        patch.object(module, "scopevraag", side_effect=AssertionError("tweede kaart")),
+        patch.object(module, "scopevragen", side_effect=AssertionError("tweede formulier")),
         pytest.raises(AssertionError, match="het model is aangeroepen"),
     ):
         _beurt("Hoeveel studenten heeft Utrecht?", session)

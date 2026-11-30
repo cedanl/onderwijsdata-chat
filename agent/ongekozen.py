@@ -7,7 +7,7 @@ studiecode uit een keuzemelding die daarna toch geladen werd, terwijl de vraag h
 "Meer instellingen passen": een BRIN-code uit die melding, geladen terwijl de vraag de code noch de naam noemt (#970).
 De herkansing vraagt om de keuze; de cijfers kwamen wel uit de tool, dus het probleem is zacht.
 
-Na drie keuzevragen is clarify_scope niet meer in de toolset (agent/run.py, `tools_for`): de herkansing en
+Na een verduidelijking voor de vraag is clarify_scope niet meer in de toolset (agent/run.py, `tools_for`): de herkansing en
 `KIES_EERST` zeggen daarom ook wat het model dan doet, de keuze als vraag in het antwoord stellen (#970).
 """
 

@@ -975,7 +975,7 @@ def _buiten_scope(query: str) -> str | None:
     Vóór de zoektocht, niet erna: woorden als "leerlingen" of "examen" leveren mbo- en ho-treffers op, en een
     MCP-client of de chat las die als antwoord op een po/vo-vraag. Een zoekterm over vervolgonderwijs blijft erbinnen,
     en zo ook een zoekterm bij een beurt waarvan de vraag van de gebruiker over vervolgonderwijs gaat: het model zoekt
-    dan op "havo" voor de instroom in het hbo (#597). Na drie scopevragen voor één vraag is clarify_scope weg
+    dan op "havo" voor de instroom in het hbo (#597). Na een verduidelijking voor één vraag is clarify_scope weg
     (`_MAX_CLARIFY_RONDES` in agent/run.py), dus de tekst dekt beide gevallen.
     """
     if not _buiten_profiel(query) or ho_markers.beurt_over_vervolgonderwijs():
