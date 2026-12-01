@@ -12,14 +12,8 @@ Hier leest code de vraag vóór het model haar ziet, op twee slots:
   vergelijking van alle instellingen van die soort, en die vraag gaat zelf naar het model.
 - **maat**: een kort thema zonder maat ("studentenwelzijn", `interpretatie.is_vaag`): de kaart vraagt
   welke maat, met de catalogusrecords die `search_catalog` bovenaan zet als opties.
-- **fase** (#743): instroom in het hoger onderwijs zonder fase ("de instroom van de HvA"). Eerstejaars ho (DUO)
-  telt wie voor het eerst in het ho staat, dus geen doorstroom naar een master; na doorvragen bleek dat de masters
-  ontbraken. De kaart vraagt welke instroom, met wat elke optie wel en niet kan.
-
-- **afbakening**: een telling van personen zonder instelling, sector, studierichting of gebied ("Hoeveel studenten?").
-  Het model koos dan stilzwijgend een afbakening; de kaart vraagt landelijk of per sector. Een instelling of regio
-  noemt de gebruiker bij "Anders" in het formulier. Een studierichting ("eerstejaars techniek") of een waarom-vraag krijgt
-  de kaart niet: geen van haar opties bakent die vraag af (#1049).
+De vaste vragen over wat er geteld wordt (de fase van de instroom #743, de afbakening van een telling #1049) staan in
+de telvraagprofielen (agent/telprofielen): `Kaart` hieronder is ook hun vorm.
 
 Een vraag die zelf een dataset noemt (het woord dataset of catalogus, of een ID als `85421NED` of
 `studentenwelzijn_2025`) krijgt geen kaart (#1021): de gebruiker koos de data al.
@@ -34,10 +28,8 @@ startvragen, het tweede deel van #348, wachten op het besluit in #349.
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable
 from dataclasses import dataclass, field
 
-from data.arbeidsmarkt import SECTOR_INDELING
 from data.instellingen import get_all
 from tools import catalog, instelling, scopeprofiel
 
@@ -105,9 +97,12 @@ _MAX_BESCHRIJVING = 140
 class Kaart:
     """Een verduidelijkingskaart uit code, in de vorm die de clarify_scope-tool ook geeft."""
 
-    slot: str  # scope | maat | fase | afbakening
+    slot: str  # scope | maat, of de sleutel van een dimensie van een telvraagprofiel (#1307)
     vraag: str
     opties: list[dict] = field(default_factory=list)
+    kop: str | None = None  # de korte naam in het formulier; zonder: die van het slot
+    meerdere: bool = False  # vinkjes in plaats van radiobuttons
+    alleen_bij: dict | None = None  # {"vraag": sleutel, "optie": label}: alleen te tonen bij die keuze
 
 
 def _register() -> list[dict]:
@@ -244,98 +239,12 @@ def maatvraag(vraag: str) -> Kaart | None:
     return Kaart("maat", f"Welke maat bedoel je bij '{thema}'?", opties)
 
 
-_INSTROOM = re.compile(r"\b(instroom|instromers?|instromen|instroomcijfers?)\b", re.IGNORECASE)
-_HO = re.compile(r"\b(ho|hbo|wo|hoger onderwijs|universiteit\w*|hogescho(?:ol|len)|hbo-\w+|wo-\w+)\b", re.IGNORECASE)
-# Een fase die de vraag al noemt: bachelor, master, eerstejaars, Ad, of een opleidingsnaam als "B Informatica".
-_FASE = re.compile(
-    r"\b(bachelor\w*|master\w*|eerstejaars\w*|eerste jaar|propedeuse|associate degree|ad-\w+|vervolgopleiding\w*|"
-    r"pre-?master\w*)\b",
-    re.IGNORECASE,
-)
-_OPLEIDINGSNAAM = re.compile(r"(?<!\w)(?:B|M|Ad) [A-Z]")
-# Het model krijgt alleen het label als keuze: de tweede noemt daarom de tabel, die de app dan oppikt (#334).
-_FASE_OPTIES = [
-    {
-        "label": "Eerstejaars ho per instelling (DUO, zonder masters)",
-        "beschrijving": "Wie voor het eerst in het hoger onderwijs staat, per instelling en opleiding. Doorstroom naar "
-        "een master telt niet mee.",
-        "aanbevolen": True,
-    },
-    {
-        "label": "Ook masters: landelijk per hbo en wo (CBS 85422NED)",
-        "beschrijving": "Eerstejaars per opleidingsfase, bachelor en master; niet per instelling of opleiding.",
-    },
-]
-
-
-def _ho_instelling(vraag: str) -> bool:
-    """Noemt de vraag een hbo- of wo-instelling uit het register (naam of afkorting)?"""
-    genoemd = instelling.genoemde_namen(vraag)
-    return bool(genoemd) and any(i["naam"] in genoemd and i.get("type") in ("hbo", "wo") for i in _register())
-
-
-def fasevraag(vraag: str) -> Kaart | None:
-    """De fasekaart voor instroom in het hoger onderwijs zonder fase; anders None."""
-    if not _INSTROOM.search(vraag) or _FASE.search(vraag) or _OPLEIDINGSNAAM.search(vraag):
-        return None
-    if not (_HO.search(vraag) or _ho_instelling(vraag)):
-        return None  # mbo, of geen sector: daar telt instroom zonder masterkwestie
-    return Kaart("fase", "Welke instroom bedoel je?", [dict(optie) for optie in _FASE_OPTIES])
-
-
-_TELLING = re.compile(r"\b(hoeveel|aantal(?:len)?)\b", re.IGNORECASE)
-_PERSONEN = re.compile(
-    r"\b(studenten|leerlingen|deelnemers|ingeschrevenen|eerstejaars\w*|gediplomeerden|afgestudeerden)\b", re.IGNORECASE
-)
-# Een afbakening die de vraag al noemt: sector, niveau, gebied, of de optie die de gebruiker koos.
-_AFGEBAKEND = re.compile(
-    r"\b(landelijk\w*|nederland\w*|sector\w*|mbo|hbo|wo|ho|hoger|beroepsonderwijs|wetenschappelijk\w*|vmbo|havo|vwo|po|vo|"
-    r"roc(?:'s)?|universiteit\w*|"
-    r"hogescho(?:ol|len)|mbo-\w+|hbo-\w+|wo-\w+|niveau|bol|bbl|provincie\w*|gemeente\w*|regio\w*|instelling\w*|"
-    r"per|buitenlandse|internationale|groep|basisschool\w*|basisonderwijs|primair\w*|speciaal|voortgezet\w*|middelbare)\b",
-    re.IGNORECASE,
-)
-# Een studierichting is ook een afbakening (#1049). De namen komen uit `_indelingen` van de sectormapping (hbo/wo-
-# onderdelen als GEZONDHEIDSZORG, mbo-sectoren als "Zorg en welzijn"), aangevuld met de korte vormen die mensen typen.
-# Geen "informatica": een opleiding zonder hoofdletter houdt de kaart.
-_DOMEIN_KORT = (r"techniek", r"technisch\w*", r"zorg", r"ict", r"economie", r"onderwijs", r"groen")
-# Een deel van een sectornaam dat op zichzelf geen richting noemt ("Informatie en communicatietechnologie").
-_GEEN_DOMEIN = frozenset({"informatie"})
-
-
-def _domeindelen(naam: str) -> list[str]:
-    """'Transport, scheepvaart en logistiek' → transport, scheepvaart, logistiek; 'TAAL_EN_CULTUUR' → taal, cultuur."""
-    delen = re.split(r",|\ben\b", naam.replace("_", " ").lower())
-    kaal = (" ".join(deel.split()) for deel in delen)
-    return [deel for deel in kaal if len(deel) >= _MIN_LETTERS and deel not in _GEEN_DOMEIN]
-
-
-def _domeinpatroon(sectoren: Iterable[str]) -> re.Pattern[str]:
-    """Het patroon voor een studierichting in een vraag; zonder sectornamen (mapping weg) alleen de korte vormen."""
-    namen = sorted({deel for naam in sectoren for deel in _domeindelen(naam)}, key=len, reverse=True)
-    vormen = dict.fromkeys([r"\s+".join(map(re.escape, naam.split())) for naam in namen] + list(_DOMEIN_KORT))
-    return re.compile(rf"\b({'|'.join(vormen)})\b", re.IGNORECASE)
-
-
-_DOMEIN = _domeinpatroon(SECTOR_INDELING)
-# Een waarom-vraag zoekt een verklaring, geen aantal: landelijk of per sector bakent haar niet af (#1049).
+# Een waarom-vraag zoekt een verklaring, geen aantal: de dimensies van een telling bakenen haar niet af (#1049).
 # TODO(#1036): vervang door tools.verklaring_markers.vraagt_verklaring zodra !938 op main staat.
 _VERKLARING = re.compile(
     r"\b(waarom|hoe komt het|hoe kan het dat|oorza(?:ak|ken)|verklaring\w*)\b",
     re.IGNORECASE,
 )
-_AFBAKENING_OPTIES = [
-    {
-        "label": "Landelijk: mbo, hbo en wo samen",
-        "beschrijving": "Eén totaal voor heel Nederland.",
-        "aanbevolen": True,
-    },
-    {
-        "label": "Per sector: mbo, hbo en wo naast elkaar",
-        "beschrijving": "Drie aantallen, één per sector.",
-    },
-]
-
 
 # Een vraag die zelf een dataset noemt (#1021): de gebruiker koos de data al, dus geen kaart.
 _DATASET_WOORD = re.compile(r"\b(datasets?|catalogus)\b", re.IGNORECASE)
@@ -343,8 +252,6 @@ _DATASET_WOORD = re.compile(r"\b(datasets?|catalogus)\b", re.IGNORECASE)
 # minstens vijf tekens, eventueel met bronvoorvoegsel (`studentenwelzijn_2025`, `85421NED`, `cbs:85423NED`).
 _ID_VORM = re.compile(r"(?:[a-z]+:)?(?=[a-z0-9_]*[a-z])(?=[a-z0-9_]*[\d_])[a-z0-9_]{5,}", re.IGNORECASE)
 _ID_RAND = "'’‘\"“”`(),.;:!?"
-# Een keuze op een kaart uit code is tekst van code, geen dataset die de gebruiker noemt (#968).
-_CODELABELS = tuple(str(optie["label"]) for optie in (*_FASE_OPTIES, *_AFBAKENING_OPTIES))
 
 
 def _id_kandidaten(tekst: str) -> list[str]:
@@ -356,8 +263,6 @@ def _id_kandidaten(tekst: str) -> list[str]:
 def noemt_dataset(vraag: str) -> bool:
     """Noemt de vraag zelf een dataset: het woord dataset of catalogus, een ID uit de catalogus (in elke spelling,
     ook `wi-2021`) of een woord in de vorm van een ID? Een gewoon woord als "erkenningen" telt niet."""
-    for label in _CODELABELS:
-        vraag = vraag.replace(label, " ")
     if _DATASET_WOORD.search(vraag):
         return True
     return any(_ID_VORM.fullmatch(w) or catalog.kent_dataset_id(w) for w in _id_kandidaten(vraag))
@@ -367,38 +272,3 @@ def _eigennaam(vraag: str) -> bool:
     """Staat er midden in de zin een woord met een hoofdletter (een plaats, opleiding of afkorting)?"""
     woorden = [_kaal(w).strip("?!") for w in vraag.split()[1:]]
     return any(len(w) >= 2 and w[0].isupper() and w.isalpha() for w in woorden)
-
-
-def afbakeningsvraag(vraag: str, settings: dict | None = None) -> Kaart | None:
-    """De afbakeningskaart voor een telling van personen zonder instelling, sector, studierichting of gebied; None
-    ook bij een waarom-vraag."""
-    settings = settings or {}
-    if _VERKLARING.search(vraag):
-        return None
-    if not (_TELLING.search(vraag) and _PERSONEN.search(vraag)) or noemt_dataset(vraag):
-        return None
-    if _AFGEBAKEND.search(vraag) or _DOMEIN.search(vraag) or _eigennaam(vraag) or instelling.genoemde_namen(vraag):
-        return None
-    if str(settings.get("instelling") or "").strip() or str(settings.get("domein") or "").strip().lower() in _SECTOREN:
-        return None  # het profiel bepaalt de instelling of de sector
-    return Kaart(
-        "afbakening",
-        "Waarvoor wil je dit aantal: heel Nederland of per sector? Wil je één instelling of regio, "
-        "vul die dan in bij 'Anders'.",
-        [dict(optie) for optie in _AFBAKENING_OPTIES],
-    )
-
-
-def scopevragen(vraag: str, settings: dict | None = None) -> list[Kaart]:
-    """De vaste vragen voor een vraag met open slots, in de volgorde plaats, maat, fase, afbakening; leeg als code niets
-    te vragen heeft. Ze komen samen in één formulier (#1306). Een vraag die zelf een dataset noemt, krijgt geen enkele
-    (#1021)."""
-    if noemt_dataset(vraag):
-        return []
-    stappen = (
-        lambda: plaatsvraag(vraag, settings),
-        lambda: maatvraag(vraag),
-        lambda: fasevraag(vraag),
-        lambda: afbakeningsvraag(vraag, settings),
-    )
-    return [kaart for stel in stappen if (kaart := stel()) is not None]

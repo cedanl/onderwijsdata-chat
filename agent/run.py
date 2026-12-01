@@ -66,7 +66,7 @@ from .premisse import met_premissezin, premisse_instructie
 from .probleem import INGEHOUDEN, controlenamen, harde, meldingen
 from .publicatie import ANTWOORD, FIGUUR, log_publicatie
 from .schrappen import zonder_ongedekte_zinnen
-from .scopevraag import Kaart, scopevragen
+from .scopevraag import Kaart
 from .selectie import data_keys
 from .session_data import record_data_key, record_rekenbewijs, voeg_controlebewijs_toe, vorige_databeurt
 from .stream import Emit
@@ -86,6 +86,7 @@ from .vaste_antwoorden import (
     weigering,
 )
 from .vaste_maat import vaste_maat
+from .vaste_vragen import vaste_vragen
 from .verklaringsverzoek import verklaringinstructie
 from .vo_school import vo_schoolvraag
 from .vorige_werkwijze import werkwijze_vorige_databeurt
@@ -384,7 +385,12 @@ async def _vaste_verduidelijking(kaarten: list[Kaart], messages: list[dict], ses
     De vragen komen als assistentbeurt in het gesprek, zodat de antwoorden erna hun context hebben; `_clarified` laat
     de chatroute de beurt niet als gewoon antwoord bewaren."""
     logger.info("SCOPEVRAAG  slots=%s", ",".join(k.slot for k in kaarten))
-    form = formulier.maak([formulier.vraag(k.slot, k.vraag, k.opties) for k in kaarten])
+    form = formulier.maak(
+        [
+            formulier.vraag(k.slot, k.vraag, k.opties, kop=k.kop, meerdere=k.meerdere, alleen_bij=k.alleen_bij)
+            for k in kaarten
+        ]
+    )
     messages.append({"role": "assistant", "content": formulier.als_tekst(form)})
     session.setdefault(_CODE_OPTIES, []).extend(o["label"] for v in form["vragen"] for o in v["opties"])
     session["_clarified"] = True
@@ -838,7 +844,7 @@ async def run(
     # loop. Een codeverzoek vraagt naar een stap die er al is, niet naar nieuwe data: "Geef de code" kreeg een maatkaart
     # (#969).
     if not plan and session.get("clarify_rondes", 0) < _MAX_CLARIFY_RONDES and not is_codeverzoek(last_user_msg):
-        kaarten = await asyncio.to_thread(scopevragen, _vraag_met_keuzes(messages, session), settings)
+        kaarten = await asyncio.to_thread(vaste_vragen, _vraag_met_keuzes(messages, session), settings)
         if kaarten:
             return await _vaste_verduidelijking(kaarten, messages, session, emit)
 

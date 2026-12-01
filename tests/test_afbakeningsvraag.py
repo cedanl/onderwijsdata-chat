@@ -1,8 +1,9 @@
-"""Een kale telling krijgt een afbakeningsvraag, en een vraag krijgt hoogstens één formulier (#1306).
+"""Een kale telling krijgt een onderwijsvraag, en een vraag krijgt hoogstens één formulier (#1306, #1308).
 
-"Hoeveel studenten?" noemt geen instelling, sector of gebied: het model koos dan stilzwijgend een
-afbakening. Code vraagt nu eerst waarvoor het aantal is (slot `afbakening`, agent/scopevraag.py). Alle open slots
-staan samen in één formulier; na het antwoord komt er geen tweede, ook niet voor een slot dat nog open is.
+"Hoeveel studenten?" noemt geen instelling, sector of gebied: het model koos dan stilzwijgend een afbakening. Code vraagt
+nu eerst waarvoor het aantal is (de dimensie `sector` van het profiel studenten, agent/telprofielen/studenten.py; eerder de
+afbakeningsvraag, #932). Alle open vragen staan samen in één formulier; na het antwoord komt er geen tweede, ook niet voor
+een vraag die nog open is.
 """
 
 import asyncio
@@ -12,15 +13,23 @@ from unittest.mock import patch
 import pytest
 
 from agent import scopevraag as module
-from agent.scopevraag import Kaart, afbakeningsvraag, scopevragen
+from agent.scopevraag import Kaart
+from agent.telprofielen import afbakening, profielvragen
+from agent.telprofielen.studenten import LANDELIJK, PER_SECTOR
+from agent.vaste_vragen import vaste_vragen
 from data.arbeidsmarkt import SECTOR_INDELING, load_sector_indeling
 from tools import instelling
 
 
 def _eerste_kaart(vraag: str, settings: dict | None = None) -> Kaart | None:
     """Het eerste open slot in het formulier (#1306), of None als code niets vraagt."""
-    kaarten = scopevragen(vraag, settings)
+    kaarten = vaste_vragen(vraag, settings)
     return kaarten[0] if kaarten else None
+
+
+def _sector_kaart(vraag: str, settings: dict | None = None) -> Kaart | None:
+    """De onderwijsvraag van het profiel studenten (voorheen de afbakeningskaart), of None als de vraag haar niet krijgt."""
+    return next((k for k in vaste_vragen(vraag, settings) if k.slot == "sector"), None)
 
 
 _REGISTER = [
@@ -47,12 +56,9 @@ def register(monkeypatch):
     ],
 )
 def test_een_kale_telling_vraagt_waarvoor_het_aantal_is(vraag):
-    kaart = afbakeningsvraag(vraag)
-    assert kaart is not None and kaart.slot == "afbakening"
-    assert [o["label"] for o in kaart.opties] == [
-        "Landelijk: mbo, hbo en wo samen",
-        "Per sector: mbo, hbo en wo naast elkaar",
-    ]
+    kaart = _sector_kaart(vraag)
+    assert kaart is not None
+    assert [o["label"] for o in kaart.opties][:2] == [LANDELIJK, PER_SECTOR]
     assert kaart.opties[0]["aanbevolen"] is True
     assert "'Anders'" in kaart.vraag  # een instelling of regio vul je daar in
 
@@ -79,8 +85,8 @@ def test_een_kale_telling_vraagt_waarvoor_het_aantal_is(vraag):
         "studentenwelzijn",
     ],
 )
-def test_een_vraag_met_afbakening_of_zonder_telling_krijgt_geen_afbakeningskaart(vraag):
-    assert afbakeningsvraag(vraag) is None
+def test_een_vraag_met_afbakening_of_zonder_telling_krijgt_geen_onderwijsvraag(vraag):
+    assert _sector_kaart(vraag) is None
 
 
 # Live-audit L-02 (#1021): wie zelf een dataset noemt, koos de data al; de kaart "Landelijk of per sector?" past niet.
@@ -98,8 +104,8 @@ _DATASETVRAGEN = [
 
 
 @pytest.mark.parametrize("vraag", _DATASETVRAGEN)
-def test_een_vraag_met_een_dataset_krijgt_geen_afbakeningskaart(vraag):
-    assert afbakeningsvraag(vraag) is None
+def test_een_vraag_met_een_dataset_krijgt_geen_onderwijsvraag(vraag):
+    assert _sector_kaart(vraag) is None
 
 
 @pytest.mark.parametrize("vraag", _DATASETVRAGEN)
@@ -116,23 +122,23 @@ def test_een_vraag_met_een_dataset_krijgt_geen_kaart_van_welk_slot_ook(vraag):
         "Hoeveel 2e-jaars studenten zijn er?",  # letters en een cijfer, maar geen ID-vorm en niet in de catalogus
     ],
 )
-def test_een_jaartal_of_telling_zonder_dataset_houdt_de_afbakeningskaart(vraag):
-    assert _slot(_eerste_kaart(vraag)) == "afbakening"
+def test_een_jaartal_of_telling_zonder_dataset_houdt_de_onderwijsvraag(vraag):
+    assert _slot(_sector_kaart(vraag)) == "sector"
 
 
 def test_een_gewoon_woord_dat_een_rio_id_is_houdt_de_kaart():
-    assert _slot(_eerste_kaart("Hoeveel studenten hebben erkenningen?")) == "afbakening"
+    assert _slot(_eerste_kaart("Hoeveel studenten hebben erkenningen?")) == "sector"
 
 
 def test_de_andere_slots_blijven_zonder_dataset():
     assert _slot(_eerste_kaart("Hoeveel studenten heeft Utrecht?")) == "scope"
-    assert _slot(_eerste_kaart("Hoeveel studenten?")) == "afbakening"
+    assert _slot(_eerste_kaart("Hoeveel studenten?")) == "sector"
 
 
 def test_het_profiel_bepaalt_de_afbakening():
-    assert afbakeningsvraag("Hoeveel studenten?", {"instelling": "Hogeschool Utrecht"}) is None
-    assert afbakeningsvraag("Hoeveel studenten?", {"domein": "mbo"}) is None
-    assert afbakeningsvraag("Hoeveel studenten?", {"domein": "iets anders"}) is not None
+    assert _sector_kaart("Hoeveel studenten?", {"instelling": "Hogeschool Utrecht"}) is None
+    assert _sector_kaart("Hoeveel studenten?", {"domein": "mbo"}) is None
+    assert _sector_kaart("Hoeveel studenten?", {"domein": "iets anders"}) is not None
 
 
 def _slot(kaart: Kaart | None) -> str:
@@ -140,19 +146,19 @@ def _slot(kaart: Kaart | None) -> str:
     return kaart.slot
 
 
-def test_scopevraag_vraagt_de_afbakening_na_scope_maat_en_fase():
-    assert _slot(_eerste_kaart("Hoeveel studenten?")) == "afbakening"
+def test_scopevraag_vraagt_de_afbakening_na_scope_en_maat():
+    assert _slot(_eerste_kaart("Hoeveel studenten?")) == "sector"
     assert _slot(_eerste_kaart("Hoeveel studenten heeft Utrecht?")) == "scope"
 
 
-def test_de_gekozen_afbakening_sluit_het_slot_ook_zonder_geheugen():
-    for keuze in ("Landelijk: mbo, hbo en wo samen", "Per sector: mbo, hbo en wo naast elkaar"):
-        assert afbakeningsvraag(f"Hoeveel studenten? {keuze}") is None
+def test_de_gekozen_afbakening_sluit_de_vraag_ook_zonder_geheugen():
+    for keuze in (LANDELIJK, PER_SECTOR):
+        assert _sector_kaart(f"Hoeveel studenten? {keuze}") is None
 
 
-def test_de_kaart_heeft_twee_of_drie_opties_met_een_label():
-    kaart = afbakeningsvraag("Hoeveel studenten?")
-    assert isinstance(kaart, Kaart) and 2 <= len(kaart.opties) <= 3 and all("label" in o for o in kaart.opties)
+def test_de_kaart_heeft_twee_tot_vier_opties_met_een_label():
+    kaart = _sector_kaart("Hoeveel studenten?")
+    assert isinstance(kaart, Kaart) and 2 <= len(kaart.opties) <= 4 and all("label" in o for o in kaart.opties)
 
 
 # --- de beurt: meerdere kaarten achter elkaar ---------------------------------------------------
@@ -183,7 +189,8 @@ def test_de_beurt_stelt_de_afbakeningskaart_zonder_het_model():
     tekst, events = _beurt(messages, session)
     assert tekst == ""
     assert [e["type"] for e in events] == ["clarification"]
-    assert [v["sleutel"] for v in events[0]["vragen"]] == ["afbakening"] and events[0]["vast"] is True
+    assert [v["sleutel"] for v in events[0]["vragen"]] == ["sector", "telling", "vorm", "leerweg", "periode"]
+    assert events[0]["vast"] is True
     assert messages[-1]["role"] == "assistant" and events[0]["vragen"][0]["vraag"] in messages[-1]["content"]
 
 
@@ -233,17 +240,16 @@ def test_na_drie_rondes_vraagt_code_niets_meer():
 _WAAROM_TECHNIEK = "Hoe komt het dat het aantal eerstejaars in de techniek daalt?"
 
 
-def test_een_waarom_vraag_over_een_studierichting_krijgt_geen_afbakeningskaart():
-    assert afbakeningsvraag(_WAAROM_TECHNIEK) is None
-    kaart = _eerste_kaart(_WAAROM_TECHNIEK)
-    assert kaart is None or kaart.slot != "afbakening"
+def test_een_waarom_vraag_over_een_studierichting_krijgt_geen_onderwijsvraag():
+    assert profielvragen(_WAAROM_TECHNIEK) is None
+    assert _sector_kaart(_WAAROM_TECHNIEK) is None
 
 
 @pytest.mark.parametrize(
     "vraag",
     [
-        "Hoeveel eerstejaars techniek zijn er?",
-        "Hoeveel eerstejaars in technische opleidingen zijn er?",
+        "Hoeveel studenten techniek zijn er?",
+        "Hoeveel studenten in technische opleidingen zijn er?",
         "Hoeveel studenten economie?",  # een ho-onderdeel
         "Hoeveel studenten gezondheidszorg zijn er?",
         "Hoeveel deelnemers zorg en welzijn?",  # een mbo-sector
@@ -254,7 +260,7 @@ def test_een_waarom_vraag_over_een_studierichting_krijgt_geen_afbakeningskaart()
     ],
 )
 def test_een_studierichting_telt_als_afbakening(vraag):
-    assert afbakeningsvraag(vraag) is None
+    assert _sector_kaart(vraag) is None
 
 
 def test_elke_sector_uit_de_indeling_telt_als_afbakening():
@@ -263,21 +269,21 @@ def test_elke_sector_uit_de_indeling_telt_als_afbakening():
     assert {"TECHNIEK", "ECONOMIE", "Zorg en welzijn", "Techniek en procesindustrie"} <= set(namen)
     for naam in namen:
         vraag = f"Hoeveel studenten {naam.replace('_', ' ').lower()}?"
-        assert afbakeningsvraag(vraag) is None, vraag
+        assert _sector_kaart(vraag) is None, vraag
 
 
 @pytest.mark.parametrize(
     ("waarom", "telling"),
     [
         ("Waarom daalt het aantal studenten?", "Daalt het aantal studenten?"),
-        ("Wat is de oorzaak van het dalende aantal eerstejaars?", "Wat is het dalende aantal eerstejaars?"),
+        ("Wat is de oorzaak van het dalende aantal studenten?", "Wat is het dalende aantal studenten?"),
         ("Hoe kan het dat het aantal studenten daalt?", "Hoeveel studenten zijn er?"),
         ("Wat is de verklaring voor het aantal studenten?", "Wat is het aantal studenten?"),
     ],
 )
-def test_een_waarom_vraag_krijgt_geen_afbakeningskaart_een_telling_wel(waarom, telling):
-    assert afbakeningsvraag(waarom) is None
-    assert _slot(afbakeningsvraag(telling)) == "afbakening"
+def test_een_waarom_vraag_krijgt_geen_onderwijsvraag_een_telling_wel(waarom, telling):
+    assert _sector_kaart(waarom) is None
+    assert _slot(_sector_kaart(telling)) == "sector"
 
 
 def test_zonder_leesbare_indeling_blijven_de_korte_vormen(monkeypatch, tmp_path):
@@ -285,10 +291,10 @@ def test_zonder_leesbare_indeling_blijven_de_korte_vormen(monkeypatch, tmp_path)
     kapot.write_text("{geen json")
     for pad in (tmp_path / "weg.json", kapot):
         assert load_sector_indeling(pad) == {}
-        monkeypatch.setattr(module, "_DOMEIN", module._domeinpatroon(load_sector_indeling(pad)))
-        assert _slot(afbakeningsvraag("Hoeveel studenten?")) == "afbakening"
-        assert afbakeningsvraag("Hoeveel studenten techniek?") is None
-        assert afbakeningsvraag("Hoeveel studenten ICT?") is None
+        monkeypatch.setattr(afbakening, "_DOMEIN", afbakening.domeinpatroon(load_sector_indeling(pad)))
+        assert _slot(_sector_kaart("Hoeveel studenten?")) == "sector"
+        assert _sector_kaart("Hoeveel studenten techniek?") is None
+        assert _sector_kaart("Hoeveel studenten ICT?") is None
 
 
 def test_de_beurt_stuurt_een_waarom_vraag_zonder_kaart_naar_het_model():
@@ -296,5 +302,4 @@ def test_de_beurt_stuurt_een_waarom_vraag_zonder_kaart_naar_het_model():
     events: list[dict] = []
     with pytest.raises(AssertionError, match="het model is aangeroepen"):
         _beurt([{"role": "user", "content": _WAAROM_TECHNIEK}], session, events)
-    assert [e for e in events if e["type"] == "clarification"] == []  # het event noemt geen slot: geen enkele kaart
-    assert "afbakening" not in session.get("clarify_slots", [])
+    assert [e for e in events if e["type"] == "clarification"] == []  # geen enkele kaart

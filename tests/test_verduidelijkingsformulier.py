@@ -22,10 +22,36 @@ def _form() -> dict:
 
 
 def test_elke_vraag_heeft_precies_een_aanbevolen_optie_en_een_kop():
-    v = formulier.vraag("fase", "Welke instroom?", [{"label": "A"}, {"label": "B", "aanbevolen": True}, "C"])
+    v = formulier.vraag("scope", "Welke instelling?", [{"label": "A"}, {"label": "B", "aanbevolen": True}, "C"])
     assert [o.get("aanbevolen", False) for o in v["opties"]] == [False, True, False]
-    assert v["kop"] == "Instroom"
+    assert v["kop"] == "Instelling of woonplaats"
     assert formulier.vraag("x", "?", ["A", "B"])["opties"][0]["aanbevolen"] is True
+    assert formulier.vraag("x", "?", ["A", "B"], kop="Eigen kop")["kop"] == "Eigen kop"
+
+
+def test_vragen_die_pas_bij_een_keuze_verschijnen_tellen_per_tak():
+    """Vijf vragen in totaal, maar bij elke keuze staan er vier in beeld: ze blijven alle vijf."""
+    vragen = [
+        formulier.vraag("sector", "?", ["ho", "mbo"]),
+        formulier.vraag("a", "?", ["x", "y"], alleen_bij={"vraag": "sector", "optie": "ho"}),
+        formulier.vraag("b", "?", ["x", "y"], alleen_bij={"vraag": "sector", "optie": "ho"}),
+        formulier.vraag("c", "?", ["x", "y"], alleen_bij={"vraag": "sector", "optie": "mbo"}),
+        formulier.vraag("periode", "?", ["x", "y"]),
+    ]
+    assert formulier.max_zichtbaar(vragen) == 4
+    assert [v["sleutel"] for v in formulier.maak(vragen)["vragen"]] == ["sector", "a", "b", "c", "periode"]
+
+
+def test_een_vraag_te_veel_laat_de_laatste_met_haar_afhankelijke_vragen_vallen():
+    vragen = [
+        formulier.vraag("a", "?", ["x", "y"]),
+        formulier.vraag("b", "?", ["x", "y"]),
+        formulier.vraag("c", "?", ["x", "y"]),
+        formulier.vraag("d", "?", ["x", "y"]),
+        formulier.vraag("e", "?", ["x", "y"]),
+        formulier.vraag("kind", "?", ["x", "y"], alleen_bij={"vraag": "e", "optie": "x"}),
+    ]
+    assert [v["sleutel"] for v in formulier.maak(vragen)["vragen"]] == ["a", "b", "c", "d"]
 
 
 def test_hoogstens_vier_vragen():

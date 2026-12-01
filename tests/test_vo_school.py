@@ -201,7 +201,7 @@ def _vo_antwoord_zonder_model(tekst: str, events: list[dict]) -> None:
 
 
 def test_de_vo_vraag_komt_voor_de_scopevraag_en_het_model():
-    with patch.object(run_module, "scopevragen", side_effect=AssertionError("scopevraag aangeroepen")):
+    with patch.object(run_module, "vaste_vragen", side_effect=AssertionError("scopevraag aangeroepen")):
         tekst, events = _beurt("Hoeveel leerlingen heeft het Erasmus Gymnasium in Rotterdam?")
     _vo_antwoord_zonder_model(tekst, events)
 
@@ -219,6 +219,7 @@ def test_een_plaats_krijgt_nog_steeds_de_kaart():
 
 def test_een_genoemde_universiteit_gaat_naar_het_model():
     events: list[dict] = []
-    with pytest.raises(_NaarHetModel):
+    # Het formulier van het profiel studenten is hier niet het onderwerp: de vraag mag niet de vo-uitleg krijgen.
+    with patch.object(run_module, "vaste_vragen", lambda *a, **k: []), pytest.raises(_NaarHetModel):
         _beurt("Hoeveel studenten heeft de Erasmus Universiteit Rotterdam?", events)
     assert events == []

@@ -224,7 +224,7 @@ def _model(monkeypatch, antwoord: str) -> list[list[dict]]:
 
     monkeypatch.setattr(loop_module, "acompletion_with_backoff", fake_completion)
     monkeypatch.setattr(loop_module, "accumulate_stream", fake_accumulate)
-    monkeypatch.setattr(run_module, "scopevragen", lambda vraag, settings: [])
+    monkeypatch.setattr(run_module, "vaste_vragen", lambda vraag, settings: [])
     return gezien
 
 
