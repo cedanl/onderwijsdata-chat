@@ -4,17 +4,17 @@ icon: lucide/rocket
 
 # Aan de slag als gebruiker
 
-Deze pagina is voor wie de app gebruikt. Zelf draaien of installeren staat onder [Installatie voor ontwikkelaars](../aan-de-slag.md).
+Deze pagina is voor wie de assistent gebruikt. Zelf draaien of installeren staat onder [Installatie voor ontwikkelaars](../aan-de-slag.md).
 
 ## Inloggen
 
 Hoe je inlogt, hangt van de omgeving af:
 
-- Met **SURF SRAM**: de app gebruikt je e-mailadres als accountnaam.
+- Met **SURF SRAM**: de assistent gebruikt je e-mailadres als accountnaam.
 - Met een **gebruikersnaam en wachtwoord** die de beheerder van de omgeving heeft ingesteld.
 - Zonder login (bijvoorbeeld bij een lokale installatie): iedereen is dan de gedeelde gebruiker `gast`. Gesprekken worden bewaard, maar allemaal onder die ene gebruiker.
 
-Welke omgeving en welk account je krijgt, regelt de beheerder van jouw omgeving. Een sessie duurt 8 uur en wordt bij gebruik verlengd tot 24 uur na het inloggen. Is je sessie verlopen, dan zegt de app "Je sessie is verlopen. Log opnieuw in."
+Welke omgeving en welk account je krijgt, regelt de beheerder van jouw omgeving. Een sessie duurt 8 uur en wordt bij gebruik verlengd tot 24 uur na het inloggen. Is je sessie verlopen, dan staat er "Je sessie is verlopen. Log opnieuw in."
 
 ## Je eerste vraag
 
@@ -23,7 +23,7 @@ Welke omgeving en welk account je krijgt, regelt de beheerder van jouw omgeving.
 3. Lees het antwoord en kijk onder het antwoord naar het blok **Bronnen**.
 4. Stel een vervolgvraag in hetzelfde gesprek, of begin een nieuw gesprek.
 
-Voer geen persoonsgegevens in. De app waarschuwt bij een BSN, e-mailadres of telefoonnummer, maar houdt je vraag niet tegen.
+Voer geen persoonsgegevens in. De assistent waarschuwt bij een BSN, e-mailadres of telefoonnummer, maar houdt je vraag niet tegen.
 
 ## Instellingen
 

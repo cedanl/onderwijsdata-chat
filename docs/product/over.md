@@ -4,7 +4,7 @@ icon: lucide/info
 
 # Over Onderwijsdata Chat
 
-Onderwijsdata Chat is een AI-assistent voor open Nederlandse onderwijsdata. Je stelt een vraag in gewone taal. De app haalt de data op uit open bronnen, een taalmodel formuleert het antwoord en code controleert de getallen tegen de opgehaalde data. Je hoeft niet te programmeren en je hoeft niets te downloaden.
+Onderwijsdata Chat is een AI-assistent voor open Nederlandse onderwijsdata. Je stelt een vraag in gewone taal. De assistent haalt de data op uit open bronnen, een taalmodel formuleert het antwoord en code controleert de getallen tegen de opgehaalde data. Je hoeft niet te programmeren en je hoeft niets te downloaden.
 
 ## Wat je krijgt
 

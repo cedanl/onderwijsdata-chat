@@ -339,7 +339,7 @@ Het eindpunt is niet openbaar en staat niet in het OpenAPI-schema.
 ### SLO's (voorstel)
 
 Interne doelen om de metrics op te lezen, geen afspraak met gebruikers: publiek blijft de beschikbaarheid best effort
-(ADR-011, [Problemen oplossen](product/problemen-oplossen.md#als-de-app-wordt-bijgewerkt-of-even-niet-bereikbaar-is)). De waarden zijn een startpunt; stel ze bij na een maand meten.
+(ADR-011, [Problemen oplossen](product/problemen-oplossen.md#als-de-assistent-wordt-bijgewerkt-of-even-niet-bereikbaar-is)). De waarden zijn een startpunt; stel ze bij na een maand meten.
 
 | SLO | Doel | Zo lees je het af |
 |---|---|---|

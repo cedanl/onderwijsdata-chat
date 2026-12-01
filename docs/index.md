@@ -8,7 +8,11 @@ icon: lucide/house
 
 <video src="assets/demo.mp4" controls width="100%"></video>
 
-De assistent heeft directe toegang tot CBS, RIO en DUO, kan grafieken en choropleth-kaarten genereren, en maakt waar mogelijk reproduceerbare Python-code bij een stap — zonder dat je zelf hoeft te programmeren of data te downloaden.
+Onderwijsdata Chat is een AI-assistent voor open Nederlandse onderwijsdata. Je stelt een vraag in gewone taal. De assistent haalt de data op uit open bronnen, een taalmodel formuleert het antwoord en code controleert de getallen tegen de opgehaalde data. Je hoeft niet te programmeren en je hoeft niets te downloaden.
+
+## Wie zit erachter
+
+Het project is van CEDA (Centrum Educatieve Data Analyse), onderdeel van [Npuls](https://npuls.nl/).
 
 ---
 
@@ -21,8 +25,8 @@ De assistent heeft directe toegang tot CBS, RIO en DUO, kan grafieken en choropl
 | Zelf beginnen | [Aan de slag als gebruiker](product/aan-de-slag.md) |
 | Weten waar de cijfers vandaan komen | [Databronnen begrijpen](product/databronnen.md) |
 | Een vraag of een probleem hebben | [Veelgestelde vragen](product/faq.md) en [Problemen oplossen](product/problemen-oplossen.md) |
-| De app zelf draaien of koppelen | [Installatie voor ontwikkelaars](aan-de-slag.md), [API](api.md) |
-| De app beheren | [Configuratie](configuratie/index.md) en [Hosting](hosting.md) |
+| De assistent zelf draaien of koppelen | [Installatie voor ontwikkelaars](aan-de-slag.md), [API](api.md) |
+| De assistent beheren | [Configuratie](configuratie/index.md) en [Hosting](hosting.md) |
 
 De menubalk volgt dezelfde indeling: **Product & gebruik** en **Techniek & beheer**.
 

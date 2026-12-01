@@ -4,7 +4,7 @@ icon: lucide/shield-check
 
 # Een antwoord lezen en controleren
 
-Een taalmodel formuleert het antwoord, maar code controleert de getallen tegen de data die de app heeft opgehaald. Deze pagina zegt wat je onder een antwoord ziet en wat de controle wel en niet doet. Het technische verhaal staat in [Kwaliteit & veiligheid](../kwaliteit-en-veiligheid.md) en [Anti-hallucinatie architectuur](../anti-hallucination-architecture.md).
+Een taalmodel formuleert het antwoord, maar code controleert de getallen tegen de data die de assistent heeft opgehaald. Deze pagina zegt wat je onder een antwoord ziet en wat de controle wel en niet doet. Het technische verhaal staat in [Kwaliteit & veiligheid](../kwaliteit-en-veiligheid.md) en [Anti-hallucinatie architectuur](../anti-hallucination-architecture.md).
 
 ## Wat je onder een antwoord ziet
 
@@ -12,7 +12,7 @@ Een taalmodel formuleert het antwoord, maar code controleert de getallen tegen d
 |---|---|
 | **Uitgangspunt:** (bovenaan een dataantwoord) | Wat er geteld is: jaar, opleidingsvorm en dergelijke. |
 | **Niet meegeteld:** | Wat buiten het getal valt. |
-| **Bronnen** | Elke dataset die het antwoord las, met titel, periode en dataset-ID. Elke regel is een link naar de bronpagina. Een CBS-regel noemt ook de dag waarop CBS de tabel het laatst bijwerkte en de dag waarop de app hem ophaalde. |
+| **Bronnen** | Elke dataset die het antwoord las, met titel, periode en dataset-ID. Elke regel is een link naar de bronpagina. Een CBS-regel noemt ook de dag waarop CBS de tabel het laatst bijwerkte en de dag waarop de assistent hem ophaalde. |
 | **Let op: …** | Een zachte bevinding van de controle, zoals een label of teleenheid die niet klopt. Het antwoord blijft staan. |
 | **Wat is gecontroleerd** | Wat de code toetste, en altijd wat ze níet toetst (zie hieronder). |
 | **Ter controle:** | Voor een deel van de maten het getal van een tweede bron, met het verschil en de bekende redenen. |
@@ -22,7 +22,7 @@ Een taalmodel formuleert het antwoord, maar code controleert de getallen tegen d
 ## Als de controle iets vindt
 
 - Een **hard** probleem, zoals een getal dat niet in de data staat, een verkeerd schooljaar of een verkeerde instelling: het antwoord wordt ingehouden of aangepast. Je ziet dan "Eerste versie van dit antwoord is aangepast na controle".
-- In de chat kan een zin of tabelrij met zo'n getal vervallen. De app meldt dan: "Zinnen met een getal dat niet in de opgehaalde data staat, zijn weggelaten."
+- In de chat kan een zin of tabelrij met zo'n getal vervallen. De assistent meldt dan: "Zinnen met een getal dat niet in de opgehaalde data staat, zijn weggelaten."
 - Een **zacht** probleem: het antwoord blijft, met "Let op: …" eronder.
 
 ## Wat de controle niet dekt
