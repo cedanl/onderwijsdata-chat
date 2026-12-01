@@ -157,3 +157,10 @@ def test_een_andere_vraag_krijgt_het_studentenprofiel_niet(vraag):
 
 def test_de_moduledocstring_noemt_wat_bewust_ontbreekt():
     assert "Bewust niet als optie" in (profielmodule.__doc__ or "")
+
+
+def test_de_vraag_van_de_nepmodel_e2e_krijgt_geen_formulier():
+    """tests/e2e/mock-llm.spec.js stelt deze vraag aan het nepmodel; een formulier ervoor laat de e2e-job falen (#1308)."""
+    assert vaste_vragen("Hoeveel mbo-studenten waren er in 2023/24 landelijk in de bol?") == []
+    # Zonder de afbakening wel: dat is het gedrag waarvoor de vraag is aangepast.
+    assert vaste_vragen("Hoeveel mbo-studenten zijn er landelijk?") != []
