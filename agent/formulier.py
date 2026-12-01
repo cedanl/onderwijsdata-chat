@@ -11,6 +11,7 @@ per vraag de kop en de keuze, zodat `_vraag_met_keuzes` (agent/run.py) de vraag 
 
 from __future__ import annotations
 
+import itertools
 import secrets
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -26,8 +27,6 @@ OPEN = "clarify_formulier"
 _KOPPEN = {
     "scope": "Instelling of woonplaats",
     "maat": "Maat",
-    "fase": "Instroom",
-    "afbakening": "Afbakening",
     "keuze": "Keuze",
 }
 
@@ -51,7 +50,13 @@ def _optie(optie) -> dict | None:
 
 
 def vraag(
-    sleutel: str, tekst: str, opties: Iterable, *, meerdere: bool = False, alleen_bij: dict | None = None
+    sleutel: str,
+    tekst: str,
+    opties: Iterable,
+    *,
+    kop: str | None = None,
+    meerdere: bool = False,
+    alleen_bij: dict | None = None,
 ) -> dict:
     """Eén vraag van het formulier, met precies één aanbevolen optie (de gemarkeerde, anders de eerste)."""
     schoon = [o for o in (_optie(o) for o in opties) if o is not None]
@@ -62,7 +67,7 @@ def vraag(
             o["aanbevolen"] = True
     uit: dict = {
         "sleutel": sleutel,
-        "kop": _KOPPEN.get(sleutel, sleutel.capitalize()),
+        "kop": kop or _KOPPEN.get(sleutel, sleutel.capitalize()),
         "vraag": tekst,
         "opties": schoon,
     }
@@ -73,9 +78,36 @@ def vraag(
     return uit
 
 
+def _zichtbaar_bij(vragen: list[dict], keuzes: dict[str, str]) -> int:
+    """Hoeveel vragen er in beeld staan als `keuzes` (sleutel → gekozen label) gekozen zijn."""
+    return sum(
+        1 for v in vragen if not v.get("alleen_bij") or keuzes.get(v["alleen_bij"]["vraag"]) == v["alleen_bij"]["optie"]
+    )
+
+
+def max_zichtbaar(vragen: list[dict]) -> int:
+    """Het grootste aantal vragen dat bij één reeks keuzes tegelijk in beeld staat: een vraag met `alleen_bij` telt alleen
+    in de tak waar ze bij hoort, dus twee takken tellen niet op."""
+    ouders = sorted({v["alleen_bij"]["vraag"] for v in vragen if v.get("alleen_bij")})
+    labels = {o: [x["label"] for v in vragen if v["sleutel"] == o for x in v["opties"]] or [None] for o in ouders}
+    return max(
+        (
+            _zichtbaar_bij(vragen, dict(zip(ouders, keuze, strict=True)))
+            for keuze in itertools.product(*labels.values())
+        ),
+        default=_zichtbaar_bij(vragen, {}),
+    )
+
+
 def maak(vragen: list[dict]) -> dict:
-    """Het formulier met een nieuw `id`; hoogstens MAX_VRAGEN vragen, in de gegeven volgorde."""
-    return {"id": secrets.token_hex(6), "vragen": vragen[:MAX_VRAGEN]}
+    """Het formulier met een nieuw `id`; hoogstens MAX_VRAGEN vragen tegelijk zichtbaar. Past het niet, dan valt de laatste
+    vraag af (de volgorde is die van belang), met de vragen die van haar afhangen."""
+    gekozen = list(vragen)
+    while gekozen and max_zichtbaar(gekozen) > MAX_VRAGEN:
+        gekozen.pop()
+        sleutels = {v["sleutel"] for v in gekozen}
+        gekozen = [v for v in gekozen if not v.get("alleen_bij") or v["alleen_bij"]["vraag"] in sleutels]
+    return {"id": secrets.token_hex(6), "vragen": gekozen}
 
 
 def als_tekst(formulier: dict) -> str:

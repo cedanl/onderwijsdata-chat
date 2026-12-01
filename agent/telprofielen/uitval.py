@@ -1,0 +1,141 @@
+"""Het profiel uitval en voortijdig schoolverlaten, mbo (#1308, profiel 5 uit de bijlage van #1304).
+
+Herkenning: uitval, voortijdig schoolverlaten, vsv of uitvallers in een vraag naar cijfers (hoeveel, percentage, trend,
+landelijk), of stoppen met een studie en wisselen van opleiding bij een telling (hoeveel, aantal). "Schoolverlaters" op zich is geen uitval: dat zijn de schoolverlaters van ROA
+(prognose.py).
+
+Wat de opties betekenen, volgt uit wat de app kan laden:
+
+- **Landelijk (CBS 85368NED)**: leerlingen die in een jaar het onderwijs verlaten zonder startkwalificatie, de jaarlijkse
+  aanwas per schooljaar. De tabel gaat over mbo en vo; de chat laadt alleen de mbo-rijen (`CBS_SECTORFILTER`), want het
+  vo is geen onderdeel van het profiel.
+- **Per mbo-instelling (DUO)**: het percentage nieuwe vsv'ers uit het jaardocument mbo (`get_mbo_indicatoren`), met de
+  vergelijkingsgroep (alle roc's of alle beroepscolleges), drie schooljaren; het laatste jaar is voorlopig. Het
+  cijfer verschilt van dat van CBS door definitie en populatie (docs/databronnen.md): de beschrijving zegt dat.
+- **Welk deel van het mbo (alleen bij CBS)**: de dimensie `Onderwijssoort` van 85368NED kent de totalen van het mbo, de
+  niveaus (entree, 2, 3, 4) en de leerwegen (bol, bbl, extranei) als losse categorieën. Het is één dimensie, dus de
+  keuze is niveau of leerweg, niet allebei.
+
+Bewust niet als optie, uit de bijlage:
+
+- **Hbo en wo: wie na het eerste jaar stopt of van opleiding wisselt**: geen bron die de app laadt. De CBS-cohorten geven
+  alleen diploma's en de onderwijspositie op een peilmoment, geen uitval, en de doorstroom naar jaar 2 per opleiding
+  staat in de Studiekeuzedatabase achter een sleutel. Over een ho-vraag legt het profiel niets voor, zodat het model
+  zegt wat er niet is.
+- **Regio**: het cijfer per regio staat in CBS 84780NED, die de chat niet laadt (alle onderwijssoorten, zonder
+  sectorselectie). Landelijk of per instelling volgt uit de definitie, dus de regio is geen eigen vraag.
+"""
+
+from __future__ import annotations
+
+import re
+
+from tools import instelling
+
+from .bepaald import HO, MBO, leerweg, periode, sector
+from .motor import Context, Dimensie, Profiel
+
+_TELLING = re.compile(r"\b(hoeveel|aantal(?:len)?|percentage|aandeel)\b", re.IGNORECASE)
+_UITVAL = re.compile(
+    r"\b(uitval\w*|voortijdig\w* schoolverla\w*|vsv\w*|uitvallers?|drop-?outs?)\b|\bstudie-?uitval\b", re.IGNORECASE
+)
+# Een vraag naar cijfers: "wat is vsv?" vraagt een uitleg, geen aantal.
+_CIJFER = re.compile(
+    r"\b(hoeveel|aantal(?:len)?|percentage\w*|aandeel|hoe (?:hoog|groot|vaak)|cijfers?|trend\w*|ontwikkeling\w*|verloop|"
+    r"per (?:jaar|schooljaar|instelling)|landelijk\w*)\b",
+    re.IGNORECASE,
+)
+# Stoppen of wisselen is alleen uitval bij een telling: "hoe stop ik met roken" is het niet.
+_STOPPEN = re.compile(r"\b(stopp\w+|switch\w+|wissel\w+ van (?:studie|opleiding))\b", re.IGNORECASE)
+_LANDELIJK = re.compile(r"\b(landelijk\w*|nederland\w*)\b", re.IGNORECASE)
+_NIVEAU = re.compile(r"\b(niveau ?[1-4]|entree\w*|mbo ?[1-4])\b", re.IGNORECASE)
+
+CBS_VSV = "Voortijdig schoolverlaten, landelijk (CBS)"
+DUO_VSV = "Nieuwe vsv'ers per mbo-instelling (DUO)"
+HEEL_MBO = "Heel het mbo samen"
+PER_NIVEAU = "Per niveau: entree, 2, 3 en 4 naast elkaar"
+PER_LEERWEG = "Per leerweg: bol en bbl naast elkaar"
+
+
+def _herkent(ctx: Context) -> bool:
+    return bool(
+        (_UITVAL.search(ctx.vraag) and _CIJFER.search(ctx.vraag))
+        or (_TELLING.search(ctx.vraag) and _STOPPEN.search(ctx.vraag))
+    )
+
+
+def _buiten_bron(ctx: Context) -> bool:
+    """Gaat de vraag over hbo of wo: daar laadt de app geen uitval, dus het profiel vraagt niets."""
+    return sector(ctx) == HO
+
+
+def _definitie(ctx: Context) -> str | None:
+    """Het label van de bron die de vraag al kiest: een mbo-instelling is DUO, "landelijk" is CBS."""
+    if _buiten_bron(ctx):
+        return ""
+    if sector(ctx) == MBO and (
+        instelling.genoemde_namen(ctx.vraag) or str(ctx.settings.get("instelling") or "").strip()
+    ):
+        return DUO_VSV
+    return CBS_VSV if _LANDELIJK.search(ctx.vraag) else None
+
+
+def _deel(ctx: Context) -> str | None:
+    return "" if leerweg(ctx) is not None or _NIVEAU.search(ctx.vraag) else None
+
+
+def _periode(ctx: Context) -> str | None:
+    return "" if _buiten_bron(ctx) else periode(ctx)
+
+
+UITVAL = Profiel(
+    "uitval",
+    _herkent,
+    (
+        Dimensie(
+            "uitval",
+            "Uitval",
+            "Welke uitval bedoel je?",
+            (
+                {
+                    "label": CBS_VSV,
+                    "beschrijving": "Jongeren die het onderwijs verlaten zonder startkwalificatie, landelijk per "
+                    "schooljaar. Alleen het mbo.",
+                    "aanbevolen": True,
+                },
+                {
+                    "label": DUO_VSV,
+                    "beschrijving": "Het percentage nieuwe vsv'ers van één instelling, naast haar vergelijkingsgroep. "
+                    "CBS en DUO geven andere cijfers: de definitie en de populatie verschillen.",
+                },
+            ),
+            _definitie,
+        ),
+        Dimensie(
+            "deel",
+            "Deel van het mbo",
+            "Welk deel van het mbo?",
+            (
+                {"label": HEEL_MBO, "beschrijving": "Eén totaal voor alle niveaus en leerwegen.", "aanbevolen": True},
+                {"label": PER_NIVEAU, "beschrijving": "Vier cijfers, één per niveau."},
+                {"label": PER_LEERWEG, "beschrijving": "Bol en bbl, met de examendeelnemers (extranei) apart."},
+            ),
+            _deel,
+            alleen_bij=("uitval", CBS_VSV),
+        ),
+        Dimensie(
+            "periode",
+            "Periode",
+            "Welk schooljaar?",
+            (
+                {
+                    "label": "Laatste beschikbare schooljaar",
+                    "beschrijving": "Het nieuwste schooljaar; CBS en DUO noemen het voorlopig.",
+                    "aanbevolen": True,
+                },
+                {"label": "Laatste 5 jaar als trend", "beschrijving": "Eén cijfer per schooljaar; DUO heeft er drie."},
+            ),
+            _periode,
+        ),
+    ),
+)

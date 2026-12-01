@@ -66,19 +66,25 @@ routes; het model slaat een stap over die niet nodig is.
 
 ### Vóór de route: verduidelijking
 
-Vier open slots herkent de app zelf, vóór het model de vraag ziet (`agent/scopevraag.py`):
+Open slots herkent de app zelf, vóór het model de vraag ziet (`agent/vaste_vragen.py`):
 - een telling bij een plaats die in meer dan één instellingsnaam uit het register zit ("Hoeveel studenten heeft
-  Utrecht?"): een kaart met de instellingen uit het register en de woonplaats als opties;
-- een kort thema zonder maat ("arbeidsmarkt"): een kaart met de catalogusrecords die `search_catalog` bovenaan zet,
+  Utrecht?"): een vraag met de instellingen uit het register en de woonplaats als opties;
+- een kort thema zonder maat ("arbeidsmarkt"): een vraag met de catalogusrecords die `search_catalog` bovenaan zet,
   mits elke term raakt;
-- instroom in het hoger onderwijs zonder fase ("de instroom van de HvA"): een kaart met twee opties. De eerste is
-  eerstejaars ho per instelling (DUO, zonder doorstroom naar een master). De tweede is landelijk per hbo en wo, met de
-  masters erbij (CBS 85422NED). Dezelfde vraag geeft zo altijd dezelfde eerste stap; de opties zijn
-  altijd geldig. Noemt de vraag een instelling, of bepaalt het profiel haar, dan komt er geen kaart;
-- een telling van personen zonder instelling, sector of gebied ("Hoeveel studenten?"): een kaart met twee opties,
-  landelijk (mbo, hbo en wo samen) of per sector. Een instelling of regio vult de gebruiker in bij "Anders".
-  Noemt de vraag een sector, gebied, eigennaam of instelling, of bepaalt het profiel de instelling of sector, dan
-  komt er geen kaart.
+- een **telvraag** met een vast profiel (`agent/telprofielen/`): per maat een lijst dimensies (wat er geteld wordt, wie,
+  wanneer, waar). De app laat weg wat de vraag of het profiel van de gebruiker al vastlegt (een sector, instelling,
+  jaar, fase of gebied in de vraag, een sector of instelling in het profiel) en vraagt de rest, altijd in dezelfde
+  volgorde en met dezelfde woorden. Een dimensie die van een eerdere keuze afhangt (de fase bij "ook masters", de
+  mbo-instroom bij "mbo"), staat er alleen bij die keuze. Hoogstens vier vragen staan tegelijk in beeld; wat niet
+  past, is een aanname van het model onder "Uitgangspunt". Een optie staat er alleen als de app de bron kan laden die
+  haar onderscheidt; per profiel zegt de moduledocstring waar de opties vandaan komen en wat is weggelaten.
+  Profielen: **instroom** (ho en mbo: onderwijs, definitie, fase alleen bij CBS, periode; in het mbo de instroom uit
+  het vmbo, CBS landelijk of DUO per instelling), **studenten** (onderwijs, personen of inschrijvingen, opleidingsvorm,
+  leerweg, periode, regio), **diploma's en rendement** (ho of mbo, aantal of rendement na 4, 5 of 7 jaar, soort diploma
+  of niveau), **uitval en vsv** (mbo: CBS landelijk of DUO per instelling, welk deel van het mbo), **vacatures**
+  (openstaand of ontstaan, met elk een eigen uitsplitsing) en **prognose** (ROA: prognose of wat schoolverlaters doen,
+  per niveau of sector, regio). Een vraag die geen profiel herkent, krijgt geen vraag uit code. Een waarom-vraag, een
+  vraag die een dataset noemt en een vraag die al alles vastlegt, ook niet.
 
 Alle open slots komen samen in **één formulier** (`agent/formulier.py`): per slot een vraag met radiobuttons, de
 aanbevolen optie vooraf gekozen, altijd een vrij antwoord bij "Anders", en één knop "Antwoorden bevestigen". Een vraag

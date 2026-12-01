@@ -12,14 +12,15 @@ from unittest.mock import patch
 import pytest
 
 from agent import scopevraag as module
-from agent.scopevraag import Kaart, maatvraag, plaatsvraag, scopevragen
+from agent.scopevraag import Kaart, maatvraag, plaatsvraag
+from agent.vaste_vragen import vaste_vragen
 from tools import instelling, scopeprofiel
 from tools.schemas import TOOL_GET_ONTSTANE_VACATURES, TOOL_GET_UWV_VACATURES, TOOL_GET_VACATURES
 
 
 def _eerste_kaart(vraag: str, settings: dict | None = None) -> Kaart | None:
     """Het eerste open slot in het formulier (#1306), of None als code niets vraagt."""
-    kaarten = scopevragen(vraag, settings)
+    kaarten = vaste_vragen(vraag, settings)
     return kaarten[0] if kaarten else None
 
 
@@ -149,7 +150,8 @@ _UWV_PROVINCIE = "Hoeveel vacatures in de zorg staan er in de provincie Utrecht 
 def test_een_gebied_of_de_arbeidsmarkt_krijgt_geen_plaatskaart(vraag):
     """Een vraag die de plaats een gebied noemt of over vacatures gaat, gaat niet over een instelling (#953)."""
     assert plaatsvraag(vraag) is None
-    assert _eerste_kaart(vraag) is None
+    kaart = _eerste_kaart(vraag)  # een telvraagprofiel mag wel vragen wat er geteld wordt, maar niet welke 'Utrecht'
+    assert kaart is None or kaart.slot != "scope"
 
 
 @pytest.mark.parametrize(
@@ -290,7 +292,8 @@ def test_scopevraag_kiest_eerst_de_scope_en_dan_de_maat():
         scope, maat = _eerste_kaart("Hoeveel studenten heeft Utrecht?"), _eerste_kaart("welzijn van studenten")
         assert scope is not None and scope.slot == "scope"
         assert maat is not None and maat.slot == "maat"
-        assert _eerste_kaart("Hoeveel studenten heeft de HU?") is None
+        kaart = _eerste_kaart("Hoeveel studenten heeft de HU?")  # de instelling staat er: geen scope, geen maat
+        assert kaart is None or kaart.slot not in {"scope", "maat"}
 
 
 # --- de beurt: de kaart komt vóór het model ---------------------------------------------------
@@ -372,7 +375,8 @@ def test_de_uwv_vraag_over_een_provincie_gaat_naar_het_model_met_de_uwv_tool():
 
 @pytest.mark.parametrize("vraag", ["Hoeveel vacatures zijn er in Gelderland?", "Hoeveel vacatures zijn er in Arnhem?"])
 def test_een_vacaturevraag_gaat_naar_het_model_met_de_actuele_vacaturetools(vraag):
-    """#1226: geen kaart vóór het model, en get_vacatures (CBS, actueel) staat naast het UWV-archief in de toolset."""
+    """#1226: get_vacatures (CBS, actueel) staat naast het UWV-archief in de toolset. Zonder de vragen van het
+    vacaturesprofiel (#1308): het model hoort over de toolset te beslissen, niet over een formulier."""
     run_module = importlib.import_module("agent.run")
     gezien: dict = {}
     events: list[dict] = []
@@ -387,11 +391,11 @@ def test_een_vacaturevraag_gaat_naar_het_model_met_de_actuele_vacaturetools(vraa
     session = {"chat_settings": {}, "clarify_rondes": 0}
     with (
         patch.object(run_module, "tool_loop", model),
+        patch.object(run_module, "vaste_vragen", lambda *a, **k: []),
         patch.object(run_module, "build_system", lambda *a, **k: []),
         pytest.raises(AssertionError, match="het model is aangeroepen"),
     ):
         asyncio.run(run_module.run([{"role": "user", "content": vraag}], session, emit))
-    assert "clarification" not in [e["type"] for e in events]
     assert {TOOL_GET_VACATURES, TOOL_GET_ONTSTANE_VACATURES, TOOL_GET_UWV_VACATURES} <= set(gezien["tools"])
     # De actuele tool staat vóór het archief: het model leest de toolset van boven naar beneden.
     assert gezien["tools"].index(TOOL_GET_VACATURES) < gezien["tools"].index(TOOL_GET_UWV_VACATURES)
@@ -404,7 +408,7 @@ def test_alle_open_slots_komen_samen_in_een_formulier():
     assert tekst == ""
     [formulier] = events
     assert formulier["type"] == "clarification" and formulier["vast"] is True
-    assert [v["sleutel"] for v in formulier["vragen"]] == ["scope", "fase"]
+    assert [v["sleutel"] for v in formulier["vragen"]] == ["scope", "definitie", "fase", "periode"]
     assert all(sum(o.get("aanbevolen", False) for o in v["opties"]) == 1 for v in formulier["vragen"])
     assert session["clarify_formulier"]["id"] == formulier["id"]
     assert all(v["vraag"] in messages[-1]["content"] for v in formulier["vragen"])
@@ -413,7 +417,9 @@ def test_alle_open_slots_komen_samen_in_een_formulier():
 def test_na_een_beantwoord_formulier_vraagt_code_niets_meer():
     session = {"chat_settings": {}, "clarify_rondes": 1}
     with (
-        patch.object(module, "scopevragen", side_effect=AssertionError("tweede formulier")),
+        patch.object(
+            importlib.import_module("agent.run"), "vaste_vragen", side_effect=AssertionError("tweede formulier")
+        ),
         pytest.raises(AssertionError, match="het model is aangeroepen"),
     ):
         _beurt("Hoeveel studenten heeft Utrecht?", session)

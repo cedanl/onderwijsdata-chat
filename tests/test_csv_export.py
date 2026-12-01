@@ -33,6 +33,8 @@ from tools.exportnoten import ONVOLLEDIG_EXPORT
 from tools.query import query_data
 from tools.store import KeyMeta
 
+pytestmark = pytest.mark.usefixtures("zonder_scopekaart")  # de kaart uit code is hier niet het onderwerp
+
 _DF = pd.DataFrame(
     {
         "STUDIEJAAR": [2022, 2023, 2023],

@@ -13,16 +13,17 @@ import pytest
 from agent import scopevraag as scopevraag_module
 from agent import vo_school
 from agent.po_vraag import po_vraag
-from agent.scopevraag import Kaart, scopevragen
+from agent.scopevraag import Kaart
 from agent.stream import StreamResult
 from agent.vaste_antwoorden import SCOPE_UITLEG
+from agent.vaste_vragen import vaste_vragen
 from tests.test_scopevraag import _REGISTER
 from tools import instelling
 
 
 def _eerste_kaart(vraag: str, settings: dict | None = None) -> Kaart | None:
     """Het eerste open slot in het formulier (#1306), of None als code niets vraagt."""
-    kaarten = scopevragen(vraag, settings)
+    kaarten = vaste_vragen(vraag, settings)
     return kaarten[0] if kaarten else None
 
 

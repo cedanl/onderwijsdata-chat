@@ -125,9 +125,24 @@ def test_met_gebouwde_frontend_is_een_onbekende_api_get_dezelfde_404(tmp_path, p
 # ── De echte app ─────────────────────────────────────────────────────────────
 
 
+def _anonieme_server(monkeypatch) -> None:
+    """De app zonder inlog, wat een eerdere test ook achterliet.
+
+    `tests/conftest.py::app_client` herlaadt `core.auth` met inlog aan en zet dat niet terug. Een test hier zonder inlog
+    kreeg dan 401, afhankelijk van welke bestanden er vóór draaiden (scripts/pytest_shard.py verdeelt ze over de
+    CI-delen). `get_current_user` leest `AUTH_ENABLED` en `USERS` uit `core.auth` zelf: die zetten we terug, per test.
+    Geen modules herladen of weghalen: andere testbestanden houden een verwijzing naar `routes.chat` en patchen die."""
+    from core import auth
+
+    monkeypatch.setattr(auth, "AUTH_ENABLED", False)
+    monkeypatch.setattr(auth, "OIDC_ENABLED", False)
+    monkeypatch.setattr(auth, "USERS", {})
+
+
 @pytest.fixture
 def server_client(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "test.db"))
+    _anonieme_server(monkeypatch)
     from persistence import db
 
     db.init_db()

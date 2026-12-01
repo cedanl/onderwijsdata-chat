@@ -19,6 +19,8 @@ from tools import store
 from tools.scopeprofiel import VO_CONTEXT_DEEL
 from tools.store import KeyMeta
 
+pytestmark = pytest.mark.usefixtures("zonder_scopekaart")  # de kaart uit code is hier niet het onderwerp
+
 run_module = importlib.import_module("agent.run")
 loop_module = importlib.import_module("agent.loop")
 
