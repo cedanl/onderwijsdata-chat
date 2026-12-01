@@ -10,7 +10,7 @@ Van CBS, DUO, RIO, ROA en UWV, en waar de omgeving ze aanzet ook van de Studieke
 
 ## Wat betekent "gearchiveerd" bij een CBS-tabel?
 
-Een tabel die CBS niet meer bijwerkt. De app noemt dan de laatste periode, bijvoorbeeld "gearchiveerd, laatste periode 2016/'17". Het UWV-vacaturearchief (peildatum 16-05-2023) heet zo omdat UWV die reeks niet meer maakt; actuele vacatures komen van CBS.
+Een tabel die CBS niet meer bijwerkt. De assistent noemt dan de laatste periode, bijvoorbeeld "gearchiveerd, laatste periode 2016/'17". Het UWV-vacaturearchief (peildatum 16-05-2023) heet zo omdat UWV die reeks niet meer maakt; actuele vacatures komen van CBS.
 
 ## Waarom zie ik vo-cijfers als ik naar mbo, hbo of wo vroeg?
 
@@ -31,8 +31,8 @@ Ja. Met **Geavanceerd** staat bij elke stap een Python-snippet. Je kunt een gesp
 ## Welke vragen kan de chat niet beantwoorden?
 
 - Vragen buiten mbo, hbo en wo (po, so en vo), behalve de vo-context hierboven.
-- Vragen over individuele studenten of personen: de app gebruikt alleen geaggregeerde data en neemt of ondersteunt geen besluit over een persoon.
-- Cijfers die een bron niet publiceert. Een kleine groep (bij DUO 1 tot en met 4) blijft onderdrukt en de app rekent zo'n cel niet terug uit een totaal. Ze zegt dan: "Deze cel is door de bron onderdrukt; terugrekenen geven we niet."
+- Vragen over individuele studenten of personen: de assistent gebruikt alleen geaggregeerde data en neemt of ondersteunt geen besluit over een persoon.
+- Cijfers die een bron niet publiceert. Een kleine groep (bij DUO 1 tot en met 4) blijft onderdrukt en de assistent rekent zo'n cel niet terug uit een totaal. Ze zegt dan: "Deze cel is door de bron onderdrukt; terugrekenen geven we niet."
 
 ## Waarom staat de pagina Dashboards er niet?
 

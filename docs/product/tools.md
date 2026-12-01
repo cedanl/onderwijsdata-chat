@@ -13,7 +13,7 @@ Deze pagina zegt per hulpmiddel wat het doet, wanneer het wordt gebruikt en wat 
 | Hulpmiddel | Wat het doet | Een voorbeeldvraag |
 |---|---|---|
 | `get_maat` | Geeft een vaste maat: het aantal ingeschreven personen, inschrijvingen of eerstejaars in het hoger onderwijs per instelling, het aantal deelnemers in hbo of wo landelijk, het aantal mbo-studenten per instelling of landelijk, en de doorstroom van vmbo naar mbo. Het model kiest de maat, de instelling en het jaar; de code kiest het bestand, de kolommen en de codes, zodat dezelfde vraag hetzelfde getal geeft. Onder het antwoord staan ook de andere gangbare definities (bijvoorbeeld met of zonder extranei, alleen voltijd). | "Hoeveel eerstejaars had Hogeschool Utrecht in 2024/25?" |
-| `vergelijkingsgroep` | Geeft de instellingen waarmee een instelling wordt vergeleken, dezelfde groep als op het dashboard Mijn instelling. Je kiest de peers niet zelf; de app bepaalt ze. | "Met welke instellingen wordt ROC Mondriaan vergeleken?" |
+| `vergelijkingsgroep` | Geeft de instellingen waarmee een instelling wordt vergeleken, dezelfde groep als op het dashboard Mijn instelling. Je kiest de peers niet zelf; de assistent bepaalt ze. | "Met welke instellingen wordt ROC Mondriaan vergeleken?" |
 
 ## Zoeken en verkennen
 
@@ -73,7 +73,7 @@ Deze pagina zegt per hulpmiddel wat het doet, wanneer het wordt gebruikt en wat 
 | `create_choropleth_map` | Maakt een kaart van Nederland op provincie-, gemeente- of COROP-niveau. | "Toon de instroom per provincie op een kaart." |
 | `clarify_scope` | Stelt je een keuzevraag als je vraag meer dan één uitleg heeft, bijvoorbeeld welke definitie of welk jaar je bedoelt. | De assistent vraagt: "Bedoel je personen of inschrijvingen?" |
 
-Onder elk antwoord met data zet de app tot drie **vervolgvragen** die je kunt aanklikken. Die zijn geen hulpmiddel van het model: ze komen uit de voorbeeldvragen van de datasets die in het antwoord zijn gebruikt, en alleen vragen die de chat kan beantwoorden.
+Onder elk antwoord met data zet de assistent tot drie **vervolgvragen** die je kunt aanklikken. Die zijn geen hulpmiddel van het model: ze komen uit de voorbeeldvragen van de datasets die in het antwoord zijn gebruikt, en alleen vragen die de chat kan beantwoorden.
 
 ## Waar je op let
 
