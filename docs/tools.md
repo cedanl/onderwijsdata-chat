@@ -76,15 +76,16 @@ Vier open slots herkent de app zelf, vóór het model de vraag ziet (`agent/scop
   masters erbij (CBS 85422NED). Dezelfde vraag geeft zo altijd dezelfde eerste stap; de opties zijn
   altijd geldig. Noemt de vraag een instelling, of bepaalt het profiel haar, dan komt er geen kaart;
 - een telling van personen zonder instelling, sector of gebied ("Hoeveel studenten?"): een kaart met twee opties,
-  landelijk (mbo, hbo en wo samen) of per sector. Een instelling of regio noemt de gebruiker via "Anders formuleren".
+  landelijk (mbo, hbo en wo samen) of per sector. Een instelling of regio vult de gebruiker in bij "Anders".
   Noemt de vraag een sector, gebied, eigennaam of instelling, of bepaalt het profiel de instelling of sector, dan
   komt er geen kaart.
 
-Een vraag kan tot **drie kaarten** achter elkaar krijgen. Code leest daarvoor de vraag samen met de gekozen opties,
-vraagt een slot nooit twee keer (`clarify_slots` in de sessie) en laat het model daarna, tot de limiet, zelf een
-`clarify_scope` stellen als er nog een dimensie openstaat waar het antwoord van afhangt. Is een vraag op een andere
-manier dubbelzinnig, dan stelt het model zelf die vraag. Na de keuze volgt een van de routes hieronder; na de derde
-kaart is `clarify_scope` weg en gaat het model door met aannames die het noemt.
+Alle open slots komen samen in **één formulier** (`agent/formulier.py`): per slot een vraag met radiobuttons, de
+aanbevolen optie vooraf gekozen, altijd een vrij antwoord bij "Anders", en één knop "Antwoorden bevestigen". Een vraag
+krijgt hoogstens één formulier, met hoogstens vier vragen. Komt er geen uit code, dan kan het model er zelf één stellen
+met `clarify_scope` (één vraag, in hetzelfde formulier). Na het antwoord is `clarify_scope` weg en gaat het model door
+met aannames die het noemt. Het antwoord op het formulier is één verzoek voor de berichtlimiet; "Wijzig" vervangt het
+zolang er geen nieuwe vraag is.
 
 **De plankaart, alleen met Geavanceerd.** Gaat de vraag over twee of meer bronnen die het model koppelt of naast
 elkaar zet (route 3), dan legt het na het zoeken en controleren, vóór het eerste laden, het plan voor met de halt-tool

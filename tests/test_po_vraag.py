@@ -13,11 +13,18 @@ import pytest
 from agent import scopevraag as scopevraag_module
 from agent import vo_school
 from agent.po_vraag import po_vraag
-from agent.scopevraag import scopevraag
+from agent.scopevraag import Kaart, scopevragen
 from agent.stream import StreamResult
 from agent.vaste_antwoorden import SCOPE_UITLEG
 from tests.test_scopevraag import _REGISTER
 from tools import instelling
+
+
+def _eerste_kaart(vraag: str, settings: dict | None = None) -> Kaart | None:
+    """Het eerste open slot in het formulier (#1306), of None als code niets vraagt."""
+    kaarten = scopevragen(vraag, settings)
+    return kaarten[0] if kaarten else None
+
 
 run_module = importlib.import_module("agent.run")
 loop_module = importlib.import_module("agent.loop")
@@ -226,7 +233,7 @@ def test_de_issuevragen_krijgen_de_uitleg_zonder_model_en_zonder_tool(monkeypatc
 
 def test_de_uitleg_komt_voor_de_plaatskaart(monkeypatch):
     """C11: zonder de poort gaf "basisschool in Utrecht" de plaatskaart; een ho-telling bij Utrecht houdt hem."""
-    assert scopevraag(C11) is not None  # de kaart die de poort voor is
+    assert _eerste_kaart(C11) is not None  # de kaart die de poort voor is
 
     tekst, events = _beurt([_vraag(C11)])
     assert tekst == SCOPE_UITLEG
@@ -235,7 +242,7 @@ def test_de_uitleg_komt_voor_de_plaatskaart(monkeypatch):
     tekst, events = _beurt([_vraag("Hoeveel studenten heeft Utrecht?")])
     assert tekst == ""
     assert [e["type"] for e in events] == ["clarification"]
-    assert [o["label"] for o in events[0]["opties"]][:2] == ["Universiteit Utrecht", "Hogeschool Utrecht"]
+    assert [o["label"] for o in events[0]["vragen"][0]["opties"]][:2] == ["Universiteit Utrecht", "Hogeschool Utrecht"]
 
 
 @pytest.mark.usefixtures("zonder_scopekaart")

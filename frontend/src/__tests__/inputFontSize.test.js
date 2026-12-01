@@ -85,6 +85,8 @@ const FIELDS = [
   ['.wb-gallery-search-input'],
   // The confirmation field of "Verwijder al mijn gegevens" gets the focus when its dialog opens (#646).
   ['.mijn-gegevens-verwijderen-invoer'],
+  // Het tekstveld bij "Anders" in het verduidelijkingsformulier (#1306).
+  ['.formulier-anders'],
 ]
 
 describe('form fields on a phone (#590)', () => {

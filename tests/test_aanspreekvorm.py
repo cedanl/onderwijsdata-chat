@@ -61,10 +61,11 @@ def test_de_clarificatiekaart_toont_de_je_vorm():
     asyncio.run(_handle_clarify_scope(call, "", [], [], {}, emit))
 
     [kaart] = [e for e in events if e["type"] == "clarification"]
-    assert kaart["vraag"] == "Welk schooljaar bedoel je?"
-    assert kaart["opties"] == [
-        {"label": "Laatste jaar", "beschrijving": "Als je alleen het recentste jaar wilt"},
-        "Alle jaren",
+    [vraag] = kaart["vragen"]
+    assert vraag["vraag"] == "Welk schooljaar bedoel je?"
+    assert vraag["opties"] == [
+        {"label": "Laatste jaar", "beschrijving": "Als je alleen het recentste jaar wilt", "aanbevolen": True},
+        {"label": "Alle jaren"},
     ]
 
 

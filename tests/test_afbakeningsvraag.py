@@ -1,9 +1,8 @@
-"""Een kale telling krijgt een afbakeningskaart, en een vraag kan tot drie kaarten achter elkaar krijgen.
+"""Een kale telling krijgt een afbakeningsvraag, en een vraag krijgt hoogstens één formulier (#1306).
 
 "Hoeveel studenten?" noemt geen instelling, sector of gebied: het model koos dan stilzwijgend een
-afbakening. Code vraagt nu eerst waarvoor het aantal is (slot `afbakening`, agent/scopevraag.py). Een
-slot dat al gevraagd is, komt niet terug, en de beurt leest de vraag samen met de gekozen opties, zodat
-een tweede open slot een tweede kaart krijgt (hoogstens `MAX_CLARIFY_RONDES`).
+afbakening. Code vraagt nu eerst waarvoor het aantal is (slot `afbakening`, agent/scopevraag.py). Alle open slots
+staan samen in één formulier; na het antwoord komt er geen tweede, ook niet voor een slot dat nog open is.
 """
 
 import asyncio
@@ -13,9 +12,16 @@ from unittest.mock import patch
 import pytest
 
 from agent import scopevraag as module
-from agent.scopevraag import Kaart, afbakeningsvraag, scopevraag
+from agent.scopevraag import Kaart, afbakeningsvraag, scopevragen
 from data.arbeidsmarkt import SECTOR_INDELING, load_sector_indeling
 from tools import instelling
+
+
+def _eerste_kaart(vraag: str, settings: dict | None = None) -> Kaart | None:
+    """Het eerste open slot in het formulier (#1306), of None als code niets vraagt."""
+    kaarten = scopevragen(vraag, settings)
+    return kaarten[0] if kaarten else None
+
 
 _REGISTER = [
     {"naam": "Hogeschool Utrecht", "type": "hbo", "aliassen": ["HU"]},
@@ -48,7 +54,7 @@ def test_een_kale_telling_vraagt_waarvoor_het_aantal_is(vraag):
         "Per sector: mbo, hbo en wo naast elkaar",
     ]
     assert kaart.opties[0]["aanbevolen"] is True
-    assert "Anders formuleren" in kaart.vraag  # een instelling of regio noem je daar
+    assert "'Anders'" in kaart.vraag  # een instelling of regio vul je daar in
 
 
 @pytest.mark.parametrize(
@@ -98,7 +104,7 @@ def test_een_vraag_met_een_dataset_krijgt_geen_afbakeningskaart(vraag):
 
 @pytest.mark.parametrize("vraag", _DATASETVRAGEN)
 def test_een_vraag_met_een_dataset_krijgt_geen_kaart_van_welk_slot_ook(vraag):
-    assert scopevraag(vraag) is None
+    assert _eerste_kaart(vraag) is None
 
 
 @pytest.mark.parametrize(
@@ -111,16 +117,16 @@ def test_een_vraag_met_een_dataset_krijgt_geen_kaart_van_welk_slot_ook(vraag):
     ],
 )
 def test_een_jaartal_of_telling_zonder_dataset_houdt_de_afbakeningskaart(vraag):
-    assert _slot(scopevraag(vraag)) == "afbakening"
+    assert _slot(_eerste_kaart(vraag)) == "afbakening"
 
 
 def test_een_gewoon_woord_dat_een_rio_id_is_houdt_de_kaart():
-    assert _slot(scopevraag("Hoeveel studenten hebben erkenningen?")) == "afbakening"
+    assert _slot(_eerste_kaart("Hoeveel studenten hebben erkenningen?")) == "afbakening"
 
 
 def test_de_andere_slots_blijven_zonder_dataset():
-    assert _slot(scopevraag("Hoeveel studenten heeft Utrecht?")) == "scope"
-    assert _slot(scopevraag("Hoeveel studenten?")) == "afbakening"
+    assert _slot(_eerste_kaart("Hoeveel studenten heeft Utrecht?")) == "scope"
+    assert _slot(_eerste_kaart("Hoeveel studenten?")) == "afbakening"
 
 
 def test_het_profiel_bepaalt_de_afbakening():
@@ -135,15 +141,8 @@ def _slot(kaart: Kaart | None) -> str:
 
 
 def test_scopevraag_vraagt_de_afbakening_na_scope_maat_en_fase():
-    assert _slot(scopevraag("Hoeveel studenten?")) == "afbakening"
-    assert _slot(scopevraag("Hoeveel studenten heeft Utrecht?")) == "scope"
-
-
-def test_een_slot_dat_al_gevraagd_is_komt_niet_terug():
-    assert scopevraag("Hoeveel studenten?", None, eerder={"afbakening"}) is None
-    assert scopevraag("Hoeveel studenten heeft Utrecht?", None, eerder={"scope"}) is None
-    # Een ander open slot mag nog wel.
-    assert _slot(scopevraag("Hoeveel studenten heeft Utrecht?", None, eerder={"afbakening"})) == "scope"
+    assert _slot(_eerste_kaart("Hoeveel studenten?")) == "afbakening"
+    assert _slot(_eerste_kaart("Hoeveel studenten heeft Utrecht?")) == "scope"
 
 
 def test_de_gekozen_afbakening_sluit_het_slot_ook_zonder_geheugen():
@@ -184,12 +183,12 @@ def test_de_beurt_stelt_de_afbakeningskaart_zonder_het_model():
     tekst, events = _beurt(messages, session)
     assert tekst == ""
     assert [e["type"] for e in events] == ["clarification"]
-    assert session["clarify_slots"] == ["afbakening"]
-    assert messages[-1] == {"role": "assistant", "content": events[0]["vraag"]}
+    assert [v["sleutel"] for v in events[0]["vragen"]] == ["afbakening"] and events[0]["vast"] is True
+    assert messages[-1]["role"] == "assistant" and events[0]["vragen"][0]["vraag"] in messages[-1]["content"]
 
 
 def test_na_de_gekozen_afbakening_gaat_de_vraag_naar_het_model():
-    session = {"chat_settings": {}, "clarify_rondes": 1, "clarify_slots": ["afbakening"]}
+    session = {"chat_settings": {}, "clarify_rondes": 1}
     messages = [
         {"role": "user", "content": "Hoeveel studenten?"},
         {"role": "assistant", "content": "Waarvoor wil je het aantal?"},
@@ -199,22 +198,20 @@ def test_na_de_gekozen_afbakening_gaat_de_vraag_naar_het_model():
         _beurt(messages, session)
 
 
-def test_een_tweede_open_slot_krijgt_een_tweede_kaart():
-    """De vraag wordt samen met de keuze gelezen: na de fasekeuze is de plaats nog open."""
-    session = {"chat_settings": {}, "clarify_rondes": 1, "clarify_slots": ["fase"]}
+def test_na_het_formulier_komt_geen_tweede_ook_niet_voor_een_open_slot():
+    """Eén formulier per vraag (#1306): wat na de keuzes nog open is, wordt een aanname van het model."""
+    session = {"chat_settings": {}, "clarify_rondes": 1}
     messages = [
         {"role": "user", "content": "Hoeveel studenten heeft Utrecht?"},
         {"role": "assistant", "content": "Welke instroom bedoel je?"},
-        {"role": "user", "content": "Ook masters: landelijk per hbo en wo (CBS 85422NED)"},
+        {"role": "user", "content": "Instroom: Ook masters: landelijk per hbo en wo (CBS 85422NED)"},
     ]
-    _, events = _beurt(messages, session)
-    assert [e["type"] for e in events] == ["clarification"]
-    assert "Utrecht" in events[0]["vraag"]
-    assert session["clarify_slots"] == ["fase", "scope"]
+    with pytest.raises(AssertionError, match="het model is aangeroepen"):
+        _beurt(messages, session)
 
 
 def test_hetzelfde_slot_wordt_niet_twee_keer_gevraagd():
-    session = {"chat_settings": {}, "clarify_rondes": 1, "clarify_slots": ["scope"]}
+    session = {"chat_settings": {}, "clarify_rondes": 1}
     messages = [
         {"role": "user", "content": "Hoeveel studenten heeft Utrecht?"},
         {"role": "assistant", "content": "Over welke 'Utrecht' gaat je vraag?"},
@@ -238,7 +235,7 @@ _WAAROM_TECHNIEK = "Hoe komt het dat het aantal eerstejaars in de techniek daalt
 
 def test_een_waarom_vraag_over_een_studierichting_krijgt_geen_afbakeningskaart():
     assert afbakeningsvraag(_WAAROM_TECHNIEK) is None
-    kaart = scopevraag(_WAAROM_TECHNIEK)
+    kaart = _eerste_kaart(_WAAROM_TECHNIEK)
     assert kaart is None or kaart.slot != "afbakening"
 
 

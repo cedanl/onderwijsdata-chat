@@ -6,6 +6,8 @@ export function clarificationAnswer(messages, index) {
   return next ? { answered: true, choice: next.content } : { answered: false, choice: null }
 }
 
+// Alleen een losse kaart is na herladen nog te kiezen: een verduidelijkingsformulier (#1306) is dan verlopen, want de
+// server kent zijn id niet meer. Dat heeft geen `clarification`, dus telt hier niet.
 export function hasOpenClarification(messages) {
   return !!messages.at(-1)?.clarification
 }
@@ -13,10 +15,12 @@ export function hasOpenClarification(messages) {
 // The question a clarification card asks about (#494), for "Anders formuleren": the nearest earlier
 // question with text. A click on the card right before it is a choice, not a question, so a chain
 // of cards leads back to the question that started it; a typed answer does count. Null if none.
+// Het antwoord op een verduidelijkingsformulier (#1306, `formulierAntwoord`) is ook een keuze, geen vraag.
 export function originalQuestion(messages, index) {
   const j = messages.slice(0, index).findLastIndex(isQuestion)
   if (j < 0) return null
   const { content } = messages[j]
+  if (messages[j].formulierAntwoord) return originalQuestion(messages, j)
   return isChoiceOn(messages[j - 1], content) ? originalQuestion(messages, j - 1) : content
 }
 

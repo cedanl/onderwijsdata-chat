@@ -93,7 +93,7 @@ Zie [Configuratie → SURF SRAM-login](configuratie/index.md#surf-sram-login-oid
 
 | Methode | Pad | Beschrijving |
 |---------|-----|--------------|
-| `WebSocket` | `/api/chat` (token als subprotocol: `["bearer", <token>]`) | WebSocket-sessie voor chat. Ondersteunt actions: `message`, `stop`, `ping`, `reset`, `settings`, `history`, `clarification_choice`, `plan_bevestigen`, `plan_aanpassen`, `generate_report`, `report_checklist`, `eigen_getal`. Een onbekende action of misvormd frame krijgt een `error`-event; de verbinding blijft open. `generate_dashboard` en `refresh_dashboard` zijn weg met de dashboardbouwer, net als `POST /api/dashboard/refresh` |
+| `WebSocket` | `/api/chat` (token als subprotocol: `["bearer", <token>]`) | WebSocket-sessie voor chat. Ondersteunt actions: `message`, `stop`, `ping`, `reset`, `settings`, `history`, `clarification_choice`, `clarification_form`, `plan_bevestigen`, `plan_aanpassen`, `generate_report`, `report_checklist`, `eigen_getal`. Een onbekende action of misvormd frame krijgt een `error`-event; de verbinding blijft open. `generate_dashboard` en `refresh_dashboard` zijn weg met de dashboardbouwer, net als `POST /api/dashboard/refresh` |
 
 - `reset` ("Nieuw gesprek") laat de server het lopende gesprek vergeten, inclusief geladen data; de server bevestigt met `reset_done`.
 - `ping` is de hartslag van de frontend; de server antwoordt met `pong`.
@@ -101,8 +101,16 @@ Zie [Configuratie → SURF SRAM-login](configuratie/index.md#surf-sram-login-oid
   alleen binnen het aanbod van de gebruiker en, met login, alleen als het account "Geavanceerd" aan heeft
   (`/api/mijn-gegevens/geavanceerd`, bij elke vraag en elk rapport opnieuw gelezen); anders gebruikt de server `MODEL`
 . Een sleutel `geavanceerd` in `settings` negeert de server.
-- `message` (`content`, optioneel `geavanceerd`) stelt een vraag; `clarification_choice` (`choice`, optioneel
-  `geavanceerd`) kiest een optie op een verduidelijkingskaart. `geavanceerd: true` telt alleen zonder login (de gedeelde
+- `message` (`content`, optioneel `geavanceerd`) stelt een vraag; `clarification_form` (`id`, `antwoorden`, optioneel
+  `geavanceerd`) beantwoordt het verduidelijkingsformulier in één keer: per zichtbare vraag (`sleutel`) een object met
+  `keuze` (één label), of bij `meerdere` `keuzes` (een lijst labels), en/of `anders` (vrije tekst, hoogstens 300 tekens);
+  zonder `meerdere` precies één waarde. Een verborgen vraag (`alleen_bij` niet vervuld) krijgt geen antwoord. Het is één
+  verzoek voor de berichtlimiet. Een onbekend of verlopen `id` (na een nieuwe vraag, herladen of een nieuwe verbinding) geeft een
+  `error`-event met `formulier_verlopen: true`, antwoorden die niet bij het formulier passen een gewoon `error`-event;
+  in beide gevallen zonder run. Hetzelfde `id` nog eens is
+  "Wijzig": het nieuwe antwoord vervangt het vorige, en wat het gesprek erna had, vervalt. `clarification_choice`
+  (`choice`, optioneel `geavanceerd`) kiest een optie op een verduidelijkingskaart van vóór het formulier, uit een
+  opgeslagen gesprek. `geavanceerd: true` telt alleen zonder login (de gedeelde
   `gast`): dan beslist die boolean of de vraag de plankaart kan krijgen. Met login leest de server de instelling
   bij elk verzoek uit de database en negeert hij het veld. Het zet alleen een extra kaart aan, nooit iets dat beschermt.
 - `plan_bevestigen` (`id`, zonder login ook `geavanceerd`) is "Klopt, ga door" op de plankaart: de beurt gaat
@@ -126,7 +134,7 @@ Zie [Configuratie → SURF SRAM-login](configuratie/index.md#surf-sram-login-oid
 | `message_start`, `text_delta`, `message_end` | Een antwoord: begin, tekst die live binnenstroomt, en het eindresultaat met bronnen en acties. `message_end` met `aborted` of `partial` is een afgebroken of onvolledig antwoord. Rust het antwoord alleen op `get_maat`, dan heeft `message_end` `vaste_maat` (`maat`, `teldefinitie`, `vastgelegd_in`, `vastgelegd_op`; uit de toolstappen en het recept, nooit uit de modeltekst); zonder zo'n antwoord ontbreekt het veld. Geeft de beurt precies één hoofdgetal (een vaste maat met één rij, of een enkele selectie met één waarde; hetzelfde getal uit beide telt één keer), dan heeft `message_end` `hoofdgetal` (`id`, `waarde`): code haalt het uit de toolstappen, nooit uit de modeltekst, en de frontend zet er de knop "Wijkt af van je eigen cijfer?" onder (action `eigen_getal`). Onder een vast, leeg, geweigerd of ingehouden antwoord, en bij geen of meer dan één getal, ontbreekt het veld. `message_start` draagt `getalregel`: welke getallen de getalcontrole toetst; de frontend toont die pas na `message_end`. Een data-antwoord heeft `controles`: wat de antwoordcontrole deed, alleen tellingen uit code. Las het antwoord voorlopige CBS-cijfers, of noemt CBS voor een gelezen tabel een dag voor de volgende cijfers binnen 30 dagen, dan heeft `message_end` `actualiteit`: een lijst regels ("Let op: voorlopig cijfer: …", "Nieuwe editie verwacht op … (bron: …)"; [Databronnen begrijpen](product/databronnen.md#hoe-actueel-zijn-de-cijfers)); anders ontbreekt het veld. Intern, zoals het hele protocol |
 | `tool_start`, `tool_end`, `figure` | Een toolstap met zijn resultaat, en een grafiek die de stap tekende. `tool_start` draagt de argumenten van de aanroep (`input`); de frontend bewaart ze bij de stap, voor het bewijsbestand van het antwoord |
 | `message_cancel` | Het open antwoord vervalt (bij een verduidelijkingsvraag of de plankaart, of omdat een controle het intrekt; dan met `reden`). De tekst die al zichtbaar was, trekt de frontend zichtbaar in |
-| `clarification` | Een verduidelijkingsvraag met opties; het antwoord gaat terug als action `clarification_choice` |
+| `clarification` | Het verduidelijkingsformulier: `id` en `vragen`, per vraag `sleutel`, `kop` (de korte naam), `vraag`, `opties` (per optie `label`, eventueel `beschrijving`, precies één met `aanbevolen`), en eventueel `meerdere` (meer keuzes mogelijk) en `alleen_bij` (`vraag`, `optie`: alleen te tonen als die optie op die vraag gekozen is). Hoogstens vier vragen; een vraag krijgt hoogstens één formulier, uit code (`vast`) of van het model. De beurt eindigt bij dit event, zonder `message_end`. Het antwoord gaat terug als action `clarification_form`. Opgeslagen gesprekken kunnen nog het oude formaat hebben (`vraag` en `opties`, antwoord via `clarification_choice`) |
 | `plan` | De plankaart, alleen met Geavanceerd, vóór het eerste laden van een vraag over twee of meer bronnen: `id`, `vraag` (de vraag met haar gekozen opties), `bronnen` (per bron `titel`, `dataset`, `versie` en `selectie`, een lijst regels in woorden), `sleutel` (de koppelsleutel in woorden, of `null` naast elkaar), `duur` (een grove tekst) en `tekst` (de kaart in één zin). Alles uit code, uit de argumenten van de laadstappen en de catalogus; geen tekst van het model. Het antwoord gaat terug als action `plan_bevestigen` of `plan_aanpassen` |
 | `starter_questions` | Voorbeeldvragen bij een onderwerp uit de startkaarten ("Verken …") |
 | `history_data` | Het aantal data keys dat bij een geopend gesprek terugkwam (zie `history`) |
@@ -143,7 +151,7 @@ Zie [Configuratie → SURF SRAM-login](configuratie/index.md#surf-sram-login-oid
 
 **Een geweigerde handshake** sluit de server vóór het accepteren, dus de client krijgt geen sluitcode: een `Origin` die niet is toegestaan (`SECURITY.md`, S24) of bij het verbinden een token dat ontbreekt, ongeldig, verlopen of ingetrokken is, geeft een HTTP 403 op de handshake (een Python-client: `InvalidStatus`; een browser: een kale `1006`). Wacht in een eigen client dus niet op een sluitcode, maar lees de statuscode van de handshake.
 
-**Sluitcodes van de verbinding** (ná het verbinden): `4001` het token is verlopen of ingetrokken, of ontbreekt, vóór een actie die een run start (`message`, `clarification_choice`, `plan_bevestigen`, `generate_report`), dan zonder run. De andere acties, ook `ping`, toetsen het token niet opnieuw; `1013` er zijn te veel verbindingen open (de server stuurt eerst een `error`-event met de reden). Andere codes zijn gewone sluitingen of netwerkverlies.
+**Sluitcodes van de verbinding** (ná het verbinden): `4001` het token is verlopen of ingetrokken, of ontbreekt, vóór een actie die een run start (`message`, `clarification_choice`, `clarification_form`, `plan_bevestigen`, `generate_report`), dan zonder run. De andere acties, ook `ping`, toetsen het token niet opnieuw; `1013` er zijn te veel verbindingen open (de server stuurt eerst een `error`-event met de reden). Andere codes zijn gewone sluitingen of netwerkverlies.
 
 ---
 
