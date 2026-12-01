@@ -4,8 +4,10 @@ De handlers vervangen alleen wat FastAPI en Starlette zelf zeggen: pydantic's li
 en de standaardzinnen bij een 404 of 405. Wat een route zelf meldt, blijft zoals het was.
 """
 
+import importlib
 import logging
 import re
+import sys
 from typing import Annotated
 
 import pytest
@@ -125,9 +127,24 @@ def test_met_gebouwde_frontend_is_een_onbekende_api_get_dezelfde_404(tmp_path, p
 # ── De echte app ─────────────────────────────────────────────────────────────
 
 
+def _anonieme_server(monkeypatch) -> None:
+    """Een verse, anonieme `server` en `routes`, wat een eerdere test ook achterliet.
+
+    `tests/conftest.py::app_client` herlaadt `core.auth` met inlog aan en zet dat niet terug, en `routes.*` leggen bij
+    het eerste importeren vast wat `core.auth` toen zei. Een test hier zonder inlog kreeg dan 401, afhankelijk van welke
+    bestanden er vóór draaiden (scripts/pytest_shard.py verdeelt ze over de CI-delen). Met een herlaad van `core.auth`
+    zonder CHAT_USERS en een nieuwe import van de routes is de stand die van een proces dat net begint."""
+    for naam in ("CHAT_USERS", "CHAT_SECRET", "OIDC_PROVIDER"):
+        monkeypatch.delenv(naam, raising=False)
+    importlib.reload(importlib.import_module("core.auth"))
+    for naam in [n for n in sys.modules if n == "server" or n.split(".")[0] == "routes"]:
+        del sys.modules[naam]
+
+
 @pytest.fixture
 def server_client(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "test.db"))
+    _anonieme_server(monkeypatch)
     from persistence import db
 
     db.init_db()
