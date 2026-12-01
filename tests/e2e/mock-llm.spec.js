@@ -3,7 +3,7 @@
 // controles draaien; alleen het model is nep (agent/nepmodel.py). Het scenario laadt één kleine CBS-tabel, dus de
 // test heeft internet naar CBS nodig, maar geen secrets.
 // Draaien: `cd frontend && npm run build`, dan `npx playwright test --config=playwright.mock.config.js`.
-// In CI: job e2e:nepmodel (.gitlab-ci.yml).
+// Draait niet meer in CI (de job e2e:nepmodel is weggehaald); lokaal te draaien zoals hierboven.
 import { test, expect } from 'playwright/test'
 import { handleLoginIfNeeded, zetGeavanceerdAan } from './helpers.js'
 

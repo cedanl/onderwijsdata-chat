@@ -2,7 +2,7 @@
  * Playwright-config voor de chat met het nepmodel (#1065): de echte app en toollaag, zonder providersleutel.
  * Start uvicorn met MODEL=mock/default op MOCK_PORT (standaard 8765) en serveert de gebouwde frontend (frontend/dist):
  * eerst `cd frontend && npm run build`. Draaien: npx playwright test --config=playwright.mock.config.js
- * Draait ook in CI (job e2e:nepmodel in .gitlab-ci.yml), zonder secrets.
+ * Draait niet in CI (de job e2e:nepmodel is weg); lokaal zonder secrets, met internet naar CBS.
  */
 import { defineConfig } from 'playwright/test'
 
