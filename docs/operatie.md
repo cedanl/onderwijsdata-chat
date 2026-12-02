@@ -86,6 +86,11 @@ voor de app, zodat de opschoonpod (100m) er nog bij past.
   in het geheugen van de pod. Een rij vervalt na `SESSION_MAX_HOURS`, er staan er hooguit 1000, en uitloggen, "verwijder
   al mijn gegevens" (in dezelfde transactie als de rest) en de nachtelijke opschoning halen haar weg. De export
   van "mijn gegevens" toont haar (`oidc_gebruiker`).
+- **Herlaadvlag** (welke data voor een gebruiker na een herstart of op een andere pod opnieuw bij de bron is opgehaald):
+  in de database (`herlaadvlaggen`), niet meer in het geheugen van de pod, onder een pseudoniem van de accountnaam. Er
+  staan er hooguit 5000; na 30 dagen haalt de nachtelijke opschoning een vlag weg, en "verwijder al mijn gegevens" in
+  dezelfde transactie als de rest. Is de database even weg, dan valt de vlag weg en mist een antwoord de melding dat de
+  cijfers kunnen afwijken; het antwoord zelf gaat door.
 - **Meer dan één pod** (ADR-012): de chart heeft twee knoppen klaarstaan, allebei standaard uit en in geen omgeving
   aan. `sticky.cookie.enabled` zet een Traefik-cookie (`odc_affinity`, `Secure`, `HttpOnly`, `SameSite=Lax`) op de
   Service, zodat een browser bij dezelfde pod blijft. Dat is nodig voor wat in het geheugen van één pod leeft: de
