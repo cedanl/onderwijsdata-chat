@@ -12,7 +12,7 @@ Een eigen berekening (run_analysis) heeft geen cellen per rij: ze erft alleen de
 
 import pandas as pd
 
-from . import duo, store
+from . import bron_ids, duo, store
 
 KOLOM = "ondergrens"
 JA = "ja"
@@ -30,6 +30,26 @@ KOLOMREGEL = (
 # Wat een hover en de tabel bij zo'n punt zeggen (#1261).
 TEN_MINSTE = "ten minste"
 ONDERDRUKT = "(onderdrukte cellen)"
+
+
+# De regel bij een DUO-selectie zonder onderdrukte cel (#1279): expliciet, zodat een stille export niet als "niet
+# nagegaan" leest en het antwoord geen ondergrens noemt op grond van de cellen van het hele bestand.
+GEEN = "geen ondergrens (0 onderdrukte cellen in de selectie)"
+
+
+def selectieregels(key: str) -> list[str]:
+    """De regel over de onderdrukte cellen in de selectie onder `key`: één bron voor het antwoord (get_maat,
+    `databewerking`), de tabel-CSV en de CSV bij een grafiek (exportnoten.herkomstregels), #1279.
+
+    Met cellen per kolom het aantal en dat een totaal waarin zo'n cel valt een ondergrens is (`duo.sentinel_notes`);
+    een eigen berekening erft de cellen van wat ze las (`duo.onderdrukt`). Zonder cellen bij een DUO-tabel `GEEN`:
+    DUO onderdrukt 1 t/m 4 als -1, dus 0 is een uitkomst. Bij een andere bron zonder cellen geen regel."""
+    bron = bron_ids.bron_van(key)
+    if tellingen := duo.onderdrukt(key):
+        return duo.sentinel_notes(tellingen, bron)
+    known = store.meta(key)
+    vastgelegd = duo.sentinel_cells(key) is not None or bool(known and known.gelezen)
+    return [GEEN] if bron == "duo" and vastgelegd else []
 
 
 def _cellen(key: str, df: pd.DataFrame) -> pd.DataFrame | None:

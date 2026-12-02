@@ -11,6 +11,7 @@ import re
 
 from core.sentinels import BETEKENIS, CBS_BETEKENIS
 from tools import cbs_afronding, duo, duo_bestandskeuze, periode, regiolocaties, store
+from tools import ondergrens as ondergrens_mod
 from tools.catalog import bron_naam
 from tools.rio_instelling import FUSIEMELDING
 
@@ -205,6 +206,27 @@ def _ondergrensregels(ondergrens: set[_Bestand]) -> list[str]:
     ]
 
 
+def _geen_ondergrensregels(tool_results: list[str], ondergrens: set[_Bestand]) -> list[str]:
+    """Een vaste maat op DUO zonder onderdrukte cel in haar selectie zegt expliciet: geen ondergrens (#1279).
+
+    De regel komt uit het resultaat zelf (`databewerking`, `ondergrens.selectieregels`), dezelfde als boven de CSV;
+    zo staat hij ook in de antwoordtekst, en daarmee in de gespreksexport, het bewijs-JSON en het Word-document. Niet
+    voor een dataset die het antwoord elders als ondergrens noemt."""
+    genoemd = {dataset for _, dataset, _ in ondergrens}
+    regels: dict[str, None] = {}
+    for result in tool_results:
+        try:
+            parsed = json.loads(result)
+        except (TypeError, ValueError):
+            continue
+        if not isinstance(parsed, dict) or ondergrens_mod.GEEN not in (parsed.get("databewerking") or []):
+            continue
+        known = store.meta(str(parsed.get("data_key")))
+        if known is not None and known.dataset not in genoemd:
+            regels.setdefault(f"- {bron_naam(known.dataset)}: {ondergrens_mod.GEEN}", None)
+    return list(regels)
+
+
 def _teldefinities(tool_results: list[str]) -> dict[str, str]:
     definities: dict[str, str] = {}
     for key in data_keys(tool_results):
@@ -244,6 +266,7 @@ def telling_blok(tool_results: list[str], tekst: str = "") -> str:
     regels += _fusieregels(tool_results)
     regels += _nevenlocatieregels(tool_results)
     regels += _ondergrensregels(ondergrens)
+    regels += _geen_ondergrensregels(tool_results, ondergrens)
     if bovengrens:
         regels.append(
             f"- Bovengrens: in de gekozen selectie van {_datasets(bovengrens)} zijn kleine aantallen (1 t/m 4) als 4 "

@@ -233,6 +233,7 @@ def test_een_enkele_keten_houdt_haar_herkomst():
         _DUO_BRON,
         'selectie: filters {"INSTELLINGSCODE": "25DW"}',
         f"md5 van het DUO-bestand: {_MD5} (zoals DUO het levert, na te rekenen met md5sum; zie docs/reproducibility.md)",
+        "geen ondergrens (0 onderdrukte cellen in de selectie)",  # #1279
     ]
 
 
@@ -325,6 +326,7 @@ def test_een_enkele_keten_houdt_haar_herkomst_als_de_bron_weg_is():
         _DUO_BRON,
         'selectie: filters {"INSTELLINGSCODE": "25DW"}',
         f"md5 van het DUO-bestand: {_MD5} (zoals DUO het levert, na te rekenen met md5sum; zie docs/reproducibility.md)",
+        "geen ondergrens (0 onderdrukte cellen in de selectie)",  # #1279
     ]
 
 
