@@ -249,7 +249,9 @@ def test_de_toolbeschrijving_zegt_wanneer_wel_en_wanneer_niet():
     tekst = modelformulier.SCHEMA["function"]["description"]
 
     assert "alleen" in tekst and "4" in tekst and "aanbevolen" in tekst
-    assert "nog geen formulier" in tekst and "eerder formulier" in tekst, "geen formulier uit code, geen eigen formulier"
+    assert "nog geen formulier" in tekst and "eerder formulier" in tekst, (
+        "geen formulier uit code, geen eigen formulier"
+    )
     assert f"hoogstens {formulier.MAX_VRAGEN} vragen" in tekst
     assert "precies één" in tekst
     # De bestaande regels blijven staan.
