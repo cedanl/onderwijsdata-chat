@@ -261,7 +261,7 @@ def test_een_naam_uit_de_studiekeuzedatabase_voor_een_instelling_in_het_register
 
 
 def test_een_onbekende_naam_zonder_export_blijft_niet_gevonden(monkeypatch):
-    # De grens kan alleen de export zien; laadt die niet, dan klopt "niet gevonden in DUO-data" nog steeds.
+    # De grens kan alleen de export zien; ontbreekt de export, dan klopt "niet gevonden in DUO-data" nog steeds.
     def kapot(*a, **k):
         raise skdb.SkdbFout("HTTP 502")
 
