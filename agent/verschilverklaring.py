@@ -16,6 +16,10 @@ Het eigen getal is invoer van de gebruiker, nooit bewijs: het staat in de stap e
 `invoer: gebruiker` en zonder citatie; het rapport en de getalcontrole van een volgend antwoord tellen het niet
 (`session_data.rekenbewijs`, `beurtbewijs.eerdere_antwoorden`). Het model schrijft hier niets; de uitkomst zegt nooit
 dat een getal fout is.
+
+Na heropenen (#1276): het hoofdgetal staat ook in de rij van zijn antwoord in `beurtbewijs`, zoals de server het zette.
+`zet_terug` haalt het daaruit in de verse sessie, nooit uit wat de client stuurt; de client krijgt de ids terug
+(`hoofdgetallen`), zodat de knop onder een antwoord zonder zo'n rij uit staat in plaats van na invoer te falen.
 """
 
 import json
@@ -30,7 +34,7 @@ from . import controlestappen
 from .meetwaarden import meetwaarden
 from .onder_antwoord import KOP_VERSCHILVERKLARING
 from .selectie import laadkey
-from .session_data import INVOER_GEBRUIKER, voeg_controlebewijs_toe
+from .session_data import INVOER_GEBRUIKER, leg_hoofdgetal_klaar, voeg_controlebewijs_toe
 
 KOP = KOP_VERSCHILVERKLARING
 STAP = "verschilverklaring"
@@ -162,12 +166,68 @@ def onthoud(session: dict, steps: list[tuple[str, str]], controles: controlestap
         "afronding": known.afronding if known else None,
         "onderdrukt": sum(onderdrukt(key).values()),
     }
+    _bewaar(session, gevonden)
+    # Ook in de rij van dit antwoord (beurtbewijs, #1276): zo kent een heropend gesprek het hoofdgetal weer.
+    leg_hoofdgetal_klaar(session, gevonden)
+    return {"id": key, "waarde": gevonden["waarde"]}
+
+
+def _bewaar(session: dict, info: dict) -> None:
+    """Het hoofdgetal achteraan in de sessie; hoogstens de laatste `_MAX_HOOFDGETALLEN`."""
     bewaard = session.setdefault(_SESSIE, {})
-    bewaard.pop(key, None)
-    bewaard[key] = gevonden
+    bewaard.pop(info["data_key"], None)
+    bewaard[info["data_key"]] = info
     while len(bewaard) > _MAX_HOOFDGETALLEN:
         bewaard.pop(next(iter(bewaard)))
-    return {"id": key, "waarde": gevonden["waarde"]}
+
+
+# Wat `redenen` en `verklaar` lezen: meer neemt `zet_terug` niet over uit een bewaarde rij.
+_VELDEN = (
+    "waarde",
+    "data_key",
+    "teldefinitie",
+    "maat",
+    "vorm",
+    "extranei",
+    "alternatieven",
+    "teldefinitie_bron",
+    "dataset",
+    "bron",
+    "afronding",
+    "onderdrukt",
+)
+_TEKSTVELDEN = ("teldefinitie", "maat", "vorm", "teldefinitie_bron", "dataset", "bron")
+
+
+def _bewaard_hoofdgetal(info: object) -> dict | None:
+    """Een hoofdgetal uit een bewaarde rij, als het de vorm heeft die `onthoud` schreef; anders None (fail closed)."""
+    if not isinstance(info, dict) or _getal(info.get("waarde")) is None or not isinstance(info.get("data_key"), str):
+        return None
+    alternatieven = info.get("alternatieven") or {}
+    if not isinstance(alternatieven, dict) or not all(
+        isinstance(naam, str) and _getal(waarde) is not None for naam, waarde in alternatieven.items()
+    ):
+        return None
+    if info.get("extranei") is not None and _getal(info["extranei"]) is None:
+        return None
+    for veld in ("afronding", "onderdrukt"):
+        if info.get(veld) is not None and _getal(info[veld]) is None:
+            return None
+    tekst = {veld: info[veld] if isinstance(info.get(veld), str) else None for veld in _TEKSTVELDEN}
+    return {veld: info.get(veld) for veld in _VELDEN} | tekst | {"alternatieven": alternatieven}
+
+
+def zet_terug(session: dict, rijen) -> list[str]:
+    """Zet na heropenen de hoofdgetallen terug uit de bewijsrijen van het gesprek (#1276), in de volgorde van het
+    gesprek; geeft de ids die de sessie nu kent.
+
+    `rijen` zijn de rijen van deze gebruiker (`beurtbewijs.rijen_voor`): het hoofdgetal daarin zette de server zelf onder
+    het antwoord, met zijn selectie (`data_key`) en teldefinitie. Een rij zonder hoofdgetal, of met een onleesbaar,
+    geeft niets; de knop onder dat antwoord staat dan uit."""
+    for rij in rijen:
+        if isinstance(rij, dict) and (info := _bewaard_hoofdgetal(rij.get("hoofdgetal"))) is not None:
+            _bewaar(session, info)
+    return list(session.get(_SESSIE) or {})
 
 
 HOGER, LAGER, BEIDE = 1, -1, 0

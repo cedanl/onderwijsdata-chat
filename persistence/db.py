@@ -420,6 +420,7 @@ def _migrate(conn: Any) -> None:
     _voeg_kolom_toe(conn, "feedback", "instelling", "TEXT NOT NULL DEFAULT ''")
     _voeg_kolom_toe(conn, "beurtbewijs", "bronnen", "TEXT NOT NULL DEFAULT '{}'")
     _voeg_kolom_toe(conn, "beurtbewijs", "figuren", "TEXT NOT NULL DEFAULT '[]'")
+    _voeg_kolom_toe(conn, "beurtbewijs", "hoofdgetal", "TEXT")
     _verwijder_kolom(conn, "beurtbewijs", "controle")
     _verwijder_kolom(conn, "beurtbewijs", "kaarten")
     _begin_bewaartermijn_werkboeken(conn)
@@ -431,8 +432,8 @@ def _migrate(conn: Any) -> None:
 def _voeg_kolom_toe(conn: Any, tabel: str, kolom: str, definitie: str) -> None:
     """Een kolom die later bij een bestaande tabel kwam; bestaande rijen krijgen de standaardwaarde uit `definitie`.
 
-    Idempotent, dus veilig bij elke start: `instelling` bij feedback, `bronnen` (#987) en `figuren` (#993) bij
-    beurtbewijs.
+    Idempotent, dus veilig bij elke start: `instelling` bij feedback, `bronnen` (#987), `figuren` (#993) en `hoofdgetal`
+    (#1276) bij beurtbewijs.
     """
     if _USE_POSTGRES:
         cursor = conn.cursor()
@@ -545,6 +546,9 @@ _DATA_RECIPES_INDEX = "CREATE INDEX IF NOT EXISTS idx_recipes_key ON data_recipe
 # figuren is de JSON-lijst van de stappen achter de figuren van de beurt (tool, argumenten, titel, keys; geen figuur-JSON),
 # zodat het rapport een gekozen figuur opnieuw kan maken (#993). Een rij van vóór #993 heeft '[]'. De kolom kaarten (de
 # kaartregels per data_key) is weg sinds #1044: een kaart uit het gesprek staat als figuur in figuren.
+# hoofdgetal is het JSON-object achter "Wijkt af van je eigen cijfer?" onder het antwoord (ons getal, zijn key,
+# teldefinitie en andere definities, uit code; #1258), zodat de knop na heropenen werkt (#1276). NULL bij een antwoord
+# zonder hoofdgetal en bij een rij van vóór #1276. Nooit het getal van de gebruiker: dat staat in rekenbewijs.
 _BEURTBEWIJS_TABLE = """
     CREATE TABLE IF NOT EXISTS beurtbewijs (
         username    TEXT NOT NULL,
@@ -554,6 +558,7 @@ _BEURTBEWIJS_TABLE = """
         rekenbewijs TEXT NOT NULL,
         bronnen     TEXT NOT NULL DEFAULT '{}',
         figuren     TEXT NOT NULL DEFAULT '[]',
+        hoofdgetal  TEXT,
         created_at  TEXT NOT NULL,
         PRIMARY KEY (username, conv_id, tekst_hash)
     )
@@ -1257,7 +1262,7 @@ def beurtbewijs_voor(username: str, conv_id: str) -> dict[str, dict]:
     with _connection() as conn:
         rows = _execute(
             conn,
-            "SELECT tekst_hash, lineage, rekenbewijs, bronnen, figuren, created_at FROM beurtbewijs "
+            "SELECT tekst_hash, lineage, rekenbewijs, bronnen, figuren, hoofdgetal, created_at FROM beurtbewijs "
             "WHERE username = ? AND conv_id = ?",
             (username, conv_id),
         ).fetchall()
@@ -1271,6 +1276,8 @@ def beurtbewijs_voor(username: str, conv_id: str) -> dict[str, dict]:
                 "figuren": json.loads(r["figuren"]),
                 "created_at": r["created_at"],
             }
+            if r["hoofdgetal"] and (hoofdgetal := json.loads(r["hoofdgetal"])):
+                uit[r["tekst_hash"]]["hoofdgetal"] = hoofdgetal
         except ValueError:
             continue
     return uit
@@ -1296,10 +1303,10 @@ def save_beurtbewijs(username: str, conv_id: str, rijen: dict[str, dict]) -> Non
             _execute(
                 conn,
                 "INSERT INTO beurtbewijs "
-                "(username, conv_id, tekst_hash, lineage, rekenbewijs, bronnen, figuren, created_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (username, conv_id, tekst_hash) DO UPDATE SET "
+                "(username, conv_id, tekst_hash, lineage, rekenbewijs, bronnen, figuren, hoofdgetal, created_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (username, conv_id, tekst_hash) DO UPDATE SET "
                 "lineage=excluded.lineage, rekenbewijs=excluded.rekenbewijs, "
-                "bronnen=excluded.bronnen, figuren=excluded.figuren",
+                "bronnen=excluded.bronnen, figuren=excluded.figuren, hoofdgetal=excluded.hoofdgetal",
                 (
                     username,
                     conv_id,
@@ -1308,6 +1315,7 @@ def save_beurtbewijs(username: str, conv_id: str, rijen: dict[str, dict]) -> Non
                     json.dumps(rij["rekenbewijs"], ensure_ascii=False, default=str),
                     json.dumps(rij.get("bronnen") or {}, ensure_ascii=False, default=str),
                     json.dumps(rij.get("figuren") or [], ensure_ascii=False, default=str),
+                    json.dumps(rij["hoofdgetal"], ensure_ascii=False, default=str) if rij.get("hoofdgetal") else None,
                     rij["created_at"],
                 ),
             )

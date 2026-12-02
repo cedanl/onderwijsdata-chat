@@ -23,6 +23,29 @@ export function eigenGetalFout(tekst) {
   return null
 }
 
+// Hoeveel hoofdgetallen de server per sessie onthoudt (agent/verschilverklaring._MAX_HOOFDGETALLEN).
+export const MAX_HOOFDGETALLEN = 20
+
+// Werkt "Wijkt af van je eigen cijfer?" onder het antwoord met hoofdgetal `id` (#1276)? `ids`: de hoofdgetallen die de
+// server nu kent (uit message_end en het frame `hoofdgetallen` na een geopend gesprek); `bekend`: of dat frame er sinds
+// de laatste (her)verbinding al was. 'open': de knop werkt; 'wacht': nog niet bekend, de knop staat even uit; 'weg': de
+// server kent het getal niet (meer), de knop staat uit met de reden, zodat invoer nooit op een fout uitloopt.
+export function eigenGetalStatus(id, ids, bekend) {
+  if (ids?.has(id)) return 'open'
+  return bekend ? 'weg' : 'wacht'
+}
+
+// Waarom de knop uit staat bij 'weg': kort, met wat de gebruiker wel kan.
+export const EIGEN_GETAL_WEG = 'Na heropenen kent de app het getal achter dit antwoord niet meer. Stel de vraag opnieuw om je eigen cijfer ernaast te leggen.'
+
+// De ids met `id` erbij, achteraan; hoogstens de laatste MAX_HOOFDGETALLEN, zoals de server.
+export function metHoofdgetal(ids, id) {
+  const uit = new Set([...ids].filter(i => i !== id))
+  uit.add(id)
+  while (uit.size > MAX_HOOFDGETALLEN) uit.delete(uit.values().next().value)
+  return uit
+}
+
 // Een hoofdgetal zoals de server het in message_end zet: { id, waarde }; anders null.
 export function hoofdgetalUit(ev) {
   const h = ev?.hoofdgetal

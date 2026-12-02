@@ -14,6 +14,7 @@ from agent.history import afgebroken_beurt, trim, zonder_vaste_blokken
 from agent.onder_antwoord import is_verschilverklaring
 from agent.report import RapportGeannuleerd, RapportGeweigerd
 from agent.report import generate as generate_report_spec
+from agent.session_data import vergeet_hoofdgetal
 from agent.timebox import harde_grens
 from config import Config
 from core import geavanceerd, tokenbudget
@@ -114,19 +115,21 @@ def _reset_session(session: dict) -> None:
 
 def _open_conversation(
     session: dict, messages: list, data_keys: list[str] | None = None, bewijs: dict[str, dict] | None = None
-) -> None:
+) -> list[str]:
     """Continue a stored conversation: a fresh session that knows its text and its own data keys.
 
     Nothing of the previously open conversation may leak into it — not its turns,
     and not its loaded data, which a report would otherwise pick up. `data_keys` are the
     keys this user saved a recipe for with this conversation (#472). `bewijs` are the rows
     of the answers in it (lineage, calculations, maps), so a report sees what the living
-    conversation saw (ADR-009, #875).
+    conversation saw (ADR-009, #875). Their main figures come back too, for "Wijkt af van je
+    eigen cijfer?" (#1276); returns the ids of those figures.
     """
     _reset_session(session)
     session["messages"] = _parse_history(messages)
     session["data_keys"] = list(data_keys or [])
     beurtbewijs.zet_terug(session, _op_modeltekst(messages, bewijs or {}))
+    return verschilverklaring.zet_terug(session, (bewijs or {}).values())
 
 
 def _op_modeltekst(raw: list, bewijs: dict[str, dict]) -> dict[str, dict]:
@@ -161,6 +164,8 @@ async def _process_message(content: str, session: dict, emit, model: str | None,
     stop_event = asyncio.Event()
     session["stop_event"] = stop_event
     session["turn_figures"] = []
+    # Het hoofdgetal van een vorige beurt zonder rij (gestopt, mislukt) gaat niet mee in de rij van deze (#1276).
+    vergeet_hoofdgetal(session)
 
     session["_clarified"] = False
     try:
@@ -404,7 +409,10 @@ async def _handle_history(msg: dict, session: dict, emit, current_task: asyncio.
     conv_id = msg.get("conv_id")
     data_keys = await asyncio.to_thread(recepten.keys_van_gesprek, session["username"], conv_id)
     bewijs = await asyncio.to_thread(beurtbewijs.rijen_voor, session["username"], conv_id, berichten)
-    _open_conversation(session, berichten, data_keys, bewijs)
+    hoofdgetallen = _open_conversation(session, berichten, data_keys, bewijs)
+    # Onder welke antwoorden "Wijkt af van je eigen cijfer?" nu werkt (#1276): de frontend zet de knop onder de andere
+    # uit, met de reden, in plaats van na invoer een fout te geven. Alleen ids (data keys), geen getallen.
+    await emit({"type": "hoofdgetallen", "ids": hoofdgetallen})
     if conv_id is not None:
         # Of een rapport op de data van dit gesprek kan, zonder eerst een vraag opnieuw te stellen (#472).
         await emit({"type": "history_data", "data_keys": len(data_keys)})

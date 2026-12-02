@@ -1,22 +1,40 @@
 import { useId, useState } from 'react'
-import { eigenGetalFout } from '../eigenGetal'
+import { EIGEN_GETAL_WEG, eigenGetalFout } from '../eigenGetal'
 
 // "Wijkt af van je eigen cijfer?" onder een antwoord met precies één hoofdgetal (#1258). De server zet `hoofdgetal`
 // alleen bij zo'n antwoord; de knop opent een veld voor één getal, de server legt het naast het onze en noemt de
 // bekende redenen voor een verschil, met hun grootte uit code. Geen vrije tekst: wat geen getal is, gaat niet weg.
-export default function EigenGetal({ hoofdgetal, onVerstuur, busy = false }) {
+// status (eigenGetalStatus in eigenGetal.js, #1276): 'open' werkt; 'wacht' staat even uit tot de server na een
+// (her)verbinding zegt welke getallen hij kent; 'weg' staat uit met de reden en, met onOpnieuw, een knop die de vraag
+// opnieuw stelt: zo loopt invoer nooit uit op een fout.
+export default function EigenGetal({ hoofdgetal, onVerstuur, busy = false, status = 'open', onOpnieuw = null }) {
   const [open, setOpen] = useState(false)
   const [waarde, setWaarde] = useState('')
   const [fout, setFout] = useState(null)
   const veldId = useId()
   const uitlegId = useId()
   const foutId = useId()
+  const redenId = useId()
   if (!hoofdgetal?.id || !onVerstuur) return null
 
-  if (!open) {
+  if (status === 'weg') {
+    return (
+      <div className="eigen-getal eigen-getal-weg">
+        <button type="button" className="message-continue" disabled aria-describedby={redenId}>
+          Wijkt af van je eigen cijfer?
+        </button>
+        <p id={redenId} className="eigen-getal-uitleg">{EIGEN_GETAL_WEG}</p>
+        {onOpnieuw && (
+          <button type="button" className="message-continue" onClick={onOpnieuw} disabled={busy}>Vraag opnieuw stellen</button>
+        )}
+      </div>
+    )
+  }
+
+  if (!open || status !== 'open') {
     return (
       <div className="eigen-getal">
-        <button type="button" className="message-continue" onClick={() => setOpen(true)} disabled={busy}>
+        <button type="button" className="message-continue" onClick={() => setOpen(true)} disabled={busy || status !== 'open'}>
           Wijkt af van je eigen cijfer?
         </button>
       </div>
