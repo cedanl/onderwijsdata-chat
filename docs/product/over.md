@@ -28,7 +28,7 @@ De assistent is bedoeld voor iedereen die vragen heeft over het Nederlandse onde
 
 ## Naam en licentie
 
-Het product heet **openEDUdata+** (besluit 26-11-2026, #1183): in de app, in rapporten, in `/info`, de API-documentatie,
+Het product heet **openEDUdata+** (besluit 26-11-2026): in de app, in rapporten, in `/info`, de API-documentatie,
 de MCP-server en `CITATION.cff`. Onder het icoon van een geïnstalleerde app staat de korte naam **EDUdata+**
 (`short_name` in het manifest en `apple-mobile-web-app-title`): een telefoon kapt een naam van meer dan 12 tekens af,
 en "EDUdata+" is de herkenbare kern van de naam. De MCP-server heet technisch `onderwijscatalogus`, met openEDUdata+
