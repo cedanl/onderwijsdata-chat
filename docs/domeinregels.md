@@ -309,6 +309,10 @@ maat hooguit drie, elk met een uitleg van één regel en een recept (de get_maat
 - `met_extranei` en `zonder_extranei` zijn interne vormen: het schema van `get_maat` noemt ze niet en het model krijgt
   een melding als het ze toch kiest. De telling in het antwoord volgt de standaard van de tabel en het gesprek.
 - Geen alternatief bij geslacht per opleiding, en geen bij vrije `query_data`- of `run_analysis`-antwoorden.
+- De tabel van een alternatief heeft onder het antwoord (met "Geavanceerd") haar eigen "Download data als CSV", met de
+  andere definitie en dezelfde kop als elke CSV. Code legt er een recept van deze gebruiker voor vast, als controle
+  gemarkeerd: de CSV werkt meteen, na heropenen en na een herstart, maar het is geen data van het gesprek. Een ander
+  account krijgt op dezelfde key een 404.
 
 `tests/test_andere_definities.py` faalt als een maat geen alternatief heeft, of een alternatief geen recept dat
 `get_maat` kan plannen.

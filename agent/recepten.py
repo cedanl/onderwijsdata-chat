@@ -25,6 +25,11 @@ _wachtend: OrderedDict[tuple[str, str], dict] = OrderedDict()
 _MAX_LIVE = 5000
 _live: OrderedDict[tuple[str, str], None] = OrderedDict()
 
+# Het recept van een tabel die een controlestap van code maakte (#1275), zoals een andere definitie onder het antwoord.
+# Haar CSV-knop werkt zo meteen, na heropenen en na een herstart, net als die van een eigen stap; maar het is geen data
+# van het gesprek: een heropend gesprek (`keys_van_gesprek`) en dus een rapport rusten er niet op.
+CONTROLESTAP = "controlestap"
+
 
 def van_session(session: dict) -> Receptbron:
     """De receptopzoeker voor de snippets van een sessie (#624): alleen de eigen gebruiker.
@@ -57,8 +62,13 @@ def _met_script(recept: dict | None, aanroep: object) -> dict | None:
 
 
 def onthoud(username: str, key: str, recept: dict) -> None:
-    """Leg het recept van `key` vast; de eerste maker is de echte, zoals bij de herkomst."""
-    _wachtend.setdefault((username, key), recept)
+    """Leg het recept van `key` vast; de eerste maker is de echte, zoals bij de herkomst.
+
+    Eén uitzondering: maakte eerst een controlestap de key en daarna het model zelf, dan wint het model (#1275). Anders
+    bleef data die het gesprek wél gebruikt, buiten een heropend gesprek."""
+    bestaand = _wachtend.get((username, key))
+    if bestaand is None or (bestaand.get(CONTROLESTAP) and not recept.get(CONTROLESTAP)):
+        _wachtend[username, key] = recept
     _wachtend.move_to_end((username, key))
     while len(_wachtend) > _MAX_WACHTEND:
         _wachtend.popitem(last=False)
@@ -76,6 +86,16 @@ def live(username: str | None, key: str) -> None:
             del _live[sleutel]
     while len(_live) > _MAX_LIVE:
         _live.popitem(last=False)
+
+
+def onthoud_controlestap(username: str | None, key: str, recept: dict) -> None:
+    """`username` kreeg `key` net van een controlestap onder zijn antwoord (#1275): zijn recept, gemarkeerd als controle.
+
+    Alleen voor deze gebruiker, zoals elk recept: een ander krijgt op dezelfde key nog steeds een 404."""
+    if not username:
+        return
+    live(username, key)
+    onthoud(username, key, {**recept, CONTROLESTAP: True})
 
 
 def voor(username: str | None, key: str) -> dict | None:
@@ -99,11 +119,12 @@ def keys_van_gesprek(username: str, conv_id: object) -> list[str]:
     """De data-keys van een eigen, opgeslagen gesprek met een recept, ouders eerst.
 
     Een heropend gesprek kent zo zijn data weer; wat de store kwijt is, komt pas terug als een
-    rapport erom vraagt (herstel_data_keys). Alleen de recepten van deze gebruiker.
+    rapport erom vraagt (herstel_data_keys). Alleen de recepten van deze gebruiker. Zonder de tabellen van een
+    controlestap (#1275): die bewaart het gesprek alleen voor hun CSV.
     """
     if not isinstance(conv_id, str) or not conv_id:
         return []
-    bewaard = db.recipes_for(username, conv_id)
+    bewaard = {key: r for key, r in db.recipes_for(username, conv_id).items() if not r.get(CONTROLESTAP)}
 
     def diepte(key: str) -> int:
         stappen, ouder = 0, bewaard[key].get("afgeleid_van")
