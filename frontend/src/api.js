@@ -158,7 +158,8 @@ export async function fetchBronActualiteit() {
   return apiFetch('/api/bronactualiteit')
 }
 
-// Release, catalogus en de dataversie van UWV en ROA (editie en SIS-jaar van het geladen ROA-bestand, #1091).
+// Release, catalogus en de dataversie van de arbeidsmarktbronnen: CBS-vacatures, ROA (editie en SIS-jaar van het geladen
+// ROA-bestand, #1091) en UWV als archief (#1291).
 export async function fetchVersion() {
   return apiFetch('/api/version')
 }

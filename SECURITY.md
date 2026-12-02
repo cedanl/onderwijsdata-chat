@@ -298,7 +298,7 @@ Test: `tests/test_token_intrekking.py`.
 ### S20 — `/version` zonder inloggen geeft versie en commit prijs ℹ️ Geaccepteerd
 
 **Locatie:** `server.py` (`GET /version`, ook als `GET /api/version`)  
-**Situatie:** het eindpunt is zonder token bereikbaar. Het geeft de release, de commit waaruit het image is gebouwd, de meegebouwde versie en commit van de catalogus-packages (met de CBS-catalogusrevisie) en de dataversie van UWV en ROA. Geen persoonsgegevens en geen secrets.  
+**Situatie:** het eindpunt is zonder token bereikbaar. Het geeft de release, de commit waaruit het image is gebouwd, de meegebouwde versie en commit van de catalogus-packages (met de CBS-catalogusrevisie) en de dataversie van de arbeidsmarktbronnen (CBS-vacatures, ROA, UWV als archief). Geen persoonsgegevens en geen secrets.  
 **Besluit (#552):** open laten. Na elke deploy en promotie wordt met `curl …/version` gecontroleerd welke release en commit draaien (`CLAUDE.md`, `Agents.md`, `docs/promoten.md`), met een kale `curl` zonder token. Achter een token zetten vraagt dat al die controles er een meesturen.  
 **Restrisico:** fingerprinting: met de exacte versie en commit kan een aanvaller gericht zoeken naar bekende kwetsbaarheden in die versie. Beperkt doordat `/info` niets meer over database of omgeving zegt (S18) en de dependency-scan in CI nieuwe CVE's meldt (S12). Opnieuw bekijken als de app buiten de demofase breder bereikbaar wordt.
 

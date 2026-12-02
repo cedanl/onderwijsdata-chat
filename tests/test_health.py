@@ -133,12 +133,20 @@ def test_catalogusversie_zonder_package_geeft_geen_fout():
 
 
 def test_version_noemt_de_dataversie_van_uwv_en_roa(client):
-    # CH-46 (#471): CBS, DUO en RIO stonden via de catalogus in /version, UWV en ROA niet.
+    # CH-46 (#471): CBS, DUO en RIO stonden via de catalogus in /version, UWV en ROA niet. Sinds #1291 staan de
+    # CBS-vacaturetabellen ervoor, en is UWV als archief gemarkeerd.
     resp = client.get("/version")
     arbeidsmarkt = resp.json()["arbeidsmarkt"]
-    assert [(b["bron"], b["dataset"]) for b in arbeidsmarkt] == [("UWV", "uwv-open-match-data"), ("ROA", "ais2030")]
-    uwv, roa = arbeidsmarkt
+    assert [(b["bron"], b["dataset"]) for b in arbeidsmarkt] == [
+        ("CBS", "83599NED"),
+        ("CBS", "85081NED"),
+        ("ROA", "ais2030"),
+        ("UWV", "uwv-open-match-data"),
+    ]
+    vacatures, ontstaan, roa, uwv = arbeidsmarkt
     assert "2023-05-16" in uwv["periode"]  # einde van de bevroren snapshotreeks
+    assert uwv["archief"] is True
+    assert (vacatures["archief"], ontstaan["archief"], roa["archief"]) == (False, False, False)
     # Letterlijk uit het ROA-record van de gepinde catalogus (riodata 0.5.0, nu onderwijsbronnen).
     assert roa["periode"] == (
         "Edities 2025 en 2026 (2026 is de nieuwste; DataverseNL-release 2026-09-18). Prognoses tot 2030."
@@ -146,6 +154,35 @@ def test_version_noemt_de_dataversie_van_uwv_en_roa(client):
     # De editie en het SIS-jaar van het bestand dat de app laadt, voor het venster Databronnen (#1091).
     assert (roa["editie"], roa["sis"]) == ("2026", "SIS 2025")
     assert client.get("/api/version").json()["arbeidsmarkt"] == arbeidsmarkt
+
+
+def test_version_noemt_de_laatste_periode_van_de_cbs_vacaturetabellen_zoals_bronactualiteit(client):
+    # #1291: de laatste periode van 83599NED en 85081NED komt uit de vastgelegde catalogus, met dezelfde regel als
+    # /api/bronactualiteit; geen tweede bron van waarheid.
+    from onderwijsbronnen.cbs import catalog_records
+
+    from core.bronactualiteit_overzicht import cbs_laatste_periode
+
+    records = {r["dataset_id"].split(":", 1)[-1]: r for r in catalog_records()}
+    cbs = {b["dataset"]: b for b in client.get("/version").json()["arbeidsmarkt"] if b["bron"] == "CBS"}
+
+    assert cbs["83599NED"]["periode"] == cbs_laatste_periode(records["83599NED"]) == "2026 3e kwartaal"
+    assert cbs["85081NED"]["periode"] == cbs_laatste_periode(records["85081NED"]) == "2025"
+
+
+def test_version_arbeidsmarkt_volgt_de_vacaturetools_van_de_catalogus():
+    # #1291: elke CBS-tabel met een eigen arbeidsmarkttool in tools/catalog.py staat in /version, en omgekeerd; een nieuwe
+    # vacaturebron kan dus niet ontbreken.
+    import re
+
+    from core.catalogusversie import arbeidsmarktversie
+    from tools import catalog
+
+    cbs_tools = {dataset for dataset in catalog._EIGEN_TOOL if re.fullmatch(r"\d+NED", dataset)}
+    in_version = {b["dataset"] for b in arbeidsmarktversie() if b["bron"] == "CBS"}
+
+    assert cbs_tools == {"83599NED", "85081NED"}
+    assert in_version == cbs_tools
 
 
 def test_version_laat_versie_commit_en_catalogus_ongemoeid(client):
@@ -213,7 +250,7 @@ def test_version_downloadt_geen_arbeidsmarktdata(client, monkeypatch):
     finally:
         arbeidsmarktversie.cache_clear()
     assert resp.status_code == 200
-    assert [b["bron"] for b in resp.json()["arbeidsmarkt"]] == ["UWV", "ROA"]
+    assert [b["bron"] for b in resp.json()["arbeidsmarkt"]] == ["CBS", "CBS", "ROA", "UWV"]
     assert all(b["periode"] for b in resp.json()["arbeidsmarkt"])
 
 
@@ -248,10 +285,12 @@ def test_version_zonder_arbeidsmarktrecord_geeft_200(client, monkeypatch):
     finally:
         arbeidsmarktversie.cache_clear()
     assert resp.status_code == 200
-    assert resp.json()["arbeidsmarkt"][1] == {
+    roa_versie = next(b for b in resp.json()["arbeidsmarkt"] if b["bron"] == "ROA")
+    assert roa_versie == {
         "bron": "ROA",
         "dataset": "ais2030",
         "periode": None,
+        "archief": False,
         "editie": None,
         "sis": None,
     }

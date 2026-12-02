@@ -89,16 +89,19 @@ CHAT_BRONNEN = ("CBS", "DUO", "RIO")
 # record vindbaar als `via_tool` (#956). De vlag is per proces: de catalogus wordt één keer gelezen. De
 # Studiekeuzedatabase (#957) net zo, met haar sleutel als vlag.
 _TOOLBRONNEN = {"unl": beschikbaarheid.wo_personeel, "skdb": beschikbaarheid.studiekeuze}
+# De actuele vacatures (#1226, #1227): CBS-tabellen die get_cbs_data ook laadt, maar hun tool kiest de cijfers (laatste
+# kwartaal en gemiddelde, de jaren per beroep) en zegt wat voorlopig is. /version noemt hun laatste periode (#1291).
+VACATURETABELLEN = {
+    "83599NED": TOOL_GET_VACATURES,
+    "85081NED": TOOL_GET_ONTSTANE_VACATURES,
+}
 _EIGEN_TOOL = {
     "uwv-open-match-data": TOOL_GET_UWV_VACATURES,
     "ais2030": TOOL_GET_ROA_BENCHMARK,
     "financien": TOOL_GET_BESTUURSFINANCIEN,  # DUO's verantwoording uit XBRL, geen CKAN-dataset (#935)
     "wopi": TOOL_GET_WO_PERSONEEL,  # WOPI van UNL (#936)
     "studiekeuzedatabase": TOOL_GET_STUDIEKEUZE,  # Studiekeuzedatabase van LCSK (#957)
-    # De actuele vacatures (#1226, #1227): CBS-tabellen die get_cbs_data ook laadt, maar hun tool kiest de cijfers
-    # (laatste kwartaal en gemiddelde, de jaren per beroep) en zegt wat voorlopig is.
-    "83599NED": TOOL_GET_VACATURES,
-    "85081NED": TOOL_GET_ONTSTANE_VACATURES,
+    **VACATURETABELLEN,
 }
 # De datatool per chatbron, voor een dataset zonder eigen tool.
 _DATATOOL = {"CBS": TOOL_GET_CBS_DATA, "DUO": TOOL_GET_DUO_DATA, "RIO": TOOL_GET_RIO_DATA}
