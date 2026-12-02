@@ -20,4 +20,4 @@ de vraag of pagina, wat je zag, wat je verwachtte, en de versie uit `/version`.
 | Matchverhouding bij een kleine noemer | Een hoge verhouding, zoals Tilburg TECHNIEK met 52,15 bij 63 gediplomeerden, verschijnt toch in de grafiek. | Onder 30 gediplomeerden komt er geen verhouding, met de reden (`_MATCH_MIN_GEDIPLOMEERDEN` in `data/dashboard.py`). De staaf wordt afgekapt met de echte waarde in de tooltip, de waardetabel en een nota. De duiding zegt dat teller en noemer verschillende grootheden zijn. |
 | Bronnen in het chatzoekprofiel | `CHAT_BRONNEN = ("CBS", "DUO", "RIO")` in `tools/catalog.py`. De chat geeft geen aantal erkende leerbedrijven. | De chat zoekt in CBS, DUO en RIO. ROA, UWV, UNL en LCSK lopen via een eigen tool; SBB blijft een interne hulpbron. Erkende leerbedrijven zijn geen bron, dus "geen passende dataset" is hier een bewuste lacune. |
 
-Zie ook [Databronnen](databronnen.md) en [Dashboards](dashboards.md).
+Zie ook [Dashboards](dashboards.md) en de ontwikkelaarsnaslag `docs/databronnen.md` in de repository.

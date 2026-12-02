@@ -186,7 +186,7 @@ run de rij voor de pagina "Betrouwbaarheid per release"; die pagina staat pas op
 **Betrouwbaarheid per release terugzetten.** De pagina `docs/betrouwbaarheid.md` staat niet in de navigatie en niet op de
 site (`exclude_docs` in `mkdocs.yml`), zolang er geen gemeten rij is; het script en de data blijven staan. Terugzetten
 vraagt een `eval:bronwaarheid`-run met de `EVAL_*`-gegevens op een commit van `main`, daarna de rij uit
-`scripts/betrouwbaarheid.py` (zie [Promoten](promoten.md), stap 0), en dan de pagina uit `exclude_docs` halen en in de
+`scripts/betrouwbaarheid.py` (zie `docs/promoten.md`, stap 0), en dan de pagina uit `exclude_docs` halen en in de
 navigatie zetten, met een link vanaf de gebruikerspagina over betrouwbaarheid.
 
 ### Metamorfe tests
