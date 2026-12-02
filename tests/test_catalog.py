@@ -363,7 +363,8 @@ def test_needs_clarification_laadt_niets_en_werkt_ook_zonder_formulier_voorlegge
     assert uitkomst["status"] == "needs_clarification"
     assert uitkomst["kandidaten"] == [{"dataset_id": "11111NED", "bron": "Ingeschrevenen hbo"}]
     # Na één beantwoord formulier is formulier_voorleggen weg (agent/run.py): de tekst dekt beide gevallen.
-    assert "Laad geen van deze" in uitkomst["melding"] and "Is formulier_voorleggen beschikbaar" in uitkomst["vervolgstap"]
+    assert "Laad geen van deze" in uitkomst["melding"]
+    assert "Is formulier_voorleggen beschikbaar" in uitkomst["vervolgstap"]
     assert "noem deze suggesties bij hun titel" in uitkomst["vervolgstap"]
     assert "zeg niet dat de data niet bestaat" in uitkomst["vervolgstap"]
 

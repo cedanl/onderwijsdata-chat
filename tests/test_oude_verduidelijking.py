@@ -24,7 +24,9 @@ run_module = importlib.import_module("agent.run")
 loop_module = importlib.import_module("agent.loop")
 
 OUD = "clarify_scope"
-_FIXTURE = Path(__file__).resolve().parent.parent / "frontend" / "src" / "__tests__" / "fixtures" / "herstelClarify.json"
+_FIXTURE = (
+    Path(__file__).resolve().parent.parent / "frontend" / "src" / "__tests__" / "fixtures" / "herstelClarify.json"
+)
 _ANTWOORD = "In 2023/24 waren er veel mbo-studenten."
 
 
@@ -88,7 +90,10 @@ _OUDE_BEURT = [
             {
                 "id": "c2",
                 "type": "function",
-                "function": {"name": OUD, "arguments": '{"vraag": "Welk schooljaar bedoel je?", "opties": ["2023/24"]}'},
+                "function": {
+                    "name": OUD,
+                    "arguments": '{"vraag": "Welk schooljaar bedoel je?", "opties": ["2023/24"]}',
+                },
             }
         ],
     },
