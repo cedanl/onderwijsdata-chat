@@ -28,7 +28,7 @@ describe('answerModels', () => {
     expect(answerModels([vraag, { id: 2, role: 'assistant', done: true, content: 'model' }], MODELS)).toEqual({ 2: 'Sonnet' })
   })
 
-  // #1111: the same for a clarification card made by code; a card from clarify_scope keeps the label.
+  // #1111: the same for a clarification card made by code; a card the model made keeps the label.
   it('labels a clarification card only when the model made it', () => {
     const vraag = { id: 1, role: 'user', model: 'claude-sonnet' }
     const kaart = { id: 2, role: 'assistant', done: true, clarification: [{ label: 'Utrecht' }] }

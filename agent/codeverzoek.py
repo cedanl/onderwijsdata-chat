@@ -16,7 +16,6 @@ import re
 
 from tools import LABELS
 from tools.schemas import (
-    TOOL_CLARIFY_SCOPE,
     TOOL_DATASET_COUNTS,
     TOOL_DATASET_DETAILS,
     TOOL_DATASET_PROFIEL,
@@ -46,7 +45,6 @@ _GEEN_DATASTAP = frozenset(
         TOOL_DATASET_PROFIEL,
         TOOL_GET_CBS_DIMENSION,
         TOOL_RELATIE,
-        TOOL_CLARIFY_SCOPE,
         TOOL_FORMULIER_VOORLEGGEN,
     }
 )

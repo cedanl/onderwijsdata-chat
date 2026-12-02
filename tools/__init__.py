@@ -23,7 +23,6 @@ from .relaties import relatie
 from .rio import get_rio_data
 from .rio_instelling import get_rio_instelling
 from .schemas import (
-    TOOL_CLARIFY_SCOPE,
     TOOL_COMPUTE_KPI,
     TOOL_CREATE_CHOROPLETH_MAP,
     TOOL_CREATE_PLOT,
@@ -67,7 +66,6 @@ LABELS = {
     TOOL_DATASET_DETAILS: "Datasetdetails opgehaald",
     TOOL_DATASET_COUNTS: "Catalogus geteld",
     TOOL_DATASET_PROFIEL: "Tabel geprofileerd",
-    TOOL_CLARIFY_SCOPE: "Scope vastgesteld",
     TOOL_FORMULIER_VOORLEGGEN: "Formulier voorgelegd",
     TOOL_GET_CBS_DATA: "CBS data opgehaald",
     TOOL_GET_CBS_DIMENSION: "CBS dimensie opgehaald",

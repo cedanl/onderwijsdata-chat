@@ -12,7 +12,7 @@ import pandas as pd
 import pytest
 
 import tools
-from agent import nepmodel, plankaart
+from agent import modelformulier, nepmodel, plankaart
 from agent.loop import ToolCall
 from agent.run import tools_for
 from core import geavanceerd
@@ -471,15 +471,15 @@ def test_een_bevestigd_plan_vraagt_geen_tweede_kaart_en_telt_niet_als_verduideli
 
     assert _soort(events, "plan") == []
     assert aangeboden and all(plankaart.TOOL_PLAN not in namen for namen in aangeboden)
-    assert all("clarify_scope" in namen for namen in aangeboden)
+    assert all(modelformulier.TOOL_FORMULIER in namen for namen in aangeboden)
     assert session["clarify_rondes"] == 0 and session["clarify_keuzes"] == ["2024/25"]
 
 
 def test_na_het_verduidelijkingsformulier_kan_de_plankaart_nog_wel():
-    """De plankaart is geen tweede verduidelijking: de limiet van clarify_scope blijft, het plan staat er los van."""
+    """De plankaart is geen tweede verduidelijking: de limiet van het formulier blijft, het plan staat er los van."""
     namen = {t["function"]["name"] for t in tools_for({"clarify_rondes": 1, plankaart.AAN: True})}
 
-    assert "clarify_scope" not in namen and plankaart.TOOL_PLAN in namen
+    assert modelformulier.TOOL_FORMULIER not in namen and plankaart.TOOL_PLAN in namen
 
 
 # ── Criterium 8: de server beslist over Geavanceerd ──────────────────────────

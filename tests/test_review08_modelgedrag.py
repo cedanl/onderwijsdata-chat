@@ -181,7 +181,7 @@ def test_de_keuzemelding_zegt_dat_het_model_moet_vragen_en_wachten():
     melding = studiekeuze.get_studiekeuze(weergave="studie", opleiding="Psychologie")
     assert melding.startswith("Meer studies passen")
     assert studiekeuze.KIES_EERST in melding
-    assert "clarify_scope" in studiekeuze.KIES_EERST and "niet" in studiekeuze.KIES_EERST
+    assert "formulier_voorleggen" in studiekeuze.KIES_EERST and "niet" in studiekeuze.KIES_EERST
 
 
 def test_ook_bij_meer_instellingen_eerst_de_keuze():
@@ -206,7 +206,7 @@ def test_een_studie_die_de_gebruiker_niet_koos_geeft_een_probleem():
     stappen = [melding, *(_studieuitkomst(c) for c in codes)]
     (probleem,) = ongekozen_studies("Wat verdienen afgestudeerden Psychologie?", stappen)
     assert all(str(c) in probleem for c in codes)
-    assert "clarify_scope" in probleem
+    assert "formulier_voorleggen" in probleem
 
 
 def test_een_studie_die_de_vraag_noemt_is_gekozen():
@@ -225,7 +225,7 @@ def test_de_controle_hoort_bij_de_antwoordcontrole():
     code = int(re.findall(r"studiecode (\d{5})", melding)[0])
     check = antwoordcontrole("Wat verdienen afgestudeerden Psychologie?", [], [], [], [])
     problemen = check("Psychologen verdienen goed.", [melding, _studieuitkomst(code)])
-    assert any(str(code) in p and "clarify_scope" in p for p in problemen)
+    assert any(str(code) in p and "formulier_voorleggen" in p for p in problemen)
 
 
 def test_de_systeemprompt_zegt_eerst_kiezen_bij_meer_studies():

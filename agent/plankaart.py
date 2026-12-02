@@ -2,10 +2,10 @@
 
 Een koppelvraag (route 3: twee bronnen naast elkaar, `relatie`/`koppel_data`) laadt minuten lang; een verkeerd begrepen
 vraag zag de gebruiker pas achteraf (#1218). Met Geavanceerd krijgt het model de halt-tool `plan_voorleggen`: vóór het
-eerste laden legt het per bron de laadaanroep voor, met de koppelsleutel. De beurt stopt dan, zoals na `clarify_scope`, en
-de kaart komt uit code: titel, dataset en versie uit de catalogus, de selectie in woorden uit de genormaliseerde
-argumenten (ADR-006), de sleutel alleen als bekende sleutelnaam en een vaste grove duur. Tekst van het model (een
-samenvatting vóór de aanroep, een extra argument) komt er niet op.
+eerste laden legt het per bron de laadaanroep voor, met de koppelsleutel. De beurt stopt dan, zoals na
+`formulier_voorleggen`, en de kaart komt uit code: titel, dataset en versie uit de catalogus, de selectie in woorden uit
+de genormaliseerde argumenten (ADR-006), de sleutel alleen als bekende sleutelnaam en een vaste grove duur. Tekst van het
+model (een samenvatting vóór de aanroep, een extra argument) komt er niet op.
 
 "Klopt, ga door" laat code precies die laadaanroepen uitvoeren (`aanroepen`, als stappen vóór de eerste modelronde), en
 de guard (`weigering`) weigert elke andere laadaanroep in die beurt met een melding aan het model, zoals `halt_check` een

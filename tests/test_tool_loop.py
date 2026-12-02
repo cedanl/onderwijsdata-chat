@@ -275,16 +275,17 @@ def test_same_tool_with_other_arguments_shows_another_figure(monkeypatch):
 
 
 def test_halt_tool_ends_the_turn_without_running(monkeypatch):
-    _steps(monkeypatch, [StreamResult(text="", tool_calls=[_call("clarify_scope", '{"vraag": "Welk jaar?"}')])])
+    args = '{"vragen": [{"vraag": "Welk jaar?"}]}'
+    _steps(monkeypatch, [StreamResult(text="", tool_calls=[_call("formulier_voorleggen", args)])])
     executed: list[str] = []
     _fake_tools(monkeypatch, {}, executed)
     messages = [{"role": "user", "content": "vraag"}]
 
-    result, _ = _run(messages, halt_on=frozenset({"clarify_scope"}))
+    result, _ = _run(messages, halt_on=frozenset({"formulier_voorleggen"}))
 
     assert executed == []
-    assert result.halted_on.name == "clarify_scope"
-    assert result.halted_on.args == {"vraag": "Welk jaar?"}
+    assert result.halted_on.name == "formulier_voorleggen"
+    assert result.halted_on.args == {"vragen": [{"vraag": "Welk jaar?"}]}
     assert messages[-1] == {"role": "tool", "tool_call_id": "t1", "content": "OK"}
 
 

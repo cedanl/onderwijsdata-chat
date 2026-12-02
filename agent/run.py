@@ -19,7 +19,6 @@ from core.logging_util import tekst_kenmerk
 from core.metrics import meet_herkansing, meet_ingehouden
 from tools import LABELS, SCHEMAS, cbs_standaard, herlaad, ho_markers
 from tools.csv_export import export_key, geen_export_reden
-from tools.schemas import TOOL_CLARIFY_SCOPE
 from tools.verklaring_markers import vraagt_verklaring
 
 from . import (
@@ -33,7 +32,7 @@ from . import (
     verschilverklaring,
     vervolgvragen,
 )
-from .aanspreekvorm import in_je_vorm, je_vorm
+from .aanspreekvorm import in_je_vorm
 from .antwoordtaal import taalinstructie
 from .beurtbewijs import eerdere_antwoorden
 from .bronkeuze import met_bronregel
@@ -162,66 +161,6 @@ async def _handle_figure(name: str, figure, session: dict, emit: Emit) -> None:
     )
 
 
-def _is_optie(optie) -> bool:
-    """Een optie met een label: een niet-lege tekst, of een object met een niet-leeg `label`."""
-    if isinstance(optie, dict):
-        optie = optie.get("label")
-    return isinstance(optie, str) and bool(optie.strip())
-
-
-def verduidelijking_afgekeurd(call: ToolCall) -> str | None:
-    """De melding voor het model als deze `clarify_scope` geen kaart kan worden; None als er een vraag en minstens
-    twee opties zijn (#1067). De beurt gaat dan door: de gebruiker krijgt nooit een lege kaart."""
-    args = call.args or {}
-    vraag, opties = args.get("vraag"), args.get("opties")
-    heeft_vraag = isinstance(vraag, str) and bool(vraag.strip())
-    if heeft_vraag and isinstance(opties, list) and len(opties) >= 2 and all(_is_optie(o) for o in opties):
-        return None
-    return (
-        f"Fout: `{call.name}` heeft een niet-lege `vraag` en 2 of 3 `opties`, elk met een `label`, nodig. "
-        "Lever opnieuw aan, of ga door zonder verduidelijkingsvraag."
-    )
-
-
-async def _handle_clarify_scope(
-    call: ToolCall,
-    text_content: str,
-    turn_history: list[dict],
-    messages: list[dict],
-    session: dict,
-    emit: Emit,
-) -> str:
-    """End the turn with a clarification card; returns the text for ``run()``."""
-    args = call.args or {}
-    vraag = je_vorm(args.get("vraag") or "")
-    opties = [_optie_in_je_vorm(o) for o in args.get("opties") or []]
-
-    # The assistant turn that asked has no text of its own; an empty content makes LiteLLM
-    # put "[System: Empty message content sanitised…]" in the history, which the model then
-    # repeats to the user (#322). The question it asked is the honest text for that turn.
-    for m in turn_history:
-        if m.get("role") == "assistant" and not (m.get("content") or "").strip():
-            m["content"] = vraag or "Verduidelijkingsvraag gesteld."
-
-    # Persist the clarification exchange back to messages so the next
-    # turn has the tool_calls context (prevents re-asking same question).
-    messages.extend(turn_history)
-    session["_clarified"] = True
-
-    # Cancel the open message_start before sending the clarification card.
-    # If the LLM produced text before the tool call, close it properly first.
-    if text_content:
-        await emit({"type": "message_end", "content": text_content, "actions": []})
-    else:
-        await emit({"type": "message_cancel"})
-
-    # Dezelfde vorm als de vragen uit code (#1306): één formulier met één vraag.
-    await _open_formulier(
-        formulier.maak([formulier.vraag("keuze", vraag, opties)]), messages, session, emit, vast=False
-    )
-    return text_content
-
-
 async def _handle_plan(
     call: ToolCall,
     turn_history: list[dict],
@@ -274,14 +213,6 @@ async def _handle_modelformulier(
     await emit({"type": "message_cancel"})
     await _open_formulier(form, messages, session, emit, vast=False)
     return ""
-
-
-def _optie_in_je_vorm(optie):
-    if isinstance(optie, str):
-        return je_vorm(optie)
-    if isinstance(optie, dict):
-        return {k: je_vorm(v) if k in ("label", "beschrijving") and isinstance(v, str) else v for k, v in optie.items()}
-    return optie
 
 
 async def _herstel_vooraf(session: dict, emit: Emit, stop: asyncio.Event) -> None:
@@ -444,19 +375,13 @@ async def _vaste_verduidelijking(kaarten: list[Kaart], messages: list[dict], ses
 
 
 def tools_for(session: dict) -> list[dict]:
-    """De toolset van deze beurt. Na een formulier voor deze vraag (`_MAX_CLARIFY_RONDES`) is clarify_scope er niet
-    meer (#75, #932, #1306): daarna gaat het model door met aannames, in code en niet alleen in de prompt.
+    """De toolset van deze beurt. `formulier_voorleggen` (#1317) staat erin zolang de vraag geen formulier had, uit
+    code of van het model; na een formulier voor deze vraag (`_MAX_CLARIFY_RONDES`) is hij er niet meer (#75, #932,
+    #1306): daarna gaat het model door met aannames, in code en niet alleen in de prompt.
 
     Met "Geavanceerd" komt `plan_voorleggen` erbij (#1268), behalve in de beurt die een bevestigd plan uitvoert; de
-    plankaart telt niet als verduidelijking. Zonder Geavanceerd is de toolset dezelfde lijst als vóór #1268.
-
-    `formulier_voorleggen` (#1317) volgt dezelfde regel als clarify_scope: erbij zolang de vraag geen formulier had,
-    uit code of van het model, eruit erna."""
-    tools = (
-        [*SCHEMAS, modelformulier.SCHEMA]
-        if session.get("clarify_rondes", 0) < _MAX_CLARIFY_RONDES
-        else [t for t in SCHEMAS if t["function"]["name"] != TOOL_CLARIFY_SCOPE]
-    )
+    plankaart telt niet als verduidelijking. Zonder Geavanceerd is de toolset dezelfde lijst als vóór #1268."""
+    tools = [*SCHEMAS, modelformulier.SCHEMA] if session.get("clarify_rondes", 0) < _MAX_CLARIFY_RONDES else SCHEMAS
     if session.get(plankaart.AAN) and not session.get(plankaart.BEVESTIGD):
         return [*tools, plankaart.SCHEMA]
     return tools
@@ -672,7 +597,8 @@ async def _vroeg_einde(
             return await _handle_plan(result.halted_on, nieuw, messages, session, emit, result.steps)
         if result.halted_on.name == modelformulier.TOOL_FORMULIER:
             return await _handle_modelformulier(result.halted_on, nieuw, messages, session, emit)
-        return await _handle_clarify_scope(result.halted_on, result.text, nieuw, messages, session, emit)
+        # halt_on in run() kent alleen het plan en het formulier: een andere naam is een fout in code, geen kaart.
+        raise ValueError(f"Onbekende halt-tool: {result.halted_on.name}")
     if result.exhausted:
         text_content = zonder_antwoord(result.steps)
         # partial: the frontend offers 'Opnieuw met <ander model>' (#405). No data answer, so no sources (#416).
@@ -975,9 +901,7 @@ async def run(
     def halt_afgekeurd(call: ToolCall) -> str | None:
         if call.name == plankaart.TOOL_PLAN:
             return plankaart.afgekeurd(call, session, stand)
-        if call.name == modelformulier.TOOL_FORMULIER:
-            return modelformulier.afgekeurd(call, session, formuliervraag, settings, vast=formulier_vast)
-        return verduidelijking_afgekeurd(call)
+        return modelformulier.afgekeurd(call, session, formuliervraag, settings, vast=formulier_vast)
 
     def weiger(call: ToolCall, ronde: list[ToolCall]) -> str | None:
         return plankaart.weigering(call, ronde, session, stand)
@@ -1005,7 +929,6 @@ async def run(
                         # aanroep geen formulier maar een melding (halt_afgekeurd).
                         halt_on=frozenset(
                             {
-                                TOOL_CLARIFY_SCOPE,
                                 modelformulier.TOOL_FORMULIER,
                                 *([plankaart.TOOL_PLAN] if met_plan else []),
                             }

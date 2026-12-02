@@ -425,7 +425,7 @@ describe('useChat tooltrace bij intrekken (#398)', () => {
     expect(vraag.clarification).toEqual(['2023', '2024'])
   })
 
-  // #1111: a card from code (place or measure question) is written by no model; one from clarify_scope is.
+  // #1111: a card from code (place or measure question) is written by no model; one the model asked for is.
   it('marks a clarification card from code as vast, and only that one', async () => {
     const ws = FakeWebSocket.last
     await act(async () => {

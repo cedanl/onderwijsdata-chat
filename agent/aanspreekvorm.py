@@ -1,7 +1,7 @@
 """Je-vorm in de verduidelijkingsvraag (#341, UX-10.2), het eindantwoord, het rapport en de meldingen (#536).
 
-De app spreekt de gebruiker aan met je (besluit #326); het model schrijft in de clarify-vraag
-soms 'Welk schooljaar bedoelt u?'. Na inversie verandert het werkwoord ('wilt u'
+De app spreekt de gebruiker aan met je (besluit #326); het model schrijft in de vragen van
+zijn formulier soms 'Welk schooljaar bedoelt u?'. Na inversie verandert het werkwoord ('wilt u'
 wordt 'wil je', 'heeft u' wordt 'heb je'), maar 'moet u' blijft 'moet je'. Dat is
 zonder woordenboek niet te raden, dus alleen werkwoorden uit de lijst worden
 omgezet. Blijft er daarna nog een u-vorm over, dan gaat de tekst ongewijzigd terug:

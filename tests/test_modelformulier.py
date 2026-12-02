@@ -241,7 +241,7 @@ def _namen(session: dict) -> set[str]:
 def test_de_tool_staat_in_de_toolset_zolang_er_geen_formulier_was():
     assert NAAM in _namen({}) and NAAM in _namen({"clarify_rondes": 0})
     assert NAAM not in _namen({"clarify_rondes": 1})
-    assert "clarify_scope" not in _namen({"clarify_rondes": 1}) and "search_catalog" in _namen({"clarify_rondes": 1})
+    assert "search_catalog" in _namen({"clarify_rondes": 1})
 
 
 def test_de_toolbeschrijving_zegt_wanneer_wel_en_wanneer_niet():
@@ -376,7 +376,7 @@ def test_een_vage_vraag_krijgt_een_formulier_nooit_twee(model):
 
     assert session["clarify_rondes"] == 1
     assert session["clarify_keuzes"] == ["Stress door huisvesting", "Laatste meting"]
-    assert NAAM not in gezien[1]["tools"] and "clarify_scope" not in gezien[1]["tools"]
+    assert NAAM not in gezien[1]["tools"]
     assert _soort(events, "clarification") == []
     terugmelding = [m for m in gezien[2]["messages"] if m.get("role") == "tool"][-1]
     assert terugmelding["content"].startswith("Fout:") and "al een formulier" in terugmelding["content"]

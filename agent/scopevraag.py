@@ -95,7 +95,7 @@ _MAX_BESCHRIJVING = 140
 
 @dataclass(frozen=True)
 class Kaart:
-    """Een verduidelijkingskaart uit code, in de vorm die de clarify_scope-tool ook geeft."""
+    """Een verduidelijkingskaart uit code, als vraag in het verduidelijkingsformulier (agent/formulier.py)."""
 
     slot: str  # scope | maat, of de sleutel van een dimensie van een telvraagprofiel (#1307)
     vraag: str

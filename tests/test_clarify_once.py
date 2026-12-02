@@ -8,8 +8,11 @@ model; wat daarna nog open is, wordt een aanname onder "Uitgangspunt".
 import asyncio
 import json
 
+from agent import formulier, modelformulier
 from agent.run import tools_for
 from routes import chat
+
+NAAM = modelformulier.TOOL_FORMULIER
 
 
 def _names(session: dict) -> set[str]:
@@ -17,13 +20,13 @@ def _names(session: dict) -> set[str]:
 
 
 def test_a_new_question_may_ask_for_clarification():
-    assert "clarify_scope" in _names({})
-    assert "clarify_scope" in _names({"clarify_rondes": 0})
+    assert NAAM in _names({})
+    assert NAAM in _names({"clarify_rondes": 0})
 
 
 def test_after_one_answered_form_the_tool_is_gone():
     names = _names({"clarify_rondes": 1})
-    assert "clarify_scope" not in names
+    assert NAAM not in names
     assert "search_catalog" in names  # the rest stays available
 
 
@@ -68,19 +71,19 @@ def test_een_gekozen_optie_blijft_bewaard_tot_een_nieuwe_vraag():
     assert session["clarify_keuzes"] == []
 
 
-def _clarify(content: str, vraag: str = "Welk schooljaar bedoel je?") -> list[dict]:
-    """Ask a clarification through run's handler; returns the history the next turn gets."""
+def _clarify(content: str, vraag: str = "Welk schooljaar bedoel je?") -> tuple[list[dict], str]:
+    """Leg een formulier van het model voor via de handler van run; geeft de historie voor de volgende beurt en het
+    formulier als tekst."""
     from agent.loop import ToolCall
-    from agent.run import _handle_clarify_scope
+    from agent.run import _handle_modelformulier
 
-    arguments = json.dumps({"vraag": vraag, "opties": ["2024/25", "2025/26"]})
+    args = {"vragen": [{"vraag": vraag, "opties": [{"label": "2024/25", "aanbevolen": True}, {"label": "2025/26"}]}]}
+    arguments = json.dumps(args)
     turn = [
         {
             "role": "assistant",
             "content": content,
-            "tool_calls": [
-                {"id": "c1", "type": "function", "function": {"name": "clarify_scope", "arguments": arguments}}
-            ],
+            "tool_calls": [{"id": "c1", "type": "function", "function": {"name": NAAM, "arguments": arguments}}],
         },
         {"role": "tool", "tool_call_id": "c1", "content": "OK"},
     ]
@@ -89,19 +92,24 @@ def _clarify(content: str, vraag: str = "Welk schooljaar bedoel je?") -> list[di
     async def emit(_event):
         pass
 
-    call = ToolCall("c1", "clarify_scope", arguments, json.loads(arguments))
-    asyncio.run(_handle_clarify_scope(call, content, turn, messages, {}, emit))
-    return messages
+    call = ToolCall("c1", NAAM, arguments, args)
+    asyncio.run(_handle_modelformulier(call, turn, messages, {}, emit))
+    return messages, formulier.als_tekst(formulier.maak(modelformulier.vragen(args)))
 
 
 def test_a_clarification_leaves_no_empty_assistant_text_in_the_history():
     """An empty assistant text becomes "[System: Empty message content sanitised…]" in LiteLLM,
     and the model repeated that to the user after the clarification (#322)."""
-    [assistant] = [m for m in _clarify("") if m["role"] == "assistant"]
-    assert assistant["content"] == "Welk schooljaar bedoel je?"
+    messages, tekst = _clarify("")
+    [assistant] = [m for m in messages if m["role"] == "assistant"]
+    assert assistant["content"] == tekst and "Welk schooljaar bedoel je?" in tekst
     assert assistant["tool_calls"]
 
 
-def test_text_the_model_wrote_before_the_clarification_stays():
-    [assistant] = [m for m in _clarify("Dat hangt af van het jaar.") if m["role"] == "assistant"]
-    assert assistant["content"] == "Dat hangt af van het jaar."
+def test_the_history_holds_the_form_not_text_the_model_wrote_before_it():
+    """Tekst die het model vóór de aanroep schreef, komt niet in beeld en niet in de historie (#1317): de historie heeft
+    het formulier als tekst, en als toolresultaat dat het voorgelegd is."""
+    messages, tekst = _clarify("Dat hangt af van het jaar.")
+    [assistant] = [m for m in messages if m["role"] == "assistant"]
+    assert assistant["content"] == tekst
+    assert [m["content"] for m in messages if m["role"] == "tool"] == [modelformulier.OPEN_MELDING]

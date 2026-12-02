@@ -355,15 +355,15 @@ def test_alleen_een_instellingsnaam_vraagt_een_geraakte_term():
     assert [h["_cbs_id"] for h in hits] == ["a"]
 
 
-def test_needs_clarification_laadt_niets_en_werkt_ook_zonder_clarify_scope():
+def test_needs_clarification_laadt_niets_en_werkt_ook_zonder_formulier_voorleggen():
     zwak = [{"_cbs_id": "11111NED", "title": "ingeschrevenen", "bron": "Ingeschrevenen hbo"}]
     with patch("tools.catalog._cbs", return_value=zwak), patch("tools.catalog._rio_duo", return_value=[]):
         result = search_catalog("studenten", source="cbs")
     uitkomst = envelop(result)
     assert uitkomst["status"] == "needs_clarification"
     assert uitkomst["kandidaten"] == [{"dataset_id": "11111NED", "bron": "Ingeschrevenen hbo"}]
-    # Na één beantwoorde scopevraag is clarify_scope weg (agent/run.py): de tekst dekt beide gevallen.
-    assert "Laad geen van deze" in uitkomst["melding"] and "Is clarify_scope beschikbaar" in uitkomst["vervolgstap"]
+    # Na één beantwoord formulier is formulier_voorleggen weg (agent/run.py): de tekst dekt beide gevallen.
+    assert "Laad geen van deze" in uitkomst["melding"] and "Is formulier_voorleggen beschikbaar" in uitkomst["vervolgstap"]
     assert "noem deze suggesties bij hun titel" in uitkomst["vervolgstap"]
     assert "zeg niet dat de data niet bestaat" in uitkomst["vervolgstap"]
 
