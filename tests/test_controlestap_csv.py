@@ -190,7 +190,8 @@ def test_een_key_die_het_model_later_zelf_maakt_wordt_weer_data_van_het_gesprek(
     recepten.wis()
     recept = {"afgeleid_van": "cbs:85354NED", "tool": TOOL_GET_MAAT, "args": {"maat": "x"}, "stap": "s"}
     recepten.onthoud_controlestap("alice", "cbs:85354NED:x", recept)
-    assert recepten.voor("alice", "cbs:85354NED:x")[recepten.CONTROLESTAP] is True
+    gemarkeerd = recepten.voor("alice", "cbs:85354NED:x")
+    assert gemarkeerd is not None and gemarkeerd[recepten.CONTROLESTAP] is True
 
     recepten.onthoud("alice", "cbs:85354NED:x", recept)
     assert recepten.voor("alice", "cbs:85354NED:x") == recept

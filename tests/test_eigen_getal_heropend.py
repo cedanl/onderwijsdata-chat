@@ -59,7 +59,10 @@ def _actie(action: str, msg: dict, session: dict) -> list[dict]:
     async def emit(ev):
         events.append(ev)
 
-    asyncio.run(chat.ACTIES[action]({"action": action, **msg}, session, emit, None))
+    async def scenario():
+        await chat.ACTIES[action]({"action": action, **msg}, session, emit, None)
+
+    asyncio.run(scenario())
     return events
 
 
@@ -68,7 +71,9 @@ def _beurt(monkeypatch, session: dict) -> dict:
     hoofd: dict = {}
 
     async def nep_run(messages, session, emit, stop_event, model=None):
-        hoofd.update(verschilverklaring.onthoud(session, [(TOOL_GET_MAAT, _maat(474963))], controlestappen.Controles()))
+        gezet = verschilverklaring.onthoud(session, [(TOOL_GET_MAAT, _maat(474963))], controlestappen.Controles())
+        assert gezet is not None
+        hoofd.update(gezet)
         await emit({"type": "message_end", "content": _TEKST, "hoofdgetal": dict(hoofd)})
         return _TEKST
 
