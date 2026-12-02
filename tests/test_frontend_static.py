@@ -258,7 +258,7 @@ def test_de_echte_app_houdt_de_405_van_een_bestaand_pad_met_een_gebouwde_fronten
 
 # ── Gereserveerde paden (#1239) ──────────────────────────────────────────────
 
-_GERESERVEERD = ["/docs", "/openapi.json", "/status", "/session", "/user", "/docs/", "/user/123"]
+_GERESERVEERD = ["/docs", "/openapi.json", "/status", "/session", "/user", "/docs/", "/user/123", "/redoc", "/redoc/x"]
 
 
 @pytest.mark.parametrize("pad", _GERESERVEERD)
@@ -282,7 +282,7 @@ def test_head_op_een_gereserveerd_pad_is_een_404_zonder_body(tmp_path, pad):
 
 
 @pytest.mark.parametrize("methode", _SCHRIJVEND)
-@pytest.mark.parametrize("pad", ["/status", "/session"])
+@pytest.mark.parametrize("pad", ["/status", "/session", "/redoc", "/redoc/x"])
 def test_een_schrijvende_methode_op_een_gereserveerd_pad_is_een_404(tmp_path, pad, methode):
     resp = TestClient(_app_met_eigen_routes(tmp_path)).request(methode, pad)
 
@@ -329,13 +329,13 @@ def test_zonder_schema_is_openapi_json_de_json_404(tmp_path):
     mount_frontend(app, tmp_path)
     client = TestClient(app)
 
-    for pad in ("/openapi.json", "/docs"):
+    for pad in ("/openapi.json", "/docs", "/redoc"):
         resp = client.get(pad)
         assert resp.status_code == 404, pad
         assert resp.json() == {"detail": NIET_GEVONDEN}
 
 
-@pytest.mark.parametrize("pad", ["/docs", "/openapi.json", "/status", "/session", "/user"])
+@pytest.mark.parametrize("pad", ["/docs", "/openapi.json", "/status", "/session", "/user", "/redoc"])
 def test_de_echte_app_geeft_op_een_gereserveerd_pad_de_json_404(tmp_path, pad):
     import server
 

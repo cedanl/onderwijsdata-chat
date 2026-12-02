@@ -18,6 +18,7 @@ route antwoorden ze met 404 en `{"detail": "Niet gevonden"}`, ook alles eronder:
 | `/api` en `/api/…` | De REST-API ([API](api.md)): een typfout in een API-pad hoort een fout te geven, geen HTML |
 | `/mcp` en `/mcp/…` | De MCP-server (nog niet beschreven op deze site); `/mcp` en `/mcp/` hebben een eigen route in `server.py`, ook als MCP uit staat (dan JSON-404) |
 | `/docs` | Hier zoeken clients Swagger UI; die is er niet |
+| `/redoc` | Hier zoeken clients ReDoc; dat is er ook niet |
 | `/openapi.json` | Hier zoeken clients het schema; dat staat onder `/api/openapi.json` |
 | `/status`, `/session`, `/user` | Namen die op een API lijken; scanners en clients die ze proberen, horen geen 200 |
 

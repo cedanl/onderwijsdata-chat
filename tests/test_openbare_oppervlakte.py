@@ -50,8 +50,8 @@ def test_productie_publiceert_geen_openapi_schema(productie_app):
 
 
 def test_productie_met_spa_geeft_voor_docs_geen_documentatie(productie_app, tmp_path):
-    # Met een gebouwde frontend vangt /api/{rest} de docs-paden op met een JSON-404, en /redoc krijgt
-    # index.html van de SPA, net als elk onbekend pad. Geen van beide noemt de CDN of de API.
+    # Met een gebouwde frontend vangt /api/{rest} de docs-paden op met een JSON-404, en /redoc ook: het is
+    # gereserveerd (#1277). Geen van beide noemt de CDN of de API.
     from frontend_static import mount_frontend
 
     (tmp_path / "assets").mkdir()
@@ -64,7 +64,8 @@ def test_productie_met_spa_geeft_voor_docs_geen_documentatie(productie_app, tmp_
         assert resp.status_code == 404, pad
         assert resp.json() == {"detail": NIET_GEVONDEN}
     redoc = client.get("/redoc")
-    assert redoc.text == "<!doctype html><title>EDUdata</title>"
+    assert redoc.status_code == 404
+    assert redoc.json() == {"detail": NIET_GEVONDEN}
     for pad in (*DOCS_PADEN, "/", "/dashboards"):
         assert "cdn.jsdelivr.net" not in client.get(pad).text, pad
 
@@ -112,8 +113,8 @@ def test_buiten_productie_blijft_alleen_het_openapi_schema(ontwikkel_app):
 
 
 def test_buiten_productie_met_spa_geeft_voor_docs_geen_documentatie(ontwikkel_app, tmp_path):
-    # Met een gebouwde frontend: /api/docs en /docs/oauth2-redirect zijn een JSON-404 (/docs is gereserveerd, #1239),
-    # /redoc krijgt index.html van de SPA, zoals elk onbekend pad en zoals in productie.
+    # Met een gebouwde frontend: /api/docs, /docs/oauth2-redirect en /redoc zijn een JSON-404 (/docs en /redoc zijn
+    # gereserveerd, #1239, #1277), zoals in productie.
     from frontend_static import mount_frontend
 
     (tmp_path / "assets").mkdir()
@@ -121,11 +122,10 @@ def test_buiten_productie_met_spa_geeft_voor_docs_geen_documentatie(ontwikkel_ap
     mount_frontend(ontwikkel_app, tmp_path)
     client = TestClient(ontwikkel_app)
 
-    for pad in ("/api/docs", "/docs/oauth2-redirect"):
+    for pad in ("/api/docs", "/docs/oauth2-redirect", "/redoc"):
         docs = client.get(pad)
         assert docs.status_code == 404, pad
         assert docs.json() == {"detail": NIET_GEVONDEN}, pad
-    assert client.get("/redoc").text == "<!doctype html><title>EDUdata</title>"
     assert client.get("/api/openapi.json").status_code == 200
     for pad in (*DOCS_PADEN, "/", "/dashboards"):
         assert "cdn.jsdelivr.net" not in client.get(pad).text, pad
