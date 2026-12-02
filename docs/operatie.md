@@ -93,8 +93,10 @@ voor de app, zodat de opschoonpod (100m) er nog bij past.
   cijfers kunnen afwijken; het antwoord zelf gaat door.
 - **Wachtende recepten** (hoe een tabel is opgehaald, tot het gesprek is opgeslagen en het recept bij dat gesprek komt):
   in de database (`wachtende_recepten`), niet meer in het geheugen van de pod, onder een pseudoniem van de accountnaam.
-  Zo vindt het opslaan van een gesprek het recept ook op een andere pod of na een herstart. Er staan er hooguit 10000;
-  daarboven gaan de oudste weg. Na 30 dagen haalt de nachtelijke opschoning een recept weg, en "verwijder al mijn
+  Zo vindt het opslaan van een gesprek het recept ook op een andere pod of na een herstart. Er staan er hooguit 10000,
+  en per account hooguit 2000; daarboven gaan de oudste weg, eerst die van het account zelf. Het opslaan leest de
+  wachtende recepten van het account met één query en kijkt naar hooguit de laatste 2000 datakeys in de berichten,
+  hoeveel de client er ook stuurt. Na 30 dagen haalt de nachtelijke opschoning een recept weg, en "verwijder al mijn
   gegevens" in dezelfde transactie als de rest. Is de database even weg, dan heeft die tabel geen recept: een export
   ervan na een herstart lukt dan niet, het antwoord zelf gaat door.
 - **Meer dan één pod** (ADR-012): de chart heeft twee knoppen klaarstaan, allebei standaard uit en in geen omgeving

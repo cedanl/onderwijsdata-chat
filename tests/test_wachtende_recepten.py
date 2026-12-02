@@ -5,6 +5,7 @@ gesprek. Kwam die PUT op een andere pod, dan stond het recept daar niet en bewaa
 hier: het procesgeheugen leeg (`_live`, de store), de database blijft.
 """
 
+import contextlib
 import logging
 import sqlite3
 import threading
@@ -195,6 +196,118 @@ def test_de_grens_houdt_het_recept_dat_net_is_gezet_ook_bij_dezelfde_tijd(databa
 
 def test_het_maximum_geldt_voor_de_hele_tabel():
     assert recepten._MAX_WACHTEND >= 2000
+
+
+def test_een_account_verdringt_de_recepten_van_een_ander_niet(database, monkeypatch):
+    """Ook onder het tabelmaximum: boven zijn eigen maximum verliest een account zijn eigen oudste, niet die van een ander."""
+    monkeypatch.setattr(recepten, "_MAX_WACHTEND_PER_GEBRUIKER", 2)
+    klok = iter(float(t) for t in range(100, 200))
+    monkeypatch.setattr(recepten, "_nu", lambda: next(klok))
+    recepten.onthoud("bob", "b:b:0", _CBS)  # de oudste rij van de tabel
+    for i in range(4):
+        recepten.onthoud("alice", f"a:a:{i}", _CBS)
+
+    alice, bob = database.wachtend_recept_sleutel("alice"), database.wachtend_recept_sleutel("bob")
+    assert {(r["sleutel"], r["data_key"]) for r in _rijen(database)} == {
+        (bob, "b:b:0"),
+        (alice, "a:a:2"),
+        (alice, "a:a:3"),
+    }
+
+
+def test_het_maximum_per_account_houdt_het_recept_dat_net_is_gezet(database, monkeypatch):
+    monkeypatch.setattr(recepten, "_MAX_WACHTEND_PER_GEBRUIKER", 1)
+    monkeypatch.setattr(recepten, "_nu", lambda: 100.0)
+    recepten.onthoud("alice", "zz:z:9", _CBS)
+    recepten.onthoud("alice", "aa:a:0", _CBS)
+    recepten.onthoud("bob", "zz:z:9", _CBS)
+    assert sorted(r["data_key"] for r in _rijen(database)) == ["aa:a:0", "zz:z:9"]
+    assert recepten.voor("alice", "aa:a:0") == _CBS and recepten.voor("bob", "zz:z:9") == _CBS
+
+
+def test_een_account_vult_hooguit_een_deel_van_de_tabel():
+    assert 0 < recepten._MAX_WACHTEND_PER_GEBRUIKER < recepten._MAX_WACHTEND
+
+
+# ── Opslaan kost niet meer naarmate de client meer keys stuurt ──
+
+
+def _tel_databasewerk(database, monkeypatch) -> dict[str, list]:
+    """Telt de verbindingen (`db._connection`) en de SQL-opdrachten (`db._execute`) vanaf nu."""
+    werk: dict[str, list] = {"verbindingen": [], "opdrachten": []}
+    echte_verbinding, echt_execute = database._connection, database._execute
+
+    @contextlib.contextmanager
+    def verbinding():
+        werk["verbindingen"].append(1)
+        with echte_verbinding() as conn:
+            yield conn
+
+    def execute(conn, sql, params=()):
+        werk["opdrachten"].append(sql)
+        return echt_execute(conn, sql, params)
+
+    monkeypatch.setattr(database, "_connection", verbinding)
+    monkeypatch.setattr(database, "_execute", execute)
+    return werk
+
+
+def test_opslaan_leest_de_wachtende_recepten_een_keer_hoeveel_keys_de_client_ook_stuurt(database, monkeypatch):
+    """De client kiest de keys in `messages`. Kostte elke key een eigen verbinding en query, dan hield één PUT met een
+    paar MB aan keys een worker minuten bezig. Nu: één leesopdracht op één verbinding, en één verbinding om te schrijven
+    wat er gevonden is."""
+    recepten.onthoud("alice", "cbs:85423NED", _CBS)
+    recepten.onthoud("alice", "cbs:85423NED:ab", _SELECTIE)
+    recepten.onthoud("alice", "cbs:85423NED:kpi", _KPI)
+    onbekend = [f"cbs:onbekend:{i}" for i in range(5000)]
+    _ander_proces()
+    werk = _tel_databasewerk(database, monkeypatch)
+
+    recepten.bewaar("alice", "c1", _gesprek(*onbekend, "cbs:85423NED:kpi"))
+
+    assert len(werk["verbindingen"]) == 2, len(werk["verbindingen"])
+    assert [s for s in werk["opdrachten"] if "wachtende_recepten" in s] == [werk["opdrachten"][0]]
+    assert len(werk["opdrachten"]) == 1 + 3  # lezen, dan per gevonden recept één upsert in data_recipes
+    assert database.recipes_for("alice", "c1") == {
+        "cbs:85423NED:kpi": _KPI,
+        "cbs:85423NED:ab": _SELECTIE,
+        "cbs:85423NED": _CBS,
+    }
+
+
+def test_opslaan_met_alleen_onbekende_keys_is_een_leesopdracht(database, monkeypatch):
+    werk = _tel_databasewerk(database, monkeypatch)
+    recepten.bewaar("alice", "c1", _gesprek(*(f"cbs:onbekend:{i}" for i in range(5000))))
+    assert (len(werk["verbindingen"]), len(werk["opdrachten"])) == (1, 1)
+
+
+def test_opslaan_zonder_keys_leest_niets(database, monkeypatch):
+    werk = _tel_databasewerk(database, monkeypatch)
+    recepten.bewaar("alice", "c1", [{"role": "user", "content": "Hoeveel?"}, {"role": "assistant", "content": "Zo."}])
+    assert werk == {"verbindingen": [], "opdrachten": []}
+
+
+def test_een_body_levert_hoogstens_het_maximum_aan_keys_de_laatste(monkeypatch):
+    """De laatste keys zijn die van de jongste beurten; die van eerdere beurten kreeg het gesprek bij een eerdere PUT."""
+    veel = [f"k:{i}" for i in range(20_000)]
+    keys = recepten._datakeys(_gesprek(*veel))
+    assert len(keys) < len(veel) and keys[-1] == veel[-1]
+
+    monkeypatch.setattr(recepten, "_MAX_DATAKEYS", 3)
+    assert recepten._datakeys(_gesprek("a", "b", "c", "d", "e")) == ["c", "d", "e"]
+    assert recepten._datakeys(_gesprek("a", "b", "a")) == ["a", "b"]
+
+
+def test_opslaan_neemt_alleen_de_laatste_keys_tot_het_maximum(database, monkeypatch):
+    monkeypatch.setattr(recepten, "_MAX_DATAKEYS", 2)
+    for key in ("a:a:0", "a:a:1", "a:a:2"):
+        recepten.onthoud("alice", key, _CBS)
+    recepten.bewaar("alice", "c1", _gesprek("a:a:0", "a:a:1", "a:a:2"))
+    assert database.recipes_for("alice", "c1") == {"a:a:1": _CBS, "a:a:2": _CBS}
+
+
+def test_het_maximum_aan_keys_dekt_alle_wachtende_recepten_van_een_account():
+    assert recepten._MAX_DATAKEYS >= recepten._MAX_WACHTEND_PER_GEBRUIKER
 
 
 # ── Vergeten en wissen ──

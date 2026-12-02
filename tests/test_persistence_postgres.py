@@ -478,3 +478,27 @@ def test_de_controlestap_de_begrenzing_en_het_vergeten_op_postgres(postgres_op_s
     assert recepten.voor("alice", "a:a:1") == eigen
     recepten.vergeet_gebruiker("alice")
     assert rijen() == [(bob, "b:b:0")]
+
+
+def test_het_maximum_per_account_en_een_keer_lezen_bij_opslaan_op_postgres(postgres_op_sqlite, monkeypatch):
+    """Boven het eigen maximum verliest alice haar oudste, bob niets; opslaan leest met één opdracht (zie
+    tests/test_wachtende_recepten.py voor de begrenzing per PUT)."""
+    from agent import recepten
+
+    db.init_db()
+    monkeypatch.setattr(recepten, "_MAX_WACHTEND_PER_GEBRUIKER", 2)
+    klok = iter(float(t) for t in range(100, 110))
+    monkeypatch.setattr(recepten, "_nu", lambda: next(klok))
+    bron = {"laad": ["get_cbs_data", {"dataset_id": "85423NED"}]}
+    recepten.onthoud("bob", "b:b:0", bron)
+    for i in range(3):
+        recepten.onthoud("alice", f"a:a:{i}", bron)
+
+    postgres_op_sqlite.statements.clear()
+    keys = ["a:a:0", "a:a:1", "a:a:2", "b:b:0", *(f"onbekend:{i}" for i in range(50))]
+    recepten.bewaar("alice", "c1", [{"role": "assistant", "tools": [{"exportKey": k} for k in keys]}])
+
+    lezen = [s for s in postgres_op_sqlite.statements if "wachtende_recepten" in s]
+    assert len(lezen) == 1 and lezen[0].startswith("SELECT") and "?" not in lezen[0]
+    assert db.recipes_for("alice", "c1") == {"a:a:1": bron, "a:a:2": bron}
+    assert recepten.voor("bob", "b:b:0") == bron

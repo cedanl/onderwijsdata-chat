@@ -1095,14 +1095,18 @@ def _als_recept(tekst: str) -> dict | None:
     return recept if isinstance(recept, dict) else None
 
 
-def wachtend_recept_zet(sleutel: str, data_key: str, recept: dict, nu: float, maximum: int) -> None:
+def wachtend_recept_zet(
+    sleutel: str, data_key: str, recept: dict, nu: float, maximum: int, maximum_per_sleutel: int | None = None
+) -> None:
     """Onthoud het recept van `sleutel` voor `data_key`; atomisch, ook met twee pods tegelijk.
 
     De eerste maker wint, zoals bij de herkomst: een tweede aanroep ververst alleen `gewijzigd`. Eén uitzondering (#1275):
     staat er een recept van een controlestap en komt nu een recept zonder dat merkteken, dan vervangt het nieuwe het
     oude. Op Postgres houdt de upsert de rij vast tot de commit, dus een tweede pod met dezelfde sleutel wacht en ziet
     daarna het recept van de eerste; op SQLite houdt de eerste schrijfactie de database vast. In dezelfde transactie
-    gaan, boven `maximum`, de oudste rijen weg (laagste `gewijzigd`), nooit de rij die net is gezet.
+    gaan de oudste rijen weg (laagste `gewijzigd`), nooit de rij die net is gezet: eerst die van `sleutel` boven
+    `maximum_per_sleutel`, zodat één account de recepten van een ander niet verdringt, dan die boven `maximum` in de
+    hele tabel.
     """
     tekst = json.dumps(recept, ensure_ascii=False, default=str)
     with _connection() as conn:
@@ -1127,6 +1131,16 @@ def wachtend_recept_zet(sleutel: str, data_key: str, recept: dict, nu: float, ma
                         "UPDATE wachtende_recepten SET recipe = ? WHERE sleutel = ? AND data_key = ?",
                         (tekst, sleutel, data_key),
                     )
+        if maximum_per_sleutel is not None:
+            eigen = _execute(conn, "SELECT COUNT(*) AS n FROM wachtende_recepten WHERE sleutel = ?", (sleutel,))
+            overschot = eigen.fetchone()["n"] - maximum_per_sleutel
+            if overschot > 0:
+                _execute(
+                    conn,
+                    "DELETE FROM wachtende_recepten WHERE sleutel = ? AND data_key IN (SELECT data_key "
+                    "FROM wachtende_recepten WHERE sleutel = ? AND data_key <> ? ORDER BY gewijzigd, data_key LIMIT ?)",
+                    (sleutel, sleutel, data_key, overschot),
+                )
         overschot = _execute(conn, "SELECT COUNT(*) AS n FROM wachtende_recepten").fetchone()["n"] - maximum
         if overschot > 0:
             _execute(
@@ -1148,6 +1162,18 @@ def wachtend_recept_lees(sleutel: str, data_key: str) -> dict | None:
             (sleutel, data_key),
         ).fetchone()
     return None if rij is None else _als_recept(rij["recipe"])
+
+
+def wachtend_recept_lees_alle(sleutel: str) -> dict[str, dict]:
+    """Alle wachtende recepten van `sleutel`, per datakey, in één opdracht; een onleesbaar recept slaat het over.
+
+    Voor het opslaan van een gesprek (`recepten.bewaar`): de keys komen van de client, dus hoeveel het er ook zijn, het
+    blijft één opzoeking op de primaire sleutel. Begrensd door het maximum per sleutel van `wachtend_recept_zet`."""
+    with _connection() as conn:
+        rijen = _execute(
+            conn, "SELECT data_key, recipe FROM wachtende_recepten WHERE sleutel = ?", (sleutel,)
+        ).fetchall()
+    return {r["data_key"]: recept for r in rijen if (recept := _als_recept(r["recipe"])) is not None}
 
 
 def wachtend_recept_wis(sleutel: str, data_keys: Iterable[str]) -> None:

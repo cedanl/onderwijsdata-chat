@@ -26,6 +26,13 @@ logger = logging.getLogger(__name__)
 # 30 dagen ruimt de opschoning ze op. Het maximum geldt voor de hele tabel, niet meer per proces (dat was 2000 per pod):
 # 10000 geeft vijf pods de ruimte van toen, en een rij is klein (toolnaam en -argumenten, nooit data of een script).
 _MAX_WACHTEND = 10_000
+# Per account (per pseudoniem) hooguit zoveel: daarboven gaan eerst de eigen oudste weg. Zo verdringt één account, of het
+# gedeelde `gast`, de recepten van anderen niet, en blijft het lezen van alle eigen recepten bij het opslaan klein
+# (`bewaar`). 2000 is wat vroeger heel een pod had; een account vult zo hooguit een vijfde van de tabel.
+_MAX_WACHTEND_PER_GEBRUIKER = 2000
+# Hoeveel keys `bewaar` hooguit uit de berichten van een gesprek neemt, de laatste. Meer recepten dan het maximum per
+# account kunnen er niet wachten, dus meer keys vinden er ook niet meer; de body komt van de client.
+_MAX_DATAKEYS = _MAX_WACHTEND_PER_GEBRUIKER
 
 # Welke keys een gebruiker in dit proces zelf live maakte (#762). Los van de wachtende recepten: daar haalt het
 # verwijderen van een ander gesprek met dezelfde key het recept weg, en de begrenzing verdringt het, terwijl de data nog
@@ -77,7 +84,9 @@ def onthoud(username: str, key: str, recept: dict) -> None:
     bleef data die het gesprek wél gebruikt, buiten een heropend gesprek. Het recept gaat naar de database (#1314); een
     databasefout breekt het antwoord niet: dan heeft deze key geen recept, zoals een key die uit de wachtrij viel."""
     try:
-        db.wachtend_recept_zet(db.wachtend_recept_sleutel(username), key, recept, _nu(), _MAX_WACHTEND)
+        db.wachtend_recept_zet(
+            db.wachtend_recept_sleutel(username), key, recept, _nu(), _MAX_WACHTEND, _MAX_WACHTEND_PER_GEBRUIKER
+        )
     except Exception as e:  # de database is even weg: geen recept, het antwoord gaat door
         _receptfout("onthouden", e)
 
@@ -125,11 +134,16 @@ def voor(username: str | None, key: str) -> dict | None:
 def bewaar(username: str, conv_id: str, messages: list) -> None:
     """Bewaar de recepten achter de data van een opgeslagen gesprek, ouders erbij.
 
-    Ze komen uit de database, dus ook van een beurt die op een andere pod liep (#1314). Lukt het lezen niet, dan heeft
-    die key geen recept; het gesprek zelf is dan al opgeslagen."""
+    Ze komen uit de database, dus ook van een beurt die op een andere pod liep (#1314). De keys komen van de client:
+    daarom één leesopdracht voor alle wachtende recepten van de gebruiker en de ouders in het geheugen, niet een query
+    per key. Lukt het lezen niet, dan heeft geen key een recept; het gesprek zelf is dan al opgeslagen."""
+    keys = _datakeys(messages)
+    if not keys:
+        return
+    wachtend = _wachtende_recepten(username)
     recepten: dict[str, dict] = {}
-    for key in _datakeys(messages):
-        while isinstance(key, str) and key not in recepten and (recept := _wachtend_recept(username, key)):
+    for key in keys:
+        while isinstance(key, str) and key not in recepten and (recept := wachtend.get(key)):
             recepten[key] = recept
             key = recept.get("afgeleid_van")
     db.save_recipes(username, conv_id, recepten)
@@ -219,6 +233,15 @@ def _wachtend_recept(username: str, key: str) -> dict | None:
         return None
 
 
+def _wachtende_recepten(username: str) -> dict[str, dict]:
+    """Alle wachtende recepten van `username` per key, in één opdracht; leeg bij een databasefout."""
+    try:
+        return db.wachtend_recept_lees_alle(db.wachtend_recept_sleutel(username))
+    except Exception as e:
+        _receptfout("lezen", e)
+        return {}
+
+
 def _nu() -> float:
     return time.time()
 
@@ -235,7 +258,10 @@ def _datakeys(messages: list) -> list[str]:
     de key die elke stap meldde (tools[].dataKey, #551), elk één keer, in volgorde.
 
     Alleen op exportKey kende een gesprek met een lader en een KPI, zonder selectie in de store, bij
-    heropenen geen data meer: dan vroeg de app om eerst een nieuwe vraag te stellen."""
+    heropenen geen data meer: dan vroeg de app om eerst een nieuwe vraag te stellen.
+
+    Hooguit `_MAX_DATAKEYS`, de laatste (#1314): de berichten komen van de client. De laatste zijn die van de jongste
+    beurten; die van eerdere beurten kreeg het gesprek al bij een eerdere PUT."""
     keys = [
         tool[veld]
         for m in messages or []
@@ -245,4 +271,4 @@ def _datakeys(messages: list) -> list[str]:
         for veld in ("exportKey", "dataKey")
         if isinstance(tool.get(veld), str)
     ]
-    return list(dict.fromkeys(keys))
+    return list(dict.fromkeys(keys))[-_MAX_DATAKEYS:]
