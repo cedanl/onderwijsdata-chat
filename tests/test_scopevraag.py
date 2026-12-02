@@ -350,7 +350,10 @@ def test_een_vaag_kort_thema_krijgt_de_maatkaart_zonder_het_model():
 
 
 def test_de_uwv_vraag_over_een_provincie_gaat_naar_het_model_met_de_uwv_tool():
-    """F6 (#953): geen plaatskaart vóór het model, en de UWV-tool staat in de toolset van de beurt."""
+    """F6 (#953): geen plaatskaart vóór het model, en de UWV-tool staat in de toolset van de beurt.
+
+    Het vacatureprofiel staat hier uit: "volgens UWV" zonder historische aanwijzing is een actuele vraag en krijgt
+    eerst het formulier met de CBS-definities (#1299, de test hieronder). De plaatsvraag draait wel."""
     run_module = importlib.import_module("agent.run")
     gezien: dict = {}
     events: list[dict] = []
@@ -366,11 +369,23 @@ def test_de_uwv_vraag_over_een_provincie_gaat_naar_het_model_met_de_uwv_tool():
     with (
         patch.object(run_module, "tool_loop", model),
         patch.object(run_module, "build_system", lambda *a, **k: []),
+        patch("agent.vaste_vragen.profielvragen", lambda *a, **k: []),
         pytest.raises(AssertionError, match="het model is aangeroepen"),
     ):
         asyncio.run(run_module.run([{"role": "user", "content": _UWV_PROVINCIE}], session, emit))
     assert "clarification" not in [e["type"] for e in events]
     assert TOOL_GET_UWV_VACATURES in gezien["tools"]
+
+
+def test_een_actuele_uwv_vraag_over_een_provincie_krijgt_het_vacatureformulier_zonder_plaatskaart():
+    """#1299: het woord UWV alleen maakt geen archiefvraag; code vraagt de CBS-uitsplitsing en -periode, niet welke
+    'Utrecht' (#953)."""
+    session = {"chat_settings": {}, "clarify_rondes": 0}
+    tekst, events, _ = _beurt(_UWV_PROVINCIE, session)
+    assert tekst == ""
+    [formulier] = events
+    assert formulier["type"] == "clarification"
+    assert [v["sleutel"] for v in formulier["vragen"]] == ["uitsplitsing_stand", "periode_stand"]
 
 
 @pytest.mark.parametrize("vraag", ["Hoeveel vacatures zijn er in Gelderland?", "Hoeveel vacatures zijn er in Arnhem?"])

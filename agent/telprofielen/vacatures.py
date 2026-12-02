@@ -35,8 +35,9 @@ from .motor import Context, Dimensie, Profiel
 
 _VACATURES = re.compile(r"\b(vacature\w*|openstaande banen)\b", re.IGNORECASE)
 # Alleen historische aanwijzingen: "uwv" alleen is een actueel geformuleerde vraag (#1299), "2023" alleen een CBS-jaar.
+# Een beroepencluster is een UWV-indeling (ook gespeld als "beroepscluster"); CBS kent beroepsklassen en -segmenten.
 _ARCHIEF = re.compile(
-    r"\b(open match|momentopname|mei 2023|beroepencluster\w*)\b|\buwv\b.*\b2023\b|\b2023\b.*\buwv\b",
+    r"\b(open match|momentopname|mei 2023|beroep(?:en|s)?cluster\w*)\b|\buwv\b.*\b2023\b|\b2023\b.*\buwv\b",
     re.IGNORECASE | re.DOTALL,
 )
 _STAND_WOORD = re.compile(r"\b(openstaand\w*|stand|provincie\w*|bedrijfstak\w*|sbi|branche\w*)\b", re.IGNORECASE)

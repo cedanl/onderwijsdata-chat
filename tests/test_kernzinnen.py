@@ -109,6 +109,7 @@ def test_het_woord_uwv_alleen_is_geen_archiefvraag():
         "Wat zegt de momentopname van UWV over vacatures in Gelderland?",
         "Hoeveel vacatures had UWV Open Match voor Utrecht?",
         "Welke UWV-beroepenclusters hebben de meeste vacatures?",
+        "Welke beroepsclusters met openstaande vacatures in de zorg noemt UWV?",  # ook met tussen-s
         "Hoeveel vacatures had UWV in 2023 in de zorg?",
     ],
 )
