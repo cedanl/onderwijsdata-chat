@@ -1,5 +1,6 @@
 // #590: Safari on an iPhone zooms the page in when a field under 16px gets focus. The root is 15px, so
-// 1rem is 15px and does not help: on a phone every field needs an explicit px size of at least 16.
+// 1rem is 15px and does not help: on a phone every field needs an explicit px size of at least 16. Since #1296 the chat
+// input may also be max(16px, <rem>): never under its px floor, but it grows with larger text.
 // jsdom does no layout, so this pins the CSS agreement (same parser as tapTargets.test.js, helpers/cssRegels.js).
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
@@ -42,6 +43,12 @@ const compare = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]
 function hitsField(selector, field) {
   if (selector.includes('::')) return false
   return selector.replace(/(?::[\w-]+(?:\([^)]*\))?)+$/, '').endsWith(field)
+}
+
+// The px floor of a font-size: `16px`, or `max(16px, 1.0667rem)` (#1296); null for anything else.
+function pxVloer(value) {
+  const m = /^(?:max\(\s*)?([\d.]+)px(?:\s*,[^)]*\))?$/.exec(value)
+  return m ? Number(m[1]) : null
 }
 
 // The value of the last declaration of `prop` in a rule body, or undefined.
@@ -95,9 +102,9 @@ describe('form fields on a phone (#590)', () => {
     expect(rule, `no font-size for ${selectors}`).toBeDefined()
     const { prop, value } = fontValue(rule.body)
     expect(prop, `${selectors}: the winning rule sets the font shorthand, set font-size in px`).toBe('font-size')
-    const px = /^([\d.]+)px$/.exec(value)
+    const px = pxVloer(value)
     expect(px, `${selectors}: ${value} (rem and em follow the 15px root)`).not.toBeNull()
-    expect(Number(px[1])).toBeGreaterThanOrEqual(MIN_PX)
+    expect(px).toBeGreaterThanOrEqual(MIN_PX)
   })
 
   it('sets no field size in rem or em inside a phone media block', () => {
@@ -112,7 +119,7 @@ describe('form fields on a phone (#590)', () => {
 
   // 15px x 1.6 was 24px; 16px x 1.6 would add 1.6px to the compact input area.
   it('keeps one row of the chat input at 24px, as before (#527)', () => {
-    const size = parseFloat(fontValue(winner(['.chat-input'], fontValue).body).value)
+    const size = pxVloer(fontValue(winner(['.chat-input'], fontValue).body).value)
     const lineHeight = Number(lastValue(winner(['.chat-input'], b => lastValue(b, 'line-height')).body, 'line-height'))
     expect(size, 'font-size in px').toBeGreaterThanOrEqual(MIN_PX)
     expect(size * lineHeight).toBeLessThanOrEqual(24)

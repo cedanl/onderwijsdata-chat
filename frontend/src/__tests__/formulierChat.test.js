@@ -56,6 +56,7 @@ const TEKST_VRAGEN = [
   'Welke mbo-niveaus? (Niveau 2; Niveau 3; Niveau 4; of anders)',
 ].join('\n')
 const ANDERS_FORMULEREN = 'Anders formuleren: zet je oorspronkelijke vraag terug in het invoerveld'
+const andersFormulerenKnoppen = () => [...container.querySelectorAll('button')].filter(b => naamVan(b) === ANDERS_FORMULEREN)
 
 let root
 let container
@@ -272,19 +273,15 @@ describe('het verduidelijkingsformulier op de chatpagina (#1306)', () => {
     expect(blokken[1].querySelector('form')).not.toBeNull()
   })
 
-  it('"Anders formuleren" zet de oorspronkelijke vraag terug, ook na het antwoord', async () => {
-    const { ws, textarea } = await vraagMetFormulier()
-    await klik(knop(ANDERS_FORMULEREN))
-    expect(textarea.value).toBe(VRAAG)
-    await typ(textarea, '')
+  it('heeft geen "Anders formuleren" onder het formulier, open noch na het antwoord (#1312)', async () => {
+    const { ws } = await vraagMetFormulier()
+    expect(andersFormulerenKnoppen()).toEqual([])
 
     await bevestig()
     await act(async () => { ws.emit({ ...FORMULIER, id: 'tweede' }) })
-    const knoppen = [...container.querySelectorAll('button')].filter(b => naamVan(b) === ANDERS_FORMULEREN)
-    expect(knoppen).toHaveLength(2)
-    await klik(knoppen[1])
-    expect(textarea.value).toBe(VRAAG)
-    expect(vragen(ws).filter(m => m.action === 'message')).toHaveLength(1)
+    expect(container.querySelectorAll('.formulier')).toHaveLength(2)
+    expect(andersFormulerenKnoppen()).toEqual([])
+    expect(container.textContent).not.toMatch(/Anders formuleren/)
   })
 
   it('laat een fout van de server zien via de gewone foutafhandeling', async () => {
@@ -326,15 +323,15 @@ describe('het formulier na herladen (#1306)', () => {
     expect(container.querySelectorAll('.message.user')).toHaveLength(1)
   })
 
-  it('toont een onbeantwoord formulier als verlopen, met "Anders formuleren", zonder de keuzebanner', async () => {
+  it('toont een onbeantwoord formulier als verlopen, zonder "Anders formuleren" en zonder de keuzebanner', async () => {
     persistCurrentChat('conv-a', [vraag, kaart])
-    const { ws, textarea } = await openPage()
+    const { ws } = await openPage()
     expect(blok().querySelector('form')).toBeNull()
     expect(blok().querySelector('[role="status"]').textContent).toContain('niet meer open')
     expect(container.querySelector('.restored-banner').textContent).toBe('Ingeladen gesprek — stel een nieuwe vraag om door te gaan')
 
-    await klik(knop(ANDERS_FORMULEREN))
-    expect(textarea.value).toBe(VRAAG)
+    expect(andersFormulerenKnoppen()).toEqual([])
+    expect(blok().querySelectorAll('button')).toHaveLength(0)
     expect(formulieren(ws)).toEqual([])
   })
 

@@ -27,6 +27,9 @@ _MAX_REKENBEWIJS = 30
 _NIEUWE_LINEAGE = "_nieuwe_lineage"
 _NIEUW_REKENBEWIJS = "_nieuw_rekenbewijs"
 _NIEUWE_BRONNEN = "_nieuwe_bronnen"
+# Het hoofdgetal onder het antwoord van deze beurt (#1258), voor haar rij in `beurtbewijs` (#1276). Anders dan de lineage
+# gaat het niet mee naar een volgende beurt: het hoort bij dit ene antwoord (`neem_hoofdgetal`, `vergeet_hoofdgetal`).
+_NIEUW_HOOFDGETAL = "_nieuw_hoofdgetal"
 
 
 def is_bewijs_zonder_tabel(bewijs: dict) -> bool:
@@ -261,6 +264,21 @@ def voeg_rekenbewijs_toe(session: dict, items: list[dict], sleutel: str = "reken
 def begrens_rekenbewijs(items: list[dict]) -> list[dict]:
     """De laatste `_MAX_REKENBEWIJS` rekenuitkomsten: zo veel kent de sessie, live en na heropenen."""
     return items[-_MAX_REKENBEWIJS:]
+
+
+def leg_hoofdgetal_klaar(session: dict, info: dict) -> None:
+    """Het hoofdgetal van het antwoord dat nu afrondt, voor zijn rij in `beurtbewijs` (#1276)."""
+    session[_NIEUW_HOOFDGETAL] = info
+
+
+def neem_hoofdgetal(session: dict) -> dict | None:
+    """Het hoofdgetal van het antwoord dat nu een rij krijgt, of None; daarna is het weg."""
+    return session.pop(_NIEUW_HOOFDGETAL, None)
+
+
+def vergeet_hoofdgetal(session: dict) -> None:
+    """Een nieuwe beurt begint: een hoofdgetal van een beurt zonder rij (gestopt, mislukt) hoort niet bij de volgende."""
+    session.pop(_NIEUW_HOOFDGETAL, None)
 
 
 def neem_beurtbewijs(session: dict) -> tuple[dict[str, dict], list[dict], dict[str, list[dict]]]:

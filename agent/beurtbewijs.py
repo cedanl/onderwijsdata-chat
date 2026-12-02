@@ -24,6 +24,11 @@ De figuurstappen (`figuren`, #993) zijn de stappen achter de figuren van de beur
 maakt een gekozen figuur daaruit opnieuw. Een rij van vóór #993 heeft er geen; dat gesprek toont dan geen figuren in de
 checklist.
 
+Het hoofdgetal (`hoofdgetal`, #1276) is wat de server onder het antwoord zette voor "Wijkt af van je eigen cijfer?"
+(#1258): ons getal, zijn key en teldefinitie en de andere definities, uit code. Een heropend gesprek zet het terug
+(`verschilverklaring.zet_terug`), zodat de knop ook dan een verschilverklaring geeft. Een rij zonder hoofdgetal (een
+antwoord zonder, of van vóór #1276) heeft er geen; de knop staat dan uit, met de reden.
+
 De kolom `kaarten` (de kaartregels per data_key, #648) is weg sinds #1044: een kaart uit het gesprek gaat als figuur
 mee (`figuren`), en niets las haar nog.
 """
@@ -37,7 +42,7 @@ from persistence import db
 
 from . import figuurstappen
 from .onder_antwoord import is_verschilverklaring
-from .session_data import begrens_rekenbewijs, met_vraag, neem_beurtbewijs, voeg_rekenbewijs_toe
+from .session_data import begrens_rekenbewijs, met_vraag, neem_beurtbewijs, neem_hoofdgetal, voeg_rekenbewijs_toe
 
 logger = logging.getLogger(__name__)
 
@@ -73,6 +78,8 @@ def zet_klaar(session: dict, tekst: str) -> None:
         "figuren": figuurstappen.neem_nieuwe(session),
         "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
     }
+    if hoofdgetal := neem_hoofdgetal(session):
+        rij["hoofdgetal"] = hoofdgetal
     sleutel = (username, tekst_hash(tekst))
     _klaar[sleutel] = voeg_samen(_klaar[sleutel], rij) if sleutel in _klaar else rij
     _klaar.move_to_end(sleutel)
@@ -93,6 +100,7 @@ def voeg_samen(oud: dict, nieuw: dict) -> dict:
     Voor de lineage en de bronregels wint de eerste maker, zoals in `data_provenance`; het rekenbewijs krijgt de items die er nog niet
     in staan, tot de grens van de sessie; het antwoord behoudt zijn eerste tijd. Een rij zonder bronregels (van vóór
     #987) of zonder figuurstappen (van vóór #993) telt als een rij met lege; de figuurstappen gaan als het rekenbewijs.
+    Het hoofdgetal (#1276): het eerste wint, zoals de lineage.
     """
     rekenbewijs = oud["rekenbewijs"] + [r for r in nieuw["rekenbewijs"] if r not in oud["rekenbewijs"]]
     return {
@@ -101,6 +109,7 @@ def voeg_samen(oud: dict, nieuw: dict) -> dict:
         "bronnen": {**_bronnen(nieuw), **_bronnen(oud)},
         "figuren": figuurstappen.samen(_figuren(oud), _figuren(nieuw)),
         "created_at": oud["created_at"],
+        **({"hoofdgetal": hoofdgetal} if (hoofdgetal := oud.get("hoofdgetal") or nieuw.get("hoofdgetal")) else {}),
     }
 
 

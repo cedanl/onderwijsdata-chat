@@ -5,7 +5,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest'
 import { createElement, act } from 'react'
 import { createRoot } from 'react-dom/client'
 import EigenGetal from '../components/EigenGetal'
-import { eigenGetalFout, hoofdgetalUit, GEEN_GETAL, GROEPERING, TE_LANG } from '../eigenGetal'
+import { eigenGetalFout, eigenGetalStatus, hoofdgetalUit, metHoofdgetal, EIGEN_GETAL_WEG, GEEN_GETAL, GROEPERING, MAX_HOOFDGETALLEN, TE_LANG } from '../eigenGetal'
 import { buildHistory } from '../hooks/useChat'
 import { conversationMarkdown } from '../conversationExport'
 
@@ -36,6 +36,23 @@ describe('de invoer (#1258)', () => {
     expect(hoofdgetalUit({ hoofdgetal: { id: '', waarde: 1 } })).toBeNull()
     expect(hoofdgetalUit({ hoofdgetal: { id: 'k', waarde: '1' } })).toBeNull()
     expect(hoofdgetalUit({})).toBeNull()
+  })
+})
+
+describe('welke knop werkt na heropenen (#1276)', () => {
+  it('werkt alleen bij een id die de server kent; tot hij het zegt even uit, daarna uit met de reden', () => {
+    expect(eigenGetalStatus('k', new Set(['k']), false)).toBe('open')
+    expect(eigenGetalStatus('k', new Set(), false)).toBe('wacht')
+    expect(eigenGetalStatus('k', new Set(['ander']), true)).toBe('weg')
+  })
+
+  it('houdt hoogstens de laatste twintig, zoals de server', () => {
+    let ids = new Set()
+    for (let i = 0; i < MAX_HOOFDGETALLEN + 2; i++) ids = metHoofdgetal(ids, `k${i}`)
+    expect(ids.size).toBe(MAX_HOOFDGETALLEN)
+    expect(ids.has('k0') || ids.has('k1')).toBe(false)
+    ids = metHoofdgetal(ids, 'k2')
+    expect([...ids].at(-1)).toBe('k2')
   })
 })
 
@@ -88,6 +105,25 @@ describe('EigenGetal (#1258)', () => {
     act(() => container.querySelector('button[type="submit"]').click())
     expect(onVerstuur).toHaveBeenCalledWith('k:1', '475.460')
     expect(container.querySelector('input')).toBeNull()
+  })
+
+  it('staat bij "wacht" uit zonder veld, en bij "weg" uit met de reden en "Vraag opnieuw stellen" (#1276)', () => {
+    const onVerstuur = vi.fn(() => true)
+    render({ hoofdgetal: { id: 'k:1', waarde: 474963 }, onVerstuur, status: 'wacht' })
+    expect(container.querySelector('button').disabled).toBe(true)
+    expect(container.textContent).not.toContain(EIGEN_GETAL_WEG)
+    act(() => root.unmount())
+    container.remove()
+
+    const onOpnieuw = vi.fn()
+    render({ hoofdgetal: { id: 'k:1', waarde: 474963 }, onVerstuur, status: 'weg', onOpnieuw })
+    const [uit, opnieuw] = container.querySelectorAll('button')
+    expect(uit.disabled).toBe(true)
+    expect(document.getElementById(uit.getAttribute('aria-describedby')).textContent).toBe(EIGEN_GETAL_WEG)
+    act(() => opnieuw.click())
+    expect(onOpnieuw).toHaveBeenCalledOnce()
+    expect(container.querySelector('input')).toBeNull()
+    expect(onVerstuur).not.toHaveBeenCalled()
   })
 })
 

@@ -10,7 +10,7 @@ import { reportBlockReason } from '../reportBlockReason'
 import { markeerWeggegaan } from '../weggegaan'
 import { regelUit } from '../getalWacht'
 import { vasteMaat } from '../vasteMaat'
-import { hoofdgetalUit } from '../eigenGetal'
+import { hoofdgetalUit, metHoofdgetal } from '../eigenGetal'
 import { actualiteitRegels } from '../voorbehoud'
 import { aanpasTekst, planUit } from '../planState'
 import { antwoordTekst, formulierTekst, formulierUit } from '../formulierState'
@@ -88,6 +88,10 @@ export function useChat({ maxHistory, geavanceerd = false } = {}) {
   const [rejectedDraft, setRejectedDraft] = useState(null)
   // How many data keys the server restored for a reopened conversation (#472): its report can be made then.
   const [historyDataKeys, setHistoryDataKeys] = useState(0)
+  // Onder welke antwoorden "Wijkt af van je eigen cijfer?" werkt (#1276): de hoofdgetallen die de server nu kent, en of
+  // hij dat na de laatste (her)verbinding al zei (frame `hoofdgetallen`). Zie eigenGetalStatus in eigenGetal.js.
+  const [hoofdgetalIds, setHoofdgetalIds] = useState(() => new Set())
+  const [hoofdgetallenBekend, setHoofdgetallenBekend] = useState(false)
   const [reportChecklist, setReportChecklist] = useState(GEEN_CHECKLIST)
   const checklistTimeoutRef = useRef(null)
   const wsRef = useRef(null)
@@ -276,6 +280,12 @@ export function useChat({ maxHistory, geavanceerd = false } = {}) {
       run_slow() {
         if (busyRef.current) setSlow(true)
       },
+      // De hoofdgetallen die de server na een geopend gesprek terugzette uit zijn eigen bewijs (#1276).
+      hoofdgetallen(ev) {
+        const ids = Array.isArray(ev.ids) ? ev.ids.filter(id => typeof id === 'string' && id) : []
+        setHoofdgetalIds(new Set(ids))
+        setHoofdgetallenBekend(true)
+      },
       history_data(ev) {
         setHistoryDataKeys(ev.data_keys || 0)
         // The server stopped the old run before it read the history frame: what comes now is this conversation's (#761).
@@ -357,6 +367,9 @@ export function useChat({ maxHistory, geavanceerd = false } = {}) {
       message_end(ev) {
         // The follow-up questions the server picked from the catalogue (#364).
         const vragen = vervolgvragenTekst(ev.vervolgvragen)
+        // Dit hoofdgetal kent de server nu, in deze sessie (#1276).
+        const hoofdgetal = hoofdgetalUit(ev)
+        if (hoofdgetal) setHoofdgetalIds(ids => metHoofdgetal(ids, hoofdgetal.id))
         // The server sends the full text; it wins over the accumulated deltas.
         // eslint-disable-next-line no-unused-vars -- de regel is na de controle niet meer nodig (#1254)
         updateCurrentMsg(({ getalregel, ...m }) => {
@@ -394,7 +407,7 @@ export function useChat({ maxHistory, geavanceerd = false } = {}) {
             // Questions to ask next; a click puts one in the input box (#364).
             ...(vragen.length && { vervolgvragen: vragen }),
             // Precisely one main number: the answer offers "Wijkt af van je eigen cijfer?" (#1258).
-            ...(hoofdgetalUit(ev) && { hoofdgetal: hoofdgetalUit(ev) }),
+            ...(hoofdgetal && { hoofdgetal }),
             // A finished turn without text would otherwise render nothing at all.
             ...(!content.trim() && !ev.aborted && { empty: true }),
           }
@@ -594,8 +607,11 @@ export function useChat({ maxHistory, geavanceerd = false } = {}) {
         endReport()
         reportAbandonedRef.current = false
         setReportSpec(null)
-        // A new server session knows no data keys until ChatPage sends the open conversation again (#756).
+        // A new server session knows no data keys until ChatPage sends the open conversation again (#756), and no main
+        // numbers either (#1276): those come back with its answer to that frame.
         setHistoryDataKeys(0)
+        setHoofdgetalIds(new Set())
+        setHoofdgetallenBekend(false)
         if (settingsRef.current) ws.send(JSON.stringify({ action: 'settings', settings: settingsRef.current }))
       }
 
@@ -773,6 +789,9 @@ export function useChat({ maxHistory, geavanceerd = false } = {}) {
     const history = buildHistory(msgs, maxHistoryRef.current)
     if (!history.length || wsRef.current?.readyState !== WebSocket.OPEN) return false
     wsRef.current.send(JSON.stringify({ action: 'history', messages: history, ...(convId ? { conv_id: String(convId) } : {}) }))
+    // Wat de server van dit gesprek terugzet, meldt hij met `hoofdgetallen` (#1276); tot dan is het onbekend.
+    setHoofdgetalIds(new Set())
+    setHoofdgetallenBekend(false)
     return true
   }, [])
 
@@ -927,5 +946,5 @@ export function useChat({ maxHistory, geavanceerd = false } = {}) {
     }
   }, [clear, sendHistory])
 
-  return { messages, openPlanId, sendPlanBevestiging, openFormulierId, sendFormulier, planAanpassen, withBufferedText, busy, stopping, slow, rejectedDraft, clearRejectedDraft, thinking, toasts, connected, opgegeven, bijwerken, verbindOpnieuw, resetting, historyDataKeys, reportBusy, reportProgress, reportSlow, reportSpec, reportChecklist, send, sendClarification, sendEigenGetal, sendSettings, sendHistory, stop, verlaat, checkReportStart, requestReportChecklist, generateReport, cancelReport, clearReport, clear, startNewConversation, openConversation, addToast }
+  return { messages, openPlanId, sendPlanBevestiging, openFormulierId, sendFormulier, planAanpassen, withBufferedText, busy, stopping, slow, rejectedDraft, clearRejectedDraft, thinking, toasts, connected, opgegeven, bijwerken, verbindOpnieuw, resetting, historyDataKeys, hoofdgetalIds, hoofdgetallenBekend, reportBusy, reportProgress, reportSlow, reportSpec, reportChecklist, send, sendClarification, sendEigenGetal, sendSettings, sendHistory, stop, verlaat, checkReportStart, requestReportChecklist, generateReport, cancelReport, clearReport, clear, startNewConversation, openConversation, addToast }
 }

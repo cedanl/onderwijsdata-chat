@@ -33,11 +33,11 @@ export default function ChatInputFooter({
           type="button" className="send-btn" onClick={onStop} aria-disabled={stopping}
           title={stopping ? 'Stoppen…' : 'Stop genereren'} aria-label={stopping ? 'Stoppen…' : 'Stop genereren'}
         >
-          <svg viewBox="0 0 24 24" fill="currentColor" style={{ width: 14, height: 14 }}><rect x="5" y="5" width="14" height="14" rx="2" /></svg>
+          <svg className="send-btn-stop" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2" /></svg>
         </button>
       ) : (
         <button type="button" className="send-btn" onClick={onSend} aria-label="Verstuur bericht" aria-disabled={!canSend}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ width: 16, height: 16 }}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M12 19V5M5 12l7-7 7 7" />
           </svg>
         </button>

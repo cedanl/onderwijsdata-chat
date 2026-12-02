@@ -68,12 +68,14 @@ describe('het invoerkader in een vaste plek', () => {
     const regel = '.chat-input-slot::before'
     expect(declOf(regel, COMPACT, 'display')).toBe('block')
     expect(declOf(regel, COMPACT, 'box-sizing')).toBe('content-box')
-    expect(declOf(regel, COMPACT, 'height')).toBe('calc(var(--tap-min) + 2 * 4px)')
+    // Via --send-maat: --tap-min bij gewone tekst, groter met grotere tekst (#1296).
+    expect(declOf(regel, COMPACT, 'height')).toBe('calc(var(--send-maat) + 2 * 4px)')
     expect(declOf('.chat-input-wrap', COMPACT, 'padding')).toMatch(/^4px \S+ 4px /)
     const randPil = declOf('.chat-input-wrap', null, 'border').split(' ')[0]
     expect(declOf(regel, COMPACT, 'border-block')).toBe(`${randPil} solid transparent`)
     // En de verstuurknop, die de regel zijn hoogte geeft, volgt hetzelfde token.
-    expect(declOf('.send-btn', COMPACT, 'height')).toBe('var(--tap-min)')
+    expect(declOf('.send-btn', COMPACT, 'height')).toBe('var(--send-maat)')
+    expect(declOf(':root', null, '--send-maat')).toMatch(/^max\(var\(--tap-min\), [\d.]+rem\)$/)
   })
 
   it('laat de pil op een telefoon vanaf de onderkant van zijn plek omhoog groeien, boven de scrollknop', () => {

@@ -17,7 +17,7 @@ from core.config import (
 from core.errors import log_interne_fout
 from core.logging_util import tekst_kenmerk
 from core.metrics import meet_herkansing, meet_ingehouden
-from tools import LABELS, SCHEMAS, cbs_standaard, ho_markers
+from tools import LABELS, SCHEMAS, cbs_standaard, herlaad, ho_markers
 from tools.csv_export import export_key, geen_export_reden
 from tools.schemas import TOOL_CLARIFY_SCOPE
 from tools.verklaring_markers import vraagt_verklaring
@@ -313,12 +313,15 @@ async def _veilige_controles(
 
     De stappen van code worden geen data van het gesprek (geen `data_keys`): een rapport of een heropend gesprek rust
     niet op een key die het model nooit zag, en hoeft die dus ook niet terug te halen. Hun getallen en de regel staan in
-    het bewijs (`voeg_controlebewijs_toe`)."""
+    het bewijs (`voeg_controlebewijs_toe`). Een stap met een tabel krijgt wel een recept van deze gebruiker
+    (`_onthoud_controlestap`), zodat haar CSV-knop werkt (#1275)."""
     if not result.steps or stop.is_set():
         return controlestappen.Controles()
     try:
         with ho_markers.beurtvraag(_poortvraag(messages, session)), cbs_standaard.gesprek(_vragen(messages)):
-            gestopt, controles = await tenzij_gestopt(controlestappen.voer_uit(result.steps, emit), stop)
+            gestopt, controles = await tenzij_gestopt(
+                controlestappen.voer_uit(result.steps, emit, partial(_onthoud_controlestap, session)), stop
+            )
     except Exception as exc:
         log_interne_fout(exc, "controlestappen")
         return controlestappen.Controles()
@@ -326,6 +329,22 @@ async def _veilige_controles(
         return controlestappen.Controles()
     voeg_controlebewijs_toe(session, controles.bewijs())
     return controles
+
+
+async def _onthoud_controlestap(session: dict, call: ToolCall, result: str, figure) -> None:
+    """De tabel van een controlestap met een CSV-knop (`export_key`) krijgt een recept van deze gebruiker (#1275).
+
+    Zonder recept gaf de knop meteen een 404: de export geeft alleen een key vrij waar de gebruiker een recept van heeft.
+    Het recept komt uit de aanroep die code zelf deed, nooit uit de client, en is als controle gemarkeerd: geen
+    `data_keys`, geen data van het gesprek (`recepten.CONTROLESTAP`)."""
+    try:
+        key = export_key(call.name, result)
+        if key is None or (recept := herlaad.recept(key, {"name": call.name, "arguments": call.args})) is None:
+            return
+        recepten.onthoud_controlestap(session.get("username"), key, recept)
+    except Exception as exc:
+        # Een extra, zoals de regel zelf: zonder recept blijft de regel staan, alleen de CSV-knop werkt dan niet.
+        log_interne_fout(exc, "recept controlestap")
 
 
 def _veilig_hoofdgetal(session: dict, result: LoopResult, controles: controlestappen.Controles) -> dict | None:

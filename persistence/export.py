@@ -12,7 +12,7 @@ niet mee: `tokengebruik` alleen `dag` en `eenheden` (#1074), `oidc_gebruiker` he
 ontleed) en `expires_at` (#1209), `geavanceerd` de keuze (`aan`) en `gewijzigd`. Niet in de export: andermans rijen, ingetrokken tokens en de `localStorage` van de browser.
 Kolomnamen zijn die van de database (`html_content`, zoals `GET /api/workbooks/{id}`). Een nieuwe soort komt achteraan
 en verhoogt `SCHEMA_VERSION` niet: hij voegt alleen een sleutel toe. Zo ook `reden_leeg` in een lege `beurtbewijs`-rij
-(#1217), `oidc_gebruiker` (#1209) en `geavanceerd` (#1269).
+(#1217), `oidc_gebruiker` (#1209), `geavanceerd` (#1269) en `hoofdgetal` in een `beurtbewijs`-rij (#1276).
 """
 
 import json
@@ -111,26 +111,30 @@ def data_recipes(username: str) -> Iterator[dict]:
         yield row
 
 
-_BEURTBEWIJS_KOLOMMEN = ("lineage", "rekenbewijs", "bronnen", "figuren")
+_BEURTBEWIJS_KOLOMMEN = ("lineage", "rekenbewijs", "bronnen", "figuren", "hoofdgetal")
 REDEN_LEEG = "geen toolstap in deze beurt"
 
 
 def beurtbewijs(username: str) -> Iterator[dict]:
     """Wat de server per antwoord vastlegde: herkomst, rekenbewijs en figuurstappen (#993) voor het rapport
-    (ADR-009, #875) en de bronregels voor een vervolgantwoord (#987).
+    (ADR-009, #875), de bronregels voor een vervolgantwoord (#987) en het hoofdgetal voor "Wijkt af van je eigen
+    cijfer?" na heropenen (#1276; zonder hoofdgetal ontbreekt die sleutel).
 
-    Een antwoord zonder toolstap heeft vier lege verzamelingen (`None`, `""`, `[]` of `{}`). Die rij blijft in de
+    Een antwoord zonder toolstap heeft lege verzamelingen (`None`, `""`, `[]` of `{}`). Die rij blijft in de
     export, want die is compleet (AVG), maar krijgt `reden_leeg`, zodat ze niet als ontbrekende data leest (#1217);
     een rij met inhoud krijgt die sleutel niet.
     """
     for row in _rijen(
-        "SELECT conv_id, tekst_hash, lineage, rekenbewijs, bronnen, figuren, created_at FROM beurtbewijs "
+        "SELECT conv_id, tekst_hash, lineage, rekenbewijs, bronnen, figuren, hoofdgetal, created_at FROM beurtbewijs "
         "WHERE username = ? ORDER BY created_at, conv_id, tekst_hash",
         (username,),
     ):
         for kolom in _BEURTBEWIJS_KOLOMMEN:
             row[kolom] = _json_of_tekst(row[kolom])
-        if not any(row[kolom] for kolom in _BEURTBEWIJS_KOLOMMEN):
+        if row["hoofdgetal"] is None:
+            # Een antwoord zonder hoofdgetal, of van vóór #1276: geen sleutel, zoals in de database (`NULL`).
+            del row["hoofdgetal"]
+        if not any(row.get(kolom) for kolom in _BEURTBEWIJS_KOLOMMEN):
             row["reden_leeg"] = REDEN_LEEG
         yield row
 

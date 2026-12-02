@@ -422,6 +422,7 @@ def test_postgres_schrijft_met_parameters_en_een_upsert(postgres, monkeypatch):
 
     sql, params = postgres.log[0]
     assert sql.startswith("INSERT INTO beurtbewijs") and "ON CONFLICT (username, conv_id, tekst_hash)" in sql
-    assert "?" not in sql and sql.count("%s") == 8
+    # Negen kolommen sinds `hoofdgetal` (#1276).
+    assert "?" not in sql and sql.count("%s") == 9
     assert "bronnen=excluded.bronnen" in sql and "figuren=excluded.figuren" in sql
     assert params[:3] == ("alice", "c1", "h1")

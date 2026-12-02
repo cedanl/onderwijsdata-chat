@@ -10,8 +10,8 @@ import {
 // Na verzenden klapt het formulier in tot een overzicht (per vraag "kop: waarde"); "Wijzig" opent het weer, zolang de
 // server het formulier nog open heeft (`wijzigbaar`). Wat er van het formulier werd, komt uit het gesprek
 // (formulierStatus in formulierState.js), zodat een heropend gesprek hetzelfde toont.
-// onVerstuur: (antwoorden) => verstuurd?; onAndersFormuleren: zet de oorspronkelijke vraag terug in het invoerveld
-// (#494), in elke stand, als laatste knop.
+// onVerstuur: (antwoorden) => verstuurd?. Onder het formulier staat geen knop die de vraag terug in het invoerveld zet
+// (#1312): het formulier heeft al "Anders" met een tekstveld per vraag, en de vraag opnieuw stellen kan altijd daar.
 const STATUSREGEL = {
   voorbij: 'Je stelde een nieuwe vraag; dit formulier is niet ingevuld.',
   verlopen: 'Dit formulier is niet meer open. Stel je vraag opnieuw.',
@@ -21,7 +21,7 @@ const STATUSREGEL = {
 const eersteKeuze = el => el?.querySelector('input:checked') ?? el?.querySelector('input')
 
 export default function VerduidelijkingsFormulier({
-  formulier, status = 'verlopen', antwoord = null, wijzigbaar = false, onVerstuur = null, onAndersFormuleren = null,
+  formulier, status = 'verlopen', antwoord = null, wijzigbaar = false, onVerstuur = null,
   busy = false,
 }) {
   const kopId = useId()
@@ -90,13 +90,6 @@ export default function VerduidelijkingsFormulier({
     focusNaRef.current = 'blok'
   }
 
-  const andersFormuleren = onAndersFormuleren && (
-    <button type="button" className="clarification-reformulate" onClick={() => onAndersFormuleren()}
-      aria-label="Anders formuleren: zet je oorspronkelijke vraag terug in het invoerveld">
-      Anders formuleren
-    </button>
-  )
-
   const kop = <h2 id={kopId} className="formulier-kop">Wat bedoel je precies?</h2>
 
   if (!invullen) {
@@ -119,7 +112,6 @@ export default function VerduidelijkingsFormulier({
           <button type="button" className="formulier-knop formulier-wijzig" onClick={wijzig} disabled={busy}>Wijzig</button>
         )}
         {STATUSREGEL[status] && <p className="formulier-status" role="status">{STATUSREGEL[status]}</p>}
-        {andersFormuleren}
       </section>
     )
   }
@@ -167,7 +159,6 @@ export default function VerduidelijkingsFormulier({
           {bewerken && <button type="button" className="formulier-knop formulier-annuleer" onClick={annuleer}>Annuleren</button>}
         </div>
       </form>
-      {andersFormuleren}
     </section>
   )
 }

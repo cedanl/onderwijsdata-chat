@@ -98,16 +98,19 @@ function kopieVan(msg) {
 }
 
 // onVervolgvraag: only the last answer gets it; its follow-up questions then show while nothing runs (#364).
-// onAndersFormuleren: a clarification card whose question is known gets it, also while something runs (#494).
+// onAndersFormuleren: a clarification card whose question is known gets it, also while something runs (#494); the
+// clarification form (msg.formulier) does not (#1312).
 // figures: de grafieken in deze bubbel; zonder opgave die van het bericht zelf (#610, figuurGroep.js).
 // verbinding: of de chat nu verbonden is; een afgebroken antwoord zegt dan dat opnieuw proberen kan (#617).
 // vraag: de vraag vóór dit antwoord; alleen voor de naam van het bewijsbestand, met de regel van de export (#1244).
 // onEigenGetal: (id, getal) => verstuurd?; onder een antwoord met één hoofdgetal de knop "Wijkt af van je eigen cijfer?" (#1258).
+// eigenGetal: of die knop werkt ('open', 'wacht' of 'weg'; eigenGetalStatus in eigenGetal.js, #1276). Bij 'weg' stelt
+// "Vraag opnieuw stellen" de vraag opnieuw (herhaal).
 // planStatus, onPlanBevestig, onPlanAanpassen: de plankaart (#1268), zie planState.js.
 // gesprekId: het gesprek van dit antwoord; daarmee vraagt "Herhaal deze analyse" de server om de tabellen (#1240).
 // formulier, onFormulier: het verduidelijkingsformulier (#1306): { status, antwoord, wijzigbaar } uit formulierStatus
 // (formulierState.js) en (antwoorden) => verstuurd?.
-export function Message({ msg, gesprekId = null, vraag = null, figures = null, verbinding = false, onClarification, onSend, busy, settled = true, settings = {}, retry = null, herhaal = null, modelLabel = null, clarification = null, onVervolgvraag = null, onAndersFormuleren = null, onEigenGetal = null, planStatus = null, onPlanBevestig = null, onPlanAanpassen = null, formulier = null, onFormulier = null }) {
+export function Message({ msg, gesprekId = null, vraag = null, figures = null, verbinding = false, onClarification, onSend, busy, settled = true, settings = {}, retry = null, herhaal = null, modelLabel = null, clarification = null, onVervolgvraag = null, onAndersFormuleren = null, onEigenGetal = null, eigenGetal = 'open', planStatus = null, onPlanBevestig = null, onPlanAanpassen = null, formulier = null, onFormulier = null }) {
   const smal = useMediaQuery(NARROW_SCREEN)
   const geavanceerd = useGeavanceerd()
   // Het antwoord op een formulier (#1306) staat ingeklapt in het formulier zelf, niet als losse bubbel; in de
@@ -160,7 +163,7 @@ export function Message({ msg, gesprekId = null, vraag = null, figures = null, v
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: 1, minWidth: 0 }}>
           <div className="message-bubble message-bubble-assistant message-bubble-formulier">
             <VerduidelijkingsFormulier formulier={msg.formulier} {...(formulier ?? { status: 'verlopen' })}
-              onVerstuur={onFormulier} onAndersFormuleren={onAndersFormuleren} busy={busy} />
+              onVerstuur={onFormulier} busy={busy} />
           </div>
           {modelLabel && <div className="message-model">Antwoord van {modelLabel}</div>}
         </div>
@@ -223,7 +226,10 @@ export function Message({ msg, gesprekId = null, vraag = null, figures = null, v
             {onVervolgvraag && !busy && (
               <QuestionButtons questions={vervolgvragenTekst(msg.vervolgvragen)} onPick={onVervolgvraag} busy={busy} label="Vervolgvragen" kop />
             )}
-            {settled && msg.done && <EigenGetal hoofdgetal={msg.hoofdgetal} onVerstuur={onEigenGetal} busy={busy} />}
+            {settled && msg.done && (
+              <EigenGetal hoofdgetal={msg.hoofdgetal} onVerstuur={onEigenGetal} busy={busy} status={eigenGetal ?? 'open'}
+                onOpnieuw={herhaal} />
+            )}
             {msg.stopped && !msg.timeout && !msg.weggegaan && <div className="message-stopped">Genereren gestopt</div>}
             {/* De gebruiker ging zelf weg tijdens het antwoord (#772): geen "Verbinding verbroken". Wie terugkomt, kan de
                 vraag met één klik opnieuw stellen, zoals na een afgebroken antwoord. */}
