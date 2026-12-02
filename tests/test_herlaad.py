@@ -1166,9 +1166,9 @@ def test_een_databasefout_bij_de_vlag_breekt_het_antwoord_niet(database, monkeyp
     waarschuwingen = [r.getMessage() for r in caplog.records if r.levelname == "WARNING"]
     assert len(waarschuwingen) == 6, waarschuwingen  # wis() logt op DEBUG: alleen de tests roepen haar aan
     assert all(w.startswith("herlaadvlag ") and "OperationalError" in w for w in waarschuwingen)
-    for r in caplog.records:
-        if r.levelname != "DEBUG":
-            assert "alice" not in r.getMessage() and _VLAGKEY not in r.getMessage()
+    # Ook niet op DEBUG en niet in een traceback: de tekst van een driverfout kan de parameters noemen.
+    assert "alice" not in caplog.text and _VLAGKEY not in caplog.text
+    assert all(r.exc_info is None for r in caplog.records)
 
 
 def test_zonder_tabel_valt_de_vlag_weg_zonder_fout(tmp_path, monkeypatch):

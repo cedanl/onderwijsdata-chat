@@ -226,9 +226,8 @@ def _nu() -> float:
 
 def _vlagfout(wat: str, e: Exception) -> None:
     """Een databasefout bij de vlag in het log: alleen wat er misging en het kenmerk van de fout, nooit de
-    gebruikersnaam of de key."""
+    gebruikersnaam of de key. Ook geen traceback op DEBUG: de tekst van een driverfout kan de parameters noemen."""
     logger.warning("herlaadvlag %s mislukt: %s", wat, foutkenmerk(e))
-    logger.debug("herlaadvlag %s mislukt", wat, exc_info=e)
 
 
 def notitie(username: str | None, key: str) -> str | None:
