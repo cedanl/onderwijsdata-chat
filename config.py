@@ -85,6 +85,9 @@ class Config:
                 "origins worden letterlijk vergeleken, noem ze expliciet"
             )
 
+        if fout := cls._prompt_library_ongeldig():
+            errors.append(fout)
+
         if errors:
             # Eén foutregel, door server.py gelogd: wie de melding hier ook logt, zet haar dubbel in het log.
             raise ConfigError("; ".join(errors))
@@ -147,6 +150,18 @@ class Config:
                 "dan terug te rekenen; stel CHAT_SECRET in",
                 cls.APP_ENV,
             )
+
+    @classmethod
+    def _prompt_library_ongeldig(cls) -> str | None:
+        """De foutmelding als PROMPT_LIBRARY_BASE_URL geen leeg of `https://<host>`-adres is (#1324), anders None.
+
+        core/config.py laat het adres dan leeg, zodat de import niet omvalt; hier stopt de start met één melding.
+        """
+        try:
+            runtime.prompt_library_adres(runtime.PROMPT_LIBRARY_INSTELLING)
+        except runtime.PromptLibraryConfigFout as fout:
+            return str(fout)
+        return None
 
     @classmethod
     def _nepmodel_ongeldig(cls) -> str | None:

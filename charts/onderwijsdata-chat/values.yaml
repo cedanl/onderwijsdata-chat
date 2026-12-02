@@ -146,6 +146,10 @@ env:
     value: "INFO"
   - name: CORS_ORIGINS
     value: "https://onderwijsdata-chat.test.sdp.surf.nl"
+  # Adres van de Prompt Library, alleen https://<host>: een link onder de startvragen in de lege chat en het blok "Meer
+  # van Npuls" in de voettekst. Leeg = geen verwijzing; een omgeving zet het pas als de eigenaar dat kiest.
+  - name: PROMPT_LIBRARY_BASE_URL
+    value: ""
   # Geen sleutels: die komen per omgeving uit het SOPS-secret (manifests/<omgeving>/values.yaml). Een nepsleutel
   # hier maakte de modelcheck van /ready betekenisloos (#675).
 

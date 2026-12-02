@@ -1,7 +1,14 @@
 from fastapi import APIRouter
 
 from core.auth import SESSION_MAX, SESSION_TTL
-from core.config import DASHBOARDS_ENABLED, FEEDBACK_ENABLED, MAX_CHAT_TURNS, MAX_HISTORY, MAX_MESSAGE_CHARS
+from core.config import (
+    DASHBOARDS_ENABLED,
+    FEEDBACK_ENABLED,
+    MAX_CHAT_TURNS,
+    MAX_HISTORY,
+    MAX_MESSAGE_CHARS,
+    PROMPT_LIBRARY_BASE_URL,
+)
 from persistence.opschonen import OngeldigeTermijn, termijnen
 from tools import beschikbaarheid
 from tools.catalog import catalogus_aantallen
@@ -37,6 +44,8 @@ async def get_config():
         # Welke bron met een omgevingsregel hier antwoord geeft (#956): de suggestievragen op het startscherm volgen
         # dezelfde regel als de tools (tools/beschikbaarheid.py).
         "bronnen": beschikbaarheid.bronnen(),
+        # Het adres van de Prompt Library (#1324, #1325), gevalideerd als https://<host>; leeg = geen verwijzing.
+        "prompt_library_base_url": PROMPT_LIBRARY_BASE_URL,
     }
 
 
