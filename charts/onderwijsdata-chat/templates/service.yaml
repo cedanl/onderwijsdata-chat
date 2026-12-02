@@ -4,6 +4,17 @@ metadata:
   name: {{ include "onderwijsdata-chat.fullname" . }}
   labels:
     {{- include "onderwijsdata-chat.labels" . | nindent 4 }}
+  {{- with .Values.sticky.cookie }}
+  {{- if .enabled }}
+  # Traefik leest sticky sessions van de Service (ADR-012).
+  annotations:
+    traefik.ingress.kubernetes.io/service.sticky.cookie: "true"
+    traefik.ingress.kubernetes.io/service.sticky.cookie.name: {{ .name | quote }}
+    traefik.ingress.kubernetes.io/service.sticky.cookie.secure: {{ .secure | toString | lower | quote }}
+    traefik.ingress.kubernetes.io/service.sticky.cookie.httponly: {{ .httpOnly | toString | lower | quote }}
+    traefik.ingress.kubernetes.io/service.sticky.cookie.samesite: {{ .sameSite | lower | quote }}
+  {{- end }}
+  {{- end }}
 spec:
   type: {{ .Values.service.web.type }}
   ports:

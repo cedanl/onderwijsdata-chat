@@ -240,6 +240,55 @@ def test_stoppen_wacht_eerst_tot_de_ingress_de_pod_loslaat(omgeving):
     assert pauze + _uvicorn_termijn() < pod["terminationGracePeriodSeconds"]
 
 
+# ── Voorbereid op meer pods (ADR-012): sticky cookie en PDB, allebei standaard uit ──
+
+_STICKY = "traefik.ingress.kubernetes.io/service.sticky.cookie"
+
+
+def _chart(*sets: str) -> list[dict]:
+    argumenten = [a for s in sets for a in ("--set", s)]
+    uitvoer = _helm("template", "onderwijsdata-chat", str(_ROOT / "charts/onderwijsdata-chat"), *argumenten)
+    return [d for d in yaml.safe_load_all(uitvoer) if d]
+
+
+def _service(documenten: list[dict]) -> dict:
+    return next(d for d in documenten if d["kind"] == "Service")
+
+
+def test_sticky_cookie_zet_de_traefik_annotaties_op_de_service():
+    annotaties = _service(_chart("sticky.cookie.enabled=true"))["metadata"]["annotations"]
+    assert annotaties == {
+        _STICKY: "true",
+        f"{_STICKY}.name": "odc_affinity",
+        f"{_STICKY}.secure": "true",
+        f"{_STICKY}.httponly": "true",
+        f"{_STICKY}.samesite": "lax",
+    }
+
+
+def test_zonder_sticky_cookie_heeft_de_service_geen_annotaties():
+    assert "annotations" not in _service(_chart())["metadata"]
+
+
+@pytest.mark.parametrize("omgeving", [p.name for p in _OMGEVINGEN])
+def test_geen_omgeving_zet_de_sticky_cookie_aan(omgeving):
+    annotaties = _service(_gerenderd(omgeving))["metadata"].get("annotations") or {}
+    assert not [k for k in annotaties if "sticky" in k]
+
+
+def test_pdb_met_twee_pods_houdt_er_een_beschikbaar():
+    documenten = _chart("replicaCount=2", "podDisruptionBudget.enabled=true")
+    pdb = next(d for d in documenten if d["kind"] == "PodDisruptionBudget")
+    assert pdb["spec"]["minAvailable"] == 1
+    assert pdb["spec"]["selector"]["matchLabels"] == _service(documenten)["spec"]["selector"]
+
+
+@pytest.mark.parametrize("sets", [(), ("podDisruptionBudget.enabled=true",), ("replicaCount=2",)])
+def test_geen_pdb_met_een_pod_of_standaard(sets):
+    # Een PDB met minAvailable 1 op één pod blokkeert elke node-drain.
+    assert "PodDisruptionBudget" not in {d["kind"] for d in _chart(*sets)}
+
+
 def test_zonder_helm_faalt_ci_en_slaat_lokaal_over(monkeypatch):
     """Een CI-image zonder helm mag de chart-tests niet stil overslaan (#768); lokaal blijft het een skip."""
     monkeypatch.setattr("shutil.which", lambda _naam: None)

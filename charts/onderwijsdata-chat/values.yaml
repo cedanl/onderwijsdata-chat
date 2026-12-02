@@ -1,5 +1,6 @@
-# Eén pod, bewust (ADR-011, #677): datastore en limieten leven in het procesgeheugen; de SRAM-gegevens staan sinds
-# #984 in Postgres. Geen HPA-knop; opschalen vraagt eerst gedeelde staat (#984).
+# Eén pod, bewust (ADR-011, #677): datastore en gelijktijdigheidstellers leven in het procesgeheugen; de SRAM-gegevens
+# en de tijdslimieten staan sinds #984 in Postgres. Geen HPA-knop. Voor meer pods staan sticky.cookie en
+# podDisruptionBudget klaar (ADR-012), allebei standaard uit; geen omgeving zet ze aan.
 replicaCount: 1
 
 # Deployment rollout strategy. Empty = Kubernetes default (RollingUpdate,
@@ -95,6 +96,24 @@ service:
     type: ClusterIP
     port: 80
     targetPort: 8000
+
+# Sticky sessions via een Traefik-cookie op de Service (ADR-012): met meer dan één pod blijft een gebruiker op de pod
+# die zijn staat in het geheugen heeft (chat-WebSocket, de tabel achter een CSV-download, dashboard-refresh).
+# Aan rendert de annotaties traefik.ingress.kubernetes.io/service.sticky.cookie.*; uit (standaard) geen annotaties.
+# secure vraagt TLS op de ingress (overal zo).
+sticky:
+  cookie:
+    enabled: false
+    name: odc_affinity
+    secure: true
+    httpOnly: true
+    sameSite: lax
+
+# PodDisruptionBudget (ADR-012): rendert alleen als enabled én replicaCount > 1. Met één pod blokkeert minAvailable 1
+# elke node-drain, dus dan geen PDB.
+podDisruptionBudget:
+  enabled: false
+  minAvailable: 1
 
 ingress:
   web:
