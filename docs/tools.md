@@ -884,6 +884,11 @@ vacatures niet vast.
 - **Met `sector`** staan drie lagen apart: `uwv_broncijfer` (de ongewogen aantallen van UWV),
   `lokale_classificatie` (welke clusters bij de sector horen: een indeling van deze app, gemaakt met een taalmodel) en
   `gewogen_aandeel` (het sectorgetal; een cluster dat de sector met andere deelt, telt naar rato mee).
+- **`toeschrijving`** (direct na `archief`): wie het getal maakte, in vaste woorden, want UWV deelt vacatures niet
+  in sectoren in: het sectorgetal is een berekening van de app, geen UWV-cijfer. Met `sector` "eigen weging van
+  de app op UWV Open Match, peildatum 16-05-2023", zonder een optelling van de app van de UWV-beroepenclusters. De
+  bronregel en de antwoordcontrole (`toegeschreven_weging`) lezen het veld; een antwoord met het gewogen getal noemt in
+  de eerste zin dat het een berekening van de app is (`agent/kernzinnen.py`).
 - **`data_key`:** de tabel met alle beroepenclusters (`BEROEPENCLUSTER`, `VACATURES`), voor `query_data` en
   `create_plot`.
 - Een onbekende provincie, gemeente of sector geeft een melding met de keuzes die wel bestaan.
@@ -1232,6 +1237,12 @@ opleidingsrichting of sector (de titel uit `kolomtitels`). Wat de titel van het 
 bij. Dezelfde woorden staan in `layout.meta.indeling`, als regel `indeling: …` boven de CSV en in de bronregel onder de
 rapportfiguur (`tools/indeling.py`). Een grafiek zonder `data_key`, of op jaren, regio's of een andere kolom, houdt
 haar titel.
+
+**Som van diplomasoorten in de titel.** Telt de figuur twee of meer diplomasoorten op (bachelor, master,
+vervolg; de kolom `Diplomasoort` of `SOORT_DIPLOMA`), dan krijgt de titel "(som van bachelor, wo-master en
+vervolgopleidingen)" erachter, tenzij hij al "som van" zegt: een som van diploma's is geen vastgesteld aantal personen.
+`query_data` legt zo'n som vast (`KeyMeta.som_over`, met een noot in `databewerking`); bij een eigen berekening stelt
+`create_plot` op de brontabel vast of de waarden per x de som van die soorten zijn (`tools/diplomasom.py`).
 
 De grafiek wordt direct in de chat weergegeven. In een rapport staat onder elke grafiek een bronregel uit code
 (`agent/figuurbron.py`): bron en catalogustitel, dataset-ID, bij meer bestanden het bestand, de periode en de

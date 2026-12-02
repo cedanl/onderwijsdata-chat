@@ -56,6 +56,7 @@ from .grounding import getalregel
 from .history import afgeronde_stappen, trim, zonder_vaste_blokken
 from .instellingswissel import eerdere_instellingen, wisselcontext
 from .interpretatie import interpretatie_bij, is_vervolgvraag
+from .kernzinnen import met_kernzinnen
 from .loop import LoopResult, ToolCall, tenzij_gestopt, tool_loop
 from .metatekst import zonder_toolnamen
 from .models import build_system
@@ -512,6 +513,19 @@ def _met_premisse(tekst: str, vraag: str, steps: list[tuple[str, str]]) -> str:
         return met_premissezin(tekst, vraag, steps)
     except Exception as exc:
         log_interne_fout(exc, "premisse")
+        return tekst
+
+
+def _met_kernzinnen(tekst: str, antwoord: str, vraag: str, steps: list[tuple[str, str]]) -> str:
+    """De voorbehouden die in de kernzin horen (UWV-weging, UWV-archief, ROA hbo en wo, correlatie op weinig punten,
+    #1320), bovenaan; een deelantwoord houdt zijn melding erboven. Een fout laat het antwoord zoals het was."""
+    deel = f"{DEELANTWOORD}\n\n"
+    if tekst.startswith(deel):
+        return deel + _met_kernzinnen(tekst.removeprefix(deel), antwoord, vraag, steps)
+    try:
+        return met_kernzinnen(tekst, antwoord, vraag, steps)
+    except Exception as exc:
+        log_interne_fout(exc, "kernzinnen")
         return tekst
 
 
@@ -980,6 +994,8 @@ async def run(
         text_content = _met_kopregels(text_content, messages, session, result.steps)
         # Spreekt de reeks de richting tegen die de vraag aanneemt, dan opent het antwoord daarmee (#1255).
         text_content = _met_premisse(text_content, last_user_msg, result.steps)
+        # Wat in de eerste zin hoort, niet een alinea verderop: weging, archief, hbo en wo samen, kleine n (#1320).
+        text_content = _met_kernzinnen(text_content, antwoord, last_user_msg, result.steps)
     controles = controlestappen.Controles()
     if result.steps and text_content not in _ZONDER_BRONNEN:
         # Onder het antwoord, uit code: andere definities, de kruiscontrole en de vergelijkingsgroep (#1271). Hun

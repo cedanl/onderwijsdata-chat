@@ -19,8 +19,11 @@ Bewust niet als optie, uit de bijlage:
   alleen landelijk. Een regiovraag met één echte optie is geen vraag: noemt de gebruiker geen provincie, dan zegt de tool
   welke het zijn. Een gemeente of arbeidsmarktregio valt terug op haar provincie, met die melding erbij.
 - **Trend voor de stand**: de tool geeft het laatste kwartaal en het gemiddelde, geen reeks per kwartaal.
-- **Het UWV-archief** (peildatum mei 2023): alleen bij een vraag naar mei 2023 of de oude momentopname; het profiel
-  vraagt dan niets.
+- **Het UWV-archief** (peildatum mei 2023): alleen bij een historische aanwijzing (mei 2023, de momentopname, Open Match,
+  een beroepencluster, of UWV met 2023); het profiel vraagt dan niets. Het woord "UWV" alleen is geen archiefvraag
+  (#1299): "Hoeveel vacatures staan er volgens UWV in de zorg?" vraagt naar nu, en krijgt het formulier met de actuele
+  CBS-definities. Kiest het model toch het archief, dan zet de app de vaste zin over de actuele CBS-stand bij het
+  antwoord (agent/kernzinnen.py).
 """
 
 from __future__ import annotations
@@ -31,7 +34,12 @@ from .bepaald import periode
 from .motor import Context, Dimensie, Profiel
 
 _VACATURES = re.compile(r"\b(vacature\w*|openstaande banen)\b", re.IGNORECASE)
-_ARCHIEF = re.compile(r"\b(uwv|open match|momentopname|mei 2023)\b", re.IGNORECASE)
+# Alleen historische aanwijzingen: "uwv" alleen is een actueel geformuleerde vraag (#1299), "2023" alleen een CBS-jaar.
+# Een beroepencluster is een UWV-indeling (ook gespeld als "beroepscluster"); CBS kent beroepsklassen en -segmenten.
+_ARCHIEF = re.compile(
+    r"\b(open match|momentopname|mei 2023|beroep(?:en|s)?cluster\w*)\b|\buwv\b.*\b2023\b|\b2023\b.*\buwv\b",
+    re.IGNORECASE | re.DOTALL,
+)
 _STAND_WOORD = re.compile(r"\b(openstaand\w*|stand|provincie\w*|bedrijfstak\w*|sbi|branche\w*)\b", re.IGNORECASE)
 _ONTSTAAN_WOORD = re.compile(r"\b(ontstaan|ontstane|ontstonden|ontstaat|nieuwe vacatures|beroep\w*)\b", re.IGNORECASE)
 _BEDRIJFSTAK = re.compile(r"\b(bedrijfstak\w*|sbi|branche\w*|sector\w*|totaal)\b", re.IGNORECASE)
@@ -46,9 +54,14 @@ def _herkent(ctx: Context) -> bool:
     return bool(_VACATURES.search(ctx.vraag))
 
 
+def is_archiefvraag(vraag: str) -> bool:
+    """Vraagt de vraag naar het UWV-archief (mei 2023, de momentopname, Open Match, een beroepencluster)? (#1299)"""
+    return bool(_ARCHIEF.search(vraag))
+
+
 def _definitie(ctx: Context) -> str | None:
     """Het label dat de vraag al kiest; "" voor het UWV-archief, dat de app alleen op een vraag naar mei 2023 toont."""
-    if _ARCHIEF.search(ctx.vraag):
+    if is_archiefvraag(ctx.vraag):
         return ""
     if _ONTSTAAN_WOORD.search(ctx.vraag):
         return ONTSTAAN

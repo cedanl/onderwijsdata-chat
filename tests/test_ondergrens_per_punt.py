@@ -76,7 +76,11 @@ def test_data_csv_noemt_de_kolom_in_een_kopregel_en_pandas_leest_de_tabel_ongewi
 def test_een_tabel_zonder_onderdrukte_cel_krijgt_geen_extra_kolom():
     store.put(_DUO, pd.DataFrame({"STUDIEJAAR": [2019, 2020], "AANTAL": [5, 6]}), KeyMeta(bron="duo", dataset="x"))
     tekst = naar_csv(_DUO) or ""
-    assert "ondergrens" not in tekst
+    kop = next(regel for regel in tekst.splitlines() if not regel.startswith("#"))
+    assert kop == "STUDIEJAAR;AANTAL"  # geen kolom ondergrens
+    assert ondergrens.KOLOMREGEL not in tekst
+    # Wel expliciet dat er geen ondergrens is (#1279).
+    assert f"# {ondergrens.GEEN}" in tekst.splitlines()
 
 
 # ── #1261: per punt in de grafiek ──

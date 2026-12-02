@@ -21,6 +21,7 @@ from .getalnotatie import engels_gelezen, nl_notatie
 from .grafiekvraag import ontbrekende_grafiek
 from .grounding import afgeleide_verschillen, unverified
 from .kenmerken import verkeerde_kenmerken
+from .kernzinnen import toegeschreven_weging
 from .keuze import genegeerde_keuze
 from .kpi_periode import verkeerde_kpi_periodes
 from .kpi_scope import kpi_naast_filter
@@ -60,6 +61,7 @@ CONTROLENAMEN = (
     "verkeerde_kenmerken",
     "verkeerde_kpi_periodes",
     "kpi_naast_filter",
+    "toegeschreven_weging",
     "genegeerde_keuze",
     "ongekozen_studies",
     "onbeschikbaar_zonder_zoekpad",
@@ -199,6 +201,8 @@ def antwoordcontrole(
             (verkeerde_kenmerken, (text, tool_results), True),
             (verkeerde_kpi_periodes, (text, tool_results), True),
             (kpi_naast_filter, (text, tool_results), False),
+            # Het gewogen UWV-sectorgetal "volgens UWV" zonder "berekend" of "indicatief" in de zin (#1293). Zacht.
+            (toegeschreven_weging, (text, tool_results), False),
             (genegeerde_keuze, (clarify_keuzes, text), False),
             (ongekozen_studies, (vraag, tool_results), False),
             (onbeschikbaar_zonder_zoekpad, (vraag, text, tool_results), False),

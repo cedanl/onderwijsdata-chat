@@ -77,7 +77,9 @@ def test_csv_begint_met_de_herkomst():
     regels = _regels(naar_csv(key))
     assert regels[0] == "# bron: DUO, dataset p01hoinges, resource 0"
     assert regels[1].startswith("# selectie: ")
-    assert regels[2] == "STUDIEJAAR;INSTELLINGSNAAM;AANDEEL"
+    # Geen onderdrukte cel in de selectie: dat staat er expliciet (#1279).
+    assert regels[2] == "# geen ondergrens (0 onderdrukte cellen in de selectie)"
+    assert regels[3] == "STUDIEJAAR;INSTELLINGSNAAM;AANDEEL"
 
 
 def test_hele_tellingen_zonder_punt_nul():

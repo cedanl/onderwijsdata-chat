@@ -85,6 +85,21 @@ _TOEWIJZING = (
 )
 
 
+# Wie het getal maakte, in vaste woorden (#1293): het sectorgetal is een weging van de app, de rest een optelling van
+# de clusters van UWV. De antwoordcontrole (agent/kernzinnen.py) en de bronregel (agent/bronvermelding.py) lezen dit veld.
+TOESCHRIJVING_WEGING = "eigen weging van de app op UWV Open Match, peildatum {peildatum}"
+TOESCHRIJVING_ONGEWOGEN = (
+    "optelling van de app van de UWV-beroepenclusters (UWV Open Match, archief), peildatum {peildatum}"
+)
+
+
+def toeschrijving(peildatum: str | None, gewogen: bool) -> str:
+    """Het veld `toeschrijving` van een UWV-resultaat: met sector de eigen weging, zonder de ongewogen optelling."""
+    archief = arbeidsmarkt.uwv_archief(peildatum)
+    tekst = TOESCHRIJVING_WEGING if gewogen else TOESCHRIJVING_ONGEWOGEN
+    return tekst.format(peildatum=archief["peildatum"])
+
+
 def _json(result: dict) -> str:
     return json.dumps(result, ensure_ascii=False, separators=(",", ":"))
 
@@ -199,6 +214,8 @@ def get_uwv_vacatures(provincie: str, sector: str | None = None, gemeente: str |
     result = {
         # Vooraan: UWV maakt deze reeks niet meer (#1226); het model leest dit vóór de cijfers.
         "archief": arbeidsmarkt.uwv_archief(stand.peildatum),
+        # Vast veld (#1293): wie het getal maakte. Met een sector is het hoofdgetal een weging van de app, geen UWV-cijfer.
+        "toeschrijving": toeschrijving(stand.peildatum, gewogen=bool(sector)),
         "bron": catalogus_titel(UWV_ID),
         "dataset": UWV_ID,
         "data_key": key,

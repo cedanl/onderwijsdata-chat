@@ -665,5 +665,6 @@ def test_een_vergelijking_van_zeven_instellingen_past_binnen_de_grens_van_mcp():
 def test_een_noot_van_elke_instelling_staat_een_keer_bovenaan():
     uit = _mcp("vergelijk_instellingen", {"instellingen": MBO})
 
-    assert len(uit["databewerking"]) == 1 and "in de hele resource" in uit["databewerking"][0]
+    # De cellen van de selectie, niet van het hele bestand (#1279): geen van deze instellingen heeft er een.
+    assert uit["databewerking"] == ["geen ondergrens (0 onderdrukte cellen in de selectie)"]
     assert all("databewerking" not in d for d in uit["instellingen"])

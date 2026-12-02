@@ -407,3 +407,75 @@ def test_een_eigen_berekening_wordt_niet_herhaald_maar_haar_tabel_wel(client):
     assert [t["status"] for t in body["tabellen"]] == ["ongewijzigd"]
     [stap] = body["overgeslagen"]
     assert "wordt niet automatisch opnieuw uitgevoerd" in stap and bron not in stap
+
+
+# ── #1290: een CBS-tabel via de vaste vacaturetools ──────────────────────────
+
+
+def _vacaturestap(session: dict, tool: str, args: dict) -> str:
+    from tools.schemas import TOOL_GET_ONTSTANE_VACATURES, TOOL_GET_VACATURES
+    from tools.vacatures import get_ontstane_vacatures, get_vacatures
+
+    laders = {TOOL_GET_VACATURES: get_vacatures, TOOL_GET_ONTSTANE_VACATURES: get_ontstane_vacatures}
+    return _stap(session, tool, args, laders[tool](**args))
+
+
+@pytest.mark.usefixtures("cbs_ontstane_vacatures")
+@pytest.mark.parametrize(
+    ("tool", "args", "dataset"),
+    [("get_vacatures", {"provincie": "Limburg"}, "83599NED"), ("get_ontstane_vacatures", {}, "85081NED")],
+)
+def test_een_cbs_tabel_via_een_vacaturetool_wordt_herhaald_met_toen_en_nu(client, tool, args, dataset):
+    session = {"username": "alice"}
+    _vacaturestap(session, tool, args)
+    body = _herhaal(client, _antwoord(session, "Er stonden 4.300 vacatures open in Limburg.")).json()
+
+    assert "melding" not in body  # nooit "geen CBS-tabel"
+    assert body["overgeslagen"] == []  # en niet "DUO en RIO volgen later"
+    [tabel] = body["tabellen"]
+    assert tabel["dataset"] == dataset and tabel["titel"] == bron_titel(dataset)
+    assert tabel["toen"] is not None and tabel["nu"] is not None
+    assert tabel["status"] == "ongewijzigd"
+    assert tabel["verschil"]["rijen_erbij"] == 0 and tabel["verschil"]["rijen_weg"] == 0
+
+
+@pytest.mark.usefixtures("cbs_ontstane_vacatures", "arbeidsmarkt_fixtures")
+def test_naast_uwv_herhaalt_de_cbs_tabel_en_noemt_de_bijmelding_uwv(client):
+    """Het geval uit de audit (27-11): get_vacatures en get_uwv_vacatures in één antwoord over Limburg."""
+    from tools.arbeidsmarkt import get_uwv_vacatures
+    from tools.schemas import TOOL_GET_UWV_VACATURES
+
+    session = {"username": "alice"}
+    _vacaturestap(session, "get_vacatures", {"provincie": "Limburg"})
+    _stap(session, TOOL_GET_UWV_VACATURES, {"provincie": "Limburg"}, get_uwv_vacatures("Limburg"))
+    body = _herhaal(client, _antwoord(session, "In Limburg stonden 4.300 vacatures open.")).json()
+
+    [tabel] = body["tabellen"]
+    assert tabel["dataset"] == "83599NED"
+    assert body["overgeslagen"] == ["Alleen tabellen van CBS worden nu opnieuw opgehaald, niet die van UWV."]
+    assert "DUO en RIO" not in json.dumps(body)
+
+
+def test_een_cbs_laadstap_die_niet_herhaalbaar_is_noemt_de_tool_en_waarom(client, monkeypatch):
+    """Kan een CBS-recept niet opnieuw, dan noemt `overgeslagen` de tool en zegt de melding waarom; nooit "geen
+    CBS-tabel" (#1290, criterium 13)."""
+    import pandas as pd
+
+    from tools import herlaad
+
+    session = {"username": "alice"}
+    args = {"provincie": "Limburg"}
+    monkeypatch.setattr(herlaad, "apart_herhaalbaar", lambda tool: tool == TOOL_GET_CBS_DATA)
+    key = "cbs:83599NED:vacatures:limburg"
+    store.put(
+        key,
+        pd.DataFrame({"PROVINCIE": ["Limburg"], "VACATURES": [4300]}),
+        store.KeyMeta(bron="cbs", dataset="83599NED", laad=("get_vacatures", args)),
+    )
+    record_data_key(session, json.dumps({"data_key": key}), {"name": "get_vacatures", "arguments": args})
+    body = _herhaal(client, _antwoord(session)).json()
+
+    assert body["tabellen"] == []
+    assert body["overgeslagen"] == [herhaling.NIET_HERHAALBAAR.format(tool="get_vacatures")]
+    assert "get_vacatures" in body["overgeslagen"][0]
+    assert body["melding"] == herhaling.GEEN_HERHAALBARE != herhaling.GEEN_TABEL

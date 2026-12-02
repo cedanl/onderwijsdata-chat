@@ -10,6 +10,9 @@ vergeleken; alleen getallen en bronversie (`tools/brondiff.py`). De herhaling wo
 herstart, de bovengrens of de termijn van de store (actualiteit.TTL) is die stand weg: dan alleen de stand van nu.
 
 Een prototype voor CBS: `_BRONNEN` heeft per bron de laadtools die hier herhaalbaar zijn; DUO en RIO sluiten later aan.
+Een CBS-tabel kan ook uit een vaste vacaturetool komen: get_vacatures (83599NED) en get_ontstane_vacatures (85081NED)
+herhalen met hetzelfde recept (#1290). Hun tabel heeft geen CBS-dimensies in de store; ze vergelijken op de kolommen die
+de tool vastlegt (`vacatures.DIMENSIES`), en een nieuw kwartaal of jaar is een rij erbij.
 """
 
 import logging
@@ -18,18 +21,27 @@ from datetime import datetime, timedelta
 
 import pandas as pd
 
-from tools import brondiff, cbs, herlaad, inhoudshash, store
+from tools import brondiff, cbs, herlaad, inhoudshash, store, vacatures
 from tools.bron_ids import cbs_tabel_id
 from tools.catalog import bron_titel
-from tools.schemas import TOOL_GET_CBS_DATA, TOOL_GET_MAAT, TOOL_QUERY_DATA
+from tools.schemas import (
+    TOOL_GET_CBS_DATA,
+    TOOL_GET_MAAT,
+    TOOL_GET_ONTSTANE_VACATURES,
+    TOOL_GET_VACATURES,
+    TOOL_QUERY_DATA,
+)
 
 from . import beurtbewijs, recepten
 
 logger = logging.getLogger(__name__)
 
 BRON_CBS = "cbs"
-# Per bron de laadtools waarvan het recept hier opnieuw kan. Alleen CBS in dit prototype.
-_BRONNEN: dict[str, frozenset[str]] = {BRON_CBS: frozenset({TOOL_GET_CBS_DATA})}
+# Per bron de laadtools waarvan het recept hier opnieuw kan. Alleen CBS in dit prototype: get_cbs_data en de vaste
+# CBS-tabellen van de vacatures (#1290).
+_BRONNEN: dict[str, frozenset[str]] = {
+    BRON_CBS: frozenset({TOOL_GET_CBS_DATA, TOOL_GET_VACATURES, TOOL_GET_ONTSTANE_VACATURES})
+}
 _MAX_TABELLEN = 5  # elke tabel is een aanroep naar de bron
 _MAX_STAPPEN = 10  # een keten van selecties; meer is een kapot of rondlopend recept
 # Het beurtbewijs noemt de tijd van het antwoord op de seconde; de lading kwam in diezelfde seconde.
@@ -37,13 +49,20 @@ _SPELING = timedelta(seconds=1)
 
 MISLUKT = "mislukt"
 GEEN_TABEL = "In dit antwoord staat geen CBS-tabel die de app opnieuw kan ophalen."
+GEEN_HERHAALBARE = "De CBS-tabel in dit antwoord is nog niet opnieuw op te halen; hieronder staat waarom."
 ANDERE_BRONNEN = "Alleen tabellen van CBS worden nu opnieuw opgehaald; DUO en RIO volgen later."
+# Een andere bron dan DUO of RIO (UWV, ROA, …) noemt de melding bij naam: "DUO en RIO volgen later" past daar niet (#1290).
+ANDERE_BRON = "Alleen tabellen van CBS worden nu opnieuw opgehaald, niet die van {bronnen}."
+# Een CBS-tabel uit een laadtool die (nog) niet opnieuw kan: de tool en waarom, nooit "geen CBS-tabel" (#1290).
+NIET_HERHAALBAAR = "De CBS-tabel uit {tool} wordt niet opnieuw opgehaald: die laadstap is hier (nog) niet te herhalen."
+_DUO_RIO = frozenset({"DUO", "RIO"})
 
 
 @dataclass
 class _Tabellen:
     laad: dict[str, list] = field(default_factory=dict)  # de geladen tabel (key) en haar laadstap
     overgeslagen: list[str] = field(default_factory=list)  # stappen die niet opnieuw gaan, in woorden
+    cbs_niet_herhaalbaar: bool = False  # er is wel een CBS-tabel, maar haar laadstap kan niet opnieuw (#1290)
 
 
 def _wortel(username: str, key: str) -> tuple[str, dict | None]:
@@ -64,7 +83,7 @@ def _wortel(username: str, key: str) -> tuple[str, dict | None]:
 def _tabellen(username: str, rij: dict, bron: str) -> _Tabellen:
     """De te herhalen tabellen van een antwoord, elk één keer, en wat er niet opnieuw gaat."""
     uit = _Tabellen()
-    andere_bron = False
+    andere: dict[str, None] = {}  # de andere bronnen in woorden, in volgorde van voorkomen
     for key in rij.get("lineage") or {}:
         wortel, recept = _wortel(username, key)
         if recept is None:
@@ -73,15 +92,26 @@ def _tabellen(username: str, rij: dict, bron: str) -> _Tabellen:
         if isinstance(laad, list | tuple) and len(laad) == 2:
             if laad[0] in _BRONNEN[bron] and herlaad.apart_herhaalbaar(laad[0]):
                 uit.laad.setdefault(wortel, list(laad))
+            elif (naam := herlaad.bronnaam(laad[0])) == "CBS":
+                uit.overgeslagen.append(NIET_HERHAALBAAR.format(tool=laad[0]))
+                uit.cbs_niet_herhaalbaar = True
             else:
-                andere_bron = True
+                andere[naam or "een andere bron"] = None
         elif "tool" not in recept or not recept.get("herlaadbaar", True):
             # Een eigen berekening of koppeling: geen script of twee tabellen; de stap zegt het zelf (#472, #1063).
             uit.overgeslagen.append(herlaad.onherhaalbaar(wortel, recept))
-    if andere_bron:
-        uit.overgeslagen.append(ANDERE_BRONNEN)
+    if andere:
+        uit.overgeslagen.append(_andere_bronnen(list(andere)))
     uit.overgeslagen = list(dict.fromkeys(uit.overgeslagen))
     return uit
+
+
+def _andere_bronnen(namen: list[str]) -> str:
+    """De bijmelding over tabellen van een andere bron: de vaste zin bij DUO en RIO, anders met de bronnen bij naam."""
+    if set(namen) <= _DUO_RIO:
+        return ANDERE_BRONNEN
+    bronnen = namen[0] if len(namen) == 1 else f"{', '.join(namen[:-1])} en {namen[-1]}"
+    return ANDERE_BRON.format(bronnen=bronnen)
 
 
 def _tijd(iso: object) -> datetime | None:
@@ -103,8 +133,16 @@ def _toen(key: str, sinds: datetime | None) -> tuple[pd.DataFrame, store.KeyMeta
 
 def _titel(laad: list) -> tuple[str, str]:
     args = laad[1] if isinstance(laad[1], dict) else {}
-    dataset = cbs_tabel_id(str(args.get("dataset_id") or ""))
+    # Een vaste vacaturetool noemt haar tabel niet in de argumenten: de tool zelf hoort bij één tabel (#1290).
+    dataset = vacatures.DATASET.get(laad[0]) or cbs_tabel_id(str(args.get("dataset_id") or ""))
     return dataset, bron_titel(dataset, vo_context=bool(args.get("vo_context")))
+
+
+def _dimensies(tool: object, key: str) -> list[str]:
+    """De kolommen die een rij van de tabel aanwijzen: bij een vacaturetool de hare, anders de CBS-dimensies."""
+    if isinstance(tool, str) and tool in vacatures.DIMENSIES:
+        return list(vacatures.DIMENSIES[tool])
+    return cbs.dimension_columns(key)
 
 
 def _herhaal_tabel(key: str, laad: list, sinds: datetime | None) -> dict:
@@ -122,7 +160,7 @@ def _herhaal_tabel(key: str, laad: list, sinds: datetime | None) -> dict:
         df, known = toen
         stand_toen = brondiff.Stand(known.bijgewerkt_op, inhoudshash.inhoudshash(df))
         titels = dict(nieuw.meta.kolomtitels or {})
-        verschil = brondiff.vergelijk(df, nieuw.data, cbs.dimension_columns(nieuw.key), titels)
+        verschil = brondiff.vergelijk(df, nieuw.data, _dimensies(laad[0], nieuw.key), titels)
         status = brondiff.status(stand_toen, nu, verschil)
     return {
         **basis,
@@ -155,5 +193,5 @@ def herhaal(username: str, conv_id: str, antwoord: str, bron: str = BRON_CBS) ->
         "bron": bron,
         "tabellen": tabellen,
         "overgeslagen": gevonden.overgeslagen,
-        **({"melding": GEEN_TABEL} if not tabellen else {}),
+        **({"melding": GEEN_HERHAALBARE if gevonden.cbs_niet_herhaalbaar else GEEN_TABEL} if not tabellen else {}),
     }

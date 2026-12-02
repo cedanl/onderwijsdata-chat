@@ -32,7 +32,17 @@ import pandas as pd
 
 from data import instellingen
 
-from . import cbs_selectie, cbs_standaard, dekking, duo, duo_bestandskeuze, geslacht_opleiding, periode, store
+from . import (
+    cbs_selectie,
+    cbs_standaard,
+    dekking,
+    duo,
+    duo_bestandskeuze,
+    geslacht_opleiding,
+    ondergrens,
+    periode,
+    store,
+)
 from .catalog import tabelbestanden
 from .cbs import get_cbs_data
 from .duo import get_duo_data
@@ -762,9 +772,17 @@ def _duo(p: Plan) -> dict | str:
     uit = {"data_key": key, "rijen": rijen, "bestand": bestand, "recept": _recept(p)}
     if keuze:
         uit["bestandskeuze"] = keuze
+    # De onderdrukte cellen van de selectie, niet van het hele bestand (#1279): de melding van get_duo_data telt de hele
+    # resource ("… in de hele resource") en maakte van een exact totaal een ondergrens. Zonder cel in de selectie zegt
+    # de regel dat expliciet, uit dezelfde bron als de CSV (`ondergrens.selectieregels`).
+    bewerking = list(gekozen.get("databewerking") or [])
+    if not duo.onderdrukt(key):
+        bewerking += ondergrens.selectieregels(key)
+    if bewerking:
+        uit["databewerking"] = bewerking
     # De publicatieregel met wat de data ervan zegt (#1092): zonder status las een client de regel '1-4 als 4' ook waar
     # het bestand hem tegenspreekt (get_duo_data: `publicatieregel_status: conflict`).
-    for veld in ("databewerking", "beschikbare_schooljaren", "publicatieregels", *_PUBLICATIEREGEL_STATUS):
+    for veld in ("beschikbare_schooljaren", "publicatieregels", *_PUBLICATIEREGEL_STATUS):
         if geladen.get(veld) is not None or gekozen.get(veld) is not None:
             uit[veld] = gekozen.get(veld) if gekozen.get(veld) is not None else geladen.get(veld)
     return uit

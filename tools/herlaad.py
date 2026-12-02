@@ -48,7 +48,7 @@ from .schemas import (
     TOOL_RUN_ANALYSIS,
 )
 from .studiekeuze import get_studiekeuze
-from .vacatures import get_ontstane_vacatures, get_vacatures
+from .vacatures import get_ontstane_vacatures, get_vacatures, laad_ontstane_vacatures, laad_vacatures
 from .wo_personeel import get_wo_personeel
 
 if TYPE_CHECKING:
@@ -103,8 +103,15 @@ class Herlaadresultaat:
 
 
 # De laders die hun tabel aan de aanroeper geven in plaats van aan de store (`apart`, #1240): voor "herhaal deze
-# analyse", nu alleen CBS. DUO en RIO sluiten hier later aan.
-_APART: dict[str, Callable[..., str]] = {TOOL_GET_CBS_DATA: laad_cbs_data}
+# analyse", nu alleen CBS: get_cbs_data en de vaste CBS-tabellen van de vacatures (83599NED en 85081NED, #1290). Hun
+# recept noemt alleen provincie en sectie of beroep en niveau, geen kwartaal of jaar: de tool geeft altijd het laatste
+# kwartaal en het gemiddelde, of alle jaren. Opnieuw geeft dus de stand van nu; een nieuw kwartaal of jaar telt als rij
+# erbij. DUO en RIO sluiten hier later aan.
+_APART: dict[str, Callable[..., str]] = {
+    TOOL_GET_CBS_DATA: laad_cbs_data,
+    TOOL_GET_VACATURES: laad_vacatures,
+    TOOL_GET_ONTSTANE_VACATURES: laad_ontstane_vacatures,
+}
 
 
 @dataclass(frozen=True)
@@ -114,6 +121,11 @@ class Apart:
     key: str
     data: "pd.DataFrame"
     meta: store.KeyMeta
+
+
+def bronnaam(tool: object) -> str | None:
+    """De bron achter een laadtool in woorden ("CBS", "DUO", "UWV"), zoals een fout haar noemt; None als onbekend."""
+    return _LADERS[tool][1] if isinstance(tool, str) and tool in _LADERS else None
 
 
 def apart_herhaalbaar(tool: object) -> bool:
