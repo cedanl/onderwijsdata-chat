@@ -103,6 +103,7 @@ Optionele instellingen:
 | `DUO_ROW_LIMIT` | `500` | Maximum rijen uit DUO-datasets |
 | `MAX_HISTORY` | `40` | Maximum berichten in chat-geschiedenis (de eerste vraag blijft); de helft is het maximum aantal vragen per gesprek |
 | `MAX_MESSAGE_CHARS` | `4000` | Maximum tekens per nieuw chatbericht; langere berichten weigert de server |
+| `PROMPT_LIBRARY_BASE_URL` | *(leeg)* | Adres van de Prompt Library, alleen `https://<host>`. Met een adres een link naar de sjablonen onder de startvragen in de lege chat en het blok "Meer van Npuls" in de voettekst; leeg = geen van beide. Een andere waarde laat de app niet starten |
 | `RUN_SLOW_S` | `20` | Seconden tot de chat onder de voortgang zegt dat het even kan duren |
 | `RUN_TIMEOUT_S` | `300` | Seconden tot een vraag wordt gestopt |
 | `GENEREER_TIMEOUT_S` | `480` | Seconden tot een rapport aan de serverkant wordt gestopt (onder de 10 min van de frontend, #759) |

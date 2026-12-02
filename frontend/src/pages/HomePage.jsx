@@ -12,6 +12,7 @@ import { HOME_TEKST, doelgroepVan } from '../homeTekst'
 import { aantalBronnen, heeftGelicentieerd, onderwijsdata, useBronnenLijst } from '../bronnenLijst'
 import { useAppVersie } from '../hooks/useAppVersie'
 import { citeerReferentie } from '../citeerregel'
+import { NIEUW_TABBLAD, promptLibraryStart } from '../promptLibrary'
 
 const EUPL_URL = 'https://eupl.eu/1.2/nl/'
 const CC_BY_URL = 'https://creativecommons.org/licenses/by/4.0/deed.nl'
@@ -24,7 +25,7 @@ const VOORDEEL_ICONEN = {
   regelaar: <><line x1="4" y1="21" x2="4" y2="14" /><line x1="4" y1="10" x2="4" y2="3" /><line x1="12" y1="21" x2="12" y2="12" /><line x1="12" y1="8" x2="12" y2="3" /><line x1="20" y1="21" x2="20" y2="16" /><line x1="20" y1="12" x2="20" y2="3" /><line x1="1" y1="14" x2="7" y2="14" /><line x1="9" y1="8" x2="15" y2="8" /><line x1="17" y1="16" x2="23" y2="16" /></>,
 }
 
-export default function HomePage({ dashboardsEnabled = false, feedbackEnabled = false, functie = '' }) {
+export default function HomePage({ dashboardsEnabled = false, feedbackEnabled = false, functie = '', promptLibraryBaseUrl = '' }) {
   useDocumentTitle(APP_NAME)
   const navigate = useNavigate()
   const [showSources, setShowSources] = useState(false)
@@ -156,6 +157,7 @@ export default function HomePage({ dashboardsEnabled = false, feedbackEnabled = 
               {feedbackEnabled && <FeedbackLink className="sources-link" />}
             </span>
           </div>
+          <MeerVanNpuls promptLibraryBaseUrl={promptLibraryBaseUrl} />
           {/* De disclaimer staat hier en op desktop onder het invoerveld; op een telefoon kost hij de chat te veel ruimte (#596). */}
           <p className="home-disclaimer">
             Controleer altijd de bronnen bij beleidsbeslissingen. {PERSOONSGEGEVENS_WAARSCHUWING}
@@ -175,5 +177,31 @@ export default function HomePage({ dashboardsEnabled = false, feedbackEnabled = 
 
       {showSources && <DataSourcesModal onClose={() => setShowSources(false)} />}
     </div>
+  )
+}
+
+// Andere apps van Npuls in de voettekst (#1325). Een lijst, zodat latere partner-apps erbij passen; zonder adres
+// (PROMPT_LIBRARY_BASE_URL leeg) geen blok.
+function MeerVanNpuls({ promptLibraryBaseUrl }) {
+  const apps = [
+    { href: promptLibraryStart(promptLibraryBaseUrl), naam: 'Prompt Library: prompts voor het onderwijs' },
+  ].filter(app => app.href)
+  if (apps.length === 0) return null
+  return (
+    <nav className="home-meer-npuls" aria-labelledby="home-meer-npuls-kop">
+      <h2 id="home-meer-npuls-kop" className="home-meer-npuls-kop">Meer van Npuls</h2>
+      <ul className="home-meer-npuls-lijst">
+        {apps.map(app => (
+          <li key={app.href}>
+            <a className="sources-link" href={app.href} target="_blank" rel="noopener noreferrer" aria-label={`${app.naam} ${NIEUW_TABBLAD}`}>
+              {app.naam}
+              <svg className="extern-icoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /><polyline points="15 3 21 3 21 9" /><line x1="10" y1="14" x2="21" y2="3" />
+              </svg>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
   )
 }

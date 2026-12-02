@@ -8,6 +8,8 @@ import, omdat tests die modules met een andere omgeving herladen.
 """
 
 import os
+import re
+from urllib.parse import urlsplit
 
 
 class AuthConfigFout(ValueError):
@@ -151,6 +153,68 @@ MCP_WACHT_S = float(os.getenv("MCP_WACHT_S", "1"))
 MCP_TOOL_TIMEOUT_S = float(os.getenv("MCP_TOOL_TIMEOUT_S", "30"))
 # Feedbackknop op rapporten en dashboards (#250); vragen staan in core/feedback.py.
 FEEDBACK_ENABLED = os.getenv("ENABLE_FEEDBACK", "true").lower() != "false"
+
+
+class PromptLibraryConfigFout(ValueError):
+    """PROMPT_LIBRARY_BASE_URL is geen leeg of `https://<host>`-adres (#1324, #1325)."""
+
+
+# Een hostnaam van letters, cijfers en koppeltekens per label; Python's urlsplit laat in de host ook tekens als `"`
+# en `<` door, en het adres komt in een link op de pagina.
+_HOSTLABEL = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
+_HOSTNAAM = re.compile(rf"{_HOSTLABEL}(?:\.{_HOSTLABEL})*")
+
+
+def prompt_library_adres(waarde: str) -> str:
+    """Het adres van de Prompt Library als `https://<host>[:poort]`, zonder slot-/; leeg blijft leeg (geen verwijzing).
+
+    Alleen een https-adres zonder pad, query, fragment of inloggegevens: de chat noemt het in een link onder de
+    startvragen en in de voettekst, nooit als aanroep. Een slot-/ gaat eraf; de frontend zet er zelf `/` of
+    `/?tag=…` achter. Anders een PromptLibraryConfigFout met een Nederlandse melding (Config.validate stopt dan de start).
+    """
+    adres = waarde.strip()
+    if not adres:
+        return ""
+
+    def fout(reden: str, toon: bool = True) -> PromptLibraryConfigFout:
+        melding = f"PROMPT_LIBRARY_BASE_URL moet leeg zijn of alleen https://<host> bevatten (een poort mag), {reden}"
+        return PromptLibraryConfigFout(f"{melding}, kreeg: {adres}" if toon else melding)
+
+    try:
+        delen = urlsplit(adres)
+        poort = delen.port
+    except ValueError:
+        raise fout("geen geldig adres") from None
+    if delen.username is not None or delen.password is not None:
+        # De waarde zelf niet in het log: er kan een wachtwoord in staan.
+        raise fout("niet met inloggegevens", toon=False)
+    if delen.scheme != "https":
+        raise fout("geen https")
+    if delen.path not in ("", "/"):
+        raise fout("niet met een pad")
+    if delen.query or "?" in adres:
+        raise fout("niet met een query")
+    if delen.fragment or "#" in adres:
+        raise fout("niet met een fragment")
+    host = delen.hostname or ""
+    if not _HOSTNAAM.fullmatch(host):
+        raise fout("geen geldige hostnaam")
+    return f"https://{host}" + (f":{poort}" if poort is not None else "")
+
+
+def _prompt_library_of_leeg(waarde: str) -> str:
+    """Het genormaliseerde adres, of leeg bij een ongeldige waarde: Config.validate meldt die en stopt de start, zodat
+    de import zelf niet met een traceback omvalt."""
+    try:
+        return prompt_library_adres(waarde)
+    except PromptLibraryConfigFout:
+        return ""
+
+
+# Adres van de Prompt Library (#1324, #1325): een link onder de startvragen in de lege chat en het blok "Meer van Npuls"
+# in de voettekst. Standaard leeg: dan geen verwijzing. De frontend krijgt het via /api/config.
+PROMPT_LIBRARY_INSTELLING = os.getenv("PROMPT_LIBRARY_BASE_URL", "")
+PROMPT_LIBRARY_BASE_URL = _prompt_library_of_leeg(PROMPT_LIBRARY_INSTELLING)
 # Bewaartermijnen in dagen (#485, besluit 21-10-2026), voor de opschoning (persistence/opschonen.py):
 # gesprekken met hun datarecepten en alle feedback 90 dagen na de laatste activiteit, rapporten en dashboards
 # 365 dagen nadat ze voor het laatst zijn opgeslagen of geopend. Als tekst: de opschoning toetst ze zelf en

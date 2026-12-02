@@ -77,3 +77,14 @@ def test_config_gives_no_retention_term_the_cleanup_rejects(client, monkeypatch)
     body = client.get("/api/config").json()
     assert body["bewaartermijn_gesprekken_dagen"] is None
     assert body["bewaartermijn_rapporten_dagen"] is None
+
+
+def test_config_publishes_an_empty_prompt_library_address_by_default(client, monkeypatch):
+    """#1324/#1325: zonder PROMPT_LIBRARY_BASE_URL een lege string, dus geen verwijzing in de chat en de voettekst."""
+    monkeypatch.setattr(config_route, "PROMPT_LIBRARY_BASE_URL", "")
+    assert client.get("/api/config").json()["prompt_library_base_url"] == ""
+
+
+def test_config_publishes_the_prompt_library_address(client, monkeypatch):
+    monkeypatch.setattr(config_route, "PROMPT_LIBRARY_BASE_URL", "https://prompts.example.nl")
+    assert client.get("/api/config").json()["prompt_library_base_url"] == "https://prompts.example.nl"
