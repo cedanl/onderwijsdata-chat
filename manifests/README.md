@@ -10,6 +10,10 @@ gelijktijdigheidstellers leven in het geheugen van het proces (#421); de SRAM-ge
 onderbreking, en die tellers beginnen na een herstart op nul (de tijdslimieten staan sinds #984 in Postgres). Opschalen is #984. Resources, quotum, probes,
 het stoppen van de pod en het runbook staan in [`docs/operatie.md`](../docs/operatie.md); deze tabel is het overzicht.
 
+Voor meer pods heeft de chart twee knoppen, allebei standaard uit en in geen omgeving aan (ADR-012):
+`sticky.cookie.enabled` (Traefik-cookie op de Service) en `podDisruptionBudget.enabled` (PodDisruptionBudget met
+`podDisruptionBudget.minAvailable`, standaard 1). De PDB rendert alleen als ook `replicaCount` groter is dan 1.
+
 | Omgeving | Ingress Class | Replicas | Limits (CPU / RAM) | Chartversie | URL |
 |----------|---------------|----------|--------------------|-------------|-----|
 | **development** | traefik-external | 1 | 500m / 1Gi | open range `>=0.0.1-0.0`, volgt `main` zoals test; geen sport van de ladder | `onderwijsdata-chat.dev.sdp.surf.nl` |

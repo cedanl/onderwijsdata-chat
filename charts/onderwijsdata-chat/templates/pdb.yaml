@@ -1,0 +1,14 @@
+{{- /* Alleen met meer dan één pod: met één pod blokkeert minAvailable 1 elke node-drain (ADR-012). */}}
+{{- if and .Values.podDisruptionBudget.enabled (gt (int .Values.replicaCount) 1) }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "onderwijsdata-chat.fullname" . }}
+  labels:
+    {{- include "onderwijsdata-chat.labels" . | nindent 4 }}
+spec:
+  minAvailable: {{ .Values.podDisruptionBudget.minAvailable }}
+  selector:
+    matchLabels:
+      {{- include "onderwijsdata-chat.selectorLabels" . | nindent 6 }}
+{{- end }}

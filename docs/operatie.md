@@ -86,6 +86,13 @@ voor de app, zodat de opschoonpod (100m) er nog bij past.
   in het geheugen van de pod. Een rij vervalt na `SESSION_MAX_HOURS`, er staan er hooguit 1000, en uitloggen, "verwijder
   al mijn gegevens" (in dezelfde transactie als de rest) en de nachtelijke opschoning halen haar weg. De export
   van "mijn gegevens" toont haar (`oidc_gebruiker`).
+- **Meer dan één pod** (ADR-012): de chart heeft twee knoppen klaarstaan, allebei standaard uit en in geen omgeving
+  aan. `sticky.cookie.enabled` zet een Traefik-cookie (`odc_affinity`, `Secure`, `HttpOnly`, `SameSite=Lax`) op de
+  Service, zodat een browser bij dezelfde pod blijft. Dat is nodig voor wat in het geheugen van één pod leeft: de
+  chat-WebSocket, `/api/data/csv` (de tabel achter een CSV-download staat in de datastore van de pod die hem ophaalde)
+  en de dashboard-refresh. Het opslaan van een gesprek (`PUT /api/conversations/{id}`) hangt er niet van af zodra de
+  wachtende recepten in de database staan. `podDisruptionBudget.enabled` rendert een PodDisruptionBudget
+  (`minAvailable: 1`), maar alleen als `replicaCount` groter is dan 1: met één pod blokkeert hij elke node-drain.
 - **Metrics**: `GET /metrics` met `Authorization: Bearer <METRICS_TOKEN>`; zonder `METRICS_TOKEN` in het secret
   404. Zie [Productiemonitoring](kwaliteit-en-veiligheid.md#metrics-get-metrics).
 - **Image**: non-root `appuser`, base-images op digest, geen compiler of git in het runtime-image.
