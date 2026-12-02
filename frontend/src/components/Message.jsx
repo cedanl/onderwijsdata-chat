@@ -98,7 +98,8 @@ function kopieVan(msg) {
 }
 
 // onVervolgvraag: only the last answer gets it; its follow-up questions then show while nothing runs (#364).
-// onAndersFormuleren: a clarification card whose question is known gets it, also while something runs (#494).
+// onAndersFormuleren: a clarification card whose question is known gets it, also while something runs (#494); the
+// clarification form (msg.formulier) does not (#1312).
 // figures: de grafieken in deze bubbel; zonder opgave die van het bericht zelf (#610, figuurGroep.js).
 // verbinding: of de chat nu verbonden is; een afgebroken antwoord zegt dan dat opnieuw proberen kan (#617).
 // vraag: de vraag vóór dit antwoord; alleen voor de naam van het bewijsbestand, met de regel van de export (#1244).
@@ -160,7 +161,7 @@ export function Message({ msg, gesprekId = null, vraag = null, figures = null, v
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: 1, minWidth: 0 }}>
           <div className="message-bubble message-bubble-assistant message-bubble-formulier">
             <VerduidelijkingsFormulier formulier={msg.formulier} {...(formulier ?? { status: 'verlopen' })}
-              onVerstuur={onFormulier} onAndersFormuleren={onAndersFormuleren} busy={busy} />
+              onVerstuur={onFormulier} busy={busy} />
           </div>
           {modelLabel && <div className="message-model">Antwoord van {modelLabel}</div>}
         </div>

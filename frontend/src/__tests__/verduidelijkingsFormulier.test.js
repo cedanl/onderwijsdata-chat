@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 // #1306: het verduidelijkingsformulier zoals een schermlezer en een toetsenbordgebruiker het tegenkomen. Per vraag een
 // fieldset met de vraag als legend, native radioknoppen (vinkjes bij `meerdere`), "Anders" met een benoemd tekstveld,
-// één submitknop; daarna "Anders formuleren". Axe vindt er niets op.
+// één submitknop als laatste tabstop. Geen "Anders formuleren" onder het formulier, in geen enkele stand (#1312). Axe
+// vindt er niets op.
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { createElement, act } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -24,7 +25,12 @@ const FORMULIER = formulierUit({
     },
   ],
 })
-const ANDERS_FORMULEREN = 'Anders formuleren: zet je oorspronkelijke vraag terug in het invoerveld'
+// #1312: ook een aanroeper die de oude prop nog meegeeft, krijgt geen knop.
+const OUDE_PROP = { onAndersFormuleren: vi.fn() }
+const geenAndersFormuleren = blok => {
+  expect(blok.textContent).not.toMatch(/Anders formuleren/)
+  expect(blok.querySelector('.clarification-reformulate')).toBeNull()
+}
 
 let root
 let container
@@ -90,13 +96,32 @@ describe('VerduidelijkingsFormulier', () => {
     expect(document.getElementById(blok.getAttribute('aria-labelledby')).textContent).toBe('Wat bedoel je precies?')
   })
 
-  it('zet met Tab eerst de vragen, dan "Antwoorden bevestigen", dan "Anders formuleren"', async () => {
-    const blok = await render({ status: 'open', onVerstuur: vi.fn(() => true), onAndersFormuleren: vi.fn() })
+  it('zet met Tab eerst de vragen, dan "Antwoorden bevestigen" als laatste', async () => {
+    const blok = await render({ status: 'open', onVerstuur: vi.fn(() => true), ...OUDE_PROP })
     expect(tabVolgorde(blok).map(naamVan).map((n, i) => n || tabVolgorde(blok)[i].textContent)).toEqual([
-      'Hogeschool Utrecht', 'Bachelor', 'Master', 'Anders', 'Antwoorden bevestigen', ANDERS_FORMULEREN,
+      'Hogeschool Utrecht', 'Bachelor', 'Master', 'Anders', 'Antwoorden bevestigen',
     ])
     const submit = blok.querySelector('button[type="submit"]')
     expect(submit.closest('form')).toBe(blok.querySelector('form'))
+    geenAndersFormuleren(blok)
+  })
+
+  it('heeft ingeklapt "Wijzig" als laatste tabstop, en bij Wijzig "Annuleren" (#1312)', async () => {
+    const antwoord = { scope: { keuze: 'Hogeschool Utrecht' }, niveau: { keuzes: ['Bachelor'] } }
+    const blok = await render({ status: 'beantwoord', antwoord, wijzigbaar: true, onVerstuur: vi.fn(() => true), ...OUDE_PROP })
+    expect(tabVolgorde(blok).map(el => el.textContent)).toEqual(['Wijzig'])
+    geenAndersFormuleren(blok)
+
+    await act(async () => [...blok.querySelectorAll('button')].find(b => b.textContent === 'Wijzig').click())
+    expect(tabVolgorde(blok).at(-1).textContent).toBe('Annuleren')
+    expect(tabVolgorde(blok).at(-2).textContent).toBe('Antwoorden bevestigen')
+    geenAndersFormuleren(blok)
+  })
+
+  it.each([['voorbij'], ['verlopen']])('heeft %s geen enkele knop (#1312)', async status => {
+    const blok = await render({ status, onVerstuur: vi.fn(), ...OUDE_PROP })
+    expect(blok.querySelectorAll('button')).toHaveLength(0)
+    geenAndersFormuleren(blok)
   })
 
   it('zet bij Anders een benoemd tekstveld erbij, en bevestigt niet met een leeg veld', async () => {
@@ -160,21 +185,21 @@ describe('VerduidelijkingsFormulier', () => {
     expect(document.activeElement).toBe(blok)
   })
 
-  it('is verlopen niet in te vullen, zegt dat, en houdt "Anders formuleren"', async () => {
-    const blok = await render({ status: 'verlopen', onVerstuur: vi.fn(), onAndersFormuleren: vi.fn() })
+  it('is verlopen niet in te vullen en zegt dat', async () => {
+    const blok = await render({ status: 'verlopen', onVerstuur: vi.fn() })
     expect(blok.querySelector('form')).toBeNull()
     expect(blok.querySelector('input')).toBeNull()
     expect(blok.querySelector('[role="status"]').textContent).toBe('Dit formulier is niet meer open. Stel je vraag opnieuw.')
     expect([...blok.querySelectorAll('.formulier-vragenlijst li')].map(li => li.textContent)).toEqual([
       "Over welke 'Utrecht' gaat je vraag?", 'Welke opleidingsniveaus?',
     ])
-    expect([...blok.querySelectorAll('button')].map(naamVan)).toEqual([ANDERS_FORMULEREN])
+    expect(blok.querySelectorAll('button')).toHaveLength(0)
     expect(document.activeElement).not.toBe(blok)
   })
 
   it.each([['open'], ['beantwoord'], ['verlopen']])('heeft geen axe-overtredingen (%s)', async status => {
     const antwoord = { scope: { keuze: 'Hogeschool Utrecht' }, niveau: { keuzes: ['Bachelor'] } }
-    const blok = await render({ status, antwoord, wijzigbaar: true, onVerstuur: vi.fn(() => true), onAndersFormuleren: vi.fn() })
+    const blok = await render({ status, antwoord, wijzigbaar: true, onVerstuur: vi.fn(() => true) })
     if (status === 'open') {
       const anders = [...blok.querySelectorAll('input')].find(i => naamVan(i) === 'Anders')
       await act(async () => anders.click())

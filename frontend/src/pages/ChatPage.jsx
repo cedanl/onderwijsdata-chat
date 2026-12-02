@@ -852,7 +852,7 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
                 onVervolgvraag={i === vervolgIndex && !atContextLimit ? prefillComposer : null}
                 onEigenGetal={sendEigenGetal}
                 clarification={msg.clarification ? clarificationAnswer(displayMessages, i) : null}
-                onAndersFormuleren={(msg.clarification || msg.formulier) && !atContextLimit ? andersFormulerenVoor(i) : null}
+                onAndersFormuleren={msg.clarification && !atContextLimit ? andersFormulerenVoor(i) : null}
                 formulier={msg.formulier ? formulierStatus(displayMessages, i, openFormulierId) : null}
                 onFormulier={msg.formulier ? antwoorden => verstuurFormulier(msg, antwoorden) : null}
                 planStatus={msg.plan ? planStatus(displayMessages, i, openPlanId) : null}
