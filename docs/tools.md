@@ -884,7 +884,8 @@ vacatures niet vast.
 - **Met `sector`** staan drie lagen apart: `uwv_broncijfer` (de ongewogen aantallen van UWV),
   `lokale_classificatie` (welke clusters bij de sector horen: een indeling van deze app, gemaakt met een taalmodel) en
   `gewogen_aandeel` (het sectorgetal; een cluster dat de sector met andere deelt, telt naar rato mee).
-- **`toeschrijving`** (#1293, direct na `archief`): wie het getal maakte, in vaste woorden. Met `sector` "eigen weging van
+- **`toeschrijving`** (direct na `archief`): wie het getal maakte, in vaste woorden, want UWV deelt vacatures niet
+  in sectoren in: het sectorgetal is een berekening van de app, geen UWV-cijfer. Met `sector` "eigen weging van
   de app op UWV Open Match, peildatum 16-05-2023", zonder een optelling van de app van de UWV-beroepenclusters. De
   bronregel en de antwoordcontrole (`toegeschreven_weging`) lezen het veld; een antwoord met het gewogen getal noemt in
   de eerste zin dat het een berekening van de app is (`agent/kernzinnen.py`).
@@ -1237,7 +1238,7 @@ bij. Dezelfde woorden staan in `layout.meta.indeling`, als regel `indeling: …`
 rapportfiguur (`tools/indeling.py`). Een grafiek zonder `data_key`, of op jaren, regio's of een andere kolom, houdt
 haar titel.
 
-**Som van diplomasoorten in de titel (#1300).** Telt de figuur twee of meer diplomasoorten op (bachelor, master,
+**Som van diplomasoorten in de titel.** Telt de figuur twee of meer diplomasoorten op (bachelor, master,
 vervolg; de kolom `Diplomasoort` of `SOORT_DIPLOMA`), dan krijgt de titel "(som van bachelor, wo-master en
 vervolgopleidingen)" erachter, tenzij hij al "som van" zegt: een som van diploma's is geen vastgesteld aantal personen.
 `query_data` legt zo'n som vast (`KeyMeta.som_over`, met een noot in `databewerking`); bij een eigen berekening stelt
