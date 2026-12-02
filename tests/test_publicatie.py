@@ -60,6 +60,7 @@ def test_een_onbekende_key_en_een_leeg_manifest_breken_niets(caplog):
     assert regel == "GEPUBLICEERD soort=csv keys=1 duo:weg:0(onbekend) "
 
 
+@pytest.mark.usefixtures("met_schema")  # de herlaadvlag staat in de database (#1313)
 def test_afronding_en_herlaaddatum_staan_erbij(caplog):
     store.put(
         "cbs:85423NED",

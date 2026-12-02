@@ -14,8 +14,9 @@ Termijnen (besluit 21-10-2026), in te stellen in core/config.py:
   (`laatst_gebruikt`). Langer dan een gesprek: een rapport is het resultaat dat je bewaart en terugkijkt.
 - Korte staat (`db.verlopen_staat`, #1113): tokengebruik na `TOKENGEBRUIK_DAGEN` (62), ingetrokken sessies en accounts
   (`revoked_tokens`, `revoked_users`) na het verlopen van hun token, SRAM-gebruikersinfo (`oidc_gebruikers`, #984) na
-  SESSION_MAX, pogingen in `rate_limit_hits` na hun venster en interne fouten (`interne_fouten`, #1305) na
-  `INTERNE_FOUTEN_DAGEN` (30).
+  SESSION_MAX, pogingen in `rate_limit_hits` na hun venster, interne fouten (`interne_fouten`, #1305) na
+  `INTERNE_FOUTEN_DAGEN` (30) en herlaadvlaggen (`herlaadvlaggen`, #1313) `HERLAADVLAG_DAGEN` (30) nadat ze voor het
+  laatst werden gezet.
   De app ruimt die ook op bij de start en bij intrekken, maar een pod die weken niet herstart en waar niemand uitlogt,
   behield ze anders langer dan de termijn in de privacytekst.
 
@@ -55,6 +56,7 @@ _PER_RIJ = (
     "oidc_gebruikers",
     "rate_limit_hits",
     "interne_fouten",
+    "herlaadvlaggen",
 )
 
 # De tabellen die de opschoning raakt, in de volgorde van de uitvoer.

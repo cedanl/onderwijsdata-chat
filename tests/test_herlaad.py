@@ -10,6 +10,7 @@ import os
 import re
 import sqlite3
 from contextlib import contextmanager
+from datetime import date
 from typing import Any
 from unittest.mock import MagicMock, patch
 
@@ -974,3 +975,176 @@ def test_de_rapportmelding_van_een_verlopen_eigen_berekening_noemt_geen_key(data
     assert analyse in herstel.onherstelbaar
     assert "eigen berekening (run_analysis)" in herstel.melding
     assert not _KEY.search(herstel.melding), herstel.melding
+
+
+# ── De vlag staat in de database: elke pod ziet haar, ook na een herstart (#1313) ──
+
+_VLAGKEY = "duo:p01hoinges:0"
+_VANDAAG = f"{date.today():%d-%m-%Y}"
+
+
+def _in_de_store(key: str = _VLAGKEY) -> None:
+    store.put(key, pd.DataFrame({"a": [1]}), store.KeyMeta(bron="duo", dataset="p01hoinges"))
+
+
+def _ander_proces() -> None:
+    """Wat een andere pod niet deelt: de store en de staat van de modules in het geheugen; de database blijft."""
+    store.clear()
+    recepten._wachtend.clear()
+    recepten._live.clear()
+
+
+def _vlaggen() -> list[dict]:
+    from persistence import db
+
+    with db._connection() as conn:
+        return [dict(r) for r in db._execute(conn, "SELECT sleutel, key, dag, gewijzigd FROM herlaadvlaggen")]
+
+
+def test_de_vlag_overleeft_het_procesgeheugen(database):
+    """Een andere pod (of dezelfde na een herstart) leest de vlag terug uit de database."""
+    _in_de_store()
+    herlaad.markeer("alice", _VLAGKEY)
+
+    _ander_proces()
+    assert not [w for w in vars(herlaad).values() if isinstance(w, dict | list | set) and _VLAGKEY in repr(w)]
+    _in_de_store()  # de andere pod heeft de data ook, anders telt de vlag niet
+
+    assert herlaad.herladen_op("alice", _VLAGKEY) == _VANDAAG
+    assert herlaad.herladen_op("bob", _VLAGKEY) is None
+
+
+def test_de_vlag_staat_onder_een_pseudoniem_niet_onder_de_naam(database):
+    _in_de_store()
+    herlaad.markeer("alice", _VLAGKEY)
+
+    (rij,) = _vlaggen()
+    assert rij["sleutel"] == database.herlaadvlag_sleutel("alice") and rij["sleutel"].startswith("h1:")
+    assert "alice" not in repr(rij)
+    assert (rij["key"], rij["dag"]) == (_VLAGKEY, _VANDAAG)
+
+
+def test_zonder_gebruikersnaam_geen_vlag_en_zonder_store_geen_dag(database):
+    _in_de_store()
+    herlaad.markeer(None, _VLAGKEY)
+    herlaad.markeer("", _VLAGKEY)
+    assert _vlaggen() == []
+
+    herlaad.markeer("alice", _VLAGKEY)
+    store.clear()
+    assert herlaad.herladen_op("alice", _VLAGKEY) is None
+    assert len(_vlaggen()) == 1
+
+
+def test_opnieuw_markeren_ververst_de_dag_en_de_recentheid(database, monkeypatch):
+    klok = iter([1_000.0, 2_000.0])
+    monkeypatch.setattr(herlaad, "_nu", lambda: next(klok))
+    _in_de_store()
+    database.herlaadvlag_zet(database.herlaadvlag_sleutel("alice"), _VLAGKEY, "01-01-2026", 500.0, 10)
+
+    herlaad.markeer("alice", _VLAGKEY)
+    (rij,) = _vlaggen()
+    assert (rij["dag"], rij["gewijzigd"]) == (_VANDAAG, 1_000_000)
+    herlaad.markeer("alice", _VLAGKEY)
+    (rij,) = _vlaggen()
+    assert rij["gewijzigd"] == 2_000_000
+
+
+def test_wis_markering_haalt_alleen_die_vlag_weg(database):
+    _in_de_store()
+    _in_de_store("duo:p01hoinges:1")
+    herlaad.markeer("alice", _VLAGKEY)
+    herlaad.markeer("alice", "duo:p01hoinges:1")
+    herlaad.markeer("bob", _VLAGKEY)
+
+    herlaad.wis_markering("alice", _VLAGKEY)
+    herlaad.wis_markering(None, "duo:p01hoinges:1")
+
+    assert herlaad.herladen_op("alice", _VLAGKEY) is None
+    assert herlaad.herladen_op("alice", "duo:p01hoinges:1") == _VANDAAG
+    assert herlaad.herladen_op("bob", _VLAGKEY) == _VANDAAG
+
+
+def test_boven_de_grens_gaan_de_oudste_vlaggen_weg(database, monkeypatch):
+    monkeypatch.setattr(herlaad, "_MAX_MARKERINGEN", 3)
+    klok = iter(float(t) for t in range(100, 200))
+    monkeypatch.setattr(herlaad, "_nu", lambda: next(klok))
+    keys = [f"duo:p01hoinges:{i}" for i in range(5)]
+    for key in keys[:3]:
+        herlaad.markeer("alice", key)
+    herlaad.markeer("alice", keys[0])  # opnieuw: nu de jongste, dus keys[1] is de oudste
+
+    herlaad.markeer("alice", keys[3])
+    assert {r["key"] for r in _vlaggen()} == {keys[0], keys[2], keys[3]}
+    herlaad.markeer("bob", keys[4])
+    assert {(r["sleutel"], r["key"]) for r in _vlaggen()} == {
+        (database.herlaadvlag_sleutel("alice"), keys[0]),
+        (database.herlaadvlag_sleutel("alice"), keys[3]),
+        (database.herlaadvlag_sleutel("bob"), keys[4]),
+    }
+
+
+def test_de_grens_houdt_de_vlag_die_net_is_gezet_ook_bij_dezelfde_tijd(database, monkeypatch):
+    """Twee pods met dezelfde klokmilliseconde: de begrenzing gooit nooit de vlag weg die ze net zette."""
+    monkeypatch.setattr(herlaad, "_MAX_MARKERINGEN", 1)
+    monkeypatch.setattr(herlaad, "_nu", lambda: 100.0)
+    herlaad.markeer("zed", "zz:z:9")
+    herlaad.markeer("alice", "aa:a:0")
+    assert [r["key"] for r in _vlaggen()] == ["aa:a:0"]
+
+
+def test_vergeet_gebruiker_haalt_alle_vlaggen_van_die_gebruiker_weg(database):
+    for key in ("duo:p01hoinges:0", "duo:p01hoinges:1"):
+        herlaad.markeer("alice", key)
+    herlaad.markeer("bob", _VLAGKEY)
+
+    herlaad.vergeet_gebruiker("alice")
+
+    assert {r["sleutel"] for r in _vlaggen()} == {database.herlaadvlag_sleutel("bob")}
+
+
+def test_wis_leegt_de_tabel(database):
+    herlaad.markeer("alice", _VLAGKEY)
+    herlaad.markeer("bob", _VLAGKEY)
+    herlaad.wis()
+    assert _vlaggen() == []
+
+
+class _KapotteVerbinding:
+    def __enter__(self):
+        raise sqlite3.OperationalError("unable to open database file /geheim/pad alice duo:p01hoinges:0")
+
+    def __exit__(self, *args):
+        return False
+
+
+def test_een_databasefout_bij_de_vlag_breekt_het_antwoord_niet(database, monkeypatch, caplog):
+    """Zonder vlag geen melding: `markeer`, `herladen_op` en de rest vallen terug op "geen vlag" en loggen alleen het
+    kenmerk van de fout, zonder gebruikersnaam of key."""
+    _in_de_store()
+    herlaad.markeer("alice", _VLAGKEY)
+    monkeypatch.setattr(database, "_connection", _KapotteVerbinding)
+
+    with caplog.at_level("DEBUG", logger="tools.herlaad"):
+        herlaad.markeer("alice", _VLAGKEY)
+        assert herlaad.herladen_op("alice", _VLAGKEY) is None
+        assert herlaad.notitie("alice", _VLAGKEY) is None
+        herlaad.wis_markering("alice", _VLAGKEY)
+        herlaad.vergeet_gebruiker("alice")
+        herlaad.wis()
+        assert herlaad.herlaad(_VLAGKEY, {"laad": ["x", {}]}, username="alice").gelukt
+
+    waarschuwingen = [r.getMessage() for r in caplog.records if r.levelname == "WARNING"]
+    assert len(waarschuwingen) == 6, waarschuwingen  # wis() logt op DEBUG: alleen de tests roepen haar aan
+    assert all(w.startswith("herlaadvlag ") and "OperationalError" in w for w in waarschuwingen)
+    for r in caplog.records:
+        if r.levelname != "DEBUG":
+            assert "alice" not in r.getMessage() and _VLAGKEY not in r.getMessage()
+
+
+def test_zonder_tabel_valt_de_vlag_weg_zonder_fout(tmp_path, monkeypatch):
+    """Een test (of een pod) zonder `init_db`: de tabel ontbreekt, de vlag ook; geen uitzondering."""
+    monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "zonder-schema.db"))
+    _in_de_store()
+    herlaad.markeer("alice", _VLAGKEY)
+    assert herlaad.herladen_op("alice", _VLAGKEY) is None

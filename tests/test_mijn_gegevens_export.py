@@ -30,6 +30,7 @@ _SOORTEN = [
     "tokengebruik",
     "oidc_gebruiker",
     "geavanceerd",
+    "herlaadvlaggen",
 ]
 _EXPORT = "/api/mijn-gegevens/export"
 
@@ -108,6 +109,8 @@ def _vul(gebruiker: str, uniek: str) -> None:
     _bewaar_profiel(gebruiker, _profiel(gebruiker, uniek))
     # De instelling "Geavanceerd" staat ook onder een pseudoniem van de naam (#1269).
     db.geavanceerd_zet(_geavanceerd_sleutel(gebruiker), True, 1_700_000_000)
+    # De herlaadvlag ook (#1313); van nu, want na 30 dagen ruimt elke intrekking haar op (`db.verlopen_staat`).
+    db.herlaadvlag_zet(_herlaadvlag_sleutel(gebruiker), f"duo:{uniek}:0", "02-11-2026", time.time(), 5000)
 
 
 def _profiel(gebruiker: str, uniek: str) -> dict:
@@ -129,6 +132,11 @@ def _oidc_sleutel(gebruiker: str) -> str:
 def _geavanceerd_sleutel(gebruiker: str) -> str:
     """Hetzelfde voor de instelling "Geavanceerd": domein `geavanceerd` (#1269)."""
     return pseudoniem("geavanceerd", gebruiker)
+
+
+def _herlaadvlag_sleutel(gebruiker: str) -> str:
+    """Hetzelfde voor de herlaadvlag: domein `herlaadvlag` (#1313)."""
+    return pseudoniem("herlaadvlag", gebruiker)
 
 
 def _export(client: TestClient, gebruiker: str) -> tuple[dict, str]:
@@ -165,11 +173,11 @@ def test_bijlage_met_datum_json_en_nooit_in_een_cache(client):
     assert json.loads(response.text)["exported_at"].startswith(vandaag)
 
 
-def test_een_gebruiker_zonder_gegevens_krijgt_negen_lege_lijsten(client):
+def test_een_gebruiker_zonder_gegevens_krijgt_alleen_lege_lijsten(client):
     _vul("anna", "ANNA-UNIEK")
     data, _ = _export(client, "leeg")
     assert data["username"] == "leeg"
-    assert [data[soort] for soort in _SOORTEN] == [[]] * 9
+    assert [data[soort] for soort in _SOORTEN] == [[]] * len(_SOORTEN) == [[]] * 10
 
 
 def test_zonder_login_404_zoals_bij_verwijderen(app_client):
@@ -241,7 +249,7 @@ def test_het_sram_profiel_van_het_account_zonder_de_sleutel(client):
     data, body = _export(client, "anna")
 
     assert data["schema_version"] == 1
-    assert list(data)[-2:] == list(export.SOORTEN)[-2:] == ["oidc_gebruiker", "geavanceerd"]
+    assert list(data)[-3:] == list(export.SOORTEN)[-3:] == ["oidc_gebruiker", "geavanceerd", "herlaadvlaggen"]
     [rij] = data["oidc_gebruiker"]
     assert set(rij) == {"gegevens", "expires_at"}
     assert rij["gegevens"] == _profiel("anna", "ANNA-UNIEK")
@@ -415,7 +423,7 @@ def test_de_stukken_vormen_samen_de_json(tmp_path, monkeypatch):
     assert len(stukken) > 1
     data = json.loads("".join(stukken))
     assert data["exported_at"] == "2026-10-20T09:30:00+00:00"
-    assert [data[soort] for soort in _SOORTEN] == [[]] * 9
+    assert [data[soort] for soort in _SOORTEN] == [[]] * len(_SOORTEN) == [[]] * 10
 
 
 def test_werkboeken_een_voor_een(client, monkeypatch):
@@ -449,7 +457,8 @@ def test_werkboeken_een_voor_een(client, monkeypatch):
 
 def test_elke_query_filtert_op_de_gebruiker(monkeypatch):
     """Geen query zonder `username = ?`, en elke parameterlijst draagt de gebruikersnaam; `tokengebruik`,
-    `oidc_gebruikers` en `geavanceerd` kennen alleen het pseudoniem van de naam (#1112, #984, #1269) en filteren daarop."""
+    `oidc_gebruikers`, `geavanceerd` en `herlaadvlaggen` kennen alleen het pseudoniem van de naam (#1112, #984, #1269,
+    #1313) en filteren daarop."""
     queries: list[tuple[str, tuple]] = []
 
     def vang(sql, params):
@@ -458,8 +467,8 @@ def test_elke_query_filtert_op_de_gebruiker(monkeypatch):
 
     monkeypatch.setattr(export, "_rijen", vang)
     list(export.export_json_chunks("anna"))
-    assert len(queries) == 9
-    *op_naam, tokengebruik, oidc_gebruiker, geavanceerd = queries
+    assert len(queries) == 10
+    *op_naam, tokengebruik, oidc_gebruiker, geavanceerd, herlaadvlaggen = queries
     for sql, params in op_naam:
         assert re.search(r"WHERE username = \?", sql)
         assert "anna" in params
@@ -469,6 +478,8 @@ def test_elke_query_filtert_op_de_gebruiker(monkeypatch):
     assert oidc_gebruiker[1][0] == _oidc_sleutel("anna")
     assert re.search(r"FROM geavanceerd WHERE sleutel = \?", geavanceerd[0])
     assert geavanceerd[1] == (_geavanceerd_sleutel("anna"),)
+    assert re.search(r"FROM herlaadvlaggen WHERE sleutel = \?", herlaadvlaggen[0])
+    assert herlaadvlaggen[1] == (_herlaadvlag_sleutel("anna"),)
 
 
 def test_de_instelling_geavanceerd_van_het_account_zonder_de_sleutel(client):
@@ -484,3 +495,17 @@ def test_de_instelling_geavanceerd_van_het_account_zonder_de_sleutel(client):
         assert geheim not in body
     assert _export(client, "bert")[0]["geavanceerd"] == [{"aan": False, "gewijzigd": 1_700_000_100_000}]
     assert _export(client, "carla")[0]["geavanceerd"] == []
+
+
+def test_de_herlaadvlaggen_van_het_account_zonder_de_sleutel(client):
+    """#1313: welke data voor het account opnieuw is opgehaald, staat onder een pseudoniem van de naam en hoort bij het
+    account (AVG art. 15): per vlag `key`, `dag` en `gewijzigd`, zonder het pseudoniem; een ander ziet er niets van."""
+    db.herlaadvlag_zet(_herlaadvlag_sleutel("anna"), "duo:p01hoinges:0", "01-12-2026", 1_700_000_000.5, 5000)
+    db.herlaadvlag_zet(_herlaadvlag_sleutel("bert"), "cbs:85423NED", "02-12-2026", 1_700_000_100, 5000)
+
+    data, body = _export(client, "anna")
+
+    assert data["herlaadvlaggen"] == [{"key": "duo:p01hoinges:0", "dag": "01-12-2026", "gewijzigd": 1_700_000_000_500}]
+    for geheim in (_herlaadvlag_sleutel("anna"), _herlaadvlag_sleutel("bert"), "sleutel", "85423NED"):
+        assert geheim not in body
+    assert _export(client, "carla")[0]["herlaadvlaggen"] == []

@@ -58,8 +58,36 @@ def geen_dashboard_opwarming(monkeypatch):
     monkeypatch.setattr("core.config.DASHBOARD_WARMUP", False)
 
 
+@pytest.fixture(scope="session")
+def _sessiedatabase(tmp_path_factory):
+    return str(tmp_path_factory.mktemp("db") / "sessie.db")
+
+
 @pytest.fixture(autouse=True)
-def clear_store():
+def eigen_databasepad(_sessiedatabase, monkeypatch):
+    """Een test zonder eigen database gebruikt een database van deze testrun, niet `onderwijsdata.db` van de werkboom.
+
+    De herlaadvlag staat in de database (#1313), en `recepten.wis()` hieronder wist haar bij elke test. Zonder dit pad
+    ging dat naar `onderwijsdata.db` van de werkboom (lokaal de database van `make dev`), en las een test zonder eigen
+    database daar vlaggen van een vorige run. Eén bestand voor de hele run, zonder tabellen: een test die zelf geen
+    database maakt, kost zo geen schrijfactie. Een test met een eigen database zet `DATABASE_PATH` daarna zelf.
+    """
+    monkeypatch.setenv("DATABASE_PATH", _sessiedatabase)
+
+
+@pytest.fixture
+def met_schema(tmp_path, monkeypatch):
+    """Een eigen database met het schema, voor een test die alleen de herlaadvlag (of een andere kleine tabel) nodig
+    heeft en geen eigen database-fixture."""
+    from persistence import db
+
+    monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "test.db"))
+    db.init_db()
+    return db
+
+
+@pytest.fixture(autouse=True)
+def clear_store(eigen_databasepad):
     store.clear()
     recepten.wis()
     beurtbewijs.wis()

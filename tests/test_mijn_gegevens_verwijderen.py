@@ -33,6 +33,7 @@ _SOORTEN = [
     "tokengebruik",
     "oidc_gebruiker",
     "geavanceerd",
+    "herlaadvlaggen",
 ]
 _ALLES_NUL = dict.fromkeys(_SOORTEN, 0)
 # Anna's rijen per soort na _vul_anna: elk aantal anders, zodat een verwisselde sleutel opvalt.
@@ -46,6 +47,7 @@ _ANNA = {
     "tokengebruik": 3,
     "oidc_gebruiker": 1,
     "geavanceerd": 1,
+    "herlaadvlaggen": 1,
 }
 # Bert's rijen na _vul.
 _BERT = {
@@ -58,6 +60,7 @@ _BERT = {
     "tokengebruik": 1,
     "oidc_gebruiker": 1,
     "geavanceerd": 1,
+    "herlaadvlaggen": 1,
 }
 
 
@@ -130,6 +133,8 @@ def _filter(soort: str, gebruiker: str) -> tuple[str, str, tuple]:
         return tabel, "sleutel = ?", (pseudoniem("oidc_gebruiker", gebruiker),)
     if soort == "geavanceerd":
         return tabel, "sleutel = ?", (pseudoniem("geavanceerd", gebruiker),)
+    if soort == "herlaadvlaggen":
+        return tabel, "sleutel = ?", (pseudoniem("herlaadvlag", gebruiker),)
     return tabel, "username = ?", (gebruiker,)
 
 
@@ -324,6 +329,22 @@ def test_het_geheugen_vergeet_recepten_bewijsrijen_en_sram_gegevens_van_alleen_d
     assert routes.auth._get_oidc_user("bert") == {"name": "Bert"}
 
 
+def test_de_herlaadvlaggen_van_de_gebruiker_gaan_mee_die_van_een_ander_blijven(client):
+    """#1313: de herlaadvlag staat in de database onder een pseudoniem van de naam; na het verwijderen vindt geen pod
+    nog een vlag van anna, en die van bert blijft."""
+    from tools import herlaad
+
+    for key in ("duo:p01hoinges:0", "cbs:85423NED"):
+        herlaad.markeer("anna", key)
+    herlaad.markeer("bert", "duo:p01hoinges:0")
+
+    response = _verwijder(client, _token("anna"))
+
+    assert response.json()["verwijderd"]["herlaadvlaggen"] == 2
+    assert _aantal("herlaadvlaggen", "anna") == 0
+    assert _aantal("herlaadvlaggen", "bert") == 1
+
+
 # ── 5. Eén transactie ────────────────────────────────────────────────────────
 
 
@@ -479,7 +500,7 @@ def test_log_en_antwoord_noemen_alleen_aantallen(client, caplog):
     assert len(regels) == 1
     assert regels[0] == (
         "verwijder mijn gegevens: conversations=3, workbooks=2, feedback=4, algemene_feedback=5, "
-        "data_recipes=1, beurtbewijs=2, tokengebruik=3, oidc_gebruiker=1, geavanceerd=1"
+        "data_recipes=1, beurtbewijs=2, tokengebruik=3, oidc_gebruiker=1, geavanceerd=1, herlaadvlaggen=1"
     )
     assert next(r for r in caplog.records if r.name == "routes.mijn_gegevens").levelno == logging.INFO
 
@@ -499,16 +520,18 @@ def test_elke_tabel_met_een_gebruikersnaam_wordt_gewist_en_geexporteerd(tmp_path
             t for t in tabellen if any(k["name"] == "username" for k in db._execute(conn, f"PRAGMA table_info({t})"))
         }
 
-    assert met_gebruiker == set(_SOORTEN) - {"tokengebruik", "oidc_gebruiker", "geavanceerd"}
+    assert met_gebruiker == set(_SOORTEN) - {"tokengebruik", "oidc_gebruiker", "geavanceerd", "herlaadvlaggen"}
     assert "oidc_gebruikers" in tabellen
     assert "geavanceerd" in tabellen
+    assert "herlaadvlaggen" in tabellen
     assert list(verwijderen.DELETES) == list(export.SOORTEN) == _SOORTEN
 
 
 def test_elke_delete_filtert_op_de_gebruiker():
-    *op_naam, tokengebruik, oidc_gebruiker, geavanceerd = verwijderen.DELETES.items()
+    *op_naam, tokengebruik, oidc_gebruiker, geavanceerd, herlaadvlaggen = verwijderen.DELETES.items()
     for soort, sql in op_naam:
         assert sql == f"DELETE FROM {soort} WHERE username = ?"
     assert tokengebruik == ("tokengebruik", "DELETE FROM tokengebruik WHERE sleutel = ?")
     assert oidc_gebruiker == ("oidc_gebruiker", "DELETE FROM oidc_gebruikers WHERE sleutel = ?")
     assert geavanceerd == ("geavanceerd", "DELETE FROM geavanceerd WHERE sleutel = ?")
+    assert herlaadvlaggen == ("herlaadvlaggen", "DELETE FROM herlaadvlaggen WHERE sleutel = ?")

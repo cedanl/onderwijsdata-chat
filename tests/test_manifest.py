@@ -4,6 +4,7 @@ from datetime import date
 from unittest.mock import patch
 
 import pandas as pd
+import pytest
 
 from agent import manifest
 from config import Config
@@ -64,6 +65,7 @@ def test_afgeleide_keys_tellen_als_een_dataset():
     assert len(m["data_as_of"]) == 1
 
 
+@pytest.mark.usefixtures("met_schema")  # de herlaadvlag staat in de database (#1313)
 def test_herladen_op_reist_mee_voor_wie_het_geldt():
     """De vlag is per gebruiker (#788): het manifest van een ander noemt haar niet."""
     store.put("duo:fx:1", pd.DataFrame({"AANTAL": [1]}), store.KeyMeta(bron="duo", dataset="fx", resource=1))

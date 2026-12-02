@@ -276,3 +276,151 @@ def test_een_nieuwe_verbinding_krijgt_een_connect_timeout_en_keepalives(fake_psy
     # Wat de URI zelf zet, blijft van de URI.
     assert "connect_timeout" not in gezien[1]
     assert gezien[1]["keepalives"] == 1
+
+
+# ── #1313: de herlaadvlag op het Postgres-pad, met de SQL echt uitgevoerd ──
+
+
+class _SqliteCursor:
+    """Een psycopg2-cursor die de SQL echt uitvoert, op SQLite: `%s` wordt weer `?`; met `cursor_factory` komen de
+    rijen als dict, zoals bij RealDictCursor. De twee slot-queries van de migratie gaan naar één gedeeld slot."""
+
+    def __init__(self, conn, als_dict):
+        self.conn, self.als_dict, self.rij, self._cursor, self.rowcount = conn, als_dict, None, None, -1
+
+    def execute(self, sql, params=()):
+        self.conn.driver.statements.append(sql)
+        if "pg_try_advisory_lock" in sql:
+            gekregen = self.conn.driver.slot.acquire(blocking=False)
+            self.conn.driver.log.append("slot" if gekregen else "wacht")
+            self.rij = (gekregen,)
+            return
+        if "pg_advisory_unlock" in sql:
+            self.conn.driver.log.append("los")
+            self.conn.driver.slot.release()
+            self.rij = (True,)
+            return
+        self._cursor = self.conn.sqlite.execute(sql.replace("%s", "?"), params)
+        self.rowcount = self._cursor.rowcount
+
+    def _rij(self, rij):
+        return dict(rij) if rij is not None and self.als_dict else rij
+
+    def fetchone(self):
+        if self._cursor is None:
+            return self.rij
+        return self._rij(self._cursor.fetchone())
+
+    def fetchall(self):
+        return [self._rij(r) for r in self._cursor.fetchall()]
+
+    def __iter__(self):
+        return iter(self.fetchall())
+
+    def close(self):
+        pass
+
+
+class _SqliteVerbinding:
+    def __init__(self, driver):
+        import sqlite3
+
+        self.driver, self.closed = driver, 0
+        self.sqlite = sqlite3.connect(driver.pad, check_same_thread=False, timeout=30)
+        self.sqlite.row_factory = sqlite3.Row
+
+    def cursor(self, cursor_factory=None):
+        return _SqliteCursor(self, als_dict=cursor_factory is not None)
+
+    def commit(self):
+        self.sqlite.commit()
+
+    def rollback(self):
+        self.sqlite.rollback()
+
+    def close(self):
+        self.closed = 1
+        self.sqlite.close()
+
+
+@pytest.fixture
+def postgres_op_sqlite(fake_psycopg2, tmp_path, monkeypatch):
+    """Het Postgres-pad van persistence/db.py (pool, `%s`, dict-rijen, migratieslot) met een driver die op één
+    SQLite-bestand werkt: de DDL uit `_SCHEMA` en de SQL van de herlaadvlag lopen echt. `_migrate` niet: die leest
+    `information_schema`, dat SQLite niet kent; een nieuwe tabel heeft geen migratie nodig."""
+    driver = types.SimpleNamespace(pad=str(tmp_path / "pg.db"), statements=[], log=[], slot=threading.Lock())
+    fake_psycopg2.connect = lambda uri, **kwargs: _SqliteVerbinding(driver)
+    monkeypatch.setattr(db, "_migrate", lambda conn: None)
+    monkeypatch.setattr(db, "_MIGRATIE_POLL_S", 0.01)
+    yield driver
+    db.close()
+
+
+def test_de_herlaadvlag_op_postgres_ziet_een_andere_pod(postgres_op_sqlite):
+    """Zoals tests/test_herlaad.py op SQLite: markeren, het procesgeheugen (store, recepten, de pool) leeg, teruglezen."""
+    import pandas as pd
+
+    from agent import recepten
+    from tools import herlaad, store
+
+    db.init_db()
+    key = "duo:p01hoinges:0"
+    store.put(key, pd.DataFrame({"a": [1]}), store.KeyMeta(bron="duo", dataset="p01hoinges"))
+    herlaad.markeer("alice", key)
+
+    db.close()  # een andere pod: eigen verbindingen, eigen geheugen; alleen de database is gedeeld
+    store.clear()
+    recepten._wachtend.clear()
+    recepten._live.clear()
+    store.put(key, pd.DataFrame({"a": [1]}), store.KeyMeta(bron="duo", dataset="p01hoinges"))
+
+    assert herlaad.herladen_op("alice", key) is not None
+    assert herlaad.herladen_op("bob", key) is None
+    herlaadsql = [s for s in postgres_op_sqlite.statements if "herlaadvlaggen" in s]
+    assert any(s.startswith("INSERT INTO herlaadvlaggen") for s in herlaadsql)
+    assert all("?" not in s for s in herlaadsql)
+
+
+def test_de_begrenzing_en_het_vergeten_op_postgres(postgres_op_sqlite, monkeypatch):
+    from tools import herlaad
+
+    db.init_db()
+    monkeypatch.setattr(herlaad, "_MAX_MARKERINGEN", 2)
+    klok = iter([100.0, 101.0, 102.0])
+    monkeypatch.setattr(herlaad, "_nu", lambda: next(klok))
+    for gebruiker, key in (("alice", "a:a:0"), ("alice", "a:a:1"), ("bob", "b:b:0")):
+        herlaad.markeer(gebruiker, key)
+
+    def vlaggen():
+        with db._connection() as conn:
+            return sorted(
+                (r["sleutel"], r["key"]) for r in db._execute(conn, "SELECT sleutel, key FROM herlaadvlaggen")
+            )
+
+    alice, bob = db.herlaadvlag_sleutel("alice"), db.herlaadvlag_sleutel("bob")
+    assert vlaggen() == sorted([(alice, "a:a:1"), (bob, "b:b:0")])
+    herlaad.vergeet_gebruiker("alice")
+    assert vlaggen() == [(bob, "b:b:0")]
+
+
+def test_twee_gelijktijdige_init_db_aanroepen_zonder_fout(postgres_op_sqlite):
+    """Twee pods die samen starten: de tweede wacht op het migratieslot, en geen van beide faalt."""
+    fouten, klaar = [], threading.Barrier(2)
+
+    def start():
+        try:
+            klaar.wait(timeout=5)
+            db.init_db()
+        except Exception as e:  # pragma: no cover - alleen bij een fout
+            fouten.append(e)
+
+    pods = [threading.Thread(target=start) for _ in range(2)]
+    for pod in pods:
+        pod.start()
+    for pod in pods:
+        pod.join(timeout=30)
+
+    assert fouten == [] and not any(pod.is_alive() for pod in pods)
+    assert postgres_op_sqlite.log.count("slot") == 2 and postgres_op_sqlite.log.count("los") == 2
+    with db._connection() as conn:
+        assert db._execute(conn, "SELECT COUNT(*) AS n FROM herlaadvlaggen").fetchone()["n"] == 0

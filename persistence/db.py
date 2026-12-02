@@ -617,6 +617,24 @@ _GEAVANCEERD_TABLE = """
     )
 """
 
+# De herlaadvlag (tools/herlaad.py, #472, #788, #1313): per account en datakey de dag (`dag`, dd-mm-jjjj) waarop de data
+# na zijn eerdere antwoord opnieuw bij de bron is opgehaald. Stond per proces in het geheugen; hier ziet elke pod haar
+# en overleeft ze een herstart (ADR-012). De sleutel is een pseudoniem van de accountnaam (`herlaadvlag_sleutel`), `key`
+# de datakey (`bron:dataset:…`, geen persoonsgegeven), `gewijzigd` ms sinds epoch: opnieuw markeren ververst haar.
+# Begrensd: boven het maximum gaan de oudste weg (`herlaadvlag_zet`), na HERLAADVLAG_DAGEN ruimt de opschoning ze op
+# (`verlopen_staat`). In de export van "mijn gegevens" en weg bij "verwijder al mijn gegevens".
+_HERLAADVLAGGEN_TABLE = """
+    CREATE TABLE IF NOT EXISTS herlaadvlaggen (
+        sleutel   TEXT   NOT NULL,
+        key       TEXT   NOT NULL,
+        dag       TEXT   NOT NULL,
+        gewijzigd BIGINT NOT NULL,
+        PRIMARY KEY (sleutel, key)
+    )
+"""
+_HERLAADVLAGGEN_INDEX = "CREATE INDEX IF NOT EXISTS idx_herlaadvlag_gewijzigd ON herlaadvlaggen(gewijzigd)"
+HERLAADVLAG_DAGEN = 30
+
 
 # Tellers van de limieten (core/rate_limit.py), gedeeld door alle pods (#984). Eén rij per meegetelde poging; `verloopt`
 # (ms sinds epoch) is het moment waarop die poging uit het venster valt. De sleutel staat er alleen als HMAC met een
@@ -710,6 +728,8 @@ _SCHEMA = (
     _OIDC_GEBRUIKERS_TABLE,
     _OIDC_GEBRUIKERS_INDEX,
     _GEAVANCEERD_TABLE,
+    _HERLAADVLAGGEN_TABLE,
+    _HERLAADVLAGGEN_INDEX,
     _RATE_LIMIT_TABLE,
     _RATE_LIMIT_INDEX,
     _TOKENGEBRUIK_TABLE,
@@ -791,7 +811,8 @@ def verlopen_staat(nu: datetime) -> dict[str, tuple[str, tuple]]:
 
     Ingetrokken sessies en accounts verlopen met hun token (verificatie weigert zo'n token zelf), SRAM-gebruikersinfo
     (`oidc_gebruikers`) na SESSION_MAX, een poging in `rate_limit_hits` als zij uit het venster van de limiet valt, en
-    tokengebruik na `TOKENGEBRUIK_DAGEN`, een interne fout na `INTERNE_FOUTEN_DAGEN` (#1305). Eén plek voor
+    tokengebruik na `TOKENGEBRUIK_DAGEN`, een interne fout na `INTERNE_FOUTEN_DAGEN` (#1305) en een herlaadvlag
+    `HERLAADVLAG_DAGEN` nadat ze voor het laatst werd gezet (#1313). Eén plek voor
     twee gebruikers: `purge_expired_revocations` bij de start en bij intrekken, en de nachtelijke opschoning
     (persistence/opschonen.py), die ook een pod bereikt die weken niet herstart.
     """
@@ -804,6 +825,7 @@ def verlopen_staat(nu: datetime) -> dict[str, tuple[str, tuple]]:
         "rate_limit_hits": ("verloopt <= ?", (seconden * 1000,)),
         "tokengebruik": ("dag < ?", (grens,)),
         "interne_fouten": ("tijd < ?", (seconden - INTERNE_FOUTEN_DAGEN * 86400,)),
+        "herlaadvlaggen": ("gewijzigd < ?", ((seconden - HERLAADVLAG_DAGEN * 86400) * 1000,)),
     }
 
 
@@ -960,6 +982,67 @@ def geavanceerd_zet_als_nieuw(sleutel: str, aan: bool, nu: float) -> bool:
         nieuw = cursor.rowcount == 1
         conn.commit()
     return nieuw
+
+
+# Het domein van het pseudoniem in `herlaadvlaggen` (#1313): een andere sleutel dan in de andere tabellen.
+HERLAADVLAG_PSEUDONIEM_DOMEIN = "herlaadvlag"
+
+
+def herlaadvlag_sleutel(gebruiker: str) -> str:
+    """De sleutel van `gebruiker` in `herlaadvlaggen`; één afleiding voor de vlag, de export en het verwijderen."""
+    return pseudoniem(HERLAADVLAG_PSEUDONIEM_DOMEIN, gebruiker)
+
+
+def herlaadvlag_zet(sleutel: str, key: str, dag: str, nu: float, maximum: int) -> None:
+    """Zet (of ververs) de vlag van `sleutel` op `key` met `dag`; atomisch, ook met twee pods tegelijk.
+
+    In dezelfde transactie gaan, boven `maximum`, de oudste vlaggen weg (laagste `gewijzigd`), nooit de vlag die net
+    is gezet: zo blijft de tabel begrensd zoals de lijst in het geheugen dat was.
+    """
+    with _connection() as conn:
+        _execute(
+            conn,
+            "INSERT INTO herlaadvlaggen (sleutel, key, dag, gewijzigd) VALUES (?, ?, ?, ?) "
+            "ON CONFLICT (sleutel, key) DO UPDATE SET dag = excluded.dag, gewijzigd = excluded.gewijzigd",
+            (sleutel, key, dag, int(nu * 1000)),
+        )
+        overschot = _execute(conn, "SELECT COUNT(*) AS n FROM herlaadvlaggen").fetchone()["n"] - maximum
+        if overschot > 0:
+            _execute(
+                conn,
+                "DELETE FROM herlaadvlaggen WHERE (sleutel, key) IN (SELECT sleutel, key FROM herlaadvlaggen "
+                "WHERE NOT (sleutel = ? AND key = ?) ORDER BY gewijzigd, sleutel, key LIMIT ?)",
+                (sleutel, key, overschot),
+            )
+        conn.commit()
+
+
+def herlaadvlag_lees(sleutel: str, key: str) -> str | None:
+    """De dag van de vlag van `sleutel` op `key`, of None; één opzoeking op de primaire sleutel."""
+    with _connection() as conn:
+        rij = _execute(conn, "SELECT dag FROM herlaadvlaggen WHERE sleutel = ? AND key = ?", (sleutel, key)).fetchone()
+    return None if rij is None else rij["dag"]
+
+
+def herlaadvlag_wis(sleutel: str, key: str) -> None:
+    """De vlag van `sleutel` op `key` weg; geen vlag is ook goed."""
+    with _connection() as conn:
+        _execute(conn, "DELETE FROM herlaadvlaggen WHERE sleutel = ? AND key = ?", (sleutel, key))
+        conn.commit()
+
+
+def herlaadvlag_vergeet(sleutel: str) -> None:
+    """Alle vlaggen van `sleutel` weg. "Verwijder al mijn gegevens" wist ze ook in zijn eigen transactie."""
+    with _connection() as conn:
+        _execute(conn, "DELETE FROM herlaadvlaggen WHERE sleutel = ?", (sleutel,))
+        conn.commit()
+
+
+def herlaadvlag_leeg() -> None:
+    """Alle vlaggen weg (tools/herlaad.py `wis`, voor de tests)."""
+    with _connection() as conn:
+        _execute(conn, "DELETE FROM herlaadvlaggen")
+        conn.commit()
 
 
 def deelt_staat() -> bool:

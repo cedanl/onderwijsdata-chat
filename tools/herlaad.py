@@ -12,14 +12,14 @@ stap wordt geen script bewaard. Een koppeling (koppel_data) ook niet: ze rust op
 import json
 import logging
 import re
-import threading
-from collections import OrderedDict
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 from typing import TYPE_CHECKING
 
 from core.logging_util import foutkenmerk
+from persistence import db
 
 from . import beschikbaarheid, maten, store
 from .arbeidsmarkt import get_roa_benchmark, get_uwv_vacatures
@@ -87,10 +87,10 @@ Receptbron = Callable[[str], dict | None]
 # Per gebruiker en key de dag (dd-mm-jjjj) waarop de data ná zijn eerdere antwoord opnieuw bij de bron is opgehaald
 # (#472): haar cijfers kunnen afwijken van dat antwoord. De store is gedeeld, deze vlag niet (#788): dezelfde data is
 # voor de een herladen en voor een ander, die haar net live opvroeg, de data van zijn antwoord. Een afleiding erft haar
-# niet: wat live op deze data wordt berekend, is wat dat antwoord toont. Begrensd: zonder vlag geen melding.
+# niet: wat live op deze data wordt berekend, is wat dat antwoord toont. De vlag staat in de database (`herlaadvlaggen`,
+# #1313), onder een pseudoniem van de gebruikersnaam: elke pod ziet haar, ook na een herstart. Begrensd tot
+# _MAX_MARKERINGEN vlaggen. Een databasefout breekt het antwoord niet: zonder vlag geen melding.
 _MAX_MARKERINGEN = 5000
-_markeringen: OrderedDict[tuple[str, str], str] = OrderedDict()
-_markeringen_slot = threading.Lock()
 
 
 @dataclass(frozen=True)
@@ -177,38 +177,58 @@ def markeer(username: str | None, key: str) -> None:
     """Voor `username` staat `key` (weer) in de store met data die na zijn eerdere antwoord bij de bron is opgehaald."""
     if not username:
         return
-    with _markeringen_slot:
-        _markeringen[username, key] = f"{date.today():%d-%m-%Y}"
-        _markeringen.move_to_end((username, key))
-        while len(_markeringen) > _MAX_MARKERINGEN:
-            _markeringen.popitem(last=False)
+    try:
+        db.herlaadvlag_zet(db.herlaadvlag_sleutel(username), key, f"{date.today():%d-%m-%Y}", _nu(), _MAX_MARKERINGEN)
+    except Exception as e:  # de database is even weg: geen vlag, het antwoord gaat door
+        _vlagfout("zetten", e)
 
 
 def wis_markering(username: str | None, key: str) -> None:
     """Een antwoord van `username` rust nu op de data zoals ze is: voor hem is ze niet (meer) herladen."""
-    if username:
-        with _markeringen_slot:
-            _markeringen.pop((username, key), None)
+    if not username:
+        return
+    try:
+        db.herlaadvlag_wis(db.herlaadvlag_sleutel(username), key)
+    except Exception as e:
+        _vlagfout("wissen", e)
 
 
 def herladen_op(username: str | None, key: str) -> str | None:
     """De dag waarop `key` voor `username` opnieuw is opgehaald, of None; alleen zolang de store de key heeft."""
     if not username or store.meta(key) is None:
         return None
-    with _markeringen_slot:
-        return _markeringen.get((username, key))
+    try:
+        return db.herlaadvlag_lees(db.herlaadvlag_sleutel(username), key)
+    except Exception as e:
+        _vlagfout("lezen", e)
+        return None
 
 
 def vergeet_gebruiker(username: str) -> None:
-    """Na "verwijder al mijn gegevens" (#646) geen vlag van deze gebruiker meer."""
-    with _markeringen_slot:
-        for sleutel in [s for s in _markeringen if s[0] == username]:
-            del _markeringen[sleutel]
+    """Na "verwijder al mijn gegevens" (#646) geen vlag van deze gebruiker meer; de transactie daarvan wist ze ook."""
+    try:
+        db.herlaadvlag_vergeet(db.herlaadvlag_sleutel(username))
+    except Exception as e:
+        _vlagfout("vergeten", e)
 
 
 def wis() -> None:
-    with _markeringen_slot:
-        _markeringen.clear()
+    """Alle vlaggen weg, voor de tests; zonder database (of zonder de tabel) is er niets te wissen."""
+    try:
+        db.herlaadvlag_leeg()
+    except Exception as e:
+        logger.debug("herlaadvlaggen wissen mislukt: %s", foutkenmerk(e))
+
+
+def _nu() -> float:
+    return time.time()
+
+
+def _vlagfout(wat: str, e: Exception) -> None:
+    """Een databasefout bij de vlag in het log: alleen wat er misging en het kenmerk van de fout, nooit de
+    gebruikersnaam of de key."""
+    logger.warning("herlaadvlag %s mislukt: %s", wat, foutkenmerk(e))
+    logger.debug("herlaadvlag %s mislukt", wat, exc_info=e)
 
 
 def notitie(username: str | None, key: str) -> str | None:
