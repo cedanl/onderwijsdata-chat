@@ -63,6 +63,9 @@
   --tap-min-aa: 24px;
   --tap-min: 44px;
   --navbar-h: 64px;
+  /* De verstuurknop op een telefoon (#1296): 44 px bij gewone tekst, groter met grotere tekst (2,9333rem = 44 px bij de
+     root van 15 px). */
+  --send-maat: max(var(--tap-min), 2.9333rem);
 }
 
 /* ─── Dark mode ───────────────────────────────────────────── */
@@ -159,8 +162,13 @@ input, textarea { font: inherit; }
   position: sticky; top: 0; z-index: 100;
   height: var(--navbar-h);
 }
-.navbar .container { height: 100%; display: flex; align-items: center; justify-content: space-between; }
+/* Een container voor de regel hieronder die het woordmerk weglaat als de balk te smal is voor de tekst (#1296). */
+.navbar .container { height: 100%; display: flex; align-items: center; justify-content: space-between; container: navbalk / inline-size; }
 .navbar-brand { display: flex; align-items: center; gap: 10px; }
+/* min-width: 0, zodat het merk in de balk mag krimpen in plaats van de knoppen rechts buiten beeld te duwen (#1296).
+   Alleen in de balk: de voettekst van Home gebruikt .navbar-brand ook. */
+.navbar .navbar-brand { flex: 1 1 0; min-width: 0; }
+.navbar-acties { flex: 1 1 0; display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
 .navbar-logo {
   width: 36px; height: 36px; border-radius: 10px;
   background: linear-gradient(135deg, var(--blue-600), var(--teal-500));
@@ -168,6 +176,7 @@ input, textarea { font: inherit; }
 }
 .navbar-logo svg { width: 20px; height: 20px; color: white; }
 .navbar-name { font-size: 1.25rem; font-weight: 700; color: var(--gray-900); letter-spacing: -.02em; }
+.navbar .navbar-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .navbar-name span { color: var(--accent-text); }
 .navbar-nav { display: flex; gap: 2px; background: var(--gray-100); border-radius: var(--radius); padding: 4px; }
 .nav-btn {
@@ -977,7 +986,7 @@ html.dark .login-melding { color: var(--accent-text); }
 .chat-input {
   border: none; background: transparent; resize: none;
   font-size: .95rem; outline: none; line-height: 1.6;
-  max-height: 160px; min-height: 0;
+  max-height: 10.6667rem; min-height: 0;
   color: var(--gray-900); text-align: left;
 }
 .chat-input::placeholder { color: var(--muted-text); text-align: left; }
@@ -1013,6 +1022,9 @@ html.dark .message-counter--limit { color: #FCA5A5; }
   display: flex; align-items: center; justify-content: center;
   transition: all .15s; flex-shrink: 0; box-shadow: 0 2px 8px rgba(37,99,235,.3);
 }
+/* Het pijltje en het stopteken groeien mee met de tekst (#1296): 16 en 14 px bij de root van 15 px. */
+.send-btn svg { width: 1.0667rem; height: 1.0667rem; }
+.send-btn svg.send-btn-stop { width: .9333rem; height: .9333rem; }
 .send-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(37,99,235,.4); }
 /* aria-disabled keeps the send button in the Tab order, so screen reader users can find it. */
 .send-btn:disabled, .send-btn[aria-disabled="true"] { background: var(--gray-200); color: var(--muted-text); cursor: not-allowed; box-shadow: none; transform: none; }
@@ -1835,6 +1847,8 @@ html.dark .suggested-btn:hover {
      menu; de tabbalk is weg en de gesprekkenbalk is in deze rij opgegaan. */
   :root { --navbar-h: 52px; }
   .navbar .container { padding-inline: 4px 8px; }
+  /* Op een telefoon nemen de knoppen rechts wat ze nodig hebben; het merk krijgt de rest (#1296). */
+  .navbar-acties { flex: 0 0 auto; }
   .navbar-brand { gap: 8px; }
   .navbar-logo { width: 30px; height: 30px; }
   .navbar-logo svg { width: 17px; height: 17px; }
@@ -1915,16 +1929,17 @@ html.dark .suggested-btn:hover {
      disclaimer eronder. De modelkeuze staat in de drawer, de privacyzin in de placeholder. */
   .chat-input-wrap { flex-direction: row; flex-wrap: wrap; align-items: flex-end; gap: 0 8px; padding: 4px 4px 4px 14px; border-radius: 26px; }
   .chat-input-wrap > .context-limit-banner, .chat-input-wrap > .send-notice { flex: 1 0 100%; margin: 4px 10px 4px 0; }
-  .chat-input { flex: 1 1 0; min-width: 0; padding: 9px 0; }
-  /* De placeholder draagt de privacyzin en moet op één regel passen; het veld zelf blijft 16 px (iOS zoomt eronder). */
-  .chat-input::placeholder { font-size: .875rem; line-height: 26px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chat-input { flex: 1 1 0; min-width: 0; padding: .5625em 0; }
+  /* De placeholder draagt de privacyzin en moet op één regel passen; het veld zelf blijft minstens 16 px (iOS zoomt
+     eronder). In rem, zodat hij meegroeit met grotere tekst (#1296): 1,7333rem is 26 px bij de root van 15 px. */
+  .chat-input::placeholder { font-size: .875rem; line-height: 1.7333rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .chat-input-footer { flex: 0 0 auto; gap: 0; margin: 0; padding: 0; border-top: none; }
   /* De tekenteller en de verbindingsmelding zijn live regions die altijd bestaan, meestal leeg. De teller staat
      vanaf 80% van de limiet naast de verstuurknop, in de rij van het veld: dat is dan al op zijn maximale hoogte,
      dus het invoerkader verspringt niet (#612). De verbindingsmelding staat, als er tekst in staat, boven de pil
      (#649, hieronder). */
   .chat-input-footer:has(.message-counter:not(:empty)) { gap: 8px; }
-  .send-btn { width: var(--tap-min); height: var(--tap-min); border-radius: 50%; }
+  .send-btn { width: var(--send-maat); height: var(--send-maat); border-radius: 50%; }
 
   /* Een vaste plek van één regel voor de pil (#649): een lange vraag, de verbindingsregel of de waarschuwing bij een
      persoonsgegeven laat het invoerkader omhoog groeien over de berichten, zoals de voortgang en de melding bij
@@ -1935,7 +1950,7 @@ html.dark .suggested-btn:hover {
   .chat-input-slot { display: block; position: relative; }
   .chat-input-slot::before {
     content: ''; display: block; box-sizing: content-box;
-    height: calc(var(--tap-min) + 2 * 4px); border-block: 1.5px solid transparent;
+    height: calc(var(--send-maat) + 2 * 4px); border-block: 1.5px solid transparent;
   }
   .chat-input-slot > .chat-input-wrap { position: absolute; left: 0; right: 0; bottom: 0; z-index: 11; }
   /* Wat de pil boven zijn plek uitsteekt (--composer-extra, de Composer meet het): de berichten eindigen erboven en
@@ -2134,7 +2149,8 @@ html.dark .suggested-btn:hover {
   .chat-input, .login-input, .instelling-search, .history-search, .title-edit-input,
   .feedback-question textarea, .feedback-other, .model-picker select,
   .onderzoeksvraag-veld { font-size: 16px; }
-  .chat-input { line-height: 1.5; }
+  /* Minstens 16 px, maar mee met grotere tekst (#1296): 1,0667rem is 16 px bij de root van 15 px. */
+  .chat-input { line-height: 1.5; font-size: max(16px, 1.0667rem); }
 }
 
 /* A5 (#517): geen overgangen of animaties voor wie het systeem op minder beweging zet
@@ -2349,6 +2365,16 @@ html.dark .mijn-gegevens-verwijderen-fout { color: #FCA5A5; }
    buiten beeld en scrolde de hele pagina horizontaal (#798, WCAG 1.4.10). Dan blijft het logo zichtbaar en de naam
    voor de schermlezer (als .sr-only). Alleen in de navigatiebalk; de voettekst van Home houdt het woordmerk. */
 @media (max-width: 359px) {
+  .navbar .navbar-name {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+  }
+}
+/* Hetzelfde bij grotere tekst (#1296): met tekst op 200% op 390 px paste het woordmerk ook niet, en duwde het de
+   knoppen 96 px buiten beeld. Daarom gemeten in em van de balk (de breedte binnen zijn padding), niet in px van het
+   scherm: 23em is 345 px bij de root van 15 px, dus bij gewone tekst geldt alleen de regel hierboven; bij 200% is het
+   736 px. Een browser zonder containerquery's kort de naam af (.navbar .navbar-name bovenaan). */
+@container navbalk (max-width: 23em) {
   .navbar .navbar-name {
     position: absolute; width: 1px; height: 1px; overflow: hidden;
     clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;

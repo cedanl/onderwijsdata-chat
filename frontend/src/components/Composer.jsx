@@ -28,9 +28,16 @@ function noticeText(tap, reason, chat) {
   return reason?.key === tap.key ? reason.text : ''
 }
 
+// MAX_TEXTAREA_HEIGHT geldt bij het veld van 16 px; met grotere tekst groeit de grens mee, anders paste er bij 200%
+// nog geen twee regels in (#1296).
+export function maxHoogte(el) {
+  const letter = parseFloat(globalThis.getComputedStyle?.(el)?.fontSize)
+  return MAX_TEXTAREA_HEIGHT * Math.max(1, letter > 0 ? letter / 16 : 1)
+}
+
 function autoResize(el) {
   el.style.height = 'auto'
-  el.style.height = Math.min(el.scrollHeight, MAX_TEXTAREA_HEIGHT) + 'px'
+  el.style.height = Math.min(el.scrollHeight, maxHoogte(el)) + 'px'
 }
 
 // What the pill sticks out above its slot, on the chat around it.

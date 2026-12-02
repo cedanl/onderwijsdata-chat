@@ -36,7 +36,7 @@ export default function Nav({ user, onLogout, onOpenSettings, instelling, dashbo
   return (
     <nav className="navbar">
       <div className="container">
-        <div className="navbar-brand" style={{ flex: 1 }}>
+        <div className="navbar-brand">
           <NavMenu
             bestemmingen={bestemmingen} user={user} instelling={instelling}
             onLogout={onLogout} onOpenSettings={onOpenSettings}
@@ -53,7 +53,7 @@ export default function Nav({ user, onLogout, onOpenSettings, instelling, dashbo
           {bestemmingen.map(b => <NavBtn key={b.to} to={b.to} label={b.label}>{b.icoon}</NavBtn>)}
         </div>
 
-        <div className="navbar-acties" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 10 }}>
+        <div className="navbar-acties">
           <div className="navbar-pagina" ref={slotRef} />
           {/* Search over conversations and reports (#602); the hint shows the shortcut, on a phone only the icon. */}
           {onZoek && (
