@@ -54,12 +54,15 @@ SCHEMA = {
     "function": {
         "name": TOOL_FORMULIER,
         "description": (
-            "Leg de gebruiker één formulier voor met 1 tot 4 gesloten vragen, alleen als de vraag zonder die keuzes "
-            "niet goed te beantwoorden is. Per vraag 2 tot 4 opties, waarvan precies één met aanbevolen: true. Geef "
-            "geen optie 'Anders': de app zet onder elke vraag zelf een vrij antwoord. Vraag niet naar wat de vraag of "
-            "het profiel van de gebruiker al vastlegt (de sector, de instelling, het schooljaar). Na deze tool is de "
-            "beurt klaar; de app toont het formulier. Een vraag krijgt hoogstens één formulier: daarna ga je door "
-            "met aannames, die je onder 'Uitgangspunt' noemt."
+            "Leg de gebruiker één formulier voor met gesloten scopevragen. Gebruik deze tool alleen als de vraag "
+            "zonder die keuzes niet goed te beantwoorden is en de app voor deze vraag nog geen formulier gaf: geen "
+            "formulier van de app zelf en geen eerder formulier van jou. Een heldere vraag krijgt direct een "
+            "antwoord. Zet alle open keuzes in dit ene formulier, hoogstens 4 vragen. Per vraag 2 tot 4 opties, "
+            "waarvan precies één met aanbevolen: true (de beste default). Geef geen optie 'Anders': de app zet onder "
+            "elke vraag zelf een vrij antwoord. Vraag niet naar wat de vraag of het profiel van de gebruiker al "
+            "vastlegt (de sector, de instelling, het schooljaar). Roep de tool direct aan, zonder tekst vooraf. Na "
+            "deze tool is de beurt klaar; de app toont het formulier. Een vraag krijgt hoogstens één formulier: "
+            "daarna ga je door met aannames, die je onder 'Uitgangspunt' noemt."
         ),
         "parameters": {
             "type": "object",
