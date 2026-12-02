@@ -1,9 +1,8 @@
 """Het verduidelijkingsformulier van het model (#1317): de halt-tool `formulier_voorleggen`, met toetsing in code.
 
-Het formulier uit code (agent/vaste_vragen.py) dekt de vaste telvragen. Een vage vraag die code niet herkent, kon het
-model alleen met `clarify_scope` afbakenen: één vraag per kaart. Met `formulier_voorleggen` levert het model een lijst
-vragen in het formaat van het formulier (agent/formulier.py), en code toetst die streng, zoals
-`verduidelijking_afgekeurd` (agent/run.py) één vraag toetst:
+Het formulier uit code (agent/vaste_vragen.py) dekt de vaste telvragen. Een vage vraag die code niet herkent, bakent
+het model af met `formulier_voorleggen`: het levert een lijst vragen in het formaat van het formulier
+(agent/formulier.py), en code toetst die streng:
 
 - 1 tot `formulier.MAX_VRAGEN` vragen, elk met een niet-lege vraagtekst en 2 tot `MAX_OPTIES` opties met een niet-leeg,
   uniek label, waarvan precies één `aanbevolen`;

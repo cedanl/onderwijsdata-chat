@@ -978,8 +978,8 @@ def _buiten_scope(query: str) -> str | None:
     Vóór de zoektocht, niet erna: woorden als "leerlingen" of "examen" leveren mbo- en ho-treffers op, en een
     MCP-client of de chat las die als antwoord op een po/vo-vraag. Een zoekterm over vervolgonderwijs blijft erbinnen,
     en zo ook een zoekterm bij een beurt waarvan de vraag van de gebruiker over vervolgonderwijs gaat: het model zoekt
-    dan op "havo" voor de instroom in het hbo (#597). Na een verduidelijking voor één vraag is clarify_scope weg
-    (`_MAX_CLARIFY_RONDES` in agent/run.py), dus de tekst dekt beide gevallen.
+    dan op "havo" voor de instroom in het hbo (#597). Na een formulier voor één vraag is formulier_voorleggen weg
+    (`_MAX_CLARIFY_RONDES` in agent/run.py), dus de tekst van `needs_clarification` dekt beide gevallen.
     """
     if not _buiten_profiel(query) or ho_markers.beurt_over_vervolgonderwijs():
         return None
@@ -1012,9 +1012,9 @@ def _no_match(query: str, termen: list[str], zwak: list, geo_niveau: str | None)
         melding=("Deze datasets raken te weinig zoektermen; het zijn suggesties, geen keuze. Laad geen van deze."),
         kandidaten=[_suggestie(h) for h in suggesties],
         vervolgstap=(
-            "Is clarify_scope beschikbaar, stel daarmee één vraag met deze datasets als opties; anders zeg dat "
-            "geen dataset de vraag goed dekt, noem deze suggesties bij hun titel, en zeg niet dat de data niet "
-            "bestaat."
+            "Is formulier_voorleggen beschikbaar, leg daarmee één vraag voor met deze datasets als opties; anders "
+            "zeg dat geen dataset de vraag goed dekt, noem deze suggesties bij hun titel, en zeg niet dat de data "
+            "niet bestaat."
         ),
     )
 

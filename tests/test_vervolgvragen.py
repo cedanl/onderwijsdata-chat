@@ -564,7 +564,20 @@ _PLOT = {"id": "p", "name": "create_plot", "arguments": '{"data_key": "query:tre
 _LAAD_CBS = {"id": "c", "name": "get_cbs_data", "arguments": '{"dataset_id": "85353NED"}'}
 _MAAT = {"id": "m", "name": "get_maat", "arguments": '{"maat": "ingeschreven_personen_ho"}'}
 _ZOEK = {"id": "z", "name": "search_catalog", "arguments": '{"query": "eerstejaars hbo"}'}
-_CLARIFY = {"id": "v", "name": "clarify_scope", "arguments": '{"vraag": "Welk jaar?", "opties": ["2023", "2024"]}'}
+_FORMULIER = {
+    "id": "v",
+    "name": "formulier_voorleggen",
+    "arguments": json.dumps(
+        {
+            "vragen": [
+                {
+                    "vraag": "Welke opleidingsvorm?",
+                    "opties": [{"label": "Voltijd", "aanbevolen": True}, {"label": "Deeltijd", "aanbevolen": False}],
+                }
+            ]
+        }
+    ),
+}
 
 _GELADEN = json.dumps({"data_key": "duo:p02ho1ejrs:0"})
 # Wat elke nagebootste tool teruggeeft; create_plot geeft tekst zonder data_key, zoals de echte.
@@ -790,7 +803,7 @@ _KAART = Kaart(slot="scope", vraag="Over welke instelling gaat het?", opties=[{"
             lambda text, events: _slot(events)["aborted"],
             id="afgebroken",
         ),
-        pytest.param([StreamResult(text="", tool_calls=[_CLARIFY])], {}, _verduidelijkt, id="clarify_scope"),
+        pytest.param([StreamResult(text="", tool_calls=[_FORMULIER])], {}, _verduidelijkt, id="formulier_voorleggen"),
         pytest.param([], {"kaart": _KAART}, _verduidelijkt, id="verduidelijkingskaart"),
     ],
 )

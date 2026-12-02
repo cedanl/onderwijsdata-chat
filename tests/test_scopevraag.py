@@ -165,7 +165,7 @@ def test_een_telling_van_studenten_bij_een_plaats_houdt_de_plaatskaart(vraag):
 
 
 def test_een_uwv_vraag_zonder_plaats_laat_de_provinciekaart_aan_het_model():
-    """Zonder plaats stelt code geen kaart: het model vraagt de provincie met clarify_scope, zoals vóór #953."""
+    """Zonder plaats stelt code geen kaart: het model vraagt de provincie zelf, met formulier_voorleggen."""
     assert _eerste_kaart("Welke beroepsclusters met openstaande vacatures in de zorg noemt UWV?") is None
 
 

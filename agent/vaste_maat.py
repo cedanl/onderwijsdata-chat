@@ -14,7 +14,6 @@ import json
 
 from tools.maten import MATEN
 from tools.schemas import (
-    TOOL_CLARIFY_SCOPE,
     TOOL_CREATE_CHOROPLETH_MAP,
     TOOL_CREATE_PLOT,
     TOOL_DATASET_DETAILS,
@@ -31,7 +30,6 @@ _GEEN_DATASTAP = frozenset(
         TOOL_SEARCH_CATALOG,
         TOOL_DATASET_DETAILS,
         TOOL_GET_CBS_DIMENSION,
-        TOOL_CLARIFY_SCOPE,
         TOOL_FORMULIER_VOORLEGGEN,
         TOOL_CREATE_PLOT,
         TOOL_CREATE_CHOROPLETH_MAP,

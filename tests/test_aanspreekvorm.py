@@ -46,19 +46,21 @@ def test_woorden_met_u_erin_blijven_staan():
 
 def test_de_clarificatiekaart_toont_de_je_vorm():
     from agent.loop import ToolCall
-    from agent.run import _handle_clarify_scope
+    from agent.modelformulier import TOOL_FORMULIER
+    from agent.run import _handle_modelformulier
 
-    args = {
-        "vraag": "Welk schooljaar bedoelt u?",
-        "opties": [{"label": "Laatste jaar", "beschrijving": "Als u alleen het recentste jaar wilt"}, "Alle jaren"],
-    }
+    opties = [
+        {"label": "Laatste jaar", "beschrijving": "Als u alleen het recentste jaar wilt", "aanbevolen": True},
+        {"label": "Alle jaren", "aanbevolen": False},
+    ]
+    args = {"vragen": [{"vraag": "Welk schooljaar bedoelt u?", "opties": opties}]}
     events: list[dict] = []
 
     async def emit(event):
         events.append(event)
 
-    call = ToolCall("c1", "clarify_scope", json.dumps(args), args)
-    asyncio.run(_handle_clarify_scope(call, "", [], [], {}, emit))
+    call = ToolCall("c1", TOOL_FORMULIER, json.dumps(args), args)
+    asyncio.run(_handle_modelformulier(call, [], [], {}, emit))
 
     [kaart] = [e for e in events if e["type"] == "clarification"]
     [vraag] = kaart["vragen"]

@@ -20,7 +20,6 @@ TOOL_DATASET_COUNTS = "dataset_counts"
 TOOL_DATASET_PROFIEL = "dataset_profiel"
 TOOL_RELATIE = "relatie"
 TOOL_KOPPEL_DATA = "koppel_data"
-TOOL_CLARIFY_SCOPE = "clarify_scope"
 # De halt-tool voor het formulier van het model; het schema staat in agent/modelformulier.py, niet in TOOL_SCHEMAS.
 TOOL_FORMULIER_VOORLEGGEN = "formulier_voorleggen"
 TOOL_GET_CBS_DATA = "get_cbs_data"
@@ -851,55 +850,6 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
                     },
                 },
                 "required": ["code"],
-            },
-        },
-    },
-    {
-        "type": "function",
-        "function": {
-            "name": TOOL_CLARIFY_SCOPE,
-            "description": (
-                "Stel EXACT één gesloten vraag met 2 of 3 klikbare antwoordopties. "
-                "Roep deze tool DIRECT aan — schrijf GEEN tekst vooraf, geen inleiding, geen uitleg. "
-                "Dit is de ENIGE manier om scope-vragen te stellen — schrijf ze nooit als platte tekst. "
-                "Gebruik bij een nieuwe analysevraag om open scope-dimensies vast te leggen. "
-                "Sla dimensies over die al uit de vraag of het gebruikersprofiel blijken. "
-                "Typisch 1–3 aanroepen. Als de vraag al specifiek genoeg is (3+ dimensies "
-                "expliciet), sla deze tool over en ga direct naar search_catalog. "
-                "Na deze tool is de beurt klaar — wacht op het antwoord van de gebruiker. "
-                "Als het antwoord binnenkomt en er nog open scope-dimensies zijn, roep deze "
-                "tool opnieuw aan — NOOIT de volgende vraag als platte tekst schrijven."
-            ),
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "vraag": {
-                        "type": "string",
-                        "description": "Één concrete, gesloten verduidelijkingsvraag",
-                    },
-                    "opties": {
-                        "type": "array",
-                        "minItems": 2,
-                        "maxItems": 3,
-                        "items": {
-                            "type": "object",
-                            "properties": {
-                                "label": {
-                                    "type": "string",
-                                    "description": "Korte antwoordtekst, bijv. 'Laatste schooljaar'",
-                                },
-                                "beschrijving": {
-                                    "type": "string",
-                                    "description": "Alleen voor bronopties: één zin over het verschil",
-                                },
-                                "aanbevolen": {"type": "boolean", "description": "True voor de aanbevolen optie"},
-                            },
-                            "required": ["label"],
-                        },
-                        "description": "Precies 2 of 3 gesloten antwoordopties",
-                    },
-                },
-                "required": ["vraag", "opties"],
             },
         },
     },

@@ -16,13 +16,14 @@ import pytest
 
 from tools import _HANDLERS
 from tools.plot import _infer_chart_type
-from tools.schemas import TOOL_CLARIFY_SCOPE, TOOL_CREATE_PLOT, TOOL_SCHEMAS
+from tools.schemas import TOOL_CREATE_PLOT, TOOL_SCHEMAS
 
 _PROMPT = Path(__file__).resolve().parent.parent / "prompts" / "system.md"
 
-# Tools die agent/run.py zelf afvangt vóór dispatch(): UI-interactie, geen data-tool.
-# Expliciet opgesomd, zodat een écht vergeten handler alsnog opvalt.
-_AGENT_AFGEVANGEN = {TOOL_CLARIFY_SCOPE}
+# Tools in TOOL_SCHEMAS die agent/run.py zelf afvangt vóór dispatch(): UI-interactie, geen data-tool.
+# Expliciet opgesomd, zodat een écht vergeten handler alsnog opvalt. Leeg: de halt-tools (formulier_voorleggen,
+# plan_voorleggen) hebben hun schema in agent/modelformulier.py en agent/plankaart.py, niet in TOOL_SCHEMAS.
+_AGENT_AFGEVANGEN: frozenset[str] = frozenset()
 
 
 def _schema(naam: str) -> dict:

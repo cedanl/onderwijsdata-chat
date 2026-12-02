@@ -37,7 +37,7 @@ alleen de stappen van het model en het recept, nooit de modeltekst. De stappen d
 (andere definities, kruiscontrole) tellen niet mee: ze veranderen de route van het hoofdgetal niet
 (`modelstappen` in `_slotbericht`). Het veld `vaste_maat` in `message_end` komt er alleen als
 elke datastap van de beurt een geslaagde `get_maat` op één maat was; stappen die zoeken, beschrijven of tonen
-(`search_catalog`, `dataset_details`, `get_cbs_dimension`, `clarify_scope`, `formulier_voorleggen`, `create_plot`,
+(`search_catalog`, `dataset_details`, `get_cbs_dimension`, `formulier_voorleggen`, `create_plot`,
 `create_choropleth_map`) tellen niet mee. Een andere datastap (`query_data`, `run_analysis`, `koppel_data`, een lader, `compute_kpi`), twee
 maten, een vast antwoord uit code of een ingehouden antwoord geven geen label. Het label zegt welke vaste route
 het getal gaf, niet dat het gecontroleerd of juist is; de controles van laag 3 blijven dezelfde.

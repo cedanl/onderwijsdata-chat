@@ -2,7 +2,7 @@
  * Model-vergelijkingstest via WebSocket.
  *
  * Stuurt dezelfde vragen naar twee modellen en vergelijkt:
- * - Welke tools worden aangeroepen (search_catalog, dataset_details, clarify_scope)
+ * - Welke tools worden aangeroepen (search_catalog, dataset_details, formulier_voorleggen)
  * - Of de two-stage retrieval flow gevolgd wordt
  * - Toon (geen fluff/complimenten)
  *
@@ -22,9 +22,9 @@ const TEST_QUESTIONS = [
   {
     label: 'scope-discipline',
     message: 'Hoeveel studenten heeft de Hogeschool Utrecht?',
-    expect_tool: 'clarify_scope',
+    expect_tool: 'formulier_voorleggen',
     expect_event: 'clarification',
-    description: 'Moet clarify_scope aanroepen, niet direct data laden',
+    description: 'Moet formulier_voorleggen aanroepen, niet direct data laden',
   },
   {
     label: 'catalog-retrieval',
@@ -127,7 +127,7 @@ test.describe('Model-vergelijking', () => {
         console.log('='.repeat(60))
 
         if (q.expect_event === 'clarification') {
-          const usedTool = result.clarification || result.toolCalls.includes('clarify_scope')
+          const usedTool = result.clarification || result.toolCalls.includes('formulier_voorleggen')
           const didNotFetchData = !result.toolCalls.includes('search_catalog') && !result.toolCalls.includes('dataset_details')
           const askedInText = /verduidelijk|welk.*jaar|welk.*opleiding|specifieker|bedoel je|scope.?vraag|af te bakenen|aanvullend|informatie nodig|welk.*periode/i.test(result.content)
           console.log(`SCOPE-DISCIPLINE: tool=${usedTool}, tekst-fallback=${askedInText}, no-data-fetch=${didNotFetchData}`)
@@ -136,7 +136,7 @@ test.describe('Model-vergelijking', () => {
             `${modelShort} moet scope verduidelijken of in ieder geval niet direct data ophalen`
           ).toBeTruthy()
           if (!usedTool && askedInText) {
-            console.log(`⚠️  ${modelShort} verduidelijkt via tekst i.p.v. clarify_scope tool`)
+            console.log(`⚠️  ${modelShort} verduidelijkt via tekst i.p.v. formulier_voorleggen tool`)
           }
         }
 

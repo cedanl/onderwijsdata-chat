@@ -7,8 +7,8 @@ studiecode uit een keuzemelding die daarna toch geladen werd, terwijl de vraag h
 "Meer instellingen passen": een BRIN-code uit die melding, geladen terwijl de vraag de code noch de naam noemt (#970).
 De herkansing vraagt om de keuze; de cijfers kwamen wel uit de tool, dus het probleem is zacht.
 
-Na een verduidelijking voor de vraag is clarify_scope niet meer in de toolset (agent/run.py, `tools_for`): de herkansing en
-`KIES_EERST` zeggen daarom ook wat het model dan doet, de keuze als vraag in het antwoord stellen (#970).
+Na een formulier voor de vraag is formulier_voorleggen niet meer in de toolset (agent/run.py, `tools_for`): de
+herkansing en `KIES_EERST` zeggen daarom ook wat het model dan doet, de keuze als vraag in het antwoord stellen (#970).
 """
 
 import json
@@ -80,8 +80,9 @@ def _probleem(soort: _Soort, codes: list[str]) -> Probleem:
     return Probleem(
         f"De Studiekeuzedatabase vond meer {soort.woord} en vroeg de gebruiker te kiezen, maar het antwoord gebruikt "
         f"{soort.woord} die de gebruiker niet koos ({soort.code} {', '.join(codes)}).",
-        f"Stel de keuze met clarify_scope, met de {soort.woord} uit de melding als opties; is clarify_scope er niet "
-        "meer, stel de keuze dan als vraag met die opties in je antwoord. Geef nog geen cijfers.",
+        f"Leg de keuze voor met formulier_voorleggen, met de {soort.woord} uit de melding als opties; is "
+        "formulier_voorleggen er niet meer, stel de keuze dan als vraag met die opties in je antwoord. Geef nog geen "
+        "cijfers.",
     )
 
 

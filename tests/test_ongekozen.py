@@ -2,8 +2,8 @@
 
 agent/ongekozen.py keek alleen naar "Meer studies passen". get_studiekeuze geeft ook "Meer instellingen passen" met
 dezelfde vaste zin (`studiekeuze.KIES_EERST`); haalde het model daarna zelf een van die instellingen op, dan zag geen
-controle het. En na een verduidelijking is clarify_scope niet meer in de toolset, terwijl melding en herkansing het model er
-alleen naar verwezen: nu zeggen ze ook wat het dan doet (de keuze als vraag in het antwoord).
+controle het. En na een formulier is formulier_voorleggen niet meer in de toolset, terwijl melding en herkansing het model
+er alleen naar verwezen: nu zeggen ze ook wat het dan doet (de keuze als vraag in het antwoord).
 
 Zonder netwerk: het proefbestand van `onderwijsbronnen.skdb`, zoals tests/test_review08_modelgedrag.py.
 """
@@ -21,7 +21,7 @@ from agent.controles import antwoordcontrole
 from agent.ongekozen import ongekozen_studies
 from data import instellingen
 from tools import studiekeuze
-from tools.schemas import TOOL_CLARIFY_SCOPE
+from tools.schemas import TOOL_FORMULIER_VOORLEGGEN
 
 run = importlib.import_module("agent.run")
 SYSTEM = (Path(__file__).resolve().parent.parent / "prompts" / "system.md").read_text(encoding="utf-8")
@@ -91,20 +91,22 @@ def test_de_antwoordcontrole_ziet_de_ongekozen_instelling():
     assert any(brin in p and "meer instellingen" in p for p in problemen)
 
 
-# --- na een verduidelijking is clarify_scope weg ----------------------------------------------------------------
+# --- na een formulier is formulier_voorleggen weg -------------------------------------------------------------
 
 
-def test_na_een_verduidelijking_is_clarify_scope_weg():
+def test_na_een_formulier_is_formulier_voorleggen_weg():
+    assert TOOL_FORMULIER_VOORLEGGEN in {t["function"]["name"] for t in run.tools_for({})}
     namen = {t["function"]["name"] for t in run.tools_for({"clarify_rondes": 1})}
-    assert TOOL_CLARIFY_SCOPE not in namen
+    assert TOOL_FORMULIER_VOORLEGGEN not in namen
 
 
-def test_melding_herkansing_en_prompt_zeggen_wat_het_model_zonder_clarify_scope_doet():
+def test_melding_herkansing_en_prompt_zeggen_wat_het_model_zonder_formulier_voorleggen_doet():
     """Anders stuurt de herkansing het model naar een tool die er niet is, en zegt de prompt "nooit als platte tekst"."""
     melding, opties = _keuzemelding()
     (probleem,) = ongekozen_studies("Welke opleidingen?", [melding, _instellingsuitkomst(next(iter(opties)))])
 
     for tekst in (studiekeuze.KIES_EERST, probleem):
-        assert "clarify_scope er niet meer" in tekst and "als vraag met" in tekst and "in je antwoord" in tekst
+        assert TOOL_FORMULIER_VOORLEGGEN in tekst
+        assert "formulier_voorleggen er niet meer" in tekst and "als vraag met" in tekst and "in je antwoord" in tekst
     regel = next(r for r in SYSTEM.splitlines() if r.startswith("**Meer studies of instellingen:**"))
     assert "er niet meer" in regel and "als vraag met de opties in je antwoord" in regel

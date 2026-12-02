@@ -126,11 +126,12 @@ KOPPELEN = (
     "met dropna of een inner join. studiecode is een code van LCSK en niet altijd een CROHO-code."
 )
 # Review 08-B5 (#961): na "Meer studies passen …" haalde het model zelf drie studies op en beantwoordde ze allemaal.
-# Na een verduidelijking voor de vraag is clarify_scope niet meer in de toolset (agent/run.py, #1306); dan stelt het model de keuze in tekst (#970).
+# Na een formulier voor de vraag is formulier_voorleggen niet meer in de toolset (agent/run.py, #1306); dan stelt het
+# model de keuze in tekst (#970).
 KIES_EERST = (
-    "Stel de gebruiker deze keuze met clarify_scope (is clarify_scope er niet meer, stel de keuze dan als vraag met "
-    "deze opties in je antwoord) en wacht op het antwoord: haal geen studie of instelling op die de gebruiker niet "
-    "koos, en geef nog geen cijfers."
+    "Leg de gebruiker deze keuze voor met formulier_voorleggen; is formulier_voorleggen er niet meer, stel de keuze "
+    "dan als vraag met deze opties in je antwoord. Wacht op het antwoord: haal geen studie of instelling op die de "
+    "gebruiker niet koos, en geef nog geen cijfers."
 )
 # Toolbeperkingen in vaste woorden (#979, B1): het antwoord zei "de bron geeft de thema's alleen voor HU, niet
 # landelijk", terwijl `studievormen` ze wel heeft. Wat een weergave weglaat, is een keuze van de tool, geen gat in de bron.
