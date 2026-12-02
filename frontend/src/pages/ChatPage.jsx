@@ -56,6 +56,7 @@ import { neemVoorgevuldeVraag, useVraagUitLink } from '../voorgevuldeVraag'
 import { Message } from '../components/Message'
 import { useBewaak, useLopendeRun } from '../runBewaking'
 import { eindigtWeggegaan, markeerWeggegaan } from '../weggegaan'
+import { NIEUW_TABBLAD, promptLibrarySjablonen } from '../promptLibrary'
 
 // De berichtweergave staat in components/ (#696); bestaande imports van Message uit deze pagina blijven werken.
 export { Message } from '../components/Message'
@@ -79,7 +80,7 @@ const gespreksKnop = id => kiezerMetId('.history-btn', 'data-conv-id', id)
 const NIEUW_GESPREK = '.new-chat-btn'
 const GESPREK = '.chat-messages'
 
-export default function ChatPage({ openRapport, settings = {}, sector = null, bronnen = {}, user, feedbackEnabled = false, maxMessageChars = MAX_MESSAGE_CHARS, maxChatTurns = MAX_CHAT_TURNS, maxHistory = MAX_HISTORY, teOpenenGesprek = null, onGesprekGeopend }) {
+export default function ChatPage({ openRapport, settings = {}, sector = null, bronnen = {}, user, feedbackEnabled = false, maxMessageChars = MAX_MESSAGE_CHARS, maxChatTurns = MAX_CHAT_TURNS, maxHistory = MAX_HISTORY, teOpenenGesprek = null, onGesprekGeopend, promptLibraryBaseUrl = '' }) {
   useDocumentTitle(pageTitle('Chat'))
   // Vóór useChat: zonder login gaat de stand van "Geavanceerd" mee in de vraag, voor de plankaart (#1268).
   const geavanceerd = useGeavanceerd()
@@ -794,6 +795,8 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
           <div style={{ marginTop: 20 }}>
             <h2 className="sidebar-section-title" style={{ marginBottom: 10 }}>Voorbeeldvragen</h2>
             <SuggestedQuestions onSend={verstuur} busy={busy} instelling={settings.instelling} sector={sector} bronnen={bronnen} />
+            {/* Alleen in de lege chat, en op een telefoon niet hier maar in het welkomstblok: nooit twee keer (#1324). */}
+            {!narrowScreen && !hasMessages && <PromptLibraryTip baseUrl={promptLibraryBaseUrl} />}
           </div>
           <ConversationHistory
             history={conversationHistory}
@@ -834,6 +837,7 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
                 {narrowScreen && (
                   <div className="chat-welcome-suggestions">
                     <SuggestedQuestions onSend={verstuur} busy={busy} instelling={settings.instelling} sector={sector} bronnen={bronnen} />
+                    <PromptLibraryTip baseUrl={promptLibraryBaseUrl} />
                   </div>
                 )}
               </WelcomeScreen>
@@ -1003,6 +1007,25 @@ function WelcomeScreen({ instelling, functie, children }) {
       <p>{welkomstSub(functie, bronnenLijst)}</p>
       {children}
     </div>
+  )
+}
+
+// Onder de startvragen (#1324): wie niet weet wat te vragen, vindt de sjablonen voor deze app in de Prompt Library.
+// Zonder adres (PROMPT_LIBRARY_BASE_URL leeg) geen regel.
+export function PromptLibraryTip({ baseUrl }) {
+  const href = promptLibrarySjablonen(baseUrl)
+  if (!href) return null
+  const tekst = 'Bekijk de sjablonen in de Prompt Library'
+  return (
+    <p className="prompt-library-tip">
+      Weet je niet welke vraag je moet stellen?{' '}
+      <a className="prompt-library-link" href={href} target="_blank" rel="noopener noreferrer" aria-label={`${tekst} ${NIEUW_TABBLAD}`}>
+        {tekst}
+        <svg className="extern-icoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /><polyline points="15 3 21 3 21 9" /><line x1="10" y1="14" x2="21" y2="3" />
+        </svg>
+      </a>.
+    </p>
   )
 }
 

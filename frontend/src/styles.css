@@ -353,6 +353,18 @@ html.dark .login-melding { color: var(--accent-text); }
    them (#650). */
 .home-disclaimer, .home-licentie { margin: 0; font-size: .75rem; line-height: 1.6; color: var(--muted-text); text-align: center; }
 .home-disclaimer { border-top: 1px solid var(--gray-100); padding-top: 12px; }
+/* Meer van Npuls (#1325): andere apps van Npuls als lijst onder de voetlinks. Kop en links staan op een rij en breken
+   op een telefoon netjes om; de link houdt de stijl en de doelgrootte van de voetlinks (.sources-link). */
+.home-meer-npuls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 16px; }
+.home-meer-npuls-kop {
+  margin: 0; font-size: .7rem; font-weight: 700; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--muted-text);
+}
+.home-meer-npuls-lijst { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 16px; margin: 0; padding: 0; list-style: none; }
+.home-meer-npuls-lijst li { display: flex; }
+.home-meer-npuls-lijst a { display: inline-flex; align-items: center; }
+/* Een link die op een andere site opent: een klein pijltje achter de tekst; de schermlezer hoort het in de naam. */
+.extern-icoon { width: .85em; height: .85em; margin-left: .3em; flex: none; vertical-align: -.05em; }
 
 /* ─── Modal ──────────────────────────────────────────────── */
 .modal-overlay {
@@ -592,6 +604,10 @@ html.dark .login-melding { color: var(--accent-text); }
 .chat-welcome h2 { font-size: 1.5rem; font-weight: 700; margin-bottom: 10px; }
 .chat-welcome p { font-size: .95rem; color: var(--gray-500); max-width: 380px; line-height: 1.6; }
 .chat-welcome-suggestions { width: 100%; max-width: 380px; margin-top: 24px; text-align: left; }
+/* Onder de startvragen (#1324): de verwijzing naar de sjablonen in de Prompt Library. `p.` wint van `.chat-welcome p`.
+   De link staat in een zin; de opvulling geeft hem toch een doel van minstens 24px hoog zonder de regels te verschuiven. */
+p.prompt-library-tip { max-width: none; margin: 14px 0 0; padding: 0 8px; font-size: .78rem; line-height: 1.6; color: var(--muted-text); text-align: left; }
+.prompt-library-link { color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; padding-block: 5px; }
 
 .message { display: flex; gap: 12px; max-width: 800px; }
 .message.user { align-self: flex-end; flex-direction: row-reverse; max-width: 600px; }
@@ -2420,7 +2436,7 @@ html.dark .mijn-gegevens-verwijderen-fout { color: #FCA5A5; }
   .settings-modal label, .settings-modal button, .settings-modal .privacy-link, .settings-feedback, .plaatshouder-tekst,
   .sidebar-section-title, .suggested-category-btn, .new-chat-btn, .model-picker-provider, .navbar-menu-sub,
   .wb-gallery-sub, .wb-gallery-search-label, .wb-gallery-feedback, .wb-gallery-leeg-tip, .privacy-link, .history-btn-title, .history-btn-date,
-  .history-more-btn, .navbar-meer-noot, .section-label, .home-disclaimer, .home-licentie, .sources-link,
+  .history-more-btn, .navbar-meer-noot, .section-label, .home-disclaimer, .home-licentie, .sources-link, p.prompt-library-tip,
   .wb-builtin-badge, .wb-builtin-instelling, .ws-reconnecting, .restored-banner {
     font-size: 12.5px;
   }

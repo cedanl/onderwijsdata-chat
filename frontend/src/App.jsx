@@ -89,6 +89,8 @@ function AppShell() {
   const [bronnen, setBronnen] = useState({})
   const [feedbackEnabled, setFeedbackEnabled] = useState(false)
   const [maxMessageChars, setMaxMessageChars] = useState(MAX_MESSAGE_CHARS)
+  // Adres van de Prompt Library (/api/config, #1324, #1325); leeg, ook als de config niet laadt: dan geen verwijzing.
+  const [promptLibraryBaseUrl, setPromptLibraryBaseUrl] = useState('')
   // The context limits of the server (#789): questions per conversation and messages the model sees.
   const [maxChatTurns, setMaxChatTurns] = useState(MAX_CHAT_TURNS)
   const [maxHistory, setMaxHistory] = useState(MAX_HISTORY)
@@ -189,6 +191,7 @@ function AppShell() {
         zetBronnenLijst(aan)
         setFeedbackEnabled(config.feedback_enabled === true)
         setMaxMessageChars(resolveMaxMessageChars(config.max_message_chars))
+        setPromptLibraryBaseUrl(typeof config.prompt_library_base_url === 'string' ? config.prompt_library_base_url : '')
         setMaxChatTurns(resolveMaxChatTurns(config.max_chat_turns))
         setMaxHistory(resolveMaxHistory(config.max_history))
         zetTermijnen(config)
@@ -353,8 +356,8 @@ function AppShell() {
           <ErrorBoundary key={location.pathname}>
             <Suspense fallback={<div className="app-loading" role="status">Pagina wordt geladen…</div>}>
               <Routes>
-                <Route path="/" element={<HomePage dashboardsEnabled={dashboardsEnabled} feedbackEnabled={feedbackEnabled} functie={profiel.functie} />} />
-                <Route path="/chat" element={<ChatPage openRapport={openRapport} settings={profiel} sector={instellingType(profiel.instelling, instellingen)} bronnen={bronnen} user={user} feedbackEnabled={feedbackEnabled} maxMessageChars={maxMessageChars} maxChatTurns={maxChatTurns} maxHistory={maxHistory} teOpenenGesprek={teOpenenGesprek} onGesprekGeopend={gesprekGeopend} />} />
+                <Route path="/" element={<HomePage dashboardsEnabled={dashboardsEnabled} feedbackEnabled={feedbackEnabled} functie={profiel.functie} promptLibraryBaseUrl={promptLibraryBaseUrl} />} />
+                <Route path="/chat" element={<ChatPage openRapport={openRapport} settings={profiel} sector={instellingType(profiel.instelling, instellingen)} bronnen={bronnen} user={user} feedbackEnabled={feedbackEnabled} maxMessageChars={maxMessageChars} maxChatTurns={maxChatTurns} maxHistory={maxHistory} teOpenenGesprek={teOpenenGesprek} onGesprekGeopend={gesprekGeopend} promptLibraryBaseUrl={promptLibraryBaseUrl} />} />
                 <Route path="/dashboards" element={dashboardsEnabled ? <BronnenAan.Provider value={bronnen}><DashboardPage settings={profiel} instellingen={instellingen} bronnen={bronnen} feedbackEnabled={feedbackEnabled} onOpenSettings={openInstellingen} /></BronnenAan.Provider> : <NotFoundPage unavailable />} />
                 <Route path="/rapporten" element={<RapportenPage settings={profiel} feedbackEnabled={feedbackEnabled} />} />
                 <Route path="/privacy" element={<PrivacyPage />} />
