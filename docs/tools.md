@@ -90,15 +90,14 @@ Alle open slots komen samen in **één formulier** (`agent/formulier.py`): per s
 aanbevolen optie vooraf gekozen, altijd een vrij antwoord bij "Anders", en één knop "Antwoorden bevestigen". Een vraag
 krijgt hoogstens één formulier, met hoogstens vier vragen. Komt er geen uit code, dan kan het model er zelf één stellen
 met de halt-tool `formulier_voorleggen` (één tot vier vragen, zie [formulier_voorleggen](#formulier_voorleggen)): de
-systeemprompt stuurt scopevragen daarheen. `clarify_scope` (één vraag, in hetzelfde formulier) staat nog in de toolset,
-maar de prompt noemt die niet meer. Na het antwoord zijn beide tools weg en gaat het model door met aannames die het
-noemt. Het antwoord op het formulier is één verzoek voor de berichtlimiet; "Wijzig" vervangt het
-zolang er geen nieuwe vraag is.
+systeemprompt en de toolmeldingen in code sturen scopevragen daarheen. Na het antwoord is de tool weg en gaat het
+model door met aannames die het noemt. Het antwoord op het formulier is één verzoek voor de berichtlimiet; "Wijzig"
+vervangt het zolang er geen nieuwe vraag is.
 
 **De plankaart, alleen met Geavanceerd.** Gaat de vraag over twee of meer bronnen die het model koppelt of naast
 elkaar zet (route 3), dan legt het na het zoeken en controleren, vóór het eerste laden, het plan voor met de halt-tool
 `plan_voorleggen`: per bron de laadaanroep (tool en argumenten) en de koppelsleutel. De beurt stopt dan, zoals na
-`clarify_scope`, en de app toont de kaart uit code (`agent/plankaart.py`): per bron titel, dataset en versie uit de
+`formulier_voorleggen`, en de app toont de kaart uit code (`agent/plankaart.py`): per bron titel, dataset en versie uit de
 catalogus, de selectie in woorden (jaren, sector, instelling, vorm en wat de aanroep verder vastlegt, met de titels van de
 CBS-codes uit `get_cbs_dimension`), de sleutel als bekende sleutelnaam en een grove duur ("ongeveer een minuut"). Tekst
 die het model schreef, komt er niet op. **Klopt, ga door** laat code precies die laadaanroepen uitvoeren, vóór de eerste
@@ -1276,29 +1275,12 @@ en komt er geen figuur.
 
 ---
 
-## clarify_scope
-
-Stelt een verduidelijkingsvraag aan de gebruiker wanneer de oorspronkelijke vraag meerdere interpretaties heeft.
-
-| Parameter | Type | Beschrijving |
-|-----------|------|-------------|
-| `vraag` | string | De verduidelijkingsvraag |
-| `opties` | array | 2-3 keuzes met `label`, `beschrijving` en `aanbevolen` (boolean) |
-
-Deze tool wordt afgehandeld door de UI — de gebruiker ziet een keuzemenu en kan een optie selecteren.
-
-De tool staat nog in de toolset, maar de systeemprompt stuurt scopevragen naar
-[formulier_voorleggen](#formulier_voorleggen) en noemt `clarify_scope` niet meer. Enkele toolmeldingen in code (de
-keuze bij meer studies of instellingen, `needs_clarification`) noemen hem nog; de prompt zegt dat het model dan
-`formulier_voorleggen` gebruikt.
-
----
-
 ## formulier_voorleggen
 
 Legt de gebruiker een verduidelijkingsformulier van het model voor: één tot vier gesloten vragen in hetzelfde formulier
-als de vragen uit code (`agent/modelformulier.py`). Een halt-tool, zoals `clarify_scope` en `plan_voorleggen`: na een
-goedgekeurde aanroep stopt de beurt en toont de app het formulier.
+als de vragen uit code (`agent/modelformulier.py`). Een halt-tool, zoals `plan_voorleggen`: na een goedgekeurde
+aanroep stopt de beurt en toont de app het formulier. Het is de enige tool waarmee het model een verduidelijkingsvraag
+stelt; een opgeslagen gesprek met een kaart van de vroegere losse verduidelijkingstool opent nog zoals voorheen.
 
 | Parameter | Type | Beschrijving |
 |-----------|------|-------------|

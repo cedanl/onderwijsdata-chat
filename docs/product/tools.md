@@ -71,8 +71,7 @@ Deze pagina zegt per hulpmiddel wat het doet, wanneer het wordt gebruikt en wat 
 |---|---|---|
 | `create_plot` | Maakt een interactieve grafiek (lijn, staaf, stroomdiagram en meer), met een as die bij nul begint waar dat eerlijk is. | "Toon het aantal gediplomeerden per jaar als grafiek." |
 | `create_choropleth_map` | Maakt een kaart van Nederland op provincie-, gemeente- of COROP-niveau. | "Toon de instroom per provincie op een kaart." |
-| `clarify_scope` | Stelt je een keuzevraag als je vraag meer dan één uitleg heeft, bijvoorbeeld welke definitie of welk jaar je bedoelt. | De assistent vraagt: "Bedoel je personen of inschrijvingen?" |
-| `formulier_voorleggen` | Legt je een formulier voor met één tot vier keuzevragen als je vraag nog open is, met per vraag een aanbevolen keuze en altijd een vrij antwoord bij "Anders". De app controleert het formulier eerst en vraagt niet naar wat je vraag of je profiel al vastlegt. | Bij "studentenwelzijn" vraagt de assistent welk aspect je bedoelt en of je één meting of een trend wilt. |
+| `formulier_voorleggen` | Legt je een formulier voor met één tot vier keuzevragen als je vraag meer dan één uitleg heeft, bijvoorbeeld welke definitie of welk jaar je bedoelt, met per vraag een aanbevolen keuze en altijd een vrij antwoord bij "Anders". De app controleert het formulier eerst en vraagt niet naar wat je vraag of je profiel al vastlegt. | Bij "studentenwelzijn" vraagt de assistent welk aspect je bedoelt en of je één meting of een trend wilt. |
 
 Onder elk antwoord met data zet de assistent tot drie **vervolgvragen** die je kunt aanklikken. Die zijn geen hulpmiddel van het model: ze komen uit de voorbeeldvragen van de datasets die in het antwoord zijn gebruikt, en alleen vragen die de chat kan beantwoorden.
 

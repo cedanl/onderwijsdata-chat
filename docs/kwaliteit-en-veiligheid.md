@@ -262,7 +262,7 @@ Vijf cases hebben er nu een: `ijk-hu-voltijd-reeks` (`get_maat` met vorm en scho
 
 - **Scope-discipline:** vage vraag moet een verduidelijkingsformulier activeren (niet direct data ophalen); de prompt
   stuurt het model naar `formulier_voorleggen`; de test slaagt op elk formulier (het `clarification`-event) en op een
-  aanroep van `clarify_scope`
+  aanroep van `formulier_voorleggen`
 - **Catalog-flow:** `search_catalog` → `dataset_details` (two-stage retrieval)
 - **Toon-check:** zakelijke toon, geen fluff of complimenten (regex-detectie)
 - **Cross-model vergelijking:** beide modellen vinden dezelfde datasets en vergelijkbare getallen
