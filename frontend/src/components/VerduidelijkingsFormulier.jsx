@@ -10,8 +10,8 @@ import {
 // Na verzenden klapt het formulier in tot een overzicht (per vraag "kop: waarde"); "Wijzig" opent het weer, zolang de
 // server het formulier nog open heeft (`wijzigbaar`). Wat er van het formulier werd, komt uit het gesprek
 // (formulierStatus in formulierState.js), zodat een heropend gesprek hetzelfde toont.
-// onVerstuur: (antwoorden) => verstuurd?. Geen "Anders formuleren" onder het formulier (#1312): het formulier heeft al
-// "Anders" met een tekstveld per vraag, en de vraag opnieuw stellen kan altijd in het invoerveld.
+// onVerstuur: (antwoorden) => verstuurd?. Onder het formulier staat geen knop die de vraag terug in het invoerveld zet
+// (#1312): het formulier heeft al "Anders" met een tekstveld per vraag, en de vraag opnieuw stellen kan altijd daar.
 const STATUSREGEL = {
   voorbij: 'Je stelde een nieuwe vraag; dit formulier is niet ingevuld.',
   verlopen: 'Dit formulier is niet meer open. Stel je vraag opnieuw.',
