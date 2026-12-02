@@ -21,6 +21,8 @@ TOOL_DATASET_PROFIEL = "dataset_profiel"
 TOOL_RELATIE = "relatie"
 TOOL_KOPPEL_DATA = "koppel_data"
 TOOL_CLARIFY_SCOPE = "clarify_scope"
+# De halt-tool voor het formulier van het model; het schema staat in agent/modelformulier.py, niet in TOOL_SCHEMAS.
+TOOL_FORMULIER_VOORLEGGEN = "formulier_voorleggen"
 TOOL_GET_CBS_DATA = "get_cbs_data"
 TOOL_GET_CBS_DIMENSION = "get_cbs_dimension"
 TOOL_GET_RIO_DATA = "get_rio_data"

@@ -1,0 +1,322 @@
+"""Het verduidelijkingsformulier van het model (#1317): de halt-tool `formulier_voorleggen`, met toetsing in code.
+
+Het formulier uit code (agent/vaste_vragen.py) dekt de vaste telvragen. Een vage vraag die code niet herkent, kon het
+model alleen met `clarify_scope` afbakenen: één vraag per kaart. Met `formulier_voorleggen` levert het model een lijst
+vragen in het formaat van het formulier (agent/formulier.py), en code toetst die streng, zoals
+`verduidelijking_afgekeurd` (agent/run.py) één vraag toetst:
+
+- 1 tot `formulier.MAX_VRAGEN` vragen, elk met een niet-lege vraagtekst en 2 tot `MAX_OPTIES` opties met een niet-leeg,
+  uniek label, waarvan precies één `aanbevolen`;
+- geen optie "Anders": dat vrije antwoord voegt code toe (het formulier biedt het altijd). Een modeloptie die alleen
+  "Anders" is, keurt code af, zodat het formulier er nooit twee heeft;
+- geen vraag naar een dimensie die de vraag of het profiel van de gebruiker al vastlegt (de sector, de instelling, het
+  schooljaar). Bewust smal (`_DIMENSIES`): alleen een duidelijke treffer keurt af, want een te strenge toets laat het
+  model nooit een formulier tonen.
+
+Afgekeurd: geen formulier, het model krijgt de melding als toolresultaat en de beurt gaat door. Goedgekeurd: de beurt
+eindigt zoals bij een formulier uit code, zonder `vast` (agent/run.py, `_handle_modelformulier`). Het formulier komt er
+alleen als code zelf geen formulier gaf: na een formulier voor de vraag (`formulier.MAX_RONDES`) staat de tool niet meer
+in de toolset en keurt code een aanroep af.
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+
+from tools import instelling
+from tools.schemas import TOOL_FORMULIER_VOORLEGGEN
+
+from . import formulier
+from .aanspreekvorm import je_vorm
+from .loop import ToolCall
+from .telprofielen import bepaald
+from .telprofielen.motor import Context
+
+logger = logging.getLogger(__name__)
+
+TOOL_FORMULIER = TOOL_FORMULIER_VOORLEGGEN
+
+MIN_OPTIES = 2
+MAX_OPTIES = 4
+# Een vraag en een optie zijn kort: een formulier is geen tekst.
+MAX_VRAAG = 300
+MAX_LABEL = 120
+MAX_BESCHRIJVING = 200
+# De korte naam van een vraag in het ingeklapte formulier en in het antwoord ("Kop: keuze").
+MAX_KOP = 40
+
+# Het toolresultaat in het gesprek zolang het formulier open staat.
+OPEN_MELDING = "Formulier voorgelegd aan de gebruiker; de beurt wacht op de antwoorden."
+
+SCHEMA = {
+    "type": "function",
+    "function": {
+        "name": TOOL_FORMULIER,
+        "description": (
+            "Leg de gebruiker één formulier voor met 1 tot 4 gesloten vragen, alleen als de vraag zonder die keuzes "
+            "niet goed te beantwoorden is. Per vraag 2 tot 4 opties, waarvan precies één met aanbevolen: true. Geef "
+            "geen optie 'Anders': de app zet onder elke vraag zelf een vrij antwoord. Vraag niet naar wat de vraag of "
+            "het profiel van de gebruiker al vastlegt (de sector, de instelling, het schooljaar). Na deze tool is de "
+            "beurt klaar; de app toont het formulier. Een vraag krijgt hoogstens één formulier: daarna ga je door "
+            "met aannames, die je onder 'Uitgangspunt' noemt."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "vragen": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": formulier.MAX_VRAGEN,
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "vraag": {"type": "string", "description": "Eén concrete, gesloten vraag."},
+                            "kop": {
+                                "type": "string",
+                                "description": "De korte naam van de vraag, een tot drie woorden, bijv. 'Schooljaar'.",
+                            },
+                            "meerdere": {
+                                "type": "boolean",
+                                "description": "True als de gebruiker meer dan één optie mag kiezen.",
+                            },
+                            "opties": {
+                                "type": "array",
+                                "minItems": MIN_OPTIES,
+                                "maxItems": MAX_OPTIES,
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "label": {"type": "string", "description": "Korte antwoordtekst."},
+                                        "beschrijving": {
+                                            "type": "string",
+                                            "description": "Optioneel: één zin over het verschil met de andere opties.",
+                                        },
+                                        "aanbevolen": {
+                                            "type": "boolean",
+                                            "description": "True voor precies één optie per vraag.",
+                                        },
+                                    },
+                                    "required": ["label", "aanbevolen"],
+                                },
+                            },
+                        },
+                        "required": ["vraag", "opties"],
+                    },
+                    "description": "De vragen, in de volgorde van belang.",
+                },
+            },
+            "required": ["vragen"],
+        },
+    },
+}
+
+
+# ── Wat de vraag of het profiel al vastlegt ───────────────────────────────────
+
+# Een sectoroptie bestaat alleen uit deze woorden ("Mbo", "Hbo en wo samen", "Hoger onderwijs (hbo en wo)").
+_SECTORWOORDEN = frozenset(
+    {"mbo", "hbo", "wo", "ho", "hoger", "middelbaar", "beroepsonderwijs", "wetenschappelijk", "onderwijs"}
+    | {"en", "of", "samen", "alle", "beide", "sectoren", "het"}
+)
+_SECTORKERN = frozenset({"mbo", "hbo", "wo", "ho", "hoger", "middelbaar", "wetenschappelijk", "sectoren"})
+_VRAAGT_SECTOR = re.compile(r"\b(?:sector(?:en)?|onderwijssoort\w*|onderwijstype\w*|soort onderwijs)\b", re.IGNORECASE)
+# "Welke instelling", enkelvoud: "per instelling of landelijk" vraagt naar de indeling, niet naar de instelling.
+_VRAAGT_INSTELLING = re.compile(
+    r"\bwelke\s+(?:onderwijs)?(?:instelling|universiteit|hogeschool|roc|mbo-school|school)\b(?!en)", re.IGNORECASE
+)
+_JAARTAL = r"(?<!\d)(?:19|20)\d{2}(?!\d)"
+_VRAAGT_PERIODE = re.compile(
+    r"\b(?:school|studie|college|peil)jaar\b|\bwelk(?:e)?\s+(?:jaar|jaren|periode)\b", re.IGNORECASE
+)
+# Een optie die een schooljaar is: "2023/24", "2024", "Schooljaar 2022-2023".
+_JAAROPTIE = re.compile(
+    rf"^\s*(?:(?:school|studie|college)jaar\s+)?{_JAARTAL}(?:\s*[/-]\s*\d{{2,4}})?\b", re.IGNORECASE
+)
+# Een periode die de vraag zelf noemt: een jaartal of schooljaar, of dit/vorig/afgelopen jaar. Smaller dan
+# `bepaald.periode`: "trend" of "sinds" legt niet vast welke jaren.
+_PERIODE_IN_VRAAG = re.compile(
+    rf"{_JAARTAL}|\b(?:dit|vorig|volgend|huidige?|afgelopen)\s+(?:school|studie|college)?jaar\b"
+    r"|\b(?:laatste|afgelopen)\s+(?:\w+\s+)?jaar\b",
+    re.IGNORECASE,
+)
+
+# De dimensies die de toets kent, met hoe ze in de melding heten.
+_DIMENSIES = {
+    "sector": "de sector (mbo, hbo of wo)",
+    "instelling": "de instelling",
+    "periode": "het schooljaar of de periode",
+}
+
+
+def vastgelegd(vraag: str, settings: dict | None) -> frozenset[str]:
+    """De dimensies die de vraag of het profiel van de gebruiker al vastlegt: een deel van `_DIMENSIES`.
+
+    De sector zoals de telprofielen hem lezen (`bepaald.sector`: de vraag, een genoemde instelling of het profiel), de
+    instelling als de vraag er een uit het register noemt of het profiel er een heeft, het schooljaar als de vraag een
+    jaar noemt. Het register laadt over het netwerk: roep dit niet op de event loop aan."""
+    settings = settings or {}
+    ctx = Context(vraag, settings)
+    uit: set[str] = set()
+    if bepaald.sector(ctx) is not None:
+        uit.add("sector")
+    if instelling.genoemde_namen(vraag) or str(settings.get("instelling") or "").strip():
+        uit.add("instelling")
+    if _PERIODE_IN_VRAAG.search(vraag):
+        uit.add("periode")
+    return frozenset(uit)
+
+
+def _woorden(label: str) -> list[str]:
+    return re.findall(r"[^\W\d_]+", re.sub(r"\(([^)]*)\)", r" \1 ", label.lower()))
+
+
+def _is_sectoroptie(label: str) -> bool:
+    woorden = _woorden(label)
+    return bool(woorden) and set(woorden) <= _SECTORWOORDEN and bool(set(woorden) & _SECTORKERN)
+
+
+def _is_instellingsoptie(label: str) -> bool:
+    return bool(instelling.genoemde_namen(label))
+
+
+def dimensies(vraag: dict) -> set[str]:
+    """De dimensies waar een (geldige) modelvraag duidelijk naar vraagt: uit de vraagtekst, of uit minstens twee opties
+    die zelf een sector, een instelling uit het register of een schooljaar zijn."""
+    tekst = vraag["vraag"]
+    labels = [o["label"] for o in vraag["opties"]]
+    uit: set[str] = set()
+    if _VRAAGT_SECTOR.search(tekst) or sum(map(_is_sectoroptie, labels)) >= 2:
+        uit.add("sector")
+    if _VRAAGT_INSTELLING.search(tekst) or sum(map(_is_instellingsoptie, labels)) >= 2:
+        uit.add("instelling")
+    if _VRAAGT_PERIODE.search(tekst) or sum(bool(_JAAROPTIE.search(label)) for label in labels) >= 2:
+        uit.add("periode")
+    return uit
+
+
+# ── De toets ──────────────────────────────────────────────────────────────────
+
+# Een optie die alleen "Anders" is ("Anders", "Iets anders", "Anders, namelijk…"): dat voegt code toe.
+_ANDERS = re.compile(r"^\W*(?:iets\s+)?anders\W*(?:namelijk\W*)?$", re.IGNORECASE)
+
+
+def _tekst(waarde: object, maximum: int) -> str | None:
+    """Een niet-lege tekst van hoogstens `maximum` tekens, met enkele spaties; anders None."""
+    if not isinstance(waarde, str):
+        return None
+    schoon = " ".join(waarde.split())
+    return schoon if schoon and len(schoon) <= maximum else None
+
+
+def _optie(ruw: object, nr: int) -> dict | str:
+    if not isinstance(ruw, dict):
+        return f"vraag {nr}: elke optie is een object met een `label`"
+    label = _tekst(ruw.get("label"), MAX_LABEL)
+    if label is None:
+        return f"vraag {nr}: elke optie heeft een niet-leeg `label` van hoogstens {MAX_LABEL} tekens"
+    if _ANDERS.match(label):
+        return f"vraag {nr}: geef geen optie '{label}'; de app zet onder elke vraag zelf een vrij antwoord"
+    uit: dict = {"label": label}
+    if (beschrijving := _tekst(ruw.get("beschrijving"), MAX_BESCHRIJVING)) is not None:
+        uit["beschrijving"] = beschrijving
+    if ruw.get("aanbevolen") is True:
+        uit["aanbevolen"] = True
+    return uit
+
+
+def _vraag(ruw: object, nr: int) -> dict | str:
+    """Eén modelvraag als {vraag, opties, kop, meerdere}, of de melding waarom ze niet in het formulier kan."""
+    if not isinstance(ruw, dict):
+        return f"vraag {nr} is geen object met `vraag` en `opties`"
+    tekst = _tekst(ruw.get("vraag"), MAX_VRAAG)
+    if tekst is None:
+        return f"vraag {nr} heeft geen niet-lege `vraag` van hoogstens {MAX_VRAAG} tekens"
+    opties = ruw.get("opties")
+    if not isinstance(opties, list) or not MIN_OPTIES <= len(opties) <= MAX_OPTIES:
+        aantal = len(opties) if isinstance(opties, list) else 0
+        return (
+            f"vraag {nr} heeft {aantal} {'optie' if aantal == 1 else 'opties'}; geef er {MIN_OPTIES} tot {MAX_OPTIES}"
+        )
+    schoon = []
+    for o in opties:
+        optie = _optie(o, nr)
+        if isinstance(optie, str):
+            return optie
+        schoon.append(optie)
+    if len({o["label"].lower() for o in schoon}) != len(schoon):
+        return f"vraag {nr} heeft twee opties met hetzelfde label"
+    aanbevolen = sum(1 for o in schoon if o.get("aanbevolen"))
+    if aanbevolen != 1:
+        return f"vraag {nr} heeft {aanbevolen} aanbevolen opties; markeer er precies één met `aanbevolen: true`"
+    kop = _tekst(ruw.get("kop"), MAX_KOP)
+    return {"vraag": tekst, "opties": schoon, "kop": kop, "meerdere": ruw.get("meerdere") is True}
+
+
+def toets(args: dict | None, vast: frozenset[str] = frozenset()) -> list[dict] | str:
+    """De vragen van een `formulier_voorleggen`-aanroep, of de melding voor het model als het geen formulier wordt.
+
+    `vast`: de dimensies die de vraag of het profiel al vastlegt (`vastgelegd`); een modelvraag ernaar keurt af."""
+    ruw = args.get("vragen") if isinstance(args, dict) else None
+    if not isinstance(ruw, list):
+        return "`vragen` ontbreekt of is geen lijst"
+    if not 1 <= len(ruw) <= formulier.MAX_VRAGEN:
+        return f"het formulier heeft {len(ruw)} vragen; geef er 1 tot {formulier.MAX_VRAGEN}"
+    uit: list[dict] = []
+    for nr, item in enumerate(ruw, start=1):
+        vraag = _vraag(item, nr)
+        if isinstance(vraag, str):
+            return vraag
+        if dubbel := sorted(dimensies(vraag) & vast):
+            namen = " en ".join(_DIMENSIES[d] for d in dubbel)
+            return f"vraag {nr} vraagt naar {namen}, maar de vraag of het profiel van de gebruiker legt dat al vast"
+        uit.append(vraag)
+    if len({v["vraag"].lower() for v in uit}) != len(uit):
+        return "twee vragen zijn gelijk"
+    return uit
+
+
+def afgekeurd(
+    call: ToolCall, session: dict, vraag: str, settings: dict | None, *, vast: frozenset[str] | None = None
+) -> str | None:
+    """De melding als deze `formulier_voorleggen` geen formulier wordt; None als de beurt hier stopt voor het formulier.
+
+    Geen formulier na een formulier voor deze vraag (`formulier.MAX_RONDES`), en geen formulier dat de toets niet
+    doorstaat. `vast` is `vastgelegd(vraag, settings)` als de aanroeper het al heeft (buiten de event loop berekend)."""
+    if session.get("clarify_rondes", 0) >= formulier.MAX_RONDES:
+        logger.info("MODELFORMULIER afgekeurd  er was al een formulier")
+        return (
+            f"Fout: `{TOOL_FORMULIER}` is er niet meer: deze vraag had al een formulier. Ga door met aannames en "
+            "noem ze onder 'Uitgangspunt'."
+        )
+    uitkomst = toets(call.args, vastgelegd(vraag, settings) if vast is None else vast)
+    if isinstance(uitkomst, str):
+        logger.info("MODELFORMULIER afgekeurd  %s", uitkomst)
+        return f"Fout: `{TOOL_FORMULIER}`: {uitkomst}. Lever opnieuw aan, of ga door zonder formulier."
+    return None
+
+
+# ── Het formulier ─────────────────────────────────────────────────────────────
+
+
+def _kop(tekst: str) -> str:
+    """De korte naam uit de vraagtekst als het model er geen gaf: de vraag zonder vraagteken, ingekort op een woord."""
+    kop = tekst.rstrip(" ?")
+    if len(kop) <= MAX_KOP:
+        return kop
+    return kop[:MAX_KOP].rsplit(" ", 1)[0].rstrip(" ,;:") + "…"
+
+
+def vragen(args: dict | None) -> list[dict]:
+    """De vragen van het formulier, in de vorm van `formulier.vraag` en in de je-vorm; alleen na `afgekeurd(...) is
+    None`. De sleutels komen uit code (`v1`..`v4`), niet van het model."""
+    uitkomst = toets(args)
+    if isinstance(uitkomst, str):
+        raise ValueError(uitkomst)
+    uit = []
+    for nr, v in enumerate(uitkomst, start=1):
+        tekst = je_vorm(v["vraag"])
+        opties = [{k: je_vorm(w) if k in ("label", "beschrijving") else w for k, w in o.items()} for o in v["opties"]]
+        kop = je_vorm(v["kop"]) if v["kop"] else _kop(tekst)
+        uit.append(formulier.vraag(f"v{nr}", tekst, opties, kop=kop, meerdere=v["meerdere"]))
+    return uit
