@@ -1110,6 +1110,35 @@ def test_wis_leegt_de_tabel(database):
     assert _vlaggen() == []
 
 
+def test_wis_schrijft_niets_zonder_vlaggen(database, monkeypatch):
+    """`clear_store` wist vóór en na elke test: een lege tabel kost dan geen schrijfactie (op SQLite een fsync)."""
+    opdrachten: list[str] = []
+    echt = database._execute
+
+    def spion(conn, sql, params=()):
+        opdrachten.append(sql.split()[0].upper())
+        return echt(conn, sql, params)
+
+    monkeypatch.setattr(database, "_execute", spion)
+    herlaad.wis()
+    assert "DELETE" not in opdrachten
+
+    herlaad.markeer("alice", _VLAGKEY)
+    opdrachten.clear()
+    herlaad.wis()
+    assert "DELETE" in opdrachten and _vlaggen() == []
+
+
+def test_een_test_zonder_eigen_database_kent_de_vlag(caplog):
+    """tests/conftest.py geeft de database van de testrun de tabel van de vlag: een test zonder eigen database markeert
+    en leest haar zoals toen ze in het geheugen stond, zonder fout in het log."""
+    _in_de_store()
+    with caplog.at_level("WARNING", logger="tools.herlaad"):
+        herlaad.markeer("alice", _VLAGKEY)
+        assert herlaad.herladen_op("alice", _VLAGKEY) == _VANDAAG
+    assert not caplog.records
+
+
 class _KapotteVerbinding:
     def __enter__(self):
         raise sqlite3.OperationalError("unable to open database file /geheim/pad alice duo:p01hoinges:0")

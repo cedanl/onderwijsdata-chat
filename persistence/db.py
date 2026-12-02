@@ -1039,8 +1039,14 @@ def herlaadvlag_vergeet(sleutel: str) -> None:
 
 
 def herlaadvlag_leeg() -> None:
-    """Alle vlaggen weg (tools/herlaad.py `wis`, voor de tests)."""
+    """Alle vlaggen weg (tools/herlaad.py `wis`, voor de tests).
+
+    Eerst kijken of er iets staat: de tests wissen vóór en na elke test, en een DELETE op een lege SQLite-tabel schrijft
+    toch een pagina en wacht op de schijf (gemeten ruim 200 ms per aanroep).
+    """
     with _connection() as conn:
+        if _execute(conn, "SELECT 1 FROM herlaadvlaggen LIMIT 1").fetchone() is None:
+            return
         _execute(conn, "DELETE FROM herlaadvlaggen")
         conn.commit()
 

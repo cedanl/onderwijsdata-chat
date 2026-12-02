@@ -1,5 +1,7 @@
 import importlib
 import json
+import sqlite3
+from contextlib import closing
 from unittest.mock import patch
 
 import pandas as pd
@@ -60,7 +62,14 @@ def geen_dashboard_opwarming(monkeypatch):
 
 @pytest.fixture(scope="session")
 def _sessiedatabase(tmp_path_factory):
-    return str(tmp_path_factory.mktemp("db") / "sessie.db")
+    """Het databasebestand van deze testrun, met alleen de tabel van de herlaadvlag (zie `eigen_databasepad`)."""
+    from persistence import db
+
+    pad = tmp_path_factory.mktemp("db") / "sessie.db"
+    with closing(sqlite3.connect(pad)) as conn:
+        conn.execute(db._HERLAADVLAGGEN_TABLE)
+        conn.execute(db._HERLAADVLAGGEN_INDEX)
+    return str(pad)
 
 
 @pytest.fixture(autouse=True)
@@ -69,21 +78,11 @@ def eigen_databasepad(_sessiedatabase, monkeypatch):
 
     De herlaadvlag staat in de database (#1313), en `recepten.wis()` hieronder wist haar bij elke test. Zonder dit pad
     ging dat naar `onderwijsdata.db` van de werkboom (lokaal de database van `make dev`), en las een test zonder eigen
-    database daar vlaggen van een vorige run. Eén bestand voor de hele run, zonder tabellen: een test die zelf geen
-    database maakt, kost zo geen schrijfactie. Een test met een eigen database zet `DATABASE_PATH` daarna zelf.
+    database daar vlaggen van een vorige run. Eén bestand voor de hele run, met alleen de tabel `herlaadvlaggen`: de vlag
+    werkt in elke test, zoals toen ze in het geheugen stond; de andere tabellen ontbreken, zoals in een verse checkout.
+    Een test met een eigen database zet `DATABASE_PATH` daarna zelf.
     """
     monkeypatch.setenv("DATABASE_PATH", _sessiedatabase)
-
-
-@pytest.fixture
-def met_schema(tmp_path, monkeypatch):
-    """Een eigen database met het schema, voor een test die alleen de herlaadvlag (of een andere kleine tabel) nodig
-    heeft en geen eigen database-fixture."""
-    from persistence import db
-
-    monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "test.db"))
-    db.init_db()
-    return db
 
 
 @pytest.fixture(autouse=True)
