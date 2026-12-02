@@ -89,8 +89,9 @@ Open slots herkent de app zelf, vóór het model de vraag ziet (`agent/vaste_vra
 Alle open slots komen samen in **één formulier** (`agent/formulier.py`): per slot een vraag met radiobuttons, de
 aanbevolen optie vooraf gekozen, altijd een vrij antwoord bij "Anders", en één knop "Antwoorden bevestigen". Een vraag
 krijgt hoogstens één formulier, met hoogstens vier vragen. Komt er geen uit code, dan kan het model er zelf één stellen
-met `clarify_scope` (één vraag, in hetzelfde formulier). Na het antwoord is `clarify_scope` weg en gaat het model door
-met aannames die het noemt. Het antwoord op het formulier is één verzoek voor de berichtlimiet; "Wijzig" vervangt het
+met `clarify_scope` (één vraag, in hetzelfde formulier) of met de halt-tool `formulier_voorleggen` (één tot vier vragen,
+zie [formulier_voorleggen](#formulier_voorleggen)). Na het antwoord zijn beide tools weg en gaat het model door met
+aannames die het noemt. Het antwoord op het formulier is één verzoek voor de berichtlimiet; "Wijzig" vervangt het
 zolang er geen nieuwe vraag is.
 
 **De plankaart, alleen met Geavanceerd.** Gaat de vraag over twee of meer bronnen die het model koppelt of naast
@@ -1290,6 +1291,40 @@ Stelt een verduidelijkingsvraag aan de gebruiker wanneer de oorspronkelijke vraa
 **Gebruik:** Wanneer ambiguïteit voorkomen kan worden. Onderbreekt de normal flow: je selecteert een optie, dan gaat het LLM een nieuwe vraag formuleren met jouw keuze.
 
 Deze tool wordt afgehandeld door de UI — de gebruiker ziet een keuzemenu en kan een optie selecteren.
+
+---
+
+## formulier_voorleggen
+
+Legt de gebruiker een verduidelijkingsformulier van het model voor: één tot vier gesloten vragen in hetzelfde formulier
+als de vragen uit code (`agent/modelformulier.py`). Een halt-tool, zoals `clarify_scope` en `plan_voorleggen`: na een
+goedgekeurde aanroep stopt de beurt en toont de app het formulier.
+
+| Parameter | Type | Beschrijving |
+|-----------|------|-------------|
+| `vragen` | array | 1-4 vragen, elk met `vraag` (string), `opties` (2-4 keuzes met `label`, optioneel `beschrijving`, en `aanbevolen`), optioneel `kop` (korte naam) en `meerdere` (vinkjes) |
+
+**Wanneer.** Alleen zolang de vraag nog geen formulier had, uit code of van het model: na een formulier uit code of na
+het antwoord op een modelformulier staat de tool niet in de toolset, en keurt code een aanroep af. Een vraag krijgt zo
+hoogstens één formulier.
+
+**Toetsing in code.** Code keurt het formulier af bij kapotte of ontbrekende argumenten, minder dan één of meer dan
+vier vragen, een vraag met minder dan twee of meer dan vier opties, een vraag zonder precies één aanbevolen optie, een
+lege vraagtekst of een leeg, dubbel of te lang optielabel. Ook een vraag naar wat de vraag of het profiel van de
+gebruiker al vastlegt, keurt code af: de sector (de vraag noemt mbo, hbo of wo, een instelling uit het register, of het
+profiel heeft een onderwijsdomein), de instelling (de vraag noemt er een, of het profiel heeft er een) en het schooljaar
+(de vraag noemt een jaar, of dit, vorig of afgelopen jaar). Die toets is bewust smal: alleen een vraag die duidelijk
+naar zo'n dimensie vraagt (in haar tekst, zoals "Welk schooljaar?", of met minstens twee opties die zelf een sector, een
+instelling of een schooljaar zijn) telt; "Per instelling of landelijk?" vraagt naar een indeling en mag.
+
+**"Anders" komt van code.** Het model levert geen optie "Anders" (ook niet "Iets anders" of "Anders, namelijk"): zo'n
+optie keurt code af. Het formulier zet onder elke vraag zelf een vrij antwoord, net als bij de vragen uit code.
+
+**Afgekeurd** betekent: geen formulier in beeld, geen `clarification`-event; het model krijgt de reden als
+toolresultaat en de beurt gaat door, met een nieuwe aanroep of zonder formulier. **Goedgekeurd** eindigt de beurt als
+een formulier uit code: de vragen en opties in de je-vorm, sleutels `v1` tot `v4` uit code, het formulier als tekst in
+het gesprek, en het antwoord gaat door dezelfde controle als bij een formulier uit code. Onder het formulier staat het
+model als maker (geen `vast`). Tekst die het model vóór de aanroep schreef, komt niet in beeld.
 
 ---
 
