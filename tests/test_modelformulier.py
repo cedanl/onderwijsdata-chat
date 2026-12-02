@@ -246,7 +246,9 @@ def test_de_tool_staat_in_de_toolset_zolang_er_geen_formulier_was():
 
 def test_de_toolbeschrijving_zegt_wanneer_wel_en_wanneer_niet():
     """#1318: alleen zonder formulier van de app, hoogstens 4 vragen, per vraag precies één aanbevolen optie."""
-    tekst = modelformulier.SCHEMA["function"]["description"]
+    functie = modelformulier.SCHEMA["function"]
+    assert isinstance(functie, dict)
+    tekst = functie["description"]
 
     assert "alleen" in tekst and "4" in tekst and "aanbevolen" in tekst
     assert "nog geen formulier" in tekst and "eerder formulier" in tekst, (
