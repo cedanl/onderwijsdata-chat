@@ -101,3 +101,45 @@ def test_een_toolmelding_met_een_andere_tool_wijst_naar_formulier_voorleggen():
     """Toolmeldingen in code noemen de oude tool nog tot de opruimjob; de prompt zegt dat de nieuwe bedoeld is."""
     regel = next(r for r in _sectie(_SCOPESTAP).splitlines() if "toolmelding" in r)
     assert "andere" in regel and "formulier_voorleggen" in regel
+
+
+# --- Geen vaste dimensielijst meer in de scopestap (#1310) ------------------------------------------------------------
+
+
+def test_de_scopestap_heeft_geen_vaste_dimensielijst_meer():
+    """Het model kiest zelf wat het vraagt; de vijf vaste dimensies met voorbeeldopties zijn weg."""
+    stap = _sectie(_SCOPESTAP)
+
+    for woord in ("Tijdsperiode", "Geografisch niveau", "Onderwijs-/opleidingsniveau", "Doel van de analyse"):
+        assert woord.lower() not in _PROMPT.lower(), woord
+    assert "**Uitsplitsing**" not in _PROMPT
+    assert not re.search(r"^\d+\. \*\*", stap, flags=re.MULTILINE)
+
+
+def test_een_redelijke_default_is_geen_reden_meer_om_niet_te_vragen():
+    assert "redelijke default" not in _PROMPT
+    assert "default volstaat" not in _PROMPT
+
+
+def test_verduidelijken_gaat_via_het_formulier_en_wat_openblijft_staat_onder_het_uitgangspunt():
+    stap = " ".join(_sectie(_SCOPESTAP).split())
+
+    assert "Verduidelijken doe je alleen met `formulier_voorleggen`" in stap
+    regel = stap.split("Verduidelijken doe je alleen met `formulier_voorleggen`", 1)[1].split("**Sla over**", 1)[0]
+    assert "openstaat" in regel and "aanname" in regel and "Uitgangspunt" in regel
+
+
+def test_de_scopestap_houdt_de_vaste_regels_zonder_lijst():
+    stap = " ".join(_sectie(_SCOPESTAP).split())
+
+    assert "2 tot 4 klikbare antwoordopties" in stap
+    assert "Na het antwoord op het formulier stel je geen scopevraag meer" in stap
+    assert "de gebruiker al expliciet benoemde" in stap and "het gebruikersprofiel al bepaalt" in stap
+    for uitzondering in (
+        "cataloguszoekopdracht",
+        "definitievraag",
+        "3 of meer dimensies",
+        "herhaling",
+        "gewoon te beginnen",
+    ):
+        assert uitzondering in stap, uitzondering
