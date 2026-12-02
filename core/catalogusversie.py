@@ -10,7 +10,8 @@ package-metadata: geen netwerk, geen GitHub-HEAD.
 
 UWV en ROA zitten niet als eigen package in de catalogus; hun dataversie staat in de statische
 catalogusrecords van onderwijsbronnen (CH-46). Ook dat zonder download: de app laadt die data pas bij het
-eerste gebruik.
+eerste gebruik. De CBS-vacaturetabellen (83599NED, 85081NED; #1291) staan ervoor, met hun laatste periode uit de
+vastgelegde CBS-catalogus, zoals /api/bronactualiteit haar leest; UWV is een archief (`archief: true`).
 """
 
 from functools import cache
@@ -78,13 +79,24 @@ def _arbeidsmarktbron(bron: str, dataset: str, records: list[dict], sleutel: str
     return {"bron": bron, "dataset": dataset, "periode": periode}
 
 
+def _cbs_vacaturebron(dataset: str, records: list[dict]) -> dict:
+    """De laatste periode van een CBS-tabel uit de vastgelegde catalogus (#1291); None als het record ontbreekt."""
+    from core.bronactualiteit_overzicht import cbs_laatste_periode
+
+    record = next((r for r in records if str(r.get("dataset_id", "")).split(":", 1)[-1] == dataset), None)
+    return {"bron": "CBS", "dataset": dataset, "periode": cbs_laatste_periode(record) if record else None}
+
+
 @cache
 def arbeidsmarktversie() -> list[dict]:
+    """De dataversie per arbeidsmarktbron: de CBS-vacaturetabellen van de chat, ROA en UWV (een archief), zonder download."""
     # Hier en niet bovenaan: server.py importeert deze module vóór de logging-setup, en tools trekt pandas mee.
     from onderwijsbronnen import roa, uwv
+    from onderwijsbronnen.cbs import catalog_records
 
     from data import arbeidsmarkt
     from tools.arbeidsmarkt import ROA_ID, UWV_ID
+    from tools.catalog import VACATURETABELLEN
 
     # De editie en het SIS-jaar van het bestand dat de app laadt (`roa_bestand`, #1091), uit het schema in de catalogus:
     # het venster Databronnen noemt ze zoals het bronblok van de dashboards en de bronregel in de chat.
@@ -94,7 +106,10 @@ def arbeidsmarktversie() -> list[dict]:
         roa_editie = {"editie": bestand.editie, "sis": arbeidsmarkt.roa_sis(bestand.themas)}
     except ValueError:
         roa_editie = {"editie": None, "sis": None}
+    cbs_records = catalog_records()
     return [
-        _arbeidsmarktbron("UWV", UWV_ID, uwv.catalog(live=False), "_ckan_id"),
-        _arbeidsmarktbron("ROA", ROA_ID, roa.catalog(), "_roa_id") | roa_editie,
+        *(_cbs_vacaturebron(dataset, cbs_records) | {"archief": False} for dataset in VACATURETABELLEN),
+        _arbeidsmarktbron("ROA", ROA_ID, roa.catalog(), "_roa_id") | {"archief": False} | roa_editie,
+        # UWV werkt Open Match sinds mei 2023 niet meer bij: in de chat een archief (#1226).
+        _arbeidsmarktbron("UWV", UWV_ID, uwv.catalog(live=False), "_ckan_id") | {"archief": True},
     ]

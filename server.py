@@ -164,7 +164,8 @@ async def ready_endpoint() -> JSONResponse:
 @_routes.get("/api/version", tags=["info"])  # zonder deze route gaf de SPA-fallback HTML terug (#405)
 async def version() -> dict:
     """Release uit het chart (APP_VERSION), anders het ontwikkellabel `<pyproject>+dev[.<commit>]` (#1105); de commit waaruit het image is gebouwd (#231), de catalogus (#361)
-    met de digest uit het manifest (#1029) en de dataversie van UWV en ROA (CH-46)."""
+    met de digest uit het manifest (#1029) en de dataversie van de arbeidsmarktbronnen: de CBS-vacaturetabellen (#1291), ROA en
+    UWV als archief (CH-46)."""
 
     return {
         "version": await asyncio.to_thread(app_versie, Config.APP_VERSION),

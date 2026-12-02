@@ -244,7 +244,8 @@ def uwv_peiltekst(peildatum: str | None) -> str:
 
 def uwv_actualiteit(peildatum: str | None) -> str | None:
     """Bij een verouderde stand: hoe oud hij is, waarom er niets nieuwers is en waar de actuele kwartaalcijfers staan
-    (#1219, #1220); None bij een jonge stand. De app laadt die kwartaalcijfers niet: dat staat er ook."""
+    (#1219, #1220); None bij een jonge stand. De app laadt CBS 83599NED zelf (get_vacatures, de arbeidsmarktdashboards
+    per bedrijfstak); de tekst zegt dat een bedrijfstak iets anders is dan een beroepencluster (#1278)."""
     datums = _peildata(peildatum)
     stand = ouderdom(peildatum)
     if not datums or not stand["verouderd"]:
@@ -253,7 +254,9 @@ def uwv_actualiteit(peildatum: str | None) -> str | None:
     return (
         f"De peildatum is {ouderdom_tekst(stand['peildatum_ouderdom_maanden'])} oud: UWV werkt deze open dataset "
         f"sinds {_MAANDNAMEN[jongste.month - 1]} {jongste.year} niet meer bij. Actuele vacatures per kwartaal en "
-        "provincie staan bij CBS (tabel 83599NED, in de chat get_vacatures) en bij UWV (dashboard Vacaturemarkt)."
+        "provincie staan bij CBS (tabel 83599NED, in de chat get_vacatures) en bij UWV (dashboard Vacaturemarkt). De "
+        "arbeidsmarktdashboards van deze app tonen CBS 83599NED per bedrijfstak. Een bedrijfstak is iets anders dan een "
+        "beroepencluster, dus die cijfers zijn niet uitwisselbaar met deze."
     )
 
 

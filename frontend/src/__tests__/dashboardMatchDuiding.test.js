@@ -86,7 +86,16 @@ describe('de arbeidsmarktmatch noemt bron, kwartalen, drempel en definitie (#900
     expect(tekst).toContain('per bedrijfstak van de werkgever (SBI), niet per beroep')
     expect(tekst).toContain('indicatief')
     expect(tekst).toContain('gemiddelde voorraad vacatures over 4 kwartalen')
-    expect(tekst).toContain('koppeltabel van bedrijfstakken en sectoren is met de hand opgesteld, geen taalmodel')
+    expect(tekst).toContain('koppeltabel van bedrijfstakken en sectoren (bijgewerkt op 26 november 2026) is met de hand opgesteld door het team')
+  })
+
+  it('zegt in gewone woorden dat geen arbeidsmarktdeskundige de koppeltabel toetste (#1284)', async () => {
+    await arbeidsmarkt(DUIDING)
+
+    const tekst = duidingTekst()
+    expect(tekst).toContain(`De koppeltabel van bedrijfstakken en sectoren (bijgewerkt op 26 november 2026) is ${DUIDING.koppeltabel.herkomst}.`)
+    expect(tekst).toContain('niet getoetst door een arbeidsmarktdeskundige: het label per sector is daarom een indicatie.')
+    expect(tekst).not.toMatch(/\b(expert|mapping|LLM|gevalideerd)\b/i)
   })
 
   it('de grafiek noemt diplomajaren en kwartalen in de ondertitel', async () => {

@@ -4,7 +4,7 @@
   bronregel onder een chatantwoord.
 - Is de peildatum meer dan 12 maanden oud, dan is de banner een waarschuwing: UWV werkt deze open dataset sinds mei
   2023 niet meer bij, en UWV (dashboard Vacaturemarkt) en CBS (tabel 83599NED) publiceren de actuele vacatures per
-  kwartaal, met links. De app laadt die niet.
+  kwartaal, met links. De chat (`get_vacatures`) en de arbeidsmarktdashboards laden CBS 83599NED zelf (#1278).
 - De ouderdom komt van de server (`peildatum_ouderdom_maanden` en `verouderd` in `vacatureaanbod`, `match_duiding`, het
   bronblok en het resultaat van `get_uwv_vacatures`); het model noemt haar bij een verouderde stand ook in het antwoord.
 - Zonder vacatures noemt het UWV-blok de peildatum of de periode van de UWV-catalogus, geen vaste maand.

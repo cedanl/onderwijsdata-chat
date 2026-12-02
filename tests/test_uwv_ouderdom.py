@@ -119,10 +119,26 @@ def test_het_toolresultaat_noemt_ouderdom_en_verouderd(uwv):
     assert uit["peildatum"] == "2023-05-16"
     assert uit["peildatum_ouderdom_maanden"] == 42
     assert uit["verouderd"] is True
-    # De woorden voor het antwoord, en waar de actuele kwartaalcijfers staan; de app laadt die niet.
+    # De woorden voor het antwoord, en waar de actuele kwartaalcijfers staan (bij CBS, in de chat get_vacatures).
     assert "ruim 3 jaar" in uit["ouderdom_toelichting"]
     assert "sinds mei 2023" in uit["ouderdom_toelichting"]
     assert "83599NED" in uit["ouderdom_toelichting"] and "Vacaturemarkt" in uit["ouderdom_toelichting"]
+
+
+def test_de_waarschuwing_zegt_niet_dat_de_app_de_kwartaalcijfers_niet_laadt(uwv):
+    # #1278: de app laadt CBS 83599NED wel (get_vacatures, de arbeidsmarktdashboards). De tekst wijst daarheen en zegt
+    # dat bedrijfstak iets anders meet dan beroepencluster, zodat niemand de cijfers naast elkaar legt.
+    from tools import vacatures as tools_vacatures
+
+    assert callable(tools_vacatures.get_vacatures)
+    tekst = json.loads(get_uwv_vacatures("Utrecht"))["ouderdom_toelichting"]
+
+    assert "laadt die niet" not in tekst
+    assert "app laadt" not in tekst
+    assert "dashboard" in tekst
+    assert "83599NED" in tekst
+    assert "bedrijfstak" in tekst and "beroepencluster" in tekst
+    assert "niet uitwisselbaar" in tekst
 
 
 def test_een_jonge_stand_is_niet_verouderd_en_draagt_geen_waarschuwing():

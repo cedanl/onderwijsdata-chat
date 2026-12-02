@@ -311,7 +311,8 @@ naar `get_vacatures`.
   provincies ligt de keuze aan de gebruiker.
 - **De koppeltabel** zet elke SBI-sectie (19 rijen, A t/m S) bij de onderwijssectoren die er vooral werken: per niveau
   (mbo: de hoofdgroep van DUO, hbo en wo: het onderdeel) één of meer sectoren, of "geen koppeling", met een korte reden.
-  Ze is met de hand opgesteld, geen taalmodel. Zo staat C Industrie bij Techniek en procesindustrie (mbo) en Techniek
+  Het team stelde haar met de hand op, geen taalmodel; een arbeidsmarktdeskundige heeft haar niet getoetst, dus het
+  label per sector is een indicatie. Zo staat C Industrie bij Techniek en procesindustrie (mbo) en Techniek
   (hbo en wo), Q Gezondheids- en welzijnszorg bij Zorg en welzijn (mbo) en Gezondheidszorg en Gedrag en maatschappij
   (hbo en wo), en hebben N (uitzendbureaus, schoonmaak, beveiliging) en S (kappers, verenigingen) voor hbo en wo geen
   koppeling. Entree (mbo) en sectoroverstijgend (hbo en wo) horen bewust bij geen enkele sectie. Een sectie bij meer

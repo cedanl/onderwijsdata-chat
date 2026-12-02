@@ -71,7 +71,7 @@ export function MatchDuiding({ duiding }) {
   const jaren = jarenTekst(duiding.diplomajaren)
   const kwartalen = vacatures.kwartalen ? `${vacatures.kwartalen} kwartalen` : 'meer kwartalen'
   const koppeltabel = duiding.koppeltabel || {}
-  const bijgewerkt = koppeltabel.bijgewerkt ? `, bijgewerkt op ${langeDatum(koppeltabel.bijgewerkt)}` : ''
+  const bijgewerkt = koppeltabel.bijgewerkt ? ` (bijgewerkt op ${langeDatum(koppeltabel.bijgewerkt)})` : ''
   const minimum = duiding.min_gediplomeerden != null ? fmt(duiding.min_gediplomeerden) : null
   const periode = vacatures.periode ? `gemiddelde ${vacatures.periode}` : null
   return (
@@ -94,7 +94,7 @@ export function MatchDuiding({ duiding }) {
         een jaarlijkse stroom diploma&apos;s van deze ene instelling; de verhouding zegt niet hoeveel vacatures er per
         gediplomeerde zijn. Een
         bedrijfstak die bij meer sectoren hoort, telt per sector naar rato mee. De koppeltabel van bedrijfstakken en
-        sectoren is {koppeltabel.herkomst || 'een indeling van deze app'}{bijgewerkt}.
+        sectoren{bijgewerkt} is {koppeltabel.herkomst || 'een indeling van deze app'}.
         {minimum && ` Een sector met minder dan ${minimum} gediplomeerden per jaar krijgt geen label: daar verschuift één diploma de verhouding te sterk.`}
       </p>
     </div>

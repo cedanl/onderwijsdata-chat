@@ -176,11 +176,21 @@ def cbs_bron(cbs_id: str) -> str:
     return f"CBS, tabelinformatie {cbs_id} (Wanneer komen er nieuwe cijfers?)"
 
 
+def _laatste_code(record: dict) -> dict:
+    codes = ((record.get("perioden") or {}).get("codes") or {}).get("codes") or []
+    return codes[-1] if codes else {}
+
+
+def cbs_laatste_periode(record: dict) -> str | None:
+    """De laatste periode van een CBS-tabel uit haar catalogusrecord ("2026 3e kwartaal"); ook /version leest het zo."""
+    perioden = record.get("perioden") or {}
+    return _laatste_code(record).get("titel") or perioden.get("laatste") or perioden.get("tekst")
+
+
 def _cbs_dataset(record: dict) -> dict:
     cbs_id = record["dataset_id"].split(":", 1)[-1]
     perioden = record.get("perioden") or {}
-    codes = (perioden.get("codes") or {}).get("codes") or []
-    laatste = codes[-1] if codes else {}
+    laatste = _laatste_code(record)
     status = _CBS_STATUS.get(str(laatste.get("status") or "").lower().replace(" ", ""), ONBEKEND)
     herkomst = record.get("herkomst") or {}
     link = _link(cbs_id)
@@ -188,7 +198,7 @@ def _cbs_dataset(record: dict) -> dict:
         cbs_id,
         record.get("titel"),
         link,
-        laatste_periode=laatste.get("titel") or perioden.get("laatste") or perioden.get("tekst"),
+        laatste_periode=cbs_laatste_periode(record),
         laatste_wijziging=herkomst.get("laatste_update"),
         status=status,
         frequentie=perioden.get("frequentie"),
