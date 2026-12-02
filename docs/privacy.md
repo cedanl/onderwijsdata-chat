@@ -4,10 +4,10 @@ icon: lucide/lock
 
 # Privacy-informatie
 
-Hoe openEDUdata+ met je gegevens omgaat. Dit beschrijft de werking van de demoversie; de formele
-privacyverklaring volgt zodra de open punten onderaan zijn vastgesteld. Dezelfde tekst staat in de app op
-`/privacy`, bereikbaar vóór het inloggen (link op de loginpagina, in de voettekst, onder het invoerveld en in
-de instellingen). Op die plekken toont de app de tekst als popup; `/privacy` blijft de volledige pagina.
+Hoe openEDUdata+ met je gegevens omgaat. Dit is de demoversie en er is nog geen formele privacyverklaring. Laatste beoordeling: 2 december 2026. De open punten staan onderaan.
+De app toont dezelfde statusregel op `/privacy`, bereikbaar vóór het inloggen (link op de loginpagina, in de voettekst, onder het invoerveld en in
+de instellingen). Op die plekken toont de app de tekst als popup; `/privacy` blijft de volledige pagina, met een eigen
+component (`frontend/src/components/PrivacyInhoud.jsx`).
 `frontend/src/__tests__/privacyPage.test.js` bewaakt dat de kopjes hier en in de app gelijk
 blijven.
 

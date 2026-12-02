@@ -38,4 +38,3 @@ Controleer dus zelf of een conclusie uit de cijfers volgt, en bekijk de bron als
 - Klik de link bij een bron naar de bronpagina.
 - Met **Geavanceerd** (Instellingen) staat bij elke stap de Python-code waarmee je de analyse zelf herhaalt ([Reproduceerbare analyses](../reproducibility.md)).
 - Met "Bewijs (JSON)" download je het bewijs van een dataantwoord: de antwoordtekst, de bronnen, de controlemeldingen en per toolstap de tool, haar argumenten en de code. Je browser maakt het bestand uit het antwoord dat op je scherm staat; er gaat niets naar de server.
-- Per release meet CEDA hoe vaak de assistent bronwaarheid-vragen goed beantwoordt: [Betrouwbaarheid per release](../betrouwbaarheid.md).

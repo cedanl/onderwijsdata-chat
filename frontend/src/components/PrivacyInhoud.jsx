@@ -34,8 +34,7 @@ export default function PrivacyInhoud() {
     <div className="privacy-text">
       <h1>Privacy-informatie</h1>
       <p className="privacy-page-lead">
-        Zo gaat openEDUdata+ met je gegevens om. Dit is de demoversie. De officiële privacyverklaring volgt zodra de
-        open punten onderaan zijn beantwoord.
+        Zo gaat openEDUdata+ met je gegevens om. Dit is de demoversie en er is nog geen formele privacyverklaring. Laatste beoordeling: 2 december 2026. De open punten staan onderaan.
       </p>
 
       <h2>{PRIVACY_KOPJES[0]}</h2>

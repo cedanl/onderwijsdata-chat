@@ -6,7 +6,7 @@ icon: lucide/wrench
 
 *Naslag voor ontwikkelaars: parameters, resultaatvelden en routes per tool. Wat een tool voor een gebruiker doet, staat in [Wat de assistent opzoekt en uitrekent](product/tools.md).*
 
-De assistent beschikt over de volgende tools. Ze worden automatisch ingezet op basis van je vraag — je hoeft ze niet expliciet aan te roepen.
+Het model roept de volgende tools zelf aan; de gebruiker kiest er geen.
 
 Voor de laad- en bewerkingsstappen maakt de app een reproduceerbaar Python-snippet, zodat je de analyse lokaal kunt herhalen;
 met de instelling "Geavanceerd" staat het in de chat bij de stap. Niet elke stap heeft een snippet, bijvoorbeeld
@@ -117,7 +117,7 @@ instelling of landelijk, ingeschrevenen hbo/wo landelijk, doorstroom vmbo → mb
 2. `compute_kpi` — alleen voor een verschil, een procentuele verandering of de grootste daling of stijging.
 3. `create_plot` — bij een verloop over meer jaren, met `chart_type="auto"`.
 
-**Voorbeeld:** "Hoeveel studenten had de Hogeschool Utrecht de afgelopen jaren?"
+**Aanroepen:**
 - `get_maat` → `maat="ingeschreven_personen_ho"`, `instelling="Hogeschool Utrecht"`
 - `create_plot` → de tijd-as maakt er een lijn van
 
@@ -135,7 +135,7 @@ Past geen maat, of weigert `get_maat` (bijvoorbeeld een onbekende instelling), d
    `run_analysis` alleen voor wat daar niet mee kan.
 7. `create_plot` (`chart_type="auto"`) of `create_choropleth_map` voor een kaart per provincie, gemeente of COROP.
 
-**Voorbeeld:** "Instroom in het hbo per provincie, als kaart"
+**Aanroepen voor een kaart per provincie:**
 - `search_catalog` → met `geo_niveau="provincie"`
 - `dataset_details` → de beste kandidaten
 - `get_cbs_dimension` → per dimensie de codes
@@ -286,8 +286,6 @@ Doorzoekt de gecombineerde catalogus van CBS, RIO en DUO.
 | `top_n` | integer | Maximaal aantal resultaten (standaard: 15) |
 | `geo_niveau` | string | Filter op geografisch niveau (optioneel) |
 
-**Gebruik:** Als startpunt bij onduidelijke vragen of om te verkennen welke datasets beschikbaar zijn.
-
 Een hit met koppelsleutels heeft `koppelbaar_via`: de codesleutels van de dataset, kort (`"brin, croho, gemeente,
 provincie, schooljaar"`), zodat het model een koppeling tussen bronnen plant vóór het laadt. Namen
 (`instellingsnaam`, `gemeentenaam`) staan er niet in: op een naam plant het model geen koppeling. De kolommen per
@@ -373,8 +371,6 @@ Haalt metagegevens van een specifieke dataset op (kolommen, dimensies, beschrijv
 |-----------|------|-------------|
 | `dataset_id` | string | Dataset-ID, bijv. `"85423NED"` (CBS) of `"studentprognoses-mbo-v1"` (DUO); met of zonder bron-voorvoegsel (`cbs:`, `duo:`, `rio:`), hoofdletterongevoelig |
 
-**Gebruik:** Verken beschikbare dimensies/filters voordat je data ophaalt.
-
 Voor een CBS-tabel komen de velden uit het contract van de CBS-package (`tools/cbs_meta.py`):
 `populatie` (bronpassages), `sectoren` (mbo/hbo/wo in het profiel), `teldefinitie`, `methodiek` (afronding,
 additiviteit, definitiebreuken, publicatiestatus), `perioden` (frequentie, eerste en laatste periode, en per
@@ -407,7 +403,7 @@ Zie `docs/databronnen.md` in de repository.
 
 Geeft het aantal datasets per bron (CBS, DUO, RIO) dat de chat kan opvragen, plus het aantal gearchiveerde CBS-tabellen. Geen parameters. Dezelfde telling voedt de startpagina.
 
-**Gebruik:** bij een vraag naar hoeveel datasets er zijn. Een telling van zoekresultaten is geen catalogustotaal.
+Het model roept dit aan bij een vraag naar hoeveel datasets er zijn. Een telling van zoekresultaten is geen catalogustotaal.
 
 De chat telt alleen RIO/DUO-records binnen het profiel mbo/hbo/wo (`tools/scopeprofiel.py`). Een record valt erbinnen als `onderwijstype` alleen MBO, HBO, WO of HO noemt, of als het ID met een reden in `TOEGELATEN` staat. De enige vo-uitzondering zijn de tien bronnen in `VO_CONTEXT`: ze vallen binnen het profiel en tellen mee, maar zoeken toont ze alleen bij een vraag over het ho of over doorstroom uit het vo (zie [`search_catalog`](#search_catalog)). Al het andere valt erbuiten: po/so/vo, gemengde bestanden, records zonder besluit, en wat `onderwijsbronnen` als `buiten_scope` markeert. Zoeken telt ze niet mee; `dataset_details`, `get_duo_data` en `get_rio_data` geven voor zo'n ID `opvraagbaar: false` en `buiten_scope: true` in plaats van data, ook als het ID rechtstreeks uit de vraag komt.
 
@@ -976,7 +972,7 @@ kolomcombinaties (tot drie kolommen) die elke rij apart aanwijzen. `korrel` zegt
 Pure pandas (`tools/profiel.py`), één keer per key berekend en onthouden zolang dezelfde data onder die key
 staat; op een afgekapte pagina (`volledig: false`) is het een profiel van de pagina, met waarschuwing.
 
-**Gebruik:** vóór een som of telling over een tabel waarvan het model de korrel niet zeker weet. Een som over
+Het model roept dit aan vóór een som of telling over een tabel waarvan het model de korrel niet zeker weet. Een som over
 een kolom buiten de korrel telt dubbel (totaalrijen naast onderdelen, meerdere resources in één bestand).
 
 ---
@@ -1286,8 +1282,6 @@ Stelt een verduidelijkingsvraag aan de gebruiker wanneer de oorspronkelijke vraa
 |-----------|------|-------------|
 | `vraag` | string | De verduidelijkingsvraag |
 | `opties` | array | 2-3 keuzes met `label`, `beschrijving` en `aanbevolen` (boolean) |
-
-**Gebruik:** Wanneer ambiguïteit voorkomen kan worden. Onderbreekt de normal flow: je selecteert een optie, dan gaat het LLM een nieuwe vraag formuleren met jouw keuze.
 
 Deze tool wordt afgehandeld door de UI — de gebruiker ziet een keuzemenu en kan een optie selecteren.
 

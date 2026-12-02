@@ -9,6 +9,8 @@ en Landelijk), en waar de Studiekeuzedatabase aan staat vier, met Opleidingen (t
 
 ---
 
+_Verschillen die bewust zijn, zoals twee vergelijkingskoppen met een ander aantal: [Bekende afwijkingen](bekende-afwijkingen.md)._
+
 ## Vaste dashboards
 
 De frontend toont drie dashboards, en waar de Studiekeuzedatabase aan staat vier; ze halen hun cijfers uit de eindpunten hieronder. Beide zijn er zolang `ENABLE_DASHBOARDS`
