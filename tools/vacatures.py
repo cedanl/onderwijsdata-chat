@@ -21,6 +21,7 @@ from __future__ import annotations
 import json
 import re
 from collections import Counter
+from collections.abc import Callable
 
 import pandas as pd
 
@@ -63,12 +64,23 @@ def _slug(tekst: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", tekst.lower()).strip("-")
 
 
-def _bewaar(key: str, tabel: pd.DataFrame, tool: str, args: dict, peilmoment: str) -> None:
-    """De tabel achter een resultaat in de store, met haar laadaanroep en peilmoment (#577)."""
+Bewaar = Callable[[str, pd.DataFrame, store.KeyMeta], None]
+# De dimensies van de tabel achter elke tool: daarop vergelijkt "herhaal deze analyse" de rijen van toen en nu (#1290).
+DIMENSIES = {
+    TOOL_GET_VACATURES: ["PROVINCIE", "SECTIE", "MAAT", "Perioden"],
+    TOOL_GET_ONTSTANE_VACATURES: ["BEROEP", "NIVEAU", "Perioden"],
+}
+
+
+def _bewaar(
+    key: str, tabel: pd.DataFrame, tool: str, args: dict, peilmoment: str, bewaar: Bewaar | None = None
+) -> None:
+    """De tabel achter een resultaat in de store, met haar laadaanroep en peilmoment (#577). `bewaar` vangt haar op
+    in plaats van de store: "herhaal deze analyse" haalt de stand van nu naast die van toen (#1290, zoals #1240)."""
     meta = store.KeyMeta(
         bron="cbs", dataset=DATASET[tool], laad=(tool, args), peilmoment=peilmoment, periodekolom="Perioden"
     )
-    store.put(key, tabel, meta)
+    (bewaar or store.put)(key, tabel, meta)
 
 
 def _bron(dataset: str, titel: str, link: str, licentie: str) -> dict:
@@ -212,6 +224,18 @@ def vacaturetabel(rijen: list[dict]) -> pd.DataFrame:
 def get_vacatures(
     provincie: str | None = None, sectie: str | None = None, gemeente: str | None = None, regio: str | None = None
 ) -> str:
+    """De tool van het model: de openstaande vacatures per provincie en SBI-sectie (CBS 83599NED)."""
+    return laad_vacatures(provincie, sectie, gemeente, regio)
+
+
+def laad_vacatures(
+    provincie: str | None = None,
+    sectie: str | None = None,
+    gemeente: str | None = None,
+    regio: str | None = None,
+    bewaar: Bewaar | None = None,
+) -> str:
+    """get_vacatures, met `bewaar` voor wie de tabel zelf opvangt in plaats van de store (herhalen, #1290)."""
     if blokkade := scope_blokkade(vacatures_cbs.DATASET):
         return blokkade
     try:
@@ -244,7 +268,8 @@ def get_vacatures(
         ]
     )
     rijen = _vacaturerijen(stand, secties)
-    _bewaar(key, vacaturetabel(rijen), TOOL_GET_VACATURES, args, f"{LAATSTE_KWARTAAL} {stand.laatste.titel}")
+    peil = f"{LAATSTE_KWARTAAL} {stand.laatste.titel}"
+    _bewaar(key, vacaturetabel(rijen), TOOL_GET_VACATURES, args, peil, bewaar)
     voorlopig = any(w.voorlopig for s in secties for w in (s.laatste, s.gemiddelde))
     result = {
         "bron": _bron(vacatures_cbs.DATASET, vacatures_cbs.TITEL, vacatures_cbs.STATLINE_URL, vacatures_cbs.LICENTIE),
@@ -321,6 +346,14 @@ def _reeks(beroep: vacatures_ontstaan.Beroep) -> dict:
 
 
 def get_ontstane_vacatures(beroep: str | None = None, niveau: str = vacatures_ontstaan.SEGMENT) -> str:
+    """De tool van het model: de ontstane vacatures per jaar en beroep (CBS 85081NED), landelijk."""
+    return laad_ontstane_vacatures(beroep, niveau)
+
+
+def laad_ontstane_vacatures(
+    beroep: str | None = None, niveau: str = vacatures_ontstaan.SEGMENT, bewaar: Bewaar | None = None
+) -> str:
+    """get_ontstane_vacatures, met `bewaar` voor wie de tabel zelf opvangt in plaats van de store (#1290)."""
     if blokkade := scope_blokkade(vacatures_ontstaan.DATASET):
         return blokkade
     if niveau not in NIVEAUS:
@@ -343,7 +376,7 @@ def get_ontstane_vacatures(beroep: str | None = None, niveau: str = vacatures_on
 
     args = {"niveau": niveau, **({"beroep": gevonden.code} if gevonden else {})}
     key = ":".join(["cbs", vacatures_ontstaan.DATASET, "ontstaan", niveau, *([gevonden.code] if gevonden else [])])
-    _bewaar(key, tabel, TOOL_GET_ONTSTANE_VACATURES, args, _jarentekst(jaren))
+    _bewaar(key, tabel, TOOL_GET_ONTSTANE_VACATURES, args, _jarentekst(jaren), bewaar)
     result = {
         "bron": _bron(
             vacatures_ontstaan.DATASET,
