@@ -555,7 +555,7 @@ Postgres verhuisd (`rate_limit_hits`, gedeeld door alle pods en bestand tegen ee
 de beurt onder een advisory lock en staat de SRAM-gebruikersinfo in Postgres (`oidc_gebruikers`, 2026-11-25). De
 gelijktijdigheidstellers blijven bewust per pod (Decision, hieronder). Nog open: de herlaadvlag (`tools/herlaad.py`);
 "Limieten beginnen na een herstart op nul" (Trade-offs) geldt alleen nog voor de gelijktijdigheidstellers, en die zijn na
-een herstart ook echt nul
+een herstart ook echt nul. Vervolg: ADR-012 (sticky sessions en een PodDisruptionBudget als chartknoppen).
 
 ### Problem
 Dit beschrijft de situatie vóór de eerste stap; de stand na die stap staat in de status hierboven.
@@ -622,6 +622,40 @@ betekent één pod: geen hoge beschikbaarheid, en elke uitrol een onderbreking (
       streefwaarde;
     - het quotum laat twee pods toe en de eerste stap (limieten en cache naar Postgres) is klaar;
     - de server schrijft zijn beurten zelf weg, waardoor de recepten niet meer per proces hoeven te wachten.
+
+---
+
+## ADR-012: Sticky sessions voor staat in het geheugen, de database voor recepten en de herlaadvlag
+
+**Date:** 2026-12-02
+**Status:** Decided; de chartknoppen bestaan, standaard uit. Geen omgeving draait meer dan één pod (ADR-011 blijft
+gelden tot een omgeving opschaalt). Opvolger van ADR-011.
+
+### Problem
+ADR-011 noemt als vervolg "sticky sessions of een gedeelde store". Met twee pods komt een verzoek soms bij de pod die
+de staat niet kent: de tabel achter een CSV-download (`tools/store.py`), de open chat-WebSocket, de dashboard-refresh.
+Daarnaast leven de wachtende recepten (`agent/recepten.py`) en de herlaadvlag (`tools/herlaad.py`) per proces.
+
+### Decision
+- **Sticky sessions voor wat in het geheugen moet blijven:** de datastore achter een CSV-download, de WebSocket en de
+  gelijktijdigheidstellers (die beschermen de pod zelf, ADR-011). Traefik leest de cookie van de Service; de chart
+  zet hem met `sticky.cookie.enabled` (cookie `odc_affinity`, `secure`, `httpOnly`, `sameSite: lax`).
+- **De database voor wat elke pod moet zien:** de wachtende recepten en de herlaadvlag. Een gesprek opslaan
+  (`PUT /api/conversations/{id}`) hangt dan niet meer af van de pod.
+- **PodDisruptionBudget** met `podDisruptionBudget.enabled` en `minAvailable: 1`, alleen gerenderd als `replicaCount`
+  groter is dan 1.
+- Beide knoppen staan standaard uit; `tests/test_manifests.py` toetst dat geen omgeving ze aanzet.
+
+### Rationale
+- Een gedeelde store voor de tabellen zou elke CSV-download en refresh een rondje naar de database kosten, voor data
+  die één gebruiker in één sessie gebruikt. Een cookie bindt die gebruiker aan zijn pod zonder codewijziging.
+- Recepten en de herlaadvlag zijn klein en moeten een herstart of een andere pod overleven: die horen in Postgres.
+- Een PDB met één pod blokkeert een node-drain; daarom de voorwaarde op `replicaCount`.
+
+### Trade-off(s)
+- Valt een pod weg, dan verliest zijn gebruiker de tabellen in het geheugen; de recepten maken de data herstelbaar.
+- De verdeling over pods is per browser, niet per verzoek: een drukke gebruiker belast één pod.
+- `secure` vraagt TLS op de ingress (overal zo).
 
 ---
 
