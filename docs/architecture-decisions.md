@@ -549,11 +549,11 @@ gesprekken en rapporten op test en playground allerlei ID-vormen: `85423NED` naa
 
 ## ADR-011: De eerste productie draait bewust één pod; schaalbaar maken is een vervolgepic
 
-**Date:** 2026-11-09; bijgewerkt 2026-11-19 en 2026-11-25
+**Date:** 2026-11-09; bijgewerkt 2026-11-19, 2026-11-25 en 2026-12-02
 **Status:** Decided; van de eerste stap zijn de tijdslimieten (login, berichten, feedback, rapport-docx, `/mcp`) naar
 Postgres verhuisd (`rate_limit_hits`, gedeeld door alle pods en bestand tegen een herstart), migreren startende pods om
-de beurt onder een advisory lock en staat de SRAM-gebruikersinfo in Postgres (`oidc_gebruikers`, 2026-11-25). De
-gelijktijdigheidstellers blijven bewust per pod (Decision, hieronder). Nog open: de herlaadvlag (`tools/herlaad.py`);
+de beurt onder een advisory lock en staan de SRAM-gebruikersinfo (`oidc_gebruikers`, 2026-11-25) en de herlaadvlag
+(`herlaadvlaggen`, 2026-12-02) in Postgres. De gelijktijdigheidstellers blijven bewust per pod (Decision, hieronder);
 "Limieten beginnen na een herstart op nul" (Trade-offs) geldt alleen nog voor de gelijktijdigheidstellers, en die zijn na
 een herstart ook echt nul. Vervolg: ADR-012 (sticky sessions en een PodDisruptionBudget als chartknoppen).
 
@@ -628,13 +628,16 @@ betekent één pod: geen hoge beschikbaarheid, en elke uitrol een onderbreking (
 ## ADR-012: Sticky sessions voor staat in het geheugen, de database voor recepten en de herlaadvlag
 
 **Date:** 2026-12-02
-**Status:** Decided; de chartknoppen bestaan, standaard uit. Geen omgeving draait meer dan één pod (ADR-011 blijft
-gelden tot een omgeving opschaalt). Opvolger van ADR-011.
+**Status:** Decided; de chartknoppen bestaan, standaard uit. De herlaadvlag staat in de database (`herlaadvlaggen`,
+2026-12-02). Geen omgeving draait meer dan één pod (ADR-011 blijft gelden tot een omgeving opschaalt). Opvolger van
+ADR-011.
 
 ### Problem
 ADR-011 noemt als vervolg "sticky sessions of een gedeelde store". Met twee pods komt een verzoek soms bij de pod die
 de staat niet kent: de tabel achter een CSV-download (`tools/store.py`), de open chat-WebSocket, de dashboard-refresh.
-Daarnaast leven de wachtende recepten (`agent/recepten.py`) en de herlaadvlag (`tools/herlaad.py`) per proces.
+Daarnaast leefden de wachtende recepten (`agent/recepten.py`) en de herlaadvlag (`tools/herlaad.py`) per proces. De
+herlaadvlag staat nu in de tabel `herlaadvlaggen`, onder een pseudoniem van de accountnaam, begrensd en met een
+bewaartermijn van 30 dagen.
 
 ### Decision
 - **Sticky sessions voor wat in het geheugen moet blijven:** de datastore achter een CSV-download, de WebSocket en de

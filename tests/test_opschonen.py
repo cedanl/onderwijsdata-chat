@@ -376,6 +376,34 @@ def test_de_opdrachtregel_noemt_de_aantallen_van_de_korte_staat(pad, capsys):
         assert f"{tabel}=1" in uitvoer
 
 
+def _herlaadvlaggen(pad) -> None:
+    """Een herlaadvlag (#1313) die 31 dagen niet is gezet, en een van 29 dagen."""
+    for key, dagen in (("duo:oud:0", 31), ("duo:jong:0", 29)):
+        _sql(
+            pad,
+            "INSERT INTO herlaadvlaggen (sleutel, key, dag, gewijzigd) VALUES ('h1:anna', ?, '01-01-2026', ?)",
+            (key, _epoch(dagen) * 1000),
+        )
+
+
+def test_een_herlaadvlag_van_31_dagen_gaat_weg_en_een_van_29_dagen_blijft(pad):
+    _herlaadvlaggen(pad)
+
+    geteld = opschonen.tel(_grenzen())
+    aantallen = opschonen.schoon_op(_grenzen())
+
+    assert _ids(pad, "SELECT key FROM herlaadvlaggen") == {"duo:jong:0"}
+    assert geteld["herlaadvlaggen"] == aantallen["herlaadvlaggen"] == 1
+    assert db.HERLAADVLAG_DAGEN == 30
+
+
+def test_de_opdrachtregel_noemt_de_herlaadvlaggen(pad, capsys):
+    _herlaadvlaggen(pad)
+
+    assert opschonen.main(["--droog"], nu=NU) == 0
+    assert "herlaadvlaggen=1" in capsys.readouterr().out
+
+
 # ── Droog, transactie en de opdrachtregel ──
 
 
@@ -416,6 +444,7 @@ def test_droog_telt_wat_de_echte_run_verwijdert_en_verwijdert_zelf_niets(pad):
         "oidc_gebruikers": 0,
         "rate_limit_hits": 0,
         "interne_fouten": 0,
+        "herlaadvlaggen": 0,
     }
     # Een tweede run vindt niets meer.
     assert set(opschonen.schoon_op(_grenzen()).values()) == {0}

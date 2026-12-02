@@ -6,13 +6,16 @@ ook niet met tachtig rapporten van een paar MB HTML (#633). Gesprekken en werkbo
 lijst van ids en daarna één voor één; een verbinding blijft alleen open voor één query, niet over een
 `yield` heen, zodat een trage download geen plek in de Postgres-pool vasthoudt (#508).
 
-Elke query filtert op `username = ?`, behalve die van `tokengebruik`, `oidc_gebruiker` en `geavanceerd`: die staan onder
-een pseudoniem van de naam (#1112, #984, #1269), dus filteren die op `sleutel = ?` met dat pseudoniem en geven de sleutel
-niet mee: `tokengebruik` alleen `dag` en `eenheden` (#1074), `oidc_gebruiker` het bewaarde SRAM-profiel (`gegevens`,
-ontleed) en `expires_at` (#1209), `geavanceerd` de keuze (`aan`) en `gewijzigd`. Niet in de export: andermans rijen, ingetrokken tokens en de `localStorage` van de browser.
+Elke query filtert op `username = ?`, behalve die van `tokengebruik`, `oidc_gebruiker`, `geavanceerd` en
+`herlaadvlaggen`: die staan onder een pseudoniem van de naam (#1112, #984, #1269, #1313), dus filteren die op
+`sleutel = ?` met dat pseudoniem en geven de sleutel niet mee: `tokengebruik` alleen `dag` en `eenheden` (#1074),
+`oidc_gebruiker` het bewaarde SRAM-profiel (`gegevens`, ontleed) en `expires_at` (#1209), `geavanceerd` de keuze (`aan`)
+en `gewijzigd`, `herlaadvlaggen` per datakey `key`, `dag` en `gewijzigd`. Niet in de export: andermans rijen, ingetrokken
+tokens en de `localStorage` van de browser.
 Kolomnamen zijn die van de database (`html_content`, zoals `GET /api/workbooks/{id}`). Een nieuwe soort komt achteraan
 en verhoogt `SCHEMA_VERSION` niet: hij voegt alleen een sleutel toe. Zo ook `reden_leeg` in een lege `beurtbewijs`-rij
-(#1217), `oidc_gebruiker` (#1209), `geavanceerd` (#1269) en `hoofdgetal` in een `beurtbewijs`-rij (#1276).
+(#1217), `oidc_gebruiker` (#1209), `geavanceerd` (#1269), `hoofdgetal` in een `beurtbewijs`-rij (#1276) en
+`herlaadvlaggen` (#1313).
 """
 
 import json
@@ -169,6 +172,15 @@ def geavanceerd(username: str) -> Iterator[dict]:
         yield {"aan": bool(row["aan"]), "gewijzigd": row["gewijzigd"]}
 
 
+def herlaadvlaggen(username: str) -> Iterator[dict]:
+    """Welke data voor het account opnieuw bij de bron is opgehaald, na een herstart of op een andere pod (#1313): per
+    datakey (`key`) de dag (`dag`, dd-mm-jjjj) en `gewijzigd` (ms sinds epoch), zonder de sleutel."""
+    yield from _rijen(
+        "SELECT key, dag, gewijzigd FROM herlaadvlaggen WHERE sleutel = ? ORDER BY gewijzigd, key",
+        (db.herlaadvlag_sleutel(username),),
+    )
+
+
 SOORTEN: dict[str, Callable[[str], Iterator[dict]]] = {
     "conversations": conversations,
     "workbooks": workbooks,
@@ -179,6 +191,7 @@ SOORTEN: dict[str, Callable[[str], Iterator[dict]]] = {
     "tokengebruik": tokengebruik,
     "oidc_gebruiker": oidc_gebruiker,
     "geavanceerd": geavanceerd,
+    "herlaadvlaggen": herlaadvlaggen,
 }
 
 

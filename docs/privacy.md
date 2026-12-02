@@ -55,6 +55,7 @@ Per account, in `persistence/db.py` (SQLite lokaal, PostgreSQL op SDP):
 | Tokengebruik per dag: hoeveel de vragen van een account het model kostten, als één getal per dag, onder een pseudoniem van de accountnaam (een HMAC met een geheim van de server, `core/pseudoniem.py`, geen kale hash); geen vraag, antwoord of tijdstip | `tokengebruik` | 62 dagen (deze en de vorige maand, voor het dag- en maandbudget); de nachtelijke taak ruimt ze op; eerder als de gebruiker al zijn gegevens verwijdert, en in de export |
 | Tellers van de limieten (inloggen, berichten, feedback, Word-export, `/mcp`): één rij per meegetelde poging, onder een pseudoniem van de accountnaam, bij het inloggen samen met het IP-adres, of van het IP-adres (een HMAC met een geheim van de server, geen kale hash); geen inhoud. Alleen met PostgreSQL: lokaal telt het geheugen | `rate_limit_hits` | tot de poging uit het venster van de limiet valt (1 tot 10 minuten); verlopen rijen ruimt de nachtelijke taak op en elke start van de app |
 | De instelling "Geavanceerd": aan of uit, en wanneer je haar laatst wijzigde, onder een pseudoniem van de accountnaam (een HMAC met een geheim van de server, `core/pseudoniem.py`). Alleen met een eigen login, en pas als je een keuze maakt of als je account op de pilotlijst `GEAVANCEERD_PILOT` staat (dan bij je eerste login "aan"); geen rol, instelling of functie | `geavanceerd` | geen termijn: de rij blijft staan tot de gebruiker al zijn gegevens verwijdert, ook als het account daarna nooit meer inlogt. Een keuze, ook "uit", moet blijven staan, anders zet de pilotlijst haar bij de volgende login terug. De nachtelijke opschoning slaat haar over; de rij heeft alleen aan/uit en een tijdstip onder een pseudoniem, en staat in de export |
+| Herlaadvlag: welke data na een herstart van de app of op een andere server opnieuw bij de bron is opgehaald voor een antwoord van de gebruiker, zodat dat antwoord en de download melden dat de cijfers kunnen afwijken. Per vlag de datakey (bron en dataset, zoals `duo:p01hoinges:0`), de dag van het ophalen en het tijdstip waarop de vlag is gezet, onder een pseudoniem van de accountnaam (een HMAC met een geheim van de server, `core/pseudoniem.py`); geen vraag, antwoord of cijfers. Zonder eigen login staat de vlag onder het gedeelde account `gast` | `herlaadvlaggen` | 30 dagen nadat de vlag voor het laatst is gezet; de nachtelijke taak ruimt ze op en elke start van de app. Hooguit 5000 vlaggen tegelijk: daarboven gaan de oudste weg. Eerder als de gebruiker al zijn gegevens verwijdert, en in de export |
 | Interne fouten: het fout-ID uit de melding, het tijdstip, waar in de verwerking, het type van de fout met de lengte en een hash van de fouttekst, de plaats in de code (bestand, regel en functie) en de versie van de app; geen accountnaam, vraag, antwoord of fouttekst | `interne_fouten` | 30 dagen; de nachtelijke taak ruimt ze op en elke start van de app. Niet aan een account gekoppeld, dus niet in de export en niet bij "verwijder al mijn gegevens" |
 | Na "verwijder al mijn gegevens": de accountnaam als hash, zodat geen enkele sessie van vóór dat moment nog geldt | `revoked_users` | tot elke sessie van vóór het verwijderen verlopen is (standaard 24 uur) |
 
@@ -79,7 +80,7 @@ OTC-omgevingen zijn nog niet uitgerold). Op `development` en in de vervallen map
 termijnen staan in de tabel hierboven: gesprekken en feedback 90 dagen, rapporten en dashboards 365 dagen, langer
 omdat een rapport het resultaat is dat je bewaart en terugkijkt. Ze zijn in te stellen met
 `BEWAARTERMIJN_GESPREKKEN_DAGEN` en `BEWAARTERMIJN_RAPPORTEN_DAGEN`; een ongeldige waarde of een termijn onder de 7
-dagen verwijdert niets. Dezelfde taak ruimt ook de korte staat op: tokengebruik na 62 dagen, ingetrokken sessies en accounts als hun sessie is verlopen, pogingen in `rate_limit_hits` als ze uit het venster van de limiet zijn gevallen, en interne fouten na 30 dagen; dat gebeurt dus ook op een pod die weken niet herstart. De instelling "Geavanceerd" (`geavanceerd`) heeft geen termijn en blijft dus staan tot "verwijder al mijn gegevens" (zie de tabel). De serverlogs en de back-ups van de beheerder vallen buiten deze opschoning.
+dagen verwijdert niets. Dezelfde taak ruimt ook de korte staat op: tokengebruik na 62 dagen, ingetrokken sessies en accounts als hun sessie is verlopen, pogingen in `rate_limit_hits` als ze uit het venster van de limiet zijn gevallen, interne fouten na 30 dagen en herlaadvlaggen (`herlaadvlaggen`) 30 dagen nadat ze voor het laatst zijn gezet; dat gebeurt dus ook op een pod die weken niet herstart. De instelling "Geavanceerd" (`geavanceerd`) heeft geen termijn en blijft dus staan tot "verwijder al mijn gegevens" (zie de tabel). De serverlogs en de back-ups van de beheerder vallen buiten deze opschoning.
 
 Verwijderen maakt gegevens niet langer beschikbaar via de app; onmiddellijke, onherstelbare vernietiging op schijf wordt niet
 gegarandeerd. Op de lokale SQLite-terugval maakt de app verwijderde en overschreven tekst leeg in het databasebestand
@@ -155,7 +156,8 @@ plaats in de code en de versie, zonder fouttekst en niet gekoppeld aan een accou
   organisatie en instelling uit SRAM erin (`oidc_gebruiker`: één rij met het bewaarde profiel in `gegevens` en
   `expires_at`, zonder het pseudoniem; geen rij of een verlopen rij geeft `[]`; `schema_version` blijft 1).
   Je keuze voor "Geavanceerd" staat er ook in (`geavanceerd`: één rij met `aan` en `gewijzigd`, zonder het pseudoniem;
-  `[]` als je nog niets koos).
+  `[]` als je nog niets koos), en welke data voor jou opnieuw bij de bron is opgehaald (`herlaadvlaggen`: per vlag
+  `key`, `dag` en `gewijzigd`, zonder het pseudoniem; `[]` als er geen is).
   Een antwoord zonder toolstap staat er ook in, met lege `lineage`, `rekenbewijs`, `bronnen` en `figuren`; zo'n rij
   heeft de extra sleutel `reden_leeg` ("geen toolstap in deze beurt"), zodat ze niet als ontbrekende data leest (`schema_version` blijft 1). Niet erin: wat alleen
   in je browser staat. Zonder eigen login (iedereen is dan `gast`) kan het niet: de knop ontbreekt en de server
@@ -167,7 +169,8 @@ plaats in de code en de versie, zonder fouttekst en niet gekoppeld aan een accou
   en dashboards, al je feedback, datarecepten en het bewijs per antwoord) en je tokengebruik, dat onder het
   pseudoniem van je accountnaam staat (de dag- en maandteller beginnen dan opnieuw), en je naam, organisatie
   en instelling uit SRAM in `oidc_gebruikers`, ook onder een pseudoniem (in dezelfde transactie:
-  lukt die niet, dan blijft ook dit staan en blijven je sessies geldig), en je keuze voor "Geavanceerd" (`geavanceerd`). Daarna gaat ook de kopie in deze browser weg;
+  lukt die niet, dan blijft ook dit staan en blijven je sessies geldig), je keuze voor "Geavanceerd" (`geavanceerd`) en
+  je herlaadvlaggen (`herlaadvlaggen`). Daarna gaat ook de kopie in deze browser weg;
   je wordt uitgelogd en al je sessies worden ingetrokken, ook die op een ander apparaat
 : een open chat daar sluit bij de volgende vraag. De tellers in `rate_limit_hits` gaan niet direct weg: ze
   staan onder een pseudoniem en hebben geen accountnaam om op te verwijderen (hoogstens tien minuten). Wat blijft
