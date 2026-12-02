@@ -1,5 +1,5 @@
 ### De PDF van een rapport in Npuls-huisstijl (#1037)
-- "Opslaan als PDF" drukt het rapport af met het Npuls-logo en "EDUdata" in de kop, de titel in Npuls-oranje, links en
+- "Opslaan als PDF" drukt het rapport af met het Npuls-logo en "openEDUdata+" in de kop, de titel in Npuls-oranje, links en
   nadruk in Npuls-blauw, zwarte tekst en roze vlakken voor de metaregel, de bronregel onder een grafiek en de
   verantwoording. De letter is General Sans als die op de computer staat, anders Inter of Arial; het rapport laadt geen
   lettertype of logo van buiten.

@@ -2,13 +2,13 @@
 icon: lucide/house
 ---
 
-# Onderwijsdata Chat
+# openEDUdata+
 
 **Stel vragen over open Nederlandse onderwijsdata via een AI-assistent.**
 
 <video src="assets/demo.mp4" controls width="100%"></video>
 
-Onderwijsdata Chat is een AI-assistent voor open Nederlandse onderwijsdata. Je stelt een vraag in gewone taal. De assistent haalt de data op uit open bronnen, een taalmodel formuleert het antwoord en code controleert de getallen tegen de opgehaalde data. Je hoeft niet te programmeren en je hoeft niets te downloaden.
+openEDUdata+ is een AI-assistent voor open Nederlandse onderwijsdata. Je stelt een vraag in gewone taal. De assistent haalt de data op uit open bronnen, een taalmodel formuleert het antwoord en code controleert de getallen tegen de opgehaalde data. Je hoeft niet te programmeren en je hoeft niets te downloaden.
 
 ## Wie zit erachter
 
@@ -20,7 +20,7 @@ Het project is van CEDA (Centrum Educatieve Data Analyse), onderdeel van [Npuls]
 
 | Je wilt | Ga naar |
 |---------|---------|
-| Weten wat dit is en voor wie | [Over Onderwijsdata Chat](product/over.md) |
+| Weten wat dit is en voor wie | [Over openEDUdata+](product/over.md) |
 | Zien wat je ermee kunt | [Wat kun je ermee](product/mogelijkheden.md) en [Voorbeeldvragen](product/voorbeelden.md) |
 | Zelf beginnen | [Aan de slag als gebruiker](product/aan-de-slag.md) |
 | Weten waar de cijfers vandaan komen | [Databronnen begrijpen](product/databronnen.md) |

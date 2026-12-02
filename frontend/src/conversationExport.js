@@ -4,6 +4,7 @@
 // default: an audit file is about the answer, not about the retries on the way.
 // Het notebook (#1247) is hetzelfde gesprek uit dezelfde blokken, met de code als cellen.
 import { conversationTitle } from './conversationTitle'
+import { PRODUCTNAAM } from './constants'
 import { meldingRegels, metBronnen } from './answerBlocks'
 import { manifestRegels } from './manifestRegels'
 import { VASTE_MAAT_UITLEG, vasteMaat, vasteMaatLabel, vastgelegdTekst } from './vasteMaat'
@@ -74,7 +75,7 @@ const titel = messages => conversationTitle(messages.find(m => m.role === 'user'
 export const exportBestandsnaam = (messages, extensie) => titel(messages).replace(/[^a-zA-Z0-9]/g, '_') + extensie
 
 export function conversationMarkdown(messages, { snippets = true, fouten = false, datum }) {
-  const blocks = [`# ${titel(messages)}`, `Geëxporteerd uit openEDUdata+ op ${datum}.`]
+  const blocks = [`# ${titel(messages)}`, `Geëxporteerd uit ${PRODUCTNAAM} op ${datum}.`]
   let vraag = 0
   for (const msg of messages) {
     if (msg.role === 'user') blocks.push(`## Vraag ${++vraag}`, msg.content)
@@ -116,7 +117,7 @@ const regels = tekst => tekst.trimEnd().split('\n').map((r, i, a) => (i < a.leng
 export function conversationNotebook(messages, { fouten = false, datum }) {
   const cellen = [{ type: 'markdown', tekst: [
     `# ${titel(messages)}`,
-    `Geëxporteerd uit openEDUdata+ op ${datum}.`,
+    `Geëxporteerd uit ${PRODUCTNAAM} op ${datum}.`,
     'Draai de cellen van boven naar beneden. Een bron kan sinds de export nieuwe of herziene cijfers hebben; ' +
       'de herkomst onder elk antwoord noemt de dataversie waarmee de app rekende.',
   ].join('\n\n') }]

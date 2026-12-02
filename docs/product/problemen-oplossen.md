@@ -22,7 +22,7 @@ icon: lucide/life-buoy
 
 ## Als de assistent wordt bijgewerkt of even niet bereikbaar is
 
-Onderwijsdata Chat draait als één serverproces. Dat houdt de dienst eenvoudig, maar je kunt het als gebruiker merken.
+openEDUdata+ draait als één serverproces. Dat houdt de dienst eenvoudig, maar je kunt het als gebruiker merken.
 
 - **Beschikbaarheid: best effort.** We streven ernaar dat de assistent bereikbaar is, maar er is geen afgesproken percentage en geen garantie. De assistent is in de demofase.
 - **Updates komen wanneer ze nodig zijn.** Er zijn geen vaste onderhoudsvensters. Tijdens een update is de assistent even niet bereikbaar. Wat je dan ziet:

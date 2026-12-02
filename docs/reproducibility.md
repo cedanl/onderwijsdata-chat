@@ -261,6 +261,35 @@ komen. Het schema blijft daarmee `onderwijsdata-chat/bewijs/1`. Een voorbeeld, i
 Met `toolstappen[].snippet` herhaal je de stappen (zie hierboven), met `manifest.data_as_of` zie je of het dezelfde
 data is.
 
+## Een antwoord citeren
+
+Naast de kopieerknop van een dataantwoord staat de knop **Citeer**: hij kopieert een kant-en-klare
+bronvermelding in twee lagen naar het klembord. Hij staat alleen bij een afgerond antwoord met bronnen; een vast
+antwoord uit code zonder bronnen heeft hem niet. Zonder klembord (een pagina zonder https) zegt de knop "Kopiëren
+mislukt", zoals de kopieerknop.
+
+- **Laag 1, de bronnen.** Per bron één regel: de bronregel onder het antwoord (dataset met ID, versie, opgehaald op),
+  aangevuld uit het manifest van het antwoord. Een DUO-bestand krijgt zijn bestandsversie en md5, een CBS- of
+  RIO-tabel haar inhoudshash, en een CBS-tabel met voorlopige jaren het woord "voorlopig". Een koppeling van
+  twee bronnen geeft twee regels.
+- **Laag 2, de bewerking.** Eén regel: "Bewerkt met openEDUdata+ v&lt;versie&gt; (commit &lt;commit&gt;), CEDA/Npuls,
+  &lt;datum van kopiëren&gt;", met de inhoudshashes en md5's erachter. Versie en commit komen uit het manifest: de versie
+  die het antwoord maakte. Een antwoord zonder manifest (een gesprek dat uit de database is teruggezet) noemt de
+  versie van nu uit `/version` en geen commit, want de commit van nu hoeft niet die van het antwoord te zijn. De naam
+  is dezelfde als `title` in `CITATION.cff`.
+
+Een voorbeeld, voor een antwoord dat CBS en DUO koppelt:
+
+```text
+CBS · Hoger onderwijs; ingeschrevenen (85423NED), 2023/24 t/m 2025/26, cijfers 2025/26 voorlopig, bijgewerkt door CBS op 10-04-2026, opgehaald op 25-11-2026, inhoudshash 3f2a9c01be77.
+DUO · Ingeschrevenen hbo (p01hoinges), versie van 30-10-2026, md5 9e107d9d372bb6826bd81d3542a419d6.
+Bewerkt met openEDUdata+ v2.8.0 (commit 487d8d3), CEDA/Npuls, 26-11-2026; inhoudshash 3f2a9c01be77; md5 9e107d9d372bb6826bd81d3542a419d6.
+```
+
+De tekst komt alleen uit het bericht en de appversie (`frontend/src/citeerregel.js`); de knop roept geen nieuwe API
+aan. Met de inhoudshash en de md5 controleer je later of het dezelfde data is
+([Is het dezelfde data?](#is-het-dezelfde-data-peildag-bestandsversie-en-hash)).
+
 ## Voor onderzoekers
 
 - Export je chat-sessie na elke analyse: per antwoord staat er een blok "Herkomst" in met model, versies en dataversie; bij een teruggezet gesprek ontbreekt dat

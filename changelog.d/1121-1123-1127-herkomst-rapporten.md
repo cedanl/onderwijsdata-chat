@@ -12,5 +12,5 @@
 
 ### Een afgedrukt dashboard heeft een kop met naam, instelling, datum en productnaam (#1127)
 - "Afdrukken of als pdf bewaren" op een vast dashboard begint nu met dezelfde Npuls-printkop als de rapport-PDF: het
-  logo met "EDUdata", de naam van het dashboard, de instelling en "Afgedrukt op" met de datum van het afdrukken (niet van
+  logo met "openEDUdata+", de naam van het dashboard, de instelling en "Afgedrukt op" met de datum van het afdrukken (niet van
   het openen van de pagina). Een geprinte dashboard-PDF is zo te dateren en te herleiden. Op het scherm verandert niets.

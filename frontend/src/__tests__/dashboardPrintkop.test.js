@@ -59,7 +59,7 @@ describe('de printkop van een dashboard (#1127)', () => {
     logo.innerHTML = NPULS_LOGO_SVG
     expect(merk.querySelector('svg').outerHTML).toBe(logo.firstChild.outerHTML)
     expect(merk.textContent).toBe(NPULS_PRODUCTNAAM)
-    expect(NPULS_PRODUCTNAAM).toBe('EDUdata')
+    expect(NPULS_PRODUCTNAAM).toBe('openEDUdata+') // de productnaam van #1183, niet meer 'EDUdata'
     expect(NPULS_LETTER).toContain('General Sans')
     expect(kop.style.fontFamily).toContain('General Sans')
     expect(kop.querySelector('[data-onderdeel="titel"]').style.color).toBe(kleur(NPULS.oranje))

@@ -10,6 +10,7 @@ from docx import Document
 from docx.oxml.ns import qn
 from docxtpl import DocxTemplate
 
+from core.productnaam import PRODUCTNAAM
 from tests.rapport_docx_hulp import FIXTURES, RAPPORT_HTML, png
 from tools.rapport_docx import render as render_module
 from tools.rapport_docx.afbeeldingen import (
@@ -265,7 +266,7 @@ def test_npuls_huisstijl():
     fonts = zipfile.ZipFile(SJABLOON).read("word/fontTable.xml").decode()
     assert '<w:font w:name="General Sans"><w:altName w:val="Inter"/>' in fonts
     kop = doc.sections[0].header
-    assert "openEDUdata+" in kop.paragraphs[0].text
+    assert PRODUCTNAAM in kop.paragraphs[0].text  # de naam van #1183 (core/productnaam.py)
     assert kop.part.rels and any(r.reltype.endswith("/image") for r in kop.part.rels.values())
     voet = zipfile.ZipFile(SJABLOON).read("word/footer1.xml").decode()
     assert 'w:instr="PAGE"' in voet and 'w:instr="NUMPAGES"' in voet

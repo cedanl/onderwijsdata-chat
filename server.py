@@ -24,6 +24,7 @@ from core.config import MAX_REQUEST_BYTES
 from core.logging_util import foutkenmerk
 from core.metrics import HttpMeting
 from core.pakketherkomst import korte_commit
+from core.productnaam import PRODUCTNAAM
 from core.verzoeklimiet import Verzoeklimiet
 from frontend_static import mount_frontend
 from logging_config import setup_logging
@@ -187,7 +188,7 @@ async def info() -> dict:
     maar het eindpunt is zonder token bereikbaar en die details helpen vooral een
     aanvaller (#518)."""
     return {
-        "name": "Onderwijsdata Chat",
+        "name": PRODUCTNAAM,
         "oidc_enabled": is_oidc_configured(),
     }
 
@@ -271,7 +272,7 @@ def create_app(*, api_docs: bool | None = None, frontend_dist: Path | None = Non
     docs = Config.api_docs() if api_docs is None else api_docs
     mcp = McpEindpunt.uit_config()
     app = FastAPI(
-        title="Onderwijsdata Chat",
+        title=PRODUCTNAAM,
         version=app_versie(Config.APP_VERSION),
         docs_url=None,
         redoc_url=None,

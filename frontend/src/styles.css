@@ -822,6 +822,9 @@ html.dark .login-melding { color: var(--accent-text); }
 .message-bubble-assistant .copy-btn-message { top: 0; right: 0; }
 .message-bubble-assistant:hover .copy-btn-message,
 .message-bubble-assistant:focus-within .copy-btn-message { opacity: 1; }
+/* "Citeer" (#1245) staat onder de kopieerknop, in dezelfde rechterrand: naast elkaar kwam hij in de tekst, en de pil
+   "Gekopieerd" van de ene knop schoof over de andere. */
+.message-bubble-assistant .copy-btn-citeer { top: 32px; }
 
 /* User message copy button */
 .message.user .message-bubble { position: relative; }
@@ -2087,6 +2090,8 @@ html.dark .suggested-btn:hover {
   /* Copied pill: keep the desktop 8px between frame and label. */
   .copy-btn[data-copied] { padding-inline: calc(8px + (var(--tap-min) - 28px) / 2 - 1px); }
   .copy-btn-message { top: 0; right: 0; }
+  /* Onder het 44px-tikvlak van de kopieerknop, in dezelfde goot (#623): de tikvlakken raken elkaar niet. */
+  .message-bubble-assistant .copy-btn-citeer { top: var(--tap-min); }
   .copy-btn-code { top: 8px; right: 0; }
   /* #623: de goot rechts houdt het 44px-tikvlak van de kopieerknop van het bericht buiten de tekstkolom, zodat
      het tikvlak van een codeblok-knopje eronder (8px) en dat van de CSV-knop op een figuur (5,5px voorbij de

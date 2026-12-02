@@ -735,7 +735,7 @@ describe('afrondingsnoot onder een rapportgrafiek (#651)', () => {
   })
 })
 
-// De PDF in Npuls-huisstijl (#1037): logo en "EDUdata" in de kop, Npuls-kleuren en -letter, alleen in print.
+// De PDF in Npuls-huisstijl (#1037): logo en de productnaam (#1122) in de kop, Npuls-kleuren en -letter, alleen in print.
 describe('printstijl in Npuls-huisstijl (#1037)', () => {
   const bron = {
     bron: 'CBS', tekst: 'CBS · Hoger onderwijs (85423NED)', url: 'https://opendata.cbs.nl/ODataApi/OData/85423NED',
@@ -752,7 +752,7 @@ describe('printstijl in Npuls-huisstijl (#1037)', () => {
   const decl = (body, eigenschap) => body.match(new RegExp(`(?:^|;)${eigenschap}:([^;]+)`))?.[1]
   const printRegel = selector => print.filter(r => r.selectors.includes(selector)).map(r => r.body).join(';')
 
-  it('zet het Npuls-logo inline in de kop, met "EDUdata" ernaast', () => {
+  it('zet het Npuls-logo inline in de kop, met de productnaam openEDUdata+ ernaast (#1122)', () => {
     const doc = new JSDOM(html).window.document
     const merk = doc.querySelector('.header > .print-merk')
     const svg = merk.querySelector('svg')
@@ -760,7 +760,7 @@ describe('printstijl in Npuls-huisstijl (#1037)', () => {
     expect(svg.getAttribute('viewBox')).toBe('0 0 72 72')
     expect(svg.querySelector('g').getAttribute('fill')).toBe('#000000')
     expect(svg.querySelectorAll('circle')).toHaveLength(70)
-    expect(merk.textContent.trim()).toBe('EDUdata')
+    expect(merk.textContent.trim()).toBe('openEDUdata+')
     // Het label "Rapport" blijft.
     expect(doc.querySelector('.header-label').textContent).toBe('Rapport')
   })

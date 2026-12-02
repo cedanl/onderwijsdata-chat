@@ -20,7 +20,7 @@ VOICE = "nl_NL-mls_5809-low"
 # ~220 woorden, ~100 seconden — afgestemd op de 5 scènes van de demo-video (1:48)
 # Scène 1: Homepage | Scène 2: Instellingen | Scène 3: Chat | Scène 4: Dashboard | Scène 5: Dark mode
 NARRATIE = """\
-Onderwijsdata Chat is een AI-assistent voor open Nederlandse onderwijsdata. \
+openEDUdata+ is een AI-assistent voor open Nederlandse onderwijsdata. \
 De homepage geeft direct toegang tot chat en dashboards, zonder BI-kennis of technische achtergrond. \
 De assistent beschikt over honderdtwintig open datasets uit CBS, RIO en DUO.
 

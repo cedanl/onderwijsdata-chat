@@ -21,6 +21,23 @@ import { ReasoningPanel, TellingDetails, MessageContent, isAwaitingFirstToken, w
 import { PlotlyFigure } from './PlotlyFigure'
 import { WEGGEGAAN } from '../weggegaan'
 import { useGeavanceerd } from '../geavanceerd'
+import { citeerbaar, citeerTekst } from '../citeerregel'
+import { useAppVersie } from '../hooks/useAppVersie'
+
+// Aanhalingstekens: het icoon van "Citeer" (#1245), in de lijnstijl van het kopieericoon.
+const CITEER_ICOON = (
+  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M3 21c3 0 7-1 7-8V5c0-1.25-.76-2-2-2H4c-1.25 0-2 .75-2 1.97V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .01-1 1.03V20c0 1 0 1 1 1z" />
+    <path d="M15 21c3 0 7-1 7-8V5c0-1.25-.76-2-2-2h-4c-1.25 0-2 .75-2 1.97V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z" />
+  </svg>
+)
+
+// "Citeer" naast de kopieerknop (#1245): kopieert de bronvermelding in twee lagen (citeerregel.js), met dezelfde
+// terugval als de kopieerknop zonder klembord. De versie komt uit het manifest; alleen zonder vraagt de knop /version.
+function CiteerKnop({ msg }) {
+  const versie = useAppVersie(!msg.manifest?.app)
+  return <CopyButton text={citeerTekst(msg, { versie })} className="copy-btn-message copy-btn-citeer" label="Citeer" icon={CITEER_ICOON} />
+}
 
 // De bubbel van één bericht: vraag, antwoord, grafieken, verduidelijking en de knoppen eronder. Uit ChatPage.jsx
 // gehaald (#696); ChatPage exporteert Message opnieuw, zodat bestaande imports blijven werken.
@@ -180,6 +197,7 @@ export function Message({ msg, gesprekId = null, vraag = null, figures = null, v
         {(awaiting || exportable || inhoud) && (
           <div className={`message-bubble message-bubble-assistant${msg.isError ? ' message-bubble-error' : ''}`}>
             {msg.content && <CopyButton text={kopieVan(msg)} className="copy-btn-message" />}
+            {settled && msg.content && citeerbaar(msg) && <CiteerKnop msg={msg} />}
             <MessageContent msg={msg} blocks={blocks} />
             {/* Direct onder de tekst (#429): een ingehouden antwoord zegt "Hieronder staat wat er
                 niet klopte", en grafieken met hun knoppen mogen daar niet tussen staan. */}

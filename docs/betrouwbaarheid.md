@@ -1,6 +1,6 @@
 # Betrouwbaarheid per release
 
-Per release staat hier hoe vaak EDUdata de vaste vragenset goed beantwoordde. De vragen en hun verwachte antwoorden
+Per release staat hier hoe vaak openEDUdata+ de vaste vragenset goed beantwoordde. De vragen en hun verwachte antwoorden
 staan openbaar in [`tests/e2e/evaluations.json`](https://github.com/cedanl/onderwijsdata-chat/blob/main/tests/e2e/evaluations.json),
 de ijkwaarden rechtstreeks uit CBS, DUO en RIO in
 [`tests/e2e/ijkwaarden.json`](https://github.com/cedanl/onderwijsdata-chat/blob/main/tests/e2e/ijkwaarden.json)
