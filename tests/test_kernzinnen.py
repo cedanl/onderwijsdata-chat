@@ -1,0 +1,364 @@
+"""Voorbehouden in de kernzin, uit code (#1320): UWV-weging (#1293), UWV-archief bij een actuele vraag (#1299), ROA hbo
+en wo samen (#1298) en een correlatie op weinig punten (#1300).
+
+De modeltekst komt uit een nagebootste lus (zoals tests/test_premisse.py): de tests gaan over wat de code met die tekst
+doet, niet over wat een echt model schrijft.
+"""
+
+import asyncio
+import importlib
+import json
+from datetime import UTC, datetime
+from unittest.mock import patch
+
+import pandas as pd
+import pytest
+
+from agent.budget import DEELANTWOORD
+from agent.controles import CONTROLENAMEN, antwoordcontrole
+from agent.kernzinnen import (
+    UWV_ACTUEEL,
+    correlatie,
+    eerste_zin,
+    kernzinnen,
+    met_kernzinnen,
+    samenhangzin,
+    toegeschreven_weging,
+)
+from agent.loop import LoopResult
+from agent.telprofielen.vacatures import _ARCHIEF, is_archiefvraag
+from core import actualiteit
+from data import arbeidsmarkt
+from tools.arbeidsmarkt import get_uwv_vacatures
+from tools.schemas import TOOL_GET_ROA_BENCHMARK, TOOL_GET_UWV_VACATURES
+
+_UWV = pd.DataFrame(
+    {
+        "PEILDATUM": ["16-05-2023"] * 4,
+        "PROVINCIE": ["Utrecht"] * 4,
+        "GEMEENTE": ["Utrecht", "Utrecht", "Amersfoort", "Amersfoort"],
+        "BEROEPENCLUSTER": ["Verpleegkundigen", "Helpenden", "Verzorgenden", "Programmeurs"],
+        "AANTAL": [600, 300, 208, 400],
+    }
+)
+_ACTUELE_VRAAG = "Hoeveel vacatures staan er volgens UWV in de zorg in regio Utrecht?"
+
+
+@pytest.fixture
+def uwv(monkeypatch):
+    monkeypatch.setattr(actualiteit, "nu", lambda: datetime(2026, 11, 25, tzinfo=UTC))
+    with (
+        patch.object(arbeidsmarkt, "_uwv", return_value=_UWV),
+        patch("tools.arbeidsmarkt.scope_blokkade", return_value=None),
+    ):
+        yield
+
+
+def _gewogen() -> tuple[str, int]:
+    uit = get_uwv_vacatures("Utrecht", sector="Zorg en welzijn")
+    return uit, json.loads(uit)["gewogen_aandeel"]["vacatures_sector"]
+
+
+def _nl(getal: int) -> str:
+    return f"{getal:,}".replace(",", ".")
+
+
+def _beurt(monkeypatch, vraag: str, tekst: str, steps: list[tuple[str, str]]) -> dict:
+    """Eén beurt door run(), met een nagebootste lus die `steps` deed en `tekst` schreef: het message_end-bericht."""
+    run_module = importlib.import_module("agent.run")
+
+    async def nep_lus(*args, **kwargs):
+        return LoopResult(
+            text=tekst,
+            finish_reason="stop",
+            steps=steps,
+            tool_calls=[{"name": tool, "arguments": "{}"} for tool, _ in steps],
+        )
+
+    monkeypatch.setattr(run_module, "tool_loop", nep_lus)
+    events: list[dict] = []
+
+    async def emit(event: dict) -> None:
+        events.append(event)
+
+    asyncio.run(run_module.run([{"role": "user", "content": vraag}], {}, emit, asyncio.Event(), model="openai/gpt-4o"))
+    return next(e for e in events if e["type"] == "message_end")
+
+
+# ── Eerste zin ────────────────────────────────────────────────────────────────
+
+
+def test_de_eerste_zin_slaat_koppen_en_tabelregels_over_en_breekt_niet_op_een_getal():
+    tekst = "## Vacatures\n\n| a | b |\n\nVolgens UWV stonden er 1.108 vacatures open. Daarna meer."
+    assert eerste_zin(tekst) == "Volgens UWV stonden er 1.108 vacatures open."
+
+
+# ── #1299: een actuele UWV-vraag krijgt niet stil het archief ────────────────
+
+
+def test_het_woord_uwv_alleen_is_geen_archiefvraag():
+    assert _ARCHIEF.search("uwv") is None
+    assert not is_archiefvraag(_ACTUELE_VRAAG)
+    assert not is_archiefvraag("Hoeveel vacatures ontstonden er in 2023?")  # een CBS-jaar, geen archief
+
+
+@pytest.mark.parametrize(
+    "vraag",
+    [
+        "Hoeveel vacatures stonden er in mei 2023 volgens UWV open?",
+        "Wat zegt de momentopname van UWV over vacatures in Gelderland?",
+        "Hoeveel vacatures had UWV Open Match voor Utrecht?",
+        "Welke UWV-beroepenclusters hebben de meeste vacatures?",
+        "Hoeveel vacatures had UWV in 2023 in de zorg?",
+    ],
+)
+def test_een_historische_aanwijzing_is_een_archiefvraag(vraag):
+    assert is_archiefvraag(vraag)
+
+
+def test_een_actuele_uwv_vraag_krijgt_het_formulier_met_de_cbs_definities(monkeypatch):
+    from agent.vaste_vragen import vaste_vragen
+    from tests.telprofiel_hulp import zet_register
+
+    zet_register(monkeypatch)
+    kaarten = vaste_vragen(_ACTUELE_VRAAG)
+    assert kaarten and kaarten[0].slot == "vacatures"
+    assert vaste_vragen("Hoeveel vacatures stonden er in mei 2023 volgens UWV open?") == []
+
+
+@pytest.mark.usefixtures("uwv", "zonder_scopekaart")
+def test_run_een_actuele_uwv_vraag_met_alleen_het_archief_noemt_de_cbs_stand_en_vraagt_welke(monkeypatch):
+    uit = get_uwv_vacatures("Utrecht")
+    tekst = "Volgens UWV stonden er in de provincie Utrecht 1.508 vacatures open (peildatum 16-05-2023)."
+    einde = _beurt(monkeypatch, _ACTUELE_VRAAG, tekst, [(TOOL_GET_UWV_VACATURES, uit)])
+
+    assert einde["content"].startswith("UWV heeft geen actuele vacaturestand")
+    assert "CBS" in einde["content"] and "niet gelijk aan het UWV-cijfer" in einde["content"]
+    assert "Wil je de actuele CBS-stand zien, of is het archief wat je zoekt?" in einde["content"]
+    assert tekst in einde["content"]
+
+
+@pytest.mark.usefixtures("uwv", "zonder_scopekaart")
+@pytest.mark.parametrize(
+    "vraag",
+    [
+        "Hoeveel vacatures stonden er in mei 2023 volgens UWV open in Utrecht?",
+        "Welke UWV-beroepenclusters hadden de meeste vacatures in Utrecht?",
+    ],
+)
+def test_run_een_archiefvraag_blijft_ongewijzigd(monkeypatch, vraag):
+    tekst = "In mei 2023 stonden er volgens UWV in de provincie Utrecht 1.508 vacatures open (peildatum 16-05-2023)."
+    einde = _beurt(monkeypatch, vraag, tekst, [(TOOL_GET_UWV_VACATURES, get_uwv_vacatures("Utrecht"))])
+    assert "UWV heeft geen actuele vacaturestand" not in einde["content"]
+
+
+@pytest.mark.usefixtures("uwv")
+def test_een_antwoord_dat_cbs_al_noemt_krijgt_de_zin_niet():
+    steps = [(TOOL_GET_UWV_VACATURES, get_uwv_vacatures("Utrecht"))]
+    tekst = "De actuele stand van CBS staat hieronder; het UWV-archief noemt 1.508 vacatures (16-05-2023)."
+    assert kernzinnen(_ACTUELE_VRAAG, tekst, steps) == []
+    assert "{peildatum}" in UWV_ACTUEEL
+
+
+# ── #1293: de eigen weging heet in de eerste zin een berekening van de app ───
+
+
+@pytest.mark.usefixtures("uwv")
+def test_het_uwv_resultaat_heeft_een_vast_veld_toeschrijving():
+    met_sector = json.loads(get_uwv_vacatures("Utrecht", sector="Zorg en welzijn"))
+    zonder = json.loads(get_uwv_vacatures("Utrecht"))
+
+    assert met_sector["toeschrijving"] == "eigen weging van de app op UWV Open Match, peildatum 16-05-2023"
+    assert "app" in zonder["toeschrijving"] and "16-05-2023" in zonder["toeschrijving"]
+    assert "weging" not in zonder["toeschrijving"]  # zonder sector weegt de app niets
+    assert next(iter(met_sector)) == "archief"  # het archief blijft vooraan (#1226)
+
+
+@pytest.mark.usefixtures("uwv")
+def test_de_controle_markeert_volgens_uwv_voor_het_gewogen_getal():
+    uit, gewogen = _gewogen()
+    [probleem] = toegeschreven_weging(
+        f"Volgens UWV stonden er {_nl(gewogen)} vacatures in Zorg en welzijn open.", [uit]
+    )
+    assert "eigen weging van de app op UWV Open Match, peildatum 16-05-2023" in probleem
+    assert "berekening van de app" in probleem
+
+
+@pytest.mark.usefixtures("uwv")
+@pytest.mark.parametrize(
+    "zin",
+    [
+        "Volgens UWV stonden er {n} vacatures open, een door de app berekend aantal.",
+        "Volgens UWV stonden er indicatief {n} vacatures open.",
+        "De app telt met een eigen weging {n} vacatures in de sector.",  # zonder "volgens UWV"
+        "Volgens UWV stonden er in Utrecht 1.508 vacatures open.",  # het ongewogen totaal is van UWV zelf
+    ],
+)
+def test_de_controle_laat_een_juiste_toeschrijving_staan(zin):
+    uit, gewogen = _gewogen()
+    assert toegeschreven_weging(zin.format(n=_nl(gewogen)), [uit]) == []
+
+
+@pytest.mark.usefixtures("uwv")
+def test_de_controle_zit_in_de_antwoordcontrole_en_is_zacht():
+    uit, gewogen = _gewogen()
+    verslag: dict[str, str] = {}
+    check = antwoordcontrole("vraag", [], [], [], [], getalcontrole=lambda *_: [], verslag=verslag)
+    problemen = check(f"Volgens UWV stonden er {_nl(gewogen)} vacatures open.", [uit])
+
+    assert "toegeschreven_weging" in CONTROLENAMEN
+    assert verslag["toegeschreven_weging"] == "zacht"
+    assert [p for p in problemen if getattr(p, "controle", None) == "toegeschreven_weging"]
+
+
+@pytest.mark.usefixtures("uwv", "zonder_scopekaart")
+def test_run_de_eerste_zin_noemt_de_berekening_van_de_app_met_peildatum(monkeypatch):
+    uit, gewogen = _gewogen()
+    tekst = f"Volgens UWV stonden er {_nl(gewogen)} vacatures in de sector Zorg en welzijn open."
+    vraag = "Hoeveel vacatures waren er in mei 2023 in Zorg en welzijn in Utrecht volgens UWV?"
+    einde = _beurt(monkeypatch, vraag, tekst, [(TOOL_GET_UWV_VACATURES, uit)])
+
+    eerste = eerste_zin(einde["content"])
+    assert "berekening van de app" in eerste and "peildatum 16-05-2023" in eerste
+    assert any("sectorgetal: eigen weging van de app" in b for b in einde["bronnen"])  # ook de bronregel
+
+
+@pytest.mark.usefixtures("uwv")
+def test_een_eerste_zin_die_de_berekening_al_noemt_blijft_staan():
+    uit, gewogen = _gewogen()
+    tekst = f"De app berekende met een eigen weging {_nl(gewogen)} vacatures in Zorg en welzijn (peildatum 16-05-2023)."
+    vraag = "Hoeveel vacatures waren er in mei 2023 in Zorg en welzijn volgens UWV?"
+    assert met_kernzinnen(tekst, tekst, vraag, [(TOOL_GET_UWV_VACATURES, uit)]) == tekst
+
+
+def test_bronregel_noemt_de_toeschrijving_alleen_met_sector(uwv):
+    from agent.bronvermelding import bronnen_van
+
+    met = bronnen_van([(TOOL_GET_UWV_VACATURES, get_uwv_vacatures("Utrecht", sector="Zorg en welzijn"))])
+    zonder = bronnen_van([(TOOL_GET_UWV_VACATURES, get_uwv_vacatures("Utrecht"))])
+    assert any("sectorgetal: eigen weging van de app op UWV Open Match" in regel for regel in met)
+    assert not any("sectorgetal" in regel for regel in zonder)
+
+
+# ── #1298: ROA-cijfers zijn hbo en wo samen ──────────────────────────────────
+
+_ROA = json.dumps(
+    {
+        "bron": "ROA, AIS tot 2030",
+        "dataset": "ais2030",
+        "versie": "v20251218",
+        "regio": "Nederland",
+        "schoolverlaters": {"Bachelor - Gezondheidszorg": {"werkloosheid": {"perc": 2}}},
+        "prognose_tot_2030": {"Bachelor - Gezondheidszorg": {"arbeidsmarktperspectief": {"typering": "redelijk"}}},
+    }
+)
+_HBO_VRAAG = "Hoe is het arbeidsmarktperspectief voor hbo-afgestudeerden in de zorg?"
+_STELLIG = "Voor hbo-bachelors in de zorg is het arbeidsmarktperspectief volgens ROA redelijk. De werkloosheid is 2%."
+
+
+@pytest.mark.usefixtures("zonder_scopekaart")
+def test_run_een_stellige_hbo_kernzin_krijgt_het_voorbehoud_in_de_eerste_zin(monkeypatch):
+    einde = _beurt(monkeypatch, _HBO_VRAAG, _STELLIG, [(TOOL_GET_ROA_BENCHMARK, _ROA)])
+
+    eerste = eerste_zin(einde["content"])
+    assert "bacheloropleidingen" in eerste and "hbo en wo samen" in eerste and "geen afzonderlijk hbo-cijfer" in eerste
+    assert _STELLIG in einde["content"]
+
+
+def test_een_roa_antwoord_met_het_voorbehoud_in_de_eerste_zin_blijft_ongewijzigd():
+    tekst = "Voor bachelors in de zorg (hbo en wo samen; ROA scheidt die niet) is het perspectief redelijk."
+    assert met_kernzinnen(tekst, tekst, _HBO_VRAAG, [(TOOL_GET_ROA_BENCHMARK, _ROA)]) == tekst
+
+
+def test_een_wo_vraag_noemt_het_wo_cijfer():
+    [(_, zin)] = kernzinnen(
+        "Hoe staan wo-afgestudeerden in de zorg ervoor?",
+        "Het perspectief is redelijk.",
+        [(TOOL_GET_ROA_BENCHMARK, _ROA)],
+    )
+    assert zin.endswith("geen afzonderlijk wo-cijfer.")
+
+
+def test_roa_voor_mbo_krijgt_geen_hbo_zin():
+    mbo = json.dumps({"dataset": "ais2030", "regio": "Nederland", "schoolverlaters": {"Mbo4": {"w": {"perc": 3}}}})
+    assert (
+        kernzinnen("Hoe staan mbo4-gediplomeerden ervoor?", "Het perspectief is goed.", [(TOOL_GET_ROA_BENCHMARK, mbo)])
+        == []
+    )
+
+
+# ── #1300: correlatie op weinig punten ───────────────────────────────────────
+
+_A04 = (
+    "Bij 12 hogescholen is er geen samenhang tussen het NSE-oordeel en de groei van ICT (r = −0,22, n = 12). "
+    "De NSE gaat over voltijd, de groei over alle opleidingsvormen."
+)
+
+
+def test_de_vaste_zin_noemt_sterkte_r_en_n():
+    assert samenhangzin(-0.22, 12).startswith("In deze selectie is de lineaire samenhang zwak (r = -0,22; n = 12).")
+    assert "matig (r = 0,45; n = 20)" in samenhangzin(0.45, 20)
+    assert "sterk (r = -0,81; n = 9)" in samenhangzin(-0.81, 9)
+    assert "geen samenhang" not in samenhangzin(-0.22, 12)
+
+
+def test_een_correlatie_op_12_punten_opent_met_de_vaste_zin_zonder_geen_samenhang():
+    uit = met_kernzinnen(_A04, _A04, "Hangt het NSE-oordeel samen met de groei van ICT?", [])
+
+    assert uit.startswith("In deze selectie is de lineaire samenhang zwak (r = -0,22; n = 12).")
+    assert "geen samenhang" not in uit.lower()
+    assert "Bij 12 hogescholen is er een zwakke samenhang tussen" in uit
+    assert "voltijd" in uit  # de afbakening van het model blijft
+
+
+@pytest.mark.parametrize(
+    ("voor", "na"),
+    [
+        ("Er is geen verband (r = 0,1; n = 10).", "Er is een zwak verband (r = 0,1; n = 10)."),
+        ("Geen lineaire samenhang: r = 0,05, n = 8.", "Een zwakke lineaire samenhang: r = 0,05, n = 8."),
+        ("Er is geen correlatie (r = 0,5; n = 15).", "Er is een matige correlatie (r = 0,5; n = 15)."),
+    ],
+)
+def test_geen_samenhang_wordt_de_sterkte_naar_r(voor, na):
+    assert met_kernzinnen(voor, voor, "", []).endswith(na)
+
+
+def test_op_30_punten_of_meer_blijft_de_tekst_staan():
+    tekst = "Er is geen samenhang (r = -0,02; n = 120)."
+    assert met_kernzinnen(tekst, tekst, "", []) == tekst
+
+
+def test_zonder_n_geen_zin():
+    assert correlatie("De samenhang is zwak (r = -0,22).") is None
+
+
+@pytest.mark.usefixtures("zonder_scopekaart")
+def test_run_een_correlatie_op_weinig_punten_opent_met_de_vaste_zin(monkeypatch):
+    from tools import store
+
+    monkeypatch.setattr("agent.selectie.bron_titel", lambda dataset, **_: dataset)
+    key = "duo:p01hoinges:0"
+    store.put(
+        key, pd.DataFrame({"STUDIEJAAR": [2024], "AANTAL": [12]}), store.KeyMeta(bron="duo", dataset="p01hoinges")
+    )
+    stap = ("query_data", json.dumps({"data_key": key, "rijen": [{"STUDIEJAAR": 2024, "AANTAL": 12}]}))
+    einde = _beurt(monkeypatch, "Hangt het NSE-oordeel samen met de groei?", _A04, [stap])
+
+    assert einde["content"].startswith("In deze selectie is de lineaire samenhang zwak (r = -0,22; n = 12).")
+    assert "geen samenhang" not in einde["content"]
+
+
+# ── Samen ─────────────────────────────────────────────────────────────────────
+
+
+def test_een_deelantwoord_houdt_zijn_melding_bovenaan():
+    from agent.run import _met_kernzinnen
+
+    tekst = _met_kernzinnen(f"{DEELANTWOORD}\n\n{_STELLIG}", _STELLIG, _HBO_VRAAG, [(TOOL_GET_ROA_BENCHMARK, _ROA)])
+    assert tekst.startswith(f"{DEELANTWOORD}\n\nDe ROA-cijfers gelden voor bacheloropleidingen")
+
+
+def test_zonder_stappen_of_voorbehoud_blijft_het_antwoord_gelijk():
+    assert met_kernzinnen("Er zijn 12 hogescholen.", "Er zijn 12 hogescholen.", "Hoeveel?", []) == (
+        "Er zijn 12 hogescholen."
+    )

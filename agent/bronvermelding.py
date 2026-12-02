@@ -37,6 +37,7 @@ from tools.arbeidsmarkt import (
     ROA_ID,
     ROA_ONDERDELEN,
     ROA_SCHOOLVERLATERS_OUD,
+    UWV_ID,
     roa_blokken,
     roa_onderdeel_in_zin,
 )
@@ -219,6 +220,20 @@ def _met_roaherkomst(regels: list[Bronregel], regio: str) -> list[Bronregel]:
     return [(tekst + regio, dataset) if dataset == ROA_ID else (tekst, dataset) for tekst, dataset in regels]
 
 
+def _uwvweging(result: str) -> str:
+    """Bij een UWV-resultaat met een sector de toeschrijving van het sectorgetal (#1293): een weging van de app, geen
+    UWV-cijfer. Leeg zonder sector of zonder het veld (een resultaat van vóór #1293)."""
+    parsed = _json(result)
+    if parsed.get("dataset") != UWV_ID or not isinstance(parsed.get("gewogen_aandeel"), dict):
+        return ""
+    toeschrijving = parsed.get("toeschrijving")
+    return f"; sectorgetal: {toeschrijving}" if isinstance(toeschrijving, str) and toeschrijving else ""
+
+
+def _met_uwvweging(regels: list[Bronregel], weging: str) -> list[Bronregel]:
+    return [(tekst + weging, dataset) if dataset == UWV_ID else (tekst, dataset) for tekst, dataset in regels]
+
+
 def _registerbron(tool: str, result: str) -> list[Bronregel]:
     """Een opzoeking in het RIO-register (get_rio_instelling) laadt niets in de store, maar leest wel data."""
     if tool != TOOL_GET_RIO_INSTELLING:
@@ -299,6 +314,8 @@ def _stapbronnen(tool: str, result: str) -> list[Bronregel]:
     ]
     if tool == TOOL_GET_ROA_BENCHMARK and (regio := _roaherkomst(result)):
         datasets, buiten_de_store = _met_roaherkomst(datasets, regio), _met_roaherkomst(buiten_de_store, regio)
+    if weging := _uwvweging(result):
+        datasets, buiten_de_store = _met_uwvweging(datasets, weging), _met_uwvweging(buiten_de_store, weging)
     return datasets + buiten_de_store + _registerbron(tool, result) + bestand
 
 
