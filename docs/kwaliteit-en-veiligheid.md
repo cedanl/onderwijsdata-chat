@@ -180,9 +180,14 @@ schooljaar, CBS-status en ophaaldag; een eval verwijst ernaar (`data_points.ijkw
 tolerantie. Zonder `--schrijf` toont het script elk verschil met de bron en faalt het; een nieuwe stand is een
 bewuste stap in een MR. Definities: `tests/ijkwaarden/README.md`. Met `TEST_REPEATS=3` loopt elke vraag drie
 keer per model en schrijft de runner het slagingspercentage per model en vraag naar
-`eval_results/slagingspercentage-<datum>.json`; één fout in drie beurten telt. De uitslag per release, met de
-kritieke set en per vraag geslaagd of niet, staat openbaar in `docs/betrouwbaarheid.md` in de repository
-(`scripts/betrouwbaarheid.py`).
+`eval_results/slagingspercentage-<datum>.json`; één fout in drie beurten telt. `scripts/betrouwbaarheid.py` maakt van een
+run de rij voor de pagina "Betrouwbaarheid per release"; die pagina staat pas op de site als er een eerste run is.
+
+**Betrouwbaarheid per release terugzetten.** De pagina `docs/betrouwbaarheid.md` staat niet in de navigatie en niet op de
+site (`exclude_docs` in `mkdocs.yml`), zolang er geen gemeten rij is; het script en de data blijven staan. Terugzetten
+vraagt een `eval:bronwaarheid`-run met de `EVAL_*`-gegevens op een commit van `main`, daarna de rij uit
+`scripts/betrouwbaarheid.py` (zie `docs/promoten.md`, stap 0), en dan de pagina uit `exclude_docs` halen en in de
+navigatie zetten, met een link vanaf de gebruikerspagina over betrouwbaarheid.
 
 ### Metamorfe tests
 

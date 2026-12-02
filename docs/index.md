@@ -6,7 +6,9 @@ icon: lucide/house
 
 **Stel vragen over open Nederlandse onderwijsdata via een AI-assistent.**
 
-<video src="assets/demo.mp4" controls width="100%"></video>
+<video src="assets/demo.mp4" controls width="100%" title="Demo van openEDUdata+: een vraag stellen en het antwoord met bronnen lezen" aria-describedby="demo-tekst"></video>
+
+<p id="demo-tekst"><strong>Wat de video laat zien (ongeveer twee minuten, zonder gesproken tekst):</strong> iemand vraagt wat het verschil in uitstroom is tussen mannen en vrouwen in het wo. De assistent stelt eerst een verduidelijkingsvraag (gediplomeerden of uitvallers, een trend of één jaar) en zoekt dan de dataset met gediplomeerden op. De stappen staan in beeld: de catalogus doorzoeken, de data laden en filteren, tellen per jaar en een grafiek maken. Het antwoord noemt wat opvalt, een mogelijke verklaring en de bron. Daarna volgt een vervolgvraag naar het verschil per studierichting, met een lijst en een korte conclusie. Deze beschrijving is het tekstalternatief; er zijn geen ondertitels.</p>
 
 openEDUdata+ is een AI-assistent voor open Nederlandse onderwijsdata. Je stelt een vraag in gewone taal. De assistent haalt de data op uit open bronnen, een taalmodel formuleert het antwoord en code controleert de getallen tegen de opgehaalde data. Je hoeft niet te programmeren en je hoeft niets te downloaden.
 
