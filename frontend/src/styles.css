@@ -365,6 +365,7 @@ html.dark .login-melding { color: var(--accent-text); }
 .home-meer-npuls-lijst a { display: inline-flex; align-items: center; }
 /* Een link die op een andere site opent: een klein pijltje achter de tekst; de schermlezer hoort het in de naam. */
 .extern-icoon { width: .85em; height: .85em; margin-left: .3em; flex: none; vertical-align: -.05em; }
+.extern-woord { white-space: nowrap; }
 
 /* ─── Modal ──────────────────────────────────────────────── */
 .modal-overlay {

@@ -1020,10 +1020,10 @@ export function PromptLibraryTip({ baseUrl }) {
     <p className="prompt-library-tip">
       Weet je niet welke vraag je moet stellen?{' '}
       <a className="prompt-library-link" href={href} target="_blank" rel="noopener noreferrer" aria-label={`${tekst} ${NIEUW_TABBLAD}`}>
-        {tekst}
-        <svg className="extern-icoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+        {/* Het pijltje breekt niet los van de laatste woorden af naar een eigen regel. */}
+        Bekijk de sjablonen in de <span className="extern-woord">Prompt Library<svg className="extern-icoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
           <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /><polyline points="15 3 21 3 21 9" /><line x1="10" y1="14" x2="21" y2="3" />
-        </svg>
+        </svg></span>
       </a>.
     </p>
   )
