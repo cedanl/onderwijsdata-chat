@@ -262,4 +262,5 @@ def test_een_antwoord_met_een_melding_krijgt_een_rij_zonder_controle(db, monkeyp
     )
 
     rij = db.beurtbewijs_voor("alice", "c1")[beurtbewijs.tekst_hash(eind["content"])]
-    assert set(rij) == {"lineage", "rekenbewijs", "bronnen", "figuren", "created_at"}
+    # Het antwoord noemt 5.943 uit de data, dus de rij draagt ook het hoofdgetal voor "Wijkt af van je eigen cijfer?".
+    assert set(rij) == {"lineage", "rekenbewijs", "bronnen", "figuren", "hoofdgetal", "created_at"}
