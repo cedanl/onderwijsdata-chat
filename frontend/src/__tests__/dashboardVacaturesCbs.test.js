@@ -130,7 +130,7 @@ describe('het arbeidsmarktdashboard noemt overal CBS 83599NED (#1225)', () => {
     const duiding = container.querySelector('.db-match-duiding').textContent
     expect(duiding).toContain('niet per beroep')
     expect(duiding).toContain('Het label per sector is daarom indicatief.')
-    expect(duiding).toContain('met de hand opgesteld, geen taalmodel, bijgewerkt op 26 november 2026')
+    expect(duiding).toContain('(bijgewerkt op 26 november 2026) is met de hand opgesteld door het team, geen taalmodel')
     // UWV Open Match staat nergens meer op het dashboard: geen data, geen banner, geen tekst.
     expect(container.textContent).not.toMatch(/UWV|Open Match|momentopname|beroepencluster/i)
   })

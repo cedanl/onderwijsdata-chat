@@ -43,6 +43,27 @@ def test_de_match_noemt_bron_kwartalen_drempel_jaren_roa_versie_en_koppeltabel()
     assert "diplomajaren" not in result  # alleen in de duiding, niet los naast de score
 
 
+def test_de_herkomst_zegt_door_het_team_en_niet_getoetst_door_een_deskundige():
+    # #1284: de koppeltabel is met de hand gemaakt en door geen arbeidsmarktdeskundige getoetst; dat staat er in gewone
+    # woorden, zodat een lezer het label als indicatie leest. Datum en versie van de tabel blijven gelijk.
+    herkomst = sbi_koppeling.HERKOMST
+
+    assert "met de hand opgesteld door het team" in herkomst
+    assert "niet getoetst door een arbeidsmarktdeskundige" in herkomst
+    assert "indicatie" in herkomst
+    for woord in ("expert", "mapping", "LLM", "SBI", "validatie", "gevalideerd"):
+        assert woord.lower() not in herkomst.lower(), woord
+    assert sbi_koppeling.BIJGEWERKT == "2026-11-26"
+
+
+@pytest.mark.usefixtures("duo_fixtures", "arbeidsmarkt_fixtures")
+def test_de_duiding_draagt_de_herkomst_uit_de_ene_constante():
+    duiding = dashboard.load_dashboard_arbeidsmarktmatch(_HU)["match_duiding"]
+
+    assert duiding["koppeltabel"]["herkomst"] is sbi_koppeling.HERKOMST
+    assert "niet getoetst door een arbeidsmarktdeskundige" in duiding["koppeltabel"]["herkomst"]
+
+
 @pytest.mark.usefixtures("duo_fixtures", "arbeidsmarkt_fixtures")
 def test_de_uitleg_zegt_bedrijfstak_en_indicatief():
     duiding = dashboard.load_dashboard_arbeidsmarktmatch(_HU)["match_duiding"]

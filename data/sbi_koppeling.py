@@ -26,7 +26,11 @@ KOPPELTABEL = Path(__file__).parent / "sbi_onderwijssector.csv"
 ZONDER_KOPPELING = Path(__file__).parent / "onderwijssector_geen_sbi.csv"
 NIVEAUS = ("mbo", "hbo", "wo")
 GEEN_KOPPELING = "geen koppeling"
-HERKOMST = "met de hand opgesteld, geen taalmodel"
+# Wie de tabel maakte en wat dat betekent (#1284): het dashboard, `match_duiding` en docs/dashboards.md zeggen dit.
+HERKOMST = (
+    "met de hand opgesteld door het team, geen taalmodel, en niet getoetst door een arbeidsmarktdeskundige: het label "
+    "per sector is daarom een indicatie"
+)
 BIJGEWERKT = "2026-11-26"  # de laatste keer dat de rijen zijn nagelopen
 _KOLOMMEN = ["sectie", "naam", *NIVEAUS, "reden"]
 _SCHEIDING = ";"

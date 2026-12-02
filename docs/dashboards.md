@@ -121,7 +121,8 @@ kwartalen sinds 2011 in één lading (met de TTL van `actualiteit`):
   A-U). CBS geeft duizendtallen; de payload aantallen (34,4 → 34.400). Een lege cel is `geen_gegevens` (de sectie staat
   er onder de grafiek bij), nooit 0; een totaal zonder cijfer is een streepje.
 - **Matchscore**: het gemiddelde van de laatste vier kwartalen per bedrijfstak, via de koppeltabel naar onderwijssectoren
-  (zie "Aansluiting op de arbeidsmarkt" hieronder).
+  (zie "Aansluiting op de arbeidsmarkt" hieronder). Het team stelde die koppeltabel met de hand op; een
+  arbeidsmarktdeskundige heeft haar niet getoetst, dus het label per sector is een indicatie.
 - **Ouderdom**: `peildatum_ouderdom_maanden` en `verouderd` gelden voor het laatste kwartaal (zijn laatste dag), met de
   grens van vóór de overstap naar CBS bij UWV (`VACATURES_VEROUDERD_MAANDEN` in `data/arbeidsmarkt.py`: meer dan 12 maanden is
   verouderd). Een kwartaalcijfer is jong; stopt CBS met de tabel, dan wordt de bronregel een amberen waarschuwing. De
@@ -178,15 +179,17 @@ Landelijk heten zoals op Mijn instelling ("BOL voltijd", "Extraneus"), niet naar
   (`vacatures_per_sector`) tegenover het aandeel in de gediplomeerden, beide binnen de sectoren van de instelling. De
   vacatures zijn het gemiddelde van de laatste vier kwartalen van CBS 83599NED per SBI-sectie
   (`vacatures_per_bedrijfstak`), verdeeld over de sectoren met de koppeltabel `data/sbi_onderwijssector.csv` (kolom mbo,
-  of hbo of wo naar het type van de instelling; `sector_sbi_mapping` geeft per sector zijn secties). Een sectie bij meer
-  sectoren telt voor elk naar rato mee, zodat de som het totaal blijft. Schaarste als het
+  of hbo of wo naar het type van de instelling; `sector_sbi_mapping` geeft per sector zijn secties). Het team stelde die
+  koppeltabel met de hand op; een arbeidsmarktdeskundige heeft haar niet getoetst, dus het label per sector is een
+  indicatie. Een sectie bij meer sectoren telt voor elk naar rato mee, zodat de som het totaal blijft. Schaarste als het
   vacature-aandeel meer dan `_MATCH_DREMPEL` (1,2) keer het diploma-aandeel is, overaanbod omgekeerd, anders evenwicht;
   `None` voor een sector zonder koppeling, met in `match_weggelaten` "geen vacaturegegevens per bedrijfstak voor deze
   sector" (zoals Entree en sectoroverstijgend). `match_duiding` zegt waar de score op rust: `drempel`,
   `min_gediplomeerden`, `vacatures` (bron, tabel, link, licentie, `periode` en `perioden` van het gemiddelde,
   `kwartalen` en `voorlopig`) met `peildatum_ouderdom_maanden` en `verouderd` van het laatste kwartaal, `diplomajaren`
-  (de jaren van het gemiddelde), `roa_versie`, `koppeltabel` (herkomst: met de hand opgesteld, en de datum) en `uitleg`
-  met `indicatief`: de vacatures tellen per bedrijfstak van de werkgever, niet per beroep, dus het label per sector is
+  (de jaren van het gemiddelde), `roa_versie`, `koppeltabel` (`herkomst`: "met de hand opgesteld door het team, geen
+  taalmodel, en niet getoetst door een arbeidsmarktdeskundige: het label per sector is daarom een indicatie", uit
+  `HERKOMST` in `data/sbi_koppeling.py`, en de datum `bijgewerkt`) en `uitleg` met `indicatief`: de vacatures tellen per bedrijfstak van de werkgever, niet per beroep, dus het label per sector is
   indicatief. De tegels, de grafiek "Gediplomeerden en vacatures per sector" en het vacatureaanbod tonen kwartaal en
   voorlopig uit de payload; onder de tegels staan de drie labels met de drempel en die uitleg.
 - **Match als staafgrafiek**: vanaf acht sectoren met een score (`MATCH_GRAFIEK_VANAF` in

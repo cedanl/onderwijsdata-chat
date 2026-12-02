@@ -19,7 +19,10 @@ export const MATCH_DUIDING = {
   verouderd: false,
   diplomajaren: [2023, 2024, 2025],
   roa_versie: 'v20260901',
-  koppeltabel: { herkomst: 'met de hand opgesteld, geen taalmodel', bijgewerkt: '2026-11-26' },
+  koppeltabel: {
+    herkomst: 'met de hand opgesteld door het team, geen taalmodel, en niet getoetst door een arbeidsmarktdeskundige: het label per sector is daarom een indicatie',
+    bijgewerkt: '2026-11-26',
+  },
   indicatief: true,
   uitleg: 'De vacatures tellen per bedrijfstak van de werkgever (SBI), niet per beroep: een verpleegkundige in een fabriek telt bij de industrie. Welke bedrijfstakken bij een sector horen, staat in een koppeltabel van deze app. Het label per sector is daarom indicatief.',
 }
