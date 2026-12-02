@@ -31,6 +31,12 @@ def cbs_key() -> str:
     return key
 
 
+def _meta(key: str) -> store.KeyMeta:
+    known = store.meta(key)
+    assert known is not None
+    return known
+
+
 def _berekend(bron: str, soorten: list[str]) -> str:
     """Wat een eigen berekening (run_analysis) maakt: per jaar de som van `soorten`, afgeleid met `gelezen`."""
     df = store.get(bron)
@@ -84,15 +90,16 @@ def duo_key() -> str:
 def test_query_data_legt_een_som_over_soorten_vast_met_een_noot(duo_key):
     uit = json.loads(query_data(duo_key, group_by=["DIPLOMAJAAR"], aggregate={"AANTAL": "sum"}))
 
-    assert store.meta(uit["data_key"]).som_over == ("bachelor", "master")
+    assert _meta(uit["data_key"]).som_over == ("bachelor", "master")
     assert any("som" in noot and "unieke personen" in noot for noot in uit["databewerking"])
     _, fig = create_plot(data_key=uit["data_key"], x="DIPLOMAJAAR", y="AANTAL", title="Diploma's", chart_type="bar")
+    assert fig is not None
     assert fig.layout.title.text.startswith("Diploma's (som van bachelor en master)")
 
 
 def test_query_data_per_soort_is_geen_som_over_soorten(duo_key):
     uit = json.loads(query_data(duo_key, group_by=["DIPLOMAJAAR", "SOORT_DIPLOMA"], aggregate={"AANTAL": "sum"}))
-    assert store.meta(uit["data_key"]).som_over == ()
+    assert _meta(uit["data_key"]).som_over == ()
 
 
 def test_duo_soort_diploma_zonder_labelkolom():

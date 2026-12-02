@@ -81,7 +81,7 @@ def test_hu_2024_zonder_onderdrukte_cellen_noemt_geen_ondergrens():
 
 def test_hu_2024_de_csv_zegt_expliciet_geen_ondergrens():
     key = _maat(_HU, 2024)["data_key"]
-    csv = naar_csv(key)
+    csv = naar_csv(key) or ""
 
     assert f"# {ondergrens.GEEN}\n" in csv
     assert "ondergrens\n" not in csv.splitlines()[0]  # geen kolom: geen rij met een onderdrukte cel
@@ -94,7 +94,7 @@ def test_zuyd_2024_met_onderdrukte_cellen_noemt_aantal_en_ondergrens_overal():
     assert [r[_KOLOM] for r in uit["rijen"]] == [2100]
     assert any("2 cellen met DUO-sentinel -1" in r and "ondergrens" in r for r in uit["databewerking"])
     assert ondergrens.GEEN not in uit["databewerking"]
-    csv = naar_csv(key)
+    csv = naar_csv(key) or ""
     assert "# 2 cellen met DUO-sentinel -1" in csv and ondergrens.KOLOMREGEL in csv
     assert "ondergrens" in csv.split("\n# ")[-1].splitlines()[1]  # de kolom ondergrens in de kop
     # Dezelfde regel boven de CSV bij een grafiek: één bron (exportnoten.herkomstregels).
@@ -129,7 +129,7 @@ def test_een_selectie_met_gemengde_lege_en_volledig_onderdrukte_cellen():
     assert duo.onderdrukt(key) == {"AANTAL": 3}
     assert ondergrens.selectieregels(key) == duo.sentinel_notes({"AANTAL": 3}, "duo")
     assert ondergrens.rijvlaggen(key) == [True, False, True]  # GEMENGD, LEEG, ONDERDRUKT
-    csv = naar_csv(key)
+    csv = naar_csv(key) or ""
     assert "# 3 cellen met DUO-sentinel -1 in 'AANTAL'" in csv
     assert ondergrens.GEEN not in csv
 
