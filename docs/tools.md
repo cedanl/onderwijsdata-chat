@@ -89,9 +89,10 @@ Open slots herkent de app zelf, vóór het model de vraag ziet (`agent/vaste_vra
 Alle open slots komen samen in **één formulier** (`agent/formulier.py`): per slot een vraag met radiobuttons, de
 aanbevolen optie vooraf gekozen, altijd een vrij antwoord bij "Anders", en één knop "Antwoorden bevestigen". Een vraag
 krijgt hoogstens één formulier, met hoogstens vier vragen. Komt er geen uit code, dan kan het model er zelf één stellen
-met `clarify_scope` (één vraag, in hetzelfde formulier) of met de halt-tool `formulier_voorleggen` (één tot vier vragen,
-zie [formulier_voorleggen](#formulier_voorleggen)). Na het antwoord zijn beide tools weg en gaat het model door met
-aannames die het noemt. Het antwoord op het formulier is één verzoek voor de berichtlimiet; "Wijzig" vervangt het
+met de halt-tool `formulier_voorleggen` (één tot vier vragen, zie [formulier_voorleggen](#formulier_voorleggen)): de
+systeemprompt stuurt scopevragen daarheen. `clarify_scope` (één vraag, in hetzelfde formulier) staat nog in de toolset,
+maar de prompt noemt die niet meer. Na het antwoord zijn beide tools weg en gaat het model door met aannames die het
+noemt. Het antwoord op het formulier is één verzoek voor de berichtlimiet; "Wijzig" vervangt het
 zolang er geen nieuwe vraag is.
 
 **De plankaart, alleen met Geavanceerd.** Gaat de vraag over twee of meer bronnen die het model koppelt of naast
@@ -172,7 +173,7 @@ Bij elke vraag bepaalt het LLM automatisch:
 | **query_data nodig?** | Data moet gefilterd, gegroepeerd of geclusterd |
 | **run_analysis nodig?** | Complexe berekeningen en transformaties; koppelen van twee tabellen is `koppel_data` |
 | **Visualisatie nodig?** | Vraag vraagt om grafiek/kaart, OF data is complex |
-| **clarify_scope nodig?** | Vraag heeft meerdere geldige interpretaties |
+| **formulier_voorleggen nodig?** | Vraag heeft meerdere geldige interpretaties en de app gaf nog geen formulier |
 
 Het LLM springt stappen over als ze niet nodig zijn. Dit heet **"lazy evaluation"** — efficiënter en sneller.
 
@@ -316,7 +317,7 @@ platte tekst bij een miss en pseudo-records met een `melding`; het model las dri
 |----------|---------|--------------------|
 | `candidates` | Minstens één treffer | Kiest er één tot drie, controleert ze met `dataset_details`, laadt daarna data |
 | `no_match` | Niets raakt de vraag (of het geo-niveau) | Zoekt hooguit één keer opnieuw met andere of bredere termen, zonder sector, periode of populatie los te laten; vindt ook dat niets, dan zegt het dat de catalogus geen dataset vindt, niet dat de data niet bestaat |
-| `needs_clarification` | Alleen zwakke suggesties (onder de drempel) | Laadt er geen, stelt met `clarify_scope` één vraag met deze datasets als opties |
+| `needs_clarification` | Alleen zwakke suggesties (onder de drempel) | Laadt er geen, stelt met `formulier_voorleggen` één vraag met deze datasets als opties |
 | `out_of_scope` | De zoekterm gaat over po, so of vo en noemt geen ho of mbo, ook als er treffers zouden zijn; bij een beurt waarvan de vraag over vervolgonderwijs gaat blijft het een zoekvraag (dezelfde regel als `agent/po_vraag.py`, behalve de toelatingsvraag over een ho-opleiding, die alleen `po_vraag` doorlaat) | Legt uit dat de assistent alleen mbo, hbo en wo behandelt |
 | `metadata_unknown` | Met `geo_niveau`: geen dataset heeft het niveau zeker, wel van enkele is de dekking onbekend | Controleert de dekking met `dataset_details` |
 | `source_unavailable` | De catalogus (package `onderwijsbronnen`) is niet leesbaar | Zegt dat zoeken nu niet werkt |
@@ -1286,6 +1287,11 @@ Stelt een verduidelijkingsvraag aan de gebruiker wanneer de oorspronkelijke vraa
 
 Deze tool wordt afgehandeld door de UI — de gebruiker ziet een keuzemenu en kan een optie selecteren.
 
+De tool staat nog in de toolset, maar de systeemprompt stuurt scopevragen naar
+[formulier_voorleggen](#formulier_voorleggen) en noemt `clarify_scope` niet meer. Enkele toolmeldingen in code (de
+keuze bij meer studies of instellingen, `needs_clarification`) noemen hem nog; de prompt zegt dat het model dan
+`formulier_voorleggen` gebruikt.
+
 ---
 
 ## formulier_voorleggen
@@ -1301,6 +1307,15 @@ goedgekeurde aanroep stopt de beurt en toont de app het formulier.
 **Wanneer.** Alleen zolang de vraag nog geen formulier had, uit code of van het model: na een formulier uit code of na
 het antwoord op een modelformulier staat de tool niet in de toolset, en keurt code een aanroep af. Een vraag krijgt zo
 hoogstens één formulier.
+
+**Toolbeschrijving en prompt.** De beschrijving zegt het model: gebruik de tool alleen als de vraag zonder de keuzes niet
+goed te beantwoorden is en de app nog geen formulier gaf (geen formulier van de app, geen eerder formulier van het
+model); alle open keuzes in dit ene formulier, hoogstens vier vragen; per vraag precies één aanbevolen optie; geen optie
+"Anders"; niet vragen wat de vraag of het profiel al vastlegt; direct aanroepen zonder tekst vooraf; na de aanroep is de
+beurt klaar. De systeemprompt (`prompts/system.md`, Stap 1) stuurt alle scopevragen hierheen: de scopevraag, de keuze
+bij meer studies of instellingen, de maat bij een vaag thema, de bronkeuze en `needs_clarification`. Nooit als platte
+tekst, en na het antwoord geen tweede formulier maar aannames. Had de vraag al een formulier van de app, dan vraagt het
+model niets meer en noemt het zijn aanname.
 
 **Toetsing in code.** Code keurt het formulier af bij kapotte of ontbrekende argumenten, minder dan één of meer dan
 vier vragen, een vraag met minder dan twee of meer dan vier opties, een vraag zonder precies één aanbevolen optie, een

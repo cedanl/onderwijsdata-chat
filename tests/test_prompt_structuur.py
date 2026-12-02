@@ -48,3 +48,56 @@ def test_de_onderzoeksvraag_is_geen_citaatblok():
     regels = [r for r in _sectie("Onderzoeksvraag formalisering").splitlines() if "Onderzoeksvraag:" in r]
 
     assert regels and not any(r.lstrip().startswith(">") for r in regels)
+
+
+# --- Scopevragen via het formulier van het model (#1318) ----------------------------------------------------------
+
+_SCOPESTAP = "Stap 1 — Scope bepalen via `formulier_voorleggen`"
+
+
+def test_de_prompt_noemt_clarify_scope_niet_meer_en_wel_formulier_voorleggen():
+    """Zolang beide tools bestaan, stuurt de prompt scopevragen naar `formulier_voorleggen`."""
+    assert "clarify_scope" not in _PROMPT
+    assert "formulier_voorleggen" in _sectie(_SCOPESTAP)
+
+
+def test_de_scopestap_houdt_zijn_regels_voor_de_nieuwe_tool():
+    stap = _sectie(_SCOPESTAP)
+
+    assert "`formulier_voorleggen` tool — NOOIT als platte tekst" in stap
+    assert "Roep `formulier_voorleggen` direct aan als eerste actie" in stap and "geen inleidende tekst" in stap
+    assert "één formulier" in stap
+    assert '"Instroom: …"' in stap and "vraag er niet opnieuw naar" in stap
+    assert "Herhaal nooit een vraag die de gebruiker al beantwoordde" in stap
+    assert "aanname" in stap
+
+
+def test_hoogstens_vier_vragen_in_een_formulier_zoals_de_tool_toestaat():
+    from agent.formulier import MAX_VRAGEN
+
+    stap = _sectie(_SCOPESTAP)
+    regel = next(r for r in stap.splitlines() if "Maximaal" in r)
+    assert f"Maximaal {MAX_VRAGEN} vragen in één formulier" in regel
+    assert "drie" not in regel and "kaarten" not in regel
+    assert "derde antwoord" not in stap
+
+
+def test_na_een_formulier_van_de_app_vraagt_het_model_niets_meer():
+    stap = " ".join(_sectie(_SCOPESTAP).split())
+    assert "zelf met een formulier" in stap
+    na = stap.split("zelf met een formulier", 1)[1].split(")", 1)[0]
+    assert "vraag dan niets meer" in na and "aanname" in na
+
+
+def test_meer_studies_vaag_thema_bronkeuze_en_needs_clarification_wijzen_naar_formulier_voorleggen():
+    regels = _PROMPT.splitlines()
+    for begin in ("**Meer studies of instellingen:**", "**Een vaag thema zonder maat**", "- **`needs_clarification`**"):
+        regel = next(r for r in regels if r.startswith(begin))
+        assert "formulier_voorleggen" in regel, begin
+    assert "formulier_voorleggen" in _sectie("Stap 2 — Bronkeuze (alleen als nodig)")
+
+
+def test_een_toolmelding_met_een_andere_tool_wijst_naar_formulier_voorleggen():
+    """Toolmeldingen in code noemen de oude tool nog tot de opruimjob; de prompt zegt dat de nieuwe bedoeld is."""
+    regel = next(r for r in _sectie(_SCOPESTAP).splitlines() if "toolmelding" in r)
+    assert "andere" in regel and "formulier_voorleggen" in regel

@@ -244,6 +244,22 @@ def test_de_tool_staat_in_de_toolset_zolang_er_geen_formulier_was():
     assert "clarify_scope" not in _namen({"clarify_rondes": 1}) and "search_catalog" in _namen({"clarify_rondes": 1})
 
 
+def test_de_toolbeschrijving_zegt_wanneer_wel_en_wanneer_niet():
+    """#1318: alleen zonder formulier van de app, hoogstens 4 vragen, per vraag precies één aanbevolen optie."""
+    functie = modelformulier.SCHEMA["function"]
+    assert isinstance(functie, dict)
+    tekst = functie["description"]
+
+    assert "alleen" in tekst and "4" in tekst and "aanbevolen" in tekst
+    assert "nog geen formulier" in tekst and "eerder formulier" in tekst, (
+        "geen formulier uit code, geen eigen formulier"
+    )
+    assert f"hoogstens {formulier.MAX_VRAGEN} vragen" in tekst
+    assert "precies één" in tekst
+    # De bestaande regels blijven staan.
+    assert "geen optie 'Anders'" in tekst and "al vastlegt" in tekst and "de beurt klaar" in tekst
+
+
 def test_plan_voorleggen_in_de_toolset_is_ongewijzigd():
     assert plankaart.TOOL_PLAN not in _namen({}) and plankaart.TOOL_PLAN not in _namen({"clarify_rondes": 1})
     assert plankaart.TOOL_PLAN in _namen({plankaart.AAN: True})

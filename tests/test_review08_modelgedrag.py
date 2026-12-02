@@ -230,7 +230,7 @@ def test_de_controle_hoort_bij_de_antwoordcontrole():
 
 def test_de_systeemprompt_zegt_eerst_kiezen_bij_meer_studies():
     regel = next(r for r in SYSTEM.splitlines() if "Meer studies" in r)
-    assert "clarify_scope" in regel and "Geen gok" in regel
+    assert "formulier_voorleggen" in regel and "Geen gok" in regel
 
 
 # --- #962: koppelen zonder rijen te verliezen ---------------------------------------------------------------------
