@@ -185,7 +185,10 @@ md5 van het DUO-bestand, afkap en de onderdrukte cellen per kolom. Een trendbreu
 Heeft de tabel onderdrukte cellen die per rij bekend zijn (DUO -1, CBS '.'; ook een groepstotaal van `query_data`),
 dan krijgt ze één kolom erbij: `ondergrens`, met `ja` als er in die rij een onderdrukte cel valt (het getal is dan ten
 minste zo groot) en anders `nee`. Een regel `# kolom ondergrens: …` boven de tabel zegt dat. Een tabel zonder
-onderdrukte cel houdt haar kolommen zoals ze waren. De kopregels van het voorbehoud zet de browser erboven: de server
+onderdrukte cel houdt haar kolommen zoals ze waren; is het een DUO-tabel, dan zegt de regel
+`# geen ondergrens (0 onderdrukte cellen in de selectie)` dat expliciet (#1279). Die regel komt uit dezelfde bron als
+wat het antwoord van een vaste maat (`get_maat`) erover zegt (`ondergrens.selectieregels`): de cellen van de selectie,
+nooit die van het hele DUO-bestand. De kopregels van het voorbehoud zet de browser erboven: de server
 kent de tabel, niet het antwoord.
 
 Wat dit **niet** zegt: dat het frame ná de verwerking van de app (maskering van -1, `STUDIEJAAR_LABEL`, provincie) byte-voor-byte gelijk is aan wat de snippet maakt. Een controleregel in de snippet is een aparte stap.
