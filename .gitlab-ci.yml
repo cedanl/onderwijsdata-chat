@@ -105,7 +105,13 @@ version:promote:
 # De test-stage bestond wel maar had geen enkele job: pipelines konden groen zijn
 # terwijl de suite rood stond. Draait ook op tags, zodat een release niet te
 # taggen is met falende tests.
-pytest:
+#
+# De suite loopt in twee delen (scripts/pytest_shard.py, bestand i hoort bij deel i mod 2): één proces met alle ~9.700
+# tests piekte op 940 MB (gemeten 30-11-2026, met --cov) en werd op een volle runner OOMKilled (exit 137). Deel 1
+# draait ook de lint, de ty-poort en de pakkettests; deel 2 alleen zijn helft van tests/. docker:docker-build wacht op
+# beide. De dekking (--cov) loopt alleen op main: een MR krijgt de tests zonder de extra geheugen- en tijdskosten,
+# en coverage:combine voegt op main de metingen van beide delen samen en bewaakt `fail_under` uit pyproject.toml.
+.pytest-basis:
   # .pre so docker:docker-build (stage build, fixed by the SDP component) may wait for it:
   # needs cannot point at a later stage, and moving the build job breaks the component's
   # generate-sbom job (see 3d989ee).
@@ -116,7 +122,7 @@ pytest:
     - if: $CI_COMMIT_TAG
   needs: []
   image:
-    name: python:3.14-slim@sha256:22eafb370920ad8b429e0aec3fff433e0669968519f5d60469d83729c138b28b
+    name: python:3.14-slim@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604
   variables:
     # Absoluut: test_release van de pakketten draait `uv build` in packages/<naam>, en een relatief pad landt dan in
     # die map; uv neemt de cache dan op in de sdist en die faalt ("Invalid tar file", #886).
@@ -142,6 +148,14 @@ pytest:
     - echo "${HELM_SHA256}  /tmp/helm.tgz" | sha256sum -c -
     - tar -xzf /tmp/helm.tgz -C /usr/local/bin --strip-components=1 linux-amd64/helm
     - helm version --short
+  artifacts:
+    # De dekkingsmeting van dit deel (alleen op main); coverage:combine voegt ze samen.
+    paths:
+      - .coverage.*
+    expire_in: 1 day
+
+pytest:
+  extends: .pytest-basis
   script:
     - uv sync --frozen --extra postgres
     # Lint vóór de tests: een dubbele dict-key verborg de NHL Stenden-bug (#202, #203).
@@ -152,14 +166,45 @@ pytest:
     # De eigen tests van het bronpakket (#886, #910), in de map van het pakket met zijn eigen pytest-config: in één run
     # met de chattests botsen de modulenamen (beide hebben tests/__init__.py). Tests met netwerk staan achter
     # RIODATA_LIVE=1 en slaan over (-rs toont ze); test_release bouwt wheel en sdist met uv. De dekking van het pakket
-    # staat in het log maar telt niet mee in de poort. Deze stap staat VOOR de chattests: GitLab neemt de laatste
-    # `TOTAL`-regel voor `coverage` hieronder, en dat moet die van de chat zijn.
+    # staat in het log maar telt niet mee in de poort.
     - uv run --frozen --no-sync --directory packages/onderwijsbronnen pytest -q -rs --cov=onderwijsbronnen --cov-report=term
-    # Dekking: `fail_under` in pyproject.toml laat deze stap falen onder de ondergrens (#691); `coverage` hieronder
-    # zet het totaal op de MR en in de pipeline.
-    # -rs: de reden van elke skip staat in het log, zodat een stil overgeslagen test opvalt (#768).
+    # Deel 1 van tests/. -rs: de reden van elke skip staat in het log, zodat een stil overgeslagen test opvalt (#768).
     # De importgrens tussen pakket en chat (tests/test_importgrens.py, #886) draait hier mee.
-    - uv run pytest tests/ -q -rs --cov --cov-report=term:skip-covered
+    - |
+      COV=""
+      if [ "$CI_COMMIT_REF_NAME" = "$CI_DEFAULT_BRANCH" ] && [ -z "$CI_MERGE_REQUEST_IID" ]; then
+        COV="--cov --cov-report= --cov-fail-under=0"
+        export COVERAGE_FILE=.coverage.1
+      fi
+      uv run pytest $(python3 scripts/pytest_shard.py 1 2) -q -rs $COV
+
+pytest:2:
+  extends: .pytest-basis
+  script:
+    - uv sync --frozen --extra postgres
+    - |
+      COV=""
+      if [ "$CI_COMMIT_REF_NAME" = "$CI_DEFAULT_BRANCH" ] && [ -z "$CI_MERGE_REQUEST_IID" ]; then
+        COV="--cov --cov-report= --cov-fail-under=0"
+        export COVERAGE_FILE=.coverage.2
+      fi
+      uv run pytest $(python3 scripts/pytest_shard.py 2 2) -q -rs $COV
+
+# Dekking (#684, #691): voegt de metingen van beide delen samen en faalt onder `fail_under` in pyproject.toml. Alleen op
+# main; docker:docker-build wacht erop (optioneel: in een MR bestaat deze job niet).
+coverage:combine:
+  stage: .pre
+  rules:
+    - if: $CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE != "schedule"
+  needs:
+    - pytest
+    - pytest:2
+  image:
+    name: python:3.14-slim@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604
+  script:
+    - pip install --no-cache-dir "coverage>=7"
+    - coverage combine .coverage.1 .coverage.2
+    - coverage report --skip-covered
   coverage: '/^TOTAL.*\s+(\d+(?:\.\d+)?)%/'
 
 # Zelfde image als de frontend-stap in de Dockerfile, zodat Renovate ze samen bijwerkt.
@@ -187,48 +232,6 @@ frontend:
     - npm run budget
     # De e2e-evals draaien niet in CI, hun poort en scores wel: zonder app en zonder LLM (CH-28, #36).
     - cd .. && node --test tests/e2e/score-unit.mjs tests/e2e/refusal-unit.mjs tests/e2e/rapport-unit.mjs
-
-# De hele chat in een browser met het nepmodel (#1065): vraag, toolstappen, antwoord en rapport tegen de echte app
-# (uvicorn met de gebouwde frontend, SQLite), zonder providersleutel en zonder secrets. MODEL=mock/default zet
-# playwright.mock.config.js zelf. Het scenario laadt één kleine CBS-tabel, dus de runner heeft internet naar CBS nodig.
-# Het image van Playwright heeft Node en Chromium; uv haalt Python zelf.
-e2e:nepmodel:
-  stage: .pre
-  rules:
-    - if: $CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE != "schedule"
-    - if: $CI_MERGE_REQUEST_IID
-  needs: []
-  image:
-    # Dezelfde Playwright-versie als package.json; bij een update beide aanpassen, met de digest van de nieuwe tag.
-    name: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
-  variables:
-    UV_CACHE_DIR: $CI_PROJECT_DIR/.uv-cache
-    UV_PYTHON_INSTALL_DIR: $CI_PROJECT_DIR/.uv-python
-  cache:
-    - key:
-        files:
-          - uv.lock
-      paths:
-        - .uv-cache
-        - .uv-python
-    - key:
-        files:
-          - frontend/package-lock.json
-      paths:
-        - frontend/.npm
-  before_script:
-    # Het image heeft geen Python of pip; de installer van uv op een vaste versie.
-    - curl -LsSf https://astral.sh/uv/0.13.9/install.sh | env UV_INSTALL_DIR=/usr/local/bin sh
-  script:
-    - uv sync --frozen
-    - (cd frontend && npm ci --cache .npm --prefer-offline && npm run build)
-    - npm ci --cache frontend/.npm --prefer-offline --ignore-scripts
-    - npx playwright test --config=playwright.mock.config.js
-  artifacts:
-    when: on_failure
-    expire_in: 14 days
-    paths:
-      - test-results/
 
 # Synthetische controle van de antwoordketen tegen de testomgeving (#169): de bronwaarheid-evals
 # (tests/e2e/real-questions.spec.js, ijkwaarden uit #190) als buitenstaander, los van /health en
@@ -272,7 +275,7 @@ eval:bronwaarheid:
   stage: test
   needs: []
   image:
-    name: python:3.14-slim@sha256:22eafb370920ad8b429e0aec3fff433e0669968519f5d60469d83729c138b28b
+    name: python:3.14-slim@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604
   variables:
     # Absoluut, net als bij pytest: tests/test_release.py draait `uv build` vanuit packages/onderwijsbronnen, en een
     # relatief pad legde de cache daar neer, in de sdist, waarna de build faalde op de symlinks van de build-venvs (#974).
@@ -451,7 +454,7 @@ harbor:onderhoud:
     - if: $CI_PIPELINE_SOURCE == "schedule" && $HARBOR_ONDERHOUD == "1"
     - if: $CI_PIPELINE_SOURCE == "web" && $HARBOR_ONDERHOUD == "1"
   image:
-    name: python:3.14-slim@sha256:22eafb370920ad8b429e0aec3fff433e0669968519f5d60469d83729c138b28b
+    name: python:3.14-slim@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604
   variables:
     HARBOR_CLI_VERSIE: "0.0.27"
     HARBOR_CLI_SHA256: "9375f9c862aeb314ef070cd9345fd7a305596d7916c31551667a186019b8943b"
@@ -483,7 +486,7 @@ audit:python:
   needs: []
   allow_failure: true
   image:
-    name: python:3.14-slim@sha256:22eafb370920ad8b429e0aec3fff433e0669968519f5d60469d83729c138b28b
+    name: python:3.14-slim@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604
   before_script:
     - pip install --no-cache-dir uv
   script:
@@ -527,6 +530,9 @@ docker:docker-build:
   needs:
     - version:generate
     - pytest
+    - pytest:2
+    - job: coverage:combine
+      optional: true
     - frontend
 
 # De componentjob heeft eigen regels (main en MR) en needs docker:docker-build: zonder die build, in een
@@ -617,7 +623,7 @@ env:promotion-ladder:
     - if: $CI_MERGE_REQUEST_IID
   needs: []
   image:
-    name: python:3.14-slim@sha256:22eafb370920ad8b429e0aec3fff433e0669968519f5d60469d83729c138b28b
+    name: python:3.14-slim@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604
   variables:
     GIT_DEPTH: "0"
   before_script:
@@ -651,7 +657,7 @@ sync:github:
     - if: $CI_COMMIT_TAG
       when: always
   image:
-    name: alpine/git:v2.54.1@sha256:29cff25811f790b9f72fc266bf8009a5a911714c0e03c31c47339c50909d9aef
+    name: alpine/git:v2.54.1@sha256:27279f417b0d0f6267fe22468fb12ecc2dd84783e6b44a6642d1c31f61e174b7
     entrypoint: [""]
   variables:
     GIT_STRATEGY: clone

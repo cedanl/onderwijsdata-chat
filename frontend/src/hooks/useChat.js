@@ -13,6 +13,7 @@ import { vasteMaat } from '../vasteMaat'
 import { hoofdgetalUit } from '../eigenGetal'
 import { actualiteitRegels } from '../voorbehoud'
 import { aanpasTekst, planUit } from '../planState'
+import { antwoordTekst, formulierTekst, formulierUit } from '../formulierState'
 
 // A report without report_ready after this long counts as failed (#219). Reports take
 // a few minutes (#417); the server ends a report itself after GENEREER_TIMEOUT_S (8 min, #759), which
@@ -59,6 +60,9 @@ export function useChat({ maxHistory, geavanceerd = false } = {}) {
   // Het plan waarop de server wacht (#1268): alleen die kaart kan nog "Klopt, ga door". Een nieuwe vraag, een nieuwe
   // verbinding of een ander gesprek maakt het leeg.
   const [openPlanId, setOpenPlanId] = useState(null)
+  // Het verduidelijkingsformulier waarop de server wacht (#1306): alleen dat formulier kan nog bevestigen of, na het
+  // antwoord, "Wijzig". Net als openPlanId leeg bij een nieuwe vraag, een nieuwe verbinding of een ander gesprek.
+  const [openFormulierId, setOpenFormulierId] = useState(null)
   const geavanceerdRef = useRef(geavanceerd)
   useEffect(() => { geavanceerdRef.current = geavanceerd })
   const [busy, setBusy] = useState(false)
@@ -400,9 +404,14 @@ export function useChat({ maxHistory, geavanceerd = false } = {}) {
       clarification(ev) {
         setThinking(false)
         closeCurrentMsg()
+        // Het formulier (#1306): alle vragen in één blok, met een id waarop de server wacht. Als tekst gaat het mee in
+        // de geschiedenis, zoals de server het opslaat; op het scherm staat alleen het formulier. Het oude formaat
+        // (`vraag` + `opties`) blijft een losse kaart.
+        const formulier = formulierUit(ev)
+        if (formulier) setOpenFormulierId(formulier.id)
         setMessages(prev => [...prev, {
-          id: nextId(), role: 'assistant',
-          content: ev.vraag, clarification: ev.opties, done: true,
+          id: nextId(), role: 'assistant', done: true,
+          ...(formulier ? { content: formulierTekst(formulier), formulier } : { content: ev.vraag, clarification: ev.opties }),
           // A card made by code, not by the model (clarify_scope): no "Antwoord van <model>" under it (#1111).
           ...(ev.vast === true && { vast: true }),
         }])
@@ -476,6 +485,8 @@ export function useChat({ maxHistory, geavanceerd = false } = {}) {
       error(ev) {
         setThinking(false)
         closeCurrentMsg()
+        // De server kent het formulier niet meer (#1306): geen "Wijzig" meer tot een nieuw formulier.
+        if (ev.formulier_verlopen === true) setOpenFormulierId(null)
         setMessages(prev => [...prev, {
           id: nextId(), role: 'assistant', content: ev.message, done: true, isError: true,
           modelafhankelijk: ev.modelafhankelijk !== false,
@@ -520,6 +531,8 @@ export function useChat({ maxHistory, geavanceerd = false } = {}) {
       heartbeat.stop()
       flushDeltas()
       setConnected(false)
+      // De serversessie is weg, en daarmee het formulier waarop ze wachtte (#1306): geen "Wijzig" tot een nieuw formulier.
+      setOpenFormulierId(null)
       endInterruptedTurn()
       if (reportingRef.current) {
         failReport('De verbinding viel weg tijdens het maken van het rapport. Probeer het opnieuw.')
@@ -569,8 +582,10 @@ export function useChat({ maxHistory, geavanceerd = false } = {}) {
         setConnected(true)
         setBijwerken(false)
         heartbeat.start()
-        // A new connection is a new server session, so a pending reset is moot, and so is an open plan (#1268).
+        // A new connection is a new server session, so a pending reset is moot, and so is an open plan (#1268) or
+        // form (#1306).
         setOpenPlanId(null)
+        setOpenFormulierId(null)
         resettingRef.current = false
         runVerlatenRef.current = false
         setResetting(false)
@@ -654,8 +669,9 @@ export function useChat({ maxHistory, geavanceerd = false } = {}) {
     setThinking(true)
     const id = nextId()
     lastSentRef.current = { id, content, draft: true }
-    // Een nieuwe vraag: de server laat een open plan vallen (#1268).
+    // Een nieuwe vraag: de server laat een open plan (#1268) en een open formulier (#1306) vallen.
     setOpenPlanId(null)
+    setOpenFormulierId(null)
     setMessages(prev => [...prev, { id, role: 'user', content, done: true, model: modelRef.current }])
     wsRef.current.send(JSON.stringify({ action: 'message', content, ...(geavanceerdRef.current && { geavanceerd: true }) }))
     return true
@@ -671,9 +687,37 @@ export function useChat({ maxHistory, geavanceerd = false } = {}) {
     lastSentRef.current = { id, content: choice, draft: false }
     setMessages(prev => [...prev, { id, role: 'user', content: choice, done: true, model: modelRef.current }])
     setOpenPlanId(null)
+    setOpenFormulierId(null)
     wsRef.current.send(JSON.stringify({ action: 'clarification_choice', choice, ...(geavanceerdRef.current && { geavanceerd: true }) }))
     return true
   }, [canSend])
+
+  // "Antwoorden bevestigen" op het formulier `kaartId` (#1306): één verzoek voor het hele formulier. Het antwoord staat
+  // als gebruikersbeurt in het gesprek, met de tekst die de server opslaat ("Kop: waarde" per regel). Na "Wijzig" gaat
+  // hetzelfde id opnieuw weg: de server vervangt dan het vorige antwoord en knipt het gesprek erna af, en de frontend
+  // doet hetzelfde. Het formulier blijft open (openFormulierId) tot een nieuwe vraag. Zegt net als send() of het wegging.
+  const sendFormulier = useCallback((kaartId, formulier, antwoorden) => {
+    if (!formulier?.id || formulier.id !== openFormulierId || !canSend()) return false
+    busyRef.current = true
+    setBusy(true)
+    setSlow(false)
+    setThinking(true)
+    const id = nextId()
+    const content = antwoordTekst(formulier, antwoorden)
+    lastSentRef.current = { id, content, draft: false }
+    setOpenPlanId(null)
+    setMessages(prev => {
+      const i = prev.findIndex(m => m.id === kaartId)
+      return [
+        ...(i < 0 ? prev : prev.slice(0, i + 1)),
+        { id, role: 'user', content, done: true, model: modelRef.current, formulierAntwoord: antwoorden, formulierId: formulier.id },
+      ]
+    })
+    wsRef.current.send(JSON.stringify({
+      action: 'clarification_form', id: formulier.id, antwoorden, ...(geavanceerdRef.current && { geavanceerd: true }),
+    }))
+    return true
+  }, [canSend, openFormulierId])
 
   // "Klopt, ga door" op de plankaart `kaartId` (#1268): de beurt gaat verder met precies dit plan. De keuze staat als
   // vraag in het gesprek, zodat een heropend gesprek haar toont; zegt net als send() of ze wegging.
@@ -852,6 +896,7 @@ export function useChat({ maxHistory, geavanceerd = false } = {}) {
     setThinking(false)
     setHistoryDataKeys(0)
     setOpenPlanId(null)
+    setOpenFormulierId(null)
     clearTimeout(checklistTimeoutRef.current)
     setReportChecklist(GEEN_CHECKLIST)
     currentMsgRef.current = null
@@ -882,5 +927,5 @@ export function useChat({ maxHistory, geavanceerd = false } = {}) {
     }
   }, [clear, sendHistory])
 
-  return { messages, openPlanId, sendPlanBevestiging, planAanpassen, withBufferedText, busy, stopping, slow, rejectedDraft, clearRejectedDraft, thinking, toasts, connected, opgegeven, bijwerken, verbindOpnieuw, resetting, historyDataKeys, reportBusy, reportProgress, reportSlow, reportSpec, reportChecklist, send, sendClarification, sendEigenGetal, sendSettings, sendHistory, stop, verlaat, checkReportStart, requestReportChecklist, generateReport, cancelReport, clearReport, clear, startNewConversation, openConversation, addToast }
+  return { messages, openPlanId, sendPlanBevestiging, openFormulierId, sendFormulier, planAanpassen, withBufferedText, busy, stopping, slow, rejectedDraft, clearRejectedDraft, thinking, toasts, connected, opgegeven, bijwerken, verbindOpnieuw, resetting, historyDataKeys, reportBusy, reportProgress, reportSlow, reportSpec, reportChecklist, send, sendClarification, sendEigenGetal, sendSettings, sendHistory, stop, verlaat, checkReportStart, requestReportChecklist, generateReport, cancelReport, clearReport, clear, startNewConversation, openConversation, addToast }
 }

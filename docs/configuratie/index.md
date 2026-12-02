@@ -4,14 +4,14 @@ icon: lucide/settings
 
 # Configuratie
 
-Alle instellingen worden beheerd via het `.env` bestand. Kopieer `.env.example` naar `.env` en pas de waarden aan.
+De app leest zijn instellingen uit omgevingsvariabelen. Lokaal kan een `.env` ze leveren (kopieer `.env.example` naar `.env` en pas de waarden aan); in containers en op Kubernetes komen ze uit het platform en de secrets.
 
 ## Verplichte instellingen
 
 | Variabele | Beschrijving |
 |-----------|--------------|
-| `MODEL` | Model in LiteLLM-formaat: `provider/model-naam` — zie [Providers & modellen](providers.md) |
-| API key | Afhankelijk van de provider: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, etc. |
+| `MODEL` | Model in LiteLLM-formaat: `provider/model-naam` — zie [Providers & modellen](providers.md). Er is een standaardwaarde; stel hem expliciet in voor een reproduceerbare uitrol |
+| API key | Afhankelijk van de provider: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, etc. Alleen vereist voor providers die authenticatie vragen |
 
 Minimale configuratie voor Anthropic:
 
@@ -29,66 +29,66 @@ ANTHROPIC_API_KEY=sk-ant-...
 | `AVAILABLE_MODELS` | *(niet ingesteld)* | Kommagescheiden lijst van modellen in de model-picker — zie [Model-picker](#model-picker) |
 | `USER_MODELS` | *(niet ingesteld)* | Per-gebruiker model-picker — zie [Per-gebruiker model-picker](#per-gebruiker-model-picker) |
 | `MAX_TOKENS` | `40960` | Maximum tokens per LLM-aanroep |
-| `TEMPERATURE` | `0` | Sampling-temperatuur van het model; 0 voor herhaalbare analyses |
+| `TEMPERATURE` | `0` | Sampling-temperatuur van het model; 0 geeft de minst wisselende uitkomsten, maar maakt de modeltekst niet deterministisch (de berekeningen in code zijn dat wel) |
 | `SEED` | `42` | Vaste seed voor providers die dat ondersteunen; de rest negeert hem |
 | `MAX_TOOL_ITERATIONS` | `25` | Maximum tool-aanroepen per vraag |
-| `MAX_HISTORY` | `40` | Maximum aantal berichten in gespreksgeschiedenis die het model ziet. Daarboven vallen de oudste berichten af, maar de eerste vraag blijft staan: live, bij een heropend gesprek en in de browser op dezelfde manier (#789). Bepaalt ook het aantal vragen per gesprek: `MAX_HISTORY // 2` (een vraag en zijn antwoord), minimaal 1; daarna neemt de chat geen nieuwe vraag meer aan. De frontend krijgt beide via `/api/config` en volgt dus een gewijzigde instelling |
-| `CHAT_RATE_LIMIT` | `30` | Verzoeken die het model kosten (vraag, verduidelijking, dashboard, rapport) per gebruiker per venster; zonder login per verbinding. Daarboven een melding met de wachttijd (#444) |
+| `MAX_HISTORY` | `40` | Maximum aantal berichten in gespreksgeschiedenis die het model ziet. Daarboven vallen de oudste berichten af, maar de eerste vraag blijft staan: live, bij een heropend gesprek en in de browser op dezelfde manier. Bepaalt ook het aantal vragen per gesprek: `MAX_HISTORY // 2` (een vraag en zijn antwoord), minimaal 1; daarna neemt de meegeleverde frontend geen nieuwe vraag meer aan. De server dwingt dat aantal beurten niet zelf af; voor kosten en belasting gelden de rate limits en tokenbudgetten. De frontend krijgt beide via `/api/config` en volgt dus een gewijzigde instelling |
+| `CHAT_RATE_LIMIT` | `30` | Verzoeken die het model kosten (vraag, verduidelijking, dashboard, rapport) per gebruiker per venster; zonder login per verbinding. Daarboven een melding met de wachttijd |
 | `CHAT_RATE_WINDOW_S` | `600` | Het venster van `CHAT_RATE_LIMIT` in seconden |
-| `MAX_GESPREKKEN_PER_GEBRUIKER` | `1000` | Bewaarde gesprekken per gebruiker; een nieuw gesprek daarboven krijgt een 507 met de vraag oude gesprekken of rapporten te verwijderen, een bestaand gesprek bijwerken mag. `0` zet het uit (#682) |
-| `MAX_WERKBOEKEN_PER_GEBRUIKER` | `500` | Hetzelfde voor rapporten en dashboards (#682) |
-| `MAX_OPSLAG_PER_GEBRUIKER_MB` | `100` | De samen bewaarde grootte van gesprekken en werkboeken per gebruiker; bijwerken telt alleen het verschil. `0` zet het uit (#682) |
-| `TOKENBUDGET_DAG` | `1500000` | Tokenbudget per gebruiker per dag (UTC), in invoertoken-equivalenten: nieuwe invoer x1, uit de cache gelezen x0,1, cache geschreven x1,25, uitvoer x5 (`core/tokenbudget.py`). Een typische vraag kost rond de 20.000, dus de standaard is zo'n 75 vragen per dag. Daarboven een melding en geen modelaanroep; `0` zet het uit. Zonder login geen budget (#678) |
-| `TOKENBUDGET_MAAND` | `15000000` | Hetzelfde per kalendermaand; `0` zet het uit (#678) |
-| `TOKENBUDGET_VRIJGESTELD` | leeg | Accounts zonder tokenbudget, gescheiden door komma's; de naam moet precies kloppen. Hun gebruik telt wel mee in de database. Op test `demo` (#1234) |
-| `GEAVANCEERD_PILOT` | leeg | Pilotaccounts voor de instelling "Geavanceerd" (#1269), gescheiden door komma's: accountnamen (met SRAM het e-mailadres, anders `sub`), de naam moet precies kloppen. Bij de eerste login van zo'n account, als er nog geen keuze bewaard is, staat Geavanceerd aan; daarna beslist de gebruiker, en uit blijft uit. Nooit een rol, instelling of functie. Zie [Kwaliteit en veiligheid](../kwaliteit-en-veiligheid.md#geavanceerd-alleen-erbij-nooit-minder-bescherming) |
-| `MAX_WS_PER_USER` | `10` | Open chatverbindingen per ingelogde gebruiker (elk venster met chat of dashboard is er een). Daarboven sluit de server de nieuwe verbinding met code 1013 en een melding. Ruim, omdat een gedeeld demo-account in een zaal veel vensters opent; zonder login telt alleen het totaal (#688) |
-| `MAX_WS_TOTAL` | `100` | Open chatverbindingen op de pod samen (#688) |
-| `MAX_CONCURRENT_RUNS` | `8` | Runs die tegelijk het model aanroepen (vraag, verduidelijking, rapport). Een volgende wacht op een plaats (#688) |
+| `MAX_GESPREKKEN_PER_GEBRUIKER` | `1000` | Bewaarde gesprekken per gebruiker; een nieuw gesprek daarboven krijgt een 507 met de vraag oude gesprekken of rapporten te verwijderen, een bestaand gesprek bijwerken mag. `0` zet het uit |
+| `MAX_WERKBOEKEN_PER_GEBRUIKER` | `500` | Hetzelfde voor rapporten en dashboards |
+| `MAX_OPSLAG_PER_GEBRUIKER_MB` | `100` | De samen bewaarde grootte van gesprekken en werkboeken per gebruiker; bijwerken telt alleen het verschil. `0` zet het uit |
+| `TOKENBUDGET_DAG` | `1500000` | Tokenbudget per gebruiker per dag (UTC), in invoertoken-equivalenten: nieuwe invoer x1, uit de cache gelezen x0,1, cache geschreven x1,25, uitvoer x5 (`core/tokenbudget.py`). Een typische vraag kost rond de 20.000, dus de standaard is zo'n 75 vragen per dag. Daarboven een melding en geen modelaanroep; `0` zet het uit. Zonder login geen budget |
+| `TOKENBUDGET_MAAND` | `15000000` | Hetzelfde per kalendermaand; `0` zet het uit |
+| `TOKENBUDGET_VRIJGESTELD` | leeg | Accounts zonder tokenbudget, gescheiden door komma's; de naam moet precies kloppen. Hun gebruik telt wel mee in de database. Op test `demo` |
+| `GEAVANCEERD_PILOT` | leeg | Pilotaccounts voor de instelling "Geavanceerd", gescheiden door komma's: accountnamen (met SRAM het e-mailadres, anders `sub`), de naam moet precies kloppen. Bij de eerste login van zo'n account, als er nog geen keuze bewaard is, staat Geavanceerd aan; daarna beslist de gebruiker, en uit blijft uit. Nooit een rol, instelling of functie. Zie [Kwaliteit en veiligheid](../kwaliteit-en-veiligheid.md#geavanceerd-alleen-erbij-nooit-minder-bescherming) |
+| `MAX_WS_PER_USER` | `10` | Open chatverbindingen per ingelogde gebruiker (elk venster met chat of dashboard is er een). Daarboven sluit de server de nieuwe verbinding met code 1013 en een melding. Ruim, omdat een gedeeld demo-account in een zaal veel vensters opent; zonder login telt alleen het totaal |
+| `MAX_WS_TOTAL` | `100` | Open chatverbindingen op de pod samen |
+| `MAX_CONCURRENT_RUNS` | `8` | Runs die tegelijk het model aanroepen (vraag, verduidelijking, rapport). Een volgende wacht op een plaats |
 | `RUN_QUEUE_TIMEOUT_S` | `60` | Seconden dat een run op een plaats wacht; daarna de melding dat het druk is, en geen run |
-| `MAX_SANDBOX_RUNS` | `2` | Gelijktijdige kindprocessen van `run_analysis`; elk laadt pandas en de data, dus het geheugen van de pod bepaalt dit (#688) |
+| `MAX_SANDBOX_RUNS` | `2` | Gelijktijdige kindprocessen van `run_analysis`; elk laadt pandas en de data, dus het geheugen van de pod bepaalt dit |
 | `SANDBOX_QUEUE_TIMEOUT_S` | `20` | Seconden dat een analyse op een vrij proces wacht; daarna krijgt het model de melding dat de analyseomgeving bezet is |
 | `MAX_MESSAGE_CHARS` | `4000` | Maximum aantal tekens per nieuw chatbericht (na het weghalen van witruimte aan begin en eind). Langere berichten weigert de server met een foutmelding; de invoerbalk telt mee vanaf 80%. De invoerbalk krijgt deze waarde via `/api/config` en volgt dus een gewijzigde instelling |
 | `HISTORY_MAX_CHARS` | `MAX_HISTORY × MAX_MESSAGE_CHARS` (160000) | Maximum aantal tekens van de hele aangeleverde gespreksgeschiedenis samen. Daarboven vallen de oudste beurten af, zodat lange gesprekken blijven openen; de historie begint daarna altijd met een gebruikersbeurt. Minimaal 1: een lagere waarde wordt 1 |
 | `RUN_SLOW_S` | `20` | Seconden tot de chat onder de voortgang zegt dat het even kan duren |
 | `RUN_TIMEOUT_S` | `300` | Seconden tot een vraag wordt gestopt |
-| `GENEREER_TIMEOUT_S` | `480` | Seconden tot een rapport aan de serverkant wordt gestopt (onder de 10 min van de frontend, #759) |
-| `BRONSTATUS_INTERVAL_S` | `120` | Seconden tussen twee metingen of CBS, DUO, RIO, UWV en de inspectie antwoorden (#1057); een bron die niet antwoordt staat dan bij het openen van de app als niet live. `0` zet de meting uit |
-| `LITELLM_REQUEST_TIMEOUT` | `1200` | Seconden per leesoperatie van een modelaanroep (#431): de wachttijd tot de headers en daarna de langste stilte in de stream, geen totale duur; een lang, doorlopend antwoord raakt hem niet. Ligt boven `RUN_TIMEOUT_S`, dus een nieuwe poging na een time-out past nu niet in een run. Alleen een time-out vóór de headers wordt opnieuw geprobeerd. De waarde volgt uit de hermeting van #800 (logregel `MODELAANROEP`; 04-11: langste stilte 19,7 s) |
+| `GENEREER_TIMEOUT_S` | `480` | Seconden tot een rapport aan de serverkant wordt gestopt (onder de 10 min van de frontend) |
+| `BRONSTATUS_INTERVAL_S` | `120` | Seconden tussen twee metingen of CBS, DUO, RIO, UWV en de inspectie antwoorden; een bron die niet antwoordt staat dan bij het openen van de app als niet live. `0` zet de meting uit |
+| `LITELLM_REQUEST_TIMEOUT` | `1200` | Seconden per leesoperatie van een modelaanroep: de wachttijd tot de headers en daarna de langste stilte in de stream, geen totale duur; een lang, doorlopend antwoord raakt hem niet. Ligt boven `RUN_TIMEOUT_S`, dus een nieuwe poging na een time-out past nu niet in een run. Alleen een time-out vóór de headers wordt opnieuw geprobeerd. De waarde volgt uit de hermeting (logregel `MODELAANROEP`; 04-11: langste stilte 19,7 s) |
 | `CBS_ROW_LIMIT` | `5000` | Maximum rijen uit CBS-datasets |
 | `RIO_PAGE_SIZE` | `50` | Maximum records per RIO-aanroep |
 | `DUO_ROW_LIMIT` | `500` | Maximum rijen uit DUO-datasets |
 | `CORS_ORIGINS` | *(leeg)* | Komma-gescheiden lijst van origins die de API cross-origin mogen aanroepen. Leeg is genoeg zolang de frontend via dezelfde origin draait. Origins worden exact vergeleken, zonder patronen: een origin met ergens een `*`, ook `https://*.nl`, wordt bij het opstarten geweigerd |
-| `STORE_MAX_MB` | `512` | Bovengrens van de datastore in het geheugen (#13): daarboven gaan de langst niet gebruikte tabellen eruit; een gesprek haalt ze uit zijn recept terug. Een tabel die langer dan 24 uur geleden is opgehaald, gaat er ook uit (#864, `core/actualiteit.py`). Houd dit onder het geheugen van de pod |
+| `STORE_MAX_MB` | `512` | Bovengrens van de datastore in het geheugen: daarboven gaan de langst niet gebruikte tabellen eruit; een gesprek haalt ze uit zijn recept terug. Een tabel die langer dan 24 uur geleden is opgehaald, gaat er ook uit (`core/actualiteit.py`). Houd dit onder het geheugen van de pod |
 | `DATABASE_PATH` | `onderwijsdata.db` | Pad voor het SQLite-databasebestand (alleen gebruikt zonder `POSTGRES_URI`) |
 | `POSTGRES_URI` | *(niet ingesteld)* | PostgreSQL-URI (`postgresql://…`). Indien ingesteld slaat de app gesprekken en rapporten op in PostgreSQL in plaats van SQLite — zie [Professioneel hosten](../hosting.md#1-database-postgresql) |
-| `ENABLE_DASHBOARDS` | `false` | Zet op `true` om de vaste dashboards (pagina `/dashboards` en `GET /api/dashboard/*`, zie [Dashboards](../dashboards.md)) aan te zetten. Standaard uit; de dashboardbouwer is verwijderd (#765). `manifests/test/values.yaml` en `manifests/playground/values.yaml` zetten hem aan, productie houdt hem uit |
-| `ENABLE_WO_PERSONEEL` | `false` | Zet op `true` om `get_wo_personeel` (personeel van de universiteiten uit het WOPI-bestand van UNL, #936) in de toolset te zetten. Alleen `manifests/test/values.yaml` zet hem aan: playground en productie wachten tot UNL schriftelijk bevestigt dat hergebruik mag (#731) |
-| `STUDIEKEUZEDATABASE_API_KEY` | *(niet ingesteld)* | Bearer-sleutel van de Studiekeuzedatabase van het Landelijk Centrum Studiekeuze (#957). Met sleutel staat `get_studiekeuze` in de toolset, staat het record in de zoekcatalogus en tonen het startscherm en het databronnenvenster de bron (`/api/config` `bronnen.studiekeuze`); zonder sleutel niets daarvan. Een geheim: via SOPS/Flux, nooit in de repo. Test en playground hebben hem (`manifests/<omgeving>/values.yaml`, optioneel uit de secret), development en productie niet. De sleutel hoort bij de leveringsvoorwaarden van LCSK: zie [Databronnen](../databronnen.md#studiekeuzedatabase-landelijk-centrum-studiekeuze-lcsk-alleen-test-en-playground) |
-| `MAX_DASHBOARD_LOADS` | `4` | Gelijktijdige dashboardladingen op de pod; een koude lading haalt tot zes DUO-bestanden in het geheugen (#901) |
+| `ENABLE_DASHBOARDS` | `false` | Zet op `true` om de vaste dashboards (pagina `/dashboards` en `GET /api/dashboard/*`, zie [Dashboards](../dashboards.md)) aan te zetten. Standaard uit; de dashboardbouwer is verwijderd. `manifests/test/values.yaml` en `manifests/playground/values.yaml` zetten hem aan, productie houdt hem uit |
+| `ENABLE_WO_PERSONEEL` | `false` | Zet op `true` om `get_wo_personeel` (personeel van de universiteiten uit het WOPI-bestand van UNL) in de toolset te zetten. Alleen `manifests/test/values.yaml` zet hem aan: playground en productie wachten tot UNL schriftelijk bevestigt dat hergebruik mag |
+| `STUDIEKEUZEDATABASE_API_KEY` | *(niet ingesteld)* | Bearer-sleutel van de Studiekeuzedatabase van het Landelijk Centrum Studiekeuze. Met sleutel staat `get_studiekeuze` in de toolset, staat het record in de zoekcatalogus en tonen het startscherm en het databronnenvenster de bron (`/api/config` `bronnen.studiekeuze`); zonder sleutel niets daarvan. Een geheim: via SOPS/Flux, nooit in de repo. Test en playground hebben hem (`manifests/<omgeving>/values.yaml`, optioneel uit de secret), development en productie niet. De sleutel hoort bij de leveringsvoorwaarden van LCSK: zie `docs/databronnen.md` in de repository |
+| `MAX_DASHBOARD_LOADS` | `4` | Gelijktijdige dashboardladingen op de pod; een koude lading haalt tot zes DUO-bestanden in het geheugen |
 | `DASHBOARD_QUEUE_TIMEOUT_S` | `30` | Seconden dat een dashboardlading op een plaats wacht; daarna HTTP 503 met de melding dat het druk is |
 | `DASHBOARD_TIMEOUT_S` | `90` | Seconden tot de gebruiker een melding met een nieuwe poging krijgt (HTTP 504); de lading loopt door en vult de cache |
-| `DASHBOARD_TRAAG_S` | `5` | Seconden waarboven een dashboardlading één INFO-regel in het log schrijft (`DASHBOARD traag: eindpunt=… duur=… s`, #1166). Een koude lading haalt de bronnen bij de eerste aanvraag na een start en duurt 10–23 s; een warme tienden van seconden |
-| `DASHBOARD_WARMUP` | `true` | Met `ENABLE_DASHBOARDS=true` warmt de app na de start de dashboards op de achtergrond op (#1166): één lading per eindpunt voor één instelling per soort (hbo, wo, mbo), na elkaar en onder `MAX_DASHBOARD_LOADS`, zodat de eerste gebruiker niet 10–23 s wacht. De start wacht er niet op. `false` of `0` zet het uit. Zie [Dashboards](../dashboards.md#laadtijd-van-de-eerste-lading-1166) |
-| `ENABLE_FEEDBACK` | `true` | Zet op `false` om de feedbackknop op rapporten en dashboards en de link Feedback (en `/api/feedback*`) uit te schakelen. De vragen staan in `core/feedback.py`; antwoorden komen in de tabel `feedback`. De 👍/👎 per chatantwoord zijn sinds 09-11 weg, en hun tabel `answer_feedback` ook (#983). Ook de link Feedback (`/api/feedback/algemeen`, #600) hangt eraan: berichten komen in `algemene_feedback`, `python -m scripts.algemene_feedback` zet ze op een rij |
-| `APP_ENV` | `local` | De omgeving: `local`, `development`, `test`, `playground` of `production`; `manifests/<omgeving>/values.yaml` zet hem. Buiten `local` schrijft de app JSON-logs; alleen `local`, `development` en `test` geven het OpenAPI-schema (`/api/openapi.json`), op `playground` en `production` is het er niet; Swagger UI en ReDoc zijn er nergens (#1161). Een andere waarde laat de app niet starten (#676) |
-| `ALLOW_ANONYMOUS` | *(niet ingesteld)* | Alleen `true` telt. Buiten `APP_ENV=local` start de app niet zonder login (`CHAT_USERS` of `OIDC_PROVIDER`); deze vlag staat een bewust openbare demo toe en geeft bij het opstarten een WARNING. Zonder login heet elke bezoeker `gast` en delen ze alle gesprekken en rapporten (#787) |
-| `LOG_LEVEL` | `INFO` | Loggingniveau: `DEBUG`, `INFO`, `WARNING`, `ERROR` of `CRITICAL` (hoofdletters maken niet uit, leeg is `INFO`); een andere waarde laat de app niet starten, met één regel in het log (#1163). **Let op:** op `DEBUG` komt de letterlijke vraag- en antwoordtekst — en dus eventuele persoonsgegevens — in het log en de logaggregatie terecht (op `INFO` alleen lengte en hash). Ook fouttekst en de traceback van een interne fout staan alleen op `DEBUG` in het log; op `INFO` alleen het fout-ID, het type en een kenmerk (#502). Niet gebruiken op test of productie met echte gebruikers, en houd rekening met de bewaartermijn van de logaggregatie |
-| `MCP_API_KEYS` | *(niet ingesteld)* | Kommagescheiden API-sleutels voor `/mcp`, de MCP-server over HTTP (#706, #939). Zonder sleutels bestaat `/mcp` niet (404); met sleutels vraagt elk verzoek `Authorization: Bearer <sleutel>`. Meer sleutels tegelijk om te roteren en per consument. Een geheim: via SOPS/Flux, nooit in de repo; test leest hem optioneel uit de secret. Zie [MCP-server](../mcp.md#sleutels) |
-| `MCP_RATE_LIMIT` | `60` | Verzoeken op `/mcp` per sleutel per venster; daarboven HTTP 429 met `Retry-After` (#940). Een sessie van een MCP-client kost een paar verzoeken plus één per toolaanroep |
+| `DASHBOARD_TRAAG_S` | `5` | Seconden waarboven een dashboardlading één INFO-regel in het log schrijft (`DASHBOARD traag: eindpunt=… duur=… s`). Een koude lading haalt de bronnen bij de eerste aanvraag na een start en duurt 10–23 s; een warme tienden van seconden |
+| `DASHBOARD_WARMUP` | `true` | Met `ENABLE_DASHBOARDS=true` warmt de app na de start de dashboards op de achtergrond op: één lading per eindpunt voor één instelling per soort (hbo, wo, mbo), na elkaar en onder `MAX_DASHBOARD_LOADS`, zodat de eerste gebruiker niet 10–23 s wacht. De start wacht er niet op. `false` of `0` zet het uit. Zie [Dashboards](../dashboards.md#laadtijd-van-de-eerste-lading) |
+| `ENABLE_FEEDBACK` | `true` | Zet op `false` om de feedbackknop op rapporten en dashboards en de link Feedback (en `/api/feedback*`) uit te schakelen. De vragen staan in `core/feedback.py`; antwoorden komen in de tabel `feedback`. De 👍/👎 per chatantwoord zijn sinds 09-11 weg, en hun tabel `answer_feedback` ook. Ook de link Feedback (`/api/feedback/algemeen`) hangt eraan: berichten komen in `algemene_feedback`, `python -m scripts.algemene_feedback` zet ze op een rij |
+| `APP_ENV` | `local` | De omgeving: `local`, `development`, `test`, `playground` of `production`; `manifests/<omgeving>/values.yaml` zet hem. Buiten `local` schrijft de app JSON-logs; alleen `local`, `development` en `test` geven het OpenAPI-schema (`/api/openapi.json`), op `playground` en `production` is het er niet; Swagger UI en ReDoc zijn er nergens. Een andere waarde laat de app niet starten |
+| `ALLOW_ANONYMOUS` | *(niet ingesteld)* | Alleen `true` telt. Buiten `APP_ENV=local` start de app niet zonder login (`CHAT_USERS` of `OIDC_PROVIDER`); deze vlag staat een bewust openbare demo toe en geeft bij het opstarten een WARNING. Zonder login heet elke bezoeker `gast` en delen ze alle gesprekken en rapporten |
+| `LOG_LEVEL` | `INFO` | Loggingniveau: `DEBUG`, `INFO`, `WARNING`, `ERROR` of `CRITICAL` (hoofdletters maken niet uit, leeg is `INFO`); een andere waarde laat de app niet starten, met één regel in het log. **Let op:** op `DEBUG` komt de letterlijke vraag- en antwoordtekst — en dus eventuele persoonsgegevens — in het log en de logaggregatie terecht (op `INFO` alleen lengte en hash). Ook fouttekst en de traceback van een interne fout staan alleen op `DEBUG` in het log; op `INFO` alleen het fout-ID, het type en een kenmerk. Niet gebruiken op test of productie met echte gebruikers, en houd rekening met de bewaartermijn van de logaggregatie |
+| `MCP_API_KEYS` | *(niet ingesteld)* | Kommagescheiden API-sleutels voor `/mcp`, de MCP-server over HTTP. Zonder sleutels bestaat `/mcp` niet (404); met sleutels vraagt elk verzoek `Authorization: Bearer <sleutel>`. Meer sleutels tegelijk om te roteren en per consument. Een geheim: via SOPS/Flux, nooit in de repo; test leest hem optioneel uit de secret. |
+| `MCP_RATE_LIMIT` | `60` | Verzoeken op `/mcp` per sleutel per venster; daarboven HTTP 429 met `Retry-After`. Een sessie van een MCP-client kost een paar verzoeken plus één per toolaanroep |
 | `MCP_RATE_LIMIT_IP` | `120` | Verzoeken op `/mcp` per IP-adres per venster, ook met een foute sleutel. Achter de ingress is dat het adres van de ingress zolang uvicorn `X-Forwarded-For` niet vertrouwt (`FORWARDED_ALLOW_IPS`, SECURITY.md S5): dan een totaalgrens voor `/mcp` |
 | `MCP_RATE_WINDOW_S` | `60` | Het venster van beide rate limits van `/mcp` in seconden |
 | `MCP_MAX_GELIJKTIJDIG` | `4` | Verzoeken die tegelijk op `/mcp` lopen, en threads voor hun toolaanroepen; los van `MAX_CONCURRENT_RUNS` van de chat |
 | `MCP_WACHT_S` | `1` | Seconden dat een verzoek op `/mcp` op een plaats wacht; daarna HTTP 503 met `Retry-After`, geen lange wachtrij |
 | `MCP_TOOL_TIMEOUT_S` | `30` | Seconden per toolaanroep op `/mcp`; daarna een MCP-fout (`isError`). De eerste zoekactie laadt het DUO-instellingenregister (enkele seconden). De grootte van een resultaat volgt `TOOL_RESULT_MAX_CHARS`, zoals in de chat |
-| `METRICS_TOKEN` | *(niet ingesteld)* | Bearer-token voor `GET /metrics`, de Prometheus-metrics van de pod (#678). Zonder token bestaat `/metrics` niet (404); met token vraagt elk verzoek `Authorization: Bearer <token>`, anders 401. Een geheim: via SOPS/Flux, nooit in de repo; test leest hem optioneel uit de secret. Zie [Productiemonitoring](../kwaliteit-en-veiligheid.md#metrics-get-metrics-678) |
-| `LOG_HASH_SECRET` | *(niet ingesteld)* | Geheim voor de hash in logregels (`len=… hash=…`, #475): met geheim een HMAC, zodat wie het log heeft geen geraden vraag tegen de hash kan controleren (#502). Via SOPS/Flux, nooit in de repo; zonder geheim een kale SHA-256 |
+| `METRICS_TOKEN` | *(niet ingesteld)* | Bearer-token voor `GET /metrics`, de Prometheus-metrics van de pod. Zonder token bestaat `/metrics` niet (404); met token vraagt elk verzoek `Authorization: Bearer <token>`, anders 401. Een geheim: via SOPS/Flux, nooit in de repo; test leest hem optioneel uit de secret. Zie [Productiemonitoring](../kwaliteit-en-veiligheid.md#metrics-get-metrics) |
+| `LOG_HASH_SECRET` | *(niet ingesteld)* | Geheim voor de hash in logregels (`len=… hash=…`): met geheim een HMAC, zodat wie het log heeft geen geraden vraag tegen de hash kan controleren. Via SOPS/Flux, nooit in de repo; zonder geheim een kale SHA-256 |
 
 ---
 
 ## Nepmodel voor lokaal testen
 
-Zonder API-sleutel draait de chat met het nepmodel (#1065): `MODEL=mock/<scenario>`. De app, de toollaag (catalogus,
+Zonder API-sleutel draait de chat met het nepmodel: `MODEL=mock/<scenario>`. De app, de toollaag (catalogus,
 CBS, DUO, RIO), de controles en de UI werken echt; alleen het model is nep en antwoordt vast en herhaalbaar
 (`agent/nepmodel.py`). Er is geen aparte vlag: het prefix `mock/` is de schakelaar.
 
@@ -101,7 +101,7 @@ APP_ENV=local
 |----------|--------------|
 | `mock/default` | Zoekt in de catalogus met de vraag, laadt één vaste CBS-tabel (mbo-studenten landelijk) en antwoordt met wat de tools gaven. Het laden haalt CBS op, dus internet is nodig. |
 | `mock/tekst` | Antwoordt met een vaste tekst, zonder tools en zonder netwerk. |
-| `mock/verzonnen` | Noemt eerst een getal dat in geen data staat (27.135, over twee tekststukken), zonder tools en zonder netwerk; de getalcontrole trekt dat antwoord in en de correctieronde noemt het niet. Voor de test dat een ingetrokken getal nooit in beeld komt (#1254). |
+| `mock/verzonnen` | Noemt eerst een getal dat in geen data staat (27.135, over twee tekststukken), zonder tools en zonder netwerk; de getalcontrole trekt dat antwoord in en de correctieronde noemt het niet. Voor de test dat een ingetrokken getal nooit in beeld komt. |
 
 Een rapport geeft in elk scenario een kort vast rapport, als er data in het gesprek geladen is. Zonder
 `AVAILABLE_MODELS` toont de model-picker de scenario's. Alleen voor `APP_ENV` `local` en `development`: elders start
@@ -112,7 +112,7 @@ wel in de manifesten, logs en het tokengebruik van wat je lokaal maakt.
 
 ## Model-picker
 
-De model-picker verschijnt alleen als `AVAILABLE_MODELS` is ingesteld en de gebruiker de instelling "Geavanceerd" aan heeft (#1269). Zonder `AVAILABLE_MODELS` gebruikt de app altijd het `MODEL` uit `.env` — geen picker, geen keuze. Zonder Geavanceerd ook: met een login gebruikt de server dan `MODEL`, welk model de client ook meestuurt; zonder login bewaart de browser de instelling en begrenst de server alleen tot het aanbod. Het aanbod is ook een grens aan de serverkant: stuurt een client een model dat niet in het aanbod van die gebruiker staat (`USER_MODELS` of anders `AVAILABLE_MODELS`), dan gebruikt de server `MODEL` (#755).
+De model-picker verschijnt alleen als `AVAILABLE_MODELS` is ingesteld en de gebruiker de instelling "Geavanceerd" aan heeft. Zonder `AVAILABLE_MODELS` gebruikt de app altijd het `MODEL` uit `.env` — geen picker, geen keuze. Zonder Geavanceerd ook: met een login gebruikt de server dan `MODEL`, welk model de client ook meestuurt; zonder login bewaart de browser de instelling en begrenst de server alleen tot het aanbod. Het aanbod is ook een grens aan de serverkant: stuurt een client een model dat niet in het aanbod van die gebruiker staat (`USER_MODELS` of anders `AVAILABLE_MODELS`), dan gebruikt de server `MODEL`.
 
 ```dotenv
 AVAILABLE_MODELS=azure_ai/claude-sonnet-4-6,azure_ai/claude-haiku-4-5,azure_ai/gpt-4o
@@ -148,7 +148,7 @@ Formaat: `gebruiker:model1,model2;gebruiker2:model3`. Vereist dat `CHAT_USERS` i
 
 | Variabele | Standaard | Beschrijving |
 |-----------|-----------|--------------|
-| `CHAT_SECRET` | *(niet ingesteld)* | HMAC-secret voor de tokens, en de basis van de pseudoniemen van accountnamen en adressen in `tokengebruik` en `rate_limit_hits` (`core/pseudoniem.py`, #1112); roteren verloopt de sessies en zet die tellers op nul. Verplicht zodra `CHAT_USERS` of `OIDC_PROVIDER` is ingesteld: zonder start de app dan niet, met één melding in het log (`Config.validate()`, #1164). Zonder login gebruikt de app een vaste ontwikkelsleutel; buiten `local` waarschuwt de start daarvoor |
+| `CHAT_SECRET` | *(niet ingesteld)* | HMAC-secret voor de tokens, en de basis van de pseudoniemen van accountnamen en adressen in `tokengebruik` en `rate_limit_hits` (`core/pseudoniem.py`); roteren verloopt de sessies en zet die tellers op nul. Verplicht zodra `CHAT_USERS` of `OIDC_PROVIDER` is ingesteld: zonder start de app dan niet, met één melding in het log (`Config.validate()`). Zonder login gebruikt de app een vaste ontwikkelsleutel; buiten `local` waarschuwt de start daarvoor |
 | `CHAT_USERS` | *(niet ingesteld)* | Wachtwoord-authenticatie: `user:pass,user2:pass2`. Vereist dat `CHAT_SECRET` is ingesteld. |
 | `SESSION_TTL_HOURS` | `8` | Geldigheid van een token in uren (decimaal mag, bv. `0.5`). Bij wachtwoord-login (geen verversing) moet de gebruiker na deze tijd opnieuw inloggen. |
 | `SESSION_MAX_HOURS` | `24` | Maximale sessieduur in uren vanaf het inloggen: verversen (SRAM) geeft nooit een token dat later verloopt. |
@@ -162,7 +162,7 @@ Een ongeldige of niet-positieve waarde voor `SESSION_TTL_HOURS` of `SESSION_MAX_
 | `BEWAARTERMIJN_GESPREKKEN_DAGEN` | `90` | Dagen na de laatste activiteit waarna een gesprek (met zijn datarecepten en bewijsrijen) en feedback (`feedback`, `algemene_feedback`) worden verwijderd. |
 | `BEWAARTERMIJN_RAPPORTEN_DAGEN` | `365` | Dagen nadat een rapport of dashboard voor het laatst is opgeslagen of geopend waarna het wordt verwijderd. |
 
-De opschoning draait als `python -m persistence.opschonen` (met `--droog`: alleen tellen), op SDP als CronJob uit de Helm-chart (`opschonen.enabled`, aan op test en playground). Een termijn die geen geheel getal is of korter dan 7 dagen verwijdert niets (exitcode 2); een databasefout rolt alles terug (exitcode 1). De app zelf start altijd, ook met een ongeldige termijn. Zie `docs/privacy.md` (#485).
+De opschoning draait als `python -m persistence.opschonen` (met `--droog`: alleen tellen), op SDP als CronJob uit de Helm-chart (`opschonen.enabled`, aan op test en playground). Een termijn die geen geheel getal is of korter dan 7 dagen verwijdert niets (exitcode 2); een databasefout rolt alles terug (exitcode 1). De app zelf start altijd, ook met een ongeldige termijn. Zie `docs/privacy.md` in de repository.
 
 ### SURF SRAM-login (OIDC)
 

@@ -639,6 +639,22 @@ _TOKENGEBRUIK_TABLE = """
 """
 TOKENGEBRUIK_DAGEN = 62
 
+# Een interne fout onder haar fout-ID (#1305, core/errors.py): het log van een pod is weg na een uitrol of herstart, en
+# dan was een gemelde fout niet meer na te gaan. Geen accountnaam, vraag, antwoord of fouttekst: het type met lengte en
+# hash van de tekst (`kenmerk`, zoals op ERROR in het log), de plaats in de code (`plek`, alleen bestand, regel en
+# functie) en de versie. Rijen ouder dan INTERNE_FOUTEN_DAGEN gaan weg bij het opruimen.
+_INTERNE_FOUTEN_TABLE = """
+    CREATE TABLE IF NOT EXISTS interne_fouten (
+        fout_id TEXT   NOT NULL PRIMARY KEY,
+        tijd    BIGINT NOT NULL,
+        waar    TEXT   NOT NULL,
+        kenmerk TEXT   NOT NULL,
+        plek    TEXT   NOT NULL,
+        versie  TEXT   NOT NULL
+    )
+"""
+INTERNE_FOUTEN_DAGEN = 30
+
 
 _CONVERSATIONS_TABLE = """
     CREATE TABLE IF NOT EXISTS conversations (
@@ -692,6 +708,7 @@ _SCHEMA = (
     _RATE_LIMIT_TABLE,
     _RATE_LIMIT_INDEX,
     _TOKENGEBRUIK_TABLE,
+    _INTERNE_FOUTEN_TABLE,
     _SCHEMA_MIGRATIONS_TABLE,
 )
 
@@ -769,7 +786,7 @@ def verlopen_staat(nu: datetime) -> dict[str, tuple[str, tuple]]:
 
     Ingetrokken sessies en accounts verlopen met hun token (verificatie weigert zo'n token zelf), SRAM-gebruikersinfo
     (`oidc_gebruikers`) na SESSION_MAX, een poging in `rate_limit_hits` als zij uit het venster van de limiet valt, en
-    tokengebruik na `TOKENGEBRUIK_DAGEN`. Eén plek voor
+    tokengebruik na `TOKENGEBRUIK_DAGEN`, een interne fout na `INTERNE_FOUTEN_DAGEN` (#1305). Eén plek voor
     twee gebruikers: `purge_expired_revocations` bij de start en bij intrekken, en de nachtelijke opschoning
     (persistence/opschonen.py), die ook een pod bereikt die weken niet herstart.
     """
@@ -781,6 +798,7 @@ def verlopen_staat(nu: datetime) -> dict[str, tuple[str, tuple]]:
         "oidc_gebruikers": ("expires_at <= ?", (seconden,)),
         "rate_limit_hits": ("verloopt <= ?", (seconden * 1000,)),
         "tokengebruik": ("dag < ?", (grens,)),
+        "interne_fouten": ("tijd < ?", (seconden - INTERNE_FOUTEN_DAGEN * 86400,)),
     }
 
 
@@ -963,6 +981,27 @@ def tokengebruik_boek(sleutel: str, dag: str, eenheden: int) -> None:
             (sleutel, dag, eenheden),
         )
         conn.commit()
+
+
+def interne_fout_bewaar(fout_id: str, tijd: int, waar: str, kenmerk: str, plek: str, versie: str) -> None:
+    """Bewaar een interne fout onder haar fout-ID (#1305); een ID dat er al staat, blijft zoals het was."""
+    with _connection() as conn:
+        _execute(
+            conn,
+            "INSERT INTO interne_fouten (fout_id, tijd, waar, kenmerk, plek, versie) VALUES (?, ?, ?, ?, ?, ?) "
+            "ON CONFLICT (fout_id) DO NOTHING",
+            (fout_id, tijd, waar, kenmerk, plek, versie),
+        )
+        conn.commit()
+
+
+def interne_fout(fout_id: str) -> dict | None:
+    """De bewaarde interne fout met dit fout-ID, of None (#1305)."""
+    with _connection() as conn:
+        rij = _execute(
+            conn, "SELECT fout_id, tijd, waar, kenmerk, plek, versie FROM interne_fouten WHERE fout_id = ?", (fout_id,)
+        ).fetchone()
+    return dict(rij) if rij else None
 
 
 def tokengebruik_stand(sleutel: str, dag: str, maand_vanaf: str) -> tuple[int, int]:

@@ -101,7 +101,10 @@ De poorten draaien alleen in GitLab CI (`.gitlab-ci.yml`). GitLab blijft de bron
 tags. Op GitHub draait alleen de docs-workflow (`.github/workflows/docs.yml`: `zensical build --strict --clean` en publicatie
 naar Pages); er draait daar geen test en geen deploy.
 
-De pipeline faalt als de dekking van `pytest` onder `fail_under` in `pyproject.toml` komt (#691). Dek je nieuwe code
+De tests lopen in twee CI-jobs (`pytest` en `pytest:2`, verdeeld door `scripts/pytest_shard.py`), zodat geen proces
+alle ~9.700 tests in zijn geheugen houdt. De dekking meet alleen de pipeline van `main`: `coverage:combine` voegt de twee
+metingen samen en faalt onder `fail_under` in `pyproject.toml` (#691); een MR krijgt de tests zonder dekking. Draai
+lokaal `uv run pytest --cov` om de dekking van je wijziging te zien. Dek je nieuwe code
 met tests in plaats van de drempel te verlagen; na een merge die de stand duidelijk verbetert, mag de drempel omhoog
 (afgerond naar beneden op de stand van `main`), nooit omlaag.
 

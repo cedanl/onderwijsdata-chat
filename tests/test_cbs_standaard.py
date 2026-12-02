@@ -300,7 +300,7 @@ def test_run_geeft_de_tools_de_vragen_van_het_hele_gesprek():
     ]
     with (
         patch.object(run_module, "tool_loop", nep_loop),
-        patch.object(run_module, "scopevraag", lambda *a, **k: None),
+        patch.object(run_module, "vaste_vragen", lambda *a, **k: []),
         patch.object(run_module, "vo_schoolvraag", lambda *a, **k: None),
         patch.object(run_module, "po_vraag", lambda *a, **k: None),
     ):

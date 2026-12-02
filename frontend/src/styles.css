@@ -866,6 +866,44 @@ html.dark .login-melding { color: var(--accent-text); }
   font: inherit; font-size: .82rem; font-weight: 500; color: var(--accent-text);
   background: none; border: none; padding: 0; text-decoration: underline; cursor: pointer;
 }
+/* Het verduidelijkingsformulier (#1306): alle vragen in één blok, per vraag een fieldset. Lange labels en vragen
+   breken af (overflow-wrap), zodat er op 390 px niets horizontaal scrolt; het tekstveld krimpt mee met de bubbel. */
+.formulier { border-left: 3px solid var(--blue-600); padding: 2px 0 2px 14px; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; min-width: 0; }
+.formulier:focus { outline: none; }
+.formulier:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 4px; }
+.formulier-kop { margin: 0 0 8px; font-size: 1rem; font-weight: 650; line-height: 1.35; }
+.formulier-form { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.formulier-vraag { margin: 0; padding: 0; border: none; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.formulier-legend { padding: 0; margin-bottom: 4px; font-size: .9rem; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+.formulier-meerdere { font-weight: 400; color: var(--muted-text); }
+.formulier-optie {
+  display: flex; align-items: flex-start; gap: 8px; min-height: var(--tap-min-aa); padding: 2px 0;
+  font-size: .875rem; line-height: 1.45; cursor: pointer; overflow-wrap: anywhere; min-width: 0;
+}
+.formulier-optie input { flex: none; margin: 3px 0 0; width: 16px; height: 16px; accent-color: var(--blue-600); }
+.formulier-anders {
+  box-sizing: border-box; width: calc(100% - 24px); max-width: 100%; margin: 2px 0 0 24px;
+  padding: 8px 10px; border: 1.5px solid var(--gray-300); border-radius: var(--radius-sm);
+  /* 16 px in px: kleiner zoomt Safari op een iPhone in bij de focus (#590). */
+  font: inherit; font-size: 16px; background: var(--white); color: var(--gray-900);
+}
+.formulier-anders:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 1px; }
+.formulier-anders[aria-invalid="true"] { border-color: var(--red-500); }
+.formulier-melding { margin: 2px 0 0 24px; font-size: .82rem; color: var(--gray-900); border-left: 3px solid var(--red-500); padding-left: 8px; }
+.formulier-knoppen { display: flex; flex-wrap: wrap; gap: 8px; }
+.formulier-knop {
+  min-height: var(--tap-min-aa); padding: 8px 16px; border-radius: var(--radius-sm); font: inherit; font-size: .875rem;
+  font-weight: 600; cursor: pointer; border: 1.5px solid var(--gray-300); background: none; color: var(--gray-800);
+}
+.formulier-knop:hover:not(:disabled) { border-color: var(--blue-400); }
+.formulier-bevestig { border-color: var(--blue-700); background: var(--blue-700); color: var(--on-color); }
+.formulier-bevestig:hover:not(:disabled) { background: var(--blue-800); border-color: var(--blue-800); }
+.formulier-knop:disabled { opacity: .6; cursor: not-allowed; }
+.formulier-knop:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.formulier-wijzig { margin-top: 8px; }
+.formulier-overzicht, .formulier-vragenlijst { margin: 0; padding-left: 1.1em; font-size: .875rem; line-height: 1.5; overflow-wrap: anywhere; }
+.formulier-overzicht-kop { font-weight: 600; }
+.formulier-status { margin: 8px 0 0; font-size: .82rem; color: var(--muted-text); }
 /* Klikbare vragen onder een bericht: de starters en de vervolgvragen (#364). */
 .question-buttons { margin-top: 8px; }
 /* Een eigen rij, ook als de knoppen naast elkaar staan (max-width 1024px): anders staat de kop naast de eerste knop. */
@@ -2071,6 +2109,10 @@ html.dark .suggested-btn:hover {
   .confirm-cancel, .confirm-primary, .confirm-destructive { min-width: var(--tap-min); min-height: var(--tap-min); }
   /* De knoppen van de plankaart (#1268). */
   .plan-knop { min-width: var(--tap-min); min-height: var(--tap-min); }
+  /* De knoppen en de opties van het verduidelijkingsformulier (#1306): een optie is een rij zo breed als de bubbel. */
+  .formulier-knop { min-width: var(--tap-min); min-height: var(--tap-min); }
+  .formulier-optie { min-height: var(--tap-min); align-items: center; }
+  .formulier-optie input { margin-top: 0; }
   .reasoning-toggle, .history-search, .feedback-extra-btn { min-height: var(--tap-min); }
   /* Eén regel: met die regelhoogte blijft het open/dicht-pijltje van de summary staan. */
   .waarden-details summary { line-height: var(--tap-min); }

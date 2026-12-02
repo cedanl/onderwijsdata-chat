@@ -1,0 +1,118 @@
+"""Het profiel uitval en voortijdig schoolverlaten (#1308): kaal, half gevuld en volledig."""
+
+import pytest
+
+from agent.telprofielen import uitval as profielmodule
+from agent.telprofielen.uitval import CBS_VSV, DUO_VSV, HEEL_MBO, PER_LEERWEG, PER_NIVEAU, UITVAL
+from agent.vaste_vragen import vaste_vragen
+from tests.telprofiel_hulp import controleer_profiel, controleer_vaste_regels, profielnaam, sleutels, zet_register
+
+
+@pytest.fixture(autouse=True)
+def register(monkeypatch):
+    zet_register(monkeypatch)
+
+
+# ── Kaal: "Hoeveel vsv'ers zijn er?" ──────────────────────────────────────────
+
+
+def test_kaal_geeft_definitie_deel_van_het_mbo_en_periode():
+    kaarten = vaste_vragen("Hoeveel vsv'ers zijn er?")
+    assert [k.slot for k in kaarten] == ["uitval", "deel", "periode"]
+    assert [k.alleen_bij and k.alleen_bij["optie"] for k in kaarten] == [None, CBS_VSV, None]
+
+
+def test_kaal_houdt_de_vaste_regels_aan():
+    controleer_vaste_regels("Hoeveel vsv'ers zijn er?")
+    controleer_vaste_regels("Hoeveel uitval is er in het mbo?")
+    controleer_profiel(UITVAL)
+
+
+def test_de_opties_noemen_de_bronnen_die_de_app_kent():
+    kaarten = {k.slot: k for k in vaste_vragen("Hoeveel vsv'ers zijn er?")}
+    assert [o["label"] for o in kaarten["uitval"].opties] == [CBS_VSV, DUO_VSV]
+    assert "andere cijfers" in kaarten["uitval"].opties[1]["beschrijving"]
+    assert [o["label"] for o in kaarten["deel"].opties] == [HEEL_MBO, PER_NIVEAU, PER_LEERWEG]
+
+
+# ── Half gevuld ───────────────────────────────────────────────────────────────
+
+
+def test_landelijk_in_de_vraag_kiest_de_cbs_telling_en_laat_de_voorwaarde_los():
+    kaarten = vaste_vragen("Hoeveel vsv'ers zijn er landelijk in 2023/24?")
+    assert [k.slot for k in kaarten] == ["deel"] and kaarten[0].alleen_bij is None
+
+
+def test_een_mbo_instelling_in_de_vraag_kiest_de_duo_telling():
+    assert sleutels("Hoeveel nieuwe vsv'ers heeft ROC van Amsterdam?") == ["periode"]
+
+
+def test_een_niveau_of_leerweg_in_de_vraag_laat_het_deel_weg():
+    assert sleutels("Hoeveel vsv'ers zijn er op niveau 2?") == ["uitval", "periode"]
+    assert sleutels("Hoeveel vsv'ers zijn er in de bol?") == ["uitval", "periode"]
+
+
+def test_een_periode_in_de_vraag_valt_weg():
+    assert sleutels("Hoeveel vsv'ers waren er in 2023/24?") == ["uitval", "deel"]
+
+
+# ── Volledig ──────────────────────────────────────────────────────────────────
+
+
+def test_een_volledig_afgebakende_vraag_krijgt_geen_formulier():
+    assert vaste_vragen("Hoeveel vsv'ers had het mbo op niveau 4 in 2023/24 landelijk?") == []
+
+
+def test_een_vraag_over_uitval_in_het_ho_krijgt_geen_formulier_want_er_is_geen_bron():
+    assert vaste_vragen("Hoeveel uitval is er in het hbo?") == []
+    assert vaste_vragen("Hoeveel studenten stoppen na het eerste jaar in het wo?") == []
+    assert sleutels("Hoeveel uitval is er?", {"domein": "hbo"}) == []
+
+
+# ── Met een gevuld profiel ────────────────────────────────────────────────────
+
+
+def test_een_profiel_met_een_mbo_instelling_kiest_de_duo_telling_en_laat_het_deel_vallen():
+    kaal = sleutels("Hoeveel vsv'ers zijn er?")
+    met = sleutels("Hoeveel vsv'ers zijn er?", {"instelling": "ROC van Amsterdam"})
+    assert met == ["periode"]
+    assert [s for s in kaal if s not in met] == ["uitval", "deel"]
+
+
+def test_een_profiel_met_alleen_het_mbo_als_domein_bepaalt_niets():
+    assert sleutels("Hoeveel vsv'ers zijn er?", {"domein": "mbo"}) == sleutels("Hoeveel vsv'ers zijn er?")
+
+
+# ── Herkenning ────────────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    "vraag",
+    [
+        "Hoeveel vsv'ers zijn er?",
+        "Wat is het percentage voortijdig schoolverlaters?",
+        "Hoeveel uitval is er in het mbo?",
+        "Hoeveel studenten stoppen met hun opleiding?",
+        "Hoeveel studenten switchen van studie?",
+    ],
+)
+def test_het_profiel_herkent_uitval(vraag):
+    assert profielnaam(vraag) == "uitval"
+
+
+@pytest.mark.parametrize(
+    "vraag",
+    [
+        "Wat betekent vsv?",  # een uitleg, geen cijfers
+        "Waarom is er uitval?",  # een waarom-vraag
+        "Wat doen schoolverlaters nu?",  # schoolverlaters is de SIS van ROA
+        "Hoe stop ik met roken?",
+        "Hoeveel studenten?",
+    ],
+)
+def test_een_andere_vraag_krijgt_het_uitvalprofiel_niet(vraag):
+    assert profielnaam(vraag) != "uitval" or vaste_vragen(vraag) == []
+
+
+def test_de_moduledocstring_noemt_wat_bewust_ontbreekt():
+    assert "Bewust niet als optie" in (profielmodule.__doc__ or "")

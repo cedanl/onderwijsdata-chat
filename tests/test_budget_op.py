@@ -18,6 +18,8 @@ from agent.stream import StreamResult
 from tools import fouten, store
 from tools.store import KeyMeta
 
+pytestmark = pytest.mark.usefixtures("zonder_scopekaart")  # de kaart uit code is hier niet het onderwerp
+
 
 def _niet_meegeteld(dataset: str) -> str:
     """De regel die een DUO-telling vooraan krijgt (#743)."""

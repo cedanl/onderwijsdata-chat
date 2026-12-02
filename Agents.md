@@ -51,7 +51,7 @@ Use **TDD + modularity** when building features (e.g., #37 toon _laatste_update)
    Het pakket importeert de chat nooit, een bron importeert alleen zichzelf en `_kern` (nooit een andere bron), en de
    chat gebruikt alleen de publieke API (geen pad met underscore, niet de oude namen `riodata`/`onderwijsdata`);
    `tests/test_importgrens.py` bewaakt dat en maakt de pipeline rood. De tests van het pakket staan in
-   `packages/onderwijsbronnen/tests` en draaien mee in de CI-job `pytest`.
+   `packages/onderwijsbronnen/tests` en draaien mee in de CI-job `pytest` (deel 1).
 
    **Geen netwerk in tests:** uitgaand netwerk is dicht voor elke test zonder marker `live` (`tests/netwerkblok.py`,
    #915); een test die toch naar buiten gaat, faalt met de host erbij. Gebruik een bevroren fixture of mock

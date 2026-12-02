@@ -1,0 +1,142 @@
+"""Het profiel diploma's en rendement (#1308): kaal, half gevuld en volledig."""
+
+import pytest
+
+from agent.telprofielen import diplomas as profielmodule
+from agent.telprofielen.bepaald import HO, MBO
+from agent.telprofielen.diplomas import AANTAL, DIPLOMARESULTAAT, DIPLOMAS, RENDEMENT_4, RENDEMENT_5, RENDEMENT_7
+from agent.vaste_vragen import vaste_vragen
+from tests.telprofiel_hulp import controleer_profiel, controleer_vaste_regels, profielnaam, sleutels, zet_register
+
+
+@pytest.fixture(autouse=True)
+def register(monkeypatch):
+    zet_register(monkeypatch)
+
+
+# ── Kaal: "Wat is het aandeel gediplomeerden?" ────────────────────────────────
+
+_KAAL = "Wat is het aandeel gediplomeerden?"
+
+
+def test_kaal_geeft_onderwijs_definitie_soort_of_niveau_en_periode():
+    kaarten = vaste_vragen(_KAAL)
+    assert [k.slot for k in kaarten] == ["sector", "diploma_ho", "diploma_mbo", "soort", "niveau", "periode"]
+    assert [k.alleen_bij and k.alleen_bij["optie"] for k in kaarten] == [None, HO, MBO, HO, MBO, None]
+
+
+def test_kaal_houdt_de_vaste_regels_aan():
+    controleer_vaste_regels(_KAAL)
+    controleer_vaste_regels("Hoeveel diploma's?")
+    controleer_profiel(DIPLOMAS)
+
+
+def test_de_regio_valt_af_en_een_rendement_telt_geen_soort():
+    assert "regio" not in sleutels(_KAAL)
+    assert sleutels("Wat is het rendement?") == ["sector", "periode"]
+
+
+def test_hoeveel_vraagt_een_aantal_en_laat_de_definitie_weg():
+    kaarten = vaste_vragen("Hoeveel diploma's?")
+    assert [k.slot for k in kaarten] == ["sector", "soort", "niveau", "periode", "regio"]
+
+
+def test_de_ho_definitie_kent_het_aantal_en_drie_termijnen_voor_het_rendement():
+    [kaart] = [k for k in vaste_vragen(_KAAL) if k.slot == "diploma_ho"]
+    assert [o["label"] for o in kaart.opties] == [AANTAL, RENDEMENT_4, RENDEMENT_5, RENDEMENT_7]
+    assert kaart.opties[0]["aanbevolen"] is True
+
+
+def test_de_mbo_definitie_kent_het_diplomaresultaat_en_geen_rendement_van_starters():
+    [kaart] = [k for k in vaste_vragen(_KAAL) if k.slot == "diploma_mbo"]
+    assert [o["label"] for o in kaart.opties] == [AANTAL, DIPLOMARESULTAAT]
+
+
+# ── Half gevuld ───────────────────────────────────────────────────────────────
+
+
+def test_met_het_hbo_in_de_vraag_valt_de_onderwijsvraag_weg_en_de_voorwaarde_ook():
+    kaarten = vaste_vragen("Wat is het aandeel gediplomeerden in het hbo?")
+    assert [k.slot for k in kaarten] == ["diploma_ho", "soort", "periode", "regio"]
+    assert all(k.alleen_bij is None for k in kaarten)
+    assert sleutels("Hoeveel diploma's in het hbo?") == ["soort", "periode", "regio"]
+
+
+def test_met_het_mbo_in_de_vraag_komen_de_mbo_vragen():
+    assert sleutels("Wat is het aandeel gediplomeerden in het mbo?") == ["diploma_mbo", "niveau", "periode", "regio"]
+
+
+def test_een_rendement_legt_definitie_soort_niveau_en_regio_vast():
+    assert sleutels("Wat is het rendement van het hbo?") == ["periode"]
+    assert sleutels("Wat is het rendement van het mbo?") == ["periode"]
+
+
+def test_een_soort_diploma_of_niveau_in_de_vraag_valt_weg():
+    assert sleutels("Wat is het aandeel bachelordiploma's van het hbo in 2023?") == ["diploma_ho", "regio"]
+    assert sleutels("Hoeveel diploma's gaf het mbo op niveau 4 in 2023?") == ["regio"]
+
+
+# ── Volledig ──────────────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    "vraag",
+    [
+        "Hoeveel bachelordiploma's gaf het hbo in 2023 landelijk?",
+        "Wat is het diplomaresultaat van ROC van Amsterdam in 2023?",
+        "Wat is het rendement van het wo landelijk in 2023?",
+    ],
+)
+def test_een_volledig_afgebakende_vraag_krijgt_geen_formulier(vraag):
+    assert vaste_vragen(vraag) == []
+
+
+# ── Met een gevuld profiel ────────────────────────────────────────────────────
+
+
+def test_een_profiel_met_een_mbo_instelling_laat_precies_onderwijs_en_ho_vragen_vallen():
+    kaal = sleutels(_KAAL)
+    met = sleutels(_KAAL, {"instelling": "ROC van Amsterdam"})
+    assert met == ["diploma_mbo", "niveau", "periode"]
+    assert [s for s in kaal if s not in met] == ["sector", "diploma_ho", "soort"]
+
+
+def test_een_profiel_met_een_ho_instelling_laat_de_mbo_vragen_en_de_regio_vallen():
+    met = sleutels(_KAAL, {"instelling": "Hogeschool van Amsterdam"})
+    assert met == ["diploma_ho", "soort", "periode"]
+
+
+# ── Herkenning ────────────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    "vraag",
+    [
+        "Hoeveel diploma's?",
+        "Hoeveel gediplomeerden had het hbo?",
+        "Wat is het aantal afgestudeerden?",
+        "Wat is het rendement?",
+        "Wat is het slagingspercentage van het mbo?",
+    ],
+)
+def test_het_profiel_herkent_diplomas_en_rendement(vraag):
+    assert profielnaam(vraag) == "diplomas"
+
+
+@pytest.mark.parametrize(
+    "vraag",
+    [
+        "Wat is een mbo-diploma?",  # geen telling
+        "Welk diploma heb ik nodig voor de politie?",
+        "Hoeveel studenten?",
+        "Hoeveel vacatures zijn er voor afgestudeerden?",
+        "Wat is het arbeidsmarktperspectief van afgestudeerden?",
+        "Hoeveel studenten stoppen zonder diploma?",
+    ],
+)
+def test_een_andere_vraag_krijgt_het_diplomaprofiel_niet(vraag):
+    assert profielnaam(vraag) != "diplomas"
+
+
+def test_de_moduledocstring_noemt_wat_bewust_ontbreekt():
+    assert "Bewust niet als optie" in (profielmodule.__doc__ or "")

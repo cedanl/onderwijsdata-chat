@@ -3,11 +3,13 @@
 // controles draaien; alleen het model is nep (agent/nepmodel.py). Het scenario laadt één kleine CBS-tabel, dus de
 // test heeft internet naar CBS nodig, maar geen secrets.
 // Draaien: `cd frontend && npm run build`, dan `npx playwright test --config=playwright.mock.config.js`.
-// In CI: job e2e:nepmodel (.gitlab-ci.yml).
+// Draait niet meer in CI (de job e2e:nepmodel is weggehaald); lokaal te draaien zoals hierboven.
 import { test, expect } from 'playwright/test'
 import { handleLoginIfNeeded, zetGeavanceerdAan } from './helpers.js'
 
-const VRAAG = 'Hoeveel mbo-studenten zijn er landelijk?'
+// Volledig afgebakend (onderwijs, leerweg, jaar en plek): anders komt er eerst het formulier van het telvraagprofiel (#1308)
+// in plaats van het model. tests/test_telprofiel_studenten.py houdt dat vast.
+const VRAAG = 'Hoeveel mbo-studenten waren er in 2023/24 landelijk in de bol?'
 // De eerste zin van elk antwoord van het nepmodel (agent/nepmodel.py, KOP).
 const KOP = 'Nepmodel (lokaal testen, geen echt taalmodel).'
 

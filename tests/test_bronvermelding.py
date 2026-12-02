@@ -29,6 +29,8 @@ from tools.catalog import documentatie_url
 from tools.rio_instelling import ERKENNINGEN
 from tools.store import KeyMeta
 
+pytestmark = pytest.mark.usefixtures("zonder_scopekaart")  # de kaart uit code is hier niet het onderwerp
+
 
 def _niet_meegeteld(dataset: str) -> str:
     """De regel die een DUO-telling vooraan krijgt (#743)."""

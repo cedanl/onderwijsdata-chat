@@ -4,8 +4,12 @@ import asyncio
 import importlib
 from unittest.mock import patch
 
+import pytest
+
 from agent import timebox as timebox_module
 from agent.loop import LoopResult
+
+pytestmark = pytest.mark.usefixtures("zonder_scopekaart")  # de kaart uit code is hier niet het onderwerp
 
 run_module = importlib.import_module("agent.run")  # agent.run is ook de naam van de functie
 

@@ -35,6 +35,8 @@ const NAMED = [
   '.confirm-cancel', '.confirm-primary', '.confirm-destructive',
   // "Klopt, ga door" and "Pas aan" on the plan card (#1268).
   '.plan-knop',
+  // "Antwoorden bevestigen", "Wijzig" en "Annuleren" op het verduidelijkingsformulier (#1306).
+  '.formulier-knop',
 ]
 
 // Targets as wide as their row or text, that were too low on phones (#612): the height is what they lack.

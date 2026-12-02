@@ -31,7 +31,7 @@ class Klok:
 @pytest.fixture
 def runs(tmp_path, monkeypatch):
     """Elke gestarte run, zonder model: per soort een nep die zich meldt en een event stuurt."""
-    from agent import plankaart
+    from agent import formulier, plankaart
     from persistence import db
     from routes import chat
 
@@ -58,6 +58,17 @@ def runs(tmp_path, monkeypatch):
         chat, "_open_plan", lambda msg, session: {"id": "plan", "vraag": "Hoeveel?", "stappen": [], "tool_call_id": "t"}
     )
     monkeypatch.setattr(chat, "_ververs_plankaart", geavanceerd_aan)
+
+    # Het verduidelijkingsformulier (#1306) start alleen een run op het formulier dat open staat.
+    echte_sessie = chat._new_session
+
+    def met_formulier(*args, **kwargs):
+        sessie = echte_sessie(*args, **kwargs)
+        vraag = formulier.vraag("keuze", "Welke sector?", ["hbo", "wo"])
+        sessie[formulier.OPEN] = {"id": "form", "vragen": [vraag], "na": 0, "rondes": 0, "keuzes": []}
+        return sessie
+
+    monkeypatch.setattr(chat, "_new_session", met_formulier)
     monkeypatch.setattr(chat, "_berichtlimiter", RateLimiter(max_attempts=100, window_seconds=600))
     return gestart
 
@@ -113,6 +124,7 @@ def _sluitcode(ws) -> int:
 FRAMES = {
     "message": {"action": "message", "content": "Hoeveel studenten?"},
     "clarification_choice": {"action": "clarification_choice", "choice": "hbo"},
+    "clarification_form": {"action": "clarification_form", "id": "form", "antwoorden": {"keuze": {"keuze": "hbo"}}},
     "plan_bevestigen": {"action": "plan_bevestigen", "id": "plan"},
     "generate_report": {"action": "generate_report"},
 }

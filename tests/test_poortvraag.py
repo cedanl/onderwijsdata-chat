@@ -8,7 +8,7 @@ import importlib
 from unittest.mock import patch
 
 from agent.loop import LoopResult
-from agent.scopevraag import afbakeningsvraag
+from agent.vaste_vragen import vaste_vragen
 from tools import ho_markers, instelling
 
 run_module = importlib.import_module("agent.run")  # agent.run is ook de naam van de functie
@@ -28,13 +28,20 @@ def _poort_tijdens_de_loop(messages, session=None, zoekterm="vwo leerlingen hbo"
 
     with (
         patch.object(run_module, "tool_loop", nep_loop),
-        patch.object(run_module, "scopevraag", lambda *a, **k: None),
+        patch.object(run_module, "vaste_vragen", lambda *a, **k: []),
         patch.object(run_module, "vo_schoolvraag", lambda *a, **k: None),
         # Een zuivere vo-vraag stopt anders vóór de loop (#647); hier gaat het om de poort in de tools.
         patch.object(run_module, "po_vraag", lambda *a, **k: None),
     ):
         asyncio.run(run_module.run(messages, session=session or {}, emit=emit))
     return gezien
+
+
+def _onderwijsvraag(vraag: str):
+    """De vraag "Landelijk of per sector?" uit code (de dimensie `sector` van het profiel studenten)."""
+    kaart = next((k for k in vaste_vragen(vraag) if k.slot == "sector"), None)
+    assert kaart is not None
+    return kaart
 
 
 def test_een_vo_vraag_houdt_de_poort_dicht_ook_als_het_model_hbo_zoekt():
@@ -56,7 +63,8 @@ def test_een_keuze_op_een_verduidelijkingsvraag_telt_met_de_vraag_die_ze_afbaken
         {"role": "user", "content": "2023/24"},
     ]
 
-    gezien = _poort_tijdens_de_loop(messages, session={"clarify_rondes": 1}, zoekterm="doorstroom vwo")
+    session = {"clarify_rondes": 1, "clarify_keuzes": ["2023/24"]}
+    gezien = _poort_tijdens_de_loop(messages, session=session, zoekterm="doorstroom vwo")
 
     assert gezien == {"poort": True, "vraag": "Aansluiting vo-hbo? 2023/24"}
 
@@ -91,25 +99,28 @@ def test_een_keuze_na_een_doorstroomvraag_telt_met_die_vraag():
         {"role": "assistant", "content": "Welk schooljaar bedoel je?"},
         {"role": "user", "content": "2023/24"},
     ]
-    assert _poort_tijdens_de_loop(messages, session={"clarify_rondes": 1}, zoekterm="vmbo")["poort"] is True
+    session = {"clarify_rondes": 1, "clarify_keuzes": ["2023/24"]}
+    assert _poort_tijdens_de_loop(messages, session=session, zoekterm="vmbo")["poort"] is True
 
 
 def test_een_keuze_op_een_kaart_uit_code_opent_de_poort_niet(monkeypatch):
-    """Het label "Landelijk: mbo, hbo en wo samen" van de afbakeningskaart uit code noemt het hbo, maar de
+    """Het label "Landelijk: mbo, hbo en wo samen" van de onderwijsvraag uit code noemt het hbo, maar de
     vraag gaat niet over vervolgonderwijs (#968). Met het label opende de poort en vond "aantal leerlingen" vo-tabellen."""
     monkeypatch.setattr(instelling, "get_all", lambda: [])
     session: dict = {"clarify_rondes": 0}
     messages = [{"role": "user", "content": "Hoeveel leerlingen?"}]
-    kaart = afbakeningsvraag("Hoeveel leerlingen?")
-    assert kaart is not None
+    kaart = _onderwijsvraag("Hoeveel leerlingen?")
 
     async def emit(ev):
         pass
 
-    asyncio.run(run_module._vaste_verduidelijking(kaart, messages, session, emit))
+    asyncio.run(run_module._vaste_verduidelijking([kaart], messages, session, emit))
+    # Zoals de route het antwoord op het formulier vastlegt (#1306): één beurt met de kop, de keuzes los in de sessie.
+    label = kaart.opties[0]["label"]
     session["clarify_rondes"] = 1
-    messages.append({"role": "user", "content": kaart.opties[0]["label"]})
-    assert ho_markers.opent_vo_context(f"Hoeveel leerlingen? {kaart.opties[0]['label']}")
+    session["clarify_keuzes"] = [label]
+    messages.append({"role": "user", "content": f"Afbakening: {label}"})
+    assert ho_markers.opent_vo_context(f"Hoeveel leerlingen? {label}")
 
     gezien = _poort_tijdens_de_loop(messages, session=session, zoekterm="aantal leerlingen")
 
@@ -125,15 +136,16 @@ def test_na_de_beurt_is_er_geen_beurtvraag_meer():
 def test_de_kaart_uit_code_is_vast_en_krijgt_geen_modelnaam_eronder(monkeypatch):
     """#1111: de frontend noemt alleen onder een tekst van het model "Antwoord van <model>"; een kaart uit code is vast."""
     monkeypatch.setattr(instelling, "get_all", lambda: [])
-    kaart = afbakeningsvraag("Hoeveel leerlingen?")
-    assert kaart is not None
+    kaart = _onderwijsvraag("Hoeveel leerlingen?")
     events: list[dict] = []
 
     async def emit(ev):
         events.append(ev)
 
-    asyncio.run(run_module._vaste_verduidelijking(kaart, [], {}, emit))
+    asyncio.run(run_module._vaste_verduidelijking([kaart], [], {}, emit))
 
-    assert [e for e in events if e["type"] == "clarification"] == [
-        {"type": "clarification", "vraag": kaart.vraag, "opties": kaart.opties, "vast": True}
+    [formulier] = [e for e in events if e["type"] == "clarification"]
+    assert formulier["vast"] is True
+    assert [(v["vraag"], [o["label"] for o in v["opties"]]) for v in formulier["vragen"]] == [
+        (kaart.vraag, [o["label"] for o in kaart.opties])
     ]

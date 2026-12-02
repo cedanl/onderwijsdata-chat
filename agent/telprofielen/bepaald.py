@@ -1,0 +1,92 @@
+"""Wat een vraag of het profiel van de gebruiker al vastlegt, per dimensie van een telvraagprofiel (#1307).
+
+Elke functie hier is een `bepaald` van de motor (motor.py): `None` als de dimensie nog open staat, anders het label van
+de optie die de vraag al kiest, of "" als de vraag of het profiel haar vastlegt zonder dat een optie het is (een jaar,
+een instelling). Zo komt in het formulier alleen wat de gebruiker nog niet zei, en nooit iets dat het profiel al weet.
+"""
+
+from __future__ import annotations
+
+import re
+
+from tools import instelling
+
+from ..scopevraag import _eigennaam, _profielinstelling, _register
+from .motor import Context
+
+HO = "Hoger onderwijs (hbo en wo)"
+MBO = "Mbo"
+_SECTOREN = ("hbo", "wo", "mbo")
+
+# De onderwijssoort in de vraag: hbo, wo en "ho" tellen samen als hoger onderwijs.
+_WOORD_HO = re.compile(
+    r"\b(ho|hbo|wo|hoger onderwijs|universiteit\w*|hogescho(?:ol|len)|hbo-\w+|wo-\w+)\b", re.IGNORECASE
+)
+_WOORD_MBO = re.compile(r"\b(mbo|roc(?:'s)?|aoc|mbo-\w+)\b", re.IGNORECASE)
+
+# Een periode die de vraag noemt: een jaartal of schooljaar, of een woord dat het moment of de reeks vastlegt.
+_PERIODE = re.compile(
+    r"(?<!\d)(?:19|20)\d{2}(?!\d)|\b(?:dit|vorig|volgend|huidig\w*|afgelopen|laatste|recent\w*|actuele?|sinds|vanaf|tot|"
+    r"trend\w*|ontwikkeling\w*|verloop|jaar op jaar|per jaar|cohort\w*|nu)\b|\b\d+ jaar\b",
+    re.IGNORECASE,
+)
+# Een plek die de vraag noemt: landelijk, een gebied of een instelling.
+_REGIO = re.compile(
+    r"\b(landelijk\w*|nederland\w*|provincie\w*|gemeente\w*|regio\w*|gebied\w*|per instelling|instelling\w*|"
+    r"woonplaats\w*|noord|zuid|oost|west)\b",
+    re.IGNORECASE,
+)
+_LEERWEG = re.compile(r"\b(bol|bbl|beroepsopleidende|beroepsbegeleidende|leerweg\w*)\b", re.IGNORECASE)
+
+
+def typen(ctx: Context) -> set[str]:
+    """De soorten onderwijs (hbo, wo, mbo) die de genoemde instelling of het profiel van de gebruiker vastlegt."""
+    register = _register()
+    namen = set(instelling.genoemde_namen(ctx.vraag))
+    uit = {i.get("type") for i in register if i["naam"] in namen}
+    if eigen := _profielinstelling(ctx.settings, register):
+        uit |= {i.get("type") for i in register if i["naam"] == eigen}
+    domein = str(ctx.settings.get("domein") or "").strip().lower()
+    if domein in _SECTOREN:
+        uit.add(domein)
+    return {t for t in uit if t in _SECTOREN}
+
+
+def sector(ctx: Context) -> str | None:
+    """HO of MBO als de vraag, een genoemde instelling of het profiel het onderwijs vastlegt; "" bij beide
+    (een vergelijking); None als het open staat."""
+    soorten = typen(ctx)
+    ho = bool(_WOORD_HO.search(ctx.vraag)) or bool(soorten & {"hbo", "wo"})
+    mbo = bool(_WOORD_MBO.search(ctx.vraag)) or "mbo" in soorten
+    if ho and mbo:
+        return ""
+    if ho:
+        return HO
+    return MBO if mbo else None
+
+
+def periode(ctx: Context) -> str | None:
+    """ "" als de vraag een jaar, schooljaar of reeks noemt ("dit jaar", "de laatste vijf jaar", "2023/24")."""
+    return "" if _PERIODE.search(ctx.vraag) else None
+
+
+def regio(ctx: Context) -> str | None:
+    """ "" als de vraag of het profiel een plek vastlegt: landelijk, een gebied, een instelling of een eigennaam."""
+    if (
+        _REGIO.search(ctx.vraag)
+        or _eigennaam(ctx.vraag)
+        or instelling.genoemde_namen(ctx.vraag)
+        or str(ctx.settings.get("instelling") or "").strip()
+    ):
+        return ""
+    return None
+
+
+def leerweg(ctx: Context) -> str | None:
+    """ "" als de vraag bol, bbl of een leerweg noemt."""
+    return "" if _LEERWEG.search(ctx.vraag) else None
+
+
+def nooit_bepaald(ctx: Context) -> str | None:
+    """Een dimensie die de vraag niet kan vastleggen: altijd open."""
+    return None

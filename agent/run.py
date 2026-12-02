@@ -22,7 +22,16 @@ from tools.csv_export import export_key, geen_export_reden
 from tools.schemas import TOOL_CLARIFY_SCOPE
 from tools.verklaring_markers import vraagt_verklaring
 
-from . import controlestappen, figuurstappen, manifest, plankaart, recepten, verschilverklaring, vervolgvragen
+from . import (
+    controlestappen,
+    figuurstappen,
+    formulier,
+    manifest,
+    plankaart,
+    recepten,
+    verschilverklaring,
+    vervolgvragen,
+)
 from .aanspreekvorm import in_je_vorm, je_vorm
 from .antwoordtaal import taalinstructie
 from .beurtbewijs import eerdere_antwoorden
@@ -57,7 +66,7 @@ from .premisse import met_premissezin, premisse_instructie
 from .probleem import INGEHOUDEN, controlenamen, harde, meldingen
 from .publicatie import ANTWOORD, FIGUUR, log_publicatie
 from .schrappen import zonder_ongedekte_zinnen
-from .scopevraag import Kaart, scopevraag
+from .scopevraag import Kaart
 from .selectie import data_keys
 from .session_data import record_data_key, record_rekenbewijs, voeg_controlebewijs_toe, vorige_databeurt
 from .stream import Emit
@@ -77,6 +86,7 @@ from .vaste_antwoorden import (
     weigering,
 )
 from .vaste_maat import vaste_maat
+from .vaste_vragen import vaste_vragen
 from .verklaringsverzoek import verklaringinstructie
 from .vo_school import vo_schoolvraag
 from .vorige_werkwijze import werkwijze_vorige_databeurt
@@ -203,12 +213,9 @@ async def _handle_clarify_scope(
     else:
         await emit({"type": "message_cancel"})
 
-    await emit(
-        {
-            "type": "clarification",
-            "vraag": vraag,
-            "opties": opties,
-        }
+    # Dezelfde vorm als de vragen uit code (#1306): één formulier met één vraag.
+    await _open_formulier(
+        formulier.maak([formulier.vraag("keuze", vraag, opties)]), messages, session, emit, vast=False
     )
     return text_content
 
@@ -347,33 +354,54 @@ def _veilige_vervolgbronnen(tekst: str, session: dict) -> tuple[list[str], dict[
         return [], {}
 
 
-# Hoogstens drie kaarten achter elkaar voor één vraag, uit code of van het model; daarna gaat het model door met aannames.
-_MAX_CLARIFY_RONDES = 3
+# Hoogstens één formulier voor één vraag, uit code of van het model (#1304, besluit 4); daarna gaat het model door met
+# aannames, die het onder "Uitgangspunt" noemt.
+_MAX_CLARIFY_RONDES = 1
 
 # De optielabels van de kaarten uit code in deze reeks: een keuze daaruit telt niet voor de zoekpoort (#968).
 _CODE_OPTIES = "clarify_code_opties"
 
 
-async def _vaste_verduidelijking(kaart: Kaart, messages: list[dict], session: dict, emit: Emit) -> str:
-    """De verduidelijkingskaart uit code (#348): dezelfde beurt als na clarify_scope, zonder modelronde.
+async def _open_formulier(form: dict, messages: list[dict], session: dict, emit: Emit, *, vast: bool) -> None:
+    """Zet het formulier open in de sessie en stuur het naar de browser (#1306).
 
-    De vraag komt als assistentbeurt in het gesprek, zodat de keuze van de gebruiker erna haar context
-    heeft; `_clarified` laat de chatroute de beurt niet als gewoon antwoord bewaren.
-    """
-    logger.info("SCOPEVRAAG  slot=%s  opties=%d", kaart.slot, len(kaart.opties))
-    messages.append({"role": "assistant", "content": kaart.vraag})
-    session.setdefault("clarify_slots", []).append(kaart.slot)
-    session.setdefault(_CODE_OPTIES, []).extend(optie["label"] for optie in kaart.opties)
+    De sessie onthoudt hoe het gesprek erbij stond (`na`, de keuzes, het aantal rondes), zodat "Wijzig" het antwoord op
+    dit formulier kan vervangen zonder dat de eerste keuze in de vraag blijft hangen."""
+    session[formulier.OPEN] = {
+        **form,
+        "na": len(messages),
+        "rondes": session.get("clarify_rondes", 0),
+        "keuzes": list(session.get("clarify_keuzes", [])),
+    }
+    # `vast`: het formulier komt uit code, dus de frontend noemt er geen model onder (#1111).
+    await emit(
+        {"type": "clarification", "id": form["id"], "vragen": form["vragen"], **({"vast": True} if vast else {})}
+    )
+
+
+async def _vaste_verduidelijking(kaarten: list[Kaart], messages: list[dict], session: dict, emit: Emit) -> str:
+    """Het formulier uit code (#348, #1306): alle open slots samen, zonder modelronde.
+
+    De vragen komen als assistentbeurt in het gesprek, zodat de antwoorden erna hun context hebben; `_clarified` laat
+    de chatroute de beurt niet als gewoon antwoord bewaren."""
+    logger.info("SCOPEVRAAG  slots=%s", ",".join(k.slot for k in kaarten))
+    form = formulier.maak(
+        [
+            formulier.vraag(k.slot, k.vraag, k.opties, kop=k.kop, meerdere=k.meerdere, alleen_bij=k.alleen_bij)
+            for k in kaarten
+        ]
+    )
+    messages.append({"role": "assistant", "content": formulier.als_tekst(form)})
+    session.setdefault(_CODE_OPTIES, []).extend(o["label"] for v in form["vragen"] for o in v["opties"])
     session["_clarified"] = True
     session["_last_turn_tool_calls"] = []
-    # `vast`: de kaart komt uit code, dus de frontend noemt er geen model onder (#1111).
-    await emit({"type": "clarification", "vraag": kaart.vraag, "opties": kaart.opties, "vast": True})
+    await _open_formulier(form, messages, session, emit, vast=True)
     return ""
 
 
 def tools_for(session: dict) -> list[dict]:
-    """De toolset van deze beurt. Na `_MAX_CLARIFY_RONDES` (drie) scopevragen voor één vraag is clarify_scope er niet
-    meer (#75, #932): daarna gaat het model door met aannames, in code en niet alleen in de prompt.
+    """De toolset van deze beurt. Na een formulier voor deze vraag (`_MAX_CLARIFY_RONDES`) is clarify_scope er niet
+    meer (#75, #932, #1306): daarna gaat het model door met aannames, in code en niet alleen in de prompt.
 
     Met "Geavanceerd" komt `plan_voorleggen` erbij (#1268), behalve in de beurt die een bevestigd plan uitvoert; de
     plankaart telt niet als verduidelijking. Zonder Geavanceerd is de toolset dezelfde lijst als vóór #1268."""
@@ -413,9 +441,10 @@ def _poortvraag(messages: list[dict], session: dict) -> str:
     """De tekst waarop de zoekpoort voor vo-context beslist (#597): de vraag met haar keuzes, zonder de keuzes op een
     kaart uit code (#968). Zo'n label is tekst van code, niet van de gebruiker: "Landelijk: mbo, hbo en wo samen"
     noemt het hbo zonder dat de vraag over vervolgonderwijs gaat."""
-    vraag, *keuzes = _vragen(messages)[-(session.get("clarify_rondes", 0) + 1) :] or [""]
+    vraag = (_vragen(messages)[-(session.get("clarify_rondes", 0) + 1) :] or [""])[0]
     uit_code = set(session.get(_CODE_OPTIES, []))
-    return " ".join([vraag, *(k for k in keuzes if k not in uit_code)])
+    # Per keuze, niet per beurt: het antwoord op een formulier is één beurt met alle keuzes (#1306).
+    return " ".join([vraag, *(k for k in session.get("clarify_keuzes", []) if k not in uit_code)])
 
 
 def _verklaring_gevraagd(messages: list[dict], session: dict) -> bool:
@@ -810,16 +839,14 @@ async def run(
         await emit({"type": "message_end", "content": vast, "actions": [], "bronnen": [], **_vast(vast)})
         return vast
 
-    # Een open slot (plaats of instelling, maat, fase, afbakening) krijgt een vaste kaart uit code, vóór het model (#348).
-    # Het register en de catalogus laden over het netwerk: niet op de event loop. Een codeverzoek vraagt naar een stap die
-    # er al is, niet naar nieuwe data: "Geef de code" kreeg een maatkaart (#969).
+    # De open slots (plaats of instelling, maat, fase, afbakening) komen samen in één formulier uit code, vóór het model
+    # (#348, #1306), alleen bij een nieuwe vraag. Het register en de catalogus laden over het netwerk: niet op de event
+    # loop. Een codeverzoek vraagt naar een stap die er al is, niet naar nieuwe data: "Geef de code" kreeg een maatkaart
+    # (#969).
     if not plan and session.get("clarify_rondes", 0) < _MAX_CLARIFY_RONDES and not is_codeverzoek(last_user_msg):
-        # De vraag samen met de gekozen opties: een eerdere kaart kan een ander slot nog open laten (#348).
-        kaart = await asyncio.to_thread(
-            scopevraag, _vraag_met_keuzes(messages, session), settings, session.get("clarify_slots", [])
-        )
-        if kaart is not None:
-            return await _vaste_verduidelijking(kaart, messages, session, emit)
+        kaarten = await asyncio.to_thread(vaste_vragen, _vraag_met_keuzes(messages, session), settings)
+        if kaarten:
+            return await _vaste_verduidelijking(kaarten, messages, session, emit)
 
     # Zonder de Uitgangspunt-regel en het Telling-blok van eerdere antwoorden: die zet de app er zelf bij (#1083).
     history, was_trimmed = trim([zonder_vaste_blokken(m) for m in messages])

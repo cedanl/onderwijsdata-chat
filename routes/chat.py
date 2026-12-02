@@ -8,7 +8,7 @@ from typing import TypeGuard
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
-from agent import beurtbewijs, plankaart, rapportselectie, recepten, verschilverklaring
+from agent import beurtbewijs, formulier, plankaart, rapportselectie, recepten, verschilverklaring
 from agent import run as agent_run
 from agent.history import afgebroken_beurt, trim, zonder_vaste_blokken
 from agent.onder_antwoord import is_verschilverklaring
@@ -524,14 +524,14 @@ async def _handle_message(msg: dict, session: dict, emit, current_task: asyncio.
         return current_task
     await _ververs_modelkeuze(session)
     await _ververs_plankaart(session, msg)
-    # Een nieuwe vraag: een plan dat nog openstond, is voorbij (#1268).
+    # Een nieuwe vraag: een plan of formulier dat nog openstond, is voorbij (#1268, #1306).
     session.pop(plankaart.OPEN, None)
     session.pop(plankaart.BEVESTIGD, None)
+    session.pop(formulier.OPEN, None)
     model = _model(session)
     session["current_model"] = model
     session["clarify_rondes"] = 0
     session["clarify_keuzes"] = []
-    session["clarify_slots"] = []
     session["clarify_code_opties"] = []
     if content in TAG_STARTERS:
         tags = TAG_STARTERS[content]
@@ -557,10 +557,46 @@ async def _handle_clarification(
     model = session.get("current_model")
     await _ververs_plankaart(session, msg)
     session.pop(plankaart.OPEN, None)
+    session.pop(formulier.OPEN, None)
     session["clarify_rondes"] = session.get("clarify_rondes", 0) + 1
     # Afbakening voor de controle na het antwoord, niet alleen tekst in het gesprek (#246).
     session.setdefault("clarify_keuzes", []).append(choice)
     return asyncio.create_task(_in_een_runplaats(lambda: _process_message(choice, session, emit, model), emit))
+
+
+async def _handle_formulier(msg: dict, session: dict, emit, current_task: asyncio.Task | None) -> asyncio.Task | None:
+    """De antwoorden op het verduidelijkingsformulier (#1306): alle vragen in één verzoek voor de tempolimiet.
+
+    Het formulier moet het open formulier van deze vraag zijn (`id`); na een nieuwe vraag, herladen of een nieuwe
+    verbinding is het verlopen. Hetzelfde `id` nog eens is "Wijzig": het gesprek, de keuzes en het aantal rondes gaan
+    terug naar hoe ze bij het formulier stonden, en het nieuwe antwoord vervangt het vorige."""
+    if _task_busy(current_task):
+        await _reject_busy(emit)
+        return current_task
+    open_form = session.get(formulier.OPEN)
+    if not open_form or msg.get("id") != open_form["id"]:
+        # `formulier_verlopen`: de frontend haalt dan "Wijzig" weg, zonder op de tekst te vergelijken.
+        await emit(
+            {"type": "error", "message": formulier.VERLOPEN, "modelafhankelijk": False, "formulier_verlopen": True}
+        )
+        return current_task
+    antwoorden = formulier.toets(open_form, msg.get("antwoorden"))
+    if antwoorden is None:
+        await emit({"type": "error", "message": formulier.ONGELDIG, "modelafhankelijk": False})
+        return current_task
+    content = formulier.tekst(antwoorden)
+    if await _weiger_te_lang(content, emit) or not await _binnen_limiet(session, emit):
+        return current_task
+    model = session.get("current_model")
+    await _ververs_plankaart(session, msg)
+    session.pop(plankaart.OPEN, None)
+    del session["messages"][open_form["na"] :]
+    session["clarify_rondes"] = open_form["rondes"] + 1
+    # Elke keuze los, voor de controle na het antwoord (#246) en de zoekpoort (#968), niet de hele beurt.
+    session["clarify_keuzes"] = [*open_form["keuzes"], *(w for a in antwoorden for w in a.waarden)]
+    logger.info("FORMULIER  vragen=%d  wijzig=%s", len(antwoorden), open_form.get("beantwoord", False))
+    open_form["beantwoord"] = True
+    return asyncio.create_task(_in_een_runplaats(lambda: _process_message(content, session, emit, model), emit))
 
 
 # Een plan dat de server niet (meer) open heeft: na herladen, een nieuwe verbinding of een nieuwe vraag (#1268).
@@ -712,6 +748,7 @@ ACTIES: dict[str, Handler] = {
     "history": _handle_history,
     "message": _handle_message,
     "clarification_choice": _handle_clarification,
+    "clarification_form": _handle_formulier,
     "plan_bevestigen": _handle_plan_bevestigen,
     "plan_aanpassen": _handle_plan_aanpassen,
     "generate_report": _handle_generate_report,
@@ -743,7 +780,7 @@ def _frame(raw: str) -> dict | None:
 
 
 # Acties die een run starten (model of tools): daarvoor geldt het token opnieuw, niet alleen bij het verbinden (#786).
-RUN_ACTIES = frozenset({"message", "clarification_choice", "plan_bevestigen", "generate_report"})
+RUN_ACTIES = frozenset({"message", "clarification_choice", "clarification_form", "plan_bevestigen", "generate_report"})
 
 
 async def _token_geldt_nog(msg: dict, token: str | None) -> bool:

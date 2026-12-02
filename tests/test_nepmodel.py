@@ -211,7 +211,7 @@ def test_een_beurt_met_het_nepmodel_zoekt_laadt_en_antwoordt():
     assert _KEY in session["data_keys"]
 
 
-@pytest.mark.usefixtures("geen_provider")
+@pytest.mark.usefixtures("zonder_scopekaart", "geen_provider")
 def test_scenario_verzonnen_wordt_ingetrokken_en_het_getal_komt_in_twee_stukken():
     """#1254: het getal van de eerste versie stroomt in twee stukken binnen ("27." en "135"), de controle trekt het
     antwoord in, en het slot noemt het niet. Elke message_start draagt de regel van de getalcontrole."""

@@ -10,21 +10,21 @@ in `frontend_static.py`.
 
 ## Gereserveerde paden
 
-Een paar paden geven nooit de app-shell (`GERESERVEERDE_PADEN` in `frontend_static.py`, #482, #1239). Zonder echte
+Een paar paden geven nooit de app-shell (`GERESERVEERDE_PADEN` in `frontend_static.py`). Zonder echte
 route antwoorden ze met 404 en `{"detail": "Niet gevonden"}`, ook alles eronder:
 
 | Pad | Waarom gereserveerd |
 |---|---|
-| `/api` en `/api/…` | De REST-API ([API](api.md)): een typfout in een API-pad hoort een fout te geven, geen HTML (#482) |
-| `/mcp` en `/mcp/…` | De MCP-server ([MCP](mcp.md#over-http-mcp-in-de-app)); `/mcp` en `/mcp/` hebben een eigen route in `server.py`, ook als MCP uit staat (dan JSON-404, #1215) |
-| `/docs` | Hier zoeken clients Swagger UI; die is er niet (#1161) |
+| `/api` en `/api/…` | De REST-API ([API](api.md)): een typfout in een API-pad hoort een fout te geven, geen HTML |
+| `/mcp` en `/mcp/…` | De MCP-server (nog niet beschreven op deze site); `/mcp` en `/mcp/` hebben een eigen route in `server.py`, ook als MCP uit staat (dan JSON-404) |
+| `/docs` | Hier zoeken clients Swagger UI; die is er niet |
 | `/openapi.json` | Hier zoeken clients het schema; dat staat onder `/api/openapi.json` |
 | `/status`, `/session`, `/user` | Namen die op een API lijken; scanners en clients die ze proberen, horen geen 200 |
 
 Wat er voor alle gereserveerde paden geldt:
 
 - `HEAD` geeft dezelfde 404, zonder body.
-- Een andere methode (`POST`, `PUT`, `PATCH`, `DELETE`) geeft ook 404, geen 405 (#1156).
+- Een andere methode (`POST`, `PUT`, `PATCH`, `DELETE`) geeft ook 404, geen 405.
 - Een echte route op zo'n pad wint: de router neemt de eerste route die past, en de gereserveerde paden staan pas na alle
   routes van de app. Zo geeft een app met het schema op `/openapi.json` gewoon het schema.
 - Alleen het hele segment telt: `/apidocs`, `/users` of `/statusbalk` zijn gewone paden van de app-shell.

@@ -164,6 +164,11 @@ export default function PrivacyInhoud() {
         </li>
         <li>Alleen in de foutzoekstand (debug) staat er wel tekst in het logboek. Die staat niet standaard aan.</li>
         <li>De app schrijft geen toegangslog: je IP-adres en de adressen die je opent staan er niet in.</li>
+        <li>
+          Gaat er intern iets mis, dan bewaart de server het fout-ID uit de melding 30 dagen. Daarbij staan het tijdstip
+          en de plek in de code. Zo is een gemelde fout na te gaan. Er staat geen tekst van je gesprek bij, en geen
+          account.
+        </li>
       </ul>
 
       <h2>{PRIVACY_KOPJES[4]}</h2>

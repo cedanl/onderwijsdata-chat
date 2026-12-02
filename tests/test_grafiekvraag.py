@@ -6,6 +6,8 @@ import pytest
 
 from agent.grafiekvraag import gevraagde_typen, ontbrekende_grafiek
 
+pytestmark = pytest.mark.usefixtures("zonder_scopekaart")  # de kaart uit code is hier niet het onderwerp
+
 _DATA = json.dumps({"data_key": "duo_x__abc", "rows": 3})
 _STAAF = "Staafgrafiek 'Eerstejaars per college' aangemaakt (3 datapunten)."
 _LIJN = "Lijngrafiek 'WO-trend' aangemaakt (8 datapunten)."

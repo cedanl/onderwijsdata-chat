@@ -15,7 +15,7 @@ blijven.
 
 - Je vraag, de eerdere berichten van het gesprek, je instelling en functie uit je profiel en de opgehaalde data
   gaan naar een externe AI-dienst die het antwoord formuleert. Koos je zelf geen instelling, dan is dat de
-  instelling die je SRAM-account opgeeft, als de app die kent; de kop toont welke het is (#777). Welke dienst en welk model dat is, staat onder het
+  instelling die je SRAM-account opgeeft, als de app die kent; de kop toont welke het is. Welke dienst en welk model dat is, staat onder het
   invoerveld; op de omgevingen van SURF is dat Microsoft Azure AI Foundry met een Claude-model (`MODEL` in
   `manifests/<omgeving>/values.yaml`).
 - De cijfers zelf komen van CBS, DUO, RIO, UWV, ROA en de Onderwijsinspectie, en waar die bron aan staat ook van
@@ -25,18 +25,18 @@ blijven.
   De Studiekeuzedatabase is gelicentieerde data van LCSK, geen open data; de app vraagt haar op met een eigen
   sleutel. Het wettelijk collegegeld staat als vaste tabel in de app, overgenomen van wetten.nl; daarheen gaat geen
   opvraag. De app noemt de bronnen die in die omgeving aan staan (`/api/config` `bronnen`,
-  `tools/beschikbaarheid.py`, `frontend/src/bronnenLijst.js`, #1006).
+  `tools/beschikbaarheid.py`, `frontend/src/bronnenLijst.js`).
 - Voer geen persoonsgegevens in. De app herkent een BSN (elfproef), een e-mailadres en een Nederlands
   telefoonnummer en waarschuwt dan, maar blokkeert niet en maskeert niet; een naam herkent zij niet
-  (`frontend/src/persoonsgegevens.js`, `core/persoonsgegevens.py`, #478). Verstuur je de vraag toch, dan gaat de
+  (`frontend/src/persoonsgegevens.js`, `core/persoonsgegevens.py`). Verstuur je de vraag toch, dan gaat de
   tekst met die gegevens naar de AI-dienst en blijft hij staan in het gesprek op de server, in de kopie in je
   browser en in een export van het gesprek, tot je het gesprek verwijdert; alleen de titel van het gesprek wordt
-  gemaskeerd (besluit 19-10, #616).
+  gemaskeerd (besluit 19-10).
 - Kleine aantallen blijven onderdrukt. DUO publiceert een aantal van 1 tot en met 4 als -1 en CBS een geheim cijfer
   als '.', om personen in een kleine groep niet herkenbaar te maken. De app rekent zo'n cel niet terug als totaal min
   de zichtbare delen (differencing), ook niet als het totaal in een ander bestand staat: de rekentools geven dan de
   vaste melding "Deze cel is door de bron onderdrukt; terugrekenen geven we niet." en een antwoord dat het getal zelf
-  uitrekent, houdt de controle in (`tools/terugrekenen.py`, #1265).
+  uitrekent, houdt de controle in (`tools/terugrekenen.py`).
 
 ## Wat de server bewaart
 
@@ -44,60 +44,62 @@ Per account, in `persistence/db.py` (SQLite lokaal, PostgreSQL op SDP):
 
 | Gegevens | Tabel | Tot wanneer |
 |---|---|---|
-| Gesprekken: vraag, antwoord, toolstappen (sinds #1244 met hun argumenten, voor het bewijsbestand), titel | `conversations` | 90 dagen na het laatste bericht in het gesprek; eerder als de gebruiker het gesprek of al zijn gegevens verwijdert |
-| Rapporten en dashboards | `workbooks` | 365 dagen nadat het rapport of dashboard voor het laatst is opgeslagen of geopend; eerder als de gebruiker het onder Rapporten of al zijn gegevens verwijdert. Het verwijderen van een gesprek laat ze staan (#513) |
-| Feedback op rapporten en dashboards, inclusief de antwoorden over de eigen instelling, de instelling uit het profiel in de app (naam, kolom `instelling`: de gekozen instelling of anders die van het SRAM-account, #777; leeg als er geen is) en eventueel achtergelaten contactgegevens (vrije tekst). De vragen over de eigen instelling worden alleen na een eigen keuze van de gebruiker gesteld (knop Help ons verder); de rapportvragen zijn zonder die vragen te versturen (#666) | `feedback` | 90 dagen na het geven; eerder als de gebruiker al zijn gegevens verwijdert |
-| Algemene feedback via de link Feedback: tekst, soort en pagina (#600) | `algemene_feedback` | 90 dagen na het versturen; eerder als de gebruiker al zijn gegevens verwijdert |
+| Gesprekken: vraag, antwoord, toolstappen (met hun argumenten, voor het bewijsbestand), titel | `conversations` | 90 dagen na het laatste bericht in het gesprek; eerder als de gebruiker het gesprek of al zijn gegevens verwijdert |
+| Rapporten en dashboards | `workbooks` | 365 dagen nadat het rapport of dashboard voor het laatst is opgeslagen of geopend; eerder als de gebruiker het onder Rapporten of al zijn gegevens verwijdert. Het verwijderen van een gesprek laat ze staan |
+| Feedback op rapporten en dashboards, inclusief de antwoorden over de eigen instelling, de instelling uit het profiel in de app (naam, kolom `instelling`: de gekozen instelling of anders die van het SRAM-account; leeg als er geen is) en eventueel achtergelaten contactgegevens (vrije tekst). De vragen over de eigen instelling worden alleen na een eigen keuze van de gebruiker gesteld (knop Help ons verder); de rapportvragen zijn zonder die vragen te versturen | `feedback` | 90 dagen na het geven; eerder als de gebruiker al zijn gegevens verwijdert |
+| Algemene feedback via de link Feedback: tekst, soort en pagina | `algemene_feedback` | 90 dagen na het versturen; eerder als de gebruiker al zijn gegevens verwijdert |
 | Datarecepten: hoe een tabel is opgehaald | `data_recipes` | gaan weg met het gesprek (ook bij de opschoning) of met al zijn gegevens; een recept zonder gesprek na 90 dagen |
-| Bewijs per antwoord: welke bron en selectie de data van een antwoord had, de uitkomsten van berekeningen, de bronregels van de geladen tabellen (bronlabel, dataset-ID en de regel zoals onder het antwoord, met versie en "opgehaald op", #987) en de stappen achter de figuren (tool, argumenten, het script van een analyse en de titel van de figuur, #993), onder de hash van de antwoordtekst (ADR-009); niet de vraag of het antwoord zelf, en geen persoonsgegevens | `beurtbewijs` | gaat weg met het gesprek (ook bij de opschoning) of met al zijn gegevens; een rij zonder gesprek na 90 dagen |
+| Bewijs per antwoord: welke bron en selectie de data van een antwoord had, de uitkomsten van berekeningen, de bronregels van de geladen tabellen (bronlabel, dataset-ID en de regel zoals onder het antwoord, met versie en "opgehaald op") en de stappen achter de figuren (tool, argumenten, het script van een analyse en de titel van de figuur), onder de hash van de antwoordtekst (ADR-009); geen apart veld met de vraag of het antwoord zelf. Toolargumenten, resultaten van berekeningen, het script van een analyse en figuurtitels kunnen, afhankelijk van wat er is ingevoerd, toch persoonsgegevens bevatten, dus voer er geen in | `beurtbewijs` | gaat weg met het gesprek (ook bij de opschoning) of met al zijn gegevens; een rij zonder gesprek na 90 dagen |
 | Ingetrokken sessies, als hash | `revoked_tokens` | tot de sessie verloopt |
-| Gegevens uit je SRAM-account voor de kop van de app: naam, voor- en achternaam, e-mailadres, organisatie en instelling, onder een pseudoniem van de accountnaam (een HMAC met een geheim van de server, `core/pseudoniem.py`). Alleen met SRAM-login; staat sinds #984 in de database | `oidc_gebruikers` | tot `SESSION_MAX_HOURS` (standaard 24 uur) na het inloggen, en hooguit 1000 accounts tegelijk; eerder bij uitloggen of als de gebruiker al zijn gegevens verwijdert, en in de export (#1209); verlopen rijen ruimt de nachtelijke taak op en elke start van de app |
-| Tokengebruik per dag: hoeveel de vragen van een account het model kostten, als één getal per dag, onder een pseudoniem van de accountnaam (een HMAC met een geheim van de server, `core/pseudoniem.py`, geen kale hash, #1112); geen vraag, antwoord of tijdstip (#678) | `tokengebruik` | 62 dagen (deze en de vorige maand, voor het dag- en maandbudget); de nachtelijke taak ruimt ze op (#1113); eerder als de gebruiker al zijn gegevens verwijdert, en in de export (#1074) |
-| Tellers van de limieten (inloggen, berichten, feedback, Word-export, `/mcp`): één rij per meegetelde poging, onder een pseudoniem van de accountnaam, bij het inloggen samen met het IP-adres, of van het IP-adres (een HMAC met een geheim van de server, geen kale hash, #1117); geen inhoud. Alleen met PostgreSQL: lokaal telt het geheugen | `rate_limit_hits` | tot de poging uit het venster van de limiet valt (1 tot 10 minuten); verlopen rijen ruimt de nachtelijke taak op (#1113) en elke start van de app |
-| De instelling "Geavanceerd" (#1269): aan of uit, en wanneer je haar laatst wijzigde, onder een pseudoniem van de accountnaam (een HMAC met een geheim van de server, `core/pseudoniem.py`). Alleen met een eigen login, en pas als je een keuze maakt of als je account op de pilotlijst `GEAVANCEERD_PILOT` staat (dan bij je eerste login "aan"); geen rol, instelling of functie | `geavanceerd` | geen termijn: de rij blijft staan tot de gebruiker al zijn gegevens verwijdert, ook als het account daarna nooit meer inlogt. Een keuze, ook "uit", moet blijven staan, anders zet de pilotlijst haar bij de volgende login terug. De nachtelijke opschoning slaat haar over; de rij heeft alleen aan/uit en een tijdstip onder een pseudoniem, en staat in de export |
-| Na "verwijder al mijn gegevens": de accountnaam als hash, zodat geen enkele sessie van vóór dat moment nog geldt (#786) | `revoked_users` | tot elke sessie van vóór het verwijderen verlopen is (standaard 24 uur) |
+| Gegevens uit je SRAM-account voor de kop van de app: naam, voor- en achternaam, e-mailadres, organisatie en instelling, onder een pseudoniem van de accountnaam (een HMAC met een geheim van de server, `core/pseudoniem.py`). Alleen met SRAM-login; staat in de database | `oidc_gebruikers` | tot `SESSION_MAX_HOURS` (standaard 24 uur) na het inloggen, en hooguit 1000 accounts tegelijk; eerder bij uitloggen of als de gebruiker al zijn gegevens verwijdert, en in de export; verlopen rijen ruimt de nachtelijke taak op en elke start van de app |
+| Tokengebruik per dag: hoeveel de vragen van een account het model kostten, als één getal per dag, onder een pseudoniem van de accountnaam (een HMAC met een geheim van de server, `core/pseudoniem.py`, geen kale hash); geen vraag, antwoord of tijdstip | `tokengebruik` | 62 dagen (deze en de vorige maand, voor het dag- en maandbudget); de nachtelijke taak ruimt ze op; eerder als de gebruiker al zijn gegevens verwijdert, en in de export |
+| Tellers van de limieten (inloggen, berichten, feedback, Word-export, `/mcp`): één rij per meegetelde poging, onder een pseudoniem van de accountnaam, bij het inloggen samen met het IP-adres, of van het IP-adres (een HMAC met een geheim van de server, geen kale hash); geen inhoud. Alleen met PostgreSQL: lokaal telt het geheugen | `rate_limit_hits` | tot de poging uit het venster van de limiet valt (1 tot 10 minuten); verlopen rijen ruimt de nachtelijke taak op en elke start van de app |
+| De instelling "Geavanceerd": aan of uit, en wanneer je haar laatst wijzigde, onder een pseudoniem van de accountnaam (een HMAC met een geheim van de server, `core/pseudoniem.py`). Alleen met een eigen login, en pas als je een keuze maakt of als je account op de pilotlijst `GEAVANCEERD_PILOT` staat (dan bij je eerste login "aan"); geen rol, instelling of functie | `geavanceerd` | geen termijn: de rij blijft staan tot de gebruiker al zijn gegevens verwijdert, ook als het account daarna nooit meer inlogt. Een keuze, ook "uit", moet blijven staan, anders zet de pilotlijst haar bij de volgende login terug. De nachtelijke opschoning slaat haar over; de rij heeft alleen aan/uit en een tijdstip onder een pseudoniem, en staat in de export |
+| Interne fouten: het fout-ID uit de melding, het tijdstip, waar in de verwerking, het type van de fout met de lengte en een hash van de fouttekst, de plaats in de code (bestand, regel en functie) en de versie van de app; geen accountnaam, vraag, antwoord of fouttekst | `interne_fouten` | 30 dagen; de nachtelijke taak ruimt ze op en elke start van de app. Niet aan een account gekoppeld, dus niet in de export en niet bij "verwijder al mijn gegevens" |
+| Na "verwijder al mijn gegevens": de accountnaam als hash, zodat geen enkele sessie van vóór dat moment nog geldt | `revoked_users` | tot elke sessie van vóór het verwijderen verlopen is (standaard 24 uur) |
 
 Een oordeel op een antwoord (👍/👎 met toelichting en een kopie van vraag, antwoord en stappen) bewaart de server sinds
-9 november 2026 niet meer: de knoppen zijn weg en wat er stond, is bij de volgende start van de app verwijderd (#983).
+9 november 2026 niet meer: de knoppen zijn weg en wat er stond, is bij de volgende start van de app verwijderd.
 
 Inloggen: met `CHAT_USERS` (gebruikersnaam en wachtwoord) bewaart de server alleen de gebruikersnaam bij de
-gegevens. Met SURF SRAM is het e-mailadres de accountnaam, ook als auteur van een rapport (#487); naam,
+gegevens. Met SURF SRAM is het e-mailadres de accountnaam, ook als auteur van een rapport; naam,
 organisatie en instelling uit SRAM staan in de database (`oidc_gebruikers`, begrensd, ten hoogste
-`SESSION_MAX_HOURS`), zodat ook een tweede server ze kent (#984). Ze gaan eerder weg bij uitloggen en als de gebruiker
-al zijn gegevens verwijdert, en ze staan in de export (#1209).
+`SESSION_MAX_HOURS`), zodat ook een tweede server ze kent. Ze gaan eerder weg bij uitloggen en als de gebruiker
+al zijn gegevens verwijdert, en ze staan in de export.
 
-De pilotlijst `GEAVANCEERD_PILOT` (#1269) is configuratie van de beheerder: een lijst accountnamen (met SRAM het
+De pilotlijst `GEAVANCEERD_PILOT` is configuratie van de beheerder: een lijst accountnamen (met SRAM het
 e-mailadres) in de omgeving van de app, niet in de database. Staat je account erop en heb je nog geen keuze, dan zet
 je eerste login "Geavanceerd" aan en bewaart de server dat als hierboven. Zonder login bewaart de server de instelling
 niet; deze browser houdt haar dan zelf (`openEDUdata_geavanceerd`, hieronder).
 
-Bewaartermijn (#485, besluit 21-10-2026): elke nacht verwijdert een geplande taak wat over zijn termijn is
+Bewaartermijn (besluit 21-10-2026): elke nacht verwijdert een geplande taak wat over zijn termijn is
 (`python -m persistence.opschonen`, een CronJob in de Helm-chart). Ze staat aan in de manifests van `test`,
 `playground`, `staging-otc` en `production-otc` (`opschonen.enabled` in `manifests/<omgeving>/values.yaml`; de
-OTC-omgevingen zijn nog niet uitgerold, #674). Op `development` en in de vervallen map `production` is ze uit. De
+OTC-omgevingen zijn nog niet uitgerold). Op `development` en in de vervallen map `production` is ze uit. De
 termijnen staan in de tabel hierboven: gesprekken en feedback 90 dagen, rapporten en dashboards 365 dagen, langer
 omdat een rapport het resultaat is dat je bewaart en terugkijkt. Ze zijn in te stellen met
 `BEWAARTERMIJN_GESPREKKEN_DAGEN` en `BEWAARTERMIJN_RAPPORTEN_DAGEN`; een ongeldige waarde of een termijn onder de 7
-dagen verwijdert niets. Dezelfde taak ruimt ook de korte staat op: tokengebruik na 62 dagen, ingetrokken sessies en accounts als hun sessie is verlopen, en pogingen in `rate_limit_hits` als ze uit het venster van de limiet zijn gevallen (#1113); dat gebeurt dus ook op een pod die weken niet herstart. De instelling "Geavanceerd" (`geavanceerd`, #1269) heeft geen termijn en blijft dus staan tot "verwijder al mijn gegevens" (zie de tabel). De serverlogs en de back-ups van de beheerder vallen buiten deze opschoning.
+dagen verwijdert niets. Dezelfde taak ruimt ook de korte staat op: tokengebruik na 62 dagen, ingetrokken sessies en accounts als hun sessie is verlopen, pogingen in `rate_limit_hits` als ze uit het venster van de limiet zijn gevallen, en interne fouten na 30 dagen; dat gebeurt dus ook op een pod die weken niet herstart. De instelling "Geavanceerd" (`geavanceerd`) heeft geen termijn en blijft dus staan tot "verwijder al mijn gegevens" (zie de tabel). De serverlogs en de back-ups van de beheerder vallen buiten deze opschoning.
 
-Verwijderen is ook op schijf definitief. Op de lokale SQLite-terugval maakt de app verwijderde en overschreven tekst leeg in het
-databasebestand (`PRAGMA secure_delete`) en leegt zij het `-wal`-bestand na elke wijziging (#1116); anders bleef een
-verwijderd gesprek leesbaar in de vrijgekomen pagina's. Op PostgreSQL ruimt de database dat zelf op, met de beperking van
-de back-ups hierboven.
+Verwijderen maakt gegevens niet langer beschikbaar via de app; onmiddellijke, onherstelbare vernietiging op schijf wordt niet
+gegarandeerd. Op de lokale SQLite-terugval maakt de app verwijderde en overschreven tekst leeg in het databasebestand
+(`PRAGMA secure_delete`) en probeert zij het `-wal`-bestand na elke wijziging te legen; dat is best effort en een
+actieve lezer kan het uitstellen. Op PostgreSQL verwijdert de database rijen logisch en ruimt zij oude rijversies later op.
+Voor replica's, snapshots, logs en back-ups gelden de bewaartermijnen van de beheerder, zoals hierboven.
 
 ## Wat in je browser staat
 
 - `localStorage`: een kopie van de gesprekken en het lopende gesprek, de rapporten, het profiel
   (instelling, functie, weergave) en het sessietoken. Uitloggen wist dit alles (`SESSION_DATA_KEYS` en het profiel,
   `frontend/src/App.jsx`), en "Verwijder al mijn gegevens" ook.
-- `openEDUdata_recent` (#603): de ID's van de gesprekken en rapporten die deze browser het laatst opende, en van de
+- `openEDUdata_recent`: de ID's van de gesprekken en rapporten die deze browser het laatst opende, en van de
   favoriete rapporten; geen titels of inhoud. Blijft na uitloggen staan (`NOT_SESSION_DATA_KEYS`): de chat en
   `/rapporten` tonen een ID alleen als het bij een gesprek of rapport van het ingelogde account hoort. "Verwijder al
-  mijn gegevens" wist de lijst wel (`wisRecent`, #1115): de ID's verwijzen dan naar gesprekken die niet meer bestaan.
-- `openEDUdata_te_verwijderen` (#801): de ID's van verwijderde gesprekken waarvan de server de verwijdering nog niet
+  mijn gegevens" wist de lijst wel (`wisRecent`): de ID's verwijzen dan naar gesprekken die niet meer bestaan.
+- `openEDUdata_te_verwijderen`: de ID's van verwijderde gesprekken waarvan de server de verwijdering nog niet
   bevestigde; geen titels of inhoud. Hoort bij het account (`SESSION_DATA_KEYS`): uitloggen stuurt die verwijderingen
   eerst nog met het eigen token, en uitloggen, een nieuwe login en het einde van de sessie wissen de lijst.
-- `openEDUdata_geavanceerd` (#1269): alleen zonder login, als je "Geavanceerd" aanzet; alleen "1", geen inhoud. Met
+- `openEDUdata_geavanceerd`: alleen zonder login, als je "Geavanceerd" aanzet; alleen "1", geen inhoud. Met
   een login staat de keuze op de server (zie hierboven) en niet in de browser. Uitloggen wist de waarde met het profiel.
 - Een sessie duurt `SESSION_TTL_HOURS` (8 uur) en wordt bij gebruik verlengd tot `SESSION_MAX_HOURS` (24 uur) na het
   inloggen. Tijdens het inloggen met SRAM staan er kort drie cookies met eenmalige waarden van die login (OIDC-state,
@@ -107,66 +109,69 @@ de back-ups hierboven.
 ## Het logboek
 
 Op INFO en hoger staan van een vraag, een antwoord, toolargumenten en fouttekst alleen de lengte en een hash in het
-log (`core.logging_util.tekst_kenmerk`, #475, #502), naast tijdstippen, toolnamen en het model. Alleen op DEBUG,
+log (`core.logging_util.tekst_kenmerk`), naast tijdstippen, toolnamen en het model. Alleen op DEBUG,
 dat niet standaard aanstaat, staat tekst in het log (SECURITY.md S19). De app schrijft geen toegangslog van uvicorn
-(`logging_config.py`, #1114): dat zette per verzoek het client-adres en het volledige pad, met gespreks- en rapport-ID's,
+(`logging_config.py`): dat zette per verzoek het client-adres en het volledige pad, met gespreks- en rapport-ID's,
 in het log. De bewaartermijn van het logplatform van SDP is een open punt.
+
+Een interne fout ("Er ging intern iets mis" met een fout-ID) staat daarnaast 30 dagen in de database (`interne_fouten`,
+zie de tabel hierboven), zodat een gemeld fout-ID ook na een herstart van de app na te gaan is: tijdstip, type, de
+plaats in de code en de versie, zonder fouttekst en niet gekoppeld aan een account.
 
 ## Wat je zelf kunt doen
 
 - Een gesprek verwijderen in de gesprekslijst; een rapport verwijderen onder Rapporten, een dashboard uit de
-  verwijderde dashboardbouwer onder Dashboards (waar de omgeving die pagina aanzet, #765). Een gesprek heeft
-  8 s bedenktijd ("Ongedaan maken", #493); pas daarna gaat de verwijdering naar de server. Log je binnen die tijd uit,
-  dan gaat ze meteen, nog met je login, en wordt de login pas daarna ingetrokken (#778). Lukt de verwijdering op de
+  verwijderde dashboardbouwer onder Dashboards (waar de omgeving die pagina aanzet). Een gesprek heeft
+  8 s bedenktijd ("Ongedaan maken"); pas daarna gaat de verwijdering naar de server. Log je binnen die tijd uit,
+  dan gaat ze meteen, nog met je login, en wordt de login pas daarna ingetrokken. Lukt de verwijdering op de
   server niet, dan staat het gesprek, rapport of dashboard weer in de lijst, met een melding en "Opnieuw proberen".
   Sluit je binnen de bedenktijd de tab, dan gaat de verwijdering zonder melding mee met het sluiten. Tot de server een
-  verwijderd gesprek bevestigt, onthoudt deze browser het ID ervan (#801). Mislukte de verwijdering, dan gaat ze bij je
+  verwijderd gesprek bevestigt, onthoudt deze browser het ID ervan. Mislukte de verwijdering, dan gaat ze bij je
   volgende bezoek aan de chat opnieuw, en tot dat gelukt is staat het gesprek niet in de lijst; lukt het dan weer niet,
   dan volgt dezelfde melding. Stel je na het verwijderen nog een vraag in het gesprek, dan blijft het bewaard. Log je
   uit, dan gaan ook deze verwijderingen eerst nog met je login. Is je sessie bij je volgende bezoek verlopen, dan is het
   ID gewist en staat het gesprek na het inloggen weer in de lijst; verwijder het dan opnieuw.
-- Een gesprek exporteren als Markdown en, met de instelling "Geavanceerd" (#1269), ook als Jupyter-notebook (#1247; je
+- Een gesprek exporteren als Markdown en, met de instelling "Geavanceerd", ook als Jupyter-notebook (je
   browser maakt het bestand, zonder account- of sessiegegevens) en de tabel achter een antwoord downloaden als CSV
   (`/api/data/csv`).
-- Het bewijs van een dataantwoord downloaden met "Bewijs (JSON)" (#1244). Je browser maakt dat bestand uit het
+- Het bewijs van een dataantwoord downloaden met "Bewijs (JSON)". Je browser maakt dat bestand uit het
   antwoord dat al op je scherm staat: er gaat niets naar de server of de AI-dienst. **Wel erin:** de antwoordtekst, de
   bronnen met hun links, de citaties, de controlemeldingen, wat de controle deed (de regel "Wat is gecontroleerd" en
-  haar tellingen, #1260), het manifest (model, versies, dataversie, datum), het label
+  haar tellingen), het manifest (model, versies, dataversie, datum), het label
   "Vaste maat" en per geslaagde toolstap de tool, haar argumenten en de code die haar herhaalt. Die argumenten en de
   code kunnen tekst uit je vraag bevatten, net als de code onder "Bekijk code": een instelling, of bij het doorzoeken
   van de catalogus de hele vraag als zoekterm. Staat er een persoonsgegeven in je vraag, dan kan het dus ook in het
   bestand staan. **Niet erin:** je vraag als eigen veld, je accountnaam of SRAM-gegevens, je profiel, de ruwe uitvoer
-  van een tool en de tekst die het model onderweg herzag. De bestandsnaam komt uit je vraag met dezelfde regel als de gespreksexport (#478): staat
+  van een tool en de tekst die het model onderweg herzag. De bestandsnaam komt uit je vraag met dezelfde regel als de gespreksexport: staat
   er een BSN, e-mailadres of telefoonnummer in, dan heet het bestand `bewijs_Gesprek_persoonsgegevens_weggelaten.json`.
 - Een rapport downloaden als HTML, Markdown of Word, of opslaan als PDF. Het Word-document
-  (`POST /api/workbooks/{id}/docx`, #1038) bevat niets meer dan het rapport: de server maakt het uit het bewaarde
+  (`POST /api/workbooks/{id}/docx`) bevat niets meer dan het rapport: de server maakt het uit het bewaarde
   rapport. Je browser stuurt alleen de grafieken als afbeelding mee; de server zet ze in het document en bewaart ze
   niet.
 - Al je gegevens in één keer exporteren: in de instellingen met "Exporteer al mijn gegevens"
-  (`/api/mijn-gegevens/export`, #645). Je krijgt één JSON-bestand met je gesprekken, rapporten en dashboards, feedback,
+  (`/api/mijn-gegevens/export`). Je krijgt één JSON-bestand met je gesprekken, rapporten en dashboards, feedback,
   datarecepten, het bewijs per antwoord en je tokengebruik (`tokengebruik`: per dag `dag` en `eenheden`, zonder het
-  pseudoniem, #1074; een sleutel erbij, `schema_version` blijft 1). Log je in met SRAM, dan staan ook je naam,
+  pseudoniem; een sleutel erbij, `schema_version` blijft 1). Log je in met SRAM, dan staan ook je naam,
   organisatie en instelling uit SRAM erin (`oidc_gebruiker`: één rij met het bewaarde profiel in `gegevens` en
-  `expires_at`, zonder het pseudoniem; geen rij of een verlopen rij geeft `[]`; #1209, `schema_version` blijft 1).
+  `expires_at`, zonder het pseudoniem; geen rij of een verlopen rij geeft `[]`; `schema_version` blijft 1).
   Je keuze voor "Geavanceerd" staat er ook in (`geavanceerd`: één rij met `aan` en `gewijzigd`, zonder het pseudoniem;
-  `[]` als je nog niets koos; #1269).
+  `[]` als je nog niets koos).
   Een antwoord zonder toolstap staat er ook in, met lege `lineage`, `rekenbewijs`, `bronnen` en `figuren`; zo'n rij
-  heeft de extra sleutel `reden_leeg` ("geen toolstap in deze beurt"), zodat ze niet als ontbrekende data leest (#1217; `schema_version` blijft 1). Niet erin: wat alleen
+  heeft de extra sleutel `reden_leeg` ("geen toolstap in deze beurt"), zodat ze niet als ontbrekende data leest (`schema_version` blijft 1). Niet erin: wat alleen
   in je browser staat. Zonder eigen login (iedereen is dan `gast`) kan het niet: de knop ontbreekt en de server
-  antwoordt 404 (#1118).
+  antwoordt 404.
 - Al je gegevens in één keer verwijderen: in de instellingen met "Verwijder al mijn gegevens"
-  (`DELETE /api/mijn-gegevens`, #646), nadat je het woord "verwijder" hebt getypt. Dat kan niet ongedaan worden
+  (`DELETE /api/mijn-gegevens`), nadat je het woord "verwijder" hebt getypt. Dat kan niet ongedaan worden
   gemaakt; exporteer eerst. Dan verdwijnen in één transactie alle rijen met je accountnaam
   (`conversations`, `workbooks`, `feedback`, `algemene_feedback`, `data_recipes` en `beurtbewijs`: gesprekken, rapporten
   en dashboards, al je feedback, datarecepten en het bewijs per antwoord) en je tokengebruik, dat onder het
-  pseudoniem van je accountnaam staat (#1074; de dag- en maandteller beginnen dan opnieuw), en je naam, organisatie
-  en instelling uit SRAM in `oidc_gebruikers`, ook onder een pseudoniem (#984; sinds #1209 in dezelfde transactie:
-  lukt die niet, dan blijft ook dit staan en blijven je sessies geldig), en je keuze voor "Geavanceerd" (`geavanceerd`,
-  #1269). Daarna gaat ook de kopie in deze browser weg;
+  pseudoniem van je accountnaam staat (de dag- en maandteller beginnen dan opnieuw), en je naam, organisatie
+  en instelling uit SRAM in `oidc_gebruikers`, ook onder een pseudoniem (in dezelfde transactie:
+  lukt die niet, dan blijft ook dit staan en blijven je sessies geldig), en je keuze voor "Geavanceerd" (`geavanceerd`). Daarna gaat ook de kopie in deze browser weg;
   je wordt uitgelogd en al je sessies worden ingetrokken, ook die op een ander apparaat
-  (#786): een open chat daar sluit bij de volgende vraag. De tellers in `rate_limit_hits` gaan niet direct weg: ze
+: een open chat daar sluit bij de volgende vraag. De tellers in `rate_limit_hits` gaan niet direct weg: ze
   staan onder een pseudoniem en hebben geen accountnaam om op te verwijderen (hoogstens tien minuten). Wat blijft
-  verder: de serverlogs (zonder gesprekstekst, #475) en de back-ups van de beheerder, de hash van je accountnaam in
+  verder: de serverlogs (zonder gesprekstekst) en de back-ups van de beheerder, de hash van je accountnaam in
   `revoked_users` tot je laatste sessie verlopen is, de hash van een sessie waarmee je uitlogde in `revoked_tokens` tot
   zij verloopt, en de kopie in de browser van een ander apparaat tot je daar uitlogt. Gebruik je een gedeeld account (zoals `demo` of een
   teamaccount in `CHAT_USERS`), dan verdwijnt ook het werk van de anderen. Zonder eigen login (iedereen is dan
@@ -175,18 +180,17 @@ in het log. De bewaartermijn van het logplatform van SDP is een open punt.
 ## Verantwoordelijke en contact
 
 openEDUdata+ is een project van CEDA (Npuls). De verwerkingsverantwoordelijke is de deelnemende instelling
-(besluit 19-10-2026, #553). Met een privacyvraag kan een gebruiker terecht bij die instelling: bij de
+(besluit 19-10-2026). Met een privacyvraag kan een gebruiker terecht bij die instelling: bij de
 privacycontactpersoon of de functionaris gegevensbescherming (FG) van de instelling. Het projectteam van CEDA is er
-alleen voor vragen over de demo zelf. De indeling onder de EU-verordening voor kunstmatige intelligentie staat in
-[AI-verordening](ai-act.md).
+alleen voor vragen over de demo zelf.
 
 ## Open punten
 
-Te beantwoorden door het team of de functionaris gegevensbescherming vóór de tekst definitief is (#477). Over de
-verwerkingsverantwoordelijke is besloten (#553, 19-10-2026; zie hierboven). Open blijven:
+Te beantwoorden door het team of de functionaris gegevensbescherming vóór de tekst definitief is. Over de
+verwerkingsverantwoordelijke is besloten (zie hierboven). Open blijven:
 
 - Verwerkersovereenkomst met de AI-aanbieder, de regio van het eindpunt en de afspraak dat invoer niet wordt
   bewaard of gebruikt voor training.
 - De bewaartermijn van het logplatform en van de back-ups van SDP; die van de gegevens in de app staat hierboven
-  (#485).
+.
 - Of er een DPIA nodig is.

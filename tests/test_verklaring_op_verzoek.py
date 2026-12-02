@@ -221,7 +221,7 @@ def _beurtcontext(messages: list[dict], session: dict | None = None) -> str:
     with (
         patch("prompts.instellingsprofiel", return_value=None),
         patch.object(run_module, "tool_loop", nep_loop),
-        patch.object(run_module, "scopevraag", lambda *a, **k: None),
+        patch.object(run_module, "vaste_vragen", lambda *a, **k: []),
     ):
         asyncio.run(run_module.run(messages, session=session or {}, emit=emit))
     return meegegeven["system"][0]["content"][-1]["text"]
@@ -300,7 +300,7 @@ def _chat(monkeypatch, vraag: str, teksten: list[str]):
     monkeypatch.setattr(loop_module, "acompletion_with_backoff", fake_completion)
     monkeypatch.setattr(loop_module, "accumulate_stream", fake_accumulate)
     monkeypatch.setattr(loop_module, "_execute_tool", fake_execute_tool)
-    monkeypatch.setattr(run_module, "scopevraag", lambda *a, **k: None)
+    monkeypatch.setattr(run_module, "vaste_vragen", lambda *a, **k: [])
     events: list[dict] = []
 
     async def emit(event):

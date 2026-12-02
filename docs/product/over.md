@@ -4,7 +4,7 @@ icon: lucide/info
 
 # Over openEDUdata+
 
-openEDUdata+ is een AI-assistent voor open Nederlandse onderwijsdata. Je stelt een vraag in gewone taal. De app haalt de data op uit open bronnen, een taalmodel formuleert het antwoord en code controleert de getallen tegen de opgehaalde data. Je hoeft niet te programmeren en je hoeft niets te downloaden.
+openEDUdata+ is een AI-assistent voor open Nederlandse onderwijsdata. Je stelt een vraag in gewone taal. De assistent haalt de data op uit open bronnen, een taalmodel formuleert het antwoord en code controleert de getallen tegen de opgehaalde data. Je hoeft niet te programmeren en je hoeft niets te downloaden.
 
 ## Wat je krijgt
 
@@ -18,14 +18,13 @@ Zie [Wat kun je ermee](mogelijkheden.md) en [Voorbeeldvragen](voorbeelden.md).
 
 ## Wat het niet is
 
-- Het gebruikt alleen open, geaggregeerde overheidsdata. Er zitten geen gegevens over individuele studenten in en geen biometrie ([AI-verordening](../ai-act.md)).
-- Het neemt of ondersteunt geen besluit over een persoon.
+- Het gebruikt in beginsel open, geaggregeerde overheidsdata. Waar de omgeving het aanzet, komen daar gelicentieerde bronnen bij, zoals de Studiekeuzedatabase. Er zitten geen gegevens over individuele studenten in.
 - De chat werkt voor mbo, hbo en wo. Po, so en vo vallen buiten het profiel. Een kleine groep vo-tabellen geeft alleen context bij een vraag over vervolgonderwijs ([Databronnen begrijpen](databronnen.md)).
-- Het is een demoversie. Lees [Privacy in gewone taal](privacy.md) voor wat de app met je gegevens doet.
+- Het is een demoversie.
 
 ## Voor wie
 
-De assistent is bedoeld voor iedereen die vragen heeft over het Nederlandse onderwijs en daarvoor niet zelf data wil downloaden en verwerken. Wie de analyse achter een antwoord wil zien en bijsturen, zet **Geavanceerd** aan. Techniek, API, MCP-koppeling en beheer staan onder [Techniek & beheer](../aan-de-slag.md).
+De assistent is bedoeld voor iedereen die vragen heeft over het Nederlandse onderwijs en daarvoor niet zelf data wil downloaden en verwerken. Wie de analyse achter een antwoord wil zien en bijsturen, zet **Geavanceerd** aan. Techniek, API en beheer staan onder [Techniek & beheer](../aan-de-slag.md).
 
 ## Naam en licentie
 
@@ -33,7 +32,7 @@ Het product heet **openEDUdata+** (besluit 26-11-2026, #1183): in de app, in rap
 de MCP-server en `CITATION.cff`. Onder het icoon van een geïnstalleerde app staat de korte naam **EDUdata+**
 (`short_name` in het manifest en `apple-mobile-web-app-title`): een telefoon kapt een naam van meer dan 12 tekens af,
 en "EDUdata+" is de herkenbare kern van de naam. De MCP-server heet technisch `onderwijscatalogus`, met openEDUdata+
-als titel ([MCP-server](../mcp.md)).
+als titel.
 
 De code valt onder de EUPL-1.2 (`LICENSE`). De data en teksten die de app toont, volgen de licentie van hun bron,
 bijvoorbeeld CC BY 4.0 bij CBS en UWV. De voet van de homepage zegt hetzelfde en geeft de referentie om de app te
@@ -41,6 +40,6 @@ citeren; een antwoord cite je met de knop **Citeer** ([Een antwoord citeren](../
 
 ## Wie zit erachter
 
-Het project is van CEDA (Centrum Educatieve Data Analyse), onderdeel van [Npuls](https://npuls.nl/). De deelnemende instelling is de verwerkingsverantwoordelijke ([Privacy](../privacy.md)).
+Het project is van CEDA (Centrum Educatieve Data Analyse), onderdeel van [Npuls](https://npuls.nl/). De deelnemende instelling is de verwerkingsverantwoordelijke.
 
 --8<-- "docs/.versie.md"

@@ -6,7 +6,7 @@ icon: lucide/activity
 
 Hoe de app op SDP draait en wat je doet bij een storing. Dit is de bron voor de werkelijke deploy; de releasestappen
 staan in [Promoten naar playground](promoten.md), de tenant-aanvraag en de secrets in [Uitrol naar SDP](deployment.md).
-Stand: release 2.5.0 (22-10-2026).
+De stand per release staat in `CHANGELOG.md`.
 
 ## Ladder
 
@@ -15,7 +15,7 @@ Stand: release 2.5.0 (22-10-2026).
 | **test** | de laatste groene `main` | Flux volgt de open chartrange `>=0.0.1-0.0`; elke merge naar `main` rolt uit, `kubernetes:verify-up` controleert het |
 | **playground** | een gepinde release (`manifests/playground/helmrelease.yaml`) | alleen via een MR `chore/promote-playground` (`docs/promoten.md`); de CI-poort `env:promotion-ladder` bewaakt de pin |
 | **development** | de laatste `main`-build, zoals test | Flux volgt dezelfde open range `>=0.0.1-0.0`; geen sport van de ladder: geen bereikbare URL, niemand promoveert ernaartoe |
-| **production** | — | **niet uitrolbaar**: geen secret, open chartrange, geen tenant en geen CI-pad (#674) |
+| **production** | — | **niet uitrolbaar**: geen secret, open chartrange, geen tenant en geen CI-pad |
 
 Flux volgt **chartversies** in Harbor, geen image-tags. Een tag `X.Y.Z` (zonder `v`) publiceert alleen de chart en de
 GitHub-spiegel; hij deployt niets.
@@ -28,7 +28,7 @@ Waarden uit `manifests/<omgeving>/values.yaml`, met de chart (`charts/onderwijsd
 |---|---|---|---|---|
 | Replica's | 1 | 1 | 1 | 1 |
 | Autoscaling (HPA) | uit | uit | uit | uit |
-| Strategie | `Recreate` | `Recreate` | RollingUpdate | RollingUpdate (#674) |
+| Strategie | `Recreate` | `Recreate` | RollingUpdate | RollingUpdate |
 | CPU limit / request | 900m / 500m | 900m / 500m | 500m / 200m | 2000m / 1000m |
 | Geheugen limit / request | 3Gi / 512Mi | 2Gi / 512Mi | 1Gi / 256Mi | 4Gi / 1Gi |
 | Ingress | `traefik-external` | `traefik-external` | `traefik-external` | `traefik-external` |
@@ -36,9 +36,9 @@ Waarden uit `manifests/<omgeving>/values.yaml`, met de chart (`charts/onderwijsd
 | Opschonen (CronJob) | aan | aan | uit | uit |
 | `APP_ENV` | `test` | `playground` | `development` | `production` |
 
-**Eén pod, bewust** (ADR-011, besluit 09-11 op #677). De datastore (`tools/store.py`) leeft in het procesgeheugen; een
+**Eén pod, bewust** (ADR-011). De datastore (`tools/store.py`) leeft in het procesgeheugen; een
 tweede pod kent die niet. De gelijktijdigheidstellers (verbindingen, runs, sandbox) tellen bewust per pod (zie Pod). De
-tijdslimieten en de SRAM-gebruikersinfo staan in Postgres (#984). De chart heeft daarom geen HPA en geen PDB, en `tests/test_manifests.py`
+tijdslimieten en de SRAM-gebruikersinfo staan in Postgres. De chart heeft daarom geen HPA en geen PDB, en `tests/test_manifests.py`
 bewaakt per omgeving één replica. Wat dat betekent:
 
 - **Elke uitrol of herstart is een onderbreking.** Bij `Recreate` (test, playground) is de app weg tot de nieuwe pod
@@ -46,28 +46,28 @@ bewaakt per omgeving één replica. Wat dat betekent:
   (productie, als het quotum een tweede pod toelaat) blijft de app bereikbaar, maar open chats verliezen hun lopende
   antwoord en verbinden opnieuw.
 - **De tellers van de gelijktijdigheid tellen per proces** (open verbindingen, lopende runs, sandboxplaatsen). Na een
-  herstart beginnen ze op nul. De tijdslimieten (login, berichten, feedback, `/mcp`) staan sinds #984 in Postgres
+  herstart beginnen ze op nul. De tijdslimieten (login, berichten, feedback, `/mcp`) staan in Postgres
   (`rate_limit_hits`) en overleven een herstart; is de database even weg, dan tellen ze tijdelijk per pod.
 - **Een node-drain of OOM is een storing voor iedereen**, tot Kubernetes de pod elders opnieuw heeft gestart.
 
-Opschalen naar twee pods is de vervolgepic #984.
+Opschalen naar twee pods is vervolgwerk.
 
 **Quotum.** Test en playground hebben `limits.cpu 1`, `requests.cpu 1`, `requests.memory 1Gi`, `limits.memory 4Gi` en
-`limits.ephemeral-storage 5Gi`. Daarom `Recreate` (een tweede pod tijdens een rolling update past niet, #537) en 900m
+`limits.ephemeral-storage 5Gi`. Daarom `Recreate` (een tweede pod tijdens een rolling update past niet) en 900m
 voor de app, zodat de opschoonpod (100m) er nog bij past.
 
 ## Pod
 
-- **Probes** (#675): `startupProbe` op `/health` (tot 150 s), `livenessProbe` op `/health` (5 s time-out, drie
+- **Probes**: `startupProbe` op `/health` (tot 150 s), `livenessProbe` op `/health` (5 s time-out, drie
   missers), `readinessProbe` op `/ready`: die toetst de database en of er een modelsleutel is, en geeft anders 503.
-- **Stoppen** (#675, #677): eerst `preStop` (5 s `sleep`, zodat Traefik de pod loslaat voordat uvicorn stopt met
+- **Stoppen**: eerst `preStop` (5 s `sleep`, zodat Traefik de pod loslaat voordat uvicorn stopt met
   luisteren), dan SIGTERM; uvicorn geeft lopende HTTP-verzoeken 45 s, binnen `terminationGracePeriodSeconds: 60`. Een
   chat-WebSocket sluit uvicorn direct met code 1012; een lopend antwoord gaat verloren en krijgt "Verbinding verbroken
   — antwoord onvolledig" met "Probeer opnieuw". Op 1012 zegt de voettekst "De app wordt bijgewerkt. De verbinding
   komt vanzelf terug." en blijft de frontend tot 12 minuten herverbinden (`HERSTART_MS` in
   `frontend/src/socketHealth.js`); daarna "Geen verbinding." met een knop.
 - **Bestandssysteem**: read-only, behalve een `emptyDir` op `/tmp` (werkmappen van `run_analysis`).
-- **Gelijktijdigheid per pod** (#688, besluit #984 stap 1, ADR-011): wat er tegelijk mag, telt elke pod zelf, in het
+- **Gelijktijdigheid per pod**: wat er tegelijk mag, telt elke pod zelf, in het
   geheugen (`core/gelijktijdig.py`). Dat blijft zo met twee pods, want de grenzen beschermen de pod (geheugen, CPU), niet
   het account:
 
@@ -82,24 +82,24 @@ voor de app, zodat de opschoonpod (100m) er nog bij past.
   daar bezet achter. De tijdslimieten (login, berichten, feedback, rapport-docx, `/mcp`) en het tokenbudget staan wel in
   Postgres, voor alle pods samen. Hoe vol de tellers zijn, staat per pod in `GET /metrics` (`edudata_websockets_open`,
   `edudata_runs_running`, `edudata_sandbox_running`; [Productiemonitoring](kwaliteit-en-veiligheid.md#productiemonitoring)).
-- **SRAM-gebruikersinfo** (naam, e-mail, organisatie en instelling): in Postgres (`oidc_gebruikers`, #984), niet meer
+- **SRAM-gebruikersinfo** (naam, e-mail, organisatie en instelling): in Postgres (`oidc_gebruikers`), niet meer
   in het geheugen van de pod. Een rij vervalt na `SESSION_MAX_HOURS`, er staan er hooguit 1000, en uitloggen, "verwijder
-  al mijn gegevens" (in dezelfde transactie als de rest, #1209) en de nachtelijke opschoning halen haar weg. De export
-  van "mijn gegevens" toont haar (`oidc_gebruiker`, #1209).
-- **Metrics** (#678): `GET /metrics` met `Authorization: Bearer <METRICS_TOKEN>`; zonder `METRICS_TOKEN` in het secret
-  404. Zie [Productiemonitoring](kwaliteit-en-veiligheid.md#metrics-get-metrics-678).
-- **Image**: non-root `appuser`, base-images op digest, geen compiler of git in het runtime-image (#681).
-- **Login** (#787): buiten `APP_ENV=local` start de app niet zonder login. Is `CHAT_USERS` in het secret leeg of ontbreekt `OIDC_PROVIDER`, dan stopt de pod bij het opstarten met een melding in het log (`start niet zonder login`) in plaats van stil als `gast` te draaien. Voor een bewust openbare demo zet je `ALLOW_ANONYMOUS=true`; het startlog geeft dan een WARNING. Een lege waarde komt voor na een rotatie van het secret: controleer `CHAT_USERS` vóór je uitrolt.
-- **Logs**: JSON op elke SDP-omgeving (`APP_ENV`, #676); vraag- en antwoordtekst alleen als lengte en hash
+  al mijn gegevens" (in dezelfde transactie als de rest) en de nachtelijke opschoning halen haar weg. De export
+  van "mijn gegevens" toont haar (`oidc_gebruiker`).
+- **Metrics**: `GET /metrics` met `Authorization: Bearer <METRICS_TOKEN>`; zonder `METRICS_TOKEN` in het secret
+  404. Zie [Productiemonitoring](kwaliteit-en-veiligheid.md#metrics-get-metrics).
+- **Image**: non-root `appuser`, base-images op digest, geen compiler of git in het runtime-image.
+- **Login**: buiten `APP_ENV=local` start de app niet zonder login. Is `CHAT_USERS` in het secret leeg of ontbreekt `OIDC_PROVIDER`, dan stopt de pod bij het opstarten met een melding in het log (`start niet zonder login`) in plaats van stil als `gast` te draaien. Voor een bewust openbare demo zet je `ALLOW_ANONYMOUS=true`; het startlog geeft dan een WARNING. Een lege waarde komt voor na een rotatie van het secret: controleer `CHAT_USERS` vóór je uitrolt.
+- **Logs**: JSON op elke SDP-omgeving (`APP_ENV`); vraag- en antwoordtekst alleen als lengte en hash
   (`Agents.md`, "Logs"). Ook de start-, stop- en foutregels van uvicorn zijn JSON, met de traceback in het veld
   `exception`, en de tijdstempel heeft een zone (`+00:00`). Er is geen toegangslog: dat schreef per verzoek het
-  client-adres en het pad met gespreks- en rapport-ID's (#1114). Start de pod niet op de database, dan noemt de ERROR-regel `Failed to
-  initialize database` de oorzaak (driver, verbinding, authenticatie, pad), zonder host of gebruiker (#1155).
+  client-adres en het pad met gespreks- en rapport-ID's. Start de pod niet op de database, dan noemt de ERROR-regel `Failed to
+  initialize database` de oorzaak (driver, verbinding, authenticatie, pad), zonder host of gebruiker.
 
 ## Beschikbaarheid
 
-Vastgesteld 09-11-2026 (ADR-011, #677). Deze tekst is publiek op de documentatiesite en is de input voor de afspraken
-met Npuls en SURF AI Chat (#711). Hij staat niet in de app.
+Vastgesteld 09-11-2026 (ADR-011). De gebruikersversie van deze tekst staat publiek in Problemen oplossen (`docs/product/problemen-oplossen.md`)
+en is de input voor de afspraken met Npuls. Hij staat niet in de app.
 
 openEDUdata+ draait als één serverproces. Dat houdt de dienst eenvoudig, maar je kunt het als gebruiker merken.
 
@@ -127,15 +127,15 @@ openEDUdata+ draait als één serverproces. Dat houdt de dienst eenvoudig, maar 
 
 | | Gemeten |
 |---|---|
-| Duur van een uitrol met `Recreate` (test, 29-10) | 8 minuten harde 503 ("no available server"), daarna tot ± 18:25 wisselend de oude en de nieuwe frontend (vermoedelijk de oude shell uit de service worker, #670) |
+| Duur van een uitrol met `Recreate` (test, 29-10) | 8 minuten harde 503 ("no available server"), daarna tot ± 18:25 wisselend de oude en de nieuwe frontend (vermoedelijk de oude shell uit de service worker) |
 | Uitrol met RollingUpdate (productie, als het quotum het toelaat) | niet gemeten; verwacht: geen 503, wel het verlies van lopende antwoorden |
 | Hoe vaak test uitrolt | bij elke merge naar `main` |
 | Hoe vaak playground uitrolt | alleen bij een promotie-MR (`docs/promoten.md`) |
 
 Korter onderbreken kan met een snellere start of een kleinere pod. Zonder onderbreking kan het pas met twee pods
-(#984).
+.
 
-### Bronstatus in de app (#1057)
+### Bronstatus in de app
 
 De app meet vanuit de pod of de bronnen waarvoor de chat live aanroept nu antwoorden: CBS, DUO, RIO, UWV en de
 inspectie (`core/bronstatus.py`, elke `BRONSTATUS_INTERVAL_S` seconden, standaard 120). Antwoordt een bron niet, dan
@@ -163,12 +163,12 @@ uitrollen: `Agents.md` (Secrets & Security) en de skill `sdp-secrets-management`
 
 De database is de Postgres van het platform (secret `onderwijsdata-chat-app`, key `uri`). Back-ups regelt SDP; met de
 kubeconfig van het team zijn ze **niet te zien** (`backups` en `scheduledbackups` geven *Forbidden*). Schema, retentie,
-hersteltest en RPO/RTO zijn nog niet vastgelegd: zie #683.
+hersteltest en RPO/RTO zijn nog niet vastgelegd: zie hierboven.
 
 ## Incidenten
 
 Voor een storing, onjuiste antwoorden op schaal, een beveiligingsincident of een datalek (rollen, meldplicht van 72
-uur, indammen en de route van feedback naar een beheerder): zie [Incidenten en datalekken](incidenten.md).
+uur, indammen en de route van feedback naar een beheerder): zie `docs/incidenten.md` in de repository.
 
 ## Runbook
 
@@ -190,13 +190,20 @@ kubectl --context testing logs -n services-onderwijsdata-chat deploy/fn-onderwij
 kubectl --context testing logs -n services-onderwijsdata-chat deploy/fn-onderwijsdata-chat --previous   # na een herstart
 ```
 
-Een fout in de chat toont een fout-ID; zoek dat ID in het log voor type en kenmerk.
+Een fout in de chat toont een fout-ID; zoek dat ID in het log voor type en kenmerk. Is het log weg (na een uitrol of
+herstart van de pod), dan staat een interne fout nog 30 dagen in de database, met tijdstip, waar, type en kenmerk, de
+plaats in de code (bestand, regel, functie) en de versie, zonder fouttekst of accountnaam:
 
-**Foutmeldingen: wat ziet de gebruiker, wat de beheerder** (#703)
+```bash
+kubectl --context testing -n services-onderwijsdata-chat exec deploy/fn-onderwijsdata-chat -- \
+  /app/.venv/bin/python -m persistence.interne_fout <fout-ID>
+```
 
-De meldingen met fout-ID sturen de gebruiker naar Geef feedback met dat ID (#1147): hij kent geen beheerder. "Of kies een
-ander model" staat er alleen als hij er een kan kiezen, dus bij twee of meer modellen in zijn aanbod (#1167), en met een
-login alleen met de instelling "Geavanceerd" aan (#1269). De knop "Opnieuw met een ander model" hieronder staat er alleen
+**Foutmeldingen: wat ziet de gebruiker, wat de beheerder**
+
+De meldingen met fout-ID sturen de gebruiker naar Geef feedback met dat ID: hij kent geen beheerder. "Of kies een
+ander model" staat er alleen als hij er een kan kiezen, dus bij twee of meer modellen in zijn aanbod, en met een
+login alleen met de instelling "Geavanceerd" aan. De knop "Opnieuw met een ander model" hieronder staat er alleen
 met Geavanceerd.
 
 | Categorie | De gebruiker ziet | Knoppen | De beheerder ziet |
@@ -215,7 +222,7 @@ beantwoord, dan blijft de melding als geschiedenis in het gesprek staan, maar zo
 `core/errors.py` en `tests/e2e/foutmeldingen.spec.js` toetst ze in de browser.
 
 Tokengebruik: elke run logt `TOKENS  model=…  aanroepen=…  invoer=…  uitvoer=…  cache_gelezen=…  cache_geschreven=…`
-(#678). Per gebruiker optellen gaat via het verbindings-ID: `VERBINDING open verbinding=<id> gebruiker=<pseudoniem>`.
+. Per gebruiker optellen gaat via het verbindings-ID: `VERBINDING open verbinding=<id> gebruiker=<pseudoniem>`.
 Het pseudoniem staat er alleen met `LOG_HASH_SECRET`.
 
 ```bash
@@ -241,7 +248,7 @@ Nodig na een gewijzigd secret: Flux past het secret aan, maar de pod leest de va
 
 - `CreateContainerConfigError`: een key ontbreekt in het secret (`kubectl describe pod`).
 - `Pending` met een quotumfout: een tweede pod past niet; controleer `strategy: Recreate` en de resources.
-- `OOMKilled`: het geheugen van de pod is op (#546); `STORE_MAX_MB` moet onder de limiet blijven.
+- `OOMKilled`: het geheugen van de pod is op; `STORE_MAX_MB` moet onder de limiet blijven.
 - Flux reconcilet niet: zie de skill `surf-kubectl-troubleshoot`; een stille stilstand diagnosticeer je met een
   server-side dry-run.
 
@@ -260,18 +267,18 @@ jobs zijn ook met de hand te starten via "Run pipeline" op `main` met dezelfde v
 
 *`bron:ping`* (`scripts/bronping.py --sweep`) doet eerst één echte aanroep per bron door de toollaag van de chat
 (CBS, DUO, RIO, Inspectie, de DUO-indicatoren, de Studiekeuzedatabase en de kaart-GeoJSON), en vraagt het lopende
-studiejaar op in de tabel met het wettelijk collegegeld (#729; die ping leest geen bron, ze controleert dat de tabel
+studiejaar op in de tabel met het wettelijk collegegeld (die ping leest geen bron, ze controleert dat de tabel
 bij is). De ping
 `duo-instroom-mbo` legt de vaste bestanden van de mbo-eerstejaars en de ingeschrevenen per hoofdgroep in de dashboards
-naast de lijst bij DUO en is rood zodra DUO een jaar publiceerde dat er niet in staat (#924, #934,
+naast de lijst bij DUO en is rood zodra DUO een jaar publiceerde dat er niet in staat (zie
 [Dashboards](dashboards.md)). De ping `skdb-openapi` leest de openbare OpenAPI-spec van de Studiekeuzedatabase
 (`https://api.skdb.nl/v1/openapi.json`), zonder sleutel: de sleutel van LCSK staat alleen als secret op test en
-playground, niet in CI (afspraak #878). Hij is rood zodra `/export/json` geen ZIP meer levert of een van de negen
+playground, niet in CI (afgesproken). Hij is rood zodra `/export/json` geen ZIP meer levert of een van de negen
 tabellen van `get_studiekeuze` niet meer in de API staat, als eigen pad of als lijst in het antwoord van een ander pad
 (`onderwijsbronnen.skdb.spec`), en noemt dan dat pad of die tabel. De export zelf leest hij niet: daar is de sleutel
 voor nodig, dus een veld dat binnen een tabel verdwijnt of een lege export ziet deze ping niet. Faalt er één, dan is de
 job rood en komt de melding van de mislukte pipeline binnen. Daarna volgt de sweep over elke dataset die de chat kan opvragen
-(`scripts/bronsweep.py`, #869), parallel en binnen een halve minuut (gemeten 02-11-2026: 13 s voor 226 controles):
+(`scripts/bronsweep.py`), parallel en binnen een halve minuut (gemeten 02-11-2026: 13 s voor 226 controles):
 
 - *CBS*: per tabel één `TableInfos`. `Modified … catalogus …: CBS werkte de tabel bij` betekent dat de cijfers na de
   catalogusbuild zijn herzien of aangevuld; de chat meldt die datum al per aanroep, maar de catalogus (en
@@ -295,16 +302,16 @@ issue, en is het een herziening of nieuwe levering van de bron, leg de nieuwe st
 In het log van de app wijzen deze regels op een bron die hapert of verandert:
 
 - `BRON_RETRY bron=… poging=… reden=…`: een tijdelijke fout (5xx, 429, verbinding) die de chat opnieuw probeerde
-  (#867). Af en toe is normaal; veel achter elkaar betekent een storing bij de bron. Een blijvende fout gaat na twee
+. Af en toe is normaal; veel achter elkaar betekent een storing bij de bron. Een blijvende fout gaat na twee
   herhalingen als bronfout naar de gebruiker.
-- `DUO_ENCODING`: een DUO-bestand was geen UTF-8 en is als cp1252 gelezen (#868).
+- `DUO_ENCODING`: een DUO-bestand was geen UTF-8 en is als cp1252 gelezen.
 - `DUO_SCHEMA_DRIFT`: de kolommen van een geladen DUO-bestand wijken af van de snapshot; het model krijgt een
-  waarschuwing bij het resultaat (#868).
+  waarschuwing bij het resultaat.
 
 **Bronpakketten bijhouden**
 
-De geplande taken van het bronpakket `onderwijsbronnen` (`packages/`; tot #910 `onderwijsdata` en `riodata`) waren GitHub Actions in de oude
-pakketrepo's. Sinds #887 zijn het GitLab-jobs op `main`, elk met een eigen schema (CI/CD → Schedules, branch `main`,
+De geplande taken van het bronpakket `onderwijsbronnen` (`packages/`; eerder `onderwijsdata` en `riodata`) waren GitHub Actions in de oude
+pakketrepo's. Het zijn GitLab-jobs op `main`, elk met een eigen schema (CI/CD → Schedules, branch `main`,
 plus `SAST_DISABLED=1` en `SECRET_DETECTION_DISABLED=1`, zoals bij `bron:ping`). Tijden in UTC, zoals de oude Actions.
 
 | Job | Schema | Variabele | Wat | Uitkomst |
@@ -321,7 +328,7 @@ nodig (de approval rule uit gitlab-config). Blijft een bot-MR liggen, dan schrij
 *Issues.* `cbs:discovery` en `rio:broncontrole` houden elk één open issue bij ("Discovery: nieuwe CBS-tabellen ter
 review" en "Broncontrole: review nodig (DUO CKAN en RIO)", label `data`). Bestaat het al, dan blijft het ongemoeid
 zolang de stand gelijk is; bij een andere stand wordt de beschrijving vervangen en komt de nieuwe stand als notitie.
-Sluit het issue na de beoordeling; een volgende bevinding opent een nieuw. Zet bij `cbs:discovery` de afgewezen tabellen met reden in `BEOORDEELDE_TABEL_IDS` (`catalogus/cbs/discovery_diff.py`), anders meldt de volgende run ze opnieuw (#1059). De broncontrole vergelijkt met het
+Sluit het issue na de beoordeling; een volgende bevinding opent een nieuw. Zet bij `cbs:discovery` de afgewezen tabellen met reden in `BEOORDEELDE_TABEL_IDS` (`catalogus/cbs/discovery_diff.py`), anders meldt de volgende run ze opnieuw. De broncontrole vergelijkt met het
 manifest van de vorige geslaagde controle, dat in de GitLab-cache staat (sleutel `rio-bronmanifest`). Is die cache leeg
 (eerste run, of een runner zonder gedeelde cache), dan legt de run de basis: de vergelijking met de catalogus werkt,
 "gewijzigd sinds vorige keer" pas vanaf de volgende run. De log zegt het als dat zo is.
@@ -330,7 +337,7 @@ manifest van de vorige geslaagde controle, dat in de GitLab-cache staat (sleutel
 `packages/onderwijsbronnen/docs/cbs` naar <https://cedanl.github.io/onderwijsdata-chat/catalogus/cbs/> en
 `packages/onderwijsbronnen/docs/rio` naar <https://cedanl.github.io/onderwijsdata-chat/catalogus/rio/>. De oude sites
 (cedanl.github.io/cbs-onderwijsdata en /rio-onderwijsdata) worden niet meer onderhouden: die repo's zijn
-sinds 2026-11-05 gearchiveerd (#889) en hun README verwijst naar de nieuwe plek. De sites zelf hebben geen banner en geen
+sinds 2026-11-05 gearchiveerd en hun README verwijst naar de nieuwe plek. De sites zelf hebben geen banner en geen
 doorverwijzing.
 
 *Eenmalig instellen* (Maintainer; nooit in de repo, nooit in een sessie):
@@ -344,25 +351,25 @@ doorverwijzing.
    `SECRET_DETECTION_DISABLED=1`. Zet er geen `EVAL_BASE_URL` in.
 4. Eén keer met de hand: "Play" (▶) bij elk schema. Vergelijk met de laatste GitHub-run: `cbs:laatste-update` geeft een
    MR met de `_laatste_update`-wijzigingen sinds de catalogusrevisie in `packages/` (de oude repo had daarna nog twee
-   zulke commits, 25-10 en 01-11); `cbs:discovery` dezelfde tabellen als cbs-onderwijsdata#35; `rio:broncontrole`
-   dezelfde meldingen als het laatste issue in rio-onderwijsdata (#45), op de gewijzigd-meldingen na (lege cache).
-5. Daarna pas de Actions in de oude repo's uitzetten (#889).
+   zulke commits, 25-10 en 01-11); `cbs:discovery` dezelfde tabellen als de oude repo; `rio:broncontrole`
+   dezelfde meldingen als het laatste issue in rio-onderwijsdata, op de gewijzigd-meldingen na (lege cache).
+5. Daarna pas de Actions in de oude repo's uitzetten.
 
 ## Onderhoud
 
 - Een jaarlijkse review van deze pagina staat in [Promoten naar playground](promoten.md).
-- Dependency-updates komen via Renovate (Dependency Dashboard, #656).
+- Dependency-updates komen via Renovate (Dependency Dashboard).
 
-### Wekelijkse kwaliteitsaudit (#1250)
+### Wekelijkse kwaliteitsaudit
 
-Sinds de duimpjes weg zijn (#983) is het log het enige signaal uit echt gebruik. Eens per week leest een beheerder
+Sinds de duimpjes weg zijn is het log het enige signaal uit echt gebruik. Eens per week leest een beheerder
 (de ontwikkelaar van dienst) het met `scripts/kwaliteitsaudit.py`. Het script maakt een weekrapport in Markdown:
 aantallen per controle en per tool, de trend tegen de vorige week, de top 10 van wat het vaakst misgaat en, bij een
 duidelijk patroon, een kandidaat-wijziging (domeinregel, catalogusvermelding, voorbeeldvraag).
 
 - **Bron: de tellers** (`edudata_controle_uitkomsten_total`, `edudata_herkansingen_total`,
   `edudata_ingehouden_antwoorden_total`, `edudata_stappenbudget_op_total`, `edudata_tool_weigeringen_total`;
-  [Metrics](kwaliteit-en-veiligheid.md#metrics-get-metrics-678)). Sla per teller het antwoord van de Prometheus-API op
+  [Metrics](kwaliteit-en-veiligheid.md#metrics-get-metrics)). Sla per teller het antwoord van de Prometheus-API op
   in één JSON-object `{"<teller>": <antwoord>}`, voor deze week en met `offset 7d` voor de vorige:
 
   ```text

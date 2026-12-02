@@ -83,6 +83,12 @@ describe('wanneer de knop er staat (#1240, criterium 1)', () => {
     expect(toontHerhaal({ ...ANTWOORD, tools: [{ name: 'query_data', done: true, dataKey: 'cbs:85423NED:ab12' }] })).toBe(true)
   })
 
+  it('ook bij een CBS-antwoord uit de vaste maat (#1295), maar niet bij een DUO-maat', () => {
+    const maat = key => ({ ...ANTWOORD, tools: [{ name: 'get_maat', done: true, dataKey: key, exportKey: key }] })
+    expect(toontHerhaal(maat('cbs:85354NED:b738a415'))).toBe(true)
+    expect(toontHerhaal(maat('duo:p02ho1ejrs:3'))).toBe(false)
+  })
+
   it('niet zonder CBS-tabel: alleen DUO of RIO, een eigen berekening of een mislukte stap', () => {
     expect(toontHerhaal(DUO_ANTWOORD)).toBe(false)
     expect(toontHerhaal(ANALYSE_ANTWOORD)).toBe(false)

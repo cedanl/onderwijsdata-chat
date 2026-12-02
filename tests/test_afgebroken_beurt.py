@@ -12,8 +12,12 @@ import importlib
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import pytest
+
 from agent.history import AFGEBROKEN, afgebroken_beurt
 from routes import chat
+
+pytestmark = pytest.mark.usefixtures("zonder_scopekaart")  # de kaart uit code is hier niet het onderwerp
 
 run_module = importlib.import_module("agent.run")
 

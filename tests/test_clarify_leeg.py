@@ -86,7 +86,8 @@ def test_na_een_lege_aanroep_mag_het_model_alsnog_een_goede_kaart_stellen(monkey
 
     kaarten = [e for e in events if e["type"] == "clarification"]
     assert len(kaarten) == 1
-    assert kaarten[0]["vraag"] == "Welk schooljaar?" and len(kaarten[0]["opties"]) == 2
+    [vraag] = kaarten[0]["vragen"]
+    assert vraag["vraag"] == "Welk schooljaar?" and len(vraag["opties"]) == 2
 
 
 @pytest.mark.usefixtures("zonder_scopekaart")
