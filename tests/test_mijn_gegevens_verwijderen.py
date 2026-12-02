@@ -34,6 +34,7 @@ _SOORTEN = [
     "oidc_gebruiker",
     "geavanceerd",
     "herlaadvlaggen",
+    "wachtende_recepten",
 ]
 _ALLES_NUL = dict.fromkeys(_SOORTEN, 0)
 # Anna's rijen per soort na _vul_anna: elk aantal anders, zodat een verwisselde sleutel opvalt.
@@ -48,6 +49,7 @@ _ANNA = {
     "oidc_gebruiker": 1,
     "geavanceerd": 1,
     "herlaadvlaggen": 1,
+    "wachtende_recepten": 1,
 }
 # Bert's rijen na _vul.
 _BERT = {
@@ -61,6 +63,7 @@ _BERT = {
     "oidc_gebruiker": 1,
     "geavanceerd": 1,
     "herlaadvlaggen": 1,
+    "wachtende_recepten": 1,
 }
 
 
@@ -135,6 +138,8 @@ def _filter(soort: str, gebruiker: str) -> tuple[str, str, tuple]:
         return tabel, "sleutel = ?", (pseudoniem("geavanceerd", gebruiker),)
     if soort == "herlaadvlaggen":
         return tabel, "sleutel = ?", (pseudoniem("herlaadvlag", gebruiker),)
+    if soort == "wachtende_recepten":
+        return tabel, "sleutel = ?", (pseudoniem("wachtend_recept", gebruiker),)
     return tabel, "username = ?", (gebruiker,)
 
 
@@ -322,8 +327,8 @@ def test_het_geheugen_vergeet_recepten_bewijsrijen_en_sram_gegevens_van_alleen_d
 
     assert _verwijder(client, _token("anna")).status_code == 200
 
-    assert [sleutel for sleutel in recepten._wachtend if sleutel[0] == "anna"] == []
-    assert ("bert", "key-bert") in recepten._wachtend
+    assert _aantal("wachtende_recepten", "anna") == 0
+    assert db.wachtend_recept_lees(db.wachtend_recept_sleutel("bert"), "key-bert") is not None
     assert list(beurtbewijs._klaar) == [("bert", "hash-nooit-bewaard")]
     assert routes.auth._get_oidc_user("anna") is None
     assert routes.auth._get_oidc_user("bert") == {"name": "Bert"}
@@ -343,6 +348,24 @@ def test_de_herlaadvlaggen_van_de_gebruiker_gaan_mee_die_van_een_ander_blijven(c
     assert response.json()["verwijderd"]["herlaadvlaggen"] == 2
     assert _aantal("herlaadvlaggen", "anna") == 0
     assert _aantal("herlaadvlaggen", "bert") == 1
+
+
+def test_de_wachtende_recepten_van_de_gebruiker_gaan_mee_in_de_transactie(client, monkeypatch):
+    """#1314: een recept van een nooit opgeslagen gesprek staat in de database onder een pseudoniem van de naam; het
+    verwijderen wist het in zijn eigen transactie, ook als het geheugen het daarna niet meer zou vergeten. Dat van een
+    ander blijft."""
+    for key in ("duo:p01hoinges:0", "cbs:85423NED"):
+        recepten.onthoud("anna", key, {"laad": ["get_duo_data", {"dataset_id": "ANNA-UNIEK"}]})
+    recepten.onthoud("bert", "duo:p01hoinges:0", {"laad": ["get_duo_data", {"dataset_id": "b"}]})
+    monkeypatch.setattr(recepten, "vergeet_gebruiker", lambda username: None)
+
+    response = _verwijder(client, _token("anna"))
+
+    assert response.json()["verwijderd"]["wachtende_recepten"] == 2
+    assert _aantal("wachtende_recepten", "anna") == 0
+    assert _aantal("wachtende_recepten", "bert") == 1
+    with db._connection() as conn:
+        assert "ANNA-UNIEK" not in repr([dict(r) for r in db._execute(conn, "SELECT * FROM wachtende_recepten")])
 
 
 # ── 5. Eén transactie ────────────────────────────────────────────────────────
@@ -500,7 +523,8 @@ def test_log_en_antwoord_noemen_alleen_aantallen(client, caplog):
     assert len(regels) == 1
     assert regels[0] == (
         "verwijder mijn gegevens: conversations=3, workbooks=2, feedback=4, algemene_feedback=5, "
-        "data_recipes=1, beurtbewijs=2, tokengebruik=3, oidc_gebruiker=1, geavanceerd=1, herlaadvlaggen=1"
+        "data_recipes=1, beurtbewijs=2, tokengebruik=3, oidc_gebruiker=1, geavanceerd=1, herlaadvlaggen=1, "
+        "wachtende_recepten=2"
     )
     assert next(r for r in caplog.records if r.name == "routes.mijn_gegevens").levelno == logging.INFO
 
@@ -520,18 +544,28 @@ def test_elke_tabel_met_een_gebruikersnaam_wordt_gewist_en_geexporteerd(tmp_path
             t for t in tabellen if any(k["name"] == "username" for k in db._execute(conn, f"PRAGMA table_info({t})"))
         }
 
-    assert met_gebruiker == set(_SOORTEN) - {"tokengebruik", "oidc_gebruiker", "geavanceerd", "herlaadvlaggen"}
+    assert met_gebruiker == set(_SOORTEN) - {
+        "tokengebruik",
+        "oidc_gebruiker",
+        "geavanceerd",
+        "herlaadvlaggen",
+        "wachtende_recepten",
+    }
     assert "oidc_gebruikers" in tabellen
     assert "geavanceerd" in tabellen
     assert "herlaadvlaggen" in tabellen
+    assert "wachtende_recepten" in tabellen
     assert list(verwijderen.DELETES) == list(export.SOORTEN) == _SOORTEN
 
 
 def test_elke_delete_filtert_op_de_gebruiker():
-    *op_naam, tokengebruik, oidc_gebruiker, geavanceerd, herlaadvlaggen = verwijderen.DELETES.items()
+    *op_naam, tokengebruik, oidc_gebruiker, geavanceerd, herlaadvlaggen, wachtende_recepten = (
+        verwijderen.DELETES.items()
+    )
     for soort, sql in op_naam:
         assert sql == f"DELETE FROM {soort} WHERE username = ?"
     assert tokengebruik == ("tokengebruik", "DELETE FROM tokengebruik WHERE sleutel = ?")
     assert oidc_gebruiker == ("oidc_gebruiker", "DELETE FROM oidc_gebruikers WHERE sleutel = ?")
     assert geavanceerd == ("geavanceerd", "DELETE FROM geavanceerd WHERE sleutel = ?")
     assert herlaadvlaggen == ("herlaadvlaggen", "DELETE FROM herlaadvlaggen WHERE sleutel = ?")
+    assert wachtende_recepten == ("wachtende_recepten", "DELETE FROM wachtende_recepten WHERE sleutel = ?")

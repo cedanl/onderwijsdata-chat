@@ -7,7 +7,7 @@ import sqlite3
 import threading
 import time
 import uuid
-from collections.abc import Callable, Generator
+from collections.abc import Callable, Generator, Iterable
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -635,6 +635,26 @@ _HERLAADVLAGGEN_TABLE = """
 _HERLAADVLAGGEN_INDEX = "CREATE INDEX IF NOT EXISTS idx_herlaadvlag_gewijzigd ON herlaadvlaggen(gewijzigd)"
 HERLAADVLAG_DAGEN = 30
 
+# De wachtende recepten (agent/recepten.py, #472, #1314): het recept van een datakey die een beurt net maakte, tot het
+# gesprek is opgeslagen; pas dan kent de server het gesprek-id en gaat het recept naar `data_recipes`. Stond per proces
+# in het geheugen: kwam `PUT /api/conversations/{id}` op een andere pod, dan bewaarde die niets. Hier ziet elke pod het.
+# De sleutel is een pseudoniem van de accountnaam (`wachtend_recept_sleutel`), `data_key` de datakey, `recipe` het
+# recept als JSON (wat `tools/herlaad.recept` maakt: toolnaam en -argumenten, nooit een script, data of tekst),
+# `gewijzigd` ms sinds epoch: opnieuw onthouden ververst het. Begrensd: boven het maximum gaan de oudste weg
+# (`wachtend_recept_zet`), na WACHTENDE_RECEPTEN_DAGEN ruimt de opschoning ze op (`verlopen_staat`). In de export van
+# "mijn gegevens" en weg bij "verwijder al mijn gegevens".
+_WACHTENDE_RECEPTEN_TABLE = """
+    CREATE TABLE IF NOT EXISTS wachtende_recepten (
+        sleutel   TEXT   NOT NULL,
+        data_key  TEXT   NOT NULL,
+        recipe    TEXT   NOT NULL,
+        gewijzigd BIGINT NOT NULL,
+        PRIMARY KEY (sleutel, data_key)
+    )
+"""
+_WACHTENDE_RECEPTEN_INDEX = "CREATE INDEX IF NOT EXISTS idx_wachtend_recept_gewijzigd ON wachtende_recepten(gewijzigd)"
+WACHTENDE_RECEPTEN_DAGEN = 30
+
 
 # Tellers van de limieten (core/rate_limit.py), gedeeld door alle pods (#984). Eén rij per meegetelde poging; `verloopt`
 # (ms sinds epoch) is het moment waarop die poging uit het venster valt. De sleutel staat er alleen als HMAC met een
@@ -730,6 +750,8 @@ _SCHEMA = (
     _GEAVANCEERD_TABLE,
     _HERLAADVLAGGEN_TABLE,
     _HERLAADVLAGGEN_INDEX,
+    _WACHTENDE_RECEPTEN_TABLE,
+    _WACHTENDE_RECEPTEN_INDEX,
     _RATE_LIMIT_TABLE,
     _RATE_LIMIT_INDEX,
     _TOKENGEBRUIK_TABLE,
@@ -812,7 +834,8 @@ def verlopen_staat(nu: datetime) -> dict[str, tuple[str, tuple]]:
     Ingetrokken sessies en accounts verlopen met hun token (verificatie weigert zo'n token zelf), SRAM-gebruikersinfo
     (`oidc_gebruikers`) na SESSION_MAX, een poging in `rate_limit_hits` als zij uit het venster van de limiet valt, en
     tokengebruik na `TOKENGEBRUIK_DAGEN`, een interne fout na `INTERNE_FOUTEN_DAGEN` (#1305) en een herlaadvlag
-    `HERLAADVLAG_DAGEN` nadat ze voor het laatst werd gezet (#1313). Eén plek voor
+    `HERLAADVLAG_DAGEN` nadat ze voor het laatst werd gezet (#1313), en een wachtend recept `WACHTENDE_RECEPTEN_DAGEN`
+    nadat het voor het laatst werd onthouden (#1314). Eén plek voor
     twee gebruikers: `purge_expired_revocations` bij de start en bij intrekken, en de nachtelijke opschoning
     (persistence/opschonen.py), die ook een pod bereikt die weken niet herstart.
     """
@@ -826,6 +849,7 @@ def verlopen_staat(nu: datetime) -> dict[str, tuple[str, tuple]]:
         "tokengebruik": ("dag < ?", (grens,)),
         "interne_fouten": ("tijd < ?", (seconden - INTERNE_FOUTEN_DAGEN * 86400,)),
         "herlaadvlaggen": ("gewijzigd < ?", ((seconden - HERLAADVLAG_DAGEN * 86400) * 1000,)),
+        "wachtende_recepten": ("gewijzigd < ?", ((seconden - WACHTENDE_RECEPTEN_DAGEN * 86400) * 1000,)),
     }
 
 
@@ -1048,6 +1072,109 @@ def herlaadvlag_leeg() -> None:
         if _execute(conn, "SELECT 1 FROM herlaadvlaggen LIMIT 1").fetchone() is None:
             return
         _execute(conn, "DELETE FROM herlaadvlaggen")
+        conn.commit()
+
+
+# Het domein van het pseudoniem in `wachtende_recepten` (#1314): een andere sleutel dan in de andere tabellen.
+WACHTEND_RECEPT_PSEUDONIEM_DOMEIN = "wachtend_recept"
+# Het merkteken van een recept dat een controlestap maakte (`CONTROLESTAP` in agent/recepten.py, #1275).
+_CONTROLESTAP = "controlestap"
+
+
+def wachtend_recept_sleutel(gebruiker: str) -> str:
+    """De sleutel van `gebruiker` in `wachtende_recepten`; één afleiding voor de recepten, de export en het verwijderen."""
+    return pseudoniem(WACHTEND_RECEPT_PSEUDONIEM_DOMEIN, gebruiker)
+
+
+def _als_recept(tekst: str) -> dict | None:
+    """Een bewaard recept terug als dict; onleesbare tekst (of geen object) is geen recept."""
+    try:
+        recept = json.loads(tekst)
+    except ValueError:
+        return None
+    return recept if isinstance(recept, dict) else None
+
+
+def wachtend_recept_zet(sleutel: str, data_key: str, recept: dict, nu: float, maximum: int) -> None:
+    """Onthoud het recept van `sleutel` voor `data_key`; atomisch, ook met twee pods tegelijk.
+
+    De eerste maker wint, zoals bij de herkomst: een tweede aanroep ververst alleen `gewijzigd`. Eén uitzondering (#1275):
+    staat er een recept van een controlestap en komt nu een recept zonder dat merkteken, dan vervangt het nieuwe het
+    oude. Op Postgres houdt de upsert de rij vast tot de commit, dus een tweede pod met dezelfde sleutel wacht en ziet
+    daarna het recept van de eerste; op SQLite houdt de eerste schrijfactie de database vast. In dezelfde transactie
+    gaan, boven `maximum`, de oudste rijen weg (laagste `gewijzigd`), nooit de rij die net is gezet.
+    """
+    tekst = json.dumps(recept, ensure_ascii=False, default=str)
+    with _connection() as conn:
+        _execute(
+            conn,
+            "INSERT INTO wachtende_recepten (sleutel, data_key, recipe, gewijzigd) VALUES (?, ?, ?, ?) "
+            "ON CONFLICT (sleutel, data_key) DO UPDATE SET gewijzigd = excluded.gewijzigd",
+            (sleutel, data_key, tekst, int(nu * 1000)),
+        )
+        if not recept.get(_CONTROLESTAP):
+            rij = _execute(
+                conn,
+                "SELECT recipe FROM wachtende_recepten WHERE sleutel = ? AND data_key = ?",
+                (sleutel, data_key),
+            ).fetchone()
+            # Een onleesbaar bewaard recept is niets waard: ook dat maakt plaats.
+            if rij is not None and rij["recipe"] != tekst:
+                bestaand = _als_recept(rij["recipe"])
+                if bestaand is None or bestaand.get(_CONTROLESTAP):
+                    _execute(
+                        conn,
+                        "UPDATE wachtende_recepten SET recipe = ? WHERE sleutel = ? AND data_key = ?",
+                        (tekst, sleutel, data_key),
+                    )
+        overschot = _execute(conn, "SELECT COUNT(*) AS n FROM wachtende_recepten").fetchone()["n"] - maximum
+        if overschot > 0:
+            _execute(
+                conn,
+                "DELETE FROM wachtende_recepten WHERE (sleutel, data_key) IN (SELECT sleutel, data_key "
+                "FROM wachtende_recepten WHERE NOT (sleutel = ? AND data_key = ?) "
+                "ORDER BY gewijzigd, sleutel, data_key LIMIT ?)",
+                (sleutel, data_key, overschot),
+            )
+        conn.commit()
+
+
+def wachtend_recept_lees(sleutel: str, data_key: str) -> dict | None:
+    """Het wachtende recept van `sleutel` voor `data_key`, of None; één opzoeking op de primaire sleutel."""
+    with _connection() as conn:
+        rij = _execute(
+            conn,
+            "SELECT recipe FROM wachtende_recepten WHERE sleutel = ? AND data_key = ?",
+            (sleutel, data_key),
+        ).fetchone()
+    return None if rij is None else _als_recept(rij["recipe"])
+
+
+def wachtend_recept_wis(sleutel: str, data_keys: Iterable[str]) -> None:
+    """De wachtende recepten van `sleutel` voor deze keys weg (een verwijderd gesprek); geen recept is ook goed."""
+    keys = list(dict.fromkeys(data_keys))
+    if not keys:
+        return
+    with _connection() as conn:
+        for data_key in keys:
+            _execute(conn, "DELETE FROM wachtende_recepten WHERE sleutel = ? AND data_key = ?", (sleutel, data_key))
+        conn.commit()
+
+
+def wachtend_recept_vergeet(sleutel: str) -> None:
+    """Alle wachtende recepten van `sleutel` weg. "Verwijder al mijn gegevens" wist ze ook in zijn eigen transactie."""
+    with _connection() as conn:
+        _execute(conn, "DELETE FROM wachtende_recepten WHERE sleutel = ?", (sleutel,))
+        conn.commit()
+
+
+def wachtend_recept_leeg() -> None:
+    """Alle wachtende recepten weg (agent/recepten.py `wis`, voor de tests); niets schrijven als er geen staan, zoals
+    `herlaadvlag_leeg`."""
+    with _connection() as conn:
+        if _execute(conn, "SELECT 1 FROM wachtende_recepten LIMIT 1").fetchone() is None:
+            return
+        _execute(conn, "DELETE FROM wachtende_recepten")
         conn.commit()
 
 

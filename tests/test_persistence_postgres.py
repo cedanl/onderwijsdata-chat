@@ -328,6 +328,7 @@ class _SqliteVerbinding:
         self.driver, self.closed = driver, 0
         self.sqlite = sqlite3.connect(driver.pad, check_same_thread=False, timeout=30)
         self.sqlite.row_factory = sqlite3.Row
+        self.sqlite.execute("PRAGMA synchronous=OFF")  # geen fsync per commit: zie `sqlite_zonder_fsync` in conftest
 
     def cursor(self, cursor_factory=None):
         return _SqliteCursor(self, als_dict=cursor_factory is not None)
@@ -370,7 +371,6 @@ def test_de_herlaadvlag_op_postgres_ziet_een_andere_pod(postgres_op_sqlite):
 
     db.close()  # een andere pod: eigen verbindingen, eigen geheugen; alleen de database is gedeeld
     store.clear()
-    recepten._wachtend.clear()
     recepten._live.clear()
     store.put(key, pd.DataFrame({"a": [1]}), store.KeyMeta(bron="duo", dataset="p01hoinges"))
 
@@ -424,3 +424,57 @@ def test_twee_gelijktijdige_init_db_aanroepen_zonder_fout(postgres_op_sqlite):
     assert postgres_op_sqlite.log.count("slot") == 2 and postgres_op_sqlite.log.count("los") == 2
     with db._connection() as conn:
         assert db._execute(conn, "SELECT COUNT(*) AS n FROM herlaadvlaggen").fetchone()["n"] == 0
+
+
+# ── #1314: de wachtende recepten op het Postgres-pad, met de SQL echt uitgevoerd ──
+
+
+def test_een_wachtend_recept_op_postgres_bewaart_een_andere_pod(postgres_op_sqlite):
+    """Pod A onthoudt het recept, pod B (eigen verbindingen, leeg geheugen) slaat het gesprek op: het recept gaat mee."""
+    from agent import recepten
+    from tools import store
+
+    db.init_db()
+    bron = {"laad": ["get_cbs_data", {"dataset_id": "85423NED"}]}
+    selectie = {"afgeleid_van": "cbs:85423NED", "tool": "query_data", "args": {"filters": {"a": 1}}}
+    recepten.onthoud("alice", "cbs:85423NED", bron)
+    recepten.onthoud("alice", "cbs:85423NED:ab", selectie)
+    recepten.onthoud("bob", "cbs:85423NED:bob", bron)
+
+    db.close()  # een andere pod
+    store.clear()
+    recepten._live.clear()
+    recepten.bewaar("alice", "c1", [{"role": "assistant", "tools": [{"exportKey": "cbs:85423NED:ab"}]}])
+
+    assert db.recipes_for("alice", "c1") == {"cbs:85423NED:ab": selectie, "cbs:85423NED": bron}
+    assert recepten.voor("bob", "cbs:85423NED:ab") is None
+    receptsql = [s for s in postgres_op_sqlite.statements if "wachtende_recepten" in s]
+    assert any(s.startswith("INSERT INTO wachtende_recepten") for s in receptsql)
+    assert all("?" not in s for s in receptsql)
+
+
+def test_de_controlestap_de_begrenzing_en_het_vergeten_op_postgres(postgres_op_sqlite, monkeypatch):
+    from agent import recepten
+
+    db.init_db()
+    monkeypatch.setattr(recepten, "_MAX_WACHTEND", 2)
+    klok = iter([100.0, 101.0, 102.0, 103.0])
+    monkeypatch.setattr(recepten, "_nu", lambda: next(klok))
+    eigen = {"laad": ["get_cbs_data", {"dataset_id": "85354NED"}]}
+    recepten.onthoud_controlestap("alice", "a:a:0", {"laad": ["x", {}]})
+    recepten.onthoud("alice", "a:a:0", eigen)  # vervangt de controlestap
+    recepten.onthoud("alice", "a:a:1", eigen)
+    recepten.onthoud("bob", "b:b:0", eigen)  # a:a:0 is nu de oudste
+
+    def rijen():
+        with db._connection() as conn:
+            return sorted(
+                (r["sleutel"], r["data_key"])
+                for r in db._execute(conn, "SELECT sleutel, data_key FROM wachtende_recepten")
+            )
+
+    alice, bob = db.wachtend_recept_sleutel("alice"), db.wachtend_recept_sleutel("bob")
+    assert rijen() == sorted([(alice, "a:a:1"), (bob, "b:b:0")])
+    assert recepten.voor("alice", "a:a:1") == eigen
+    recepten.vergeet_gebruiker("alice")
+    assert rijen() == [(bob, "b:b:0")]

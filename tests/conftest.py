@@ -62,13 +62,16 @@ def geen_dashboard_opwarming(monkeypatch):
 
 @pytest.fixture(scope="session")
 def _sessiedatabase(tmp_path_factory):
-    """Het databasebestand van deze testrun, met alleen de tabel van de herlaadvlag (zie `eigen_databasepad`)."""
+    """Het databasebestand van deze testrun, met alleen de tabellen van de herlaadvlag en de wachtende recepten (zie
+    `eigen_databasepad`)."""
     from persistence import db
 
     pad = tmp_path_factory.mktemp("db") / "sessie.db"
     with closing(sqlite3.connect(pad)) as conn:
         conn.execute(db._HERLAADVLAGGEN_TABLE)
         conn.execute(db._HERLAADVLAGGEN_INDEX)
+        conn.execute(db._WACHTENDE_RECEPTEN_TABLE)
+        conn.execute(db._WACHTENDE_RECEPTEN_INDEX)
     return str(pad)
 
 
@@ -78,15 +81,39 @@ def eigen_databasepad(_sessiedatabase, monkeypatch):
 
     De herlaadvlag staat in de database (#1313), en `recepten.wis()` hieronder wist haar bij elke test. Zonder dit pad
     ging dat naar `onderwijsdata.db` van de werkboom (lokaal de database van `make dev`), en las een test zonder eigen
-    database daar vlaggen van een vorige run. Eén bestand voor de hele run, met alleen de tabel `herlaadvlaggen`: de vlag
-    werkt in elke test, zoals toen ze in het geheugen stond; de andere tabellen ontbreken, zoals in een verse checkout.
+    database daar vlaggen van een vorige run. Zo ook de wachtende recepten (#1314). Eén bestand voor de hele run, met
+    alleen de tabellen `herlaadvlaggen` en `wachtende_recepten`: de vlag en `recepten.onthoud` werken in elke test, zoals
+    toen ze in het geheugen stonden; de andere tabellen ontbreken, zoals in een verse checkout.
     Een test met een eigen database zet `DATABASE_PATH` daarna zelf.
     """
     monkeypatch.setenv("DATABASE_PATH", _sessiedatabase)
 
 
 @pytest.fixture(autouse=True)
-def clear_store(eigen_databasepad):
+def sqlite_zonder_fsync(monkeypatch):
+    """SQLite in de tests zonder `fsync` (`PRAGMA synchronous=OFF`); verder dezelfde verbinding als in de app.
+
+    Sinds de wachtende recepten in de database staan (#1314), schrijft elke toolstap (`recepten.onthoud`) een rij. Op een
+    trage schijf kost één commit met de WAL-checkpoint erna ruim 300 ms (gemeten op een gedeelde runner): een test met
+    tien toolstappen wachtte zo seconden op de schijf. Wat een test toetst (inhoud, transacties, `secure_delete`, het
+    leegmaken van de WAL) hangt niet af van de `fsync`; alleen het overleven van een stroomstoring, en dat toetst geen
+    test. Een test die `_connect` zelf vervangt, gaat hier gewoon overheen.
+    """
+    from persistence import db
+
+    echt = db._connect
+
+    def zonder_fsync():
+        conn = echt()
+        if isinstance(conn, sqlite3.Connection):
+            conn.execute("PRAGMA synchronous=OFF")
+        return conn
+
+    monkeypatch.setattr(db, "_connect", zonder_fsync)
+
+
+@pytest.fixture(autouse=True)
+def clear_store(eigen_databasepad, sqlite_zonder_fsync):
     store.clear()
     recepten.wis()
     beurtbewijs.wis()

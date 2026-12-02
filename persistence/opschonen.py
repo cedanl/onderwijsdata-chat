@@ -15,17 +15,17 @@ Termijnen (besluit 21-10-2026), in te stellen in core/config.py:
 - Korte staat (`db.verlopen_staat`, #1113): tokengebruik na `TOKENGEBRUIK_DAGEN` (62), ingetrokken sessies en accounts
   (`revoked_tokens`, `revoked_users`) na het verlopen van hun token, SRAM-gebruikersinfo (`oidc_gebruikers`, #984) na
   SESSION_MAX, pogingen in `rate_limit_hits` na hun venster, interne fouten (`interne_fouten`, #1305) na
-  `INTERNE_FOUTEN_DAGEN` (30) en herlaadvlaggen (`herlaadvlaggen`, #1313) `HERLAADVLAG_DAGEN` (30) nadat ze voor het
-  laatst werden gezet.
+  `INTERNE_FOUTEN_DAGEN` (30), herlaadvlaggen (`herlaadvlaggen`, #1313) `HERLAADVLAG_DAGEN` (30) nadat ze voor het
+  laatst werden gezet en wachtende recepten (`wachtende_recepten`, #1314) `WACHTENDE_RECEPTEN_DAGEN` (30) nadat ze voor
+  het laatst werden onthouden.
   De app ruimt die ook op bij de start en bij intrekken, maar een pod die weken niet herstart en waar niemand uitlogt,
   behield ze anders langer dan de termijn in de privacytekst.
 
 Veiligheid: de grens is één expliciet tijdstip (`grenzen`, uit een opgegeven `nu`); een rij precies op de grens
 blijft. Een termijn die geen geheel getal is of korter dan 7 dagen, verwijdert niets. Alles gebeurt in één
 transactie: bij een fout blijft alles staan (rollback; de verbinding gaat zonder commit dicht). `--droog` telt met
-dezelfde voorwaarden en verwijdert niets. De datastore en de wachtende recepten in het geheugen van de app-pod
-(tools/store.py, agent/recepten.py) zijn vanuit een aparte taak niet te bereiken; die zijn begrensd en verdwijnen
-bij een herstart.
+dezelfde voorwaarden en verwijdert niets. De datastore in het geheugen van de app-pod (tools/store.py) is vanuit een
+aparte taak niet te bereiken; die is begrensd en verdwijnt bij een herstart.
 
 Aanroep: `python -m persistence.opschonen [--droog]`, ook als CronJob in de Helm-chart (`opschonen` in
 charts/onderwijsdata-chat/values.yaml). Uitvoer: alleen de grenzen en aantallen per tabel, nooit een account.
@@ -57,6 +57,7 @@ _PER_RIJ = (
     "rate_limit_hits",
     "interne_fouten",
     "herlaadvlaggen",
+    "wachtende_recepten",
 )
 
 # De tabellen die de opschoning raakt, in de volgorde van de uitvoer.

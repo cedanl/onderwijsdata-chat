@@ -2,26 +2,35 @@
 
 Zodra een tool een key oplevert, onthoudt de sessie hier zijn recept, uit de aanroep die de
 server zelf deed. Welk gesprek dat is weet de server dan nog niet: het gesprek-id kiest de
-frontend. Bij het opslaan van het gesprek gaan de recepten van alle data waarop het rust
-(de keys die de stappen meldden, met hun ouders) naar de database. Opzoeken gaat altijd per
-gebruiker: nooit via het recept van een ander.
+frontend. Tot dan wacht het recept in de database (`wachtende_recepten`, #1314), zodat elke pod
+het ziet: ook als het gesprek op een andere pod wordt opgeslagen dan waar de beurt liep. Bij het
+opslaan van het gesprek gaan de recepten van alle data waarop het rust (de keys die de stappen
+meldden, met hun ouders) naar `data_recipes`. Opzoeken gaat altijd per gebruiker: nooit via het
+recept van een ander.
 """
 
+import logging
+import time
 from collections import OrderedDict
 
+from core.logging_util import foutkenmerk
 from persistence import db
 from tools import herlaad, store
 from tools.schemas import TOOL_RUN_ANALYSIS
 from tools.snippet import Receptbron
 
-# Wacht tot het gesprek is opgeslagen. Begrensd: een gesprek dat nooit wordt opgeslagen blijft niet hangen.
-_MAX_WACHTEND = 2000
-_wachtend: OrderedDict[tuple[str, str], dict] = OrderedDict()
+logger = logging.getLogger(__name__)
 
-# Welke keys een gebruiker in dit proces zelf live maakte (#762). Los van `_wachtend`: daar haalt het verwijderen van een
-# ander gesprek met dezelfde key het recept weg, en de LRU verdringt het, terwijl de data nog die van zijn antwoord is.
-# Alleen "verwijder al mijn gegevens" en een herstart legen dit. Begrensd door eerst keys te laten vallen die de store
-# niet meer heeft: komen die terug, dan zijn ze opnieuw opgehaald en hoort de melding er wel.
+# Wacht tot het gesprek is opgeslagen, in de tabel `wachtende_recepten` onder een pseudoniem van de gebruikersnaam.
+# Begrensd: een gesprek dat nooit wordt opgeslagen blijft niet hangen; boven dit aantal gaan de oudste rijen weg, en na
+# 30 dagen ruimt de opschoning ze op. Het maximum geldt voor de hele tabel, niet meer per proces (dat was 2000 per pod):
+# 10000 geeft vijf pods de ruimte van toen, en een rij is klein (toolnaam en -argumenten, nooit data of een script).
+_MAX_WACHTEND = 10_000
+
+# Welke keys een gebruiker in dit proces zelf live maakte (#762). Los van de wachtende recepten: daar haalt het
+# verwijderen van een ander gesprek met dezelfde key het recept weg, en de begrenzing verdringt het, terwijl de data nog
+# die van zijn antwoord is. Alleen "verwijder al mijn gegevens" en een herstart legen dit. Begrensd door eerst keys te
+# laten vallen die de store niet meer heeft: komen die terug, dan zijn ze opnieuw opgehaald en hoort de melding er wel.
 _MAX_LIVE = 5000
 _live: OrderedDict[tuple[str, str], None] = OrderedDict()
 
@@ -65,13 +74,12 @@ def onthoud(username: str, key: str, recept: dict) -> None:
     """Leg het recept van `key` vast; de eerste maker is de echte, zoals bij de herkomst.
 
     Eén uitzondering: maakte eerst een controlestap de key en daarna het model zelf, dan wint het model (#1275). Anders
-    bleef data die het gesprek wél gebruikt, buiten een heropend gesprek."""
-    bestaand = _wachtend.get((username, key))
-    if bestaand is None or (bestaand.get(CONTROLESTAP) and not recept.get(CONTROLESTAP)):
-        _wachtend[username, key] = recept
-    _wachtend.move_to_end((username, key))
-    while len(_wachtend) > _MAX_WACHTEND:
-        _wachtend.popitem(last=False)
+    bleef data die het gesprek wél gebruikt, buiten een heropend gesprek. Het recept gaat naar de database (#1314); een
+    databasefout breekt het antwoord niet: dan heeft deze key geen recept, zoals een key die uit de wachtrij viel."""
+    try:
+        db.wachtend_recept_zet(db.wachtend_recept_sleutel(username), key, recept, _nu(), _MAX_WACHTEND)
+    except Exception as e:  # de database is even weg: geen recept, het antwoord gaat door
+        _receptfout("onthouden", e)
 
 
 def live(username: str | None, key: str) -> None:
@@ -99,17 +107,29 @@ def onthoud_controlestap(username: str | None, key: str, recept: dict) -> None:
 
 
 def voor(username: str | None, key: str) -> dict | None:
-    """Het recept van deze gebruiker voor `key`: nog in het geheugen, anders uit de database."""
+    """Het recept van deze gebruiker voor `key`: nog wachtend, anders dat van een opgeslagen gesprek.
+
+    Een leesfout van de database is "geen recept": de aanroeper geeft dan zijn gewone antwoord daarop (een 404, de
+    melding dat de data er niet meer is), geen crash."""
     if not username:
         return None
-    return _wachtend.get((username, key)) or db.recipe_for_key(username, key)
+    if recept := _wachtend_recept(username, key):
+        return recept
+    try:
+        return db.recipe_for_key(username, key)
+    except Exception as e:
+        _receptfout("lezen", e)
+        return None
 
 
 def bewaar(username: str, conv_id: str, messages: list) -> None:
-    """Bewaar de recepten achter de data van een opgeslagen gesprek, ouders erbij."""
+    """Bewaar de recepten achter de data van een opgeslagen gesprek, ouders erbij.
+
+    Ze komen uit de database, dus ook van een beurt die op een andere pod liep (#1314). Lukt het lezen niet, dan heeft
+    die key geen recept; het gesprek zelf is dan al opgeslagen."""
     recepten: dict[str, dict] = {}
     for key in _datakeys(messages):
-        while isinstance(key, str) and key not in recepten and (recept := _wachtend.get((username, key))):
+        while isinstance(key, str) and key not in recepten and (recept := _wachtend_recept(username, key)):
             recepten[key] = recept
             key = recept.get("afgeleid_van")
     db.save_recipes(username, conv_id, recepten)
@@ -136,16 +156,21 @@ def keys_van_gesprek(username: str, conv_id: object) -> list[str]:
 
 
 def vergeet(username: str, keys) -> None:
-    """Een verwijderd gesprek laat ook in het geheugen geen recept achter."""
-    for key in keys:
-        _wachtend.pop((username, key), None)
+    """Een verwijderd gesprek laat ook bij de wachtende recepten geen recept achter."""
+    try:
+        db.wachtend_recept_wis(db.wachtend_recept_sleutel(username), keys)
+    except Exception as e:
+        _receptfout("wissen", e)
 
 
 def vergeet_gebruiker(username: str) -> None:
     """Na "verwijder al mijn gegevens" (#646) geen recept van deze gebruiker meer, ook niet van een nooit opgeslagen
-    gesprek: die staan niet in de database, dus `vergeet` met de keys daaruit mist ze."""
-    for sleutel in [s for s in list(_wachtend) if s[0] == username]:
-        _wachtend.pop(sleutel, None)
+    gesprek: die staan niet in `data_recipes`, dus `vergeet` met de keys daaruit mist ze. De transactie van het
+    verwijderen wist de wachtende recepten ook (persistence/verwijderen.py); dit is voor wie haar niet doorliep."""
+    try:
+        db.wachtend_recept_vergeet(db.wachtend_recept_sleutel(username))
+    except Exception as e:
+        _receptfout("vergeten", e)
     for sleutel in [s for s in list(_live) if s[0] == username]:
         _live.pop(sleutel, None)
     herlaad.vergeet_gebruiker(username)
@@ -175,9 +200,34 @@ def markeer_na_herstart(username: str | None, key: str) -> None:
 
 
 def wis() -> None:
-    _wachtend.clear()
+    """Alles weg, voor de tests: de wachtende recepten (zonder database of tabel is er niets te wissen), `_live` en de
+    herlaadvlaggen."""
+    try:
+        db.wachtend_recept_leeg()
+    except Exception as e:
+        logger.debug("wachtende recepten wissen mislukt: %s", foutkenmerk(e))
     _live.clear()
     herlaad.wis()
+
+
+def _wachtend_recept(username: str, key: str) -> dict | None:
+    """Het wachtende recept van `username` voor `key`, of None; ook bij een databasefout."""
+    try:
+        return db.wachtend_recept_lees(db.wachtend_recept_sleutel(username), key)
+    except Exception as e:
+        _receptfout("lezen", e)
+        return None
+
+
+def _nu() -> float:
+    return time.time()
+
+
+def _receptfout(wat: str, e: Exception) -> None:
+    """Een databasefout bij een recept in het log: alleen wat er misging en het kenmerk van de fout, nooit de
+    gebruikersnaam, de key of het recept. Ook geen traceback op DEBUG: de tekst van een driverfout kan de parameters
+    noemen."""
+    logger.warning("wachtend recept %s mislukt: %s", wat, foutkenmerk(e))
 
 
 def _datakeys(messages: list) -> list[str]:

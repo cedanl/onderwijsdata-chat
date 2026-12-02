@@ -1,8 +1,9 @@
 """Alles wat de server onder één gebruikersnaam bewaart, in één keer weg (AVG art. 17, #646).
 
 Eén `DELETE ... WHERE username = ?` per soort, in één transactie; `tokengebruik`, het SRAM-profiel (`oidc_gebruikers`),
-de instelling "Geavanceerd" (`geavanceerd`) en de herlaadvlaggen (`herlaadvlaggen`) staan onder een pseudoniem van de
-naam (#1112, #984, #1269, #1313) en gaan weg met `WHERE sleutel = ?` en dat pseudoniem (#1074, #1209). Alles in één transactie: lukt één ervan niet, dan blijft alles staan
+de instelling "Geavanceerd" (`geavanceerd`), de herlaadvlaggen (`herlaadvlaggen`) en de wachtende recepten
+(`wachtende_recepten`) staan onder een pseudoniem van de naam (#1112, #984, #1269, #1313, #1314) en gaan weg met
+`WHERE sleutel = ?` en dat pseudoniem (#1074, #1209). Alles in één transactie: lukt één ervan niet, dan blijft alles staan
 (rollback bij SQLite, en de Postgres-pool rolt een niet-gecommitte verbinding terug). Opnieuw proberen is veilig:
 een tweede keer verwijdert nul rijen.
 
@@ -14,7 +15,8 @@ account bij (#786).
 from persistence import db
 
 # Per soort zijn ene DELETE; de sleutels en hun volgorde zijn die van export.SOORTEN, en het zijn precies de
-# tabellen met een kolom `username`, plus `tokengebruik`, `oidc_gebruikers`, `geavanceerd` en `herlaadvlaggen`
+# tabellen met een kolom `username`, plus `tokengebruik`, `oidc_gebruikers`, `geavanceerd`, `herlaadvlaggen` en
+# `wachtende_recepten`
 # (tests/test_mijn_gegevens_verwijderen.py bewaakt beide).
 DELETES: dict[str, str] = {
     "conversations": "DELETE FROM conversations WHERE username = ?",
@@ -27,6 +29,7 @@ DELETES: dict[str, str] = {
     "oidc_gebruiker": "DELETE FROM oidc_gebruikers WHERE sleutel = ?",
     "geavanceerd": "DELETE FROM geavanceerd WHERE sleutel = ?",
     "herlaadvlaggen": "DELETE FROM herlaadvlaggen WHERE sleutel = ?",
+    "wachtende_recepten": "DELETE FROM wachtende_recepten WHERE sleutel = ?",
 }
 
 
@@ -37,6 +40,7 @@ def verwijder_alles(username: str) -> dict[str, int]:
         "oidc_gebruiker": db.oidc_sleutel(username),
         "geavanceerd": db.geavanceerd_sleutel(username),
         "herlaadvlaggen": db.herlaadvlag_sleutel(username),
+        "wachtende_recepten": db.wachtend_recept_sleutel(username),
     }
     with db._connection() as conn:
         aantallen = {soort: db._execute(conn, sql, (parameters[soort],)).rowcount for soort, sql in DELETES.items()}
