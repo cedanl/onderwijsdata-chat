@@ -162,8 +162,8 @@ _ROA_ONDERDELEN = ("schoolverlaters", "prognose_tot_2030", "schoolverlaters_sis_
 _HO_NIVEAU = re.compile(r"^\s*(bachelor|master)", re.IGNORECASE)
 _HBO = re.compile(r"\b(hbo|hogeschool\w*|hogere beroepsopleiding\w*)\b", re.IGNORECASE)
 _WO = re.compile(r"\b(wo|universiteit\w*|universitair\w*)\b", re.IGNORECASE)
-# Het voorbehoud zelf, in de eerste zin: "hbo en wo samen", "hbo/wo", "wo en hbo".
-_HBO_EN_WO = re.compile(r"\bhbo\s*(?:en|\+|/|of)\s*wo\b|\bwo\s*(?:en|\+|/|of)\s*hbo\b", re.IGNORECASE)
+# Het voorbehoud zelf, in de eerste zin: "hbo en wo samen", "hbo/wo", "wo en hbo", "hbo- en wo-bachelors".
+_HBO_EN_WO = re.compile(r"\bhbo-?\s*(?:en|\+|/|of)\s*wo\b|\bwo-?\s*(?:en|\+|/|of)\s*hbo\b", re.IGNORECASE)
 
 
 def _roa_niveaus(parsed: dict) -> set[str]:

@@ -266,8 +266,15 @@ def test_run_een_stellige_hbo_kernzin_krijgt_het_voorbehoud_in_de_eerste_zin(mon
     assert _STELLIG in einde["content"]
 
 
-def test_een_roa_antwoord_met_het_voorbehoud_in_de_eerste_zin_blijft_ongewijzigd():
-    tekst = "Voor bachelors in de zorg (hbo en wo samen; ROA scheidt die niet) is het perspectief redelijk."
+@pytest.mark.parametrize(
+    "tekst",
+    [
+        "Voor bachelors in de zorg (hbo en wo samen; ROA scheidt die niet) is het perspectief redelijk.",
+        "Voor hbo- en wo-bachelors samen is het perspectief in de zorg redelijk; ROA heeft geen apart hbo-cijfer.",
+        "Voor wo- en hbo-bachelors samen is het perspectief in de zorg redelijk.",
+    ],
+)
+def test_een_roa_antwoord_met_het_voorbehoud_in_de_eerste_zin_blijft_ongewijzigd(tekst):
     assert met_kernzinnen(tekst, tekst, _HBO_VRAAG, [(TOOL_GET_ROA_BENCHMARK, _ROA)]) == tekst
 
 
