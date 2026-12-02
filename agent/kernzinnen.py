@@ -31,6 +31,7 @@ import logging
 import re
 from collections.abc import Callable, Iterable
 
+from core.errors import log_interne_fout
 from tools.arbeidsmarkt import ROA_ID, UWV_ID, roa_blokken
 
 from .telprofielen.vacatures import is_archiefvraag
@@ -272,8 +273,8 @@ def kernzinnen(vraag: str, model: str, steps: Stappen) -> list[tuple[str, str]]:
     for naam, regel in _REGELS:
         try:
             zin = regel(vraag, model, steps)
-        except Exception:  # een voorbehoud is een extra: het antwoord gaat door zonder
-            logger.exception("KERNZIN %s mislukt", naam)
+        except Exception as e:  # een voorbehoud is een extra: het antwoord gaat door zonder
+            log_interne_fout(e, f"kernzin {naam}")  # type en kenmerk op ERROR, de traceback op DEBUG
             continue
         if zin:
             uit.append((naam, zin))

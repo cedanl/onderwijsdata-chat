@@ -125,3 +125,18 @@ def test_duo_soort_diploma_zonder_labelkolom():
 def test_titel_met_som(titel, verwacht):
     assert titel_met_som(titel, ("Bachelor", "Master")) == verwacht
     assert titel_met_som(titel, ()) == titel
+
+
+def test_een_fout_in_de_toets_laat_de_titel_en_logt_geen_fouttekst_of_traceback(monkeypatch, caplog):
+    """De toets mag een grafiek nooit breken; op INFO+ alleen het type en een kenmerk van de fout (Agents.md)."""
+    from tools import plot
+
+    def stuk(*a):
+        raise ValueError("geheime kolomnaam")
+
+    monkeypatch.setattr(plot, "soorten_in_grafiek", stuk)
+    with caplog.at_level("DEBUG"):
+        assert plot._diplomasom("cbs:x", "Perioden", "Gediplomeerden") == ()
+    hoog = [r for r in caplog.records if r.levelno >= 20]
+    assert hoog and all(r.exc_info is None and "geheime kolomnaam" not in r.getMessage() for r in hoog)
+    assert any("ValueError" in r.getMessage() for r in hoog)

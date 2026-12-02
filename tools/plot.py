@@ -10,6 +10,8 @@ from dataclasses import dataclass
 import plotly.express as px
 import plotly.graph_objects as go
 
+from core.logging_util import foutkenmerk
+
 from . import cbs_afronding, cbs_meta, duo, fouten, grafiekregels, kaartlocaties, periode, store, trendbreuken
 from . import ondergrens as ondergrens_mod
 from .diplomasom import soorten_in_grafiek, titel_met_som
@@ -526,8 +528,9 @@ def _diplomasom(data_key: str | None, x: str, y: str) -> tuple[str, ...]:
     """De diplomasoorten die de figuur optelt (#1300); een fout in die toets laat de titel zoals hij was."""
     try:
         return soorten_in_grafiek(data_key, x, y)
-    except Exception:
-        logger.warning("diplomasom niet vast te stellen", exc_info=True)
+    except Exception as e:
+        logger.warning("diplomasom niet vast te stellen: %s", foutkenmerk(e))
+        logger.debug("diplomasom niet vast te stellen", exc_info=True)
         return ()
 
 

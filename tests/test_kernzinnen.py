@@ -362,3 +362,19 @@ def test_zonder_stappen_of_voorbehoud_blijft_het_antwoord_gelijk():
     assert met_kernzinnen("Er zijn 12 hogescholen.", "Er zijn 12 hogescholen.", "Hoeveel?", []) == (
         "Er zijn 12 hogescholen."
     )
+
+
+def test_een_regel_die_faalt_slaat_over_zonder_fouttekst_of_traceback_in_het_log(monkeypatch, caplog):
+    """Een voorbehoud is een extra: de andere regels gaan door. Het log op INFO+ krijgt het type en een kenmerk, nooit
+    de fouttekst of een traceback (Agents.md, tests/test_log_hardening.py): die kan vraag- of modeltekst citeren."""
+    from agent import kernzinnen as kz
+
+    def stuk(vraag, model, steps):
+        raise ValueError("geheime vraagtekst")
+
+    monkeypatch.setattr(kz, "_REGELS", (("stuk", stuk), ("vast", lambda *a: "Een vaste zin.")))
+    with caplog.at_level("DEBUG"):
+        assert kernzinnen("vraag", "model", []) == [("vast", "Een vaste zin.")]
+    hoog = [r for r in caplog.records if r.levelno >= 20]
+    assert hoog and all(r.exc_info is None and "geheime vraagtekst" not in r.getMessage() for r in hoog)
+    assert any("ValueError" in r.getMessage() for r in hoog)
