@@ -66,6 +66,9 @@
   /* De verstuurknop op een telefoon (#1296): 44 px bij gewone tekst, groter met grotere tekst (2,9333rem = 44 px bij de
      root van 15 px). */
   --send-maat: max(var(--tap-min), 2.9333rem);
+  /* Dezelfde knop op een breed scherm: 38 px bij gewone tekst (2,5333rem bij de root van 15 px), groter met grotere
+     tekst. */
+  --send-maat-breed: max(38px, 2.5333rem);
 }
 
 /* ─── Dark mode ───────────────────────────────────────────── */
@@ -1016,7 +1019,7 @@ html.dark .message-counter--limit { color: #FCA5A5; }
   }
 }
 .send-btn {
-  width: 38px; height: 38px; border-radius: var(--radius);
+  width: var(--send-maat-breed); height: var(--send-maat-breed); border-radius: var(--radius);
   background: linear-gradient(135deg, var(--blue-600), var(--teal-500));
   color: var(--on-color);
   display: flex; align-items: center; justify-content: center;

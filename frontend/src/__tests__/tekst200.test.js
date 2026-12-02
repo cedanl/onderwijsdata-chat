@@ -61,6 +61,11 @@ describe('het invoerveld groeit mee met de tekst (#1296)', () => {
     expect(regel('.send-btn svg')).toMatch(/width:\s*[\d.]+rem/)
   })
 
+  it('laat de verstuurknop ook op een breed scherm meegroeien, met 38 px bij gewone tekst', () => {
+    expect(regel('.send-btn')).toMatch(/width:\s*var\(--send-maat-breed\);\s*height:\s*var\(--send-maat-breed\)/)
+    expect(css).toMatch(/--send-maat-breed:\s*max\(38px,\s*[\d.]+rem\)/)
+  })
+
   it('houdt het veld minstens 16 px (iOS), maar laat het groeien', () => {
     expect(css).toMatch(/\.chat-input\s*{\s*line-height:\s*1\.5;\s*font-size:\s*max\(16px,\s*[\d.]+rem\);?\s*}/)
   })
