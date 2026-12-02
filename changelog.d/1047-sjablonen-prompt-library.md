@@ -1,0 +1,2 @@
+### Prompt Library: drie invulsjablonen in plaats van negen losse vragen (#1047)
+- De verzameling 'Vragen aan onderwijsdata' bestaat uit drie sjablonen met invulvelden (`{{…}}`): aantallen bij een instelling, ontwikkeling van een maat en accreditatie van een opleiding. Elk sjabloon blijft verbonden aan een geteste vraag uit de evaluatieset; het exportscript weigert een sjabloon dat daar niet mee begint.
