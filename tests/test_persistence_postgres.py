@@ -312,7 +312,7 @@ class _SqliteCursor:
         return self._rij(self._cursor.fetchone())
 
     def fetchall(self):
-        return [self._rij(r) for r in self._cursor.fetchall()]
+        return [] if self._cursor is None else [self._rij(r) for r in self._cursor.fetchall()]
 
     def __iter__(self):
         return iter(self.fetchall())
