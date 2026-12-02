@@ -410,9 +410,11 @@ async def _handle_history(msg: dict, session: dict, emit, current_task: asyncio.
     data_keys = await asyncio.to_thread(recepten.keys_van_gesprek, session["username"], conv_id)
     bewijs = await asyncio.to_thread(beurtbewijs.rijen_voor, session["username"], conv_id, berichten)
     hoofdgetallen = _open_conversation(session, berichten, data_keys, bewijs)
-    # Onder welke antwoorden "Wijkt af van je eigen cijfer?" nu werkt (#1276): de frontend zet de knop onder de andere
-    # uit, met de reden, in plaats van na invoer een fout te geven. Alleen ids (data keys), geen getallen.
-    await emit({"type": "hoofdgetallen", "ids": hoofdgetallen})
+    if beurtbewijs.antwoord_hashes(berichten):
+        # Onder welke antwoorden "Wijkt af van je eigen cijfer?" nu werkt (#1276): de frontend zet de knop onder de
+        # andere uit, met de reden, in plaats van na invoer een fout te geven. Alleen ids (data keys), geen getallen;
+        # alleen bij een frame met antwoorden, want zonder antwoord is er geen knop.
+        await emit({"type": "hoofdgetallen", "ids": hoofdgetallen})
     if conv_id is not None:
         # Of een rapport op de data van dit gesprek kan, zonder eerst een vraag opnieuw te stellen (#472).
         await emit({"type": "history_data", "data_keys": len(data_keys)})
