@@ -1,9 +1,11 @@
 """Maakt het importbestand voor de Prompt Library uit data/prompt-library/vragen.json (#1047, B).
 
 De library importeert JSON of CSV met vaste kolommen (ADR-018 in de library, `app/importing.py`) en maakt van elke rij
-een concept van degene die importeert; een redacteur keurt het daarna goed. De prompttekst van elke rij is een vraag
-uit `tests/e2e/evaluations.json`, de geteste vragen met bekende uitkomsten. De kolom `bron` heeft de deep link
-(`/chat#vraag=…`, docs/api.md), zodat een lezer de vraag in één klik in EDUdata opent.
+een concept van degene die importeert; een redacteur keurt het daarna goed. De prompttekst van elke rij is een invul-
+sjabloon met velden `{{naam}}`. Elk sjabloon hoort bij een geteste vraag uit `tests/e2e/evaluations.json` (bekende
+uitkomsten): ingevuld met zijn voorbeeldwaarden begint het met die vraag, anders weigert dit script het. De kolom `bron`
+heeft de deep link van die geteste vraag (`/chat#vraag=…`, docs/api.md). De library toont de knop naar EDUdata pas als
+alle velden zijn ingevuld (ADR-022).
 
     uv run python scripts/prompt_library_export.py --basis-url https://<omgeving> > vragen-aan-onderwijsdata.json
 
@@ -18,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 from urllib.parse import quote, urlsplit
@@ -49,31 +52,53 @@ def deep_link(basis_url: str, vraag: str) -> str:
     return f"{deel.scheme}://{deel.netloc}/chat#vraag={quote(vraag, safe='')}"
 
 
+VELD = re.compile(r"\{\{([^}\n]{1,60})\}\}")
+
+
+def invullen(tekst: str, waarden: dict[str, str]) -> str:
+    """Vul de invulvelden `{{naam}}` van een sjabloon in; een veld zonder waarde is een fout."""
+    velden = set(VELD.findall(tekst))
+    if velden != set(waarden):
+        raise ValueError(f"de velden {sorted(velden)} en de voorbeeldwaarden {sorted(waarden)} komen niet overeen")
+    return VELD.sub(lambda m: waarden[m.group(1)], tekst)
+
+
 def rijen(basis_url: str) -> list[dict[str, str]]:
     """De rijen van het importbestand, in de kolomnamen van de library."""
     vragen = evaluatievragen()
     uit: list[dict[str, str]] = []
-    for item in json.loads(VRAGEN.read_text(encoding="utf-8"))["vragen"]:
+    for item in json.loads(VRAGEN.read_text(encoding="utf-8"))["sjablonen"]:
         label = item["eval"]
         if label not in vragen:
             raise ValueError(f"{label!r} staat niet in tests/e2e/evaluations.json")
-        vraag = vragen[label]
-        if len(vraag) > MAX_VRAAG or "\n" in vraag:
+        getest = vragen[label]
+        if len(getest) > MAX_VRAAG or "\n" in getest:
             raise ValueError(f"{label!r}: een deep link neemt één regel van hoogstens {MAX_VRAAG} tekens")
-        bron = f"EDUdata, een geteste vraag uit de evaluatieset. Open in EDUdata: {deep_link(basis_url, vraag)}"
+        try:
+            ingevuld = invullen(item["prompttekst"], item["voorbeeld"])
+        except ValueError as exc:
+            raise ValueError(f"{label!r}: {exc}") from exc
+        if not ingevuld.startswith(getest):
+            raise ValueError(
+                f"{label!r}: het sjabloon, ingevuld met de voorbeeldwaarden, begint niet met de geteste vraag "
+                f"{getest!r} (kreeg {ingevuld!r})"
+            )
+        # De deep link opent de geteste vraag zelf: een sjabloon met openstaande velden opent de chat niet.
+        bron = f"EDUdata, sjabloon bij een geteste vraag uit de evaluatieset. Open in EDUdata: {deep_link(basis_url, getest)}"
         if len(bron) > MAX_BRON:
             raise ValueError(f"{label!r}: de bron is {len(bron)} tekens, de library neemt er {MAX_BRON}")
+        sectoren = "; ".join(f"sector:{s}" for s in item["sectoren"].split(";"))
         uit.append(
             {
                 "titel": item["titel"],
                 "samenvatting": item["samenvatting"],
-                "prompttekst": vraag,
+                "prompttekst": item["prompttekst"],
                 "taal": "nl",
                 "tips": item["tips"],
                 "waarom_dit_werkt": item["waarom_dit_werkt"],
                 "bron": bron,
                 "licentie": LICENTIE,
-                "labels": f"{item['labels']}; tag:onderwijsdata; tag:EDUdata",
+                "labels": f"{sectoren}; tag:onderwijsdata; tag:EDUdata; tag:data",
             }
         )
     return uit
