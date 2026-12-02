@@ -21,6 +21,7 @@ from . import (
     canoniek,
     cbs_afronding,
     dekking,
+    diplomasom,
     duo,
     fouten,
     fusies,
@@ -422,6 +423,7 @@ class _Selectie:
     vier_totaal: int | None
     notes: list[str] = field(default_factory=list)
     maten: dict[str, str] = field(default_factory=dict)  # kolom -> aggregatie, na een groepering (#866)
+    som_over: tuple[str, ...] = ()  # de diplomasoorten die de som optelt (#1300)
 
     def ondergrenscellen(self) -> pd.DataFrame:
         """De cellen die een waarde tot ondergrens maken: na een groepering alleen die van een som (#866)."""
@@ -506,7 +508,18 @@ def _aggregeer(sel: _Selectie, data_key: str, group_by: list[str] | None, aggreg
         notes += kleine_aantallen.noten({str(c): int(n) for c, n in vier.sum().items() if n})
         vier = duo.aggregate_cells(vier, sel.df, group_by, agg)
     cells = duo.aggregate_cells(sel.cells, sel.df, group_by, agg)
-    return _Selectie(df=agg, cells=cells, vier=vier, vier_totaal=sel.vier_totaal, notes=notes, maten=dict(aggregate))
+    # Een som over bachelor, master en vervolg is een som van diploma's, geen aantal personen (#1300).
+    if som_over := diplomasom.soorten_in_som(sel.df, group_by, aggregate):
+        notes.append(diplomasom.somnoot(som_over))
+    return _Selectie(
+        df=agg,
+        cells=cells,
+        vier=vier,
+        vier_totaal=sel.vier_totaal,
+        notes=notes,
+        maten=dict(aggregate),
+        som_over=som_over,
+    )
 
 
 def _onderdrukkingsnoten(tellingen: dict[str, int], aggregate: dict[str, str], bron: str) -> list[str]:
@@ -533,6 +546,7 @@ def _bewaar(data_key: str, sel: _Selectie, filters, columns, group_by, aggregate
         stap=_stap(filters, columns, group_by, aggregate, weights),
         kenmerk=_kenmerk(group_by),
         vier_cellen=sel.vier_totaal,
+        **({"som_over": sel.som_over} if sel.som_over else {}),
         **gedekt,
     )
     # De afgeleide data is al gemaskeerd, dus put() vindt hier niets. De cellen

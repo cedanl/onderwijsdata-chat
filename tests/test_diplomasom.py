@@ -1,0 +1,120 @@
+"""Een som over diplomasoorten heet in de grafiektitel een som (#1300, audit A04 T03).
+
+De grafiek met wo-gediplomeerden telde bachelor, wo-master en vervolgopleidingen op (CBS 85424NED); de titel zei niet
+dat het een som van diploma's is, en dat het unieke personen zijn, is niet vastgesteld.
+"""
+
+import json
+
+import pandas as pd
+import pytest
+
+from tools import cbs, store
+from tools.diplomasom import soorten_in_som, titel_met_som
+from tools.plot import create_plot
+from tools.query import query_data
+
+_SOORTEN = {"A1": "Bachelor", "A2": "Wo-master", "A3": "Vervolgopleidingen"}
+_JAREN = ["2020JJ00", "2021JJ00", "2022JJ00", "2023JJ00", "2024JJ00"]
+
+
+@pytest.fixture
+def cbs_key() -> str:
+    rijen = [
+        {"Diplomasoort": code, "Diplomasoort_label": label, "Perioden": jaar, "Gediplomeerden": 1000 + i}
+        for code, label in _SOORTEN.items()
+        for i, jaar in enumerate(_JAREN)
+    ]
+    key = "cbs:85424NED:test"
+    cbs.register_dimensions("85424NED", ["Diplomasoort", "Perioden"])
+    store.put(key, pd.DataFrame(rijen), store.KeyMeta(bron="cbs", dataset="85424NED", periodekolom="Perioden"))
+    return key
+
+
+def _berekend(bron: str, soorten: list[str]) -> str:
+    """Wat een eigen berekening (run_analysis) maakt: per jaar de som van `soorten`, afgeleid met `gelezen`."""
+    df = store.get(bron)
+    som = df[df["Diplomasoort"].isin(soorten)].groupby("Perioden", as_index=False)["Gediplomeerden"].sum()
+    key = f"{bron}:analyse:{'-'.join(soorten)}"
+    store.derive(bron, key, som, gelezen=(bron,))
+    return key
+
+
+def _titel(key: str, titel: str = "Wo-gediplomeerden") -> str:
+    _, fig = create_plot(data_key=key, x="Perioden", y="Gediplomeerden", title=titel, chart_type="line")
+    assert fig is not None
+    return fig.layout.title.text
+
+
+def test_een_berekende_som_van_drie_diplomasoorten_zegt_som_van_in_de_titel(cbs_key):
+    """Het geval uit de audit: CBS 85424NED, bachelor + wo-master + vervolg per jaar, via een eigen berekening."""
+    titel = _titel(_berekend(cbs_key, ["A1", "A2", "A3"]))
+    assert titel.startswith("Wo-gediplomeerden (som van bachelor, wo-master en vervolgopleidingen)")
+
+
+def test_een_som_van_twee_soorten_noemt_die_twee(cbs_key):
+    assert "(som van bachelor en wo-master)" in _titel(_berekend(cbs_key, ["A1", "A2"]))
+
+
+def test_een_soort_of_per_soort_is_geen_som(cbs_key):
+    assert "som van" not in _titel(_berekend(cbs_key, ["A1"]), "Bachelors")
+    assert "som van" not in _titel(cbs_key, "Per diplomasoort")  # de soortkolom staat nog in de figuurdata
+
+
+def test_een_titel_die_al_som_van_zegt_blijft(cbs_key):
+    titel = "Som van bachelor-, master- en vervolgdiploma's"
+    assert _titel(_berekend(cbs_key, ["A1", "A2", "A3"]), titel).startswith(titel)
+    assert "(som van" not in _titel(_berekend(cbs_key, ["A1", "A2", "A3"]), titel)
+
+
+@pytest.fixture
+def duo_key() -> str:
+    df = pd.DataFrame(
+        {
+            "DIPLOMAJAAR": [2023, 2023, 2024, 2024],
+            "SOORT_DIPLOMA": ["bachelor", "master", "bachelor", "master"],
+            "AANTAL": [10, 5, 12, 6],
+        }
+    )
+    key = "duo:p04hogdipl:0"
+    store.put(key, df, store.KeyMeta(bron="duo", dataset="p04hogdipl", periodekolom="DIPLOMAJAAR"))
+    return key
+
+
+def test_query_data_legt_een_som_over_soorten_vast_met_een_noot(duo_key):
+    uit = json.loads(query_data(duo_key, group_by=["DIPLOMAJAAR"], aggregate={"AANTAL": "sum"}))
+
+    assert store.meta(uit["data_key"]).som_over == ("bachelor", "master")
+    assert any("som" in noot and "unieke personen" in noot for noot in uit["databewerking"])
+    _, fig = create_plot(data_key=uit["data_key"], x="DIPLOMAJAAR", y="AANTAL", title="Diploma's", chart_type="bar")
+    assert fig.layout.title.text.startswith("Diploma's (som van bachelor en master)")
+
+
+def test_query_data_per_soort_is_geen_som_over_soorten(duo_key):
+    uit = json.loads(query_data(duo_key, group_by=["DIPLOMAJAAR", "SOORT_DIPLOMA"], aggregate={"AANTAL": "sum"}))
+    assert store.meta(uit["data_key"]).som_over == ()
+
+
+def test_duo_soort_diploma_zonder_labelkolom():
+    df = pd.DataFrame(
+        {
+            "DIPLOMAJAAR": [2023, 2023, 2024, 2024],
+            "SOORT_DIPLOMA": ["bachelor", "master", "bachelor", "master"],
+            "AANTAL": [10, 5, 12, 6],
+        }
+    )
+    assert soorten_in_som(df, ["DIPLOMAJAAR"], {"AANTAL": "sum"}) == ("bachelor", "master")
+    assert soorten_in_som(df, ["DIPLOMAJAAR"], {"AANTAL": "mean"}) == ()  # een gemiddelde is geen som
+
+
+@pytest.mark.parametrize(
+    ("titel", "verwacht"),
+    [
+        ("Diploma's per jaar", "Diploma's per jaar (som van bachelor en master)"),
+        ("Som van bachelor en master per jaar", "Som van bachelor en master per jaar"),
+        ("", "Som van bachelor en master"),
+    ],
+)
+def test_titel_met_som(titel, verwacht):
+    assert titel_met_som(titel, ("Bachelor", "Master")) == verwacht
+    assert titel_met_som(titel, ()) == titel

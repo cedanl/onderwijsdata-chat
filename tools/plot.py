@@ -12,6 +12,7 @@ import plotly.graph_objects as go
 
 from . import cbs_afronding, cbs_meta, duo, fouten, grafiekregels, kaartlocaties, periode, store, trendbreuken
 from . import ondergrens as ondergrens_mod
+from .diplomasom import soorten_in_grafiek, titel_met_som
 from .exportnoten import herkomstregels
 from .getal import nl_getal
 from .indeling import indeling_in_woorden, indelingsregel, titel_met_indeling
@@ -521,6 +522,15 @@ GEEN_ASSEN = (
 )
 
 
+def _diplomasom(data_key: str | None, x: str, y: str) -> tuple[str, ...]:
+    """De diplomasoorten die de figuur optelt (#1300); een fout in die toets laat de titel zoals hij was."""
+    try:
+        return soorten_in_grafiek(data_key, x, y)
+    except Exception:
+        logger.warning("diplomasom niet vast te stellen", exc_info=True)
+        return ()
+
+
 def create_plot(
     data: list[dict] | None = None,
     chart_type: str = "auto",
@@ -585,6 +595,8 @@ def create_plot(
     # Welke indeling de categorieën zijn, uit de metadata: "per sector (DUO)" of "per studierichting (CBS)" (#1232).
     indeling = indeling_in_woorden(known, x, titels)
     title = titel_met_indeling(title, known, x, titels)
+    # Een som over diplomasoorten is een som van diploma's, geen aantal personen (#1300).
+    title = titel_met_som(title, _diplomasom(data_key, x, y))
 
     fig = go.Figure()
     # color_by op de x-kolom zelf (alleen om één staaf uit te lichten) gaf een reeks per staaf

@@ -134,6 +134,9 @@ class KeyMeta:
     # eenheden het sectorcijfer van DUO's verantwoording gaat, of wat fte en personen in WOPI zijn. De tool zet ze bij het
     # laden. Herkomst, geen identiteit.
     telregels: tuple[str, ...] = field(default=(), compare=False)
+    # De diplomasoorten die een som in deze selectie bij elkaar optelt (#1300): een som van diploma's, geen vastgesteld
+    # aantal personen. query_data zet ze; een grafiek zegt dan "som van …" in de titel. Herkomst, geen identiteit.
+    som_over: tuple[str, ...] = field(default=(), compare=False)
     # De keys waar deze afgeleide key op rust, vastgelegd bij het afleiden (#985): elke ouder, gelezen tabel en tussenstap
     # met haar meta zoals die toen was. De store kan een bron wegdoen (boven STORE_MAX_MB, #13) of opnieuw laden terwijl
     # deze key blijft; zijn herkomst leest dan dit. Herkomst, geen identiteit.
