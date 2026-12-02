@@ -1,0 +1,406 @@
+"""Het formulier van het model (#1317): de halt-tool `formulier_voorleggen`, met toetsing in code.
+
+Het model levert een lijst vragen in het formaat van het formulier (agent/formulier.py); code toetst die streng. Een
+afgekeurd formulier komt niet in beeld: het model krijgt de melding als toolresultaat en de beurt gaat door. Een
+goedgekeurd formulier eindigt de beurt zoals een formulier uit code, zonder `vast`. Een vraag krijgt hoogstens één
+formulier: na het antwoord staat de tool niet meer in de toolset.
+"""
+
+import asyncio
+import importlib
+import json
+
+import pytest
+
+from agent import formulier, modelformulier, plankaart
+from agent.loop import ToolCall
+from agent.run import tools_for
+from agent.stream import StreamResult
+from routes import chat
+from tools import instelling
+
+run_module = importlib.import_module("agent.run")
+loop_module = importlib.import_module("agent.loop")
+
+NAAM = "formulier_voorleggen"
+VAAG = "studentenwelzijn"
+ANTWOORD = "Ik ga uit van het welzijn van hbo-studenten."
+
+
+def _optie(label: str, aanbevolen: bool = False, **extra) -> dict:
+    return {"label": label, "aanbevolen": aanbevolen, **extra}
+
+
+def _vraag(tekst: str = "Welk aspect van welzijn bedoel je?", n: int = 2, **extra) -> dict:
+    labels = ["Mentale gezondheid", "Prestatiedruk", "Eenzaamheid", "Financiële zorgen", "Slaap", "Sport"][:n]
+    return {"vraag": tekst, "opties": [_optie(label, i == 0) for i, label in enumerate(labels)], **extra}
+
+
+GOED = {
+    "vragen": [
+        _vraag(),
+        {
+            "vraag": "Wilt u de cijfers per studiejaar of als trend?",
+            "kop": "Weergave",
+            "opties": [_optie("Laatste meting", True), _optie("Als trend", beschrijving="Alle metingen naast elkaar.")],
+        },
+    ]
+}
+
+
+def _call(args, name: str = NAAM) -> ToolCall:
+    if isinstance(args, str):
+        return ToolCall("f1", name, args, None)
+    return ToolCall("f1", name, json.dumps(args), args)
+
+
+def _afgekeurd(args, vraag: str = VAAG, settings: dict | None = None, session: dict | None = None) -> str | None:
+    return modelformulier.afgekeurd(_call(args), session or {}, vraag, settings or {})
+
+
+# ── Criterium 2: de toets per regel ──────────────────────────────────────────
+
+
+def test_een_goed_formulier_wordt_niet_afgekeurd():
+    assert _afgekeurd(GOED) is None
+    assert _afgekeurd({"vragen": [_vraag(n=4)]}) is None
+    assert _afgekeurd({"vragen": [_vraag(f"Vraag {i}?") for i in range(formulier.MAX_VRAGEN)]}) is None
+
+
+@pytest.mark.parametrize(
+    ("args", "in_melding"),
+    [
+        pytest.param({"vragen": [_vraag(f"Vraag {i}?") for i in range(5)]}, "5 vragen", id="5 vragen"),
+        pytest.param({"vragen": []}, "0 vragen", id="0 vragen"),
+        pytest.param({"vragen": [_vraag(n=1)]}, "1 optie;", id="1 optie"),
+        pytest.param({"vragen": [_vraag(n=5)]}, "5 opties", id="5 opties"),
+        pytest.param({"vragen": [{"vraag": "Welk aspect?"}]}, "0 opties", id="geen opties"),
+        pytest.param(
+            {"vragen": [{"vraag": "Welk aspect?", "opties": [_optie("A"), _optie("B")]}]},
+            "0 aanbevolen",
+            id="geen aanbevolen",
+        ),
+        pytest.param(
+            {"vragen": [{"vraag": "Welk aspect?", "opties": [_optie("A", True), _optie("B", True)]}]},
+            "2 aanbevolen",
+            id="twee aanbevolen",
+        ),
+        pytest.param({"vragen": [_vraag("   ")]}, "niet-lege `vraag`", id="lege vraag"),
+        pytest.param({"vragen": [{**_vraag(), "vraag": None}]}, "niet-lege `vraag`", id="geen vraagtekst"),
+        pytest.param(
+            {"vragen": [{"vraag": "Welk aspect?", "opties": [_optie("A", True), _optie("  ")]}]},
+            "niet-leeg `label`",
+            id="leeg label",
+        ),
+        pytest.param(
+            {"vragen": [{"vraag": "Welk aspect?", "opties": [_optie("A", True), {"aanbevolen": False}]}]},
+            "niet-leeg `label`",
+            id="geen label",
+        ),
+        pytest.param(
+            {"vragen": [{"vraag": "Welk aspect?", "opties": [_optie("A", True), "B"]}]},
+            "object met een `label`",
+            id="optie geen object",
+        ),
+        pytest.param(
+            {"vragen": [{"vraag": "Welk aspect?", "opties": [_optie("A", True), _optie("a")]}]},
+            "hetzelfde label",
+            id="dubbel label",
+        ),
+        pytest.param({"vragen": [_vraag(), _vraag()]}, "gelijk", id="dubbele vraag"),
+        pytest.param({}, "`vragen` ontbreekt", id="geen vragen"),
+        pytest.param({"vragen": "Welk aspect?"}, "`vragen` ontbreekt", id="vragen geen lijst"),
+        pytest.param({"vragen": ["Welk aspect?"]}, "geen object", id="vraag geen object"),
+    ],
+)
+def test_een_formulier_buiten_de_regels_wordt_afgekeurd(args, in_melding):
+    melding = _afgekeurd(args)
+
+    assert melding is not None and melding.startswith("Fout:") and NAAM in melding
+    assert in_melding in melding
+
+
+@pytest.mark.parametrize("args", [None, "geen object"])
+def test_kapotte_argumenten_worden_afgekeurd(args):
+    assert modelformulier.afgekeurd(ToolCall("f1", NAAM, "{kapot", args), {}, VAAG, {}) is not None
+
+
+# ── Criterium 4: "Anders" voegt code toe ─────────────────────────────────────
+
+
+@pytest.mark.parametrize("label", ["Anders", "anders", "Iets anders", "Anders, namelijk…", "Anders:"])
+def test_een_optie_anders_van_het_model_wordt_afgekeurd(label):
+    args = {"vragen": [{"vraag": "Welk aspect?", "opties": [_optie("Mentale gezondheid", True), _optie(label)]}]}
+
+    melding = _afgekeurd(args)
+
+    assert melding is not None and "vrij antwoord" in melding
+
+
+def test_een_optie_met_anders_in_een_langer_label_mag():
+    args = {
+        "vragen": [{"vraag": "Welk aspect?", "opties": [_optie("Zoals nu", True), _optie("Anders dan vorig jaar")]}]
+    }
+
+    assert _afgekeurd(args) is None
+
+
+def test_het_getoonde_formulier_biedt_het_vrije_antwoord_via_code():
+    form = formulier.maak(modelformulier.vragen(GOED))
+
+    assert all("anders" not in o["label"].lower() for v in form["vragen"] for o in v["opties"])
+    assert formulier.als_tekst(form).splitlines()[0].endswith("; of anders)")
+    [eerste, _] = form["vragen"]
+    antwoord = formulier.toets(form, {"v1": {"anders": "Stress door huisvesting"}, "v2": {"keuze": "Als trend"}})
+    assert antwoord is not None and antwoord[0].anders == "Stress door huisvesting"
+    assert eerste["sleutel"] == "v1"
+
+
+# ── Criterium 3: geen vraag naar wat de vraag of het profiel al vastlegt ─────
+
+_SECTORVRAAG = {"vraag": "Over welk onderwijs gaat het?", "opties": [_optie("Hbo", True), _optie("Wo"), _optie("Mbo")]}
+_INSTELLINGSVRAAG = {
+    "vraag": "Welke instelling bedoel je?",
+    "opties": [_optie("Hogeschool Utrecht", True), _optie("Universiteit Utrecht")],
+}
+_JAARVRAAG = {"vraag": "Welk schooljaar?", "opties": [_optie("2023/24", True), _optie("2024/25")]}
+
+_REGISTER = [
+    {"naam": "Hogeschool Utrecht", "aliassen": ["HU"], "type": "hbo"},
+    {"naam": "Universiteit Utrecht", "aliassen": ["UU"], "type": "wo"},
+]
+
+
+@pytest.fixture
+def register(monkeypatch):
+    scopevraag = importlib.import_module("agent.scopevraag")
+    monkeypatch.setattr(scopevraag, "get_all", lambda: _REGISTER)
+    monkeypatch.setattr(instelling, "get_all", lambda: _REGISTER)
+
+
+@pytest.mark.parametrize(
+    ("vraag", "settings", "formuliervraag", "dimensie"),
+    [
+        pytest.param(VAAG, {"domein": "hbo"}, _SECTORVRAAG, "de sector", id="sector uit het profiel"),
+        pytest.param("welzijn van hbo-studenten", {}, _SECTORVRAAG, "de sector", id="sector in de vraag"),
+        pytest.param("studentenwelzijn bij de HU", {}, _SECTORVRAAG, "de sector", id="sector van de instelling"),
+        pytest.param(VAAG, {"instelling": "Hogeschool Utrecht"}, _INSTELLINGSVRAAG, "de instelling", id="profiel"),
+        pytest.param("studentenwelzijn bij de HU", {}, _INSTELLINGSVRAAG, "de instelling", id="instelling in vraag"),
+        pytest.param("studentenwelzijn in 2024", {}, _JAARVRAAG, "het schooljaar", id="jaar in de vraag"),
+        pytest.param("studentenwelzijn vorig schooljaar", {}, _JAARVRAAG, "het schooljaar", id="vorig schooljaar"),
+    ],
+)
+@pytest.mark.usefixtures("register")
+def test_een_vraag_naar_een_vastgelegde_dimensie_wordt_afgekeurd(vraag, settings, formuliervraag, dimensie):
+    args = {"vragen": [_vraag(), formuliervraag]}
+
+    melding = _afgekeurd(args, vraag, settings)
+
+    assert melding is not None and "vraag 2" in melding and dimensie in melding
+
+
+@pytest.mark.parametrize("formuliervraag", [_SECTORVRAAG, _INSTELLINGSVRAAG, _JAARVRAAG])
+@pytest.mark.usefixtures("register")
+def test_zonder_vastgelegde_dimensie_mag_dezelfde_vraag(formuliervraag):
+    assert _afgekeurd({"vragen": [formuliervraag]}, VAAG, {}) is None
+
+
+@pytest.mark.usefixtures("register")
+def test_de_toets_is_smal_een_vraag_over_iets_anders_mag_met_een_vol_profiel():
+    """Een te strenge toets laat het model nooit een formulier tonen: alleen een duidelijke treffer keurt af."""
+    settings = {"instelling": "Hogeschool Utrecht", "domein": "hbo"}
+    args = {
+        "vragen": [
+            _vraag(),
+            {"vraag": "Per instelling of landelijk?", "opties": [_optie("Landelijk", True), _optie("Per instelling")]},
+            {"vraag": "Welke opleidingsvorm?", "opties": [_optie("Hbo-bachelor", True), _optie("Hbo-master")]},
+        ]
+    }
+
+    assert _afgekeurd(args, "studentenwelzijn in 2024 bij de HU", settings) is None
+
+
+def test_de_dimensies_van_een_modelvraag_uit_tekst_of_opties():
+    assert modelformulier.dimensies(_SECTORVRAAG) == {"sector"}
+    assert modelformulier.dimensies({"vraag": "Welke sector?", "opties": []}) == {"sector"}
+    assert modelformulier.dimensies(_JAARVRAAG) == {"periode"}
+    assert modelformulier.dimensies({"vraag": "Welke?", "opties": [_optie("2022"), _optie("2023/24")]}) == {"periode"}
+    assert modelformulier.dimensies({"vraag": "Welke instelling?", "opties": []}) == {"instelling"}
+    assert modelformulier.dimensies(_vraag()) == set()
+
+
+# ── Criterium 5: de toolset ──────────────────────────────────────────────────
+
+
+def _namen(session: dict) -> set[str]:
+    return {t["function"]["name"] for t in tools_for(session)}
+
+
+def test_de_tool_staat_in_de_toolset_zolang_er_geen_formulier_was():
+    assert NAAM in _namen({}) and NAAM in _namen({"clarify_rondes": 0})
+    assert NAAM not in _namen({"clarify_rondes": 1})
+    assert "clarify_scope" not in _namen({"clarify_rondes": 1}) and "search_catalog" in _namen({"clarify_rondes": 1})
+
+
+def test_plan_voorleggen_in_de_toolset_is_ongewijzigd():
+    assert plankaart.TOOL_PLAN not in _namen({}) and plankaart.TOOL_PLAN not in _namen({"clarify_rondes": 1})
+    assert plankaart.TOOL_PLAN in _namen({plankaart.AAN: True})
+    assert plankaart.TOOL_PLAN in _namen({plankaart.AAN: True, "clarify_rondes": 1})
+    assert plankaart.TOOL_PLAN not in _namen({plankaart.AAN: True, plankaart.BEVESTIGD: {"stappen": []}})
+
+
+def test_na_een_formulier_keurt_code_een_aanroep_af_ook_als_hij_toch_komt():
+    melding = _afgekeurd(GOED, session={"clarify_rondes": 1})
+
+    assert melding is not None and "al een formulier" in melding
+
+
+# ── Criteria 1 en 6: een volledige beurt met een nagebootst model ────────────
+
+
+def _aanroep(args, call_id: str = "f1") -> StreamResult:
+    arguments = args if isinstance(args, str) else json.dumps(args)
+    return StreamResult(text="", tool_calls=[{"id": call_id, "name": NAAM, "arguments": arguments}])
+
+
+@pytest.fixture
+def model(monkeypatch, zonder_scopekaart):
+    """Een nagebootst model: elke ronde de volgende StreamResult uit `rondes`; `gezien` houdt per ronde de berichten en
+    de namen van de tools bij die het model kreeg."""
+    rondes: list[StreamResult] = []
+    gezien: list[dict] = []
+
+    async def fake_completion(*args, **kwargs):
+        gezien.append(
+            {"messages": list(kwargs["messages"]), "tools": {t["function"]["name"] for t in kwargs.get("tools") or []}}
+        )
+        return object()
+
+    async def fake_accumulate(stream, stop_event=None, emit=None):
+        return rondes.pop(0)
+
+    async def binnen(session, emit):
+        return True
+
+    monkeypatch.setattr(loop_module, "acompletion_with_backoff", fake_completion)
+    monkeypatch.setattr(loop_module, "accumulate_stream", fake_accumulate)
+    monkeypatch.setattr(chat, "_binnen_limiet", binnen)
+    monkeypatch.setattr(chat, "_model", lambda session: "openai/gpt-4o")
+    monkeypatch.setattr(chat, "AUTH_ENABLED", False)
+    return rondes, gezien
+
+
+def _actie(actie: str, msg: dict, session: dict) -> list[dict]:
+    events: list[dict] = []
+
+    async def emit(event):
+        events.append(event)
+
+    async def scenario():
+        taak = await chat.ACTIES[actie]({"action": actie, **msg}, session, emit, None)
+        if taak is not None:
+            await taak
+
+    asyncio.run(scenario())
+    return events
+
+
+def _soort(events: list[dict], soort: str) -> list[dict]:
+    return [e for e in events if e["type"] == soort]
+
+
+def test_een_goedgekeurd_modelformulier_eindigt_de_beurt_als_een_formulier_uit_code(model):
+    rondes, gezien = model
+    rondes.append(_aanroep(GOED))
+    session = chat._new_session()
+
+    events = _actie("message", {"content": VAAG}, session)
+
+    assert NAAM in gezien[0]["tools"]
+    [form] = _soort(events, "clarification")
+    assert "vast" not in form
+    assert _soort(events, "message_cancel") and not _soort(events, "message_end")
+    assert [v["sleutel"] for v in form["vragen"]] == ["v1", "v2"]
+    # In de je-vorm, met de kop van het model en de beschrijving van de optie.
+    assert form["vragen"][1]["vraag"] == "Wil je de cijfers per studiejaar of als trend?"
+    assert form["vragen"][1]["kop"] == "Weergave"
+    assert form["vragen"][1]["opties"][1] == {"label": "Als trend", "beschrijving": "Alle metingen naast elkaar."}
+    assert [o.get("aanbevolen", False) for o in form["vragen"][0]["opties"]] == [True, False]
+    # Zonder kop van het model: de vraag zelf, zonder vraagteken.
+    assert form["vragen"][0]["kop"] == "Welk aspect van welzijn bedoel je"
+    # Het formulier staat open; het gesprek heeft het als tekst, niet als antwoord in `turns`.
+    assert session[formulier.OPEN]["id"] == form["id"] and session[formulier.OPEN]["rondes"] == 0
+    assistent = [m for m in session["messages"] if m["role"] == "assistant"]
+    assert assistent[-1]["content"] == formulier.als_tekst(form)
+    assert [m["content"] for m in session["messages"] if m["role"] == "tool"] == [modelformulier.OPEN_MELDING]
+    assert session.get("turns", []) == []
+
+
+def test_een_vage_vraag_krijgt_een_formulier_nooit_twee(model):
+    """Criterium 1: na het antwoord (`clarify_rondes` = 1) staat de tool er niet meer en toont een aanroep niets."""
+    rondes, gezien = model
+    rondes.append(_aanroep(GOED))
+    session = chat._new_session()
+    _actie("message", {"content": VAAG}, session)
+    open_form = session[formulier.OPEN]
+
+    # Het antwoord, met het vrije "Anders" bij de eerste vraag; het model probeert daarna toch een tweede formulier.
+    rondes.extend([_aanroep(GOED, "f2"), StreamResult(text=ANTWOORD, tool_calls=[])])
+    antwoorden = {"v1": {"anders": "Stress door huisvesting"}, "v2": {"keuze": "Laatste meting"}}
+    events = _actie("clarification_form", {"id": open_form["id"], "antwoorden": antwoorden}, session)
+
+    assert session["clarify_rondes"] == 1
+    assert session["clarify_keuzes"] == ["Stress door huisvesting", "Laatste meting"]
+    assert NAAM not in gezien[1]["tools"] and "clarify_scope" not in gezien[1]["tools"]
+    assert _soort(events, "clarification") == []
+    terugmelding = [m for m in gezien[2]["messages"] if m.get("role") == "tool"][-1]
+    assert terugmelding["content"].startswith("Fout:") and "al een formulier" in terugmelding["content"]
+    assert ANTWOORD in _soort(events, "message_end")[-1]["content"]
+
+
+def test_een_ongeldig_antwoord_op_het_modelformulier_start_niets(model):
+    """Criterium 6: het antwoord gaat door `formulier.toets`, zoals bij een formulier uit code."""
+    rondes, _ = model
+    rondes.append(_aanroep(GOED))
+    session = chat._new_session()
+    _actie("message", {"content": VAAG}, session)
+    open_form = session[formulier.OPEN]
+
+    events = _actie("clarification_form", {"id": open_form["id"], "antwoorden": {"v1": {"keuze": "Havo"}}}, session)
+
+    assert [e["message"] for e in events] == [formulier.ONGELDIG]
+    assert session["clarify_rondes"] == 0 and session[formulier.OPEN]["id"] == open_form["id"]
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        pytest.param({"vragen": [_vraag(f"Vraag {i}?") for i in range(5)]}, id="5 vragen"),
+        pytest.param({"vragen": [_vraag(n=1)]}, id="1 optie"),
+        pytest.param({"vragen": [{**_vraag(), "opties": [_optie("Mentale gezondheid", True), _optie("Anders")]}]}),
+        pytest.param('{"vragen": [kapot', id="kapotte JSON"),
+    ],
+)
+def test_een_afgekeurd_formulier_komt_niet_in_beeld_en_de_beurt_gaat_door(model, args):
+    rondes, gezien = model
+    rondes.extend([_aanroep(args), StreamResult(text=ANTWOORD, tool_calls=[])])
+    session = chat._new_session()
+
+    events = _actie("message", {"content": VAAG}, session)
+
+    assert _soort(events, "clarification") == []
+    assert formulier.OPEN not in session and session["clarify_rondes"] == 0
+    assert ANTWOORD in _soort(events, "message_end")[-1]["content"]
+    terugmelding = next(m for m in gezien[1]["messages"] if m.get("role") == "tool")
+    assert terugmelding["content"].startswith("Fout:")
+
+
+def test_na_een_afgekeurd_formulier_mag_het_model_een_goed_formulier_tonen(model):
+    rondes, _ = model
+    rondes.extend([_aanroep({"vragen": [_vraag(n=1)]}), _aanroep(GOED, "f2")])
+    session = chat._new_session()
+
+    events = _actie("message", {"content": VAAG}, session)
+
+    [form] = _soort(events, "clarification")
+    assert len(form["vragen"]) == 2 and "vast" not in form

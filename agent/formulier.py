@@ -1,8 +1,8 @@
 """Het verduidelijkingsformulier (#1304, #1306): alle open vragen bij één vraag in één blok, met één bevestiging.
 
 Eerder kwam elke open dimensie als losse kaart, tot drie na elkaar, en elke klik was een verzoek voor de tempolimiet. Nu
-krijgt een vraag hoogstens één formulier: de vragen uit code (agent/scopevraag.py) samen, of de ene vraag van het model
-(`clarify_scope`). Per vraag radiobuttons, of vinkjes bij `meerdere`, een aanbevolen optie die vooraf gekozen staat, en
+krijgt een vraag hoogstens één formulier: de vragen uit code (agent/scopevraag.py) samen, de ene vraag van het model
+(`clarify_scope`), of het formulier van het model na de toets in code (`formulier_voorleggen`, agent/modelformulier.py). Per vraag radiobuttons, of vinkjes bij `meerdere`, een aanbevolen optie die vooraf gekozen staat, en
 altijd een vrij "Anders"-antwoord. Een vraag met `alleen_bij` staat er alleen als op een eerdere vraag die optie gekozen is.
 
 Dit module bouwt het formulier, toetst de antwoorden die terugkomen en maakt er de tekst van die het gesprek in gaat:
@@ -18,6 +18,9 @@ from dataclasses import dataclass
 
 # Hoogstens zoveel vragen in één formulier, uit code en van het model (besluit 7 in #1304).
 MAX_VRAGEN = 4
+# Hoogstens zoveel formulieren voor één vraag, uit code of van het model (#1304, besluit 4); daarna gaat het model door
+# met aannames, die het onder "Uitgangspunt" noemt.
+MAX_RONDES = 1
 # Een vrij antwoord is een korte afbakening, geen nieuwe vraag.
 MAX_ANDERS = 300
 # Het open formulier in de sessie: wat de server bij `clarification_form` verwacht, en waarmee "Wijzig" terugzet.

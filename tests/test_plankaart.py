@@ -17,7 +17,7 @@ from agent.loop import ToolCall
 from agent.run import tools_for
 from core import geavanceerd
 from routes import chat
-from tools import SCHEMAS, store
+from tools import store
 from tools.canoniek import aanroep
 from tools.store import KeyMeta
 
@@ -125,7 +125,9 @@ def test_zonder_geavanceerd_krijgt_een_koppelvraag_geen_kaart_en_dezelfde_stroom
     zonder = _actie("message", {"content": KOPPELVRAAG}, session)
 
     assert session[plankaart.AAN] is False
-    assert tools_for(session) is SCHEMAS
+    # Dezelfde toolset als een sessie die de plankaart niet kent (met het modelformulier zolang er geen formulier was).
+    assert tools_for(session) == tools_for({})
+    assert plankaart.TOOL_PLAN not in {t["function"]["name"] for t in tools_for(session)}
     assert _soort(zonder, "plan") == []
     assert [n for n, _ in laders] == ["get_maat"]
     assert nepmodel.KOP in _soort(zonder, "message_end")[-1]["content"]

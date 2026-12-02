@@ -27,6 +27,7 @@ from . import (
     figuurstappen,
     formulier,
     manifest,
+    modelformulier,
     plankaart,
     recepten,
     verschilverklaring,
@@ -252,6 +253,29 @@ async def _handle_plan(
     return ""
 
 
+async def _handle_modelformulier(
+    call: ToolCall, turn_history: list[dict], messages: list[dict], session: dict, emit: Emit
+) -> str:
+    """Beëindig de beurt met het formulier van het model (#1317), zoals een formulier uit code, maar zonder `vast`.
+
+    De vragen en opties komen van het model, na de toets in code (agent/modelformulier.py), in de je-vorm; het vrije
+    "Anders" voegt het formulier zelf toe. In het gesprek staat het formulier als tekst (de assistentbeurt met de
+    aanroep) en het toolresultaat "voorgelegd"; tekst die het model vóór de aanroep schreef, komt niet in beeld."""
+    form = formulier.maak(modelformulier.vragen(call.args))
+    tekst = formulier.als_tekst(form)
+    for m in turn_history:
+        if m.get("role") == "assistant" and any(tc.get("id") == call.id for tc in m.get("tool_calls") or []):
+            m["content"] = tekst
+        if m.get("role") == "tool" and m.get("tool_call_id") == call.id:
+            m["content"] = modelformulier.OPEN_MELDING
+    messages.extend(turn_history)
+    session["_clarified"] = True
+    logger.info("MODELFORMULIER voorgelegd  vragen=%d", len(form["vragen"]))
+    await emit({"type": "message_cancel"})
+    await _open_formulier(form, messages, session, emit, vast=False)
+    return ""
+
+
 def _optie_in_je_vorm(optie):
     if isinstance(optie, str):
         return je_vorm(optie)
@@ -376,7 +400,7 @@ def _veilige_vervolgbronnen(tekst: str, session: dict) -> tuple[list[str], dict[
 
 # Hoogstens één formulier voor één vraag, uit code of van het model (#1304, besluit 4); daarna gaat het model door met
 # aannames, die het onder "Uitgangspunt" noemt.
-_MAX_CLARIFY_RONDES = 1
+_MAX_CLARIFY_RONDES = formulier.MAX_RONDES
 
 # De optielabels van de kaarten uit code in deze reeks: een keuze daaruit telt niet voor de zoekpoort (#968).
 _CODE_OPTIES = "clarify_code_opties"
@@ -424,9 +448,12 @@ def tools_for(session: dict) -> list[dict]:
     meer (#75, #932, #1306): daarna gaat het model door met aannames, in code en niet alleen in de prompt.
 
     Met "Geavanceerd" komt `plan_voorleggen` erbij (#1268), behalve in de beurt die een bevestigd plan uitvoert; de
-    plankaart telt niet als verduidelijking. Zonder Geavanceerd is de toolset dezelfde lijst als vóór #1268."""
+    plankaart telt niet als verduidelijking. Zonder Geavanceerd is de toolset dezelfde lijst als vóór #1268.
+
+    `formulier_voorleggen` (#1317) volgt dezelfde regel als clarify_scope: erbij zolang de vraag geen formulier had,
+    uit code of van het model, eruit erna."""
     tools = (
-        SCHEMAS
+        [*SCHEMAS, modelformulier.SCHEMA]
         if session.get("clarify_rondes", 0) < _MAX_CLARIFY_RONDES
         else [t for t in SCHEMAS if t["function"]["name"] != TOOL_CLARIFY_SCOPE]
     )
@@ -643,6 +670,8 @@ async def _vroeg_einde(
         session["_last_turn_tool_calls"] = result.tool_calls
         if result.halted_on.name == plankaart.TOOL_PLAN:
             return await _handle_plan(result.halted_on, nieuw, messages, session, emit, result.steps)
+        if result.halted_on.name == modelformulier.TOOL_FORMULIER:
+            return await _handle_modelformulier(result.halted_on, nieuw, messages, session, emit)
         return await _handle_clarify_scope(result.halted_on, result.text, nieuw, messages, session, emit)
     if result.exhausted:
         text_content = zonder_antwoord(result.steps)
@@ -934,9 +963,20 @@ async def run(
             stand.geladen = True
         await _bewaar_stap(session, emit, call, uitkomst, figure)
 
+    # Het formulier van het model (#1317): wat de vraag of het profiel al vastlegt, één keer per beurt en buiten de event
+    # loop (het register laadt over het netwerk); alleen nodig zolang de tool er is.
+    formuliervraag = _vraag_met_keuzes(messages, session)
+    formulier_vast = (
+        await asyncio.to_thread(modelformulier.vastgelegd, formuliervraag, settings)
+        if session.get("clarify_rondes", 0) < _MAX_CLARIFY_RONDES
+        else frozenset()
+    )
+
     def halt_afgekeurd(call: ToolCall) -> str | None:
         if call.name == plankaart.TOOL_PLAN:
             return plankaart.afgekeurd(call, session, stand)
+        if call.name == modelformulier.TOOL_FORMULIER:
+            return modelformulier.afgekeurd(call, session, formuliervraag, settings, vast=formulier_vast)
         return verduidelijking_afgekeurd(call)
 
     def weiger(call: ToolCall, ronde: list[ToolCall]) -> str | None:
@@ -961,8 +1001,16 @@ async def run(
                         on_llm_start=lambda: emit(_berichtstart()),
                         on_tool_result=na_stap if met_plan else partial(_bewaar_stap, session, emit),
                         tool_limits=_TOOL_LIMITS,
-                        halt_on=frozenset({TOOL_CLARIFY_SCOPE, *([plankaart.TOOL_PLAN] if met_plan else [])}),
-                        halt_check=halt_afgekeurd if met_plan else verduidelijking_afgekeurd,
+                        # Het modelformulier staat er altijd in: ook als de tool niet in de toolset staat, toont een
+                        # aanroep geen formulier maar een melding (halt_afgekeurd).
+                        halt_on=frozenset(
+                            {
+                                TOOL_CLARIFY_SCOPE,
+                                modelformulier.TOOL_FORMULIER,
+                                *([plankaart.TOOL_PLAN] if met_plan else []),
+                            }
+                        ),
+                        halt_check=halt_afgekeurd,
                         max_iterations=MAX_TOOL_ITERATIONS,
                         max_result_chars=_MAX_TOOL_RESULT_CHARS,
                         check=check,
