@@ -16,8 +16,10 @@ from agent import formulier, modelformulier, plankaart
 from agent.loop import ToolCall
 from agent.run import tools_for
 from agent.stream import StreamResult
+from core import metrics
 from routes import chat
-from tools import instelling
+from scripts import kwaliteitsaudit
+from tools import LABELS, instelling
 
 run_module = importlib.import_module("agent.run")
 loop_module = importlib.import_module("agent.loop")
@@ -247,6 +249,13 @@ def test_plan_voorleggen_in_de_toolset_is_ongewijzigd():
     assert plankaart.TOOL_PLAN in _namen({plankaart.AAN: True})
     assert plankaart.TOOL_PLAN in _namen({plankaart.AAN: True, "clarify_rondes": 1})
     assert plankaart.TOOL_PLAN not in _namen({plankaart.AAN: True, plankaart.BEVESTIGD: {"stappen": []}})
+
+
+def test_de_tool_telt_in_de_kwaliteitstellers_onder_zijn_eigen_naam():
+    # De tool staat in tools/schemas.py, dus hoort hij bij tools.LABELS: de tellers en de wekelijkse kwaliteitsaudit
+    # lezen dezelfde lijst, en een weigering van de tool telt onder zijn naam, niet als `overig`.
+    assert NAAM in LABELS and NAAM in kwaliteitsaudit.toolnamen()
+    assert metrics.tool_label(NAAM) == NAAM
 
 
 def test_na_een_formulier_keurt_code_een_aanroep_af_ook_als_hij_toch_komt():
