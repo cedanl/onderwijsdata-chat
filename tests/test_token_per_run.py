@@ -223,11 +223,13 @@ def test_een_storing_bij_de_controle_geeft_een_melding_geen_run_en_de_verbinding
     echte = db.is_token_revoked
     aanroepen = {"n": 0}
 
-    def eerst_goed_dan_storing(*args):
-        aanroepen["n"] += 1
+    def eerst_goed_dan_storing(token_hash, user_hash, start):
+        # Elke controle begint met het pseudoniem; de terugval op de oude vorm (core/auth.py) hoort bij dezelfde.
+        if user_hash.startswith("h1:"):
+            aanroepen["n"] += 1
         if aanroepen["n"] > 1:
             raise sqlite3.OperationalError("database is locked")
-        return echte(*args)
+        return echte(token_hash, user_hash, start)
 
     monkeypatch.setattr(db, "is_token_revoked", eerst_goed_dan_storing)
     with _verbind(client, _token()) as ws:
