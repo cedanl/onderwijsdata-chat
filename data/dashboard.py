@@ -2092,20 +2092,31 @@ def _match_aandelen(
 ) -> dict[str, tuple[float, float] | None]:
     """Per sector (diploma-aandeel, vacature-aandeel).
 
-    De vacatures per sector zijn gewogen (een bedrijfstak bij meer sectoren telt naar rato), dus hun som is het totaal
-    en tellen beide aandelen op tot 1. Een sector met een reden uit _match_reden krijgt None: zonder bedrijfstak in de
-    koppeltabel, zonder cijfer van CBS, zonder vacatures, of met minder dan _MATCH_MIN_GEDIPLOMEERDEN gediplomeerden
-    (#952). Zo'n kleine sector telt wel mee in de totalen: de
-    aandelen van de andere veranderen niet.
+    De noemer van beide aandelen is dezelfde verzameling sectoren: de sectoren van de instelling in
+    `vacatures_per_sector`. Het diploma-aandeel deelt door de gediplomeerden van die sectoren, het vacature-aandeel door
+    hun vacatures. Een sector zonder bedrijfstak in de koppeltabel (Entree) of zonder cijfer van CBS staat niet in
+    `vacatures_per_sector` en telt dus in geen van beide noemers mee; tot #1338 telde hij wel in de diploma-noemer, wat
+    elke andere sector naar schaarste schoof. De vacatures per sector zijn gewogen (een bedrijfstak bij meer sectoren
+    telt naar rato), dus beide aandelen tellen over die sectoren op tot 1.
+
+    Een sector met een reden uit _match_reden krijgt None: zonder bedrijfstak in de koppeltabel, zonder cijfer van
+    CBS, zonder vacatures, of met minder dan _MATCH_MIN_GEDIPLOMEERDEN gediplomeerden (#952). Zo'n kleine sector telt
+    wel mee in beide noemers: de aandelen van de andere veranderen niet.
     """
-    totaal_dipl = sum(gps.values())
-    totaal_vac = sum(vacatures_per_sector.values())
+    aandelen = _aandelen(gps, vacatures_per_sector)
     return {
-        sector: None
-        if _match_reden(sector, gps, vacatures_per_sector, scm)
-        else (n / totaal_dipl, vacatures_per_sector.get(sector, 0) / totaal_vac)
-        for sector, n in gps.items()
+        sector: None if _match_reden(sector, gps, vacatures_per_sector, scm) else aandelen[sector] for sector in gps
     }
+
+
+def _aandelen(gps: dict[str, float], vacatures_per_sector: dict[str, int]) -> dict[str, tuple[float, float]]:
+    """(diploma-aandeel, vacature-aandeel) voor elke sector in `vacatures_per_sector`, beide over die sectoren; leeg
+    zonder gediplomeerden of zonder vacatures daarin."""
+    totaal_dipl = sum(gps.get(sector, 0) for sector in vacatures_per_sector)
+    totaal_vac = sum(vacatures_per_sector.values())
+    if not totaal_dipl or not totaal_vac:
+        return {}
+    return {sector: (gps.get(sector, 0) / totaal_dipl, n / totaal_vac) for sector, n in vacatures_per_sector.items()}
 
 
 def _match_weggelaten(

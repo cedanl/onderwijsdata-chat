@@ -178,7 +178,8 @@ Landelijk heten zoals op Mijn instelling ("BOL voltijd", "Extraneus"), niet naar
   laatste drie diplomajaren: per ho-onderdeel uit `p04hogdipl`, per mbo-hoofdgroep uit `gediplomeerde-mbo-studenten`.
   Eerder stond voor het mbo `TOTAAL MBO` (ingeschrevenen) in dit veld.
 - **Aansluiting op de arbeidsmarkt** (`match_score`): per sector het aandeel in de vacatures van zijn bedrijfstakken
-  (`vacatures_per_sector`) tegenover het aandeel in de gediplomeerden, beide binnen de sectoren van de instelling. De
+  (`vacatures_per_sector`) tegenover het aandeel in de gediplomeerden, beide binnen de sectoren van de instelling met
+  vacaturegegevens (een sector zonder koppeling of zonder CBS-cijfer telt in geen van beide noemers mee). De
   vacatures zijn het gemiddelde van de laatste vier kwartalen van CBS 83599NED per SBI-sectie
   (`vacatures_per_bedrijfstak`), verdeeld over de sectoren met de koppeltabel `data/sbi_onderwijssector.csv` (kolom mbo,
   of hbo of wo naar het type van de instelling; `sector_sbi_mapping` geeft per sector zijn secties). Het team stelde die

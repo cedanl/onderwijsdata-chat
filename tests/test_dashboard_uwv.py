@@ -102,15 +102,16 @@ def test_een_sector_zonder_koppeling_krijgt_geen_score_maar_de_reden(cbs_stand):
 def test_de_score_rekent_met_het_gemiddelde_van_vier_kwartalen(cbs_stand):
     uit = _match(dict(_HO))
 
-    # Diploma-aandelen 50/140 en 50/140; vacature-aandelen 1450/2200 en 750/2200 (het gemiddelde, niet het laatste
-    # kwartaal: K had 500 in het laatste kwartaal en 300 gemiddeld).
-    dipl = 50 / 140
+    # Diploma-aandelen 50/100 en 50/100 (SECTOROVERSTIJGEND heeft geen koppeling en telt in geen van beide noemers);
+    # vacature-aandelen 1450/2200 en 750/2200 (het gemiddelde, niet het laatste kwartaal: K had 500 in het laatste
+    # kwartaal en 300 gemiddeld).
+    dipl = 50 / 100
     assert uit["match_verhouding"] == {
         "ECONOMIE": round((750 / 2200) / dipl, 2),
         "SECTOROVERSTIJGEND": None,
         "TECHNIEK": round((1450 / 2200) / dipl, 2),
     }
-    assert uit["match_score"] == {"ECONOMIE": "evenwicht", "SECTOROVERSTIJGEND": None, "TECHNIEK": "schaarste"}
+    assert uit["match_score"] == {"ECONOMIE": "overaanbod", "SECTOROVERSTIJGEND": None, "TECHNIEK": "schaarste"}
 
 
 def test_een_bedrijfstak_zonder_cijfer_is_geen_nul():
@@ -171,8 +172,9 @@ def test_match_scores_zonder_vacatures_is_alles_none(vacatures):
 
 
 def test_match_verhouding_is_vacature_aandeel_gedeeld_door_diploma_aandeel():
-    # #949: de lengte van de staaf. TECHNIEK 0,2 / 0,76 = 0,26 (overaanbod, onder 1 / 1,2); ECONOMIE 0,8 / 0,19 = 4,2
-    # (schaarste, boven 1,2); ONDERWIJS heeft geen bedrijfstak en dus geen verhouding, net als geen label.
+    # #949: de lengte van de staaf. TECHNIEK 0,2 / 0,8 = 0,25 (overaanbod, onder 1 / 1,2); ECONOMIE 0,8 / 0,2 = 4,0
+    # (schaarste, boven 1,2); ONDERWIJS heeft geen bedrijfstak en dus geen verhouding, net als geen label, en telt in
+    # geen van beide noemers.
     gps = {"TECHNIEK": 320, "ECONOMIE": 80, "ONDERWIJS": 20}
     vacatures = {"TECHNIEK": 200, "ECONOMIE": 800}
     scm = {**_DEELKAART, "ONDERWIJS": []}
@@ -180,7 +182,7 @@ def test_match_verhouding_is_vacature_aandeel_gedeeld_door_diploma_aandeel():
     verhouding = dashboard._match_verhoudingen(gps, vacatures, scm)
     scores = dashboard._match_scores(gps, vacatures, scm)
 
-    assert verhouding == {"TECHNIEK": 0.26, "ECONOMIE": 4.2, "ONDERWIJS": None}
+    assert verhouding == {"TECHNIEK": 0.25, "ECONOMIE": 4.0, "ONDERWIJS": None}
     assert scores == {"TECHNIEK": "overaanbod", "ECONOMIE": "schaarste", "ONDERWIJS": None}
     drempel = dashboard._MATCH_DREMPEL
     assert (techniek := verhouding["TECHNIEK"]) is not None and techniek < 1 / drempel
@@ -233,6 +235,51 @@ def test_elke_sector_zonder_label_heeft_een_reden():
     assert dashboard._match_weggelaten(gps, {}, scm) == dict.fromkeys(gps, dashboard._MATCH_GEEN_VACATURES)
     scores = dashboard._match_scores(gps, {"TECHNIEK": 5, "ECONOMIE": 5}, scm)
     assert {s for s, label in scores.items() if label is None} == {"ECONOMIE", "ONDERWIJS"}
+
+
+# ─── Beide aandelen over dezelfde sectoren ───────────────────────────────────────────────────────────────────────────
+
+
+def test_gelijke_aandelen_geven_evenwicht_ook_naast_een_sector_zonder_koppeling():
+    # Diploma's precies zoals de vacatures verdeeld; Entree hoort bij geen bedrijfstak. Telde Entree wel mee in de
+    # diploma-noemer en niet in de vacature-noemer, dan kreeg elke andere sector een verhouding boven 1.
+    gps = {"Techniek": 600, "Economie": 300, "Zorg": 100, "Entree": 1000}
+    vacatures = {"Techniek": 1200, "Economie": 600, "Zorg": 200}
+    scm = {"Techniek": ["C"], "Economie": ["K"], "Zorg": ["Q"], "Entree": []}
+
+    verhouding = dashboard._match_verhoudingen(gps, vacatures, scm)
+    scores = dashboard._match_scores(gps, vacatures, scm)
+    weggelaten = dashboard._match_weggelaten(gps, vacatures, scm)
+
+    assert {s: v for s, v in verhouding.items() if scores[s]} == dict.fromkeys(vacatures, 1.0)
+    assert {s: label for s, label in scores.items() if label} == dict.fromkeys(vacatures, "evenwicht")
+    assert weggelaten == {"Entree": dashboard._MATCH_GEEN_KOPPELING}
+
+
+def test_een_sector_zonder_cbs_cijfer_telt_in_geen_van_beide_noemers():
+    gps = {"Techniek": 600, "Economie": 300, "Onderwijs": 900}
+    vacatures = {"Techniek": 1200, "Economie": 600}  # Onderwijs heeft bedrijfstakken, maar CBS geen cijfer
+    scm = {"Techniek": ["C"], "Economie": ["K"], "Onderwijs": ["P"]}
+
+    assert dashboard._match_verhoudingen(gps, vacatures, scm) == {"Techniek": 1.0, "Economie": 1.0, "Onderwijs": None}
+    assert dashboard._match_weggelaten(gps, vacatures, scm) == {"Onderwijs": dashboard._MATCH_GEEN_GEGEVENS}
+
+
+def test_een_sector_onder_de_minimumgrens_blijft_in_beide_noemers():
+    # TECHNIEK heeft geen label (te weinig), maar telt mee: ECONOMIE heeft 600 van de 620 diploma's en 100 van de
+    # 1000 vacatures. Zonder TECHNIEK in beide noemers waren beide aandelen 1 en de verhouding 1,00.
+    gps = {"TECHNIEK": 20, "ECONOMIE": 600}
+    vacatures = {"TECHNIEK": 900, "ECONOMIE": 100}
+
+    verhouding = dashboard._match_verhoudingen(gps, vacatures, _DEELKAART)
+
+    assert verhouding == {"TECHNIEK": None, "ECONOMIE": round((100 / 1000) / (600 / 620), 2)}
+    assert dashboard._match_weggelaten(gps, vacatures, _DEELKAART) == {"TECHNIEK": dashboard._MATCH_TE_WEINIG}
+
+
+def test_de_docstring_noemt_de_noemer_van_beide_aandelen():
+    doc = dashboard._match_aandelen.__doc__ or ""
+    assert "noemer" in doc and "vacatures_per_sector" in doc
 
 
 # --- #228: het dashboard telt DUO -1 niet als getal mee, net als de chat ---
