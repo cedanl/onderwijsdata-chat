@@ -89,7 +89,10 @@ def test_run_analysis_returns_code():
     code = "result = df.sum()"
     snippet = generate("run_analysis", {"code": code})
     assert snippet is not None
-    assert snippet == code
+    # Het script met de imports die de sandbox kant-en-klaar geeft, en zijn uitkomst als laatste regel (#1374).
+    assert snippet.startswith("import pandas as pd\n")
+    assert f"\n{code}\nprint(result)" in snippet
+    assert snippet.endswith("print(result)")
 
 
 def test_get_duo_data():

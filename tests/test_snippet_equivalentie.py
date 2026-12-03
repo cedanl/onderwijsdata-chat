@@ -323,6 +323,7 @@ def opnemer(duo_fixtures, monkeypatch) -> Generator[Opnemer, None, None]:
     # Met cache_clear, zoals de echte: de actualiteitsklok van de CBS-metadata leegt hem (tools/cbs.py).
     definities = functools.cache(lambda dataset_id: tabellen[dataset_id]["definitions"])
     monkeypatch.setattr(tools.cbs, "definitions", definities)
+
     def get(dataset_id, endpoint, **params):
         return tabellen[dataset_id]["get"].get(endpoint, [])
 
@@ -376,6 +377,9 @@ class Geval:
     stappen: tuple[tuple[str, dict], ...]
     # Vergelijk ook de kolommen van `df` in de snippet met de tabel van de app (alleen waar de app de bronkolommen houdt).
     kolommen: bool = False
+    # Elke laadstap reproduceert alleen zijn eigen aanroep, de stappen erna alles wat de app tot dan laadde: voor een
+    # geval dat twee tabellen los laadt en ze in één stap leest (run_analysis met `df` en `store_get`, #1372).
+    losse_laadstappen: bool = False
 
 
 def _p01_bestand(index: int) -> dict:
@@ -530,6 +534,23 @@ GEVALLEN = [
         "run_analysis",
         (_DUO, (TOOL_RUN_ANALYSIS, {"data_key": Vorige(), "code": "result = int(df['AANTAL_INGESCHREVENEN'].sum())"})),
     ),
+    # Een eigen berekening die naast `df` een tweede tabel met store_get leest: de snippet laadt beide (#1372).
+    Geval(
+        "run_analysis_store_get",
+        (
+            _DUO,
+            (TOOL_GET_DUO_DATA, {"dataset_id": "p01hoinges", "resource": 4}),
+            (
+                TOOL_RUN_ANALYSIS,
+                {
+                    "data_key": "duo:p01hoinges:1",
+                    "code": "andere = store_get('duo:p01hoinges:4')\n"
+                    "result = int(df['AANTAL_INGESCHREVENEN'].sum()) + len(andere)",
+                },
+            ),
+        ),
+        losse_laadstappen=True,
+    ),
     Geval(
         "create_plot",
         (
@@ -608,7 +629,8 @@ def test_de_snippet_laadt_wat_de_app_laadde(opnemer, geval: Geval):
     for tool, ruw in geval.stappen:
         args = _invullen(ruw, vorige)
         result, _ = tools.dispatch(tool, args)
-        app += opnemer.wis()
+        stap = opnemer.wis()
+        app += stap
         key = _data_key(result)
         assert key or _eindstap(tool), f"{tool} gaf geen data_key: {result[:300]}"
         # Zoals agent/loop.py: de snippet uit de ruwe argumenten van het model, de response en de recepten van de sessie.
@@ -621,7 +643,8 @@ def test_de_snippet_laadt_wat_de_app_laadde(opnemer, geval: Geval):
             continue
         namespace, fout = _draai(code)
         uit_snippet = opnemer.wis()
-        verschil = _verschil(_zonder_hulp(app), _zonder_hulp(uit_snippet))
+        verwacht = stap if geval.losse_laadstappen and tool in snippet._LAADREGELS else app
+        verschil = _verschil(_zonder_hulp(verwacht), _zonder_hulp(uit_snippet))
         assert not verschil, f"{tool} {ruw}: de snippet laadt iets anders dan de app\n{verschil}\n\n{code}"
         assert fout is None, f"{tool} {ruw}: de snippet faalt met {fout!r}\n\n{code}"
         if geval.kolommen and key:
