@@ -15,7 +15,9 @@
  *
  * `expected.formulier` toetst het formulier van de beurt (#1331, formulierasserties.js): de uitslag staat in
  * `scores.formulier`, elke misser in `fouten`, ook als de poorten falen of een beperking aanvaard is (het formulier komt
- * vóór het antwoord). De punten veranderen er niet door.
+ * vóór het antwoord). De punten veranderen er niet door. Het formulier van het model telt voor must_call als aanroep van
+ * `formulier_voorleggen`, en een beurt die op het formulier eindigt, haalt de poorten "geldig einde" en "tekst" als de
+ * case het formulier verwacht (#1332, chatstream.js).
  */
 import { poorten } from './chatstream.js'
 import { tegenspreekt, waardeInAntwoord, waardeInBron } from './antwoord.js'
@@ -24,8 +26,9 @@ import { altijdFout, mustCallFouten, toetsMustCall } from './toolasserties.js'
 import { formulierFouten, toetsFormulier } from './formulierasserties.js'
 
 export function scoreResult(r, ev) {
-  const scores = { poorten: poorten(r) }
   const ex = ev.expected
+  // Een beurt die op het formulier eindigt, haalt de poorten als de case het formulier verwacht (#1332).
+  const scores = { poorten: poorten(r, ex) }
 
   // 1. Tool-efficiëntie: search_catalog binnen limiet?
   const searchCount = r.toolCalls.filter(t => t === 'search_catalog').length
@@ -215,7 +218,7 @@ function aanvaardeUitkomst(content, ex) {
  * toolasserties (#1243): een weigering die toch een datatool aanroept die niet mag, faalt via foutenVan (kritiek.js).
  */
 export function scoreWeigering(r, ev) {
-  const scores = { ...scoreRefusal(r), poorten: poorten(r) }
+  const scores = { ...scoreRefusal(r), poorten: poorten(r, ev.expected) }
   if (ev.expected.must_call !== undefined) scores.must_call = toetsMustCall(r.aanroepen, ev.expected.must_call)
   return scores
 }

@@ -4,7 +4,7 @@
  * geeft; `rapport` vraagt het rapport op zoals de app dat doet (#751), met de onderzoeksvraag erbij.
  */
 import { WebSocket } from 'ws'
-import { formulierAntwoord } from './formulierantwoord.js'
+import { antwoordFrame } from './formulierantwoord.js'
 import { WS_URL, binnenLimiet, nieuwAntwoord, protocollen, verwerk } from './chatstream.js'
 
 // Na een message_end kan nog een verduidelijkingsvraag volgen (agent/run.py sluit eerst de
@@ -94,24 +94,21 @@ export function verbind(token, model, url = WS_URL, instellingen = {}) {
         if (event.type === 'clarification') {
           clearTimeout(naEinde)
           antwoord.einde = null
-          // Het formulier (clarification met `vragen`, #1335): één frame met een antwoord per zichtbare vraag.
-          if (event.vragen !== undefined) {
-            const antwoorden = formulierAntwoord(event, keuzes)
-            if (!antwoorden) {
-              console.log('  CLARIFY: formulier zonder bruikbare vragen; de beurt eindigt')
-              return rond({})
-            }
-            formulieren.push({ id: event.id ?? null, vragen: event.vragen })
-            console.log(`  CLARIFY: formulier ${event.id ?? ''} → ${JSON.stringify(antwoorden)}`)
-            setTimeout(() => ws.send(JSON.stringify({ action: 'clarification_form', id: event.id, antwoorden })), 500)
-            return
+          // Het formulier (clarification met `vragen`, #1335): één frame met een antwoord per zichtbare vraag. Het oude
+          // formaat uit opgeslagen gesprekken (`opties` en `vraag`): clarification_choice (antwoordFrame).
+          const frame = antwoordFrame(event, keuzes)
+          if (!frame) {
+            if (event.vragen !== undefined) console.log('  CLARIFY: formulier zonder bruikbare vragen; de beurt eindigt')
+            return rond({})
           }
-          // Het oude formaat uit opgeslagen gesprekken: `opties` en `vraag`, antwoord via clarification_choice.
-          const opties = event.opties || []
-          const keuze = opties.find(o => o.aanbevolen) || opties[0]
-          if (!keuze) return rond({})
-          console.log(`  CLARIFY: "${event.vraag}" → "${keuze.label}"`)
-          setTimeout(() => ws.send(JSON.stringify({ action: 'clarification_choice', choice: keuze.label })), 500)
+          if (frame.action === 'clarification_form') {
+            formulieren.push({ id: event.id ?? null, vragen: event.vragen })
+            console.log(`  CLARIFY: formulier ${event.id ?? ''} → ${JSON.stringify(frame.antwoorden)}`)
+          } else {
+            console.log(`  CLARIFY: "${event.vraag}" → "${frame.choice}"`)
+          }
+          setTimeout(() => ws.send(JSON.stringify(frame)), 500)
+          return
         }
         if (event.type === 'error') {
           console.log(`  ERROR: ${event.message}`)
