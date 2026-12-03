@@ -438,3 +438,30 @@ def test_zonder_cohortdimensie_of_andere_dimensie_geen_nog_niet_gepubliceerd():
     assert sentinels.nog_niet_gepubliceerd(
         df.assign(Startjaar=["a", "b", "c", "d"]), ["Peilmoment", "Startjaar"], None
     ).empty
+
+
+@pytest.mark.parametrize("dims_eerst", [True, False])
+def test_zonder_periodekolom_is_de_tijddimensie_geen_cohort(dims_eerst):
+    """Mislukt DataProperties, dan noemt de meta geen periodekolom, terwijl de dimensies (met Perioden) al bekend zijn
+    of later bekend worden en de store opnieuw weegt. Perioden is de TimeDimension, geen cohort: een leeg laatste jaar
+    is een onderdrukte cel, geen nog niet gepubliceerde. Bij twijfel blijft de ondergrens."""
+    jaren = ["2020JJ00", "2021JJ00", "2022JJ00"]
+    df = pd.DataFrame({"Soort": ["WO"] * 3, "Perioden": jaren, "Aantal": [1.0, 2.0, None]})
+
+    assert sentinels.cohortkolom(df, ["Soort", "Perioden"], None) is None
+    assert sentinels.nog_niet_gepubliceerd(df, ["Soort", "Perioden"], None).empty
+    assert duo.count_cells(lege_cellen_onderdrukt(df, ["Soort", "Perioden"], None)) == {"Aantal": 1}
+
+    key = _laad(
+        f"TTIJDGEENCOHORT{dims_eerst}",
+        {("WO", "BA"): [100.0, 110.0, None], ("HBO", "BA"): [200.0, 210.0, 220.0]},
+        dims_eerst=dims_eerst,
+        perioden=jaren,
+        periodekolom=None,
+    )
+    assert duo.count_cells(duo.sentinel_cells(key)) == {"Aantal": 1}
+    assert duo.nog_niet_gepubliceerde_cellen(key, store.get(key)).empty
+    result = json.loads(query_data(key, filters={"Onderwijssoort": ["WO"]}))
+    assert "nog niet gepubliceerd" not in json.dumps(result, ensure_ascii=False)
+    blok, _, csv = _ondergrens_overal(result["data_key"], result)
+    assert (blok, csv) == (True, True)

@@ -111,18 +111,22 @@ def lege_cellen_onderdrukt(df: pd.DataFrame, dimensies: list[str], periodekolom:
 
 # Een CBS-periodecode: 2020SJ00 (studiejaar), 2023JJ00 (jaar), 2023KW01 (kwartaal), 2023MM01 (maand).
 _PERIODECODE = re.compile(r"^\d{4}[A-Z]{2}\d{2}$")
+# De sleutel van de CBS-TimeDimension. Ze is nooit een cohort, ook niet als de meta haar niet als periodekolom noemt
+# (mislukte DataProperties-call): een leeg laatste jaar daar is een onderdrukte cel.
+_TIJDDIMENSIE = "Perioden"
 
 
 def cohortkolom(df: pd.DataFrame, dimensies: list[str], periodekolom: str | None) -> str | None:
     """De cohortdimensie van een CBS-tabel: een dimensie naast de periode waarvan elke waarde een periodecode is.
 
     De cohorttabellen (83282NED, 83285NED, 83286NED) hebben geen TimeDimension: Startjaar (2020SJ00) is een gewone
-    dimensie naast Peilmoment. None als er geen is, of meer dan één: bij twijfel geen reeks.
+    dimensie naast Peilmoment. None als er geen is, of meer dan één: bij twijfel geen reeks. De TimeDimension
+    (Perioden) telt nooit mee, ook niet zonder periodekolom.
     """
     kandidaten = [
         d
         for d in dimensies
-        if d != periodekolom
+        if d not in (periodekolom, _TIJDDIMENSIE)
         and d in df.columns
         and (waarden := df[d].dropna()).size
         and waarden.map(lambda w: isinstance(w, str) and bool(_PERIODECODE.match(w))).all()
