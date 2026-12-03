@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs'
 import { binnenLimiet, bronVan, limietWacht, nieuwAntwoord, poorten, protocollen, verwerk } from './chatstream.js'
 import { scoreResult, scoreWeigering } from './score.js'
 import { controleerMustCall, mustCallFouten, toetsMustCall } from './toolasserties.js'
+import { controleerFormulier, formulierFouten, toetsFormulier } from './formulierasserties.js'
 import { getallen, waardeInAntwoord, waardeInBron } from './antwoord.js'
 import { drempel, foutenVan, isKritiek, kritiekVerslag, nieuweStand, samenvatting, voegRunToe } from './kritiek.js'
 import { verslagen } from './runlog.js'
@@ -696,22 +697,91 @@ test('vergelijkingsgroep-chat: must_call eist de tool vergelijkingsgroep, met de
   assert.ok(!met.fouten.some(f => f.startsWith('must_call')), met.fouten.join('; '))
 })
 
-test('scope-rendement-formulier: een vage maatvraag eist formulier_voorleggen en geen datatool (#1331)', () => {
+// Het formulier uit code (agent/vaste_vragen.py) voor "Wat is het rendement van onze instelling?" zonder profiel, zoals
+// het nu is: onderwijs en periode, geen termijn. Een formulier uit code is geen toolaanroep (#1331).
+const vraagMet = (sleutel, labels, aanbevolen = 0, extra = {}) => ({
+  sleutel, kop: sleutel, vraag: `${sleutel}?`, ...extra,
+  opties: labels.map((label, i) => ({ label, ...(i === aanbevolen && { aanbevolen: true }) })),
+})
+const FORMULIER_NU = [
+  vraagMet('sector', ['Hoger onderwijs (hbo en wo)', 'Mbo']),
+  vraagMet('periode', ['Laatste beschikbare jaar', 'Laatste 5 jaar als trend']),
+]
+// Zoals het na de fix hoort: termijn erbij, een rendementsoptie aanbevolen.
+const HO = { alleen_bij: { vraag: 'sector', optie: 'Hoger onderwijs (hbo en wo)' } }
+const FORMULIER_GOED = [
+  vraagMet('sector', ['Hoger onderwijs (hbo en wo)', 'Mbo']),
+  vraagMet('diploma_ho', ["Aantal diploma's", 'Rendement'], 1, HO),
+  vraagMet('termijn', ['Na 4 jaar', 'Na 5 jaar', 'Na 7 jaar'], 1, HO),
+  vraagMet('periode', ['Laatste beschikbare jaar', 'Laatste 5 jaar als trend']),
+]
+const metFormulier = (vragen, ...events) => antwoord([{ type: 'clarification', id: 'f1', vragen, vast: true }, ...events])
+const formulierRegels = s => s.fouten.filter(f => f.startsWith('formulier'))
+
+test('chatstream bewaart het formulier van het clarification-event; het eerste blijft staan (#1331)', () => {
+  assert.equal(nieuwAntwoord().clarification, null)
+  const a = metFormulier(FORMULIER_NU, { type: 'clarification', id: 'f2', vragen: [] })
+  assert.deepEqual(a.clarification, { id: 'f1', vragen: FORMULIER_NU, vast: true })
+  assert.deepEqual(antwoord([{ type: 'clarification', id: 'm' }]).clarification, { id: 'm', vragen: [], vast: false })
+})
+
+test('scope-rendement-formulier: de vage maatvraag toetst de sleutels van het formulier, niet must_call (#1331)', () => {
   const ev = EVALS.find(e => e.label === 'scope-rendement-formulier')
   assert.ok(ev, 'de case scope-rendement-formulier ontbreekt')
   assert.equal(ev.message, 'Wat is het rendement van onze instelling?')
   assert.ok(!isKritiek(ev), 'de kritieke set verandert niet')
-  assert.ok(!ev.expected.datasets?.length, 'geen verwachte datasets: de beurt stopt op het formulier')
-  assert.deepEqual(controleerMustCall(ev.expected.must_call), [])
-  // Het formulier zonder datatool haalt elke assertie; zelf aannemen en data laden haalt er geen.
-  assert.deepEqual(mustCallFouten(toetsMustCall([{ tool: 'formulier_voorleggen', input: {} }], ev.expected.must_call)), [])
-  assert.deepEqual(mustCallFouten(toetsMustCall([{ tool: 'get_maat', input: {} }], ev.expected.must_call)), [
-    'must_call: formulier_voorleggen: 0 aanroepen, minstens 1',
-    'must_call: get_duo_data|get_cbs_data|get_maat mag niet: 1 aanroep',
-  ])
-  // Een formulier en daarna toch data laden faalt ook.
-  const beide = [{ tool: 'formulier_voorleggen', input: {} }, { tool: 'get_cbs_data', input: {} }]
-  assert.deepEqual(mustCallFouten(toetsMustCall(beide, ev.expected.must_call)), [
-    'must_call: get_duo_data|get_cbs_data|get_maat mag niet: 1 aanroep',
-  ])
+  assert.ok(!ev.expected.datasets?.length, 'geen verwachte datasets')
+  assert.ok(!('must_call' in ev.expected), 'een formulier uit code is geen toolaanroep')
+  assert.deepEqual(ev.expected.formulier, { sleutels: ['termijn'], niet_aanbevolen: ['Aantal'] })
+  assert.deepEqual(controleerFormulier(ev.expected.formulier), [])
+})
+
+test('het formulier van nu (onderwijs en periode) laat de eval falen op de termijn, ook als de beurt stopt (#1331)', () => {
+  const ev = EVALS.find(e => e.label === 'scope-rendement-formulier')
+  // De beurt stopt op het formulier: de poorten falen, en de formulierfout staat er toch bij.
+  const gestopt = scoreResult(metFormulier(FORMULIER_NU), ev)
+  assert.ok(gestopt.fouten.includes('poort: geldig_einde'), gestopt.fouten.join('; '))
+  assert.deepEqual(formulierRegels(gestopt), ['formulier: vraag ontbreekt: termijn'])
+  assert.ok(foutenVan(ev, gestopt).includes('formulier: vraag ontbreekt: termijn'))
+  // Met een antwoord na het formulier blijft de termijn de fout.
+  const verder = scoreResult(metFormulier(FORMULIER_NU, { type: 'message_end', content: 'Het rendement is 60%.' }), ev)
+  assert.deepEqual(verder.poorten, { geldig_einde: true, tekst: true, geen_fout: true, geen_timeout: true })
+  assert.deepEqual(verder.fouten, ['formulier: vraag ontbreekt: termijn'])
+  assert.equal(verder.formulier.geslaagd, false)
+})
+
+test('een formulier met termijn en een rendementsoptie aanbevolen slaagt; "Aantal" aanbevolen faalt (#1331)', () => {
+  const ev = EVALS.find(e => e.label === 'scope-rendement-formulier')
+  const goed = scoreResult(metFormulier(FORMULIER_GOED, { type: 'message_end', content: 'Het rendement is 60%.' }), ev)
+  assert.deepEqual(goed.fouten, [])
+  assert.equal(goed.formulier.geslaagd, true)
+  const aantal = FORMULIER_GOED.map(v => v.sleutel === 'diploma_ho' ? vraagMet('diploma_ho', ["Aantal diploma's", 'Rendement'], 0, HO) : v)
+  const fout = scoreResult(metFormulier(aantal, { type: 'message_end', content: 'x' }), ev)
+  assert.deepEqual(fout.fouten, [`formulier: diploma_ho: aanbevolen "Aantal diploma's" mag niet (Aantal)`])
+  // Hoofdletters tellen niet, zoals must_mention.
+  assert.equal(toetsFormulier({ vragen: [vraagMet('x', ['aantal'])] }, { niet_aanbevolen: ['AANTAL'] }).geslaagd, false)
+})
+
+test('geen formulier is een fout van een case met expected.formulier, ook als het antwoord verder klopt (#1331)', () => {
+  const ev = EVALS.find(e => e.label === 'scope-rendement-formulier')
+  const s = scoreResult(antwoord([{ type: 'message_end', content: 'Het rendement is 60%.' }]), ev)
+  assert.deepEqual(s.fouten, ['formulier: geen formulier'])
+  // Een case zonder expected.formulier krijgt geen formulierscore.
+  assert.ok(!('formulier' in scoreResult(antwoord([{ type: 'message_end', content: 'x' }]), TREND)))
+})
+
+test('een ongeldige formulierassertie laat de run falen, nooit een stille pass (#1331)', () => {
+  assert.deepEqual(controleerFormulier({}), [])
+  assert.deepEqual(controleerFormulier([]), ['formulier moet een object zijn'])
+  assert.deepEqual(controleerFormulier({ sleutel: ['termijn'] }), ['formulier: onbekende sleutel: sleutel'])
+  assert.deepEqual(controleerFormulier({ sleutels: 'termijn' }), ['formulier.sleutels moet een lijst van namen zijn'])
+  assert.deepEqual(controleerFormulier({ sleutels: [''] }), ['formulier.sleutels moet een lijst van namen zijn'])
+  assert.deepEqual(controleerFormulier({ niet_aanbevolen: ['('] }), ['formulier.niet_aanbevolen: geen geldige regex: ('])
+  const u = toetsFormulier({ vragen: FORMULIER_GOED }, { sleutels: 'termijn' })
+  assert.equal(u.geslaagd, false)
+  assert.deepEqual(formulierFouten(u), ['formulier ongeldig: formulier.sleutels moet een lijst van namen zijn'])
+  // Elke case met expected.formulier in evaluations.json is geldig.
+  const met = EVALS.filter(e => e.expected.formulier !== undefined)
+  assert.ok(met.length >= 1)
+  for (const e of met) assert.deepEqual(controleerFormulier(e.expected.formulier), [], e.label)
 })

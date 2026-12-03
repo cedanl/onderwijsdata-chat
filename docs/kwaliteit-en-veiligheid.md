@@ -254,12 +254,32 @@ selectie (vorm, jaar, maat) kan zo slagen. `expected.must_call` toetst ook de ar
 - **De uitslag per assertie** staat in de log van de run (`Toolasserties: …`), per run in `eval_results/runs.jsonl` en
   per model, vraag en assertie (runs en geslaagd) in `eval_results/must_call-<datum>.json`.
 
-Zeven cases hebben er nu een: `ijk-hu-voltijd-reeks` (`get_maat` met vorm en schooljaren), `ijk-mbo-vrouwen`
+Zes cases hebben er nu een: `ijk-hu-voltijd-reeks` (`get_maat` met vorm en schooljaren), `ijk-mbo-vrouwen`
 (`get_cbs_data` met `Geslacht` `4000`), `ijk-mbo-studenten-landelijk`, `geslacht-opleiding-exact`,
-`vergelijkingsgroep-chat` (de tool `vergelijkingsgroep`), de weigering `weigering-geen-data` (geen datatool) en de vage
-maatvraag `scope-rendement-formulier` ("Wat is het rendement van onze instelling?": `formulier_voorleggen` en geen
-datatool). Of onderwijsniveau en definitie in dat formulier staan, toetst het formaat niet: een lijst in `args` moet
-gelijk zijn en de vragen van het formulier zijn vrije tekst.
+`vergelijkingsgroep-chat` (de tool `vergelijkingsgroep`) en de weigering `weigering-geen-data` (geen datatool).
+
+### Het formulier (`expected.formulier`)
+
+Een formulier uit code (`agent/vaste_vragen.py`) is geen toolaanroep: `must_call` met `formulier_voorleggen` ziet het
+niet. `expected.formulier` leest daarom de vragen van het `clarification`-event, uit code of van het model
+(`tests/e2e/formulierasserties.js`; `chatstream.js` bewaart het eerste formulier van de beurt):
+
+```json
+"formulier": { "sleutels": ["termijn"], "niet_aanbevolen": ["Aantal"] }
+```
+
+- `sleutels`: de `sleutel` van elke vraag die in het formulier moet staan, ook als hij pas na een keuze verschijnt
+  (`alleen_bij`). Een misser: `formulier: vraag ontbreekt: termijn`.
+- `niet_aanbevolen`: hoofdletterongevoelige regexen, zoals `must_mention`. Bij geen vraag mag het label van de
+  aanbevolen optie erop passen. Een misser: `formulier: diploma_ho: aanbevolen "Aantal diploma's" mag niet (Aantal)`.
+- Zonder formulier faalt de case (`formulier: geen formulier`). Een ongeldige assertie (geen object, een onbekende
+  sleutel, geen lijst van namen, een kapotte regex) laat de run falen (`formulier ongeldig: …`).
+- De missers staan altijd in `fouten`, ook als de beurt op het formulier stopt (de poorten falen dan ook) of een
+  beperking is aanvaard. De uitslag staat in de log van de run (`Formulier: …`).
+
+Eén case heeft er nu een: de vage maatvraag `scope-rendement-formulier` ("Wat is het rendement van onze instelling?").
+Het formulier moet de termijn vragen en mag geen aantal aanbevelen. `score-unit.mjs` toetst de vorm en de uitslag op
+een nagebootst formulier, zonder app en zonder LLM.
 
 ### Gedragstests (Playwright E2E)
 
