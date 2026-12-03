@@ -30,7 +30,7 @@ export function Grafiek({ soort, data, options, hoogte, titel, categorie, plugin
       <div style={{ height: hoogte }}>
         <Soort data={data} options={options} plugins={plugins} aria-label={beschrijving ?? naam ?? 'Grafiek'} />
       </div>
-      {tabel && <WaardenTabel tabel={tabel} />}
+      {tabel && <WaardenTabel tabel={tabel} titel={naam} />}
     </>
   )
 }

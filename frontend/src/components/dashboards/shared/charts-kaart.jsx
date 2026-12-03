@@ -6,6 +6,7 @@ import { SectionHeader } from './shell'
 import { useDarkMode } from './hooks'
 import { gebiedTekst } from './vergelijking'
 import { leesFiguur } from '../../../figuurJson'
+import { figuurTitel } from '../../../figuurTabel'
 import { useBasiskaart } from '../../../hooks/useBasiskaart'
 import { KAART_HOOGTE, kaartBeschrijving, kaartData, kaartLayout, kaartTabel, zonderLocatie } from './kaart-figuur'
 
@@ -53,7 +54,7 @@ export function KaartSection({ figureJson, landelijk = false }) {
                 />
               )}
             </div>
-            {tabel && <WaardenTabel tabel={tabel} />}
+            {tabel && <WaardenTabel tabel={tabel} titel={figuurTitel(figuur.layout)} />}
           </>
         )}
         {zonder.length > 0 && (

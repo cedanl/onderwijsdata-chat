@@ -82,7 +82,9 @@ export function buildIndexChartOpts(dark) {
       y: {
         grid: { color: grid },
         ticks: { color: tick, callback: (v) => `${fmt(v)}%` },
-        title: { display: true, text: '% verandering ten opzichte van het startjaar', color: tick },
+        // Twee regels (#1362): op één regel was de gedraaide titel langer dan de grafiek hoog is, en Chart.js kapte
+        // hem aan beide kanten af. Tabel en beschrijving lezen de regels als één zin (waardeAsTitel).
+        title: { display: true, text: ['% verandering ten opzichte', 'van het startjaar'], color: tick },
       },
     },
   }

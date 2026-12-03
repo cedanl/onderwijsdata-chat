@@ -11,10 +11,13 @@ function categorieNaam(labels, categorie) {
   return labels.length && labels.every(l => JAAR.test(String(l))) ? 'Jaar' : 'Categorie'
 }
 
-// De titel van de waardeas uit de Chart.js-opties: y voor een staande grafiek, x voor een liggende.
+// De titel van de waardeas uit de Chart.js-opties: y voor een staande grafiek, x voor een liggende. Een titel over
+// meer regels (een array, #1362) wordt één zin, met spaties: anders maakt String() er "opzichte,van" van.
 export function waardeAsTitel(options) {
   const as = options?.indexAxis === 'y' ? options?.scales?.x : options?.scales?.y
-  return as?.title?.display ? as.title.text : undefined
+  if (!as?.title?.display) return undefined
+  const tekst = as.title.text
+  return Array.isArray(tekst) ? tekst.join(' ') : tekst
 }
 
 const getal = v => (typeof v === 'number' && Number.isFinite(v) ? v : null)
