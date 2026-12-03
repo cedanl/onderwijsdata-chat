@@ -260,8 +260,7 @@ Zes cases hebben er nu een: `ijk-hu-voltijd-reeks` (`get_maat` met vorm en schoo
 
 ### Het formulier (`expected.formulier`)
 
-Een formulier uit code (`agent/vaste_vragen.py`) is geen toolaanroep: `must_call` met `formulier_voorleggen` ziet het
-niet. `expected.formulier` leest daarom de vragen van het `clarification`-event, uit code of van het model
+`expected.formulier` leest de vragen van het `clarification`-event, uit code (`agent/vaste_vragen.py`) of van het model
 (`tests/e2e/formulierasserties.js`; `chatstream.js` bewaart het eerste formulier van de beurt):
 
 ```json
@@ -274,8 +273,20 @@ niet. `expected.formulier` leest daarom de vragen van het `clarification`-event,
   aanbevolen optie erop passen. Een misser: `formulier: diploma_ho: aanbevolen "Aantal diploma's" mag niet (Aantal)`.
 - Zonder formulier faalt de case (`formulier: geen formulier`). Een ongeldige assertie (geen object, een onbekende
   sleutel, geen lijst van namen, een kapotte regex) laat de run falen (`formulier ongeldig: …`).
-- De missers staan altijd in `fouten`, ook als de beurt op het formulier stopt (de poorten falen dan ook) of een
-  beperking is aanvaard. De uitslag staat in de log van de run (`Formulier: …`).
+- De missers staan altijd in `fouten`, ook als de beurt op het formulier stopt of een beperking is aanvaard. De uitslag
+  staat in de log van de run (`Formulier: …`).
+
+Het formulier van het model (`formulier_voorleggen`) is een halt-tool: de stroom heeft dan `message_cancel` en een
+`clarification`, geen `tool_start` en geen `message_end`. `chatstream.js` telt het eerste formulier met `vragen` van de
+beurt daarom als aanroep van `formulier_voorleggen` met input `{ vragen }`, zodat `must_call` op `formulier_voorleggen`
+het formulier ziet, uit code of van het model. Het telt niet in `toolCalls`: de zoeklimiet en `total_tools` blijven
+gelijk. Het oude formaat (`vraag` en `opties`, zonder `vragen`) is geen aanroep.
+
+Een beurt die op het formulier eindigt (een formulier, geen `message_end`) is een geldig einde voor een eval die het
+formulier verwacht: een case met `expected.formulier` of met een `must_call` die `formulier_voorleggen` vraagt (niet met
+`min_count: 0`). De poorten "geldig einde" en "tekst" slagen dan; "geen fout" en "geen timeout" gelden nog, en een
+afgebroken of gedeeltelijk einde blijft ongeldig. Bij elke andere eval faalt een beurt zonder `message_end` op beide
+poorten, ook met een formulier.
 
 Eén case heeft er nu een: de vage maatvraag `scope-rendement-formulier` ("Wat is het rendement van onze instelling?").
 Het formulier moet de termijn vragen en mag geen aantal aanbevelen. Het formulier uit code (het profiel diploma's in
@@ -289,7 +300,8 @@ aanbevolen opties). Een vraag met `alleen_bij` die niet vervuld is door de gekoz
 antwoord. Een eval of test kan een keuze opgeven die de aanbeveling vervangt: `gesprek.vraag(tekst, timeoutMs, { formulier:
 { termijn: 'Na 4 jaar' } })`, ook via `losseVraag`. Het resultaat van `vraag()` heeft `formulieren: [{ id, vragen }]` met alle
 formulieren van de beurt. Een lege of ongeldige lijst met vragen eindigt de beurt met een regel in het log; het oude formaat
-(`opties`, antwoord via `clarification_choice`) blijft werken. `score-unit.mjs` toetst het antwoord op een nagebootst event.
+(`opties`, antwoord via `clarification_choice`) blijft werken. Het frame komt uit `antwoordFrame`
+(`tests/e2e/formulierantwoord.js`); `score-unit.mjs` toetst het op een nagebootst event.
 
 ### Gedragstests (Playwright E2E)
 
