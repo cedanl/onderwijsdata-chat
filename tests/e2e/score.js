@@ -12,11 +12,16 @@
  *
  * `expected.must_call` toetst de toolaanroepen met hun argumenten (#1243, toolasserties.js): de uitslag per assertie
  * staat in `scores.must_call`, elke misser in `fouten`. De punten veranderen er niet door.
+ *
+ * `expected.formulier` toetst het formulier van de beurt (#1331, formulierasserties.js): de uitslag staat in
+ * `scores.formulier`, elke misser in `fouten`, ook als de poorten falen of een beperking aanvaard is (het formulier komt
+ * vóór het antwoord). De punten veranderen er niet door.
  */
 import { poorten } from './chatstream.js'
 import { tegenspreekt, waardeInAntwoord, waardeInBron } from './antwoord.js'
 import { scoreRefusal } from './refusal.js'
 import { altijdFout, mustCallFouten, toetsMustCall } from './toolasserties.js'
+import { formulierFouten, toetsFormulier } from './formulierasserties.js'
 
 export function scoreResult(r, ev) {
   const scores = { poorten: poorten(r) }
@@ -38,6 +43,8 @@ export function scoreResult(r, ev) {
   scores.has_all_required = Object.values(scores.required_tools).every(Boolean)
   // Met welke argumenten (#1243): per assertie de uitslag; alleen als de case must_call heeft.
   if (ex.must_call !== undefined) scores.must_call = toetsMustCall(r.aanroepen, ex.must_call)
+  // Welk formulier (#1331): de vragen van het clarification-event; alleen als de case formulier heeft.
+  if (ex.formulier !== undefined) scores.formulier = toetsFormulier(r.clarification, ex.formulier)
 
   // 3. Dataset-match: worden verwachte datasets genoemd in antwoord of tool output?
   const allText = r.content + ' ' + r.toolResults.map(t => t.output).join(' ')
@@ -160,10 +167,12 @@ export function scoreResult(r, ev) {
 /** Elke eis die faalt, apart benoemd; een zachte totaalscore mag er geen verbergen. */
 function fouten(scores, dataFouten) {
   const uit = Object.entries(scores.poorten).filter(([, ok]) => !ok).map(([naam]) => `poort: ${naam}`)
-  if (uit.length) return uit
+  // Het formulier komt vóór het antwoord (#1331): zijn missers staan er ook bij een beurt die op het formulier stopt.
+  const formulier = formulierFouten(scores.formulier)
+  if (uit.length) return [...uit, ...formulier]
   if (scores.hallucination_risk) uit.push('getallen zonder datatool')
   // Een verboden toolaanroep en een ongeldige assertie (#1243) vervangt geen beperking: die blijven altijd staan.
-  const altijd = mustCallFouten((scores.must_call || []).filter(altijdFout))
+  const altijd = [...mustCallFouten((scores.must_call || []).filter(altijdFout)), ...formulier]
   // Een vooraf vastgelegde andere uitkomst ("niet per instelling beschikbaar") vervangt de data-eisen.
   if (scores.uitkomst === 'beperking') return [...uit, ...altijd]
   return [...uit, ...dataFouten, ...altijd]

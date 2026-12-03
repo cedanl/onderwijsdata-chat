@@ -100,6 +100,7 @@ export function protocollen(token) {
 export function nieuwAntwoord() {
   return {
     toolCalls: [], aanroepen: [], bronnen: [], toolResults: [], delen: [], content: '', ingetrokken: 0, einde: null, error: null,
+    clarification: null,
   }
 }
 
@@ -138,6 +139,11 @@ export function verwerk(a, event) {
     case 'message_end':
       a.content = typeof event.content === 'string' ? event.content : a.delen.join('')
       a.einde = event.aborted ? 'afgebroken' : event.partial ? 'gedeeltelijk' : 'geldig'
+      break
+    case 'clarification':
+      // Het formulier, uit code of van het model, voor expected.formulier (#1331): een formulier uit code is geen
+      // toolaanroep. Eén formulier per vraag (agent/formulier.py, MAX_RONDES); een volgend vervangt het eerste niet.
+      a.clarification ??= { id: event.id ?? null, vragen: Array.isArray(event.vragen) ? event.vragen : [], vast: event.vast === true }
       break
     case 'error':
       a.error = event.message || 'onbekende fout'
