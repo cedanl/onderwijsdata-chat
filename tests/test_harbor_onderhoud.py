@@ -1,7 +1,10 @@
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import pytest
+import yaml
 
+from scripts import harbor_onderhoud as ho
 from scripts.harbor_onderhoud import (
     IMMUTABLE_PATROON,
     Artifact,
@@ -145,3 +148,58 @@ def test_immutability_ontbreekt_of_staat_uit():
 def test_immutability_met_ster_blokkeert_opruimen():
     problemen = immutability_problemen([regel(IMMUTABLE_PATROON), regel("[0-9]*.[0-9]*.[0-9]*")])
     assert len(problemen) == 1 and "*" in problemen[0]
+
+
+@pytest.fixture
+def nep_harbor(monkeypatch, harbor):
+    """Harbor zonder netwerk: artifacts en quotum uit de fixture, elke harbor-aanroep wordt vastgelegd."""
+    images, charts = harbor
+    aanroepen = []
+    monkeypatch.setattr(ho, "artifacts", lambda repo: images if repo == ho.IMAGE_REPO else charts)
+    monkeypatch.setattr(ho, "lees_pins", lambda: {"test": RANGE, "playground": "2.5.2"})
+    monkeypatch.setattr(ho, "quotum", lambda: (10 * 2**30, 100 * 2**30))
+    monkeypatch.setattr(ho, "harbor", lambda *args: aanroepen.append(args) or "")
+    return aanroepen
+
+
+UITVOEREN = ["opruimen", "--uitvoeren", "--behoud-main", "1", "--behoud-mr", "1"]
+
+
+def deletes(aanroepen):
+    return [a for a in aanroepen if a[:2] == ("artifact", "delete")]
+
+
+def test_dryrun_variabele_overrulet_uitvoeren(monkeypatch, nep_harbor, capsys):
+    monkeypatch.setenv("HARBOR_DRYRUN", "1")
+    assert ho.main(UITVOEREN) == 0
+    assert deletes(nep_harbor) == []
+    assert "HARBOR_DRYRUN=1" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("waarde", [None, "0", "", "ja"])
+def test_zonder_dryrun_variabele_wordt_verwijderd(monkeypatch, nep_harbor, waarde):
+    if waarde is None:
+        monkeypatch.delenv("HARBOR_DRYRUN", raising=False)
+    else:
+        monkeypatch.setenv("HARBOR_DRYRUN", waarde)
+    assert ho.main(UITVOEREN) == 0
+    assert deletes(nep_harbor)
+
+
+def test_ci_job_kiest_dryrun_op_variabele():
+    job = yaml.safe_load((Path(__file__).parents[1] / ".gitlab-ci.yml").read_text())["harbor:onderhoud"]
+    script = "\n".join(job["script"])
+    assert '"$HARBOR_DRYRUN" = "1"' in script
+    dry, _, echt = script.partition("else")
+    assert "python scripts/harbor_onderhoud.py opruimen\n" in dry and "--uitvoeren" not in dry
+    assert "python scripts/harbor_onderhoud.py opruimen --uitvoeren" in echt
+    assert script.rstrip().endswith("python scripts/harbor_onderhoud.py status")
+
+
+def test_geen_niet_bestaande_robotnamen():
+    """Alleen robot +server bestaat; de namen staan in stukken hier, zodat `git grep` op de oude naam leeg blijft."""
+    root = Path(__file__).parents[1]
+    oud = ["ci-" + "opruimen", "+" + "beheer"]
+    for pad in ("Agents.md", ".gitlab-ci.yml", "scripts/harbor_onderhoud.py"):
+        tekst = (root / pad).read_text()
+        assert not [naam for naam in oud if naam in tekst], pad
