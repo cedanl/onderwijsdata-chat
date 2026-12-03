@@ -41,8 +41,8 @@ changelog-item wat er anders is.
 `vervolg` naar de volledige app; elke andere link kan het ook.
 
 - De vraag staat in het fragment (`#`), niet in de query: een browser stuurt het fragment nooit naar een server of
-  proxy, dus de vraag (vaak woorden uit wat de gebruiker elders vroeg) komt niet in een toegangslog; uvicorn en de
-  ingress loggen het pad met de query. `?vraag=` leest de app niet.
+  proxy, dus de vraag (vaak woorden uit wat de gebruiker elders vroeg) komt niet in een toegangslog; de ingress logt
+  het pad met de query, de app (uvicorn) niet. `?vraag=` leest de app niet.
 - De app leest de parameter bij het laden, vóór het inloggen, en haalt hem uit het adres en de geschiedenis.
 - De vraag wordt één regel platte tekst: stuur- en opmaaktekens (ook zero-width en bidi) en `<` `>` gaan eruit, en
   na 500 tekens wordt hij afgekapt.

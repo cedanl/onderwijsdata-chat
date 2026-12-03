@@ -4,17 +4,25 @@ Het log van een SDP-omgeving gaat naar een logaggregator: elke regel moet JSON z
 noemt, en het toegangslog van uvicorn (client-adres, pad met gespreks- en rapport-ID's) hoort er niet in.
 """
 
+import io
 import json
 import logging
 import logging.config
 import os
+import socket
 import subprocess
 import sys
+import threading
+import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
+import uvicorn
 import uvicorn.config
+from websockets.exceptions import InvalidStatus
+from websockets.sync.client import connect
+from websockets.typing import Origin
 
 import logging_config
 
@@ -58,12 +66,17 @@ def logging_zoals_uvicorn_het_laat(capsys):
     Zet daarna alles terug: setup_logging verandert de root- en uvicorn-loggers voor de hele testrun.
     """
     namen = ("", *_UVICORN)
-    voor = {n: (lg.handlers[:], lg.level, lg.propagate, lg.disabled) for n in namen if (lg := logging.getLogger(n))}
+    voor = {
+        n: (lg.handlers[:], lg.filters[:], lg.level, lg.propagate, lg.disabled)
+        for n in namen
+        if (lg := logging.getLogger(n))
+    }
     logging.config.dictConfig(uvicorn.config.LOGGING_CONFIG)
     yield capsys
-    for naam, (handlers, niveau, propagate, disabled) in voor.items():
+    for naam, (handlers, filters, niveau, propagate, disabled) in voor.items():
         logger = logging.getLogger(naam)
         logger.handlers[:] = handlers
+        logger.filters[:] = filters
         logger.setLevel(niveau)
         logger.propagate, logger.disabled = propagate, disabled
 
@@ -142,6 +155,114 @@ def test_het_logniveau_van_de_app_geldt_ook_voor_uvicorn(logging_zoals_uvicorn_h
     logging.getLogger("uvicorn.error").info("Application startup complete.")
 
     assert _stdout_regels(logging_zoals_uvicorn_het_laat) == []
+
+
+# --- #1349: de WebSocket-regel van uvicorn noemt geen client-adres en geen query ---
+
+_VREEMDE_ORIGIN = Origin("https://elders.example")
+
+
+async def _chat_app(scope, receive, send):
+    """Een kleine ASGI-app met de poortwachter van /api/chat: weigert een vreemde Origin en een verbinding zonder token.
+
+    De WebSocket-regel komt van uvicorn zelf, vóór de app verder iets doet; de echte app is hier niet nodig.
+    """
+    await receive()  # websocket.connect
+    headers = dict(scope["headers"])
+    if headers.get(b"origin", b"").decode() == _VREEMDE_ORIGIN or b"token=t" not in headers.get(b"cookie", b""):
+        await send({"type": "websocket.close", "code": 1008})
+        return
+    await send({"type": "websocket.accept"})
+    await send({"type": "websocket.close", "code": 1000})
+
+
+@pytest.fixture
+def uvicorn_server(logging_zoals_uvicorn_het_laat):
+    """Een echte uvicorn-server in dit proces, op een vrije poort, die X-Forwarded-For van iedereen vertrouwt.
+
+    De handler van setup_logging schrijft naar een eigen buffer: de server schrijft uit een andere draad, ook tussen
+    de fasen van de test, en stdout van capsys wisselt per fase.
+    """
+    logging_config.setup_logging(level="INFO", json_format=True)
+    buffer = io.StringIO()
+    [handler] = logging.getLogger().handlers
+    assert isinstance(handler, logging.StreamHandler)
+    handler.setStream(buffer)
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    sock.bind(("127.0.0.1", 0))
+    server = uvicorn.Server(
+        uvicorn.Config(
+            _chat_app,
+            host="127.0.0.1",
+            port=sock.getsockname()[1],
+            forwarded_allow_ips="*",
+            log_config=None,
+            lifespan="off",
+        )
+    )
+    draad = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
+    draad.start()
+    deadline = time.monotonic() + 30
+    while not server.started:
+        assert draad.is_alive() and time.monotonic() < deadline, "uvicorn startte niet binnen 30 s"
+        time.sleep(0.05)
+    yield f"ws://127.0.0.1:{sock.getsockname()[1]}/api/chat?q=geheim", buffer
+    server.should_exit = True
+    draad.join(timeout=30)
+    sock.close()
+
+
+def test_de_websocket_regel_van_uvicorn_noemt_geen_adres_en_geen_query(uvicorn_server):
+    url, buffer = uvicorn_server
+    eigen = Origin("http://127.0.0.1")
+    for ip in ("198.51.100.41", "2001:db8::41"):
+        with connect(url, origin=eigen, additional_headers={"X-Forwarded-For": ip, "Cookie": "token=t"}):
+            pass
+    for origin, kop in ((_VREEMDE_ORIGIN, {"Cookie": "token=t"}), (eigen, {})):
+        with pytest.raises(InvalidStatus) as geweigerd:
+            connect(url, origin=origin, additional_headers={"X-Forwarded-For": "198.51.100.41", **kop})
+        assert geweigerd.value.response.status_code == 403
+
+    uitvoer = "\n".join(r for r in buffer.getvalue().splitlines() if r.strip())
+    for lek in ("198.51.100.41", "2001:db8::41", "geheim"):
+        assert lek not in uitvoer
+    berichten = [r["message"] for r in map(json.loads, uitvoer.splitlines()) if r["logger"] == "uvicorn.error"]
+    websocket = [b for b in berichten if "WebSocket /api/chat" in b]
+    assert [b.endswith("[accepted]") for b in websocket] == [True, True, False, False]
+    assert all(b.endswith("403") for b in websocket[2:])
+    assert not any("?" in b for b in websocket)
+    assert all(b.startswith('- - "WebSocket /api/chat"') for b in websocket)
+
+
+def test_het_filter_laat_andere_regels_en_vreemde_args_ongemoeid():
+    filter_ = logging_config.WebSocketAdresFilter()
+    for msg, args in (
+        ("Started server process [%d]", (1234,)),
+        ('%s - "WebSocket %s" [accepted]', None),
+        ('%s - "WebSocket %s" [accepted]', ("1.2.3.4:5",)),
+        ('%s - "WebSocket %s" [accepted]', ("1.2.3.4:5", 42)),
+    ):
+        record = logging.LogRecord("uvicorn.error", logging.INFO, __file__, 1, msg, args, None)
+        assert filter_.filter(record) is True
+        assert record.args == args
+
+
+def test_het_filter_haalt_adres_en_query_ook_uit_een_al_ingevulde_regel():
+    """LiteLLM vult de regel van uvicorn.error al in (args leeg) vóór dit filter aan de beurt is."""
+    record = logging.LogRecord(
+        "uvicorn.error", logging.INFO, __file__, 1, '[2001:db8::41]:0 - "WebSocket /api/chat?q=geheim" 403', None, None
+    )
+    assert logging_config.WebSocketAdresFilter().filter(record) is True
+    assert record.getMessage() == '- - "WebSocket /api/chat" 403'
+
+
+def test_het_filter_houdt_de_statuscode_van_een_http_antwoord():
+    record = logging.LogRecord(
+        "uvicorn.error", logging.INFO, __file__, 1, '%s - "WebSocket %s" %d', ("1.2.3.4:5", "/api/chat?q=x", 401), None
+    )
+    assert logging_config.WebSocketAdresFilter().filter(record) is True
+    assert record.getMessage() == '- - "WebSocket /api/chat" 401'
 
 
 # --- #1163: een ongeldige LOG_LEVEL is een configuratiemelding ---

@@ -8,7 +8,7 @@ Dit is een samenvatting van [Privacy-informatie](../privacy.md). Die pagina is d
 
 ## Wat naar de AI-dienst gaat
 
-- Je vraag, de eerdere berichten van het gesprek, je instelling en functie uit je profiel en de opgehaalde data gaan naar een externe AI-dienst die het antwoord formuleert. Welke dienst en welk model dat is, staat onder het invoerveld.
+- Je vraag, de eerdere berichten van het gesprek, je instelling en functie uit je profiel en de opgehaalde data gaan naar een externe AI-dienst die het antwoord formuleert. Onder elk antwoord van het model staat welk model het schreef ("Antwoord van ..."); op de omgevingen van SURF is de dienst Microsoft Azure AI Foundry met een Claude-model.
 - De bronnen (CBS, DUO, RIO en andere) krijgen alleen de opvraag te zien: welke tabel, welke selectie. Niets over jou.
 - **Voer geen persoonsgegevens in.** De assistent waarschuwt bij een BSN, e-mailadres of telefoonnummer, maar blokkeert en maskeert niet, en een naam herkent ze niet. Verstuur je ze toch, dan gaan ze naar de AI-dienst en blijven ze in het gesprek staan tot je het gesprek verwijdert.
 - Kleine aantallen blijven onderdrukt. De assistent rekent ze niet terug uit een totaal.

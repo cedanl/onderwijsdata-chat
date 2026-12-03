@@ -15,9 +15,9 @@ blijven.
 
 - Je vraag, de eerdere berichten van het gesprek, je instelling en functie uit je profiel en de opgehaalde data
   gaan naar een externe AI-dienst die het antwoord formuleert. Koos je zelf geen instelling, dan is dat de
-  instelling die je SRAM-account opgeeft, als de app die kent; de kop toont welke het is. Welke dienst en welk model dat is, staat onder het
-  invoerveld; op de omgevingen van SURF is dat Microsoft Azure AI Foundry met een Claude-model (`MODEL` in
-  `manifests/<omgeving>/values.yaml`).
+  instelling die je SRAM-account opgeeft, als de app die kent; de kop toont welke het is. Onder elk antwoord van
+  het model staat welk model het schreef ("Antwoord van ..."); op de omgevingen van SURF is de dienst Microsoft Azure
+  AI Foundry met een Claude-model (`MODEL` in `manifests/<omgeving>/values.yaml`).
 - De cijfers zelf komen van CBS, DUO, RIO, UWV, ROA en de Onderwijsinspectie, en waar die bron aan staat ook van
   de Studiekeuzedatabase (LCSK), alleen waar de sleutel `STUDIEKEUZEDATABASE_API_KEY` staat, en UNL (WOPI), alleen
   met de vlag `ENABLE_WO_PERSONEEL`. Daarheen, of naar de site waar een bron haar bestanden publiceert (zoals
@@ -113,7 +113,9 @@ Op INFO en hoger staan van een vraag, een antwoord, toolargumenten en fouttekst 
 log (`core.logging_util.tekst_kenmerk`), naast tijdstippen, toolnamen en het model. Alleen op DEBUG,
 dat niet standaard aanstaat, staat tekst in het log (SECURITY.md S19). De app schrijft geen toegangslog van uvicorn
 (`logging_config.py`): dat zette per verzoek het client-adres en het volledige pad, met gespreks- en rapport-ID's,
-in het log. De bewaartermijn van het logplatform van SDP is een open punt.
+in het log. De regel die uvicorn per chatverbinding schrijft (`WebSocket /api/chat` met `[accepted]` of `403`) blijft,
+zonder client-adres en zonder query: een logfilter haalt beide eruit. De bewaartermijn van het logplatform van SDP is
+een open punt.
 
 Een interne fout ("Er ging intern iets mis" met een fout-ID) staat daarnaast 30 dagen in de database (`interne_fouten`,
 zie de tabel hierboven), zodat een gemeld fout-ID ook na een herstart van de app na te gaan is: tijdstip, type, de

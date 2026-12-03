@@ -19,7 +19,8 @@ Welke omgeving en welk account je krijgt, regelt de beheerder van jouw omgeving.
 ## Je eerste vraag
 
 1. Typ je vraag in het invoerveld, in gewone taal.
-2. Onder het invoerveld staat welke AI-dienst en welk model je gebruikt.
+2. Onder het antwoord staat welk model het schreef ("Antwoord van ..."); op de omgevingen van SURF is de AI-dienst
+   Microsoft Azure AI Foundry.
 3. Lees het antwoord en kijk onder het antwoord naar het blok **Bronnen**.
 4. Stel een vervolgvraag in hetzelfde gesprek, of begin een nieuw gesprek.
 

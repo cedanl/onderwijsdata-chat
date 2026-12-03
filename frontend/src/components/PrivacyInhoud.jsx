@@ -43,9 +43,9 @@ export default function PrivacyInhoud() {
         <li>
           De AI-dienst krijgt je vraag, de eerdere berichten in het gesprek, de opgehaalde data en de instelling en
           functie uit je profiel. Koos je zelf geen instelling, dan gaat de instelling uit je SRAM-account mee (het
-          inlogsysteem van SURF), als de app die kent. De kop toont welke dat is. Onder het invoerveld staat welke
-          dienst en welk model je gebruikt. Op de omgevingen van SURF is dat Microsoft Azure AI Foundry met een
-          Claude-model.
+          inlogsysteem van SURF), als de app die kent. De kop toont welke dat is. Onder elk antwoord van het model
+          staat welk model het schreef (&ldquo;Antwoord van ...&rdquo;). Op de omgevingen van SURF is de dienst
+          Microsoft Azure AI Foundry met een Claude-model.
         </li>
         <li>
           De cijfers zelf komen van {opvraagbaar}. Naar die bronnen gaat alleen de opvraag (welke tabel, welke

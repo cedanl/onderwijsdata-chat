@@ -389,6 +389,26 @@ describe('the sources a lookup goes to (#1006)', () => {
   })
 })
 
+// #1370: the service and model are not under the input field (the model picker is there only with "Geavanceerd" on);
+// the model is named under each model answer ("Antwoord van ...").
+describe('where the app names the AI service and model (#1370)', () => {
+  it('names the model under each answer and the service on the SURF environments, not the input field', async () => {
+    await render(createElement(PrivacyPage))
+    const tekst = oneLine(sectionText('Wat naar de AI-dienst gaat'))
+    expect(tekst).not.toContain('Onder het invoerveld staat welke dienst en welk model je gebruikt')
+    expect(tekst).not.toMatch(/invoerveld/)
+    expect(tekst).toContain('Onder elk antwoord van het model staat welk model het schreef (“Antwoord van ...”)')
+    expect(tekst).toContain('Op de omgevingen van SURF is de dienst Microsoft Azure AI Foundry')
+  })
+
+  it('docs/privacy.md says the same', () => {
+    const docs = oneLine(docsSection('Wat naar de AI-dienst gaat'))
+    expect(docs).not.toMatch(/invoerveld/)
+    expect(docs).toContain('Onder elk antwoord van het model staat welk model het schreef ("Antwoord van ...")')
+    expect(docs).toContain('op de omgevingen van SURF is de dienst Microsoft Azure AI Foundry')
+  })
+})
+
 describe('buttons for the privacy information', () => {
   it('the login page offers it below the form', async () => {
     await render(createElement(LoginPage, { onLogin: vi.fn(), oidcEnabled: false }))
