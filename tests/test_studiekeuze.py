@@ -192,8 +192,8 @@ def test_numerus_fixus_en_doorstroom():
 def test_het_voorbehoud_van_numerus_fixus_definieert_keren_meedoen():
     """#1392: zonder uitleg las het model `keren_meedoen` als "doet drie keer mee" of "staat niet in de bron"."""
     tekst = studiekeuze.NUMERUS_FIXUS
-    assert "`keren_meedoen`" in tekst
-    assert "maximale aantal keren dat een kandidaat" in tekst and "selectie voor deze opleiding" in tekst
+    assert "keren_meedoen is het maximale aantal keren" in tekst
+    assert "dat een kandidaat over de jaren aan de selectie voor deze opleiding mag meedoen" in tekst
     assert "landelijk hoogstens 3" in tekst and "de instelling kan minder kiezen" in tekst
     assert "Studiekeuze123" in tekst and "https://www.studiekeuze123.nl/numerus-fixus/selectiepogingen" in tekst
 
@@ -209,7 +209,7 @@ def test_elk_gegeven_van_een_numerus_fixusrij_staat_in_het_voorbehoud():
     assert velden >= {"capaciteit", "studiejaar", "keren_meedoen"}
     (voorbehoud,) = uit["voorbehouden"]
     assert voorbehoud == studiekeuze.NUMERUS_FIXUS
-    assert [veld for veld in sorted(velden) if f"`{veld}`" not in voorbehoud] == []
+    assert [veld for veld in sorted(velden) if veld not in voorbehoud] == []
 
 
 def test_een_rangorde_krijgt_haar_voorbehoud():

@@ -105,12 +105,12 @@ RANGORDE = (
 )
 # #1392: zonder uitleg las het model `keren_meedoen` als "doet drie keer mee" of "staat niet in de bron".
 NUMERUS_FIXUS = (
-    "Numerus fixus: het aantal plaatsen (`capaciteit`) per taaltraject (`voertaal`) en `studiejaar`, met loting of "
-    "decentrale selectie; `aanmelden_uiterlijk` is de uiterste aanmelddatum. `keren_meedoen` is het maximale aantal "
-    "keren dat een kandidaat over de jaren aan de selectie voor deze opleiding mag meedoen: landelijk hoogstens 3, "
-    "de instelling kan minder kiezen (bron: Studiekeuze123, "
-    "https://www.studiekeuze123.nl/numerus-fixus/selectiepogingen). Het is geen aantal deelnemers of pogingen. Bij "
-    "opleidingen staat het nieuwste studiejaar, opgeteld over de taaltrajecten."
+    "Numerus fixus: het aantal plaatsen (capaciteit) per taaltraject (voertaal) en studiejaar, met loting of "
+    "decentrale selectie en de uiterste aanmelddatum (aanmelden_uiterlijk). keren_meedoen is het maximale aantal keren "
+    "dat een kandidaat over de jaren aan de selectie voor deze opleiding mag meedoen: landelijk hoogstens 3, de "
+    "instelling kan minder kiezen (bron: Studiekeuze123, https://www.studiekeuze123.nl/numerus-fixus/selectiepogingen). "
+    "Het is geen aantal deelnemers of pogingen. Bij opleidingen staat het nieuwste studiejaar, opgeteld over de "
+    "taaltrajecten."
 )
 DOORSTROOM_MBO = (
     "Doorstroom mbo-hbo: per mbo-4-kwalificatie (beroep_id van het doorstroombestand) het aantal en aandeel "
