@@ -273,14 +273,13 @@ def test_opslaan_en_openen_verlengen_een_werkboek(pad):
 
 
 def test_openen_via_de_api_verlengt_het_werkboek(pad, monkeypatch):
-    from fastapi.testclient import TestClient
-
     import server
     from core import auth
+    from tests.lokaal import LokaleTestClient
 
     monkeypatch.setattr(auth, "AUTH_ENABLED", False)  # iedereen is dan `gast`
     _werkboek(pad, auth.FALLBACK_USER, "wb1", 400)
-    antwoord = TestClient(server.app).get("/api/workbooks/wb1")
+    antwoord = LokaleTestClient(server.app).get("/api/workbooks/wb1")
     assert antwoord.status_code == 200
     assert _sql(pad, "SELECT laatst_gebruikt FROM workbooks")[0][0] >= int(time.time()) - 5
 

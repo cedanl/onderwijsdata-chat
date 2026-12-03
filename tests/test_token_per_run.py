@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
 from core.rate_limit import RateLimiter
+from tests.lokaal import LokaleTestClient
 
 UUR = 3600
 
@@ -81,7 +82,7 @@ def client(runs, monkeypatch):
 
     monkeypatch.setattr(auth, "AUTH_ENABLED", True)
     monkeypatch.setattr(chat, "AUTH_ENABLED", True)
-    return TestClient(server.app)
+    return LokaleTestClient(server.app)
 
 
 def _token(gebruiker: str = "anna", start: int | None = None) -> str:

@@ -14,7 +14,6 @@ from datetime import UTC, datetime
 
 import pandas as pd
 import pytest
-from fastapi.testclient import TestClient
 
 import mcp_server
 import server
@@ -23,6 +22,7 @@ from agent.loop import LoopResult
 from core import actualiteit, bronstatus
 from core import bronactualiteit_overzicht as bao
 from data.arbeidsmarkt import ouderdom_tekst, peildatum_ouderdom_maanden
+from tests.lokaal import LokaleTestClient
 from tools import store
 from tools.store import KeyMeta
 
@@ -111,7 +111,7 @@ def _teksten(waarde):
 
 
 def test_de_route_geeft_elke_bron_met_elk_veld_en_nooit_null_of_leeg():
-    resp = TestClient(server.app).get("/api/bronactualiteit")
+    resp = LokaleTestClient(server.app).get("/api/bronactualiteit")
 
     assert resp.status_code == 200
     data = resp.json()
@@ -129,7 +129,7 @@ def test_de_route_geeft_elke_bron_met_elk_veld_en_nooit_null_of_leeg():
 
 
 def test_de_route_vraagt_geen_inlog_en_wordt_niet_bewaard():
-    resp = TestClient(server.app).get("/api/bronactualiteit")
+    resp = LokaleTestClient(server.app).get("/api/bronactualiteit")
     assert resp.status_code != 401
     assert resp.headers["Cache-Control"] == "no-store"
 
@@ -295,7 +295,7 @@ def test_een_tabel_zonder_planning_geeft_geen_regel(planning):
 def test_een_bron_die_niet_live_is_staat_er_als_niet_bereikbaar(monkeypatch):
     monkeypatch.setattr(bronstatus, "niet_live", lambda: [{"bron": "duo", "naam": "DUO", "tekst": "…"}])
 
-    resp = TestClient(server.app).get("/api/bronactualiteit")
+    resp = LokaleTestClient(server.app).get("/api/bronactualiteit")
 
     assert resp.status_code == 200
     duo = _bron(resp.json(), "duo")
@@ -321,7 +321,7 @@ def test_een_bron_die_niet_leest_geeft_onbekend_en_geen_500(monkeypatch):
 
     monkeypatch.setitem(bao.LEZERS, "rio", kapot)
 
-    resp = TestClient(server.app).get("/api/bronactualiteit")
+    resp = LokaleTestClient(server.app).get("/api/bronactualiteit")
 
     assert resp.status_code == 200
     rio = _bron(resp.json(), "rio")
@@ -336,7 +336,7 @@ def test_een_bron_die_niet_leest_geeft_onbekend_en_geen_500(monkeypatch):
 
 
 def test_uwv_toont_de_ouderdom_met_de_tekst_van_de_dashboards():
-    uwv = _bron(TestClient(server.app).get("/api/bronactualiteit").json(), "uwv")
+    uwv = _bron(LokaleTestClient(server.app).get("/api/bronactualiteit").json(), "uwv")
 
     maanden = peildatum_ouderdom_maanden(uwv["laatste_periode"])
     assert maanden is not None

@@ -4,10 +4,10 @@ import asyncio
 
 import httpx
 import pytest
-from fastapi.testclient import TestClient
 
 import server
 from core import bronstatus
+from tests.lokaal import LokaleTestClient
 
 
 @pytest.fixture(autouse=True)
@@ -190,14 +190,14 @@ def test_een_fout_in_een_ronde_stopt_de_bewaking_niet(monkeypatch):
 
 
 def test_het_eindpunt_geeft_een_lege_lijst_als_alles_live_is():
-    resp = TestClient(server.app).get("/api/bronstatus")
+    resp = LokaleTestClient(server.app).get("/api/bronstatus")
     assert resp.status_code == 200
     assert resp.json() == {"niet_live": []}
 
 
 def test_het_eindpunt_noemt_een_bron_die_niet_live_is():
     _controleer({DUO: 503})
-    resp = TestClient(server.app).get("/api/bronstatus")
+    resp = LokaleTestClient(server.app).get("/api/bronstatus")
     (melding,) = resp.json()["niet_live"]
     assert melding["bron"] == "duo"
     assert resp.headers["Cache-Control"] == "no-store"
@@ -205,5 +205,5 @@ def test_het_eindpunt_noemt_een_bron_die_niet_live_is():
 
 def test_het_eindpunt_vraagt_geen_inlog():
     """De lijst bevat alleen of een openbare bron antwoordt; ook het loginscherm mag hem lezen."""
-    resp = TestClient(server.app).get("/api/bronstatus")
+    resp = LokaleTestClient(server.app).get("/api/bronstatus")
     assert resp.status_code != 401

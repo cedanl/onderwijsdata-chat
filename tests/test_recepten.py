@@ -3,9 +3,9 @@
 import importlib
 
 import pytest
-from fastapi.testclient import TestClient
 
 from agent import recepten
+from tests.lokaal import LokaleTestClient
 
 _CBS = {"laad": ["get_cbs_data", {"dataset_id": "85423NED", "filters": None}]}
 _SELECTIE = {"afgeleid_van": "cbs:85423NED", "tool": "query_data", "args": {"filters": {"a": 1}}, "stap": "a = 1"}
@@ -71,7 +71,7 @@ def client(db, monkeypatch):
     import server
 
     importlib.reload(server)
-    return TestClient(server.app)
+    return LokaleTestClient(server.app)
 
 
 def test_de_api_bewaart_bij_opslaan_en_vergeet_bij_verwijderen(client, db):

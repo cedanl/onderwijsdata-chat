@@ -1,11 +1,10 @@
-from fastapi.testclient import TestClient
-
 import server
+from tests.lokaal import LokaleTestClient
 from tools.catalog import catalogus_aantallen
 
 
 def test_catalog_counts_endpoint_is_public():
-    resp = TestClient(server.app).get("/api/catalog/counts")
+    resp = LokaleTestClient(server.app).get("/api/catalog/counts")
     assert resp.status_code == 200
     counts = resp.json()
     # De datatoolbronnen altijd; een bron met een eigen tool alleen waar die tool hier antwoord geeft (#956).

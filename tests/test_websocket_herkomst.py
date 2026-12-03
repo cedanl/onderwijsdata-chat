@@ -54,6 +54,15 @@ def test_de_chat_weigert_een_verbinding_van_een_andere_site(client):
 
 
 def test_de_chat_neemt_een_verbinding_van_de_eigen_origin_aan(client):
-    with client.websocket_connect("/api/chat", headers={"Origin": "http://testserver"}) as ws:
+    with client.websocket_connect("/api/chat", headers={"Origin": "http://localhost"}) as ws:
+        ws.send_text('{"action": "ping"}')
+        assert any('"pong"' in ws.receive_text() for _ in range(3))
+
+
+def test_lokaal_mag_de_vite_devserver_ook_via_de_app(client):
+    """Ook met de Host-controle van APP_ENV=local: Vite proxiet met changeOrigin naar localhost:8000."""
+    with client.websocket_connect(
+        "/api/chat", headers={"Host": "localhost:8000", "Origin": "http://localhost:5173"}
+    ) as ws:
         ws.send_text('{"action": "ping"}')
         assert any('"pong"' in ws.receive_text() for _ in range(3))

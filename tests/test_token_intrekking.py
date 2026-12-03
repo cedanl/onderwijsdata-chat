@@ -11,10 +11,10 @@ import types
 
 import pytest
 from fastapi import FastAPI
-from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
 from core import foutmeldingen
+from tests.lokaal import LokaleTestClient
 
 UUR = 3600
 
@@ -47,7 +47,7 @@ def client(database, monkeypatch):
 
     monkeypatch.setattr(auth, "AUTH_ENABLED", True)
     monkeypatch.setattr(routes.chat, "AUTH_ENABLED", True)
-    return TestClient(server.app)
+    return LokaleTestClient(server.app)
 
 
 @pytest.fixture
@@ -65,7 +65,7 @@ def oidc_client(database, monkeypatch):
     # Dezelfde foutafhandeling als server.app (#637).
     foutmeldingen.registreer(app)
     app.include_router(routes.auth.router)
-    yield TestClient(app)
+    yield LokaleTestClient(app)
     monkeypatch.undo()
     importlib.reload(routes.auth)
 
@@ -349,7 +349,7 @@ def test_logout_zonder_login_raakt_de_database_niet(monkeypatch):
     monkeypatch.setattr(db, "revoke_token_hash", geen_db)
     monkeypatch.setattr(db, "is_token_revoked", geen_db)
     monkeypatch.setattr(db, "_connect", geen_db)
-    client = TestClient(server.app)
+    client = LokaleTestClient(server.app)
 
     assert client.post("/api/auth/logout", headers=_bearer(_token())).status_code == 204
     assert auth._resolve_user(None) == auth.FALLBACK_USER
@@ -523,7 +523,7 @@ def test_databasestoring_geeft_500_en_geen_401(client, monkeypatch):
         raise sqlite3.OperationalError("database is locked")
 
     monkeypatch.setattr(db, "is_token_revoked", storing)
-    client = TestClient(client.app, raise_server_exceptions=False)
+    client = LokaleTestClient(client.app, raise_server_exceptions=False)
 
     assert client.get("/api/conversations", headers=_bearer(_token())).status_code == 500
 
@@ -537,6 +537,6 @@ def test_logout_bij_databasestoring_geeft_500(client, monkeypatch, functie):
         raise sqlite3.OperationalError("database is locked")
 
     monkeypatch.setattr(db, functie, storing)
-    client = TestClient(client.app, raise_server_exceptions=False)
+    client = LokaleTestClient(client.app, raise_server_exceptions=False)
 
     assert client.post("/api/auth/logout", headers=_bearer(_token())).status_code == 500

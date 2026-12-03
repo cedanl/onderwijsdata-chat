@@ -350,6 +350,8 @@ def app_client(tmp_path, monkeypatch):
     """
     from fastapi.testclient import TestClient
 
+    from tests.lokaal import LokaleTestClient
+
     def maak(
         *,
         users: str | None = None,
@@ -375,6 +377,6 @@ def app_client(tmp_path, monkeypatch):
         import server
 
         importlib.reload(server)
-        return TestClient(server.app)
+        return LokaleTestClient(server.app)
 
     return maak

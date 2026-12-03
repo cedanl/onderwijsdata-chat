@@ -145,12 +145,11 @@ def ws_client(tmp_path, monkeypatch):
     from persistence import db
 
     db.init_db()
-    from fastapi.testclient import TestClient
-
     import server
+    from tests.lokaal import LokaleTestClient
 
     monkeypatch.setattr(chat, "AUTH_ENABLED", False)
-    return TestClient(server.app)
+    return LokaleTestClient(server.app)
 
 
 MAX_FRAMES_TOT_PONG = 10
