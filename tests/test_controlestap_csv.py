@@ -20,6 +20,7 @@ from fastapi.testclient import TestClient
 from agent import recepten
 from agent.loop import LoopResult
 from tests.cbs_feed import maak_feed
+from tests.lokaal import LokaleTestClient
 from tools import cbs_standaard, store
 from tools.maten import MBO_STUDENTEN_LANDELIJK, get_maat
 from tools.schemas import TOOL_GET_MAAT
@@ -74,7 +75,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr(auth, "AUTH_ENABLED", True)
     import server
 
-    return TestClient(server.app)
+    return LokaleTestClient(server.app)
 
 
 def _als(username: str) -> dict:

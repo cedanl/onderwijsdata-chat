@@ -6,7 +6,8 @@ minuut, en kon iemand zonder inloggegevens de login voor iedereen blokkeren.
 """
 
 import pytest
-from fastapi.testclient import TestClient
+
+from tests.lokaal import LokaleTestClient
 
 
 @pytest.fixture
@@ -22,7 +23,7 @@ def _login_vanaf(adres, user, pw):
     """Login vanaf een ander client-adres dan de standaard testclient."""
     import server
 
-    with TestClient(server.app, client=(adres, 1)) as andere_client:
+    with LokaleTestClient(server.app, client=(adres, 1)) as andere_client:
         return _login(andere_client, user, pw)
 
 

@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 
 from core.foutmeldingen import NIET_GEVONDEN
 from frontend_static import mount_frontend
+from tests.lokaal import LokaleTestClient
 
 
 def _client(tmp_path) -> TestClient:
@@ -14,7 +15,7 @@ def _client(tmp_path) -> TestClient:
     (tmp_path / "index.html").write_text("<!doctype html><title>EDUdata</title>")
     app = FastAPI()
     mount_frontend(app, tmp_path)
-    return TestClient(app)
+    return LokaleTestClient(app)
 
 
 def test_gehashte_asset_mag_een_jaar_in_de_cache(tmp_path):
@@ -112,7 +113,7 @@ def test_echte_api_route_wint_van_de_catch_all(tmp_path):
         return {"pong": True}
 
     mount_frontend(app, tmp_path)
-    resp = TestClient(app).get("/api/ping")
+    resp = LokaleTestClient(app).get("/api/ping")
     assert resp.status_code == 200
     assert resp.json() == {"pong": True}
 
@@ -130,7 +131,7 @@ def test_websocket_onder_api_blijft_bereikbaar(tmp_path):
         await ws.close()
 
     mount_frontend(app, tmp_path)
-    with TestClient(app).websocket_connect("/api/chat") as ws:
+    with LokaleTestClient(app).websocket_connect("/api/chat") as ws:
         assert ws.receive_text() == "hallo"
 
 
@@ -164,7 +165,7 @@ def _app_met_eigen_routes(tmp_path) -> FastAPI:
 @pytest.mark.parametrize("pad", ["/login", "/", "/chat/123", "/apidocs", "/dashboards/landelijk"])
 def test_head_op_een_spa_pad_antwoordt_als_get(tmp_path, pad):
     """GET gaf de app-shell, HEAD een JSON-405: de HEAD-respons loog over de inhoud."""
-    client = TestClient(_app_met_eigen_routes(tmp_path))
+    client = LokaleTestClient(_app_met_eigen_routes(tmp_path))
 
     get, head = client.get(pad), client.head(pad)
 
@@ -180,7 +181,7 @@ def test_head_op_een_spa_pad_antwoordt_als_get(tmp_path, pad):
 def test_head_op_een_pad_van_een_echte_route_blijft_405(tmp_path, pad, allow):
     # Een pad dat een andere route kent, krijgt geen app-shell: anders zou HEAD /health of
     # HEAD /api/ping met 200 en text/html antwoorden, terwijl GET JSON geeft.
-    resp = TestClient(_app_met_eigen_routes(tmp_path)).head(pad)
+    resp = LokaleTestClient(_app_met_eigen_routes(tmp_path)).head(pad)
 
     assert resp.status_code == 405
     assert resp.headers["content-type"].startswith("application/json")
@@ -188,7 +189,7 @@ def test_head_op_een_pad_van_een_echte_route_blijft_405(tmp_path, pad, allow):
 
 
 def test_get_onder_api_blijft_ongewijzigd_naast_head(tmp_path):
-    client = TestClient(_app_met_eigen_routes(tmp_path))
+    client = LokaleTestClient(_app_met_eigen_routes(tmp_path))
 
     assert client.get("/api/ping").json() == {"pong": True}
     onbekend = client.get("/api/bestaat-niet")
@@ -212,7 +213,7 @@ _SCHRIJVEND = ["POST", "PUT", "PATCH", "DELETE"]
 @pytest.mark.parametrize("pad", ["/api", "/api/bestaat-niet", "/api/x/y/z", "/bestaat-niet", "/login"])
 def test_een_schrijvende_methode_op_een_onbekend_pad_is_een_404_en_geen_405(tmp_path, pad, methode):
     """De catch-alls zijn GET-routes: Starlette zag een bekend pad met een verkeerde methode (405, Allow: GET)."""
-    resp = TestClient(_app_met_eigen_routes(tmp_path)).request(methode, pad)
+    resp = LokaleTestClient(_app_met_eigen_routes(tmp_path)).request(methode, pad)
 
     assert resp.status_code == 404
     assert "allow" not in resp.headers
@@ -221,7 +222,7 @@ def test_een_schrijvende_methode_op_een_onbekend_pad_is_een_404_en_geen_405(tmp_
 
 @pytest.mark.parametrize("pad", ["/api", "/api/bestaat-niet"])
 def test_head_op_een_onbekend_api_pad_is_een_404(tmp_path, pad):
-    resp = TestClient(_app_met_eigen_routes(tmp_path)).head(pad)
+    resp = LokaleTestClient(_app_met_eigen_routes(tmp_path)).head(pad)
 
     assert resp.status_code == 404
     assert "allow" not in resp.headers
@@ -238,7 +239,7 @@ def test_head_op_een_onbekend_api_pad_is_een_404(tmp_path, pad):
     ],
 )
 def test_een_bestaand_pad_met_de_verkeerde_methode_blijft_405(tmp_path, methode, pad, allow):
-    resp = TestClient(_app_met_eigen_routes(tmp_path)).request(methode, pad)
+    resp = LokaleTestClient(_app_met_eigen_routes(tmp_path)).request(methode, pad)
 
     assert resp.status_code == 405
     assert resp.headers["allow"] == allow
@@ -249,7 +250,7 @@ def test_de_echte_app_houdt_de_405_van_een_bestaand_pad_met_een_gebouwde_fronten
 
     (tmp_path / "assets").mkdir()
     (tmp_path / "index.html").write_text("<!doctype html><title>EDUdata</title>")
-    client = TestClient(server.create_app(frontend_dist=tmp_path))
+    client = LokaleTestClient(server.create_app(frontend_dist=tmp_path))
 
     assert client.post("/health").status_code == 405
     assert client.delete("/api/config").status_code == 405
@@ -264,7 +265,7 @@ _GERESERVEERD = ["/docs", "/openapi.json", "/status", "/session", "/user", "/doc
 @pytest.mark.parametrize("pad", _GERESERVEERD)
 def test_gereserveerd_pad_is_json_404_en_niet_de_spa(tmp_path, pad):
     """#1239: /docs, /status en de rest gaven index.html met 200, zodat een client dacht dat er een API stond."""
-    resp = TestClient(_app_met_eigen_routes(tmp_path)).get(pad)
+    resp = LokaleTestClient(_app_met_eigen_routes(tmp_path)).get(pad)
 
     assert resp.status_code == 404
     assert resp.headers["content-type"].startswith("application/json")
@@ -274,7 +275,7 @@ def test_gereserveerd_pad_is_json_404_en_niet_de_spa(tmp_path, pad):
 
 @pytest.mark.parametrize("pad", _GERESERVEERD)
 def test_head_op_een_gereserveerd_pad_is_een_404_zonder_body(tmp_path, pad):
-    resp = TestClient(_app_met_eigen_routes(tmp_path)).head(pad)
+    resp = LokaleTestClient(_app_met_eigen_routes(tmp_path)).head(pad)
 
     assert resp.status_code == 404
     assert "allow" not in resp.headers
@@ -284,7 +285,7 @@ def test_head_op_een_gereserveerd_pad_is_een_404_zonder_body(tmp_path, pad):
 @pytest.mark.parametrize("methode", _SCHRIJVEND)
 @pytest.mark.parametrize("pad", ["/status", "/session", "/redoc", "/redoc/x"])
 def test_een_schrijvende_methode_op_een_gereserveerd_pad_is_een_404(tmp_path, pad, methode):
-    resp = TestClient(_app_met_eigen_routes(tmp_path)).request(methode, pad)
+    resp = LokaleTestClient(_app_met_eigen_routes(tmp_path)).request(methode, pad)
 
     assert resp.status_code == 404
     assert "allow" not in resp.headers
@@ -294,7 +295,7 @@ def test_een_schrijvende_methode_op_een_gereserveerd_pad_is_een_404(tmp_path, pa
 @pytest.mark.parametrize("pad", ["/chat", "/dashboards/landelijk", "/statusbalk", "/users", "/documenten"])
 def test_een_spa_pad_naast_een_gereserveerd_pad_blijft_de_spa(tmp_path, pad):
     # Alleen het segment is gereserveerd, niet elk pad dat met die letters begint.
-    resp = TestClient(_app_met_eigen_routes(tmp_path)).get(pad)
+    resp = LokaleTestClient(_app_met_eigen_routes(tmp_path)).get(pad)
 
     assert resp.status_code == 200
     assert resp.headers["content-type"].startswith("text/html")
@@ -312,7 +313,7 @@ def test_een_echte_route_op_een_gereserveerd_pad_wint(tmp_path):
         return {"status": "eigen"}
 
     mount_frontend(app, tmp_path)
-    client = TestClient(app)
+    client = LokaleTestClient(app)
 
     assert client.get("/status").json() == {"status": "eigen"}
     assert client.head("/status").status_code == 405
@@ -327,7 +328,7 @@ def test_zonder_schema_is_openapi_json_de_json_404(tmp_path):
     (tmp_path / "index.html").write_text("<!doctype html><title>EDUdata</title>")
     app = FastAPI(openapi_url=None, docs_url=None, redoc_url=None)
     mount_frontend(app, tmp_path)
-    client = TestClient(app)
+    client = LokaleTestClient(app)
 
     for pad in ("/openapi.json", "/docs", "/redoc"):
         resp = client.get(pad)
@@ -341,7 +342,7 @@ def test_de_echte_app_geeft_op_een_gereserveerd_pad_de_json_404(tmp_path, pad):
 
     (tmp_path / "assets").mkdir()
     (tmp_path / "index.html").write_text("<!doctype html><title>EDUdata</title>")
-    client = TestClient(server.create_app(api_docs=False, frontend_dist=tmp_path))
+    client = LokaleTestClient(server.create_app(api_docs=False, frontend_dist=tmp_path))
 
     resp = client.get(pad)
     assert resp.status_code == 404

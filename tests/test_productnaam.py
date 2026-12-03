@@ -9,11 +9,11 @@ import re
 from pathlib import Path
 
 import anyio
-from fastapi.testclient import TestClient
 from mcp.client.session import ClientSession
 from mcp.shared.memory import create_client_server_memory_streams
 
 from core.productnaam import PRODUCTNAAM, PRODUCTNAAM_KORT
+from tests.lokaal import LokaleTestClient
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -40,7 +40,7 @@ def test_info_en_openapi_noemen_de_productnaam(tmp_path):
     app = create_app(api_docs=True, frontend_dist=tmp_path)
     assert app.title == PRODUCTNAAM
     assert app.openapi()["info"]["title"] == PRODUCTNAAM
-    assert TestClient(app).get("/info").json()["name"] == PRODUCTNAAM
+    assert LokaleTestClient(app).get("/info").json()["name"] == PRODUCTNAAM
 
 
 def test_mcp_server_heeft_de_productnaam_als_titel_en_houdt_zijn_id():

@@ -19,6 +19,7 @@ from core import foutmeldingen
 from core.pseudoniem import pseudoniem
 from core.tokenbudget import _sleutel
 from persistence import db, export, verwijderen
+from tests.lokaal import LokaleTestClient
 from tests.test_mijn_gegevens_export import _vul
 
 _URL = "/api/mijn-gegevens"
@@ -74,7 +75,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr(auth, "USERS", {"anna": "wachtwoord-a", "bert": "wachtwoord-b"})
     monkeypatch.setattr(auth, "AUTH_ENABLED", True)
     db.init_db()
-    return TestClient(server.app)
+    return LokaleTestClient(server.app)
 
 
 def _token(gebruiker: str, start: int | None = None) -> str:
@@ -376,7 +377,7 @@ def test_een_fout_halverwege_geeft_500_en_het_token_blijft_geldig(client, monkey
 
     _vul_anna()
     token = _token("anna")
-    zonder_raise = TestClient(server.app, raise_server_exceptions=False)
+    zonder_raise = LokaleTestClient(server.app, raise_server_exceptions=False)
     with monkeypatch.context() as m:
         _faal_bij_de_vierde_delete(m)
         response = _verwijder(zonder_raise, token)
@@ -410,7 +411,7 @@ def test_het_sram_profiel_gaat_mee_in_de_transactie_en_een_fout_daar_laat_alles_
 
     _vul_anna()
     token = _token("anna")
-    zonder_raise = TestClient(server.app, raise_server_exceptions=False)
+    zonder_raise = LokaleTestClient(server.app, raise_server_exceptions=False)
 
     with monkeypatch.context() as m, pytest.raises(sqlite3.OperationalError):
         _faal_bij_het_sram_profiel(m)

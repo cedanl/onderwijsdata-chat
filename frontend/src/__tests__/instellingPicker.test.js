@@ -17,6 +17,8 @@ let container
 
 async function render(props = {}) {
   vi.stubGlobal('fetch', vi.fn())
+  // jsdom kent geen scrollIntoView; de kiezer scrolt de gemarkeerde optie in beeld.
+  Element.prototype.scrollIntoView = () => {}
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
@@ -29,6 +31,11 @@ const input = () => container.querySelector('input')
 const options = () => [...container.querySelectorAll('[role="option"]')]
 const emptyState = () => container.querySelector('.instelling-empty')
 const niveauButton = (label) => [...container.querySelectorAll('button')].find(b => b.textContent.startsWith(label))
+const listbox = () => container.querySelector('[role="listbox"]')
+const naam = o => o.querySelector('span').textContent
+const press = key => act(async () => {
+  input().dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+})
 
 async function type(text) {
   await act(async () => {
@@ -43,6 +50,7 @@ afterEach(() => {
   act(() => root.unmount())
   container.remove()
   vi.unstubAllGlobals()
+  delete Element.prototype.scrollIntoView
 })
 
 describe('InstellingPicker empty state', () => {
@@ -123,5 +131,121 @@ describe('InstellingPicker lijst (#836)', () => {
     await type('Utrecht')
     expect(options().map(o => o.textContent)).toEqual(expect.arrayContaining([expect.stringContaining('Hogeschool Utrecht')]))
     expect(fetch).not.toHaveBeenCalled()
+  })
+})
+
+describe('InstellingPicker als combobox (#1358)', () => {
+  it('zegt dat het veld een combobox is, met de lijst die het bestuurt en of die open is', async () => {
+    await render()
+    expect(input().getAttribute('role')).toBe('combobox')
+    expect(input().getAttribute('aria-autocomplete')).toBe('list')
+    expect(input().getAttribute('aria-expanded')).toBe('false')
+
+    await type('Utrecht')
+    expect(input().getAttribute('aria-expanded')).toBe('true')
+    expect(input().getAttribute('aria-controls')).toBe(listbox().id)
+    expect(listbox().id).not.toBe('')
+
+    await press('Escape')
+    expect(listbox()).toBeNull()
+    expect(input().getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('geeft de lijst een naam', async () => {
+    await render()
+    await type('Utrecht')
+    expect(container.querySelector('[role="listbox"][aria-label="Onderwijsinstellingen"]')).toBe(listbox())
+  })
+
+  it('wijst met aria-activedescendant de gemarkeerde optie aan, elk met een eigen id', async () => {
+    await render()
+    await type('Utrecht')
+    const ids = options().map(o => o.id)
+    expect(ids.every(Boolean)).toBe(true)
+    expect(new Set(ids).size).toBe(ids.length)
+    expect(input().hasAttribute('aria-activedescendant')).toBe(false)
+
+    await press('ArrowDown')
+    expect(input().getAttribute('aria-activedescendant')).toBe(options()[0].id)
+    await press('ArrowDown')
+    expect(input().getAttribute('aria-activedescendant')).toBe(options()[1].id)
+
+    await press('Escape')
+    expect(input().hasAttribute('aria-activedescendant')).toBe(false)
+  })
+
+  it('kiest een optie met alleen een click, zoals een schermlezer die stuurt', async () => {
+    const onChange = vi.fn()
+    await render({ onChange })
+    await type('Leiden')
+    await act(async () => { options()[0].dispatchEvent(new MouseEvent('click', { bubbles: true })) })
+    expect(onChange).toHaveBeenLastCalledWith('Universiteit Leiden')
+    expect(listbox()).toBeNull()
+  })
+
+  it('houdt de focus in het veld bij een muisklik op een optie', async () => {
+    await render()
+    await type('Leiden')
+    const neer = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+    await act(async () => { options()[0].dispatchEvent(neer) })
+    expect(neer.defaultPrevented).toBe(true)
+  })
+})
+
+describe('InstellingPicker rangorde (#1360)', () => {
+  it('zet een exacte naam boven een langere naam die hem bevat', async () => {
+    await render({ instellingen: [
+      { naam: 'Theologische Universiteit Utrecht', type: 'wo', aliassen: [] },
+      { naam: 'Universiteit Utrecht', type: 'wo', aliassen: ['UU'] },
+    ] })
+    await type('universiteit utrecht')
+    expect(naam(options()[0])).toBe('Universiteit Utrecht')
+  })
+
+  it('zet een exacte afkorting bovenaan', async () => {
+    await render({ instellingen: [
+      { naam: 'Hanzehogeschool Groningen', type: 'hbo', aliassen: [] },
+      { naam: 'Hogeschool van Arnhem en Nijmegen', type: 'hbo', aliassen: ['HAN'] },
+    ] })
+    await type('HAN')
+    expect(naam(options()[0])).toBe('Hogeschool van Arnhem en Nijmegen')
+  })
+
+  it('vergelijkt de afkorting zonder op hoofdletters te letten', async () => {
+    await render({ instellingen: [
+      { naam: 'Christelijke Hogeschool Ede', type: 'hbo', aliassen: [] },
+      { naam: 'Hogeschool Rotterdam', type: 'hbo', aliassen: ['HR'] },
+    ] })
+    await type('hr')
+    expect(naam(options()[0])).toBe('Hogeschool Rotterdam')
+  })
+
+  it('kiest met ArrowDown en Enter de exacte treffer', async () => {
+    const onChange = vi.fn()
+    await render({ onChange, instellingen: [
+      { naam: 'Theologische Universiteit Utrecht', type: 'wo', aliassen: [] },
+      { naam: 'Universiteit Utrecht', type: 'wo', aliassen: ['UU'] },
+    ] })
+    await type('Universiteit Utrecht')
+    await press('ArrowDown')
+    await press('Enter')
+    expect(onChange).toHaveBeenLastCalledWith('Universiteit Utrecht')
+  })
+
+  it('zet namen die met de term beginnen voor namen die hem later bevatten, en houdt verder de lijstvolgorde', async () => {
+    await render({ instellingen: [
+      { naam: 'Christelijke Hogeschool Ede', type: 'hbo', aliassen: [] },
+      { naam: 'Hogeschool Utrecht', type: 'hbo', aliassen: ['HU'] },
+      { naam: 'Hanzehogeschool Groningen', type: 'hbo', aliassen: [] },
+      { naam: 'Hogeschool Rotterdam', type: 'hbo', aliassen: ['HR'] },
+      { naam: 'Universiteit Leiden', type: 'wo', aliassen: [] },
+    ] })
+    await type('hoge')
+    expect(options().map(naam)).toEqual([
+      'Hogeschool Utrecht',
+      'Hogeschool Rotterdam',
+      'Christelijke Hogeschool Ede',
+      'Hanzehogeschool Groningen',
+    ])
   })
 })

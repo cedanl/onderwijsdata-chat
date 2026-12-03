@@ -347,15 +347,14 @@ def test_ook_een_tweede_lading_uit_de_cache_noemt_de_bron():
 
 @pytest.fixture
 def client(monkeypatch):
-    from fastapi.testclient import TestClient
-
     import routes.instellingen
     import server
     from core import auth
+    from tests.lokaal import LokaleTestClient
 
     monkeypatch.setattr(auth, "AUTH_ENABLED", False)
     monkeypatch.setattr(routes.instellingen, "DASHBOARDS_ENABLED", True)
-    return TestClient(server.app)
+    return LokaleTestClient(server.app)
 
 
 def test_het_eindpunt_geeft_de_payload(client):

@@ -8,6 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from core.foutmeldingen import NIET_GEVONDEN
+from tests.lokaal import LokaleTestClient
 
 DOCS_PADEN = ("/api/docs", "/docs/oauth2-redirect", "/redoc", "/api/openapi.json")
 
@@ -37,7 +38,7 @@ def ontwikkel_app():
 
 @pytest.mark.parametrize("pad", DOCS_PADEN)
 def test_productie_biedt_geen_api_documentatie(productie_app, pad):
-    resp = TestClient(productie_app).get(pad)
+    resp = LokaleTestClient(productie_app).get(pad)
 
     assert resp.status_code == 404
     assert "cdn.jsdelivr.net" not in resp.text
@@ -57,7 +58,7 @@ def test_productie_met_spa_geeft_voor_docs_geen_documentatie(productie_app, tmp_
     (tmp_path / "assets").mkdir()
     (tmp_path / "index.html").write_text("<!doctype html><title>EDUdata</title>")
     mount_frontend(productie_app, tmp_path)
-    client = TestClient(productie_app)
+    client = LokaleTestClient(productie_app)
 
     for pad in ("/api/docs", "/api/openapi.json"):
         resp = client.get(pad)
@@ -78,7 +79,7 @@ def test_head_en_get_op_openapi_json_geven_hetzelfde_type(tmp_path, productie):
 
     (tmp_path / "assets").mkdir()
     (tmp_path / "index.html").write_text("<!doctype html><title>EDUdata</title>")
-    client = TestClient(create_app(api_docs=not productie, frontend_dist=tmp_path))
+    client = LokaleTestClient(create_app(api_docs=not productie, frontend_dist=tmp_path))
 
     get, head = client.get("/openapi.json"), client.head("/openapi.json")
     assert head.status_code == get.status_code == 404
@@ -98,7 +99,7 @@ def test_head_en_get_op_openapi_json_geven_hetzelfde_type(tmp_path, productie):
 def test_buiten_productie_blijft_alleen_het_openapi_schema(ontwikkel_app):
     # #1161: Swagger UI en ReDoc laadden hun scripts van cdn.jsdelivr.net, wat de CSP blokkeert: ze bleven leeg.
     # Alleen het schema blijft; elke viewer kan het lezen.
-    client = TestClient(ontwikkel_app)
+    client = LokaleTestClient(ontwikkel_app)
 
     schema = client.get("/api/openapi.json")
     assert schema.status_code == 200
@@ -120,7 +121,7 @@ def test_buiten_productie_met_spa_geeft_voor_docs_geen_documentatie(ontwikkel_ap
     (tmp_path / "assets").mkdir()
     (tmp_path / "index.html").write_text("<!doctype html><title>EDUdata</title>")
     mount_frontend(ontwikkel_app, tmp_path)
-    client = TestClient(ontwikkel_app)
+    client = LokaleTestClient(ontwikkel_app)
 
     for pad in ("/api/docs", "/docs/oauth2-redirect", "/redoc"):
         docs = client.get(pad)
@@ -133,7 +134,7 @@ def test_buiten_productie_met_spa_geeft_voor_docs_geen_documentatie(ontwikkel_ap
 
 def test_de_csp_laat_geen_cdn_toe(ontwikkel_app):
     # De oplossing van #1161 haalt de pagina's weg; de CSP blijft zoals hij was, zonder externe scripthost.
-    csp = TestClient(ontwikkel_app).get("/api/openapi.json").headers["Content-Security-Policy"]
+    csp = LokaleTestClient(ontwikkel_app).get("/api/openapi.json").headers["Content-Security-Policy"]
 
     assert "jsdelivr" not in csp
     assert "script-src 'self' 'unsafe-inline';" in csp
@@ -181,7 +182,7 @@ def test_de_lifespan_start_en_stopt_de_app(monkeypatch):
 
     monkeypatch.setattr(server, "on_startup", start)
     monkeypatch.setattr(server, "on_shutdown", stop)
-    with TestClient(server.create_app(api_docs=False)):
+    with LokaleTestClient(server.create_app(api_docs=False)):
         assert gebeurd == ["start"]
     assert gebeurd == ["start", "stop"]
 
@@ -193,8 +194,8 @@ def test_de_fabriek_zet_dezelfde_beveiligingsheaders_als_server_app():
     koppen += ("permissions-policy", "content-security-policy", "cross-origin-opener-policy")
     koppen += ("cross-origin-resource-policy",)
     for app in (server.create_app(api_docs=False), server.create_app(api_docs=True)):
-        fabriek = TestClient(app).get("/health").headers
-        module = TestClient(server.app).get("/health").headers
+        fabriek = LokaleTestClient(app).get("/health").headers
+        module = LokaleTestClient(server.app).get("/health").headers
         assert {k: fabriek.get(k) for k in koppen} == {k: module.get(k) for k in koppen}
         assert all(fabriek.get(k) for k in koppen)
 
@@ -244,7 +245,7 @@ def _client(database, monkeypatch, *, login: bool, dashboards: bool, bronnen: bo
     monkeypatch.setattr(routes.instellingen, "DASHBOARDS_ENABLED", dashboards)
     for regel in OP_EEN_BRON.values():
         monkeypatch.setattr(beschikbaarheid, regel, lambda aan=bronnen: aan)
-    return TestClient(server.app)
+    return LokaleTestClient(server.app)
 
 
 def _bearer(username: str = "alice") -> dict:
@@ -388,7 +389,7 @@ def test_de_oude_instroom_geeft_410_met_waar_de_cijfers_staan(database, monkeypa
 
         (tmp_path / "assets").mkdir()
         (tmp_path / "index.html").write_text("<!doctype html><title>EDUdata</title>")
-        client = TestClient(create_app(api_docs=False, frontend_dist=tmp_path))
+        client = LokaleTestClient(create_app(api_docs=False, frontend_dist=tmp_path))
 
     resp = client.get("/api/dashboard/instroom", params={"instelling": "Curio"})
 
@@ -409,7 +410,7 @@ def test_een_onbekend_dashboardpad_zegt_welke_er_wel_zijn(database, monkeypatch,
 
         (tmp_path / "assets").mkdir()
         (tmp_path / "index.html").write_text("<!doctype html><title>EDUdata</title>")
-        client = TestClient(create_app(api_docs=False, frontend_dist=tmp_path))
+        client = LokaleTestClient(create_app(api_docs=False, frontend_dist=tmp_path))
 
     resp = client.get(pad)
 

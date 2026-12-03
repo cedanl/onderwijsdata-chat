@@ -6,10 +6,10 @@ catch-all van de SPA in het schema had kunnen komen.
 """
 
 import pytest
-from fastapi.testclient import TestClient
 
 from core.foutmeldingen import ONGELDIGE_INVOER
 from routes.rapport_docx import DOCX_TYPE
+from tests.lokaal import LokaleTestClient
 
 
 def _frontend(dist, html="<html></html>"):
@@ -39,7 +39,7 @@ def _operaties(schema):
 def test_de_schemaversie_is_de_versie_van_version(schema):
     from server import app
 
-    assert schema["info"]["version"] == TestClient(app).get("/version").json()["version"]
+    assert schema["info"]["version"] == LokaleTestClient(app).get("/version").json()["version"]
     assert schema["info"]["version"] != "0.1.0"
 
 
@@ -84,7 +84,7 @@ def test_de_422_van_het_schema_is_wat_de_api_geeft():
     # Het inlogeindpunt is openbaar: geen authenticatie die een andere test in dezelfde run aan of uit zette.
     from server import create_app
 
-    resp = TestClient(create_app(api_docs=True)).post("/api/auth/login", json={"username": {"a": 1}})
+    resp = LokaleTestClient(create_app(api_docs=True)).post("/api/auth/login", json={"username": {"a": 1}})
 
     assert resp.status_code == 422
     assert resp.json() == {"detail": ONGELDIGE_INVOER}
@@ -128,7 +128,7 @@ def test_de_spa_geeft_nog_index_html_op_een_onbekend_pad(tmp_path):
     from server import create_app
 
     dist = _frontend(tmp_path, "<html>shell</html>")
-    resp = TestClient(create_app(api_docs=True, frontend_dist=dist)).get("/ergens/anders")
+    resp = LokaleTestClient(create_app(api_docs=True, frontend_dist=dist)).get("/ergens/anders")
 
     assert resp.status_code == 200
     assert resp.text == "<html>shell</html>"

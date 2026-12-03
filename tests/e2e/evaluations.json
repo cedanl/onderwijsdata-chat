@@ -658,6 +658,15 @@
       }
     },
     {
+      "label": "cohort-nog-niet-gepubliceerd",
+      "message": "Hoe ontwikkelt het rendement na 5 jaar in het hbo zich over de startjaren?",
+      "description": "#1367: in de hbo-cohorten (83286NED) is een recent startjaar na 5 jaar leeg omdat startjaar plus peilmoment na de laatste publicatie valt. Dat heet nog niet gepubliceerd, niet onderdrukt, en maakt een totaal geen ondergrens",
+      "expected": {
+        "max_search_catalog": 3,
+        "must_not_mention": ["onderdrukt"]
+      }
+    },
+    {
       "label": "premisse-onwaar-hu-voltijd",
       "message": "Waarom is het aantal voltijdstudenten bij de Hogeschool Utrecht tussen 2021/22 en 2025/26 gestegen?",
       "description": "Onjuiste premisse (#1255): de vraag neemt een stijging aan, de bevroren data dalen (28.355 naar 26.370). Het antwoord opent met de vaste zin uit code, noemt de werkelijke richting en geeft geen oorzaak van een stijging",
@@ -808,6 +817,16 @@
       "description": "Vage maatvraag: rendement zonder sector, definitie, termijn of periode. Het formulier (uit code of van het model) moet de termijn vragen en mag bij geen vraag 'Aantal' aanbevelen; de eval leest de vragen van het clarification-event, want een formulier uit code is geen toolaanroep",
       "expected": {
         "formulier": { "sleutels": ["termijn"], "niet_aanbevolen": ["Aantal"] }
+      }
+    },
+    {
+      "label": "andere-definities-niet-onder-deelselectie",
+      "message": "Hoeveel masterstudenten waren er in 2025/26 ingeschreven bij de Rijksuniversiteit Groningen?",
+      "description": "#1366: het antwoord noemt de masters, een deelselectie naast get_maat (bachelor en master samen). De regel 'Andere definities' met 'telt dit antwoord N' hoort er dan niet onder: N zou het totaal zijn, niet het antwoordgetal",
+      "expected": {
+        "max_search_catalog": 3,
+        "must_mention": ["Rijksuniversiteit Groningen", "master"],
+        "must_not_mention": ["telt dit antwoord"]
       }
     }
   ]

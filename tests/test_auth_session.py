@@ -7,9 +7,9 @@ met OIDC, dus in wachtwoordmodus bleef die vraag onbeantwoord en eindigde de ses
 import sqlite3
 
 import pytest
-from fastapi.testclient import TestClient
 
 from tests import test_token_intrekking as intrekking
+from tests.lokaal import LokaleTestClient
 from tests.test_token_intrekking import _bearer, _token, _zet_klok
 
 # De fixtures van de intrekkingstests: client is wachtwoordmodus, oidc_client heeft de OIDC-routes.
@@ -99,7 +99,7 @@ def test_zonder_login_geeft_204(monkeypatch, headers):
 
     monkeypatch.setattr(auth, "AUTH_ENABLED", False)
 
-    resp = TestClient(server.app).get("/api/auth/session", headers=headers)
+    resp = LokaleTestClient(server.app).get("/api/auth/session", headers=headers)
 
     assert resp.status_code == 204
     assert resp.content == b""
@@ -130,6 +130,6 @@ def test_databasestoring_geeft_500_en_geen_401(client, monkeypatch):
         raise sqlite3.OperationalError("database is locked")
 
     monkeypatch.setattr(db, "is_token_revoked", storing)
-    client = TestClient(client.app, raise_server_exceptions=False)
+    client = LokaleTestClient(client.app, raise_server_exceptions=False)
 
     assert client.get("/api/auth/session", headers=_bearer(_token())).status_code == 500

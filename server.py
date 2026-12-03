@@ -21,6 +21,7 @@ from core import bronstatus, config, foutmeldingen, openapi_schema
 from core.appversie import app_versie
 from core.catalogusversie import arbeidsmarktversie, catalogusdigest, catalogusversie
 from core.config import MAX_REQUEST_BYTES
+from core.herkomst import LokaleHostControle
 from core.logging_util import foutkenmerk
 from core.metrics import HttpMeting
 from core.pakketherkomst import korte_commit
@@ -294,9 +295,14 @@ def create_app(*, api_docs: bool | None = None, frontend_dist: Path | None = Non
     # Bundel, catalogus en API-antwoorden gecomprimeerd: de ingress doet het niet (#110).
     app.add_middleware(GZipMiddleware, minimum_size=1000)
     app.middleware("http")(security_headers)
-    # Als laatste, dus de buitenste: telt elk verzoek met zijn uiteindelijke status, ook een 500 van security_headers
-    # (GET /metrics, #678).
+    # Na security_headers, dus daarbuiten: telt elk verzoek met zijn uiteindelijke status, ook een 500 van
+    # security_headers (GET /metrics, #678).
     app.add_middleware(HttpMeting)
+    # Lokaal (geen login) als allerbuitenste: een vreemde Host (DNS-rebinding) krijgt 400 voordat er code van de app
+    # draait. Toegestaan zijn localhost, IP-adressen en de hosts van SERVER_URL en CORS_ORIGINS.
+    if Config.APP_ENV == "local":
+        hosts = {urlsplit(url).hostname for url in (Config.SERVER_URL or "", *Config.get_parsed_cors_origins())}
+        app.add_middleware(LokaleHostControle, toegestaan_hosts={h for h in hosts if h})
     app.include_router(_routes)
     for router in _ROUTERS:
         app.include_router(router)

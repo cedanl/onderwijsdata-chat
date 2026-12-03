@@ -222,7 +222,7 @@ describe('één groeiregel voor grafiek, ranking en tabel (#903)', () => {
   })
 
   it('noemt op de as het startjaar, niet het eerste jaar van elke reeks', () => {
-    expect(buildIndexChartOpts(false).scales.y.title.text).toBe('% verandering ten opzichte van het startjaar')
+    expect(buildIndexChartOpts(false).scales.y.title.text.join(' ')).toBe('% verandering ten opzichte van het startjaar')
   })
 
   it('rekent eigen instelling en vergelijkingsgroep ten opzichte van hetzelfde jaar', () => {

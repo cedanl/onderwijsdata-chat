@@ -8,7 +8,8 @@ import json
 from pathlib import Path
 
 import pytest
-from fastapi.testclient import TestClient
+
+from tests.lokaal import LokaleTestClient
 
 DOCKERFILE = Path(__file__).parent.parent / "Dockerfile"
 
@@ -162,7 +163,7 @@ def test_het_rapportframe_mag_de_build_onder_assets_laden(tmp_path):
     (tmp_path / "assets").mkdir()
     (tmp_path / "assets" / "plotly-rapport.min-abc.js").write_text("/* plotly */")
     (tmp_path / "index.html").write_text("<!doctype html><title>EDUdata</title>")
-    client = TestClient(create_app(frontend_dist=tmp_path))
+    client = LokaleTestClient(create_app(frontend_dist=tmp_path))
 
     assert client.get("/assets/plotly-rapport.min-abc.js").headers["Cross-Origin-Resource-Policy"] == "cross-origin"
     assert client.get("/").headers["Cross-Origin-Resource-Policy"] == "same-origin"

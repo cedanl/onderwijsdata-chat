@@ -15,13 +15,13 @@ import time
 import pandas as pd
 import pytest
 from fastapi.responses import JSONResponse
-from fastapi.testclient import TestClient
 from onderwijsbronnen import duo
 
 import data.dashboard as dashboard
 import routes.instellingen
 from core.gelijktijdig import DRUK, Runplaatsen
 from data import arbeidsmarkt, vacatures_cbs
+from tests.lokaal import LokaleTestClient
 
 _LADERS = [
     dashboard.load_dashboard_regio,
@@ -190,7 +190,7 @@ def client(dashboards_aan, monkeypatch):
     from core import auth
 
     monkeypatch.setattr(auth, "AUTH_ENABLED", False)
-    return TestClient(server.app)
+    return LokaleTestClient(server.app)
 
 
 def _nep_lader(monkeypatch, lader):

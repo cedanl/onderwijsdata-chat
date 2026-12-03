@@ -8,6 +8,7 @@ import { createRoot } from 'react-dom/client'
 vi.mock('react-plotly.js', () => ({ default: () => createElement('div', { className: 'plot-stub' }) }))
 
 import { Message } from '../pages/ChatPage'
+import WaardenTabel from '../components/WaardenTabel'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 window.matchMedia ??= q => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })
@@ -67,5 +68,42 @@ describe('waardentabel onder een grafiek (#664)', () => {
     await render({ data: [{ type: 'bar', x: ['a', 'b'], y: [1] }], layout: {} })
     expect(container.querySelector('[role="alert"]').textContent).toContain('niet te exporteren')
     expect(details()).toBeNull()
+  })
+})
+
+// #1363: elke waardentabel was een regio "Tabel"; met alle tabellen open gaf axe landmark-unique. De naam volgt nu
+// de titel van de grafiek.
+describe('naam van de waardentabel (#1363)', () => {
+  const TABEL = { kolommen: ['Jaar', 'Studenten'], rijen: [['2023', 1]], labels: 1 }
+  const regio = () => details().querySelector('[role="region"]').getAttribute('aria-label')
+
+  async function renderTabel(props) {
+    container = document.createElement('div')
+    document.body.appendChild(container)
+    root = createRoot(container)
+    await act(async () => { root.render(createElement(WaardenTabel, { tabel: TABEL, ...props })) })
+  }
+
+  it('heet "Waarden: <titel>" met een titel en "Waarden" zonder', async () => {
+    await renderTabel({ titel: 'Ingeschrevenen per jaar' })
+    expect(regio()).toBe('Waarden: Ingeschrevenen per jaar')
+    act(() => root.unmount())
+    container.remove()
+    await renderTabel({})
+    expect(regio()).toBe('Waarden')
+  })
+
+  it('noemt onder een grafiek in de chat de titel van de figuur', async () => {
+    await render({ ...STAAF, layout: { ...STAAF.layout, title: { text: 'Instroom per jaar' } } })
+    expect(regio()).toBe('Waarden: Instroom per jaar')
+  })
+
+  it('leest ook een titel die een tekst is, en valt zonder titel terug op "Waarden"', async () => {
+    await render({ ...STAAF, layout: { ...STAAF.layout, title: 'Instroom per jaar' } })
+    expect(regio()).toBe('Waarden: Instroom per jaar')
+    act(() => root.unmount())
+    container.remove()
+    await render({ ...STAAF, layout: { meta: STAAF.layout.meta } })
+    expect(regio()).toBe('Waarden')
   })
 })

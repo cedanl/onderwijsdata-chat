@@ -308,6 +308,10 @@ maat hooguit drie, elk met een uitleg van één regel en een recept (de get_maat
   geven hetzelfde beeld", zonder getallen.
 - `met_extranei` en `zonder_extranei` zijn interne vormen: het schema van `get_maat` noemt ze niet en het model krijgt
   een melding als het ze toch kiest. De telling in het antwoord volgt de standaard van de tabel en het gesprek.
+- De regel staat er alleen als het antwoord het get_maat-totaal is: elke datastap van de beurt is een `get_maat` op
+  één maat, dezelfde voorwaarde als het label "Vaste maat" (`agent/vaste_maat.py`). Zet het model naast `get_maat` een
+  andere datastap, zoals `query_data` met alleen de masters, dan valt de regel weg: het getal dat de regel "telt dit
+  antwoord" noemt, is dan het totaal en niet het getal van het antwoord.
 - Geen alternatief bij geslacht per opleiding, en geen bij vrije `query_data`- of `run_analysis`-antwoorden.
 - De tabel van een alternatief heeft onder het antwoord (met "Geavanceerd") haar eigen "Download data als CSV", met de
   andere definitie en dezelfde kop als elke CSV. Code legt er een recept van deze gebruiker voor vast, als controle

@@ -14,6 +14,7 @@ import pandas as pd
 import pytest
 
 from agent.telling import telling_blok
+from core import sentinels
 from core.sentinels import CBS_BETEKENIS, lege_cellen, lege_cellen_onderdrukt
 from tools import cbs, duo, store
 from tools.cbs import get_cbs_data
@@ -301,3 +302,166 @@ def test_een_kleine_groep_die_in_elk_geladen_jaar_onbekend_is_telt_als_niet_best
     result = json.loads(query_data(key, filters={"Onderwijssoort": ["HBO"]}))
     assert _ondergrens_overal(result["data_key"], result) == (False, False, False)
     assert "databewerking" not in result
+
+
+# Een cohortcel na de laatste publicatie (#1367). 83286NED (hbo-cohorten) heeft geen TimeDimension: Startjaar is een
+# gewone dimensie naast Peilmoment, dus de tabel heeft geen periodekolom. Startjaar 2020 en 2022 zijn na 5 jaar leeg
+# omdat startjaar plus peilmoment na de laatste publicatie valt: nog niet gepubliceerd, geen onderdrukt cijfer.
+_COHORT = json.loads((Path(__file__).parent / "fixtures" / "cbs" / "83286NED_cohort_5jaar.json").read_text())
+_NA_1_JAAR, _NA_5_JAAR = "A041744", "A041748"
+
+
+def _cohortrijen(dataset_id: str, dimensie: str) -> list[dict]:
+    if dimensie in _COHORT["dimensies"]:
+        return _COHORT["dimensies"][dimensie]
+    raise RuntimeError("geen netwerk in deze test")
+
+
+@pytest.fixture(params=["zonder labels", "met labels"])
+def cohort(request) -> str:
+    """De geladen cohorttabel; met of zonder dimensielabels (Startjaar_label, Peilmoment_label)."""
+    met_labels = request.param == "met labels"
+    with (
+        patch("tools.cbs.data", return_value=_COHORT["rows"]),
+        patch("tools.cbs.definitions", return_value=_COHORT["definitions"]),
+        patch("tools.cbs.get", side_effect=_cohortrijen if met_labels else _geen_dimensierijen),
+    ):
+        return json.loads(get_cbs_data("83286NED"))["data_key"]
+
+
+def _peilmoment(key: str, code: str) -> dict:
+    return json.loads(query_data(key, filters={"Peilmoment": [code]}))
+
+
+def test_een_cohortcel_na_de_laatste_publicatie_heet_nog_niet_gepubliceerd(cohort):
+    result = _peilmoment(cohort, _NA_5_JAAR)
+
+    uit = json.dumps(result, ensure_ascii=False)
+    assert "onderdrukte cellen" not in uit and "onderdrukt" not in uit.lower()
+    noten = " ".join(result["databewerking"])
+    assert "Startjaar 2020, 2022: nog niet gepubliceerd" in noten
+    assert "2018" not in noten
+
+
+def test_een_niet_gepubliceerde_cohortcel_is_geen_ondergrens(cohort):
+    df = store.get(cohort)
+    leeg = df.index[df["Startjaar"].isin(["2020SJ00", "2022SJ00"]) & df["Peilmoment"].eq(_NA_5_JAAR)]
+    cellen = duo.sentinel_cells(cohort)
+
+    assert cellen is None or not set(leeg) & set(cellen.index)
+    afgeleid = _peilmoment(cohort, _NA_5_JAAR)["data_key"]
+    assert "ondergrens" not in telling_blok([json.dumps({"data_key": afgeleid})]).lower()
+    assert not any("ondergrens" in regel for regel in herkomstregels(afgeleid))
+
+
+def test_een_gevuld_startjaar_krijgt_geen_noot(cohort):
+    result = json.loads(query_data(cohort, filters={"Peilmoment": [_NA_5_JAAR], "Startjaar": ["2018SJ00"]}))
+
+    assert "nog niet gepubliceerd" not in json.dumps(result, ensure_ascii=False)
+    assert "databewerking" not in result
+    assert "nog niet gepubliceerd" not in json.dumps(_peilmoment(cohort, _NA_1_JAAR), ensure_ascii=False)
+
+
+def test_de_noot_reist_mee_naar_een_selectie_uit_de_selectie(cohort):
+    afgeleid = _peilmoment(cohort, _NA_5_JAAR)["data_key"]
+
+    result = json.loads(query_data(afgeleid, filters={"Startjaar": ["2022SJ00"]}))
+    assert "Startjaar 2022: nog niet gepubliceerd" in " ".join(result["databewerking"])
+
+
+def test_een_som_per_startjaar_noemt_de_lege_cohorten_nog_niet_gepubliceerd(cohort):
+    result = json.loads(
+        query_data(
+            cohort,
+            filters={"Peilmoment": [_NA_5_JAAR]},
+            group_by=["Startjaar"],
+            aggregate={"TotaalGediplomeerden_2": "sum"},
+        )
+    )
+
+    rijen = {r["Startjaar"]: r["TotaalGediplomeerden_2"] for r in result["rijen"]}
+    assert rijen == {"2018SJ00": 46940, "2020SJ00": None, "2022SJ00": None}
+    uit = json.dumps(result, ensure_ascii=False)
+    assert "onderdrukt" not in uit.lower()
+    noten = " ".join(result["databewerking"])
+    assert "Startjaar=2020SJ00, Startjaar=2022SJ00 leeg (null): nog niet gepubliceerd door CBS" in noten
+    assert "ondergrens" not in telling_blok([json.dumps({"data_key": result["data_key"]})]).lower()
+
+
+def _reeks(aantallen: Mapping[str, Sequence[float | None]], startjaren: Sequence[str]) -> pd.DataFrame:
+    return pd.DataFrame(
+        [
+            {"Peilmoment": peil, "Startjaar": jaar, "Aantal": aantal}
+            for peil, per_jaar in aantallen.items()
+            for jaar, aantal in zip(startjaren, per_jaar, strict=True)
+        ]
+    )
+
+
+_STARTJAREN = ["2016SJ00", "2018SJ00", "2020SJ00", "2022SJ00"]
+
+
+def test_een_afsluitende_lege_reeks_na_een_gevulde_periode_is_nog_niet_gepubliceerd():
+    df = _reeks({"1j": [1.0, 2.0, 3.0, 4.0], "5j": [5.0, 6.0, None, None]}, _STARTJAREN)
+
+    assert duo.count_cells(lege_cellen_onderdrukt(df, ["Peilmoment", "Startjaar"], None)) == {}
+    assert sorted(
+        df.loc[sentinels.nog_niet_gepubliceerd(df, ["Peilmoment", "Startjaar"], None).index, "Startjaar"]
+    ) == [
+        "2020SJ00",
+        "2022SJ00",
+    ]
+
+
+def test_een_gat_midden_in_de_reeks_blijft_onderdrukt():
+    df = _reeks({"1j": [1.0, 2.0, 3.0, 4.0], "5j": [5.0, None, 7.0, None]}, _STARTJAREN)
+
+    cellen = lege_cellen_onderdrukt(df, ["Peilmoment", "Startjaar"], None)
+    assert list(df.loc[cellen.index, "Startjaar"]) == ["2018SJ00"]
+    assert list(df.loc[sentinels.nog_niet_gepubliceerd(df, ["Peilmoment", "Startjaar"], None).index, "Startjaar"]) == [
+        "2022SJ00"
+    ]
+
+
+def test_een_reeks_zonder_gevulde_periode_blijft_onderdrukt():
+    """Zonder eerdere gevulde periode is niet te zien of CBS nog moet publiceren: bij twijfel de ondergrens."""
+    df = _reeks({"1j": [1.0, 2.0, 3.0, 4.0], "5j": [None, None, None, None]}, _STARTJAREN)
+
+    assert duo.count_cells(lege_cellen_onderdrukt(df, ["Peilmoment", "Startjaar"], None)) == {"Aantal": 4}
+    assert sentinels.nog_niet_gepubliceerd(df, ["Peilmoment", "Startjaar"], None).empty
+
+
+def test_zonder_cohortdimensie_of_andere_dimensie_geen_nog_niet_gepubliceerd():
+    df = _reeks({"5j": [5.0, 6.0, None, None]}, _STARTJAREN)
+
+    assert sentinels.nog_niet_gepubliceerd(df, ["Startjaar"], None).empty  # geen andere dimensie: geen groep
+    assert sentinels.nog_niet_gepubliceerd(
+        df.assign(Startjaar=["a", "b", "c", "d"]), ["Peilmoment", "Startjaar"], None
+    ).empty
+
+
+@pytest.mark.parametrize("dims_eerst", [True, False])
+def test_zonder_periodekolom_is_de_tijddimensie_geen_cohort(dims_eerst):
+    """Mislukt DataProperties, dan noemt de meta geen periodekolom, terwijl de dimensies (met Perioden) al bekend zijn
+    of later bekend worden en de store opnieuw weegt. Perioden is de TimeDimension, geen cohort: een leeg laatste jaar
+    is een onderdrukte cel, geen nog niet gepubliceerde. Bij twijfel blijft de ondergrens."""
+    jaren = ["2020JJ00", "2021JJ00", "2022JJ00"]
+    df = pd.DataFrame({"Soort": ["WO"] * 3, "Perioden": jaren, "Aantal": [1.0, 2.0, None]})
+
+    assert sentinels.cohortkolom(df, ["Soort", "Perioden"], None) is None
+    assert sentinels.nog_niet_gepubliceerd(df, ["Soort", "Perioden"], None).empty
+    assert duo.count_cells(lege_cellen_onderdrukt(df, ["Soort", "Perioden"], None)) == {"Aantal": 1}
+
+    key = _laad(
+        f"TTIJDGEENCOHORT{dims_eerst}",
+        {("WO", "BA"): [100.0, 110.0, None], ("HBO", "BA"): [200.0, 210.0, 220.0]},
+        dims_eerst=dims_eerst,
+        perioden=jaren,
+        periodekolom=None,
+    )
+    assert duo.count_cells(duo.sentinel_cells(key)) == {"Aantal": 1}
+    assert duo.nog_niet_gepubliceerde_cellen(key, store.get(key)).empty
+    result = json.loads(query_data(key, filters={"Onderwijssoort": ["WO"]}))
+    assert "nog niet gepubliceerd" not in json.dumps(result, ensure_ascii=False)
+    blok, _, csv = _ondergrens_overal(result["data_key"], result)
+    assert (blok, csv) == (True, True)

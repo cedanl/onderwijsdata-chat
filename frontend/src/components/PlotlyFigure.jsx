@@ -9,7 +9,7 @@ import { useElementWidth } from '../hooks/useElementWidth'
 import { useKaartStatus } from '../hooks/useKaartStatus'
 import { figureToCsv, figureCsvProblem, figureCsvFilename } from '../figureCsv'
 import { figuurBeschrijving } from '../figuurBeschrijving'
-import { figuurTabel } from '../figuurTabel'
+import { figuurTabel, figuurTitel } from '../figuurTabel'
 import { figuurNoten, scheidNoot } from '../figuurNoot'
 import { leesFiguur } from '../figuurJson'
 import { saveFile } from '../saveFile'
@@ -93,7 +93,7 @@ export const PlotlyFigure = memo(function PlotlyFigure({ figureJson, label, voor
       {/* Trendbreuk, grafiekregel, ondergrens (#1261, #1262, #1264): elke noot een eigen regel, als tekst. */}
       {noten.map(n => <p key={n} className="figuur-noot">{n}</p>)}
       {/* Een kaart die niet getekend is, toont haar tabel al in KaartTerugval. */}
-      {tabel && !kaartMislukt && <WaardenTabel tabel={tabel} />}
+      {tabel && !kaartMislukt && <WaardenTabel tabel={tabel} titel={figuurTitel(figure.layout)} />}
     </div>
   )
 })

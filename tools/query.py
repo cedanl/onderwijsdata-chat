@@ -295,17 +295,36 @@ def _groepsnamen(rijen, group_by) -> str:
     return ", ".join("/".join(f"{g}={rij[g]}" for g in group_by) for rij in rijen[group_by].to_dict(orient="records"))
 
 
-def _lege_groepen_noten(agg, group_by, aggregate) -> list[str]:
-    """Per som-kolom de groepen zonder één waarde: daar staat null, en dat is geen 0 (#394)."""
+def _lege_groepen_noten(
+    agg, group_by, aggregate, nog_niet: pd.DataFrame | None = None, onderdrukt: pd.DataFrame | None = None
+) -> list[str]:
+    """Per som-kolom de groepen zonder één waarde: daar staat null, en dat is geen 0 (#394).
+
+    `nog_niet` en `onderdrukt`: per groep de cohortcellen die CBS nog niet publiceerde (#1367) en de onderdrukte
+    cellen, uitgelijnd op `agg`. Een lege groep met alleen nog niet gepubliceerde cellen heet zo, niet onderdrukt."""
     noten = []
     for col, fn in aggregate.items():
         if fn != "sum" or not (leeg := agg[agg[col].isna()]).size:
             continue
-        noten.append(
-            f"'{col}' is voor {_groepsnamen(leeg, group_by)} volledig onderdrukt of leeg (null): niet vast te "
-            "stellen. Noem dit 'onderdrukt', nooit 0."
-        )
+        later = leeg.index.isin(_groepen_met(nog_niet, col)) & ~leeg.index.isin(_groepen_met(onderdrukt, col))
+        if leeg[~later].size:
+            noten.append(
+                f"'{col}' is voor {_groepsnamen(leeg[~later], group_by)} volledig onderdrukt of leeg (null): niet "
+                "vast te stellen. Noem dit 'onderdrukt', nooit 0."
+            )
+        if leeg[later].size:
+            noten.append(
+                f"'{col}' is voor {_groepsnamen(leeg[later], group_by)} leeg (null): nog niet gepubliceerd door CBS. "
+                "Noem dit 'nog niet gepubliceerd', nooit 0."
+            )
     return noten
+
+
+def _groepen_met(cellen: pd.DataFrame | None, col: str) -> pd.Index:
+    """De groepen (rijen van het aggregaat) met minstens één cel in `col`."""
+    if cellen is None or col not in cellen.columns:
+        return pd.Index([])
+    return cellen.index[cellen[col].gt(0)]
 
 
 def _gewogen_noten(df, agg, group_by, aggregate, weights) -> list[str]:
@@ -499,7 +518,9 @@ def _aggregeer(sel: _Selectie, data_key: str, group_by: list[str] | None, aggreg
     # Een gewichtskolom die zelf niet geaggregeerd wordt, telt als het gewogen gemiddelde dat ze draagt (#1017).
     maten = {**dict.fromkeys(_gewichten(aggregate, weights).values(), GEWOGEN), **aggregate}
     notes = _onderdrukkingsnoten(duo.count_cells(sel.cells), maten, bron_ids.bron_van(data_key))
-    notes += _lege_groepen_noten(agg, group_by, aggregate)
+    cells = duo.aggregate_cells(sel.cells, sel.df, group_by, agg)
+    nog_niet = duo.aggregate_cells(duo.nog_niet_gepubliceerde_cellen(data_key, sel.df), sel.df, group_by, agg)
+    notes += _lege_groepen_noten(agg, group_by, aggregate, nog_niet, cells)
     notes += _gewogen_noten(sel.df, agg, group_by, aggregate, weights)
     if noot := cbs_afronding.van_key(data_key):
         notes.append(noot)
@@ -507,7 +528,6 @@ def _aggregeer(sel: _Selectie, data_key: str, group_by: list[str] | None, aggreg
     if vier is not None and sel.vier_totaal:
         notes += kleine_aantallen.noten({str(c): int(n) for c, n in vier.sum().items() if n})
         vier = duo.aggregate_cells(vier, sel.df, group_by, agg)
-    cells = duo.aggregate_cells(sel.cells, sel.df, group_by, agg)
     # Een som over bachelor, master en vervolg is een som van diploma's, geen aantal personen (#1300).
     if som_over := diplomasom.soorten_in_som(sel.df, group_by, aggregate):
         notes.append(diplomasom.somnoot(som_over))
@@ -553,6 +573,7 @@ def _bewaar(data_key: str, sel: _Selectie, filters, columns, group_by, aggregate
     # van de selectie reizen wel mee: het totaal blijft een ondergrens. Een gemiddelde
     # is geen ondergrens, dus die cellen niet: het Telling-blok leest ze hier (#866).
     duo.record_sentinel_cells(result_key, sel.ondergrenscellen(), groepen=bool(group_by or aggregate))
+    duo.erf_nog_niet_gepubliceerd(data_key, result_key, None if group_by or aggregate else sel.df)  # #1367
     if not weights:  # een gewogen selectie bestond vóór #342 niet, dus ook geen oude key (#1017)
         store.alias(canoniek.legacy_selectie_key(data_key, filters, columns, group_by, aggregate), result_key)
     return result_key
@@ -660,6 +681,9 @@ def query_data(
 
     sel = _selectie(data_key, df[columns] if columns else df, known)
     cellen_noot = duo.cellen_noot(sel.cells)
+    # Lege cohortcellen na de laatste publicatie zijn geen onderdrukte cellen (#1367): een eigen noot, op de rijen van
+    # de selectie vóór kolomkeuze, zodat het startjaar ook te noemen is als het model die kolom niet kiest.
+    cellen_noot += duo.nog_niet_gepubliceerd_noot(data_key, df, columns)
     gegroepeerd = bool(group_by or aggregate)
     if gegroepeerd:
         group_by = periode.met_labelkolom_in_groep(sel.df, group_by)

@@ -21,10 +21,13 @@ from agent.history import zonder_vaste_blokken
 from agent.loop import LoopResult
 from agent.onder_antwoord import KOP_DEFINITIES
 from agent.session_data import rekenbewijs
+from agent.vaste_maat import vaste_maat
 from tests.cbs_feed import maak_feed
 from tools import andere_definities, cbs_standaard, maten, store
+from tools.duo import get_duo_data
 from tools.maten import MATEN, MBO_STUDENTEN_LANDELIJK, get_maat
-from tools.schemas import TOOL_GET_MAAT
+from tools.query import query_data
+from tools.schemas import TOOL_GET_MAAT, TOOL_QUERY_DATA
 
 _INCL, _EXCL, _BOL, _BBL = "A025290", "A041867", "A041868", "A025293"
 _VAST = {"Geslacht": "T001038", "Niveau": "T001336", "Herkomstland": "T001040", "GeboortelandOuders": "T001638"}
@@ -311,3 +314,82 @@ def test_het_rapport_neemt_de_regel_uit_het_bewijs_over(bron):
     (item,) = controlestappen.rapportdefinities(controles.bewijs())
     assert item == {"begrip": "Andere definities", "definitie": regel.removeprefix(KOP_DEFINITIES).strip()}
     assert controlestappen.rapportdefinities([{"tool": "compute_kpi", "resultaat": "{}"}]) == []
+
+
+# --- 6. alleen onder het get_maat-totaal: een andere datastap ernaast laat de regel weg (#1366) ---------------------
+# "Hoeveel masterstudenten …?": het model haalde get_maat (alle vormen, bachelor en master samen) en zette er query_data
+# met TYPE_HOGER_ONDERWIJS = master naast. Het antwoord noemt dan de masters, de regel het totaal: "telt dit antwoord N"
+# klopte niet. De regel volgt de voorwaarde van het label "Vaste maat" (`agent.vaste_maat`).
+# De bron is de gouden DUO-fixture (p01hoinges en p03hoinschr, bestand 4, tests/fixtures/gouden): één instelling (de
+# Universiteit Utrecht), één jaar (2024/25), bachelor en master.
+
+_UU = "Universiteit Utrecht"
+_UU_VRAAG = "Hoeveel masterstudenten waren er in 2024/25 ingeschreven bij de Universiteit Utrecht?"
+
+
+@pytest.fixture
+def uu(gouden):
+    store.clear()
+    # Alleen de andere definities: de kruiscontrole staat in test_kruiscontrole.py.
+    with patch("tools.bronparen.paren", return_value=()):
+        yield
+    store.clear()
+
+
+def _uu_hoofdstap() -> tuple[str, str]:
+    with cbs_standaard.gesprek([_UU_VRAAG]):
+        return TOOL_GET_MAAT, get_maat(maten.PERSONEN_HO, _UU, vorm=maten.ALLE, schooljaren=["2024/25"])
+
+
+def _masterstap() -> tuple[str, str]:
+    """De deelselectie van het model: de masters van de UU in 2024/25, met query_data op het bestand met
+    TYPE_HOGER_ONDERWIJS (in een eerdere beurt geladen; de stap van deze beurt is alleen query_data)."""
+    key = json.loads(get_duo_data("p01hoinges", 4))["data_key"]
+    filters = {"INSTELLINGSCODE_ACTUEEL": "21PD", "STUDIEJAAR": 2024, "TYPE_HOGER_ONDERWIJS": "master"}
+    return TOOL_QUERY_DATA, query_data(key, filters=filters)
+
+
+def _uu_controles(*stappen: tuple[str, str]) -> controlestappen.Controles:
+    async def emit(ev):
+        pass
+
+    async def draai():
+        with cbs_standaard.gesprek([_UU_VRAAG]):
+            return await controlestappen.voer_uit(list(stappen), emit)
+
+    return asyncio.run(draai())
+
+
+def test_get_maat_met_een_deelselectie_ernaast_geeft_geen_regel(uu):
+    hoofd = _uu_hoofdstap()
+    master = _masterstap()
+    assert "master" in master[1] and json.loads(master[1]).get("data_key"), master[1]
+
+    controles = _uu_controles(hoofd, master)
+
+    assert controles.definities == []
+    assert not any(regel.startswith(KOP_DEFINITIES) for regel in controles.regels())
+
+
+def test_alleen_get_maat_geeft_de_regel_met_het_totaal(uu):
+    # Het totaal van bachelor en master (tests/test_gouden_maten.py: 37.701 in 2024), de inschrijvingen uit p03hoinschr.
+    hoofd = _uu_hoofdstap()
+    assert json.loads(hoofd[1])["rijen"][0]["AANTAL_INGESCHREVENEN"] == 37701
+
+    controles = _uu_controles(hoofd)
+
+    (regel,) = controles.regels()
+    assert regel == (
+        f"{KOP_DEFINITIES} in Universiteit Utrecht, 2024/25 telt dit antwoord 37.701; "
+        "inschrijvingen 39.438 (+4,6%); alleen voltijd 37.357 (-0,9%)."
+    )
+
+
+def test_de_regel_staat_er_precies_als_het_label_vaste_maat(uu):
+    hoofd = _uu_hoofdstap()
+    master = _masterstap()
+
+    for stappen in ([hoofd], [hoofd, master]):
+        controles = _uu_controles(*stappen)
+        assert bool(controles.definities) == (vaste_maat(stappen) is not None), [t for t, _ in stappen]
+    assert vaste_maat([hoofd, master]) is None and _uu_controles(hoofd, master).definities == []
