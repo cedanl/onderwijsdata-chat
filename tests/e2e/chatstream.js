@@ -7,6 +7,9 @@
  * - Het antwoord is de `content` van message_end. Losse text_delta's zijn alleen een tussenstand:
  *   na message_cancel (een ingetrokken versie) tellen ze niet meer mee.
  * - Een einde met `aborted` of `partial` is geen geldig einde.
+ * - Een formulier (`clarification` met `vragen`) telt als aanroep van `formulier_voorleggen` in `aanroepen`, voor
+ *   must_call; niet in `toolCalls`. Een beurt die op het formulier eindigt, is een geldig einde als de eval het formulier
+ *   verwacht (zie poorten).
  * - De omgeving komt uit EVAL_BASE_URL (standaard de lokale app) en de inloggegevens uit
  *   EVAL_USERNAME/EVAL_PASSWORD (standaard admin/admin): zo draait dezelfde runner tegen de
  *   testomgeving als synthetische controle, los van de modelantwoordketen (#169).
@@ -141,8 +144,14 @@ export function verwerk(a, event) {
       a.einde = event.aborted ? 'afgebroken' : event.partial ? 'gedeeltelijk' : 'geldig'
       break
     case 'clarification':
-      // Het formulier, uit code of van het model, voor expected.formulier (#1331): een formulier uit code is geen
-      // toolaanroep. Eén formulier per vraag (agent/formulier.py, MAX_RONDES); een volgend vervangt het eerste niet.
+      // Het formulier, uit code of van het model, voor expected.formulier (#1331). Eén formulier per vraag
+      // (agent/formulier.py, MAX_RONDES); een volgend vervangt het eerste niet. Het formulier van het model is een halt-tool
+      // zonder tool_start: het eerste formulier met `vragen` telt in `aanroepen` als formulier_voorleggen, zodat must_call
+      // het ziet (#1332). Niet in `toolCalls`: de zoeklimiet en total_tools blijven zoals ze waren. Het oude formaat
+      // (`vraag` en `opties`, zonder `vragen`) is geen aanroep.
+      if (a.clarification === null && Array.isArray(event.vragen)) {
+        a.aanroepen.push({ tool: 'formulier_voorleggen', input: { vragen: event.vragen } })
+      }
       a.clarification ??= { id: event.id ?? null, vragen: Array.isArray(event.vragen) ? event.vragen : [], vast: event.vast === true }
       break
     case 'error':
@@ -152,11 +161,26 @@ export function verwerk(a, event) {
   return a
 }
 
-/** De harde eisen aan elk resultaat, vóór enige score: één zachte totaalscore verbergt ze. */
-export function poorten(r) {
+/**
+ * Verwacht de eval een formulier: `expected.formulier`, of een must_call-assertie die formulier_voorleggen vraagt (ook als
+ * één van `a|b`; een verbod met `min_count: 0` niet, #1332)?
+ */
+export function verwachtFormulier(expected = {}) {
+  const mustCall = Array.isArray(expected?.must_call) ? expected.must_call : []
+  return expected?.formulier !== undefined || mustCall.some(a =>
+    typeof a?.tool === 'string' && a.tool.split('|').includes('formulier_voorleggen') && a.min_count !== 0)
+}
+
+/**
+ * De harde eisen aan elk resultaat, vóór enige score: één zachte totaalscore verbergt ze. Een beurt die op het
+ * formulier eindigt (een formulier, geen message_end) is een geldig einde zonder tekst, maar alleen als de eval het
+ * formulier verwacht (`expected`, #1332); een afgebroken of gedeeltelijk einde blijft ongeldig.
+ */
+export function poorten(r, expected = {}) {
+  const opFormulier = verwachtFormulier(expected) && !!r.clarification && r.einde === null
   return {
-    geldig_einde: r.einde === 'geldig',
-    tekst: (r.content || '').trim() !== '',
+    geldig_einde: r.einde === 'geldig' || opFormulier,
+    tekst: (r.content || '').trim() !== '' || opFormulier,
     geen_fout: !r.error,
     geen_timeout: !r.timeout,
   }

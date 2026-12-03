@@ -48,3 +48,19 @@ export function formulierAntwoord(event, keuzes = {}) {
   }
   return antwoorden
 }
+
+/**
+ * Het frame dat het harnas op een `clarification`-event terugstuurt (gesprek.js). Een formulier (`vragen`, #1335):
+ * `{ action: 'clarification_form', id, antwoorden }`. Het oude formaat uit opgeslagen gesprekken (`vraag` en `opties`):
+ * `{ action: 'clarification_choice', choice }` met de aanbevolen optie, anders de eerste. `null` als er niets te kiezen
+ * valt: het harnas rondt de beurt dan af.
+ */
+export function antwoordFrame(event, keuzes = {}) {
+  if (event?.vragen !== undefined) {
+    const antwoorden = formulierAntwoord(event, keuzes)
+    return antwoorden ? { action: 'clarification_form', id: event.id, antwoorden } : null
+  }
+  const opties = Array.isArray(event?.opties) ? event.opties : []
+  const keuze = opties.find(o => o?.aanbevolen) || opties[0]
+  return keuze ? { action: 'clarification_choice', choice: keuze.label } : null
+}

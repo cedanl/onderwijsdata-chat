@@ -19,6 +19,20 @@ describe('buildMarktaandeelTrendData', () => {
     expect(data.datasets[0].data).toEqual([25, 30])
   })
 
+  // #1339: het regiototaal telt ook de instellingen onder de omvangsdrempel; het aandeel deelt door dat totaal, niet
+  // door eigen plus de peers van de vergelijking.
+  it('deelt door totaal_regio, ook als dat groter is dan eigen plus de peers', () => {
+    const data = buildMarktaandeelTrendData({
+      ingeschrevenen: { 2024: 35780, 2025: 35058 },
+      benchmark: {
+        totaal_regio: { 2024: 440000, 2025: 439710 },
+        peers: { ingeschrevenen: { A: { 2024: 100000, 2025: 100000 }, B: { 2024: 100000, 2025: 100000 } } },
+      },
+    })
+    expect(data.datasets[0].data).toEqual([8.1, 8])
+    expect(data.datasets[0].data[1]).toBe(Math.round((35058 / 439710) * 1000) / 10)
+  })
+
   it('tekent niets met minder dan twee jaren of zonder regiototaal', () => {
     expect(buildMarktaandeelTrendData({ ingeschrevenen: { 2025: 1 }, benchmark: { totaal_regio: { 2025: 10 } } })).toBeNull()
     expect(buildMarktaandeelTrendData({ ingeschrevenen: { 2024: 1, 2025: 1 } })).toBeNull()

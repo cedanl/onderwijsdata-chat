@@ -318,7 +318,7 @@ def test_het_ho_gemiddelde_sluit_een_peer_zonder_gegevens_uit():
         assert bm["geen_gegevens"][sleutel] == ["Leeg"], sleutel
     assert set(bm["peers"]["ingeschrevenen"]) == set(bm["peers"]["gediplomeerden"]) == {"Peer 1", "Peer 2"}
     assert bm["n_instellingen"] == 2
-    # Het regiototaal is eigen plus peers, zonder de peer zonder gegevens (#951).
+    # Het regiototaal is eigen plus elke andere instelling, ook de peer zonder gegevens: die telt met 0 (#951, #1339).
     assert bm["totaal_regio"] == {2024: 450, 2025: 460}
     # Het label telt dezelfde peers als het gemiddelde (#926, #903): de peer zonder gegevens niet.
     assert bm["label"] == "Provincie Testland, 2 andere hogescholen"

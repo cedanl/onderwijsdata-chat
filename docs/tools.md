@@ -70,7 +70,8 @@ Open slots herkent de app zelf, vóór het model de vraag ziet (`agent/vaste_vra
 - een telling bij een plaats die in meer dan één instellingsnaam uit het register zit ("Hoeveel studenten heeft
   Utrecht?"): een vraag met de instellingen uit het register en de woonplaats als opties;
 - een kort thema zonder maat ("arbeidsmarkt"): een vraag met de catalogusrecords die `search_catalog` bovenaan zet,
-  mits elke term raakt;
+  mits elke term raakt. Herkent een telvraagprofiel het thema ("studiesucces"), dan vervalt deze maatvraag: het
+  profiel vraagt de maat zelf, en een catalogusrecord ernaast zou zijn vragen tegenspreken;
 - een **telvraag** met een vast profiel (`agent/telprofielen/`): per maat een lijst dimensies (wat er geteld wordt, wie,
   wanneer, waar). De app laat weg wat de vraag of het profiel van de gebruiker al vastlegt (een sector, instelling,
   jaar, fase of gebied in de vraag, een sector of instelling in het profiel) en vraagt de rest, altijd in dezelfde

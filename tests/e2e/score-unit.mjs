@@ -4,10 +4,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { binnenLimiet, bronVan, limietWacht, nieuwAntwoord, poorten, protocollen, verwerk } from './chatstream.js'
+import { binnenLimiet, bronVan, limietWacht, nieuwAntwoord, poorten, protocollen, verwachtFormulier, verwerk } from './chatstream.js'
 import { scoreResult, scoreWeigering } from './score.js'
 import { controleerMustCall, mustCallFouten, toetsMustCall } from './toolasserties.js'
-import { formulierAntwoord, isFormulier } from './formulierantwoord.js'
+import { antwoordFrame, formulierAntwoord, isFormulier } from './formulierantwoord.js'
 import { controleerFormulier, formulierFouten, toetsFormulier } from './formulierasserties.js'
 import { getallen, waardeInAntwoord, waardeInBron } from './antwoord.js'
 import { drempel, foutenVan, isKritiek, kritiekVerslag, nieuweStand, samenvatting, voegRunToe } from './kritiek.js'
@@ -739,9 +739,9 @@ test('scope-rendement-formulier: de vage maatvraag toetst de sleutels van het fo
 
 test('het formulier van nu (onderwijs en periode) laat de eval falen op de termijn, ook als de beurt stopt (#1331)', () => {
   const ev = EVALS.find(e => e.label === 'scope-rendement-formulier')
-  // De beurt stopt op het formulier: de poorten falen, en de formulierfout staat er toch bij.
+  // De beurt stopt op het formulier: een geldig einde voor deze case (#1332), en de formulierfout blijft de fout.
   const gestopt = scoreResult(metFormulier(FORMULIER_NU), ev)
-  assert.ok(gestopt.fouten.includes('poort: geldig_einde'), gestopt.fouten.join('; '))
+  assert.deepEqual(gestopt.fouten, ['formulier: vraag ontbreekt: termijn'])
   assert.deepEqual(formulierRegels(gestopt), ['formulier: vraag ontbreekt: termijn'])
   assert.ok(foutenVan(ev, gestopt).includes('formulier: vraag ontbreekt: termijn'))
   // Met een antwoord na het formulier blijft de termijn de fout.
@@ -840,4 +840,109 @@ test('formulierAntwoord: een lege of ongeldige vragenlijst geeft null, het oude 
   assert.equal(isFormulier(oud), false)
   assert.equal(formulierAntwoord(oud), null)
   assert.equal(isFormulier(formulierEvent([SECTOR])), true)
+})
+
+// Een formulier van het model (formulier_voorleggen, een halt-tool: message_cancel + clarification, geen tool_start en
+// geen message_end) in de live evaluatie (#1332): zonder app en zonder LLM, op een nagebootste stroom.
+const MODELFORMULIER = [{ type: 'message_cancel' }, { type: 'clarification', id: 'm1', vragen: FORMULIER_GOED }]
+const MOET_FORMULIER = { label: 'moet-formulier', expected: { must_call: [{ tool: 'formulier_voorleggen', args: { vragen: FORMULIER_GOED } }] } }
+
+test('een clarification met vragen telt als aanroep van formulier_voorleggen, niet in toolCalls (#1332)', () => {
+  const a = antwoord([
+    { type: 'tool_start', name: 'search_catalog', input: { query: 'rendement' } },
+    ...MODELFORMULIER,
+    { type: 'clarification', id: 'm2', vragen: FORMULIER_NU },
+  ])
+  assert.deepEqual(a.aanroepen, [
+    { tool: 'search_catalog', input: { query: 'rendement' } },
+    { tool: 'formulier_voorleggen', input: { vragen: FORMULIER_GOED } },
+  ])
+  assert.deepEqual(a.toolCalls, ['search_catalog'])
+  // Het oude formaat (vraag en opties, geen vragen) is geen aanroep.
+  const oud = antwoord([{ type: 'clarification', vraag: 'Welk niveau?', opties: [{ label: 'Mbo', aanbevolen: true }] }])
+  assert.deepEqual(oud.aanroepen, [])
+  assert.deepEqual(oud.toolCalls, [])
+})
+
+test('must_call op formulier_voorleggen ziet het formulier; zonder formulier faalt hij (#1332)', () => {
+  const met = toetsMustCall(antwoord(MODELFORMULIER).aanroepen, MOET_FORMULIER.expected.must_call)
+  assert.equal(met[0].geslaagd, true)
+  assert.equal(met[0].aantal, 1)
+  const zonder = toetsMustCall(antwoord([{ type: 'message_end', content: 'x' }]).aanroepen, MOET_FORMULIER.expected.must_call)
+  assert.equal(zonder[0].geslaagd, false)
+  // De score: met formulier geen must_call-fout en geen poortfout, zonder formulier wel een must_call-fout.
+  const s = scoreResult(antwoord(MODELFORMULIER), MOET_FORMULIER)
+  assert.deepEqual(s.fouten, [])
+  const leeg = scoreResult(antwoord([{ type: 'message_end', content: 'x' }]), MOET_FORMULIER)
+  assert.ok(leeg.fouten.some(f => f.startsWith('must_call: formulier_voorleggen')), leeg.fouten.join('; '))
+  // De zoeklimiet en het aantal tools veranderen niet door het formulier.
+  assert.equal(s.total_tools, 0)
+  assert.equal(s.search_count, 0)
+})
+
+test('wanneer een eval het formulier verwacht (#1332)', () => {
+  assert.equal(verwachtFormulier({ formulier: {} }), true)
+  assert.equal(verwachtFormulier({ must_call: [{ tool: 'formulier_voorleggen' }] }), true)
+  assert.equal(verwachtFormulier({ must_call: [{ tool: 'get_maat|formulier_voorleggen' }] }), true)
+  assert.equal(verwachtFormulier({ must_call: [{ tool: 'formulier_voorleggen', min_count: 0 }] }), false)
+  assert.equal(verwachtFormulier({ must_call: [{ tool: 'get_maat' }] }), false)
+  assert.equal(verwachtFormulier({}), false)
+  assert.equal(verwachtFormulier(), false)
+})
+
+test('een beurt die op het formulier eindigt, is een geldig einde alleen als de eval het formulier verwacht (#1332)', () => {
+  const op = antwoord(MODELFORMULIER)
+  assert.equal(op.einde, null)
+  const alles = { geldig_einde: true, tekst: true, geen_fout: true, geen_timeout: true }
+  assert.deepEqual(poorten(op, { formulier: {} }), alles)
+  assert.deepEqual(poorten(op, MOET_FORMULIER.expected), alles)
+  // geen_fout en geen_timeout gelden nog.
+  assert.equal(poorten({ ...op, error: 'kapot' }, { formulier: {} }).geen_fout, false)
+  assert.equal(poorten({ ...op, timeout: true }, { formulier: {} }).geen_timeout, false)
+  // Een eval die geen formulier verwacht, of de standaard zonder expected: beide poorten falen.
+  for (const ex of [undefined, {}, { must_call: [{ tool: 'get_maat' }] }]) {
+    const p = poorten(op, ex)
+    assert.equal(p.geldig_einde, false, JSON.stringify(ex))
+    assert.equal(p.tekst, false, JSON.stringify(ex))
+  }
+  // Geen formulier en geen message_end: ook bij een eval die het formulier verwacht falen beide.
+  const geen = poorten(antwoord([{ type: 'message_cancel' }]), { formulier: {} })
+  assert.equal(geen.geldig_einde, false)
+  assert.equal(geen.tekst, false)
+  // Een afgebroken of gedeeltelijk einde blijft ongeldig, ook na een formulier.
+  for (const end of [{ aborted: true }, { partial: true }]) {
+    const r = antwoord([...MODELFORMULIER, { type: 'message_end', content: 'x', ...end }])
+    assert.equal(poorten(r, { formulier: {} }).geldig_einde, false, JSON.stringify(end))
+  }
+})
+
+test('scope-rendement-formulier: alleen message_cancel + formulier met termijn is geen fout; zonder formulier wel (#1332)', () => {
+  const ev = EVALS.find(e => e.label === 'scope-rendement-formulier')
+  const s = scoreResult(antwoord(MODELFORMULIER), ev)
+  assert.deepEqual(s.poorten, { geldig_einde: true, tekst: true, geen_fout: true, geen_timeout: true })
+  assert.deepEqual(s.fouten, [])
+  assert.equal(s.formulier.geslaagd, true)
+  assert.deepEqual(foutenVan(ev, s), [])
+  const zonder = scoreResult(antwoord([{ type: 'message_cancel' }]), ev)
+  assert.ok(zonder.fouten.includes('formulier: geen formulier'), zonder.fouten.join('; '))
+  assert.ok(zonder.fouten.includes('poort: geldig_einde'), zonder.fouten.join('; '))
+})
+
+test('antwoordFrame: het formulier krijgt één clarification_form-frame, het oude formaat clarification_choice (#1332)', () => {
+  // Het formaat van formulier_voorleggen: vragen met vraag en opties met label en aanbevolen.
+  const vragen = [
+    { sleutel: 'termijn', vraag: 'Welke termijn?', opties: [{ label: 'Na 4 jaar' }, { label: 'Na 5 jaar', aanbevolen: true }] },
+    { sleutel: 'periode', vraag: 'Welke periode?', opties: [{ label: 'Laatste jaar', aanbevolen: false }, { label: 'Trend' }] },
+  ]
+  assert.deepEqual(antwoordFrame({ type: 'clarification', id: 'm1', vragen }), {
+    action: 'clarification_form', id: 'm1', antwoorden: { termijn: { keuze: 'Na 5 jaar' }, periode: { keuze: 'Laatste jaar' } },
+  })
+  assert.deepEqual(antwoordFrame({ type: 'clarification', id: 'm1', vragen }, { termijn: 'Na 4 jaar' }).antwoorden.termijn, { keuze: 'Na 4 jaar' })
+  // Zonder bruikbare vragen geen frame: de beurt eindigt.
+  assert.equal(antwoordFrame({ type: 'clarification', id: 'm1', vragen: [] }), null)
+  // Het oude formaat blijft werken.
+  const oud = { type: 'clarification', vraag: 'Welk niveau?', opties: [{ label: 'Hbo' }, { label: 'Mbo', aanbevolen: true }] }
+  assert.deepEqual(antwoordFrame(oud), { action: 'clarification_choice', choice: 'Mbo' })
+  assert.deepEqual(antwoordFrame({ ...oud, opties: [{ label: 'Hbo' }] }), { action: 'clarification_choice', choice: 'Hbo' })
+  assert.equal(antwoordFrame({ type: 'clarification', vraag: 'x', opties: [] }), null)
 })

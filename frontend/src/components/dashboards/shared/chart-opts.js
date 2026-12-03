@@ -12,8 +12,9 @@ import { fmt } from './getal'
 // - geen animatie bij prefers-reduced-motion (WCAG 2.3.3), en die keuze volgt een wijziging in het systeem;
 // - getallen op de assen en in de tooltips in Nederlandse notatie (10.000; 52,3): de locale voor de ticks zonder eigen
 //   callback, fmt() in elke callback (#904).
-// Een klik op de legenda zet een reeks aan of uit met de standaard van Chart.js; geen eigen onClick (#907): de zes
-// kopieën die er waren, lieten een reeks met `hidden: true` bij de eerste klik verborgen.
+// De legenda (`plugins.legend.display: true`) tekent Grafiek zelf, als knoppen boven het canvas (shared/grafiek.jsx,
+// #1364): de legenda van Chart.js werkte alleen met de muis. Een grafiek zet daarom geen eigen legend.onClick; de zes
+// kopieën die er waren, lieten een reeks met `hidden: true` bij de eerste klik verborgen (#907).
 export const FONT_GROOTTE = 13
 
 export function pasStandaardenToe(defaults, bewegingMedia) {

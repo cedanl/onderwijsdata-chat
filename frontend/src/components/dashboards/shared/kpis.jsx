@@ -49,10 +49,11 @@ export function geslachtNoten({ vrouw, man, onbekend, ingeschrevenen }) {
 }
 
 // Een nationaal benchmark (wo) is een landelijk totaal; een regionaal benchmark een regiototaal (#918). Het totaal telt de
-// eigen instelling mee (`totaal_regio`, #951): het regiototaal was de som van de peers alleen, naast "6 instellingen in
-// regio" terwijl de tabel er 8 toonde. `nPeers`: de andere instellingen in het totaal van dat jaar; `populatie` de groep
-// in woorden ("mbo-instellingen in provincie Noord-Brabant"). `onderdrukt`/`bmOnderdrukt`: de lege cellen van de eigen
-// reeks en van de peers (#902), voor "ten minste".
+// eigen instelling mee (`totaal_regio`, #951) en elke andere instelling van het type in de trede, ook onder de
+// omvangsdrempel van de vergelijking (#1339): het landelijk totaal is dat van het Landelijk dashboard. `nPeers`: de andere
+// instellingen in het totaal van dat jaar (`n_totaal_regio`); `populatie` de groep in woorden ("mbo-instellingen in
+// provincie Noord-Brabant"). `onderdrukt`/`bmOnderdrukt`: de lege cellen van de eigen reeks en van het totaal
+// (`onderdrukt.totaal_regio`, #902), voor "ten minste".
 export function DemografieKpis({ instelling, lastInges, ingesDelta, ingesEntries, totaalRegio, totaalRegioJaar, nPeers, populatie, regioType, pctVrouw, vrouw, man, onbekend, ingeschrevenenLaatsteJaar, laatsteJaar, perioden, onderdrukt, bmOnderdrukt }) {
   const landelijk = regioType === 'nationaal'
   const geslacht = geslachtNoten({ vrouw, man, onbekend, ingeschrevenen: ingeschrevenenLaatsteJaar })
