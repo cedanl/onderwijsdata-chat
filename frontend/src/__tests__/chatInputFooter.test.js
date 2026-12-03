@@ -267,3 +267,42 @@ describe('ChatInputFooter zonder sprong (#612)', () => {
     act(() => root.unmount())
   })
 })
+
+// #1370: the model picker, with its provider caption, sits under the input field only with "Geavanceerd" on; the
+// privacy text therefore names the "Antwoord van ..." line under each answer instead.
+describe('ChatInputFooter modelkeuze en Geavanceerd (#1370)', () => {
+  const metProvider = [{ id: 'azure_ai/claude', name: 'Claude', provider: 'Microsoft Azure AI Foundry' }]
+  const props = {
+    connected: true,
+    busy: false,
+    models: metProvider,
+    selectedModel: 'azure_ai/claude',
+    onModelChange: vi.fn(),
+    onStop: vi.fn(),
+    onSend: vi.fn(),
+    canSend: true,
+  }
+
+  function renderMet(aan) {
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    act(() => root.render(metGeavanceerd(createElement(ChatInputFooter, props), aan)))
+    return { container, root }
+  }
+
+  it('toont zonder Geavanceerd geen modelkeuze en geen dienst', () => {
+    const { container, root } = renderMet(false)
+    expect(container.querySelector('.model-picker')).toBeNull()
+    expect(container.querySelector('select[aria-label="Model"]')).toBeNull()
+    expect(container.textContent).not.toContain('Via ')
+    act(() => root.unmount())
+  })
+
+  it('toont met Geavanceerd de modelkeuze met "Via <provider>"', () => {
+    const { container, root } = renderMet(true)
+    expect(container.querySelector('select[aria-label="Model"]')).not.toBeNull()
+    expect(container.querySelector('.model-picker-provider').textContent).toBe('Via Microsoft Azure AI Foundry')
+    act(() => root.unmount())
+  })
+})
