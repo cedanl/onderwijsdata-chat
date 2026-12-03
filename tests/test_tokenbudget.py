@@ -218,6 +218,8 @@ def test_een_databasefout_laat_de_chat_door(budget, monkeypatch, caplog):
 
     monkeypatch.setattr(db, "tokengebruik_stand", kapot)
     monkeypatch.setattr(db, "tokengebruik_boek", kapot)
+    # De foutmelding staat hooguit eens per minuut in het log; een eerdere test kan die minuut al gebruikt hebben.
+    monkeypatch.setattr(budget, "_laatste_foutmelding", float("-inf"))
     budget.zet_gebruiker("anna@hu.nl")
     budget.boek(Tokens(invoer=1_000))  # geen uitzondering
     with caplog.at_level("WARNING"):
