@@ -760,7 +760,11 @@ playground); zonder sleutel staat de tool niet in de toolset en geeft de dispatc
   - `toelating`: per opleiding de wettelijke vooropleidingseisen (`havo`, `vwo`, `mbo`, `aanvullend_havo`,
     `aanvullend_vwo`, uit RATHO via LCSK), één rij per gelijke set eisen met `instellingen` en `aantal_instellingen`.
     Vraagt een opleiding of een instelling.
-  - `numerus_fixus`: opleidingen met loting of decentrale selectie, capaciteit per taaltraject en studiejaar.
+  - `numerus_fixus`: opleidingen met loting of decentrale selectie, capaciteit per taaltraject en studiejaar, met
+    `aanmelden_uiterlijk` en `keren_meedoen`: het maximale aantal keren dat een kandidaat over de jaren aan de selectie
+    voor deze opleiding mag meedoen (landelijk hoogstens 3, de instelling kan minder kiezen; bron: Studiekeuze123,
+    <https://www.studiekeuze123.nl/numerus-fixus/selectiepogingen>). Het voorbehoud van de weergave zegt dat ook, zodat
+    het model het veld niet als aantal deelnames leest.
   - `doorstroom_mbo_hbo` en `doorstroom_bachelor_master`: aantal, aandeel en rang (van LCSK) per vervolgstudie.
 - **Resultaat:** `rijen` (hooguit 15; `afgekapt` zegt hoeveel er zijn, de hele tabel staat onder `data_key`),
   `selectie` met de opgeloste aanroep, vaste `voorbehouden` per weergave (NSE-jaar en schaal, onzekerheid onder 30
@@ -786,7 +790,8 @@ playground); zonder sleutel staat de tool niet in de toolset en geeft de dispatc
   (RATHO)"; `numerus_fixus` "capaciteit uit Studielink"; `doorstroom_mbo_hbo` "doorstroombestand mbo-hbo, bewerkt door
   LCSK"; `doorstroom_bachelor_master` zonder toevoeging. Onder het antwoord en op het dashboard zet de app de sha256
   van de geladen export erbij (", sha256 {12 tekens}" vóór de verplichte zin, `studiekeuze.met_hash`, uit de store);
-  het toolresultaat zelf heeft geen hash.
+  het toolresultaat zelf heeft geen hash. Een lege zoekslag (0 rijen, geen `data_key`) las niets en geeft geen
+  bronregel, zodat de Studiekeuzedatabase één keer per beurt onder het antwoord staat, altijd met sha256.
 - **Herkomst in de store:** `peilmoment` "versie {versie}, export van {datum}, opgehaald op {laaddatum}" plus de
   verplichte zin, en `bronhash` de sha256 van het ZIP-bestand: in het manifest, de logregel en de CSV-kop.
 - **Snippet:** dezelfde functie van `onderwijsbronnen.skdb` met de opgeloste argumenten (`pakketaanroep`), op een

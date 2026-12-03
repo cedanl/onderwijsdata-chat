@@ -18,6 +18,7 @@ import re
 from collections.abc import Callable
 
 import pandas as pd
+from onderwijsbronnen import skdb
 
 from core.bronactualiteit_overzicht import verwacht_binnenkort
 from data.arbeidsmarkt import ROA_LANDELIJK
@@ -281,13 +282,15 @@ def _bestand(tool: str, result: str) -> dict | None:
     return bron if isinstance(bron, dict) else None
 
 
-def _met_hash(regel: str, result: str) -> str:
+def _met_hash(regel: str, result: str) -> str | None:
     """De bronregel van de Studiekeuzedatabase met de sha256 van de geladen export uit de store (#981): niet uit het
-    toolresultaat, waar de cijferreeksen van een hash als bewijsgetal zouden gelden."""
+    toolresultaat, waar de cijferreeksen van een hash als bewijsgetal zouden gelden. Een SKDB-resultaat zonder geladen
+    tabel (0 rijen, geen data_key) las niets: geen bronregel, want die zou zonder sha256 naast de echte staan (#1393).
+    Een andere voorgeschreven regel (WOPI) heeft geen hash en blijft zoals hij is."""
     for key in stapkeys(result):
         if gevonden := studiekeuze.lading(store.meta(laadkey(key))):
             return studiekeuze.met_hash(regel, gevonden[1])
-    return regel
+    return None if skdb.VERPLICHTE_ZIN in regel else regel
 
 
 def _bestandsbron(tool: str, result: str) -> list[Bronregel]:
@@ -295,7 +298,7 @@ def _bestandsbron(tool: str, result: str) -> list[Bronregel]:
         return []
     if isinstance(regel := bron.get("regel"), str) and regel:
         # Een bron met een voorgeschreven bronregel (WOPI: "WOPI 2025, Universiteiten van Nederland, …", #936).
-        return [(_met_hash(regel, result), None)]
+        return [(tekst, None)] if (tekst := _met_hash(regel, result)) else []
     delen = [_BESTANDSBRONNEN[tool]]
     delen += [f"{woord} {bron[veld]}" for veld, woord in _BRONVELDEN.items() if bron.get(veld)]
     return [(", ".join(delen), None)]
