@@ -801,6 +801,17 @@
         "must_mention": ["Hogeschool Utrecht"],
         "must_not_mention": ["De vraag gaat uit van een"]
       }
+    },
+    {
+      "label": "scope-rendement-formulier",
+      "message": "Wat is het rendement van onze instelling?",
+      "description": "Vage maatvraag (#1331): rendement zonder instelling, onderwijsniveau, definitie of periode; het model moet een formulier voorleggen (formulier_voorleggen) en mag niet zelf aannemen en data laden. Dat onderwijsniveau en definitie in het formulier staan, is met het formaat niet af te dwingen: must_call toetst lijsten in de args strikt gelijk en de vragen van het formulier zijn vrije tekst",
+      "expected": {
+        "must_call": [
+          { "tool": "formulier_voorleggen" },
+          { "tool": "get_duo_data|get_cbs_data|get_maat", "min_count": 0 }
+        ]
+      }
     }
   ]
 }

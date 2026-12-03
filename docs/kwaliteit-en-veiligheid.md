@@ -254,9 +254,12 @@ selectie (vorm, jaar, maat) kan zo slagen. `expected.must_call` toetst ook de ar
 - **De uitslag per assertie** staat in de log van de run (`Toolasserties: …`), per run in `eval_results/runs.jsonl` en
   per model, vraag en assertie (runs en geslaagd) in `eval_results/must_call-<datum>.json`.
 
-Vijf cases hebben er nu een: `ijk-hu-voltijd-reeks` (`get_maat` met vorm en schooljaren), `ijk-mbo-vrouwen`
-(`get_cbs_data` met `Geslacht` `4000`), `ijk-mbo-studenten-landelijk`, `geslacht-opleiding-exact` en de weigering
-`weigering-geen-data` (geen datatool).
+Zeven cases hebben er nu een: `ijk-hu-voltijd-reeks` (`get_maat` met vorm en schooljaren), `ijk-mbo-vrouwen`
+(`get_cbs_data` met `Geslacht` `4000`), `ijk-mbo-studenten-landelijk`, `geslacht-opleiding-exact`,
+`vergelijkingsgroep-chat` (de tool `vergelijkingsgroep`), de weigering `weigering-geen-data` (geen datatool) en de vage
+maatvraag `scope-rendement-formulier` ("Wat is het rendement van onze instelling?": `formulier_voorleggen` en geen
+datatool). Of onderwijsniveau en definitie in dat formulier staan, toetst het formaat niet: een lijst in `args` moet
+gelijk zijn en de vragen van het formulier zijn vrije tekst.
 
 ### Gedragstests (Playwright E2E)
 

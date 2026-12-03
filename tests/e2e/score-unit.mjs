@@ -695,3 +695,23 @@ test('vergelijkingsgroep-chat: must_call eist de tool vergelijkingsgroep, met de
   const met = scoreResult(aanroepen(['vergelijkingsgroep', { instelling: ev.instelling }]), ev)
   assert.ok(!met.fouten.some(f => f.startsWith('must_call')), met.fouten.join('; '))
 })
+
+test('scope-rendement-formulier: een vage maatvraag eist formulier_voorleggen en geen datatool (#1331)', () => {
+  const ev = EVALS.find(e => e.label === 'scope-rendement-formulier')
+  assert.ok(ev, 'de case scope-rendement-formulier ontbreekt')
+  assert.equal(ev.message, 'Wat is het rendement van onze instelling?')
+  assert.ok(!isKritiek(ev), 'de kritieke set verandert niet')
+  assert.ok(!ev.expected.datasets?.length, 'geen verwachte datasets: de beurt stopt op het formulier')
+  assert.deepEqual(controleerMustCall(ev.expected.must_call), [])
+  // Het formulier zonder datatool haalt elke assertie; zelf aannemen en data laden haalt er geen.
+  assert.deepEqual(mustCallFouten(toetsMustCall([{ tool: 'formulier_voorleggen', input: {} }], ev.expected.must_call)), [])
+  assert.deepEqual(mustCallFouten(toetsMustCall([{ tool: 'get_maat', input: {} }], ev.expected.must_call)), [
+    'must_call: formulier_voorleggen: 0 aanroepen, minstens 1',
+    'must_call: get_duo_data|get_cbs_data|get_maat mag niet: 1 aanroep',
+  ])
+  // Een formulier en daarna toch data laden faalt ook.
+  const beide = [{ tool: 'formulier_voorleggen', input: {} }, { tool: 'get_cbs_data', input: {} }]
+  assert.deepEqual(mustCallFouten(toetsMustCall(beide, ev.expected.must_call)), [
+    'must_call: get_duo_data|get_cbs_data|get_maat mag niet: 1 aanroep',
+  ])
+})
