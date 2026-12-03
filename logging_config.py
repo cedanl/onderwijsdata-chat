@@ -5,12 +5,16 @@ Provides JSON logging for Kubernetes log aggregation.
 
 import json
 import logging
+import re
 import sys
 from datetime import UTC, datetime
 
 from core.logging_context import GEEN, VerbindingFilter
 
 _UVICORN_LOGGERS = ("uvicorn", "uvicorn.error", "uvicorn.access")
+
+# De WebSocket-regel van uvicorn als al ingevulde tekst: adres, pad, query en de rest (`[accepted]`, `403`, ...).
+_WEBSOCKET_REGEL = re.compile(r'[^"]* - "WebSocket (?P<pad>[^"?]*)(?:\?[^"]*)?"(?P<rest>[^"]*)')
 
 
 class JSONFormatter(logging.Formatter):
@@ -37,6 +41,33 @@ class JSONFormatter(logging.Formatter):
         return json.dumps(log_obj, default=str)
 
 
+class WebSocketAdresFilter(logging.Filter):
+    """Haalt het client-adres en de query uit de regel die uvicorn per WebSocket-verbinding schrijft (#1349).
+
+    Uvicorn schrijft op `uvicorn.error` `'%s - "WebSocket %s" [accepted]'` (of `403`, of een statuscode) met als
+    argumenten het client-adres en het pad met de query. Achter een vertrouwde proxy (`FORWARDED_ALLOW_IPS`) is dat
+    adres dat van de bezoeker, en de query kan tekst van de gebruiker bevatten. Het filter zet het adres op `-` en
+    knipt de query van het pad; elke andere regel, en een regel met onverwachte argumenten, blijft zoals hij is.
+
+    LiteLLM hangt bij het importeren een eigen filter aan `uvicorn.error` dat de regel al invult (`args` leeg); die
+    ingevulde vorm krijgt dezelfde behandeling, zodat de volgorde van de filters niet uitmaakt.
+    """
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        args, msg = record.args, record.msg
+        if not isinstance(msg, str) or '"WebSocket ' not in msg:
+            return True
+        if '"WebSocket %s"' in msg:
+            if isinstance(args, tuple) and len(args) >= 2 and isinstance(args[1], str):
+                record.args = ("-", args[1].split("?", 1)[0], *args[2:])
+        elif not args and (regel := _WEBSOCKET_REGEL.fullmatch(msg)):
+            record.msg = f'- - "WebSocket {regel["pad"]}"{regel["rest"]}'
+        return True
+
+
+_WEBSOCKET_ADRES_FILTER = WebSocketAdresFilter()
+
+
 def _uvicorn_via_root() -> None:
     """De loggers van uvicorn schrijven via de handler van de root-logger, in dezelfde vorm als de rest (#1152).
 
@@ -45,6 +76,8 @@ def _uvicorn_via_root() -> None:
 
     Het toegangslog gaat uit (#1114): het schrijft per verzoek het client-adres en het volledige pad met gespreks- en
     werkboek-ID's, en koppelt zo een gesprek aan een bezoeker. Het log valt buiten "gesprek verwijderen".
+
+    De regel per WebSocket-verbinding van `uvicorn.error` blijft, zonder client-adres en query (#1349).
     """
     for naam in _UVICORN_LOGGERS:
         logger = logging.getLogger(naam)
@@ -52,6 +85,7 @@ def _uvicorn_via_root() -> None:
         logger.propagate = True
         logger.setLevel(logging.NOTSET)
     logging.getLogger("uvicorn.access").disabled = True
+    logging.getLogger("uvicorn.error").addFilter(_WEBSOCKET_ADRES_FILTER)
 
 
 def setup_logging(level: str = "INFO", json_format: bool = True) -> None:
