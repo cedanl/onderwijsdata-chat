@@ -16,6 +16,7 @@ import itertools
 import secrets
 from collections.abc import Iterable
 from dataclasses import dataclass
+from typing import TypeGuard
 
 # Hoogstens zoveel vragen in één formulier, uit code en van het model (besluit 7 in #1304).
 MAX_VRAGEN = 4
@@ -150,6 +151,44 @@ def _gekozen(antwoord: object) -> tuple[list, object] | None:
 def _zichtbaar(v: dict, labels: dict[str, set[str]]) -> bool:
     bij = v.get("alleen_bij")
     return not bij or bij["optie"] in labels.get(bij["vraag"], set())
+
+
+def _telling(waarde: object) -> TypeGuard[int]:
+    return isinstance(waarde, int) and not isinstance(waarde, bool) and waarde >= 0
+
+
+def _vraag_klopt(v: object) -> bool:
+    if not isinstance(v, dict):
+        return False
+    bij = v.get("alleen_bij")
+    return (
+        isinstance(v.get("sleutel"), str)
+        and isinstance(v.get("kop"), str)
+        and isinstance(v.get("opties"), list)
+        and all(isinstance(o, dict) and isinstance(o.get("label"), str) for o in v["opties"])
+        and (bij is None or (isinstance(bij, dict) and isinstance(bij.get("vraag"), str) and "optie" in bij))
+    )
+
+
+def klopt_open(open_form: object, berichten: object) -> bool:
+    """Heeft het open formulier in de sessie de vorm die `_open_formulier` (agent/run.py) zet, en valt `na` binnen het
+    gesprek? Code zet geen ander formulier; dit vangt een bug af vóór `toets` en de route erop leunen (#1305). Een `na`
+    buiten het gesprek wiste anders de verkeerde beurten (None of -1), of liet het formulier weg uit de vraag."""
+    if not isinstance(open_form, dict) or not isinstance(berichten, list):
+        return False
+    id_, na, vragen, keuzes = (open_form.get(k) for k in ("id", "na", "vragen", "keuzes"))
+    return (
+        isinstance(id_, str)
+        and bool(id_)
+        and _telling(na)
+        and na <= len(berichten)
+        and _telling(open_form.get("rondes"))
+        and isinstance(keuzes, list)
+        and all(isinstance(k, str) for k in keuzes)
+        and isinstance(vragen, list)
+        and bool(vragen)
+        and all(_vraag_klopt(v) for v in vragen)
+    )
 
 
 def toets(formulier: dict, antwoorden: object) -> list[Antwoord] | None:
