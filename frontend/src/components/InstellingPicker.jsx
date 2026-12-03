@@ -240,7 +240,7 @@ export default function InstellingPicker({ inputId, value, onChange, instellinge
               <span style={{ fontWeight: 500, color: 'var(--gray-900)' }}>{inst.naam}</span>
               <span style={{
                 fontSize: 'var(--font-klein)', fontWeight: 700, textTransform: 'uppercase',
-                color: inst.type === 'wo' ? '#7C3AED' : inst.type === 'hbo' ? '#2563EB' : '#0D9488',
+                color: inst.type === 'wo' ? '#7C3AED' : inst.type === 'hbo' ? '#2563EB' : '#0F766E', // mbo: teal-700, 5,3:1 op de lichte achtergrond (teal-600 haalde 3,6:1)
                 background: inst.type === 'wo' ? '#EDE9FE' : inst.type === 'hbo' ? '#EFF6FF' : '#F0FDFA',
                 padding: '2px 6px', borderRadius: 4,
               }}>
