@@ -13,6 +13,10 @@ dat stond alleen in tekst eronder (#1330). Een DUO-selectie die op één onderwi
 vast zoals sector en vorm. Eén uitzondering op "geen modeltekst": een alinea die met de vaste marker "**Aanname:**"
 begint, gaat de regel in, als "aanname: …" gemarkeerd, zodat ze nooit als feit over de bron leest. Een alinea met
 een gecontroleerd getal blijft in de tekst, waar dat getal zijn citatie krijgt.
+
+Na de keuze van een rendement in het formulier noemt de regel wat het cijfer is, uit het profiel diploma's (#1333,
+agent/telprofielen/diplomas.py): bij het ho landelijk en bachelorstarters, bij het mbo dat het diplomaresultaat geen
+rendement van starters is.
 """
 
 import json
@@ -31,6 +35,7 @@ from tools.store import KeyMeta
 from .dimensielabels import vaste_waarden
 from .grounding import bewijs_getallen, checked_numbers, getallen_met_positie
 from .selectie import SCHEIDING, bladeren, keten, laadkey, periode_in_woorden, stapkeys
+from .telprofielen.diplomas import uitgangspunt_delen as rendement_delen
 
 KOP = "**Uitgangspunt:**"
 # Meer instellingen is een vergelijking of een overzicht: een opsomming daarvan is geen uitgangspunt.
@@ -309,10 +314,12 @@ def uitgangspunt(vraag: str, tekst: str, steps: list[tuple[str, str]]) -> str | 
 
     `vraag` is de vraag van deze beurt met de gekozen verduidelijkingsopties. `tekst` beslist of het model de
     instelling al volledig noemde (naam of code) en op welke stappen zijn getallen rusten; de onderdelen komen uit de
-    toolstappen. Alleen de alinea's "**Aanname:** …" van een antwoord met data gaan de regel in, als aanname (#1330).
+    toolstappen. Alleen de alinea's "**Aanname:** …" van een antwoord met data gaan de regel in, als aanname (#1330),
+    en bij een antwoord met data wat een gekozen rendement is (#1333).
     """
     tekst, aannames = _zonder_aannames(tekst) if steps else (tekst, [])
-    delen = _code_delen(vraag, tekst, steps) + [f"{AANNAME} {zin}" for zin in aannames]
+    rendement = rendement_delen(vraag) if steps else []
+    delen = _code_delen(vraag, tekst, steps) + rendement + [f"{AANNAME} {zin}" for zin in aannames]
     return f"{KOP} {SCHEIDING.join(delen)}" if delen else None
 
 

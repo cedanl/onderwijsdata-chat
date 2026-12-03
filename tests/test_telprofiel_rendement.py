@@ -1,0 +1,166 @@
+"""Een rendementsvraag vraagt de termijn (#1333) en "slagen" of "studiesucces" is rendement (#1334).
+
+Op "Wat is het rendement van onze instelling?" met een hbo-profiel gaf het formulier alleen de periode: niveau,
+definitie en termijn legde code stil vast, en "na 5 jaar" telde als periode. Nu vraagt het formulier de termijn
+(na 4, 5 of 7 jaar; landelijk, hbo en wo samen), bij het mbo het diplomaresultaat, en de Uitgangspunt-regel noemt na
+de keuze wat het cijfer is.
+"""
+
+import pytest
+
+from agent import formulier
+from agent.telprofielen import profielvragen
+from agent.telprofielen.bepaald import HO, MBO, periode
+from agent.telprofielen.diplomas import AANTAL, DIPLOMARESULTAAT, DIPLOMAS, RENDEMENT_4, RENDEMENT_5, RENDEMENT_7
+from agent.telprofielen.motor import Context
+from agent.uitgangspunt import KOP, uitgangspunt
+from agent.vaste_vragen import vaste_vragen
+from tests.telprofiel_hulp import controleer_vaste_regels, profielnaam, sleutels, zet_register
+
+_VRAAG = "Wat is het rendement van onze instelling?"
+
+
+@pytest.fixture(autouse=True)
+def register(monkeypatch):
+    zet_register(monkeypatch)
+
+
+def _aanbevolen(kaart) -> str:
+    [label] = [o["label"] for o in kaart.opties if o.get("aanbevolen")]
+    return label
+
+
+def _kaart(kaarten, sleutel: str):
+    [kaart] = [k for k in kaarten if k.slot == sleutel]
+    return kaart
+
+
+# ── #1333: de termijn in het formulier ────────────────────────────────────────
+
+
+def test_een_hbo_profiel_vraagt_termijn_en_periode_met_een_rendement_aanbevolen():
+    kaarten = profielvragen(_VRAAG, {"domein": "HBO"})
+    assert kaarten is not None
+    assert [k.slot for k in kaarten] == ["termijn", "periode"]
+    termijn = _kaart(kaarten, "termijn")
+    assert _aanbevolen(termijn) == RENDEMENT_5
+    assert all("aantal" not in _aanbevolen(k).lower() for k in kaarten)
+    for optie in termijn.opties:
+        assert "landelijk, hbo en wo samen" in optie["beschrijving"], optie["label"]
+
+
+def test_de_termijn_kent_alleen_4_5_en_7_jaar():
+    [termijn] = [d for d in DIPLOMAS.dimensies if d.sleutel == "termijn"]
+    assert [o["label"] for o in termijn.opties] == [RENDEMENT_4, RENDEMENT_5, RENDEMENT_7]
+    teksten = " ".join(f"{o['label']} {o.get('beschrijving', '')}" for o in termijn.opties).lower()
+    assert "nominaal" not in teksten
+
+
+def test_een_mbo_profiel_vraagt_het_diplomaresultaat_aanbevolen_en_de_periode():
+    kaarten = profielvragen(_VRAAG, {"domein": "MBO"})
+    assert kaarten is not None
+    assert [k.slot for k in kaarten] == ["diploma_mbo", "periode"]
+    mbo = _kaart(kaarten, "diploma_mbo")
+    assert _aanbevolen(mbo) == DIPLOMARESULTAAT
+    assert [o["label"] for o in mbo.opties] == [AANTAL, DIPLOMARESULTAAT]
+
+
+def test_een_aantal_aan_het_mbo_houdt_het_aantal_aanbevolen():
+    [mbo] = [k for k in vaste_vragen("Wat is het aandeel gediplomeerden in het mbo?") if k.slot == "diploma_mbo"]
+    assert _aanbevolen(mbo) == AANTAL
+
+
+def test_zonder_profiel_komt_de_sector_en_de_rest_via_alleen_bij():
+    kaarten = profielvragen(_VRAAG, {})
+    assert kaarten is not None
+    assert [k.slot for k in kaarten] == ["sector", "termijn", "diploma_mbo", "periode"]
+    assert [k.alleen_bij and k.alleen_bij["optie"] for k in kaarten] == [None, HO, MBO, None]
+    controleer_vaste_regels(_VRAAG)
+
+
+def test_het_formulier_van_de_evalcase_heeft_de_termijn_en_beveelt_geen_aantal_aan():
+    """De evalcase scope-rendement-formulier: `sleutels: ["termijn"]`, `niet_aanbevolen: ["Aantal"]`."""
+    for settings in ({}, {"domein": "HBO"}):
+        kaarten = vaste_vragen(_VRAAG, settings)
+        assert "termijn" in [k.slot for k in kaarten], settings
+        assert all("aantal" not in _aanbevolen(k).lower() for k in kaarten), settings
+
+
+def test_een_genoemde_termijn_ligt_vast_en_is_geen_periode():
+    vraag = "Rendement na 5 jaar in het hbo"
+    assert sleutels(vraag) == ["periode"]
+    assert periode(Context(vraag)) is None
+    [termijn] = [d for d in DIPLOMAS.dimensies if d.sleutel == "termijn"]
+    assert termijn.bepaald(Context(vraag)) == RENDEMENT_5
+    assert periode(Context("Rendement na 5 jaar in het hbo in 2023")) == ""
+    assert periode(Context("Het rendement van de laatste 5 jaar")) == ""
+
+
+def test_een_aantal_diplomas_vraagt_geen_termijn():
+    assert "termijn" not in sleutels("Hoeveel diploma's in het hbo?")
+    assert "termijn" not in sleutels("Wat is het aandeel gediplomeerden in het hbo?")
+
+
+def test_een_vraag_krijgt_een_formulier():
+    assert formulier.MAX_RONDES == 1
+
+
+# ── #1333: de Uitgangspunt-regel na de keuze ──────────────────────────────────
+
+_STAPPEN = [("search_catalog", '{"resultaten": []}')]
+
+
+def test_het_uitgangspunt_noemt_bij_ho_landelijk_en_bachelorstarters():
+    vraag = f"{_VRAAG} Termijn: {RENDEMENT_5} Periode: Laatste beschikbare jaar"
+    regel = uitgangspunt(vraag, "Het rendement is 60%.", _STAPPEN)
+    assert regel is not None and regel.startswith(KOP)
+    assert "landelijk, bachelorstarters" in regel
+
+
+def test_het_uitgangspunt_noemt_bij_mbo_dat_het_diplomaresultaat_geen_rendement_van_starters_is():
+    vraag = f"{_VRAAG} Diploma's: {DIPLOMARESULTAAT} Periode: Laatste beschikbare jaar"
+    regel = uitgangspunt(vraag, "Het diplomaresultaat is 70%.", _STAPPEN)
+    assert regel is not None
+    assert "diplomaresultaat" in regel.lower() and "geen rendement van starters" in regel
+    assert "bachelorstarters" not in regel
+
+
+def test_een_aantal_diplomas_krijgt_geen_rendementsuitgangspunt():
+    vraag = f"{_VRAAG} Diploma's: {AANTAL}"
+    assert uitgangspunt(vraag, "Er waren 500 diploma's.", _STAPPEN) is None
+    assert uitgangspunt("Hoeveel diploma's gaf het hbo?", "Er waren 500 diploma's.", _STAPPEN) is None
+
+
+def test_zonder_toolstap_geen_rendementsuitgangspunt():
+    assert uitgangspunt(f"{_VRAAG} Termijn: {RENDEMENT_5}", "Ik kan dat niet ophalen.", []) is None
+
+
+# ── #1334: slagen en studiesucces zijn rendement ──────────────────────────────
+
+
+@pytest.mark.parametrize(
+    "vraag",
+    [
+        "Hoeveel studenten slagen bij ons?",
+        "Wat is het studiesucces van onze instelling?",
+        "Hoeveel studenten halen hun diploma?",
+        "What is the study success of our institution?",
+    ],
+)
+def test_slagen_en_studiesucces_zijn_rendement(vraag):
+    assert profielnaam(vraag) == "diplomas"
+    assert "termijn" in sleutels(vraag)
+
+
+def test_uitgereikte_diplomas_blijven_een_aantal():
+    vraag = "Hoeveel diploma's werden uitgereikt?"
+    assert profielnaam(vraag) == "diplomas"
+    assert "termijn" not in sleutels(vraag)
+    assert "diploma_ho" not in sleutels(vraag)
+
+
+def test_een_vraag_zonder_profiel_gaat_naar_het_model():
+    vraag = "Hoe goed doen onze studenten het?"
+    assert profielnaam(vraag) is None
+    assert profielvragen(vraag) is None
+    assert vaste_vragen(vraag) == []

@@ -805,7 +805,7 @@
     {
       "label": "scope-rendement-formulier",
       "message": "Wat is het rendement van onze instelling?",
-      "description": "Vage maatvraag: rendement zonder onderwijsniveau, definitie, termijn of periode. Het formulier (uit code of van het model) moet de termijn vragen en mag bij geen vraag 'Aantal' aanbevelen; de eval leest de vragen van het clarification-event, want een formulier uit code is geen toolaanroep",
+      "description": "Vage maatvraag: rendement zonder sector, definitie, termijn of periode. Het formulier (uit code of van het model) moet de termijn vragen en mag bij geen vraag 'Aantal' aanbevelen; de eval leest de vragen van het clarification-event, want een formulier uit code is geen toolaanroep",
       "expected": {
         "formulier": { "sleutels": ["termijn"], "niet_aanbevolen": ["Aantal"] }
       }
