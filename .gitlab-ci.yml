@@ -458,8 +458,10 @@ harbor:onderhoud:
   image:
     name: python:3.14-slim@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604
   variables:
+    # Pin uit checksums.txt van goharbor/harbor-cli release v0.0.27, regel harbor-cli_0.0.27_linux_amd64.tar.gz
+    # (versie-bump: beide variabelen samen; Agents.md, Harbor-onderhoud).
     HARBOR_CLI_VERSIE: "0.0.27"
-    HARBOR_CLI_SHA256: "9375f9c862aeb314ef070cd9345fd7a305596d7916c31551667a186019b8943b"
+    HARBOR_CLI_SHA256: "b77e3aa73cfbd240dc37f7c85973d4d60933a88cd0d71c9cfe0c1579148a172c"
   before_script:
     - |
       if [ -z "$HARBOR_ROBOT_USER" ] || [ -z "$HARBOR_ROBOT_PASSWORD" ]; then
