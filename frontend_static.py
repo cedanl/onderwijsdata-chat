@@ -9,11 +9,11 @@ Het manifest, de service worker en de iconen (frontend/public, #669, #670) maken
 hebben geen hash in hun naam: manifest en worker zijn altijd vers (een browser vergelijkt de worker bij elke
 start byte voor byte), de iconen blijven een week staan.
 
-De gereserveerde paden (GERESERVEERDE_PADEN: /api, /docs, /redoc, /openapi.json, /status, /session, /user en /mcp, elk
-met alles eronder) krijgen een JSON-404 in plaats van index.html (#482, #1239, #1277): een client die een API-pad verkeerd spelt of
-een pad zoekt dat op een API lijkt, hoort een fout te zien en geen HTML met 200. Dat geldt voor elke methode: een POST op
-een onbekend pad is een 404, geen 405 (#1156). Een echte route op zo'n pad (het schema, /mcp uit server.py) staat ervoor
-en wint. Overzicht in docs/routing.md.
+De gereserveerde paden (GERESERVEERDE_PADEN: /api, /docs, /redoc, /openapi.json, /status, /session, /user, /mcp en
+/.well-known, elk met alles eronder) krijgen een JSON-404 in plaats van index.html (#482, #1239, #1277, #1371): een client
+die een API-pad verkeerd spelt of een pad zoekt dat op een API lijkt, hoort een fout te zien en geen HTML met 200. Dat
+geldt voor elke methode: een POST op een onbekend pad is een 404, geen 405 (#1156). Een echte route op zo'n pad (het
+schema, /mcp uit server.py) staat ervoor en wint. Overzicht in docs/routing.md.
 
 HEAD op een pad van de app-shell antwoordt als GET, zonder body (#654). Een pad dat een
 andere route kent (/health, /api/config) houdt bij een andere methode zijn 405, zoals voorheen.
@@ -37,8 +37,19 @@ _ROOT_BESTANDEN = {
     "sw.js": "text/javascript",
 }
 # Paden die nooit de app-shell geven, met alles eronder: zonder echte route een JSON-404 (#482, #1239, #1277). De frontend heeft
-# geen client-route met een van deze namen; docs/routing.md noemt ze.
-GERESERVEERDE_PADEN = ("/api", "/docs", "/redoc", "/openapi.json", "/status", "/session", "/user", "/mcp")
+# geen client-route met een van deze namen; docs/routing.md noemt ze. /.well-known (#1371): daar zoeken MCP-clients OAuth- en
+# OIDC-metadata; HTML met 200 gaf hun een parse-fout in plaats van "geen metadata".
+GERESERVEERDE_PADEN = (
+    "/api",
+    "/docs",
+    "/redoc",
+    "/openapi.json",
+    "/status",
+    "/session",
+    "/user",
+    "/mcp",
+    "/.well-known",
+)
 
 
 class _StatischMetCache(StaticFiles):

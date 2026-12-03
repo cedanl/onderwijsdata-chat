@@ -239,8 +239,49 @@ export function bronBadge(bronnen) {
   return namen.length > 1 ? `${namen.slice(0, -1).join(', ')} & ${namen[namen.length - 1]}` : namen.join('')
 }
 
-export function DashboardSources({ sources }) {
+// De bestandskeuze van Mijn instelling (ho, #1340): per reeks en jaar de titel van het DUO-bestand waaruit het getal komt
+// (data/dashboard.py, `_HO_REEKSEN`). Het bronblok noemt ze onder de dataset van die reeks.
+const BESTANDSKEUZE_DATASET = { ingeschrevenen: 'p01hoinges', eerstejaars: 'p02ho1ejrs', gediplomeerden: 'p04hogdipl' }
+
+// "2021–2022, 2024": de jaren als bereiken; alleen opeenvolgende jaren vormen een bereik.
+function jarenTekst(jaren) {
+  const bereiken = []
+  for (const jaar of jaren) {
+    const laatste = bereiken.at(-1)
+    if (laatste && jaar === laatste[1] + 1) laatste[1] = jaar
+    else bereiken.push([jaar, jaar])
+  }
+  return bereiken.map(([van, tot]) => (van === tot ? `${van}` : `${van}–${tot}`)).join(', ')
+}
+
+// De regels onder een dataset uit één reeks ({jaar: titel}): elke titel één keer. Wisselt het bestand niet, dan alleen
+// de titel; anders per titel haar jaren ("2021: <titel>", "2022–2025: <titel>"), in de volgorde van het eerste jaar. Een
+// titel met " + " (twee bestanden in één jaar) is één tekst.
+export function bestandsRegels(perJaar) {
+  const perTitel = new Map()
+  for (const [jaar, titel] of Object.entries(perJaar || {}).map(([j, t]) => [Number(j), t]).sort((a, b) => a[0] - b[0])) {
+    if (!titel) continue
+    if (!perTitel.has(titel)) perTitel.set(titel, [])
+    perTitel.get(titel).push(jaar)
+  }
+  if (perTitel.size <= 1) return [...perTitel.keys()]
+  return [...perTitel].map(([titel, jaren]) => `${jarenTekst(jaren)}: ${titel}`)
+}
+
+// Per dataset de regels uit de bestandskeuze; leeg zonder bestandskeuze (mbo en de andere dashboards).
+function bestandsRegelsPerDataset(bestandskeuze) {
+  const uit = {}
+  for (const [reeks, dataset] of Object.entries(BESTANDSKEUZE_DATASET)) {
+    const regels = bestandsRegels(bestandskeuze?.[reeks])
+    if (regels.length) uit[dataset] = regels
+  }
+  return uit
+}
+
+// `bestandskeuze`: alleen Mijn instelling (ho) geeft die door (#1340); zonder blijft het bronblok zoals het was.
+export function DashboardSources({ sources, bestandskeuze }) {
   if (!sources?.length) return null
+  const bestanden = bestandsRegelsPerDataset(bestandskeuze)
   return (
     <div className="dashboard-sources">
       <div className="dashboard-sources-title">Bronnen</div>
@@ -262,6 +303,10 @@ export function DashboardSources({ sources }) {
                 {details.length > 0 && <div className="dashboard-sources-meta">{details.join(' · ')}</div>}
                 {/* Een bron die een vermelding verplicht stelt (LCSK, #957): die zin staat er letterlijk. */}
                 {bron.vermelding && <div className="dashboard-sources-meta">{bron.vermelding}</div>}
+                {/* De DUO-bestanden waaruit de getallen van deze dataset komen, per jaar als het bestand wisselt (#1340). */}
+                {bron.bron === 'DUO' && bestanden[bron.dataset]?.map(regel => (
+                  <div key={regel} className="dashboard-sources-meta dashboard-sources-bestand">{regel}</div>
+                ))}
               </div>
             </li>
           )

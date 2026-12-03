@@ -1,3 +1,4 @@
+import re
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -203,3 +204,27 @@ def test_geen_niet_bestaande_robotnamen():
     for pad in ("Agents.md", ".gitlab-ci.yml", "scripts/harbor_onderhoud.py"):
         tekst = (root / pad).read_text()
         assert not [naam for naam in oud if naam in tekst], pad
+
+
+def test_ci_harbor_cli_pin_hoort_bij_de_versie():
+    """De SHA-256-pin is 64 hex-tekens en de bronregel erboven noemt het archief van dezelfde versie.
+
+    Een pin voor een ander bestand of een versie-bump zonder nieuwe pin valt zo op; zonder netwerk.
+    """
+    ci = Path(__file__).parents[1] / ".gitlab-ci.yml"
+    variabelen = yaml.safe_load(ci.read_text())["harbor:onderhoud"]["variables"]
+    versie, pin = variabelen["HARBOR_CLI_VERSIE"], variabelen["HARBOR_CLI_SHA256"]
+    assert re.fullmatch(r"[0-9a-f]{64}", pin), pin
+
+    regels = ci.read_text().splitlines()
+    begin = regels.index("harbor:onderhoud:")
+    eind = next(i for i in range(begin + 1, len(regels)) if regels[i] and not regels[i][0].isspace())
+    blok = regels[begin:eind]
+    i = next(n for n, r in enumerate(blok) if r.strip().startswith("HARBOR_CLI_VERSIE:"))
+    commentaar = []
+    while i > 0 and blok[i - 1].strip().startswith("#"):
+        i -= 1
+        commentaar.insert(0, blok[i].strip())
+    bron = " ".join(commentaar)
+    assert "checksums.txt" in bron and "goharbor/harbor-cli" in bron, bron
+    assert f"v{versie}" in bron and f"harbor-cli_{versie}_linux_amd64.tar.gz" in bron, bron
