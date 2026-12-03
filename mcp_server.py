@@ -39,7 +39,7 @@ from tools import catalog, fouten, kernvragen
 from tools.schemas import TOOL_DATASET_COUNTS, TOOL_DATASET_DETAILS, TOOL_SCHEMAS, TOOL_SEARCH_CATALOG
 
 # De technische id: clientconfigs en de resource-URI's gebruiken hem, dus hij blijft; de productnaam staat in `title`
-# van serverInfo (#1132, docs/mcp.md).
+# van serverInfo (#1132).
 NAAM = "onderwijscatalogus"
 # De actualiteit van de bronnen als resource (#1266): geen tool, want het is een vast overzicht zonder argumenten.
 BRONACTUALITEIT_URI = "onderwijscatalogus://bronactualiteit"

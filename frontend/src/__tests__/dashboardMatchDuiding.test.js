@@ -87,6 +87,8 @@ describe('de arbeidsmarktmatch noemt bron, kwartalen, drempel en definitie (#900
     expect(tekst).toContain('indicatief')
     expect(tekst).toContain('gemiddelde voorraad vacatures over 4 kwartalen')
     expect(tekst).toContain('koppeltabel van bedrijfstakken en sectoren (bijgewerkt op 26 november 2026) is met de hand opgesteld door het team')
+    // Beide noemers over dezelfde sectoren: een sector zonder vacaturegegevens telt in geen van beide mee.
+    expect(tekst).toContain('Beide aandelen gelden binnen de sectoren van deze instelling met vacaturegegevens per bedrijfstak.')
   })
 
   it('zegt in gewone woorden dat geen arbeidsmarktdeskundige de koppeltabel toetste (#1284)', async () => {

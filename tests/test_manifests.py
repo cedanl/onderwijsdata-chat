@@ -70,6 +70,17 @@ def test_prompt_library_alleen_op_test_en_playground(omgeving):
         assert prompt_library_adres(verwacht) == verwacht
 
 
+@pytest.mark.parametrize("omgeving", _OMGEVINGEN, ids=lambda p: p.name)
+def test_alleen_test_stelt_demo_vrij_van_de_berichtlimiet(omgeving):
+    """`demo` is alleen op test vrijgesteld van de berichtlimiet van de chat (#1365); de andere omgevingen noemen de
+    variabele niet."""
+    env = {e["name"]: e.get("value") for e in _values(omgeving).get("env") or []}
+    if omgeving.name == "test":
+        assert env.get("CHAT_RATE_LIMIT_VRIJGESTELD") == "demo"
+    else:
+        assert "CHAT_RATE_LIMIT_VRIJGESTELD" not in (omgeving / "values.yaml").read_text()
+
+
 # ── Opschoning na de bewaartermijn (#485): CronJob in de chart, per omgeving aan of uit ──
 
 # De opschoning draait op test, playground en de OTC-omgevingen (#674): de bewaartermijn van docs/privacy.md geldt

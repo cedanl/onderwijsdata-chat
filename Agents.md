@@ -173,16 +173,28 @@ python scripts/harbor_onderhoud.py opruimen               # dry-run
 python scripts/harbor_onderhoud.py opruimen --uitvoeren   # echt verwijderen
 ```
 
-**Toegang.** Lokaal via harbor-cli (`harbor login cr.surf.nl`) met robot `robot$ceda-onderwijsdata-chat+beheer`. De
-gebruiker logt zelf in. Vraag of toon het secret nooit, en laat het nooit via `!` of een pipe in het gesprek lopen.
+**Toegang.** Lokaal via harbor-cli (`harbor login cr.surf.nl`) met de robot uit `HARBOR_ROBOT_USER` en
+`HARBOR_ROBOT_PASSWORD` (nu `robot$ceda-onderwijsdata-chat+server`). De gebruiker logt zelf in. Vraag of toon het secret nooit, en laat het nooit via `!` of een pipe in het gesprek lopen.
 harbor-cli opent zonder `-o json` een interactief scherm; het script geeft dat altijd mee. Zonder PyYAML lokaal:
 `uv run --no-project --python python3 --with pyyaml python scripts/harbor_onderhoud.py …`.
 
+Benodigde Harbor-rechten van de robot:
+
+| Onderdeel | Rechten |
+| --- | --- |
+| `status` en `opruimen` (dry-run) | repository list en read, artifact list en read, tag list, immutable tag list, project read (quotum) |
+| `opruimen --uitvoeren` | daarbij artifact delete en tag delete |
+
 **Elke nacht** draait job `harbor:onderhoud` (schema op `main` met `HARBOR_ONDERHOUD=1`, `SAST_DISABLED=1` en
-`SECRET_DETECTION_DISABLED=1`). Die doet `opruimen --uitvoeren` en daarna `status`, met robot
-`robot$ceda-onderwijsdata-chat+ci-opruimen` uit de protected, masked variabelen `HARBOR_ROBOT_USER` en
-`HARBOR_ROBOT_PASSWORD`. Een rode job betekent een fout in een omgeving, een quotum boven 80 % of een ontbrekende
-immutability-regel; de log zegt welke.
+`SECRET_DETECTION_DISABLED=1`). Die doet `opruimen --uitvoeren` en daarna `status`, met de robot uit de protected,
+masked variabelen `HARBOR_ROBOT_USER` en `HARBOR_ROBOT_PASSWORD`. Een rode job betekent een fout in een omgeving, een
+quotum boven 80 % of een ontbrekende immutability-regel; de log zegt welke.
+
+**`HARBOR_DRYRUN=1`** (als schema- of pipelinevariabele) maakt van de job een dry-run: `opruimen` zonder
+`--uitvoeren`, daarna `status`. Het script dwingt het zelf ook af: met `HARBOR_DRYRUN=1` in de omgeving verwijdert
+ook `opruimen --uitvoeren` niets. Het schema aanzetten is een besluit van de gebruiker. De eerste run daarna is een
+dry-run: zet `HARBOR_DRYRUN=1` op het schema, lees de log (klopt "Omgevingen" met `/version` van test en playground?)
+en haal de variabele pas daarna weg.
 
 Agents: draai `status` aan het begin van een sessie waarin je MR's maakt. Staat het quotum boven 70 %, draai dan
 `opruimen` (dry-run, controleren, `--uitvoeren`) voordat je pusht.

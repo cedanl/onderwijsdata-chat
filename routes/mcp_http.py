@@ -55,7 +55,7 @@ from core.config import (
     TOOL_RESULT_MAX_CHARS,
 )
 from core.foutmeldingen import NIET_GEVONDEN
-from core.gelijktijdig import DRUK, Druk, Runplaatsen
+from core.gelijktijdig import Druk, Runplaatsen
 from core.logging_util import tekst_kenmerk
 from core.metrics import meet_weigering, volg_plaatsen
 from core.rate_limit import RateLimiter
@@ -68,6 +68,8 @@ GEEN_SLEUTEL = "Geen geldige API-sleutel. Stuur Authorization: Bearer <sleutel>.
 TE_VEEL = "Te veel verzoeken op /mcp. Probeer het over {wacht} seconden opnieuw."
 # Na een 503: een plaats komt meestal binnen een toolaanroep vrij.
 RETRY_DRUK_S = 5
+# Eigen tekst, niet core.gelijktijdig.DRUK ("een minuut"): de body noemt dezelfde wachttijd als Retry-After.
+DRUK_MCP = "Het is nu erg druk. Probeer het over {wacht} seconden opnieuw."
 # Resultaatgrootte zoals in de chat (#395); hier als geldige envelope (mcp_server.begrens).
 MCP_MAX_TEKENS = TOOL_RESULT_MAX_CHARS
 
@@ -169,7 +171,9 @@ class McpEindpunt:
             # APP_URL zet alleen een omgeving die /mcp aanbiedt (test, #941): daar is een lege sleutellijst een fout in de
             # uitrol, geen keuze, en die moet in de logs opvallen (audit L-07).
             if os.getenv("APP_URL"):
-                logger.warning("MCP uit terwijl APP_URL gezet is: MCP_API_KEYS is leeg, /mcp geeft 404 (docs/mcp.md)")
+                logger.warning(
+                    "MCP uit terwijl APP_URL gezet is: MCP_API_KEYS is leeg, /mcp geeft 404 (docs/configuratie/index.md)"
+                )
             else:
                 logger.info("MCP uit: MCP_API_KEYS is leeg, /mcp geeft 404")
             yield
@@ -246,7 +250,9 @@ class McpEindpunt:
         except Druk:
             logger.warning("MCP 503: %d verzoeken tegelijk", self._grenzen.max_gelijktijdig)
             meet_weigering("mcp_plaatsen")
-            await _weiger(scope, receive, send, 503, DRUK, {"Retry-After": str(RETRY_DRUK_S)})
+            await _weiger(
+                scope, receive, send, 503, DRUK_MCP.format(wacht=RETRY_DRUK_S), {"Retry-After": str(RETRY_DRUK_S)}
+            )
 
     async def _te_veel(self, scope: Scope, receive: Receive, send: Send, wacht: int) -> None:
         await _weiger(scope, receive, send, 429, TE_VEEL.format(wacht=wacht), {"Retry-After": str(wacht)})

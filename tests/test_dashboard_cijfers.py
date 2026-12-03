@@ -75,11 +75,94 @@ def test_een_sector_in_een_van_drie_jaren_is_gemiddeld_over_alle_drie():
         }
     )
 
-    per_sector, jaren = dashboard._gemiddeld_per_sector(df, "JAAR", "SECTOR", "AANTAL")
+    per_sector, jaren, leeg = dashboard._gemiddeld_per_sector(df, "JAAR", "SECTOR", "AANTAL")
 
     assert jaren == [2022, 2023, 2024]
     # EENMAAL: 90 in 2024 en geen rij in 2022 en 2023, dus (0 + 0 + 90) / 3; het oude gemiddelde gaf 90.
     assert per_sector == {"ALTIJD": 60, "EENMAAL": 30}  # NUL telt 0 op en valt weg
+    assert leeg == {}  # geen onderdrukte cel
+
+
+# ─── Onderdrukte diplomacellen in de arbeidsmarktmatch: het aanbod is een ondergrens ────────────────────────────────
+
+
+def test_het_gemiddelde_per_sector_telt_de_lege_cellen_in_zijn_jaren():
+    ruw = pd.DataFrame(
+        {
+            "JAAR": [2021, 2022, 2022, 2023, 2023, 2024, 2024, 2021],
+            "SECTOR": ["ZORG", "ZORG", "ZORG", "ZORG", "ZORG", "ZORG", "TECHNIEK", "TECHNIEK"],
+            "AANTAL": [-1, 40, -1, -1, 50, 60, 90, -1],
+        }
+    )
+
+    per_sector, jaren, leeg = dashboard._gemiddeld_per_sector(mask_sentinels(ruw)[0], "JAAR", "SECTOR", "AANTAL")
+
+    assert jaren == [2022, 2023, 2024]
+    assert per_sector == {"ZORG": 50, "TECHNIEK": 30}  # een lege cel telt niet mee: (40 + 50 + 60) / 3
+    # Twee lege cellen van ZORG in 2022 en 2023; die van 2021 valt buiten de jaren, net als die van TECHNIEK.
+    assert leeg == {"ZORG": 2}
+
+
+def _mbo_dipl_rij(hoofdgroep: str, *waarden: int) -> dict:
+    """Een rij van gediplomeerde-mbo-studenten voor ROC Mondriaan: DIPMAN en DIPVROUW van 2021 tot en met 2025."""
+    kolommen = [f"DIP{g}{jaar}" for jaar in range(2021, 2026) for g in ("MAN", "VROUW")]
+    return {"INSTELLINGSNAAM": _MONDRIAAN, "HOOFDGROEP NAAM": hoofdgroep, **dict(zip(kolommen, waarden, strict=True))}
+
+
+@pytest.fixture
+def mbo_gediplomeerden(monkeypatch):
+    """Vervangt alleen gediplomeerde-mbo-studenten; de rest komt uit de fixtures van duo_fixtures."""
+    from onderwijsbronnen import duo
+
+    fixtures = duo.load
+    rijen: list[dict] = []
+
+    def load(dataset_id: str, resource: int = 0, **kwargs):
+        if dataset_id == "gediplomeerde-mbo-studenten":
+            return pd.DataFrame(rijen)
+        return fixtures(dataset_id, resource, **kwargs)
+
+    monkeypatch.setattr(duo, "load", load)
+    for functie in vars(dashboard).values():
+        if hasattr(functie, "cache_clear"):
+            functie.cache_clear()
+    return rijen
+
+
+def test_de_match_meldt_de_onderdrukte_diplomacellen_per_sector(mbo_gediplomeerden):
+    mbo_gediplomeerden += [
+        # 2021 en 2022 vallen buiten de drie diplomajaren: hun -1 telt niet.
+        _mbo_dipl_rij("Zorg en welzijn", -1, -1, 50, 50, 100, -1, 100, -1, 100, 100),
+        _mbo_dipl_rij("Economie en administratie", -1, 10, 10, 10, 60, 60, 60, 60, 60, 60),
+    ]
+
+    result = dashboard.load_dashboard_arbeidsmarktmatch(_MONDRIAAN)
+
+    assert result["gediplomeerden_per_sector"] == {"Zorg en welzijn": 133, "Economie en administratie": 120}
+    # Zorg en welzijn: een lege cel in 2023 en een in 2024; Economie en administratie heeft er in die jaren geen.
+    assert result["onderdrukt"]["gediplomeerden_per_sector"] == {"Zorg en welzijn": 2}
+
+
+def test_zonder_onderdrukte_diplomacel_geen_melding(mbo_gediplomeerden):
+    mbo_gediplomeerden += [_mbo_dipl_rij("Zorg en welzijn", *[50] * 10)]
+
+    result = dashboard.load_dashboard_arbeidsmarktmatch(_MONDRIAAN)
+
+    assert result["gediplomeerden_per_sector"] == {"Zorg en welzijn": 100}
+    assert "gediplomeerden_per_sector" not in result.get("onderdrukt", {})
+
+
+def test_de_ho_match_meldt_de_onderdrukte_diplomacellen_zoals_het_bestand():
+    dipl = mask_sentinels(bestandskeuze_hulp.gekozen("p04hogdipl"))[0]
+    hu = dipl[dipl["INSTELLINGSNAAM_ACTUEEL"] == "Hogeschool Utrecht"]
+    jaren = sorted(hu["DIPLOMAJAAR"].unique())[-3:]
+    recent = hu[hu["DIPLOMAJAAR"].isin(jaren)]
+    leeg = recent["AANTAL_GEDIPLOMEERDEN"].isna().groupby(recent["ONDERDEEL"]).sum()
+    verwacht = {str(k): int(v) for k, v in leeg.items() if v}
+
+    result = dashboard.load_dashboard_arbeidsmarktmatch("Hogeschool Utrecht")
+
+    assert result.get("onderdrukt", {}).get("gediplomeerden_per_sector", {}) == verwacht
 
 
 def test_de_hu_taal_en_cultuur_telt_het_jaar_zonder_diplomas_mee():
@@ -99,10 +182,10 @@ def test_de_hu_taal_en_cultuur_telt_het_jaar_zonder_diplomas_mee():
     gps = result["gediplomeerden_per_sector"]
     assert gps == verwacht
     assert gps["TAAL_EN_CULTUUR"] == 43  # (0 + 52 + 76) / 3; zonder het lege jaar was het 64
-    # De verhouding rekent met 43: vacature-aandeel gedeeld door diploma-aandeel.
+    # De verhouding rekent met 43: vacature-aandeel gedeeld door diploma-aandeel, beide over de sectoren met vacatures.
     vacatures = result["vacatures_per_sector"]
     aandeel_vac = vacatures["TAAL_EN_CULTUUR"] / sum(vacatures.values())
-    aandeel_dipl = 43 / sum(gps.values())
+    aandeel_dipl = 43 / sum(gps[s] for s in vacatures)
     assert result["match_verhouding"]["TAAL_EN_CULTUUR"] == round(aandeel_vac / aandeel_dipl, 2)
 
 

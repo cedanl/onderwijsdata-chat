@@ -4,10 +4,11 @@ import TabelScroll from './TabelScroll'
 const GETAL = new Intl.NumberFormat('nl-NL', { signDisplay: 'negative' })
 
 // Een waarde als getal in Nederlandse notatie; een label (x, reeks) blijft zoals het staat: 2020 is geen 2.020. Een
-// waarde waarin een onderdrukte cel valt, is een ondergrens: "≥ 1.234" (#1261), zoals de hover "ten minste" zegt.
-function cel(waarde, isLabel, ondergrens) {
+// waarde waarin een onderdrukte cel valt, is een ondergrens: "≥ 1.234" (#1261), zoals de hover "ten minste" zegt. Een
+// tabel met `ondergrensTekst` zet die tekst ervoor ("ten minste ", de tabellen van de dashboards).
+function cel(waarde, isLabel, ondergrens, ondergrensTekst = '≥ ') {
   if (typeof waarde !== 'number' || isLabel) return String(waarde ?? '')
-  return ondergrens ? `≥ ${GETAL.format(waarde)}` : GETAL.format(waarde)
+  return ondergrens ? `${ondergrensTekst}${GETAL.format(waarde)}` : GETAL.format(waarde)
 }
 
 // De tabel uit figuurTabel.js (#664), ook die van een kaart die niet getekend is (#632).
@@ -23,7 +24,7 @@ export default function FiguurTabel({ tabel, titel }) {
           <tr key={r}>
             {rij.map((waarde, i) => (
               <td key={i} className={i < tabel.labels ? undefined : 'getal'}>
-                {cel(waarde, i < tabel.labels, tabel.ondergrens?.has(`${r}:${i}`))}
+                {cel(waarde, i < tabel.labels, tabel.ondergrens?.has(`${r}:${i}`), tabel.ondergrensTekst)}
               </td>
             ))}
           </tr>

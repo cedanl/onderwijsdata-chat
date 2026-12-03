@@ -145,7 +145,10 @@ function NavMenu({ bestemmingen, user, instelling, onLogout, onOpenSettings }) {
     if (naar && naar !== knopRef.current && !menuRef.current?.contains(naar)) sluit()
   }
 
-  const kies = (actie) => () => { sluit(); actie() }
+  // Eerst de focus naar de menuknop, dan pas de actie (#1361): het gekozen item verdwijnt met het menu uit de DOM.
+  // Opent de actie een dialoog, dan onthoudt useDialog de menuknop als opener en krijgt die de focus terug bij het
+  // sluiten, in plaats van <body>. focusVerlaat laat het menu open voor focus naar de knop; sluit() zet het dicht.
+  const kies = (actie) => () => { knopRef.current?.focus(); sluit(); actie() }
 
   return (
     <>

@@ -20,10 +20,9 @@ import pandas as pd
 
 from . import store
 
-# De kolom met de soort diploma: `Diplomasoort` (CBS 85424NED), `SOORT_DIPLOMA` (DUO).
+# De kolom met de soort diploma: `Diplomasoort` (CBS 85424NED), `SOORT_DIPLOMA` (DUO). Alleen de naam beslist: de
+# waarden bachelor/master staan ook in TYPE_HOGER_ONDERWIJS, en een som daarover telt personen, geen diploma's (#1345).
 _KOLOM = re.compile(r"diploma\w*soort|soort\w*diploma|diplomatype", re.IGNORECASE)
-# Een waarde die een soort diploma is, ook zonder kolomnaam.
-_SOORT = re.compile(r"\b(bachelor|master|associate degree|vervolg\w*|doctoraal|propedeuse)", re.IGNORECASE)
 _TOTAAL = re.compile(r"\btota(?:a)?l\b", re.IGNORECASE)
 _LABEL = "_label"
 
@@ -48,13 +47,11 @@ _MAX_SOORTEN = 6  # deelverzamelingen van hooguit zoveel soorten worden nagelope
 
 
 def _soortkolom(df: pd.DataFrame) -> str | None:
-    """De kolom met de diplomasoort in `df`, met meer dan één soort; None zonder."""
+    """De kolom met de diplomasoort in `df` (bij naam), met meer dan één soort; None zonder."""
     for kolom in df.columns:
-        if str(kolom).endswith(_LABEL):
+        if str(kolom).endswith(_LABEL) or not _KOLOM.search(str(kolom)):
             continue
-        waarden = _waarden(df, str(kolom))
-        soortkolom = bool(_KOLOM.search(str(kolom))) or (waarden and all(_SOORT.search(w) for w in waarden))
-        if soortkolom and len(waarden) > 1:
+        if len(_waarden(df, str(kolom))) > 1:
             return str(kolom)
     return None
 

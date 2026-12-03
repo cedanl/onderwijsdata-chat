@@ -204,7 +204,8 @@ export const DREMPELLIJNEN = {
   },
 }
 
-// `opmaak` zet de waarde in de tooltip om: fmt, of fmtProcent voor een aandeel met een vast aantal decimalen.
+// `opmaak` zet de waarde in de tooltip om: fmt, of fmtProcent voor een aandeel met een vast aantal decimalen. Een staaf
+// die de reeks als ondergrens markeert (`dataset.ondergrens[i]`, een onderdrukte cel telt niet mee) zegt "ten minste".
 export function horizontalBarOpts(dark, tooltipSuffix = '', opmaak = fmt) {
   const { tick, grid } = darkColors(dark)
   return {
@@ -217,7 +218,7 @@ export function horizontalBarOpts(dark, tooltipSuffix = '', opmaak = fmt) {
         display: false,
       },
       tooltip: {
-        callbacks: { label: ctx => ` ${opmaak(ctx.raw)}${tooltipSuffix}` },
+        callbacks: { label: ctx => ` ${ctx.dataset?.ondergrens?.[ctx.dataIndex] ? 'ten minste ' : ''}${opmaak(ctx.raw)}${tooltipSuffix}` },
       },
     },
     scales: {

@@ -446,6 +446,8 @@ rio:broncontrole:
 # volloopt en docker:docker-build niet faalt op "upper limit". Releases, latest en wat een omgeving volgt blijven.
 # Gepland op main met HARBOR_ONDERHOUD=1 (plus SAST_DISABLED=1 en SECRET_DETECTION_DISABLED=1) of met de hand via
 # "Run pipeline". De robot staat in de protected, masked variabelen HARBOR_ROBOT_USER en HARBOR_ROBOT_PASSWORD.
+# Met HARBOR_DRYRUN=1 (schema- of pipelinevariabele) alleen de dry-run plus status: de eerste run na het aanzetten
+# van het schema is een dry-run; het script dwingt dat zelf ook af, ook met --uitvoeren.
 # Rood bij een omgeving die niet te herleiden is, een quotum boven 80 % of een ontbrekende immutability-regel.
 harbor:onderhoud:
   stage: test
@@ -471,7 +473,13 @@ harbor:onderhoud:
     - pip install --no-cache-dir pyyaml
     - harbor login "$HARBOR_HOST" -u "$HARBOR_ROBOT_USER" -p "$HARBOR_ROBOT_PASSWORD"
   script:
-    - python scripts/harbor_onderhoud.py opruimen --uitvoeren
+    - |
+      if [ "$HARBOR_DRYRUN" = "1" ]; then
+        echo "HARBOR_DRYRUN=1: dry-run, er wordt niets verwijderd"
+        python scripts/harbor_onderhoud.py opruimen
+      else
+        python scripts/harbor_onderhoud.py opruimen --uitvoeren
+      fi
     - python scripts/harbor_onderhoud.py status
 
 # Bekende kwetsbaarheden in de dependencies (#506, SECURITY.md S12): de SDP-securitycomponent

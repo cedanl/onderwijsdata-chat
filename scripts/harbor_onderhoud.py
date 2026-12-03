@@ -2,7 +2,7 @@
 
     python scripts/harbor_onderhoud.py status               # quotum, pins, immutability; exit 1 bij een probleem
     python scripts/harbor_onderhoud.py opruimen             # dry-run: wat zou weg, wat blijft en waarom
-    python scripts/harbor_onderhoud.py opruimen --uitvoeren # echt verwijderen
+    python scripts/harbor_onderhoud.py opruimen --uitvoeren # echt verwijderen, behalve bij HARBOR_DRYRUN=1
 
 Image en chart staan in Harbor-project `ceda-onderwijsdata-chat` (100 GiB). Elke pipeline pusht een image van
 ~350 MB; het SDP-retentiebeleid houdt elk image 31 dagen vast (de scan na de push telt als pull), dus zonder dit
@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -276,7 +277,15 @@ def toon_plan(plan: Plan, images: list[Artifact], charts: list[Artifact]) -> Non
     print(f"Blijft: {len(images) - len(plan.weg_images)} images, {len(charts) - len(plan.weg_charts)} charts")
 
 
+def dryrun_afgedwongen() -> bool:
+    """`HARBOR_DRYRUN=1` maakt van elke `opruimen` een dry-run, ook met `--uitvoeren` (vangnet voor de CI-job)."""
+    return os.environ.get("HARBOR_DRYRUN") == "1"
+
+
 def cmd_opruimen(args: argparse.Namespace) -> int:
+    if args.uitvoeren and dryrun_afgedwongen():
+        print("HARBOR_DRYRUN=1: dry-run afgedwongen, --uitvoeren wordt genegeerd.")
+        args.uitvoeren = False
     images, charts = artifacts(IMAGE_REPO), artifacts(CHART_REPO)
     plan = maak_plan(images, charts, lees_pins(), datetime.now(UTC), args.behoud_main, args.behoud_mr, args.min_uren)
     toon_plan(plan, images, charts)

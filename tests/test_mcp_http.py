@@ -151,6 +151,16 @@ def test_zonder_sleutels_maar_met_app_url_waarschuwt_de_start(maak_app, caplog, 
     assert [r.levelname for r in uit] == ["WARNING"]
 
 
+def test_waarschuwing_zonder_sleutels_verwijst_naar_een_bestaande_pagina(maak_app, caplog, monkeypatch):
+    """De WARNING noemt de configuratiepagina met de regel MCP_API_KEYS, geen verwijderde pagina."""
+    monkeypatch.setenv("APP_URL", "https://onderwijsdata-chat.test.sdp.surf.nl")
+    with caplog.at_level("INFO", logger=mcp_http.__name__), TestClient(maak_app()):
+        pass
+    (regel,) = [r.getMessage() for r in caplog.records if r.levelname == "WARNING" and "MCP_API_KEYS" in r.getMessage()]
+    assert "docs/configuratie/index.md" in regel
+    assert "docs/mcp.md" not in regel
+
+
 def test_zonder_sleutels_en_zonder_app_url_blijft_het_info(maak_app, caplog, monkeypatch):
     monkeypatch.delenv("APP_URL", raising=False)
     with caplog.at_level("INFO", logger=mcp_http.__name__), LokaleTestClient(maak_app()):
@@ -446,7 +456,10 @@ def test_gelijktijdigheidsgrens_geeft_snel_503(maak_app, grenzen, monkeypatch):
 
     tweede, traag = anyio.run(draai)
     assert tweede.status_code == 503
-    assert int(tweede.headers["retry-after"]) >= 1
+    wacht = int(tweede.headers["retry-after"])
+    assert wacht >= 1
+    assert tweede.json()["detail"] == f"Het is nu erg druk. Probeer het over {wacht} seconden opnieuw."
+    assert "minuut" not in tweede.text, "de tekst noemt dezelfde wachttijd als Retry-After"
     assert not traag.is_error, "de lopende aanroep gaat gewoon door"
 
 

@@ -79,7 +79,7 @@ export function MatchDuiding({ duiding }) {
       <p>
         Per sector het aandeel in de vacatures van zijn bedrijfstakken ({cbsBron(periode, vacatures.voorlopig)}) tegenover het
         aandeel in de gediplomeerden van deze instelling (DUO, {jaren ? `gemiddeld over de diplomajaren ${jaren}` : 'gemiddeld per jaar'}).
-        Beide aandelen gelden binnen de sectoren van deze instelling.
+        Beide aandelen gelden binnen de sectoren van deze instelling met vacaturegegevens per bedrijfstak.
       </p>
       {drempel && (
         <ul>
