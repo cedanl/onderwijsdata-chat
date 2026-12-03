@@ -97,7 +97,9 @@ def cohort(monkeypatch):
     # Met cache_clear, zoals de echte: de actualiteitsklok van de CBS-metadata leegt hem.
     monkeypatch.setattr(tools.cbs, "definitions", functools.cache(client.definitions.__wrapped__))
     monkeypatch.setattr(tools.cbs, "data", maak_feed(COHORT["rijen"]))
-    monkeypatch.setattr(tools.cbs, "scope_blokkade", lambda dataset_id: None)
+    # Geen eigen patch op scope_blokkade: `zonder_scopegrens` (pytestmark) zet hem al. Een monkeypatch erbovenop zette
+    # bij het opruimen de mock van `patch` terug (monkeypatch ruimt na die fixture op), zodat de scopegrens in de
+    # volgende testbestanden openstond en 80040NED het netwerk op ging.
     tools.cbs._dimension_rows.cache_clear()
     client.definitions.cache_clear()
     yield
