@@ -69,6 +69,12 @@ frontend stuurt `/api` door naar de backend. Open de frontend:
     make url   # print de juiste URL, bijv. http://172.17.0.2:5173
     ```
 
+`make dev` luistert op alle netwerkinterfaces (`HOST=0.0.0.0`), en lokaal is er geen login: wie je machine over het
+netwerk bereikt, kan de app gebruiken, met jouw API-sleutel. Met `HOST=127.0.0.1 make dev` is de app alleen vanaf je
+eigen machine bereikbaar (dan werkt het IP van de container hierboven niet). De backend neemt lokaal alleen een `Host`
+aan die `localhost`, een IP-adres of de host van `SERVER_URL` of `CORS_ORIGINS` is; een andere naam krijgt HTTP 400
+(bescherming tegen DNS-rebinding).
+
 ---
 
 ## Chatgeschiedenis inschakelen (optioneel)
