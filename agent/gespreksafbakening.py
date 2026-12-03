@@ -107,13 +107,15 @@ def _instellingen(codes: dict[str, str], vraag: str) -> tuple[tuple[str, ...], f
     alleen als er een instelling is."""
     if codes:
         register = _register()
-        soorten = {i.get("type") for i in register if set(i.get("instellingscodes") or ()) & set(codes)}
-        return tuple(naam or code for code, naam in codes.items()), frozenset(s for s in soorten if s)
+        soorten = {
+            str(i["type"]) for i in register if i.get("type") and set(i.get("instellingscodes") or ()) & set(codes)
+        }
+        return tuple(naam or code for code, naam in codes.items()), frozenset(soorten)
     genoemd = instelling.genoemde_namen(vraag) if vraag else set()
     if not genoemd:
         return (), frozenset()
     register = [i for i in _register() if i["naam"] in genoemd]
-    return tuple(i["naam"] for i in register), frozenset(i.get("type") for i in register if i.get("type"))
+    return tuple(str(i["naam"]) for i in register), frozenset(str(i["type"]) for i in register if i.get("type"))
 
 
 def uit_beurt(vraag: str, keuzes: list[str], tekst: str, steps: list[tuple[str, str]]) -> Gespreksafbakening:

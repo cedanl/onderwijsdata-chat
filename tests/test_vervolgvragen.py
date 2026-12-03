@@ -989,7 +989,7 @@ def test_de_verklarende_stap_noemt_onderwerp_en_afbakening_en_staat_op_zichzelf(
     vraag = vervolgvragen.verklarende_vraag(afbakening)
 
     assert vraag == verwacht
-    assert vervolgvragen._leesbaar(vraag)
+    assert vervolgvragen._leesbaar(verwacht)
 
 
 def test_zonder_onderwerp_of_bij_meer_instellingen_geen_verklarende_stap():
