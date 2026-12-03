@@ -423,7 +423,11 @@ def _vacaturestap(session: dict, tool: str, args: dict) -> str:
 @pytest.mark.usefixtures("cbs_ontstane_vacatures")
 @pytest.mark.parametrize(
     ("tool", "args", "dataset"),
-    [("get_vacatures", {"provincie": "Limburg"}, "83599NED"), ("get_ontstane_vacatures", {}, "85081NED")],
+    [
+        ("get_vacatures", {"provincie": "Limburg"}, "83599NED"),
+        ("get_vacatures", {"provincie": "Nederland"}, "83599NED"),  # landelijk (#1390)
+        ("get_ontstane_vacatures", {}, "85081NED"),
+    ],
 )
 def test_een_cbs_tabel_via_een_vacaturetool_wordt_herhaald_met_toen_en_nu(client, tool, args, dataset):
     session = {"username": "alice"}

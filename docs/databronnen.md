@@ -8,7 +8,7 @@ icon: lucide/database
 
 De assistent haalt data op uit drie open bronnen: **CBS, DUO en RIO**. De juiste bron wordt automatisch gekozen op basis van je vraag.
 
-**Vacatures** en **ROA** geeft de assistent als arbeidsmarkt-context bij een onderwijsvraag, met een eigen tool: landelijk of per provincie, niet per instelling. De actuele vacatures komen van CBS: [83599NED](#cbs-83599ned-openstaande-vacatures) per provincie en bedrijfstak (`get_vacatures`) en [85081NED](#cbs-85081ned-ontstane-vacatures-per-beroep) per beroep (`get_ontstane_vacatures`); [UWV](#uwv-uitvoeringsinstituut-werknemersverzekeringen) (`get_uwv_vacatures`) is een archief van mei 2023. ROA voedt ook de [dashboards](dashboards.md); hun vacatures komen uit CBS 83599NED, niet meer van UWV.
+**Vacatures** en **ROA** geeft de assistent als arbeidsmarkt-context bij een onderwijsvraag, met een eigen tool: landelijk of per provincie, niet per instelling. De actuele vacatures komen van CBS: [83599NED](#cbs-83599ned-openstaande-vacatures) landelijk of per provincie, en per bedrijfstak (`get_vacatures`) en [85081NED](#cbs-85081ned-ontstane-vacatures-per-beroep) per beroep (`get_ontstane_vacatures`); [UWV](#uwv-uitvoeringsinstituut-werknemersverzekeringen) (`get_uwv_vacatures`) is een archief van mei 2023. ROA voedt ook de [dashboards](dashboards.md); hun vacatures komen uit CBS 83599NED, niet meer van UWV.
 
 ---
 
@@ -294,7 +294,7 @@ naar `get_vacatures`.
 | Inhoud | Openstaande vacatures (x 1000) per SBI-sectie (A t/m S en totalen) en regio (Nederland, landsdelen, 12 provincies) |
 | Frequentie | Per kwartaal, vanaf het 1e kwartaal van 2011; nieuwe cijfers ongeveer een maand na het kwartaal |
 | Voorlopig | CBS noemt per kwartaal in de Perioden-dimensie of het cijfer voorlopig is (nu: elk kwartaal vanaf 2022) |
-| Lader | `data/vacatures_cbs.py`: één lading voor de 12 provincies en alle kwartalen, 24 uur geldig (`actualiteit.TTL`) |
+| Lader | `data/vacatures_cbs.py`: één lading voor de 12 provincies, Nederland (NL01, alleen voor de chat) en alle kwartalen, 24 uur geldig (`actualiteit.TTL`) |
 | Koppeltabel | `data/sbi_onderwijssector.csv` met `data/onderwijssector_geen_sbi.csv`, gelezen door `data/sbi_koppeling.py` |
 
 - **Wat de lader geeft:** per provincie en SBI-sectie het laatste kwartaal met cijfers en het gemiddelde van de laatste
@@ -303,8 +303,8 @@ naar `get_vacatures`.
   "geen gegevens", nooit 0; een gemiddelde over een kwartaal zonder cijfer ook.
 - **Voorlopig in het bronblok:** de regel van 83599NED onder een dashboard noemt het kwartaal, het gemiddelde, de
   licentie en de kwartalen die CBS voorlopig noemt (`data/bronblok.py`).
-- **In de chat** (`get_vacatures`): dezelfde lader, voor één provincie, alle secties of één sectie, met het
-  totaal erbij. Elke waarde heeft haar periode en status (voorlopig, definitief of geen gegevens); de tabel staat in de
+- **In de chat** (`get_vacatures`): dezelfde lader, voor één provincie of landelijk (de rij Nederland, NL01: zonder
+  provincie of met "Nederland", #1390), alle secties of één sectie, met het totaal erbij. Elke waarde heeft haar periode en status (voorlopig, definitief of geen gegevens); de tabel staat in de
   store, zodat bronregel ("laatste kwartaal 2026 3e kwartaal", met de voorlopige kwartalen), citaties, snippet,
   herlaad en CSV-export meelopen. De tabel gaat tot provincie: een gemeente, woonplaats of arbeidsmarktregio krijgt de
   provincie waarin ze ligt (uit `data/woonplaatsen.py` en `data/arbeidsmarktregio.py`), met die melding erbij; een

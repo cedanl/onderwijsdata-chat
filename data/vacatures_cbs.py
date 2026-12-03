@@ -1,12 +1,14 @@
-"""Openstaande vacatures per provincie en SBI-sectie uit CBS 83599NED (#1223), voor de arbeidsmarktdashboards.
+"""Openstaande vacatures per provincie en SBI-sectie uit CBS 83599NED (#1223), voor de arbeidsmarktdashboards en
+get_vacatures; landelijk (de rij Nederland, NL01) alleen voor get_vacatures (#1390).
 
 Besluit #1221: de dashboards stappen voor vacatureaanbod en matchscore over van UWV Open Match (een momentopname van
 mei 2023, die UWV niet meer bijwerkt) naar CBS-tabel 83599NED "Openstaande vacatures; SBI 2008, regio": open OData,
 licentie CC BY 4.0, per kwartaal sinds 2011, per provincie en per sectie van de Standaard Bedrijfsindeling.
 
-- Eén lading voor de 12 provincies en alle kwartalen (`_tabel`, met de TTL van `actualiteit`): de dimensies via
-  `client.dimension`, de status per periode uit de Perioden-dimensie (`client.get`), de cijfers via `client.data` met
-  een `$filter` op de provincies.
+- Eén lading voor de 12 provincies, Nederland en alle kwartalen (`_tabel`, met de TTL van `actualiteit`): de dimensies
+  via `client.dimension`, de status per periode uit de Perioden-dimensie (`client.get`), de cijfers via `client.data`
+  met een `$filter` op de provincies en NL01 (`LAADFILTER`). Nederland staat apart (`stand_landelijk`): `provincies()`
+  en `stand()` blijven de 12 provincies, voor de dashboards en de plaatsbepaling.
 - CBS geeft de vacatures in duizendtallen met één decimaal; hier staan ze als aantal (34,4 → 34.400).
 - Per provincie en sectie het laatste kwartaal en het gemiddelde van de laatste `GEMIDDELD_OVER` kwartalen, elk met
   zijn perioden. Het laatste kwartaal is het jongste kwartaal waarin de tabel cijfers heeft, voor elke provincie
@@ -45,7 +47,13 @@ _PERIODEN = "Perioden"
 _MEETWAARDE = "OpenstaandeVacatures_1"
 _PER = 1000  # de eenheid van de meetwaarde: x 1000
 _PROVINCIES = "substringof('PV',RegioS)"  # de regiocodes van de provincies beginnen met PV, de landsdelen met LD
-FILTER = _PROVINCIES  # het $filter van de lading, ook voor de snippet (tools/snippet.py)
+FILTER = _PROVINCIES  # het $filter op de provincies, voor de snippet (tools/snippet.py)
+# De lading neemt ook Nederland mee (#1390). CBS vult de regiocode op tot 'NL01  ': daarom substringof, geen eq.
+LAADFILTER = f"{_PROVINCIES} or substringof('NL01',RegioS)"
+_LANDELIJK_CODE = "NL01"
+LANDELIJK = "Nederland"  # de naam van het landelijke resultaat als CBS de regio NL01 geen titel geeft
+# Wat in het veld provincie "heel Nederland" betekent, niet een plaats (de woonplaats Nederland ligt in Overijssel).
+_LANDELIJK_NAMEN = frozenset({"nederland", "landelijk", "nl"})
 _PROVINCIE_ACHTER = " (PV)"
 _TOTAAL = "A-U"  # alle economische activiteiten
 _STATUS_VOORLOPIG = "Voorlopig"
@@ -115,6 +123,7 @@ class _Tabel:
     perioden: tuple[Periode, ...]  # in de volgorde van CBS, van oud naar nieuw
     secties: dict[str, tuple[str, str]]  # sleutel → (code, naam)
     provincies: dict[str, str]  # sleutel → naam
+    landelijk: str | None  # de naam van NL01 ("Nederland"); None als de tabel hem niet heeft
     waarden: dict[tuple[str, str, str], float]  # (regio, sbi, periode) → duizendtallen; een lege cel staat er niet in
     laatste: int  # index in `perioden` van het jongste kwartaal met cijfers
 
@@ -122,6 +131,11 @@ class _Tabel:
 def _provincienaam(naam: str) -> str:
     sleutel = " ".join(naam.split()).lower()
     return _PROVINCIE_ALIAS.get(sleutel, sleutel)
+
+
+def is_landelijk(naam: str | None) -> bool:
+    """ "Nederland", "landelijk" of "NL" (hoofdletterongevoelig): heel Nederland, geen provincie of plaats."""
+    return naam is not None and " ".join(naam.split()).casefold() in _LANDELIJK_NAMEN
 
 
 def _sectie(titel: str) -> tuple[str, str]:
@@ -154,23 +168,24 @@ def kwartaal_einde(code: str) -> str | None:
 @actualiteit.Lading
 def _tabel() -> _Tabel:
     secties = {k: _sectie(t) for k, t in client.dimension(DATASET, _SBI).items()}
-    provincies = {
-        k: t.removesuffix(_PROVINCIE_ACHTER) for k, t in client.dimension(DATASET, _REGIO).items() if t.endswith("(PV)")
-    }
+    regios = client.dimension(DATASET, _REGIO)
+    provincies = {k: t.removesuffix(_PROVINCIE_ACHTER) for k, t in regios.items() if t.endswith("(PV)")}
+    landelijk = (regios[_LANDELIJK_CODE] or LANDELIJK) if _LANDELIJK_CODE in regios else None
     perioden = tuple(
         Periode(str(r["Key"]).strip(), str(r["Title"]).strip(), str(r.get("Status") or "").strip() == _STATUS_VOORLOPIG)
         for r in client.get(DATASET, _PERIODEN)
     )
     waarden = {
         (str(r[_REGIO]), str(r[_SBI]), str(r[_PERIODEN])): float(r[_MEETWAARDE])
-        for r in client.data(DATASET, **{"$filter": _PROVINCIES})
+        for r in client.data(DATASET, **{"$filter": LAADFILTER})
         if r.get(_MEETWAARDE) is not None
     }
-    met_cijfers = {periode for (_, _, periode) in waarden}
+    # Het laatste kwartaal komt van de provincies: de dashboards tonen het, en Nederland volgt dezelfde publicatie.
+    met_cijfers = {periode for (regio, _, periode) in waarden if regio in provincies}
     laatste = max((i for i, p in enumerate(perioden) if p.code in met_cijfers), default=-1)
     if laatste < 0:
         raise ValueError(f"{DATASET}: geen cijfers voor de provincies")
-    tabel = _Tabel(perioden, secties, provincies, waarden, laatste)
+    tabel = _Tabel(perioden, secties, provincies, landelijk, waarden, laatste)
     brongebruik.meld(
         {
             "bron": "CBS",
@@ -223,6 +238,19 @@ def stand(provincie: str) -> Provinciestand | None:
     regio = next((k for k, naam in tabel.provincies.items() if _provincienaam(naam) == _provincienaam(provincie)), None)
     if regio is None:
         return None
+    return _stand(tabel, regio, tabel.provincies[regio])
+
+
+def stand_landelijk() -> Provinciestand | None:
+    """De vacatures in heel Nederland (NL01), per SBI-sectie en in totaal (#1390); `provincie` is "Nederland". None als
+    de tabel geen landelijke rij heeft."""
+    tabel = _tabel()
+    if tabel.landelijk is None:
+        return None
+    return _stand(tabel, _LANDELIJK_CODE, tabel.landelijk)
+
+
+def _stand(tabel: _Tabel, regio: str, naam: str) -> Provinciestand:
     laatste = (tabel.perioden[tabel.laatste],)
     venster = _venster(tabel)
     if len(venster) < GEMIDDELD_OVER:
@@ -241,7 +269,7 @@ def stand(provincie: str) -> Provinciestand | None:
     if totaal is None:
         raise ValueError(f"{DATASET}: geen totaal {_TOTAAL} in {_SBI}")
     return Provinciestand(
-        provincie=tabel.provincies[regio],
+        provincie=naam,
         laatste=laatste[0],
         gemiddeld_over=venster,
         totaal=sectie(totaal),
