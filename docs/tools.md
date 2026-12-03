@@ -1295,7 +1295,10 @@ goed te beantwoorden is en de app nog geen formulier gaf (geen formulier van de 
 model); alle open keuzes in dit ene formulier, hoogstens vier vragen; per vraag precies één aanbevolen optie; geen optie
 "Anders"; niet vragen wat de vraag of het profiel al vastlegt; direct aanroepen zonder tekst vooraf; na de aanroep is de
 beurt klaar. De systeemprompt (`prompts/system.md`, Stap 1) stuurt alle scopevragen hierheen: de scopevraag, de keuze
-bij meer studies of instellingen, de maat bij een vaag thema, de bronkeuze en `needs_clarification`. Nooit als platte
+bij meer studies of instellingen, de maat bij een vaag thema, de bronkeuze en `needs_clarification`. Loopt de maat over
+meerdere onderwijsniveaus of heeft ze meerdere gangbare definities (rendement, uitval, instroom, doorstroom), dan vraagt
+het model niveau en definitie in hetzelfde formulier, tenzij de vraag of het profiel ze al vastlegt; bij meer dan vier
+open punten gaat het niveau voor de definitie en wordt de rest een aanname. Nooit als platte
 tekst, en na het antwoord geen tweede formulier maar aannames. Had de vraag al een formulier van de app, dan vraagt het
 model niets meer en noemt het zijn aanname.
 
