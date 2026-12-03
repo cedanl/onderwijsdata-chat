@@ -60,6 +60,19 @@ function uitToolRijen(rijen, meta) {
   return { kolommen, rijen: tabelRijen, labels: kolommen.length - 1, ...(ondergrens.size && { ondergrens }) }
 }
 
+// De titel van een Plotly-figuur: layout.title is een tekst of een object met `text`.
+export function figuurTitel(layout) {
+  const title = layout?.title
+  return typeof title === 'string' ? title : title?.text
+}
+
+// De naam van de regio om een waardentabel (#1363): "Waarden: <titel van de grafiek>", zonder titel "Waarden". Nooit
+// "Tabel", de standaard van TabelScroll: die blijft voor de tabellen in een antwoord, en met alle waardentabellen
+// open gaf axe anders landmark-unique.
+export function waardenNaam(titel) {
+  return titel ? `Waarden: ${titel}` : 'Waarden'
+}
+
 export function figuurTabel(figure) {
   if (!figure || typeof figure !== 'object') return null
   const rijen = toolRows(figure)

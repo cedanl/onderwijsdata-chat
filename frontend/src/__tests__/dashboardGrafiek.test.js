@@ -59,6 +59,15 @@ describe('alsFiguur (#905)', () => {
     expect(waardeAsTitel(buildIndexChartOpts(false))).toBe('% verandering ten opzichte van het startjaar')
     expect(waardeAsTitel(horizontalBarOpts(false))).toBeUndefined()
   })
+
+  it('zet de astitel van de indexgrafiek op twee regels die passen, en leest ze als één zin (#1362)', () => {
+    const tekst = buildIndexChartOpts(false).scales.y.title.text
+    expect(Array.isArray(tekst)).toBe(true)
+    expect(tekst).toHaveLength(2)
+    for (const regel of tekst) expect(regel.length).toBeLessThanOrEqual(26)
+    expect(tekst.join(' ')).toBe('% verandering ten opzichte van het startjaar')
+    expect(waardeAsTitel({ scales: { y: { title: { display: true, text: 'Aantal' } } } })).toBe('Aantal')
+  })
 })
 
 describe('waardentabel met eenheid (#1101)', () => {
@@ -163,6 +172,20 @@ describe('Grafiek in een ChartCard (#905)', () => {
       'Hogeschool Utrecht (% verandering ten opzichte van het startjaar)',
       'Regio (% verandering ten opzichte van het startjaar)',
     ])
+  })
+
+  it('noemt de waardentabel naar de kaart, en de astitel op twee regels zonder komma (#1362, #1363)', async () => {
+    await render(createElement(ChartCard, { title: 'Ingeschrevenen per jaar' },
+      createElement(Grafiek, { soort: 'line', data: LIJN, options: buildIndexChartOpts(false), hoogte: 200, eenheidInKop: true })))
+    const regio = container.querySelector('details.waarden-details [role="region"]')
+    expect(regio.getAttribute('aria-label')).toBe('Waarden: Ingeschrevenen per jaar')
+    const zin = '% verandering ten opzichte van het startjaar'
+    const koppen = [...container.querySelectorAll('details.waarden-details th')].map(th => th.textContent)
+    expect(koppen[1]).toContain(zin)
+    expect(koppen.join('|')).not.toContain('opzichte,van')
+    const canvas = container.querySelector('canvas')
+    expect(canvas.getAttribute('aria-label')).not.toContain('opzichte,van')
+    expect(canvas.getAttribute('aria-label')).toContain(zin)
   })
 
   it('zet de astitel niet in de kolomkoppen als de grafiek dat niet vraagt', async () => {
