@@ -143,3 +143,56 @@ def test_de_scopestap_houdt_de_vaste_regels_zonder_lijst():
         "gewoon te beginnen",
     ):
         assert uitzondering in stap, uitzondering
+
+
+# --- Niveau en definitie in hetzelfde formulier (#1327, #1329) --------------------------------------------------------
+
+
+def _verduidelijkregel() -> str:
+    """De tekst tussen "Verduidelijken doe je alleen met …" en "**Sla over**" in de scopestap, op één regel."""
+    stap = " ".join(_sectie(_SCOPESTAP).split())
+    start = "Verduidelijken doe je alleen met `formulier_voorleggen`"
+    assert start in stap and "**Sla over**" in stap
+    return stap.split(start, 1)[1].split("**Sla over**", 1)[0]
+
+
+def test_een_maat_over_meerdere_niveaus_vraagt_het_onderwijsniveau_in_het_formulier():
+    """Bij "het rendement van onze instelling" vraagt het model het niveau, tenzij vraag of profiel het vastleggen."""
+    regel = _verduidelijkregel()
+
+    assert "onderwijsniveau" in regel
+    for maat in ("rendement", "uitval", "instroom", "doorstroom"):
+        assert maat in regel, maat
+    assert "in het formulier" in regel
+    assert "tenzij de gebruiker het noemde of het profiel het bepaalt" in regel
+
+
+def test_de_niveauregel_laat_de_vaste_formulierregels_staan():
+    stap = " ".join(_sectie(_SCOPESTAP).split())
+
+    assert "**Maximaal 4 vragen in één formulier, en één formulier per vraag.**" in stap
+    assert "zet de beste keuze als aanbevolen optie" in stap
+    assert "Uitgangspunt" in _verduidelijkregel()
+    for woord in ("Tijdsperiode", "Geografisch niveau", "Onderwijs-/opleidingsniveau", "Doel van de analyse"):
+        assert woord.lower() not in _PROMPT.lower(), woord
+    assert not re.search(r"^\d+\. \*\*", _sectie(_SCOPESTAP), flags=re.MULTILINE)
+
+
+def test_een_maat_met_meer_definities_vraagt_de_definitie_in_hetzelfde_formulier():
+    """Rendement is diplomarendement of doorstroom naar jaar 2: de definitie komt bij het niveau, niet in een tweede."""
+    regel = _verduidelijkregel()
+
+    assert "definitie" in regel
+    assert "diplomarendement" in regel and "doorstroom naar jaar 2" in regel
+    assert "per instelling" in regel and "per opleiding" in regel
+    assert "in hetzelfde formulier als het niveau" in regel and "nooit in een tweede formulier" in regel
+    assert "de definitie al noemde" in regel
+
+
+def test_bij_te_veel_open_punten_gaat_het_niveau_voor_de_definitie():
+    regel = _verduidelijkregel()
+
+    assert "meer dan 4" in regel
+    daarna = regel.split("meer dan 4", 1)[1]
+    assert "het niveau voor de definitie" in daarna
+    assert "aanname" in daarna and "Uitgangspunt" in daarna
