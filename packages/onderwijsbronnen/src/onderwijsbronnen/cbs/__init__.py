@@ -1,6 +1,6 @@
 """CBS: publieke onderwijstabellen via de OData API van StatLine (was het pakket `onderwijsdata`, #910).
 
-    from onderwijsbronnen.cbs import data, dimension, properties
+    from onderwijsbronnen.cbs import data, dimension, met_labels, properties
 
 `data` is de functie, en de catalogusbestanden staan bewust onder een andere naam (`catalogusdata/`): een map `data/`
 zou na de eerste catalogusaanroep het attribuut `cbs.data` overschrijven en `from onderwijsbronnen.cbs import data`
@@ -10,6 +10,7 @@ zou dan de module geven (#1104; tests/test_cbs_data_naam.py).
 from .._kern import broncontract, sleutels
 from .._kern.versie import VERSIE as __version__
 from .client import data, dimension, properties, definitions
+from .labels import met_labels
 from .contract import catalog_records, get_dataset, catalog_manifest, scope_review
 from .validatie import validate_selection, resolve_dimensiewaarde, prepare_query
 
@@ -72,6 +73,6 @@ def metadata(record: dict) -> dict:
     )
 
 
-__all__ = ["data", "dimension", "properties", "definitions", "catalog", "catalog_records", "get_dataset",
+__all__ = ["data", "dimension", "properties", "definitions", "met_labels", "catalog", "catalog_records", "get_dataset",
            "catalog_manifest", "scope_review", "validate_selection", "resolve_dimensiewaarde",
            "prepare_query", "BRON", "catalogusrecords", "laad", "metadata", "__version__"]

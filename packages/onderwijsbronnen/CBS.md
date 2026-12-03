@@ -39,10 +39,14 @@ historische tabellen). Het mbo/hbo/wo-profiel voor de chat is een selectie daarv
 ## Gebruik
 
 ```python
-from onderwijsbronnen.cbs import data, dimension, properties
+import pandas as pd
+from onderwijsbronnen.cbs import data, dimension, met_labels, properties
 
 # Dimensiewaarden ophalen
 geslacht = dimension("85423NED", "Geslacht")
+
+# Labels naast de codes: Geslacht_label ("Mannen" naast 3000) en Periodestatus ("Voorlopig"), zoals de chat-app
+df = met_labels(pd.DataFrame(data("85423NED")), "85423NED")
 
 # Data ophalen met filter
 rows = data("85380NED", **{

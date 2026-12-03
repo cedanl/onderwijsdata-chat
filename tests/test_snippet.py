@@ -89,7 +89,10 @@ def test_run_analysis_returns_code():
     code = "result = df.sum()"
     snippet = generate("run_analysis", {"code": code})
     assert snippet is not None
-    assert snippet == code
+    # Het script met de imports die de sandbox kant-en-klaar geeft, en zijn uitkomst als laatste regel (#1374).
+    assert snippet.startswith("import pandas as pd\n")
+    assert f"\n{code}\nprint(result)" in snippet
+    assert snippet.endswith("print(result)")
 
 
 def test_get_duo_data():
@@ -241,6 +244,8 @@ def clean_packages(monkeypatch):
     monkeypatch.setattr("onderwijsbronnen.duo.load", fake_duo)
     monkeypatch.setattr("onderwijsbronnen.rio.fetch", fake_fetch)
     monkeypatch.setattr("onderwijsbronnen.cbs.data", fake_cbs)
+    # Zonder kolomdefinities zet `met_labels` in een CBS-snippet geen labels en vraagt hij CBS niets (#1373).
+    monkeypatch.setattr("onderwijsbronnen.cbs.client.definitions", lambda dataset_id: {})
     # De app leest de eenheid van een CBS-kolom uit het contract in de echte package (#871); hier is die package
     # vervangen, en dataset "x" staat er toch niet in.
     monkeypatch.setattr(cbs_meta, "eenheden", lambda dataset_id: {})

@@ -9,8 +9,9 @@ from functools import lru_cache
 logger = logging.getLogger(__name__)
 
 import pandas as pd
-from onderwijsbronnen.cbs import data, definitions
+from onderwijsbronnen.cbs import data, definitions, met_labels
 from onderwijsbronnen.cbs.client import get
+from onderwijsbronnen.cbs.labels import schone_dimensierijen
 
 from core import actualiteit
 from core.config import CBS_ROW_LIMIT
@@ -227,26 +228,6 @@ _PERIODESTATUS_DEFINITIE = (
 )
 
 
-# CBS kapt de Title van een dimensiewaarde zelf af op circa 40 tekens, met "..." of "…" ("04 Recht, administratie, handel
-# en za…"). Eerste regel of zin van de Description is dan de volledige naam (#895).
-_AFGEKAPT = re.compile(r"^(?P<code>\d+\s+)?(?P<stem>.+?)\s*(?:\.\.\.|…)$")
-_EERSTE_ZIN = re.compile(r"^(.+?)(?:\.(?:\s|$)|\r?\n|$)", re.DOTALL)
-_MAX_VOLLEDIGE_NAAM = 90
-
-
-def volledige_titel(titel: str, omschrijving: str | None) -> str:
-    """De titel met zijn volledige naam als CBS hem afkapte en de omschrijving met die naam begint; anders ongewijzigd."""
-    if not (afgekapt := _AFGEKAPT.match(titel)) or not omschrijving:
-        return titel
-    if not (zin := _EERSTE_ZIN.match(omschrijving.strip())):
-        return titel
-    naam = " ".join(zin.group(1).split())
-    stem = afgekapt["stem"].casefold()
-    if len(naam) > _MAX_VOLLEDIGE_NAAM or len(naam) <= len(stem) or not naam.casefold().startswith(stem):
-        return titel
-    return f"{afgekapt['code'] or ''}{naam}"
-
-
 @lru_cache(maxsize=256)
 def _dimension_rows(dataset_id: str, dimension_name: str) -> tuple[dict, ...]:
     """Ruwe CBS-dimensierijen (Key, Title en waar de bron hem heeft Status).
@@ -254,13 +235,7 @@ def _dimension_rows(dataset_id: str, dimension_name: str) -> tuple[dict, ...]:
     Eén bron voor labels, periodestatus en get_cbs_dimension. Een mislukte call
     wordt niet gecachet: lru_cache bewaart geen exceptions. Een door CBS afgekapte Title krijgt zijn volledige naam (#895).
     """
-    rijen = [
-        {k: v.strip() if isinstance(v, str) else v for k, v in row.items()} for row in get(dataset_id, dimension_name)
-    ]
-    for rij in rijen:
-        if isinstance(rij.get("Title"), str):
-            rij["Title"] = volledige_titel(rij["Title"], rij.get("Description"))
-    return tuple(rijen)
+    return tuple(schone_dimensierijen(get(dataset_id, dimension_name)))
 
 
 @lru_cache(maxsize=128)
@@ -313,23 +288,18 @@ def _add_dimension_context(df: pd.DataFrame, dataset_id: str, col_defs: dict) ->
     Het label ("Voltijd" naast A028666) voorkomt dat een model een code zelf
     vertaalt (#163); de status reist met de rij mee naar query_data, grafiek en
     rapport (#180). Levert CBS een dimensie niet, dan geen kolom: niets raden.
+    Dezelfde functie als een snippet buiten de app (`onderwijsbronnen.cbs.met_labels`, #1373): hier met de
+    gecachte dimensierijen, en een mislukte dimensie wordt gelogd en overgeslagen.
     """
-    extra: dict[str, pd.Series] = {}
-    for dim in _dimension_names(col_defs):
-        if dim not in df.columns:
-            continue
+
+    def rijen(dim: str) -> tuple[dict, ...]:
         try:
-            rows = _dimension_rows(dataset_id, dim)
+            return _dimension_rows(dataset_id, dim)
         except Exception as e:
             _ophalen_mislukt(f"CBS-dimensie {dim}", dataset_id, e)
-            continue
-        titles = {r["Key"]: r["Title"] for r in rows if r.get("Title")}
-        if titles:
-            extra[dim + _LABEL_SUFFIX] = df[dim].map(titles)
-        statuses = {r["Key"]: r["Status"] for r in rows if r.get("Status")}
-        if statuses:
-            extra[_PERIODESTATUS] = df[dim].map(statuses)
-    return df.assign(**extra)
+            return ()
+
+    return met_labels(df, dataset_id, col_defs, rijen)
 
 
 def kolomtitels(col_defs: dict, schooljaren: tuple[int, ...] | None) -> dict[str, str]:

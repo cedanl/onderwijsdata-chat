@@ -90,6 +90,24 @@ def test_de_zin_bij_een_stap_zonder_code_is_die_van_een_codeverzoek():
     assert any(_bron(c).endswith(GEEN_CODE) for c in _notebook()["cells"] if c["cell_type"] == "markdown")
 
 
+# Het script van de eigen analyse (run_analysis) in de tweede vraag van het gesprek.
+_ANALYSE = (
+    'techniek = df[df["ONDERDEEL"].astype(str).str.lower() == "techniek"]\n'
+    'result = techniek.groupby("STUDIEJAAR", as_index=False)["AANTAL_EERSTEJAARS_INGESCHREVENEN"].sum()'
+)
+
+
+def test_de_analysecel_is_de_snippet_die_de_app_voor_de_eigen_analyse_maakt():
+    """De laatste codecel is wat tools/snippet.py voor run_analysis maakt, met `print(result)` als laatste regel (#1374)."""
+    _zet_p02ho1ejrs_in_de_store()
+    snippet = generate("run_analysis", {"data_key": readme._KEY, "code": _ANALYSE})
+    assert snippet is not None
+
+    code = [_bron(c) for c in _notebook()["cells"] if c["cell_type"] == "code"]
+    assert _code(code[-1]) == _code(snippet)
+    assert snippet.endswith("print(result)")
+
+
 def test_de_codecel_is_de_snippet_die_de_app_voor_de_vraag_maakt():
     _zet_p02ho1ejrs_in_de_store()
     snippet = generate("query_data", readme._VRAAG)
@@ -116,7 +134,6 @@ def test_het_notebook_draait_en_geeft_de_tabel_van_het_readme_voorbeeld():
     assert install == [1], "precies één installcel, direct onder de titel"
     vraag = next(i for i, c in enumerate(cellen) if c.source.startswith("# Stap 2: Data gefilterd"))
     cellen[vraag + 1 : vraag + 1] = [nbformat.v4.new_code_cell('print(df.to_json(orient="split"))')]
-    cellen.append(nbformat.v4.new_code_cell('print(result.to_json(orient="split"))'))
     cellen[1] = nbformat.v4.new_code_cell(_ZONDER_NETWERK)
 
     client = nbclient.NotebookClient(
@@ -127,14 +144,18 @@ def test_het_notebook_draait_en_geeft_de_tabel_van_het_readme_voorbeeld():
     except NoSuchKernel as fout:
         pytest.skip(f"geen python3-kernel: {fout}")
 
+    def uitvoer(cel) -> str:
+        return "".join(o["text"] for o in cel.outputs if o.get("name") == "stdout")
+
     def tabel(cel) -> pd.DataFrame:
-        tekst = "".join(o["text"] for o in cel.outputs if o.get("name") == "stdout")
-        return pd.read_json(StringIO(tekst), orient="split")
+        return pd.read_json(StringIO(uitvoer(cel)), orient="split")
 
     kolommen = ["STUDIEJAAR", "AANTAL_EERSTEJAARS_INGESCHREVENEN"]
     df = tabel(cellen[vraag + 1])
     assert list(df["STUDIEJAAR"]) == [2021, 2022, 2023, 2024, 2025]
     assert (df["AANTAL_EERSTEJAARS_INGESCHREVENEN"] > 0).all()
     assert df[kolommen].values.tolist() == verwacht[kolommen].values.tolist()
-    # De eigen analyse (run_analysis) rekent op hetzelfde bestand dezelfde aantallen uit.
-    assert tabel(cellen[-1])[kolommen].values.tolist() == verwacht[kolommen].values.tolist()
+    # De eigen analyse (run_analysis) rekent op hetzelfde bestand dezelfde aantallen uit; haar cel print `result` zelf
+    # (#1374), als tabel met de index ervoor.
+    analyse = pd.read_csv(StringIO(uitvoer(cellen[-1])), sep=r"\s+")
+    assert analyse[kolommen].values.tolist() == verwacht[kolommen].values.tolist()

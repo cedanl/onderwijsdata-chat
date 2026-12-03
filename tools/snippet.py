@@ -16,7 +16,9 @@ bekende keten blijft alleen een kopie van de rijen over, met een opmerking die d
 zegt (#624).
 """
 
+import ast
 import json
+import textwrap
 
 from core.config import RIO_PAGE_SIZE
 from core.sentinels import BETEKENIS, SENTINELS, SIGNED_HINTS
@@ -32,6 +34,7 @@ from . import (
     kaartlocaties,
     maten,
     regiolocaties,
+    scriptcontrole,
     store,
     studiekeuze,
     vacatures,
@@ -179,9 +182,11 @@ def _cbs_laadregels(args: dict) -> list[str]:
     extra = f", **{filters!r}" if filters else ""
     regels = [
         "import pandas as pd",
-        "from onderwijsbronnen.cbs import data",
+        "from onderwijsbronnen.cbs import data, met_labels",
         "",
         f"df = pd.DataFrame(data({_lit(args['dataset_id'])}{extra}))",
+        # Dezelfde functie als de app (#1373): analysecode en filters mogen op de labels en de status rekenen.
+        f"df = met_labels(df, {_lit(args['dataset_id'])})  # <dimensie>_label en Periodestatus, zoals in de app",
     ]
     if selectie:
         rijen = f"df = df[df[{selectie.dimensie!r}].str.strip().isin({sorted(selectie.codes)!r})]"
@@ -577,7 +582,7 @@ def _stapregels(recept: object, recept_van: Receptbron | None, stappen: int, kno
         ouderregels = _laadregels(ouder, recept_van, stappen + 1)
         return [
             *ouderregels,
-            *_analyse_regels(code, ouderregels),
+            *_analyse_regels(code, ouderregels, recept_van, stappen + 1),
             "",
             "df = pd.DataFrame(result)  # de uitkomst van deze berekening is de tabel van de volgende stap",
         ]
@@ -629,6 +634,18 @@ def _skdb_lading(laad: tuple[str, dict], known) -> dict:
 
 def _laadregels(data_key: str, recept_van: Receptbron | None = None, stappen: int = 0) -> list[str]:
     """Regels die `df` zetten voor een key, zonder `store`."""
+    if (regels := _bekende_laadregels(data_key, recept_van, stappen)) is not None:
+        return regels
+    return [
+        "import pandas as pd",
+        "",
+        f"# Geen laadstap bekend voor {data_key!r}: laad de data met de tool waarmee hij is opgehaald.",
+        "df = pd.DataFrame()",
+    ]
+
+
+def _bekende_laadregels(data_key: str, recept_van: Receptbron | None, stappen: int) -> list[str] | None:
+    """De regels die `df` zetten uit het recept, de keten of de laadaanroep van de key; None als geen daarvan bekend is."""
     recept = recept_van(data_key) if recept_van else None
     known = store.meta(data_key)
     if (stap := _stapregels(recept, recept_van, stappen, known)) is not None:
@@ -648,12 +665,7 @@ def _laadregels(data_key: str, recept_van: Receptbron | None = None, stappen: in
     if laad:
         regels = _LAADREGELS[laad[0]](*_met_geldig_op(laad, known), **_skdb_lading(laad, known))
         return [*regels, *_rio_zonder_peildag(laad, known)]
-    return [
-        "import pandas as pd",
-        "",
-        f"# Geen laadstap bekend voor {data_key!r}: laad de data met de tool waarmee hij is opgehaald.",
-        "df = pd.DataFrame()",
-    ]
+    return None
 
 
 _VERGELIJKING = {"gte": ">=", "lte": "<="}
@@ -851,18 +863,62 @@ def _compute_kpi_snippet(args: dict, recept_van: Receptbron | None = None) -> st
     return "\n".join(lines)
 
 
-def _analyse_regels(code: str, eerder: list[str]) -> list[str]:
-    """Het script van een eigen berekening met zijn imports; die niet dubbel na een eerdere berekening in de keten."""
-    return [*(regel for regel in _ANALYSE_IMPORTS if regel not in eerder), "", code]
+def _gelezen_keys(code: str) -> tuple[str, ...]:
+    """De keys die het script letterlijk met `store_get` leest, zoals de controle van run_analysis ze vindt."""
+    try:
+        return scriptcontrole.ontleed(code).keys
+    except (scriptcontrole.Geweigerd, SyntaxError):
+        return ()  # zo'n script draaide in de app niet
+
+
+def _store_get_regels(keys: tuple[str, ...], recept_van: Receptbron | None, stappen: int) -> list[str]:
+    """Een `store_get` zoals de sandbox hem het script geeft (#1372): per gelezen key zijn eigen laadstap.
+
+    De laadregels staan in de functie, zodat een tabel die zelf een berekening met `store_get` is, haar eigen `df` en
+    `store_get` houdt. Is voor een key geen laadstap bekend, dan stopt het script met een melding die de key noemt.
+    """
+    if not keys:
+        return []
+    regels = ["", "def store_get(key):", '    """De tabel achter een key, geladen zoals de app hem laadde."""']
+    for key in keys:
+        if (laad := _bekende_laadregels(store.canoniek(key), recept_van, stappen + 1)) is None:
+            continue
+        regels += [f"    if key == {_lit(key)}:", textwrap.indent("\n".join(laad), " " * 8), "        return df"]
+    regels.append(
+        '    raise SystemExit(f"Geen laadstap bekend voor store_get({key!r}): laad die tabel met de tool waarmee hij '
+        'is opgehaald.")'
+    )
+    return [*regels, ""]
+
+
+def _analyse_regels(code: str, eerder: list[str], recept_van: Receptbron | None = None, stappen: int = 0) -> list[str]:
+    """Het script van een eigen berekening met zijn imports en de tabellen die het met `store_get` leest (#1372); de
+    imports niet dubbel na een eerdere berekening in de keten."""
+    imports = [regel for regel in ["import pandas as pd", *_ANALYSE_IMPORTS] if regel not in eerder]
+    return [*imports, *_store_get_regels(_gelezen_keys(code), recept_van, stappen), "", code]
+
+
+def _zet_result(code: str) -> bool:
+    """Zet het script `result`? Een script dat alleen `figure` zet, heeft niets om te printen."""
+    try:
+        boom = ast.parse(code)
+    except SyntaxError:
+        return False
+    return any(isinstance(n, ast.Name) and n.id == "result" and isinstance(n.ctx, ast.Store) for n in ast.walk(boom))
 
 
 def _run_analysis_snippet(args: dict, recept_van: Receptbron | None = None) -> str:
+    """Laadstap van `df` en van elke tabel die het script met `store_get` leest, het script, en de uitkomst (#1374).
+
+    Zonder `data_key` leest het script alleen via `store_get`: dan is er geen `df`, maar wel elke laadstap (#1372)."""
     code = args.get("code", "")
     data_key = args.get("data_key")
-    if not data_key:
-        return code
-    laad = _laadregels(data_key, recept_van)
-    return "\n".join([*laad, *_analyse_regels(code, laad)])
+    laad = _laadregels(data_key, recept_van) if data_key else []
+    regels = [*laad, *_analyse_regels(code, laad, recept_van)]
+    # Alleen hier, niet in een keten (`_stapregels`): daar is de uitkomst de tabel van de volgende stap.
+    if _zet_result(code):
+        regels.append("print(result)")
+    return "\n".join(regels)
 
 
 def _get_duo_data_snippet(args: dict, recept_van: Receptbron | None = None) -> str:
