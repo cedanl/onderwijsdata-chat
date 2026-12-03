@@ -4,6 +4,7 @@ import json
 import logging
 import uuid
 from collections.abc import Awaitable, Callable
+from contextvars import ContextVar
 from typing import TypeGuard
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
@@ -67,6 +68,9 @@ _TE_VEEL_VERBINDINGEN = 1013
 # De origins die naast de eigen een chatverbinding mogen openen (core/herkomst.py, #682).
 _CORS_ORIGINS = Config.get_parsed_cors_origins()
 _TE_VEEL_MELDING = "Er staan te veel vensters open met deze app. Sluit er een paar en probeer het opnieuw."
+# De actie van het frame dat nu loopt (een naam uit ACTIES, nooit invoer). Een run erft haar: een taak kopieert de
+# context bij het aanmaken. Zo staat bij een interne fout in de beurt na welke actie ze kwam (#1305).
+_actie: ContextVar[str | None] = ContextVar("websocket_actie", default=None)
 
 
 async def _in_een_runplaats(start: Callable[[], Awaitable[None]], emit) -> None:
@@ -155,7 +159,11 @@ def _op_modeltekst(raw: list, bewijs: dict[str, dict]) -> dict[str, dict]:
 async def _process_message(content: str, session: dict, emit, model: str | None, *, hervat: bool = False) -> None:
     """Eén beurt op `content`. `hervat`: de beurt gaat door op een vraag die al in het gesprek staat (een bevestigd plan,
     #1268), dus zonder nieuw gebruikersbericht; `content` is dan die vraag, voor de beurt in `turns`."""
-    messages: list = session["messages"]
+    messages = session.get("messages")
+    if not isinstance(messages, list):
+        # Elke sessie heeft een berichtenlijst (_new_session): zonder is een bug, onder een fout-ID in het log (#1305).
+        log_interne_fout(ValueError("sessie zonder berichtenlijst"), "sessie zonder berichten")
+        messages = session["messages"] = []
     if not hervat:
         messages.append({"role": "user", "content": content})
     # Waarop 'wij' in deze beurt slaat; wisselt het profiel later, dan hoort het model dat (#543).
@@ -174,7 +182,7 @@ async def _process_message(content: str, session: dict, emit, model: str | None,
         session.pop(plankaart.BEVESTIGD, None)
         # Zonder Geavanceerd kiest de gebruiker geen model (#1269), dus stelt de melding dat ook niet voor.
         ander_model = bool(session.get("modelkeuze")) and ander_model_te_kiezen(session.get("username"))
-        await emit(error_event(e, ander_model=ander_model))
+        await emit(error_event(e, ander_model=ander_model, actie=_actie.get()))
         # De vraag blijft staan, met een afbreekmarkering als antwoord: het gesprek blijft in beurten,
         # een herhaling bouwt op de afgeronde stappen (#431) en een andere vraag gaat niet op deze door (#548).
         messages.append(afgebroken_beurt())
@@ -584,6 +592,12 @@ async def _handle_formulier(msg: dict, session: dict, emit, current_task: asynci
         await _reject_busy(emit)
         return current_task
     open_form = session.get(formulier.OPEN)
+    if open_form is not None and not formulier.klopt_open(open_form, session.get("messages")):
+        # Code zet zo'n formulier niet (#1305): een bug, dus onder een fout-ID in het log, maar voor de gebruiker is het
+        # formulier verlopen. Zo sluit geen uitzondering de verbinding, en wist een `na` buiten het gesprek niets.
+        log_interne_fout(ValueError("open formulier klopt niet"), "formulier in de sessie")
+        session.pop(formulier.OPEN, None)
+        open_form = None
     if not open_form or msg.get("id") != open_form["id"]:
         # `formulier_verlopen`: de frontend haalt dan "Wijzig" weg, zonder op de tekst te vergelijken.
         await emit(
@@ -815,6 +829,7 @@ async def _dispatch(msg: dict, session: dict, emit, current_task: asyncio.Task |
         logger.warning("Onbekende websocket-actie genegeerd: %s %.80r", type(actie).__name__, actie)
         await _weiger_frame(emit)
         return current_task
+    _actie.set(actie)
     return await handler(msg, session, emit, current_task)
 
 

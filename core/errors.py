@@ -137,8 +137,9 @@ def _bewaar(fout_id: str, tijd: int, waar: str, kenmerk: str, plek: str) -> None
         logger.warning("Interne fout %s niet bewaard: %s", fout_id, type(exc).__name__)
 
 
-def friendly_error(exc: Exception, *, ander_model: bool = False) -> str:
-    """De melding voor de gebruiker; `ander_model`: hij kan een ander model kiezen, dus mag de tekst dat voorstellen."""
+def friendly_error(exc: Exception, *, ander_model: bool = False, actie: str | None = None) -> str:
+    """De melding voor de gebruiker; `ander_model`: hij kan een ander model kiezen, dus mag de tekst dat voorstellen.
+    `actie`: de websocket-actie van de beurt; een interne fout bewaart haar bij `waar`, als "verwerking (actie)"."""
     keuze = _ANDER_MODEL if ander_model else ""
     if isinstance(exc, Gebruikersfout):
         return f"❌ {exc}"
@@ -155,7 +156,7 @@ def friendly_error(exc: Exception, *, ander_model: bool = False) -> str:
         # Ook een API-fout kan interne details bevatten (#503): vaste tekst, details in het log.
         fout_id = log_interne_fout(exc, "model/API")
         return f"❌ Het antwoord kon niet worden gemaakt (fout-ID {fout_id}). Probeer het opnieuw{keuze}; {_MELD_VIA_FEEDBACK}"
-    fout_id = log_interne_fout(exc, "verwerking")
+    fout_id = log_interne_fout(exc, f"verwerking ({actie})" if actie else "verwerking")
     return f"❌ {melding_interne_fout(fout_id)}"
 
 
@@ -164,10 +165,10 @@ def melding_interne_fout(fout_id: str) -> str:
     return f"Er ging intern iets mis (fout-ID {fout_id}). Probeer het opnieuw; {_MELD_VIA_FEEDBACK}"
 
 
-def error_event(exc: Exception, *, ander_model: bool = False) -> dict:
+def error_event(exc: Exception, *, ander_model: bool = False, actie: str | None = None) -> dict:
     """Het websocket-event voor een fout; de frontend toont alleen bij een modelfout een ander model."""
     return {
         "type": "error",
-        "message": friendly_error(exc, ander_model=ander_model),
+        "message": friendly_error(exc, ander_model=ander_model, actie=actie),
         "modelafhankelijk": modelafhankelijk(exc),
     }
