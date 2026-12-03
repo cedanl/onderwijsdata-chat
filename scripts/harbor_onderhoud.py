@@ -228,9 +228,25 @@ def artifacts(repo: str) -> list[Artifact]:
         pagina += 1
 
 
-def quotum() -> tuple[int, int]:
-    q = json.loads(harbor("project", "summary", PROJECT))["summary"]["quota"]
-    return q["used"]["storage"], q["hard"]["storage"]
+QUOTUM_ONLEESBAAR = "quotum niet leesbaar voor deze robot (Agents.md, Harbor-onderhoud)"
+
+
+def quotum() -> tuple[int, int] | None:
+    """(gebruikt, max) in bytes, of None als de project-summary geen quota bevat (de robot mag het niet lezen)."""
+    try:
+        data = json.loads(harbor("project", "summary", PROJECT) or "null")
+        # harbor-cli geeft {"summary": {...}}; de Harbor-API zelf de summary zonder die laag.
+        summary = data.get("summary", data) if isinstance(data, dict) else None
+        q = summary.get("quota") if isinstance(summary, dict) else None
+        if not isinstance(q, dict):
+            return None
+        gebruikt, max_ = q["used"]["storage"], q["hard"]["storage"]
+        if isinstance(gebruikt, bool) or isinstance(max_, bool):
+            return None
+        gebruikt, max_ = int(gebruikt), int(max_)
+    except (KeyError, TypeError, ValueError):
+        return None
+    return (gebruikt, max_) if max_ > 0 else None
 
 
 def immutability_problemen(regels: list[dict]) -> list[str]:
@@ -297,19 +313,23 @@ def cmd_opruimen(args: argparse.Namespace) -> int:
     for repo, lijst in ((IMAGE_REPO, plan.weg_images), (CHART_REPO, plan.weg_charts)):
         for a in lijst:
             harbor("artifact", "delete", f"{repo}@{a.digest}")
-    gebruikt, max_ = quotum()
-    print(f"Verwijderd. Quotum nu {gib(gebruikt)} van {gib(max_)}.")
+    q = quotum()
+    print(f"Verwijderd. Quotum nu {gib(q[0])} van {gib(q[1])}." if q else f"Verwijderd. {QUOTUM_ONLEESBAAR}.")
     return 0
 
 
 def cmd_status(_: argparse.Namespace) -> int:
     images, charts = artifacts(IMAGE_REPO), artifacts(CHART_REPO)
     plan = maak_plan(images, charts, lees_pins(), datetime.now(UTC))
-    gebruikt, max_ = quotum()
+    q = quotum()
     problemen = list(plan.fouten)
-    print(f"Quotum: {gib(gebruikt)} van {gib(max_)} ({gebruikt / max_:.0%})")
-    if gebruikt / max_ > QUOTUM_DREMPEL:
-        problemen.append(f"quotum boven {QUOTUM_DREMPEL:.0%}: draai `opruimen`")
+    if q is None:
+        print(f"Quotum: {QUOTUM_ONLEESBAAR}")
+    else:
+        gebruikt, max_ = q
+        print(f"Quotum: {gib(gebruikt)} van {gib(max_)} ({gebruikt / max_:.0%})")
+        if gebruikt / max_ > QUOTUM_DREMPEL:
+            problemen.append(f"quotum boven {QUOTUM_DREMPEL:.0%}: draai `opruimen`")
     problemen += immutability_problemen(immutability_regels())
     toon_plan(plan, images, charts)
     for p in problemen:
