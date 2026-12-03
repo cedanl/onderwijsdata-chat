@@ -176,7 +176,11 @@ Landelijk heten zoals op Mijn instelling ("BOL voltijd", "Extraneus"), niet naar
   totaal, dus de som wijkt daarvan af.
 - **Aanbod in de arbeidsmarktmatch** (`gediplomeerden_per_sector`): gediplomeerden per sector, gemiddeld over de
   laatste drie diplomajaren: per ho-onderdeel uit `p04hogdipl`, per mbo-hoofdgroep uit `gediplomeerde-mbo-studenten`.
-  Eerder stond voor het mbo `TOTAAL MBO` (ingeschrevenen) in dit veld.
+  Eerder stond voor het mbo `TOTAAL MBO` (ingeschrevenen) in dit veld. Een onderdrukte diplomacel (DUO publiceert
+  aantallen van 1 tot en met 4 niet) telt niet mee: `onderdrukt.gediplomeerden_per_sector` geeft per sector het aantal
+  lege cellen in de diplomajaren van het gemiddelde, alleen voor sectoren met minstens één. Het aanbod van zo'n sector
+  is dan een ondergrens: de grafiek "Gediplomeerden en vacatures per sector" zet "ten minste" in de tooltip en de
+  waardentabel en noemt die sectoren in een noot eronder.
 - **Aansluiting op de arbeidsmarkt** (`match_score`): per sector het aandeel in de vacatures van zijn bedrijfstakken
   (`vacatures_per_sector`) tegenover het aandeel in de gediplomeerden, beide binnen de sectoren van de instelling met
   vacaturegegevens (een sector zonder koppeling of zonder CBS-cijfer telt in geen van beide noemers mee). De
@@ -207,7 +211,7 @@ Landelijk heten zoals op Mijn instelling ("BOL voltijd", "Extraneus"), niet naar
 - **Kleine sectoren**: een sector met minder dan `_MATCH_MIN_GEDIPLOMEERDEN` (30) gediplomeerden per jaar (het
   gemiddelde over drie jaar) krijgt geen label en geen verhouding: daar verschoof één diploma de verhouding met
   tientallen procenten (Tilburg University, Techniek: 52,15 bij 63 gediplomeerden; BUas 7,73 bij 13). Hij telt wel mee
-  in de totalen, dus de aandelen van de andere sectoren veranderen niet. `match_weggelaten` geeft per sector zonder
+  in beide noemers, dus de aandelen van de andere sectoren veranderen niet. `match_weggelaten` geeft per sector zonder
   label de reden (te weinig gediplomeerden, geen koppeling met een bedrijfstak, geen cijfer van CBS, geen vacatures);
   het dashboard noemt ze per reden. De duiding zegt ook dat teller en noemer verschillende grootheden zijn: een
   gemiddelde voorraad vacatures over vier kwartalen in de provincie tegen een jaarlijkse stroom diploma's van één

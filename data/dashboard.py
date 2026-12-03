@@ -900,19 +900,21 @@ def _mbo_dipl_lang(df_dipl: pd.DataFrame) -> pd.DataFrame:
 
 def _gemiddeld_per_sector(
     df: pd.DataFrame, jaar_col: str, sector_col: str, waarde_col: str
-) -> tuple[dict[str, int], list[int]]:
+) -> tuple[dict[str, int], list[int], dict[str, int]]:
     """Gediplomeerden per sector, gemiddeld over de laatste _SECTOR_GEMIDDELD_JAREN jaren; sectoren zonder weg.
 
     De noemer is het aantal jaren in `jaren`: een jaar zonder rijen voor een sector telt als 0 (#1073). Eerder deelde
     het gemiddelde alleen door de jaren waarin de sector rijen had, zodat een sector die er twee van de drie jaar was
     (HU, TAAL_EN_CULTUUR: 52 en 76) op 64 per jaar kwam in plaats van 43. Met de jaren waarover gemiddeld is: de
-    arbeidsmarktmatch noemt ze bij de score (#900)."""
+    arbeidsmarktmatch noemt ze bij de score (#900). Als derde de lege (onderdrukte) cellen per sector in die jaren,
+    alleen sectoren met minstens één (#1342): de som telt zo'n cel niet mee, dus het gemiddelde is daar een ondergrens."""
     jaren = sorted(df[jaar_col].dropna().unique())[-_SECTOR_GEMIDDELD_JAREN:]
     recent = df[df[jaar_col].isin(jaren)]
     per_jaar = recent.groupby([sector_col, jaar_col])[waarde_col].sum().unstack(jaar_col)
     gem = per_jaar.reindex(columns=jaren).fillna(0).mean(axis=1)
     per_sector = {str(k): int(round(v)) for k, v in gem.items() if v > 0}  # noqa: RUF046 — round(numpy.float64)
-    return per_sector, [int(j) for j in jaren]
+    leeg = {str(k): n for k, n in _alleen_leeg(_leeg(recent, sector_col, waarde_col)).items()}
+    return per_sector, [int(j) for j in jaren], leeg
 
 
 @actualiteit.Lading
@@ -1893,13 +1895,14 @@ def _arbeidsmarktmatch_ho(instelling: str) -> dict | None:
 
     gps: dict[str, int] = {}
     diplomajaren: list[int] = []
+    leeg: dict[str, int] = {}
     hu_dipl = df_dipl[df_dipl[inst_col].str.lower() == instelling.lower()]
     if not hu_dipl.empty and "ONDERDEEL" in hu_dipl.columns:
-        gps, diplomajaren = _gemiddeld_per_sector(hu_dipl, "DIPLOMAJAAR", "ONDERDEEL", "AANTAL_GEDIPLOMEERDEN")
+        gps, diplomajaren, leeg = _gemiddeld_per_sector(hu_dipl, "DIPLOMAJAAR", "ONDERDEEL", "AANTAL_GEDIPLOMEERDEN")
 
     # Hbo of wo, uit het register zoals bij de landelijke ranking (#928): de kolom van de koppeltabel (#1225).
     soort = next((i["type"] for i in get_all_instellingen() if i["naam"].lower() == instelling.lower()), None)
-    return {
+    uit = {
         "type": "ho",
         "niveau": sbi_koppeling.niveau_van("ho", soort),
         "provincie": provincie or "Onbekend",
@@ -1909,6 +1912,8 @@ def _arbeidsmarktmatch_ho(instelling: str) -> dict | None:
         "gediplomeerden_per_sector": gps,
         "diplomajaren": diplomajaren,
     }
+    _met_onderdrukt(uit, "gediplomeerden_per_sector", leeg)
+    return uit
 
 
 def _arbeidsmarktmatch_mbo(instelling: str) -> dict | None:
@@ -1930,11 +1935,12 @@ def _arbeidsmarktmatch_mbo(instelling: str) -> dict | None:
     # MBO uit instromende-mbo-studenten: ingeschrevenen, geen gediplomeerden (#899).
     gps: dict[str, int] = {}
     diplomajaren: list[int] = []
+    leeg: dict[str, int] = {}
     try:
         df_dipl = _load_mbo_gediplomeerden()
         dipl = df_dipl[df_dipl["INSTELLINGSNAAM"].str.lower() == instelling.lower()]
         if not dipl.empty:
-            gps, diplomajaren = _gemiddeld_per_sector(_mbo_dipl_lang(dipl), "JAAR", _HOOFDGROEP, "AANTAL")
+            gps, diplomajaren, leeg = _gemiddeld_per_sector(_mbo_dipl_lang(dipl), "JAAR", _HOOFDGROEP, "AANTAL")
     except Exception as e:
         _niet_beschikbaar(
             e,
@@ -1942,7 +1948,7 @@ def _arbeidsmarktmatch_mbo(instelling: str) -> dict | None:
             onderdeel=_ONDERDEEL_GEDIPLOMEERDEN,
         )
 
-    return {
+    uit = {
         "type": "mbo",
         "niveau": "mbo",
         "provincie": provincie or "Onbekend",
@@ -1952,6 +1958,9 @@ def _arbeidsmarktmatch_mbo(instelling: str) -> dict | None:
         "gediplomeerden_per_sector": gps,
         "diplomajaren": diplomajaren,
     }
+    # De lege diplomacellen per hoofdgroep (#1342): het aanbod van zo'n hoofdgroep is een ondergrens.
+    _met_onderdrukt(uit, "gediplomeerden_per_sector", leeg)
+    return uit
 
 
 @_dashboardlading

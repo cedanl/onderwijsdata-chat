@@ -30,6 +30,7 @@ export function alsFiguur(soort, data, { titel, categorie, waardeAs } = {}) {
       name: ds.label,
       x: labels,
       y: labels.map((_, i) => getal((ds.waarden ?? ds.data)?.[i])),
+      ...(ds.ondergrens && { ondergrens: labels.map((_, i) => Boolean(ds.ondergrens[i])) }),
     }))
     .filter(t => t.y.some(v => v != null))
   return {
@@ -47,4 +48,17 @@ export function alsFiguur(soort, data, { titel, categorie, waardeAs } = {}) {
 export function metEenheid(tabel, eenheid) {
   if (!tabel || !eenheid) return tabel
   return { ...tabel, kolommen: tabel.kolommen.map((kolom, i) => (i < tabel.labels ? kolom : `${kolom} (${eenheid})`)) }
+}
+
+// Een reeks met `ondergrens` (per staaf of de waarde een ondergrens is: een onderdrukte cel telt niet mee) markeert die
+// cellen van de tabel ("rij:kolom", zoals figuurTabel.js), met "ten minste" ervoor zoals de tooltip en de tegels. Alleen
+// in een tabel met een rij per categorie en een kolom per reeks; anders blijft de tabel zoals hij is.
+export function metOndergrens(tabel, figuur) {
+  const reeksen = figuur?.data ?? []
+  if (!tabel || tabel.labels !== 1 || tabel.kolommen.length !== reeksen.length + 1) return tabel
+  const cellen = new Set()
+  tabel.rijen.forEach((rij, r) => reeksen.forEach((reeks, c) => {
+    if (reeks.ondergrens?.[reeks.x.indexOf(String(rij[0]))]) cellen.add(`${r}:${c + 1}`)
+  }))
+  return cellen.size ? { ...tabel, ondergrens: cellen, ondergrensTekst: 'ten minste ' } : tabel
 }

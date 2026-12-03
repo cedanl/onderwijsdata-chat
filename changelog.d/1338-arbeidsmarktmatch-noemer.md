@@ -4,3 +4,9 @@
   de diploma-noemer en niet in de vacature-noemer; dat schoof elke andere sector richting schaarste. Bij gelijke
   verdelingen is de verhouding nu 1,00 en het label evenwicht. Een sector onder de minimumgrens telt in beide noemers
   mee. De noot onder de aansluiting zegt welke sectoren meetellen.
+
+### Arbeidsmarktmatch: onderdrukte diplomacellen als ondergrens (#1342)
+- DUO publiceert aantallen van 1 tot en met 4 niet; zo'n diplomacel telde stil als 0 in het aanbod per sector. De
+  payload geeft nu per sector het aantal lege cellen in de diplomajaren (`onderdrukt.gediplomeerden_per_sector`), en
+  de grafiek "Gediplomeerden en vacatures per sector" zegt bij die sectoren "ten minste" in de tooltip en de
+  waardentabel, met een noot eronder.
