@@ -98,12 +98,12 @@ export function InlineDashboardMijnInstelling({ instelling, sector = null }) {
           instelling={instelling}
           regioType={bm.regio_type}
           populatie={bm.populatie}
-          nPeers={perJaar(bm.n_per_jaar?.ingeschrevenen, c.totaalRegioJaar) ?? bm.n_instellingen}
+          nPeers={perJaar(bm.n_totaal_regio, c.totaalRegioJaar) ?? bm.n_instellingen}
           laatsteJaar={data?.laatste_jaar}
           onderdrukt={od.ingeschrevenen}
-          bmOnderdrukt={bmOd.ingeschrevenen}
+          bmOnderdrukt={bmOd.totaal_regio}
         />
-        <OndergrensNoot reeksen={noot('ingeschrevenen', 'Ingeschrevenen')} />
+        <OndergrensNoot reeksen={[...noot('ingeschrevenen', 'Ingeschrevenen'), { label: c.landelijk ? 'Landelijk totaal' : 'Regiototaal', onderdrukt: bmOd.totaal_regio }]} />
         <PeersTable data={data} instelling={instelling} dark={c.dark} />
         <PeerLinesChart
           title="Ingeschrevenen per jaar"

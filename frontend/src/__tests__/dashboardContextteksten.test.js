@@ -274,3 +274,56 @@ describe('een kerncijfer zonder gemiddelde als te weinig instellingen cijfers he
     expect(gemRegels().filter(r => /\(16 instellingen\): [\d.]+$/.test(r))).toHaveLength(1)
   })
 })
+
+// #1339: het totaal telt elke instelling van het type in de trede, ook onder de omvangsdrempel. De tegel noemt dat
+// aantal (`n_totaal_regio`), niet het aantal peers van de vergelijking, en zegt "ten minste" bij een lege cel in het
+// totaal (`onderdrukt.totaal_regio`), ook van een instelling die geen peer is.
+describe('het totaal telt elke instelling van de trede (#1339)', () => {
+  const totaalTegel = () => [...container.querySelectorAll('.kpi-card')].map(k => k.textContent).find(t => /^(Landelijk totaal|Regiototaal)/.test(t))
+  const HU = {
+    ...WO,
+    instelling: 'Hogeschool Utrecht',
+    benchmark: {
+      ...WO.benchmark,
+      label: 'Landelijk, 18 andere hogescholen — te weinig hogescholen in provincie Utrecht (1 andere)',
+      populatie: 'hogescholen in heel Nederland',
+      soort: 'hbo',
+      n_instellingen: 18,
+      n_per_jaar: { ingeschrevenen: { 2023: 18, 2024: 18, 2025: 18 } },
+      totaal_regio: { 2023: 441000, 2024: 440500, 2025: 439710 },
+      n_totaal_regio: { 2023: 34, 2024: 34, 2025: 33 },
+    },
+  }
+
+  it('noemt het aantal andere instellingen in het totaal, niet het aantal peers', async () => {
+    await dashboard(HU)
+    expect(totaalTegel()).toContain('439.710')
+    expect(totaalTegel()).toContain('Hogeschool Utrecht en 33 andere hogescholen in heel Nederland')
+    expect(totaalTegel()).not.toContain('18 andere')
+    expect(totaalTegel()).not.toContain('ten minste')
+  })
+
+  it('"ten minste" bij een lege cel in het totaal, ook buiten de peers', async () => {
+    await dashboard({ ...HU, benchmark: { ...HU.benchmark, onderdrukt: { totaal_regio: { 2025: 3 } } } })
+    expect(totaalTegel()).toContain('ten minste 439.710')
+    expect(tekst()).toMatch(/Het gaat om [^.]*Landelijk totaal/)
+  })
+
+  it('"ten minste" bij een lege cel in de eigen reeks', async () => {
+    await dashboard({ ...HU, onderdrukt: { ingeschrevenen: { 2025: 1 } } })
+    expect(totaalTegel()).toContain('ten minste 439.710')
+  })
+
+  it('een lege cel bij de peers in een ander jaar maakt het totaal geen ondergrens', async () => {
+    await dashboard({ ...HU, benchmark: { ...HU.benchmark, onderdrukt: { ingeschrevenen: { 2025: 2 }, totaal_regio: { 2024: 1 } } } })
+    expect(totaalTegel()).not.toContain('ten minste')
+  })
+
+  it.each([
+    ['landelijk', HU, '% van het landelijke totaal'],
+    ['regionaal', HBO, '% van het regiototaal'],
+  ])('%s: het marktaandeel houdt zijn ondertitel', async (_trede, regio, ondertitel) => {
+    await dashboard(regio)
+    expect(tekst()).toContain(ondertitel)
+  })
+})

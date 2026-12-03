@@ -337,19 +337,29 @@ cellen krijgt geen waarde: een gat, geen 0. Een positie landelijk waarin een leg
   dat er zijn, `n_instellingen` het aantal in het laatste jaar. Ingeschrevenen, eerstejaars en gediplomeerden hebben elk
   een gemiddelde, ook bij het mbo (eerder had het mbo bij de gediplomeerden alleen de peers, terwijl de grafiek een
   vergelijking beloofde; een grafiek zonder gemiddelde zegt dat nu). Een peer met in elk jaar 0 of een lege cel telt
-  niet mee in gemiddelde, aantal, totaal en `onderdrukt`; hij staat per reeks in `benchmark.geen_gegevens` en in de
-  concurrententabel met "geen gegevens". Een peer met één echt nuljaar telt wel mee.
+  niet mee in gemiddelde, aantal (`n_per_jaar`, `n_instellingen`) en de `onderdrukt` van die reeks; hij staat per reeks
+  in `benchmark.geen_gegevens` en in de concurrententabel met "geen gegevens". Een peer met één echt nuljaar telt wel
+  mee. Het regiototaal kent die uitzondering niet: daar telt elke instelling van de trede mee, en haar lege cellen staan
+  onder `onderdrukt.totaal_regio` ("ten minste").
 - **Te weinig peers met cijfers**: de drempel van de vergelijkingsgroep (`_MIN_PEERS`) geldt ook per reeks.
   Hebben in het laatste jaar van een reeks minder dan drie peers een waarde (`n_per_jaar` van dat jaar, niet de
   grootte van de groep), dan staat de reden onder `benchmark.te_weinig_peers` ("te weinig vergelijkbare instellingen
   met cijfers") en toont die kerncijfertegel de reden in plaats van een gemiddelde. De Universiteit Utrecht heeft drie
   andere universiteiten in Midden-Utrecht, maar maar één met eerstejaarscijfers: dat "gemiddelde" was die ene
   instelling. De reeks zelf blijft in de payload; de grafieken in de andere secties veranderen niet.
-- **Regiototaal** (`benchmark.totaal_regio`): per jaar de ingeschrevenen van de eigen instelling plus die van de peers,
-  alleen voor jaren met beide. Het is de tegel "Regio totaal" (of "Landelijk totaal" bij een landelijke vergelijking)
-  met "Curio en 6 andere mbo-instellingen in provincie Noord-Brabant", en de noemer van het marktaandeel. Eerder was
-  het veld `totaal_ingeschrevenen`, de som van de peers zonder de eigen instelling, onder "Regio totaal" en "6
-  instellingen in regio" (Curio: 56.816, terwijl de concurrententabel 72.104 gaf, met Curio).
+- **Regiototaal** (`benchmark.totaal_regio`): per jaar de ingeschrevenen van de eigen instelling plus die van elke andere
+  instelling van hetzelfde type in de trede (arbeidsmarktregio, provincie of landelijk), alleen voor jaren met beide.
+  Het telt ook de instellingen onder de omvangsdrempel en die zonder gegevens: de drempel geldt voor de vergelijking,
+  niet voor het totaal. Bij een landelijke vergelijking is het zo het totaal van het Landelijk dashboard (de som van
+  `alle_instellingen`). `benchmark.n_totaal_regio` geeft per jaar hoeveel andere instellingen een waarde in dat totaal
+  hebben, `benchmark.onderdrukt.totaal_regio` per jaar de lege cellen van elke instelling in het totaal, de eigen
+  inbegrepen (alleen jaren met een lege cel). Het is de tegel "Regiototaal" (of "Landelijk totaal" bij een landelijke
+  vergelijking) met "Curio en 7 andere mbo-instellingen in provincie Noord-Brabant" (het aantal uit `n_totaal_regio`),
+  "ten minste" bij een lege cel in het totaal of in de eigen reeks, en de noemer van het marktaandeel. Eerder was het
+  veld `totaal_ingeschrevenen`, de som van de peers zonder de eigen instelling, onder "Regio totaal" en "6 instellingen
+  in regio" (Curio: 56.816, terwijl de concurrententabel 72.104 gaf, met Curio). Daarna telde het totaal alleen de peers
+  na de omvangsdrempel, en week het "Landelijk totaal" van Mijn instelling af van het Landelijk dashboard (bij de
+  Hogeschool Utrecht ontbrak Codarts).
 
 ## De vergelijkingsgroep van Mijn instelling
 
@@ -362,7 +372,9 @@ trede, ook landelijk; precies 10% telt. De omvang is het aantal ingeschrevenen i
 het ho `AANTAL_INGESCHREVENEN` van p01hoinges per `INSTELLINGSCODE_ACTUEEL` (hbo en wo samen), bij het mbo de
 leerwegen van mbo-studenten-per-instelling opgeteld per instellingsnaam, over al haar codes. Een lege cel telt niet
 mee; een peer zonder omvang telt niet. Is de eigen omvang onbekend of 0, of laadt het bestand niet, dan geldt de drempel
-niet en blijft de groep zoals zonder omvang. Het is alleen een ondergrens: een veel grotere peer telt wel.
+niet en blijft de groep zoals zonder omvang. Het is alleen een ondergrens: een veel grotere peer telt wel. De drempel
+geldt voor de vergelijking: het gemiddelde, de peers en de ranking. Het regiototaal en het marktaandeel tellen elke
+instelling van het type in de trede, ook een kleinere (zie "Regiototaal" hierboven).
 
 De regio verbreedt in vaste treden tot er ten minste drie andere instellingen van het type en van vergelijkbare
 omvang in zitten (`_MIN_PEERS`; een gemiddelde over één andere instelling is die instelling, over twee nog erg smal;

@@ -10,7 +10,8 @@ import { gebiedTekst, totaalTekst } from './vergelijking'
 
 // ─── Marktaandeel trend & Instroom ratio ─────────────────────────────────────
 
-// Het aandeel van de eigen instelling in het regiototaal, dat haar zelf meetelt (`totaal_regio`, #951): e / (e + t).
+// Het aandeel van de eigen instelling in het regiototaal, dat haar zelf meetelt (`totaal_regio`, #951): e / (e + t). t telt
+// elke andere instelling van het type in de trede, ook onder de omvangsdrempel van de vergelijking (#1339).
 export function buildMarktaandeelTrendData(data) {
   if (!data?.ingeschrevenen || !data?.benchmark?.totaal_regio) return null
   const eigen = data.ingeschrevenen

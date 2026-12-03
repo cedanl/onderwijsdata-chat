@@ -295,7 +295,9 @@ _CITY_COORDS: dict[str, tuple[float, float]] = {
 # naast universiteiten, een mbo-instelling naast mbo-instellingen. De regio verbreedt van arbeidsmarktregio via
 # provincie naar landelijk, tot er ten minste _MIN_PEERS andere instellingen van hetzelfde type in zitten; de trede die
 # afviel, staat met reden in het label. Instelling en peers krijgen hun regio van dezelfde regel: het DUO-adres.
-# Een peer telt alleen vanaf _MIN_PEER_OMVANG van de eigen omvang, in elke trede (#1008).
+# Een peer telt alleen vanaf _MIN_PEER_OMVANG van de eigen omvang, in elke trede (#1008). Het regiototaal telt wel elke
+# instelling van het type in de trede, ook onder die drempel (`regio_codes`, #1339): "landelijk" is dan het totaal van
+# het Landelijk dashboard.
 
 # Een gemiddelde over één andere instelling is die instelling, over twee nog erg smal: daarom ten minste drie (#948).
 _MIN_PEERS = 3
@@ -327,6 +329,9 @@ class RegioContext:
     peer_codes: frozenset  # BRIN-codes van de peers: hetzelfde type, dezelfde regio, excl. zichzelf
     soort: str  # "hbo" | "wo" | "mbo": het type van de instelling en van elke peer
     terugval: str | None  # waarom de vergelijking niet in een smallere regio staat; None als dat niet speelde
+    # Elke andere instelling van het type in de trede, ook onder de omvangsdrempel: de codes achter het regiototaal
+    # (#1339). None bij een groep zonder trede (de eigen groep van de chat): dan telt het totaal over de peers.
+    regio_codes: frozenset | None = None
 
 
 @dataclass(frozen=True)
@@ -423,8 +428,10 @@ def _build_regio_context(instelling_naam: str, onderwijs_type: str) -> RegioCont
     def vergelijkbaar(codes: frozenset) -> frozenset:
         return _groot_genoeg(codes, omvang, omvang.get(self_code))
 
-    def context(regio_naam: str, regio_type: str, peers: frozenset, terugval: str | None) -> RegioContext:
-        return RegioContext(regio_naam, regio_type, provincie, self_code, peers, soort, terugval)
+    def context(
+        regio_naam: str, regio_type: str, alle: frozenset, peers: frozenset, terugval: str | None
+    ) -> RegioContext:
+        return RegioContext(regio_naam, regio_type, provincie, self_code, peers, soort, terugval, alle)
 
     afgevallen: list[_Afgevallen] = []
     for regio_type in _TREDEN:
@@ -434,10 +441,12 @@ def _build_regio_context(instelling_naam: str, onderwijs_type: str) -> RegioCont
         in_regio = frozenset(c for c in zelfde_soort if adres.get(c, {}).get(regio_type) == regio_naam)
         peers = vergelijkbaar(in_regio)
         if len(peers) >= _MIN_PEERS:
-            return context(regio_naam, regio_type, peers, _terugvalreden(soort, afgevallen, zonder_adres=False))
+            return context(
+                regio_naam, regio_type, in_regio, peers, _terugvalreden(soort, afgevallen, zonder_adres=False)
+            )
         afgevallen.append(_Afgevallen(regio_type, regio_naam, len(peers), len(in_regio) - len(peers)))
     landelijk = vergelijkbaar(zelfde_soort)
-    return context("Nederland", "nationaal", landelijk, _terugvalreden(soort, afgevallen, not self_info))
+    return context("Nederland", "nationaal", zelfde_soort, landelijk, _terugvalreden(soort, afgevallen, not self_info))
 
 
 # ─── Sommen met onderdrukte en ontbrekende cellen (#902) ─────────────────────
@@ -514,6 +523,7 @@ class _PeerReeks:
     Een peer met in elk jaar 0 of een lege cel (BBO de Schalm: elk jaar 0 en een onderdrukte cel) heeft geen gegevens.
     Hij telt niet mee in het gemiddelde, het aantal peers, het totaal en de lege cellen; hij staat in `geen_gegevens`,
     zodat de lijst en het aantal niet stil uiteenlopen. Een peer met één echt nuljaar en verder waarden telt wel mee.
+    Het regiototaal komt niet uit deze reeks: dat telt elke instelling van de trede (_anderen_in_totaal, #1339).
     """
 
     gemiddelde: dict[int, float]  # {jaar: gemiddelde over de peers met een waarde in dat jaar}
@@ -605,10 +615,15 @@ def _mbo_per_instelling(df: pd.DataFrame, code_naam: dict[str, str]) -> pd.DataF
     return df.assign(**{_INSTELLING: df["INSTELLINGSCODE"].astype(str).map(code_naam)})
 
 
+def _mbo_namen(codes: Iterable[str], code_naam: dict[str, str], eigen: str) -> frozenset[str]:
+    """De instellingen bij `codes` op naam. De regiocontext noemt één code per instelling (die van het register); de
+    naam brengt de andere codes mee. De eigen instelling valt eruit, ook onder een tweede code."""
+    return frozenset(code_naam[c] for c in codes if c in code_naam) - {eigen}
+
+
 def _mbo_peernamen(ctx: RegioContext, code_naam: dict[str, str], eigen: str) -> frozenset[str]:
-    """De peers op naam. De regiocontext noemt één code per instelling (die van het register); de naam brengt de andere
-    codes mee. De eigen instelling valt eruit, ook onder een tweede code."""
-    return frozenset(code_naam[c] for c in ctx.peer_codes if c in code_naam) - {eigen}
+    """De peers op naam (_mbo_namen)."""
+    return _mbo_namen(ctx.peer_codes, code_naam, eigen)
 
 
 def _mbo_instroom(df: pd.DataFrame | None, code_naam: dict[str, str]) -> pd.DataFrame:
@@ -1132,14 +1147,61 @@ def _ho_kern(hu_inges: pd.DataFrame, hu_ej: pd.DataFrame, hu_dipl: pd.DataFrame)
     return result
 
 
-def _regiototaal(eigen: dict[int, int], peers: dict[int, int]) -> dict[int, int]:
-    """{jaar: ingeschrevenen van de eigen instelling plus die van de peers}: het totaal van de regio, met de eigen
-    instelling erin (#951). Het is de noemer van het marktaandeel e / (e + t); alleen jaren met beide. Tot #951 stond
-    hier het totaal van de peers alleen, onder "Regio totaal"."""
-    return {jaar: eigen[jaar] + peers[jaar] for jaar in sorted(eigen) if jaar in peers}
+def _regiototaal(eigen: dict[int, int], anderen: dict[int, int]) -> dict[int, int]:
+    """{jaar: ingeschrevenen van de eigen instelling plus die van de andere instellingen in de trede}: het totaal van de
+    regio, met de eigen instelling erin (#951). Het is de noemer van het marktaandeel e / (e + t); alleen jaren met
+    beide. Tot #951 stond hier het totaal van de peers alleen, onder "Regio totaal"."""
+    return {jaar: eigen[jaar] + anderen[jaar] for jaar in sorted(eigen) if jaar in anderen}
 
 
-def _ho_regio_benchmark(ctx, df_inges, df_ej, df_dipl, code_col, inst_col, eigen_ingeschrevenen) -> dict:
+def _totaalcodes(ctx: RegioContext) -> frozenset:
+    """De andere instellingen in het regiototaal: elke instelling van het type in de trede, ook onder de omvangsdrempel
+    en zonder gegevens (#1339); de drempel geldt alleen voor de vergelijking. Zonder trede (de eigen groep van de chat)
+    de peers; zo ook een context zonder het veld (een SimpleNamespace in de tests van de peerreeks)."""
+    regio_codes = getattr(ctx, "regio_codes", None)
+    return ctx.peer_codes if regio_codes is None else regio_codes
+
+
+def _anderen_in_totaal(
+    df: pd.DataFrame, code_col: str, codes: Iterable, jaar_col: str, kolommen: Kolommen
+) -> tuple[dict[int, int], dict[int, int], dict[int, int]]:
+    """({jaar: som}, {jaar: instellingen met een waarde}, {jaar: lege cellen}) over de instellingen in `codes` (waarden
+    van code_col). Anders dan _peer_reeks valt een instelling zonder gegevens er niet uit: een 0 is een waarde, en
+    haar lege cellen maken het totaal een ondergrens, zoals in de ranking van het Landelijk dashboard."""
+    subset = df[df[code_col].isin(frozenset(codes))]
+    if subset.empty:
+        return {}, {}, {}
+    per_inst = _som(subset, [code_col, jaar_col], kolommen).dropna()
+    totaal, leeg = _reeks(subset, jaar_col, kolommen)
+    return totaal, _ints(per_inst.groupby(level=jaar_col).count()), leeg
+
+
+def _met_regiototaal(
+    bm: dict,
+    eigen: dict[int, int],
+    eigen_leeg: dict[int, int],
+    anderen: tuple[dict[int, int], dict[int, int], dict[int, int]],
+) -> None:
+    """Het regiototaal in de benchmark (#951, #1339): `totaal_regio` (eigen plus elke andere instelling van de trede),
+    `n_totaal_regio` (hoeveel andere er in dat jaar een waarde hebben) en onder `onderdrukt.totaal_regio` de lege
+    cellen van elke instelling in het totaal, de eigen inbegrepen. Alle drie over dezelfde jaren."""
+    som, n, leeg = anderen
+    bm["totaal_regio"] = _regiototaal(eigen, som)
+    bm["n_totaal_regio"] = {jaar: n.get(jaar, 0) for jaar in bm["totaal_regio"]}
+    lege = {jaar: eigen_leeg.get(jaar, 0) + leeg.get(jaar, 0) for jaar in bm["totaal_regio"]}
+    _met_onderdrukt(bm, "totaal_regio", {jaar: v for jaar, v in lege.items() if v})
+
+
+def _eigen_leeg(result: dict) -> dict[int, int]:
+    """De lege cellen van de eigen ingeschrevenen per jaar, voor het regiototaal."""
+    return result.get("onderdrukt", {}).get("ingeschrevenen", {})
+
+
+def _ho_regio_benchmark(
+    ctx, df_inges, df_ej, df_dipl, code_col, inst_col, eigen_ingeschrevenen, eigen_leeg: dict | None = None
+) -> dict:
+    """De regiovergelijking van een ho-instelling: het gemiddelde en de peers na de omvangsdrempel, het regiototaal
+    over elke instelling van het type in de trede (#1339). `eigen_leeg`: de lege cellen van de eigen ingeschrevenen."""
     reeksen = {
         "ingeschrevenen": (df_inges, "STUDIEJAAR", "AANTAL_INGESCHREVENEN"),
         "eerstejaars": (df_ej, "STUDIEJAAR", "AANTAL_EERSTEJAARS_INGESCHREVENEN"),
@@ -1149,10 +1211,10 @@ def _ho_regio_benchmark(ctx, df_inges, df_ej, df_dipl, code_col, inst_col, eigen
     for sleutel, (df, jaar_col, kolom) in reeksen.items():
         reeks = _peer_reeks(df, code_col, inst_col, ctx.peer_codes, jaar_col, kolom)
         _met_gemiddelde(bm, sleutel, reeks)
-        if sleutel == "ingeschrevenen":
-            bm["totaal_regio"] = _regiototaal(eigen_ingeschrevenen, reeks.totaal)
         if sleutel != "eerstejaars":
             _met_peers(bm, sleutel, reeks)
+    anderen = _anderen_in_totaal(df_inges, code_col, _totaalcodes(ctx), "STUDIEJAAR", "AANTAL_INGESCHREVENEN")
+    _met_regiototaal(bm, eigen_ingeschrevenen, eigen_leeg or {}, anderen)
     return _benchmark_kop(ctx, bm["n_instellingen"]) | bm
 
 
@@ -1202,7 +1264,7 @@ def _load_dashboard_regio_ho(instelling: str) -> dict | None:
 
     if ctx:
         result["benchmark"] = _ho_regio_benchmark(
-            ctx, df_inges, df_ej, df_dipl, code_col, inst_col, result["ingeschrevenen"]
+            ctx, df_inges, df_ej, df_dipl, code_col, inst_col, result["ingeschrevenen"], _eigen_leeg(result)
         )
         result["kaart_figure_json"] = _build_kaart_figure(ctx, instelling)
 
@@ -1212,22 +1274,27 @@ def _load_dashboard_regio_ho(instelling: str) -> dict | None:
     return result
 
 
-def _mbo_regio_benchmark(ctx, df_mbo, instroom, df_dipl_mbo, code_naam, eigen, eigen_ingeschrevenen) -> dict:
+def _mbo_regio_benchmark(
+    ctx, df_mbo, instroom, df_dipl_mbo, code_naam, eigen, eigen_ingeschrevenen, eigen_leeg: dict | None = None
+) -> dict:
     """De regiovergelijking van een mbo-instelling: elke peer op naam, over al zijn codes (#923). De gediplomeerden
     krijgen een gemiddelde zoals bij het ho: tot #951 beloofde "Gediplomeerden per jaar" een vergelijking die er bij
-    het mbo niet was."""
+    het mbo niet was. Het regiototaal telt elke mbo-instelling van de trede, ook over al haar codes (#1339)."""
     peers = _mbo_peernamen(ctx, code_naam, eigen)
 
     def reeks(df: pd.DataFrame, kolommen: Kolommen) -> _PeerReeks:
         return _peer_reeks(df, _INSTELLING, _INSTELLING, peers, "JAAR", kolommen)
 
     bm: dict = {"peers": {}}
-    ingeschrevenen = reeks(_mbo_per_instelling(df_mbo, code_naam), _MBO_LEERWEG_COLS)
+    per_instelling = _mbo_per_instelling(df_mbo, code_naam)
+    ingeschrevenen = reeks(per_instelling, _MBO_LEERWEG_COLS)
     eerstejaars = reeks(instroom, "AANTAL")
     for sleutel, r in (("ingeschrevenen", ingeschrevenen), ("eerstejaars", eerstejaars)):
         _met_gemiddelde(bm, sleutel, r)
         _met_peers(bm, sleutel, r)
-    bm["totaal_regio"] = _regiototaal(eigen_ingeschrevenen, ingeschrevenen.totaal)
+    anderen = _mbo_namen(_totaalcodes(ctx), code_naam, eigen)
+    totaal = _anderen_in_totaal(per_instelling, _INSTELLING, anderen, "JAAR", _MBO_LEERWEG_COLS)
+    _met_regiototaal(bm, eigen_ingeschrevenen, eigen_leeg or {}, totaal)
     if df_dipl_mbo is not None:
         gediplomeerden = reeks(_mbo_per_instelling(_mbo_dipl_lang(df_dipl_mbo), code_naam), "AANTAL")
         _met_gemiddelde(bm, "gediplomeerden", gediplomeerden)
@@ -1317,7 +1384,7 @@ def _load_dashboard_regio_mbo(instelling: str) -> dict | None:
 
     if ctx:
         result["benchmark"] = _mbo_regio_benchmark(
-            ctx, df_mbo, instroom, df_dipl_mbo, code_naam, eigen, result["ingeschrevenen"]
+            ctx, df_mbo, instroom, df_dipl_mbo, code_naam, eigen, result["ingeschrevenen"], _eigen_leeg(result)
         )
         result["kaart_figure_json"] = _build_kaart_figure(ctx, instelling)
 
@@ -1425,7 +1492,9 @@ def _vergelijkingsgroep_ho(instelling: str, eigen_groep: tuple[str, ...]) -> dic
     ej = df_ej[df_ej[inst_col].str.lower() == instelling.lower()]
     dipl = df_dipl[df_dipl[inst_col].str.lower() == instelling.lower()]
     kern = _ho_kern(eigen, ej, dipl)
-    bm = _ho_regio_benchmark(ctx, df_inges, df_ej, df_dipl, code_col, inst_col, kern["ingeschrevenen"])
+    bm = _ho_regio_benchmark(
+        ctx, df_inges, df_ej, df_dipl, code_col, inst_col, kern["ingeschrevenen"], _eigen_leeg(kern)
+    )
     return _groep(ctx, bm, instelling, "ho", buiten) | {"eigen_ingeschrevenen": kern["ingeschrevenen"]}
 
 
@@ -1442,7 +1511,7 @@ def _vergelijkingsgroep_mbo(instelling: str, eigen_groep: tuple[str, ...]) -> di
     instroom, _ = _mbo_load_eerstejaars(code_naam, eigen)
     kern = _mbo_kern(rows)
     # Zonder gediplomeerden: de chat vergelijkt de ingeschrevenen; hun reeks is dezelfde als op het dashboard.
-    bm = _mbo_regio_benchmark(ctx, df_mbo, instroom, None, code_naam, eigen, kern["ingeschrevenen"])
+    bm = _mbo_regio_benchmark(ctx, df_mbo, instroom, None, code_naam, eigen, kern["ingeschrevenen"], _eigen_leeg(kern))
     return _groep(ctx, bm, instelling, "mbo", buiten) | {"eigen_ingeschrevenen": kern["ingeschrevenen"]}
 
 
