@@ -193,6 +193,11 @@ Benodigde Harbor-rechten van de robot:
 | `status` en `opruimen` (dry-run) | repository list en read, artifact list en read, tag list, immutable tag list, project read (quotum) |
 | `opruimen --uitvoeren` | daarbij artifact delete en tag delete |
 
+Kan de robot het projectquotum niet lezen (de project-summary van Harbor bevat dan geen `quota`), dan meldt `status`
+"quotum niet leesbaar voor deze robot" en drukt het de rest af (omgevingen, plan, immutability); dat telt niet als
+probleem. `opruimen --uitvoeren` meldt het na het verwijderen ook. Waarschijnlijk mist de robot dan het recht
+project read (quotum) uit de tabel hierboven; de gebruiker zet dat in Harbor bij de robot.
+
 **Elke nacht** draait job `harbor:onderhoud` (schema op `main` met `HARBOR_ONDERHOUD=1`, `SAST_DISABLED=1` en
 `SECRET_DETECTION_DISABLED=1`). Die doet `opruimen --uitvoeren` en daarna `status`, met de robot uit de protected,
 masked variabelen `HARBOR_ROBOT_USER` en `HARBOR_ROBOT_PASSWORD`. Een rode job betekent een fout in een omgeving, een

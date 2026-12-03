@@ -1,3 +1,4 @@
+import json
 import re
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -228,3 +229,78 @@ def test_ci_harbor_cli_pin_hoort_bij_de_versie():
     bron = " ".join(commentaar)
     assert "checksums.txt" in bron and "goharbor/harbor-cli" in bron, bron
     assert f"v{versie}" in bron and f"harbor-cli_{versie}_linux_amd64.tar.gz" in bron, bron
+
+
+@pytest.mark.parametrize(
+    "summary",
+    [
+        {"summary": {"repo_count": 2}},
+        {"summary": {"quota": {"used": {}}}},
+        {"summary": {"quota": {"used": {"storage": 1}, "hard": None}}},
+        {"summary": None},
+        {},
+        [],
+        None,
+    ],
+)
+def test_quotum_zonder_quota_is_none(monkeypatch, summary):
+    monkeypatch.setattr(ho, "harbor", lambda *args: json.dumps(summary))
+    assert ho.quotum() is None
+
+
+@pytest.mark.parametrize(
+    "summary",
+    [
+        {"summary": {"quota": {"used": {"storage": 5}, "hard": {"storage": 10}}}},
+        {"quota": {"used": {"storage": 5}, "hard": {"storage": 10}}},
+    ],
+)
+def test_quotum_leest_beide_vormen(monkeypatch, summary):
+    monkeypatch.setattr(ho, "harbor", lambda *args: json.dumps(summary))
+    assert ho.quotum() == (5, 10)
+
+
+def test_quotum_lege_uitvoer_is_none(monkeypatch):
+    monkeypatch.setattr(ho, "harbor", lambda *args: "")
+    assert ho.quotum() is None
+
+
+@pytest.fixture
+def immutability_goed(monkeypatch):
+    monkeypatch.setattr(ho, "immutability_regels", lambda: [regel(IMMUTABLE_PATROON)])
+
+
+def test_status_zonder_quotum_meldt_en_slaagt(monkeypatch, nep_harbor, immutability_goed, capsys):
+    monkeypatch.setattr(ho, "quotum", lambda: None)
+    assert ho.main(["status"]) == 0
+    uit = capsys.readouterr()
+    assert "quotum niet leesbaar voor deze robot" in uit.out
+    assert "Omgevingen:" in uit.out and "PROBLEEM" not in uit.err
+
+
+def test_status_zonder_quotum_andere_problemen_blijven(monkeypatch, nep_harbor, capsys):
+    monkeypatch.setattr(ho, "quotum", lambda: None)
+    monkeypatch.setattr(ho, "immutability_regels", lambda: [])
+    assert ho.main(["status"]) == 1
+    uit = capsys.readouterr()
+    assert "quotum niet leesbaar voor deze robot" in uit.out
+    assert "immutability" in uit.err
+
+
+def test_status_met_quotum(monkeypatch, nep_harbor, immutability_goed, capsys):
+    assert ho.main(["status"]) == 0
+    assert "Quotum: 10.0 GiB van 100.0 GiB (10%)" in capsys.readouterr().out
+    monkeypatch.setattr(ho, "quotum", lambda: (90 * 2**30, 100 * 2**30))
+    assert ho.main(["status"]) == 1
+    uit = capsys.readouterr()
+    assert "Quotum: 90.0 GiB van 100.0 GiB (90%)" in uit.out
+    assert "quotum boven 80%" in uit.err
+
+
+def test_opruimen_uitvoeren_zonder_quotum(monkeypatch, nep_harbor, capsys):
+    monkeypatch.delenv("HARBOR_DRYRUN", raising=False)
+    monkeypatch.setattr(ho, "quotum", lambda: None)
+    assert ho.main(UITVOEREN) == 0
+    assert deletes(nep_harbor)
+    uit = capsys.readouterr().out
+    assert "Verwijderd." in uit and "quotum niet leesbaar voor deze robot" in uit
