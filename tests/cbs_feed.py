@@ -6,6 +6,7 @@ De feed filtert vaste rijen zoals de echte bron de `$filter` toepast die `tools/
 """
 
 from collections.abc import Callable
+from typing import Any
 
 
 def _klopt_een(rij: dict, clausule: str) -> bool:
@@ -51,7 +52,7 @@ COHORT_ID = "83282NED"
 _GESLACHT = [("T001038", "Totaal mannen en vrouwen"), ("3000", "Mannen"), ("4000", "Vrouwen")]
 _STARTJAAR = [("2018SJ00", "2018/'19", "Definitief"), ("2019SJ00", "2019/'20", "Voorlopig")]
 _PEILMOMENT = [("A025291", "1 jaar na startjaar"), ("A025292", "2 jaar na startjaar")]
-COHORT = {
+COHORT: dict[str, Any] = {
     "eigenschappen": [
         {"Key": "Geslacht", "Title": "Geslacht", "Type": "Dimension"},
         {"Key": "Startjaar", "Title": "Startjaar", "Type": "TimeDimension"},

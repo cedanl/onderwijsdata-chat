@@ -30,7 +30,7 @@ from tools.kpi import compute_kpi
 from tools.plot import create_plot
 from tools.query import query_data
 from tools.schemas import TOOL_RUN_ANALYSIS
-from tools.snippet import generate
+from tools.snippet import generate as _generate
 
 _ROOT = Path(__file__).resolve().parent.parent
 
@@ -83,6 +83,13 @@ if isinstance(namespace.get("df"), pd.DataFrame):
 """
 
 
+def generate(tool: str, args: dict, result: str | None = None, recept_van=None) -> str:
+    """De snippet zoals agent/loop.py hem maakt; elke stap in deze tests heeft er een."""
+    snippet = _generate(tool, args, result, recept_van=recept_van)
+    assert snippet is not None, f"{tool} maakte geen snippet"
+    return snippet
+
+
 def draai(snippet: str, tmp_path: Path) -> tuple[subprocess.CompletedProcess, pd.DataFrame | None]:
     """De snippet als bestand in een eigen proces, met de fixtures achter de bronfuncties; met `df` als tabel."""
     bronnen, uit, wrapper, bestand = (tmp_path / n for n in ("bronnen.json", "df.csv", "wrapper.py", "snippet.py"))
@@ -118,6 +125,7 @@ def _analyse(code: str, data_key: str | None = None) -> tuple[dict, str, dict]:
     recepten = {}
     if key := parsed.get("data_key"):
         recept = herlaad.recept(key, {"name": TOOL_RUN_ANALYSIS, "arguments": args})
+        assert recept is not None
         recepten[key] = {**recept, "tool": TOOL_RUN_ANALYSIS, "args": {"code": code}}  # agent.recepten._met_script
     return args, uitkomst, recepten
 
@@ -174,7 +182,7 @@ def test_vervolgstap_op_analysis_key(tmp_path):
     assert float(_gelukt(proces, snippet).strip().splitlines()[-1]) == kpi["raw"] == 730
 
     plot_args = {"data_key": analyse, "x": "bron", "y": "n", "title": "Studenten per bron"}
-    create_plot(**plot_args)
+    create_plot(data_key=analyse, x="bron", y="n", title="Studenten per bron")
     snippet = generate("create_plot", plot_args, recept_van=recepten.get)
     proces, df = draai(snippet, tmp_path)
     _gelukt(proces, snippet)
@@ -185,7 +193,6 @@ def test_store_get_zonder_recept():
     """Een key zonder recept of laadstap: een SystemExit die de key noemt, geen NameError op store_get."""
     snippet = generate("run_analysis", {"code": "result = int(store_get('analysis:0123456789ab')['n'].sum())"})
 
-    assert snippet is not None
     with pytest.raises(SystemExit, match="analysis:0123456789ab"):
         exec(compile(snippet, "<snippet>", "exec"), {})
 
@@ -211,9 +218,8 @@ def cohort(monkeypatch):
 
 
 def _cbs_lading() -> tuple[dict, str, str]:
-    args = {"dataset_id": COHORT_ID}
-    uitkomst = tools.cbs.get_cbs_data(**args)
-    return args, uitkomst, json.loads(uitkomst)["data_key"]
+    uitkomst = tools.cbs.get_cbs_data(COHORT_ID)
+    return {"dataset_id": COHORT_ID}, uitkomst, json.loads(uitkomst)["data_key"]
 
 
 def _recepten(*keys: str) -> dict:
@@ -299,7 +305,6 @@ def test_in_een_keten_print_de_berekening_niet(tmp_path):
 
     snippet = generate("query_data", {"data_key": analyse}, recept_van=recepten.get)
 
-    assert snippet is not None
     assert "df = pd.DataFrame(result)" in snippet
     assert "print(result)" not in snippet
     assert textwrap.dedent(_TWEE_TABELLEN) in snippet
