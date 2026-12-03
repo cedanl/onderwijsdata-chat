@@ -3,6 +3,7 @@
 import pytest
 
 from agent.telprofielen import diplomas as profielmodule
+from agent.telprofielen import profielvragen
 from agent.telprofielen.bepaald import HO, MBO
 from agent.telprofielen.diplomas import AANTAL, DIPLOMARESULTAAT, DIPLOMAS, RENDEMENT_4, RENDEMENT_5, RENDEMENT_7
 from agent.vaste_vragen import vaste_vragen
@@ -140,3 +141,46 @@ def test_een_andere_vraag_krijgt_het_diplomaprofiel_niet(vraag):
 
 def test_de_moduledocstring_noemt_wat_bewust_ontbreekt():
     assert "Bewust niet als optie" in (profielmodule.__doc__ or "")
+
+
+# ── #1368: de rendementsoptie volgt de sector; #1369: "studeerden af" is een telling van diploma's ──
+
+
+def _beschrijvingen(vraag: str) -> list[str]:
+    return [o.get("beschrijving", "") for k in vaste_vragen(vraag) for o in k.opties]
+
+
+def test_een_rendement_in_het_hbo_noemt_niet_hbo_en_wo_samen():
+    beschrijvingen = _beschrijvingen("Wat is het rendement in het hbo?")
+    rendement = [b for b in beschrijvingen if "CBS-cohorttabel" in b]
+    assert rendement and all("83286NED" in b and "associate degree" in b for b in rendement)
+    assert not any("hbo en wo samen" in b for b in beschrijvingen)
+    assert not any("bachelorstarters" in b for b in beschrijvingen)
+
+
+def test_een_rendement_in_het_wo_noemt_de_wo_cohorten():
+    rendement = [b for b in _beschrijvingen("Wat is het rendement in het wo?") if "CBS-cohorttabel" in b]
+    assert rendement and all("83285NED" in b for b in rendement)
+
+
+def test_een_rendement_zonder_sector_noemt_hbo_en_wo_samen():
+    rendement = [b for b in _beschrijvingen("Wat is het rendement?") if "CBS-cohorttabel" in b]
+    assert rendement and all("hbo en wo samen" in b and "83282NED" in b for b in rendement)
+
+
+@pytest.mark.parametrize(
+    "vraag",
+    ["Hoeveel studenten studeerden in 2023/24 af aan de RUG?", "Hoeveel studenten studeerden af in het hbo?"],
+)
+def test_studeerden_af_is_het_diplomaprofiel(vraag):
+    assert profielnaam(vraag) == "diplomas"
+
+
+def test_studeerden_af_vraagt_geen_personen_of_inschrijvingen():
+    kaarten = profielvragen("Hoeveel studenten studeerden in 2023/24 af aan de RUG?", {}) or []
+    assert "Tel je personen of inschrijvingen?" not in [k.vraag for k in kaarten]
+
+
+@pytest.mark.parametrize("vraag", ["Wat is het studiesucces van onze instelling?", "Hoeveel studenten slagen bij ons?"])
+def test_studiesucces_en_slagen_blijven_diplomas(vraag):
+    assert profielnaam(vraag) == "diplomas"

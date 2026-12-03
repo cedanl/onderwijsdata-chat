@@ -45,8 +45,10 @@ def test_een_hbo_profiel_vraagt_termijn_en_periode_met_een_rendement_aanbevolen(
     termijn = _kaart(kaarten, "termijn")
     assert _aanbevolen(termijn) == RENDEMENT_5
     assert all("aantal" not in _aanbevolen(k).lower() for k in kaarten)
+    # Een hbo-profiel krijgt de hbo-cohorten, niet hbo en wo samen (#1368).
     for optie in termijn.opties:
-        assert "landelijk, hbo en wo samen" in optie["beschrijving"], optie["label"]
+        assert "landelijk, uit CBS-cohorttabel 83286NED" in optie["beschrijving"], optie["label"]
+        assert "hbo en wo samen" not in optie["beschrijving"], optie["label"]
 
 
 def test_de_termijn_kent_alleen_4_5_en_7_jaar():
@@ -108,13 +110,15 @@ def test_een_vraag_krijgt_een_formulier():
 # ── #1333: de Uitgangspunt-regel na de keuze ──────────────────────────────────
 
 _STAPPEN = [("search_catalog", '{"resultaten": []}')]
+_COHORT = [("get_cbs_data", '{"data_key": "cbs:83282NED"}')]
 
 
-def test_het_uitgangspunt_noemt_bij_ho_landelijk_en_bachelorstarters():
+def test_het_uitgangspunt_noemt_bij_ho_landelijk_en_de_populatie_van_de_cohorttabel():
     vraag = f"{_VRAAG} Termijn: {RENDEMENT_5} Periode: Laatste beschikbare jaar"
-    regel = uitgangspunt(vraag, "Het rendement is 60%.", _STAPPEN)
+    regel = uitgangspunt(vraag, "Het rendement is 60%.", _COHORT)
     assert regel is not None and regel.startswith(KOP)
-    assert "landelijk, bachelorstarters" in regel
+    assert "ho-rendement: landelijk, starters in het ho" in regel and "83282NED" in regel
+    assert "bachelorstarters" not in regel
 
 
 def test_het_uitgangspunt_noemt_bij_mbo_dat_het_diplomaresultaat_geen_rendement_van_starters_is():

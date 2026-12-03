@@ -10,7 +10,7 @@ Een taalmodel formuleert het antwoord, maar code controleert de getallen tegen d
 
 | Je ziet | Wat het zegt |
 |---|---|
-| **Uitgangspunt:** (bovenaan een dataantwoord) | Wat er geteld is: jaar, opleidingsvorm en dergelijke. |
+| **Uitgangspunt:** (bovenaan een dataantwoord) | Wat er geteld is: jaar, opleidingsvorm en dergelijke. Bij een Engels antwoord heet de regel **Starting point:**. |
 | **Niet meegeteld:** | Wat buiten het getal valt. |
 | **Bronnen** | Elke dataset die het antwoord las, met titel, periode en dataset-ID. Elke regel is een link naar de bronpagina. Een CBS-regel noemt ook de dag waarop CBS de tabel het laatst bijwerkte en de dag waarop de assistent hem ophaalde. |
 | **Let op: …** | Een zachte bevinding van de controle, zoals een label of teleenheid die niet klopt. Het antwoord blijft staan. |

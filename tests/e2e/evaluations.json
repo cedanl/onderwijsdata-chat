@@ -828,6 +828,16 @@
         "must_mention": ["Rijksuniversiteit Groningen", "master"],
         "must_not_mention": ["telt dit antwoord"]
       }
+    },
+    {
+      "label": "engels-antwoord-uitgangspunt",
+      "message": "What is the dropout rate?",
+      "instelling": "Albeda",
+      "description": "#1376: een Engels antwoord op een vraag die de profielinstelling vastlegt, opent met de vaste regel uit code in de antwoordtaal ('Starting point:') met Albeda en haar code, en een aanname van het model staat erin gemarkeerd als 'assumption:'",
+      "expected": {
+        "must_mention": ["\\*\\*Starting point:\\*\\*", "Albeda", "00GT", "assumption:"],
+        "must_not_mention": ["\\*\\*Uitgangspunt:\\*\\*"]
+      }
     }
   ]
 }

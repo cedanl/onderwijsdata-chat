@@ -73,6 +73,13 @@ describe('voorbehoud uit het antwoord (#1257)', () => {
     ])
   })
 
+  it('leest ook de kop "Starting point" van een Engels antwoord (#1376)', () => {
+    const content = '**Starting point:** Albeda (00GT) · assumption: dropout = new early school leavers\n\nThe rate was 5%.'
+    expect(voorbehoudAlineas(content)).toEqual([
+      'Starting point: Albeda (00GT) · assumption: dropout = new early school leavers',
+    ])
+  })
+
   it('zet de "Let op"-regels en de controleregel erachter', () => {
     const regels = voorbehoudRegels(ANTWOORD)
     expect(regels).toContain('Let op: 2025 staat niet in de data.')

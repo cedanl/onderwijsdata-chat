@@ -69,7 +69,7 @@ lijst `BESCHERMEND` van beide tests en in de tabel hieronder.
 |---|---|---|
 | Controle na het antwoord: een antwoord met een getal dat niet in de data staat, wordt ingehouden of aangepast, met "Let op: …" eronder | Altijd aan | `agent/controles.py`, `Message.jsx` |
 | Ingetrokken versie met de reden ("Eerste versie van dit antwoord is aangepast na controle") | Altijd aan | `IngetrokkenVersies.jsx` |
-| "Uitgangspunt:" bovenaan een dataantwoord, met de afbakening van de selectie (ook een gekozen onderwijsniveau) en de aannames over niveau, maat of definitie die de gebruiker niet noemde, gemarkeerd als "aanname:"; na de keuze van een rendement ook wat het cijfer is (ho: landelijk, bachelorstarters; mbo: het diplomaresultaat, geen rendement van starters) | Altijd aan | `agent/uitgangspunt.py` |
+| "Uitgangspunt:" bovenaan een dataantwoord, met de afbakening van de selectie (ook een gekozen onderwijsniveau) en de aannames over niveau, maat of definitie die de gebruiker niet noemde, gemarkeerd als "aanname:"; na de keuze van een rendement ook wat het cijfer is (ho: landelijk, met de populatie van de geladen CBS-cohorttabel, en alleen als de beurt zo'n tabel laadde; mbo: het diplomaresultaat, geen rendement van starters). Een Engels antwoord krijgt de kop "Starting point:" en de marker "assumption:" | Altijd aan | `agent/uitgangspunt.py` |
 | "Niet meegeteld:" | Altijd aan | `agent/niet_meegeteld.py` |
 | "Bron en definitie:" | Altijd aan | `agent/bronkeuze.py` |
 | Ondergrens: "≥" en "ten minste" bij onderdrukte kleine aantallen | Altijd aan | `tools/kleine_aantallen.py`, `agent/telling.py` |

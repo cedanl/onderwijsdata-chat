@@ -11,8 +11,9 @@ komen uit de bronnen zelf, en elke optie hieronder is aan een dimensie van die b
 
 - **Onderwijs** (de sector): hoger onderwijs of mbo. Samen kan niet: het rendement verschilt per sector, zie hieronder.
 - **Ho, aantal diploma's in dat jaar**: DUO p04hogdipl per instelling (kolom `DIPLOMAJAAR`) of CBS 85424NED landelijk.
-- **Ho, rendement na 4, 5 of 7 jaar**: de CBS-cohorten van bachelorstarters in het ho (83282NED, hbo en wo samen;
-  83286NED en 83285NED per sector). `Peilmoment` loopt van 1 tot en met 9 jaar na de start, `Startjaar` is elk tweede
+- **Ho, rendement na 4, 5 of 7 jaar**: de CBS-cohorten van starters in het ho: 83282NED voor hbo en wo samen,
+  83286NED voor het hbo (ook associate degree) en 83285NED voor het wo (met de dimensie `Studiefase startjaar`). Welke
+  tabel, en dus welke populatie, volgt uit de sector in de vraag; de beschrijving van de optie noemt haar. `Peilmoment` loopt van 1 tot en met 9 jaar na de start, `Startjaar` is elk tweede
   jaar (2008 tot en met 2022). Alleen landelijk: DUO volgt geen studenten (docs/dashboards.md), dus er is geen
   rendement per instelling, en een rendementsvraag krijgt geen vraag naar de regio.
 - **Termijn**: een rendementsvraag aan het ho krijgt de termijn als eigen vraag (na 4, 5 of 7 jaar; 5 aanbevolen).
@@ -30,7 +31,8 @@ komen uit de bronnen zelf, en elke optie hieronder is aan een dimensie van die b
   (ho) of 85356NED (mbo).
 
 Na de keuze noemt de Uitgangspunt-regel wat het cijfer is (`uitgangspunt_delen`, agent/uitgangspunt.py): bij het ho
-landelijk en bachelorstarters, bij het mbo dat het diplomaresultaat geen rendement van starters is.
+landelijk en de populatie van de cohorttabel die de beurt laadde (alleen als ze er een laadde), bij het mbo dat het
+diplomaresultaat geen rendement van starters is.
 
 Bewust niet als optie, uit de bijlage:
 
@@ -48,12 +50,17 @@ from __future__ import annotations
 
 import re
 
-from .bepaald import HO, MBO, periode, regio, sector
+from ..selectie import laadkey, stapkeys
+from .bepaald import HO, MBO, periode, regio, sector, typen
 from .motor import Context, Dimensie, Profiel
 from .opties import PERIODE, regio_van_studenten
 
 _TELLING = re.compile(r"\b(hoeveel|aantal(?:len)?|percentage|aandeel)\b", re.IGNORECASE)
-_DIPLOMA = re.compile(r"\b(\w*diploma\w*|gediplomeerd\w*|afgestudeerd\w*)\b", re.IGNORECASE)
+# Ook het werkwoord: "studeerden in 2023/24 af", "studeert af", "afstuderen" (#1369).
+_DIPLOMA = re.compile(
+    r"\b(\w*diploma\w*|gediplomeerd\w*|afgestudeerd\w*|afstuderen|studeer\w*(?:\s+[\w'/-]+){0,5}?\s+af)\b",
+    re.IGNORECASE,
+)
 # "Hoeveel diploma's" vraagt een aantal, geen rendement: dan hoeft de definitie niet gevraagd.
 _AANTAL = re.compile(r"\b(hoeveel|aantal(?:len)?)\b", re.IGNORECASE)
 # Een rendement: ook slagen, studiesucces en "halen hun diploma" (#1334). "Hoeveel diploma's werden uitgereikt?" blijft
@@ -83,9 +90,21 @@ _TERMIJNEN = {
     "zeven": RENDEMENT_7,
 }
 
-# Wat het cijfer is, voor de Uitgangspunt-regel na de keuze (agent/uitgangspunt.py).
-UITGANGSPUNT_HO = "ho-rendement: landelijk, bachelorstarters"
+# Wat het cijfer is, voor de Uitgangspunt-regel na de keuze (agent/uitgangspunt.py): bij het ho gevolgd door de
+# populatie van de geladen cohorttabel (#1368).
+UITGANGSPUNT_HO = "ho-rendement: landelijk"
 UITGANGSPUNT_MBO = "diplomaresultaat: geen rendement van starters"
+
+
+# Per CBS-cohorttabel: wie er starten en welk diploma telt (#1368). 83282NED telt hbo en wo samen, 83286NED het hbo
+# met de associate degree, 83285NED het wo; de studiefase (bachelor of master) is daar een dimensie.
+COHORTEN = {
+    "83282NED": ("starters in het ho, hbo en wo samen", "ho-diploma"),
+    "83286NED": ("starters in het hbo, ook associate degree", "hbo-diploma"),
+    "83285NED": ("starters in het wo", "wo-diploma"),
+}
+_HBO = re.compile(r"\b(hbo|hbo-\w+|hogescho(?:ol|len)\w*|associate degree)\b", re.IGNORECASE)
+_WO = re.compile(r"\b(wo|wo-\w+|universiteit\w*)\b", re.IGNORECASE)
 
 
 def _herkent(ctx: Context) -> bool:
@@ -138,25 +157,70 @@ def _niveau(ctx: Context) -> str | None:
     return "" if _NIVEAU.search(ctx.vraag) or _rendement_gevraagd(ctx) or _DIPLOMARESULTAAT.search(ctx.vraag) else None
 
 
-def _rendement(label: str, jaren: int, aanbevolen: bool = False) -> dict:
+_DIPLOMA_HO_AANTAL = {
+    "label": AANTAL,
+    "beschrijving": "Gediplomeerden per studiejaar, per instelling (DUO) of landelijk (CBS).",
+    "aanbevolen": True,
+}
+
+
+def cohorttabel(ctx: Context) -> str:
+    """De CBS-cohorttabel die bij de sector in de vraag past: hbo of wo alleen, anders hbo en wo samen (#1368)."""
+    soorten = typen(ctx)
+    hbo = bool(_HBO.search(ctx.vraag)) or "hbo" in soorten
+    wo = bool(_WO.search(ctx.vraag)) or "wo" in soorten
+    if hbo and not wo:
+        return "83286NED"
+    return "83285NED" if wo and not hbo else "83282NED"
+
+
+def _rendement(label: str, jaren: int, aanbevolen: bool = False, tabel: str = "83282NED") -> dict:
+    populatie, diploma = COHORTEN[tabel]
     optie = {
         "label": label,
-        "beschrijving": f"Welk deel van de bachelorstarters van één jaar na {jaren} jaar een ho-diploma heeft: "
-        "landelijk, hbo en wo samen, uit de CBS-cohorten; niet per instelling.",
+        "beschrijving": f"Welk deel van één startjaar ({populatie}) na {jaren} jaar een {diploma} heeft: "
+        f"landelijk, uit CBS-cohorttabel {tabel}; niet per instelling.",
     }
     return {**optie, "aanbevolen": True} if aanbevolen else optie
 
 
-def uitgangspunt_delen(vraag: str) -> list[str]:
-    """Wat een rendement is, voor de Uitgangspunt-regel: `vraag` is de vraag met de gekozen opties.
+def _definitie_ho_opties(ctx: Context) -> tuple[dict, ...]:
+    tabel = cohorttabel(ctx)
+    return (
+        _DIPLOMA_HO_AANTAL,
+        _rendement(RENDEMENT_4, 4, tabel=tabel),
+        _rendement(RENDEMENT_5, 5, tabel=tabel),
+        _rendement(RENDEMENT_7, 7, tabel=tabel),
+    )
 
-    Een termijn bij een rendement is het ho-rendement (landelijk, bachelorstarters); het diplomaresultaat van het mbo is
-    geen rendement van starters. Een aantal diploma's krijgt niets."""
+
+def _termijn_opties(ctx: Context) -> tuple[dict, ...]:
+    tabel = cohorttabel(ctx)
+    return (
+        _rendement(RENDEMENT_4, 4, tabel=tabel),
+        _rendement(RENDEMENT_5, 5, aanbevolen=True, tabel=tabel),
+        _rendement(RENDEMENT_7, 7, tabel=tabel),
+    )
+
+
+def _geladen_cohorten(steps: list[tuple[str, str]]) -> list[str]:
+    """De CBS-cohorttabellen waarop de toolstappen rusten, in volgorde: de laadkey "cbs:<tabel>[:…]" van elke key."""
+    tabellen = (laadkey(k).split(":")[1] for _, result in steps for k in stapkeys(result) if k.startswith("cbs:"))
+    return [t for t in dict.fromkeys(tabellen) if t in COHORTEN]
+
+
+def uitgangspunt_delen(vraag: str, steps: list[tuple[str, str]]) -> list[str]:
+    """Wat een rendement is, voor de Uitgangspunt-regel: `vraag` is de vraag met de gekozen opties, `steps` de
+    toolstappen van de beurt.
+
+    Een termijn bij een rendement is het ho-rendement, landelijk, met de populatie van de cohorttabel die de beurt
+    laadde (#1368); laadde ze er geen (DUO, de Studiekeuzedatabase), dan zegt de regel er niets over. Het
+    diplomaresultaat van het mbo is geen rendement van starters. Een aantal diploma's krijgt niets."""
     ctx = Context(vraag)
     uit = []
-    if _rendement_gevraagd(ctx) and _TERMIJN.search(vraag):
-        uit.append(UITGANGSPUNT_HO)
-    if re.search(r"\bdiplomaresultaat\b", vraag, re.IGNORECASE):
+    if steps and _rendement_gevraagd(ctx) and _TERMIJN.search(vraag):
+        uit += [f"{UITGANGSPUNT_HO}, {COHORTEN[t][0]} (CBS {t})" for t in _geladen_cohorten(steps)]
+    if steps and re.search(r"\bdiplomaresultaat\b", vraag, re.IGNORECASE):
         uit.append(UITGANGSPUNT_MBO)
     return uit
 
@@ -179,18 +243,10 @@ DIPLOMAS = Profiel(
             "diploma_ho",
             "Diploma's",
             "Wat wil je weten?",
-            (
-                {
-                    "label": AANTAL,
-                    "beschrijving": "Gediplomeerden per studiejaar, per instelling (DUO) of landelijk (CBS).",
-                    "aanbevolen": True,
-                },
-                _rendement(RENDEMENT_4, 4),
-                _rendement(RENDEMENT_5, 5),
-                _rendement(RENDEMENT_7, 7),
-            ),
+            (_DIPLOMA_HO_AANTAL, _rendement(RENDEMENT_4, 4), _rendement(RENDEMENT_5, 5), _rendement(RENDEMENT_7, 7)),
             _definitie_ho,
             alleen_bij=("sector", HO),
+            opties_bij=_definitie_ho_opties,
         ),
         Dimensie(
             "termijn",
@@ -199,6 +255,7 @@ DIPLOMAS = Profiel(
             (_rendement(RENDEMENT_4, 4), _rendement(RENDEMENT_5, 5, aanbevolen=True), _rendement(RENDEMENT_7, 7)),
             _termijn,
             alleen_bij=("sector", HO),
+            opties_bij=_termijn_opties,
         ),
         Dimensie(
             "diploma_mbo",

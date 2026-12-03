@@ -17,11 +17,12 @@ from .studenten import STUDENTEN
 from .uitval import UITVAL
 from .vacatures import VACATURES
 
-# De volgorde bepaalt welk profiel een vraag krijgt: instroom en vacatures noemen een eigen woord ("eerstejaars",
-# "vacatures") dat ook in een telling van studenten of diploma's kan staan; uitval staat voor prognose, want
-# "voortijdig schoolverlaters" is geen "schoolverlaters"; prognose staat voor diploma's ("arbeidsmarktperspectief van
-# afgestudeerden"); studenten is het laatste, de telling van personen waar geen ander woord bij staat.
-PROFIELEN: tuple[Profiel, ...] = (INSTROOM, VACATURES, UITVAL, PROGNOSE, DIPLOMAS, STUDENTEN)
+# De volgorde bepaalt welk profiel een vraag krijgt: uitval staat eerst, want "hoeveel eerstejaars vallen uit" vraagt
+# uitval, geen instroom (#1369), en voor prognose, want "voortijdig schoolverlaters" is geen "schoolverlaters";
+# instroom en vacatures noemen een eigen woord ("eerstejaars", "vacatures") dat ook in een telling van studenten of
+# diploma's kan staan; prognose staat voor diploma's ("arbeidsmarktperspectief van afgestudeerden"); studenten is het
+# laatste, de telling van personen waar geen ander woord bij staat.
+PROFIELEN: tuple[Profiel, ...] = (UITVAL, INSTROOM, VACATURES, PROGNOSE, DIPLOMAS, STUDENTEN)
 
 
 def kies(ctx: Context) -> Profiel | None:
