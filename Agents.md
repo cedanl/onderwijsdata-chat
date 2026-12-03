@@ -178,6 +178,14 @@ python scripts/harbor_onderhoud.py opruimen --uitvoeren   # echt verwijderen
 harbor-cli opent zonder `-o json` een interactief scherm; het script geeft dat altijd mee. Zonder PyYAML lokaal:
 `uv run --no-project --python python3 --with pyyaml python scripts/harbor_onderhoud.py …`.
 
+**harbor-cli-pin.** Job `harbor:onderhoud` downloadt harbor-cli en controleert het archief met `sha256sum -c` tegen
+`HARBOR_CLI_SHA256`. Die waarde komt uit `checksums.txt` van de release van `HARBOR_CLI_VERSIE` op
+goharbor/harbor-cli, de regel van `harbor-cli_<versie>_linux_amd64.tar.gz`; niet uit een eigen download van een ander
+bestand (een ander platform, `.deb` of zip). Ter vergelijking mag je dat archief downloaden en `sha256sum` draaien:
+beide waarden moeten gelijk zijn. Bij een versie-bump veranderen `HARBOR_CLI_VERSIE`, `HARBOR_CLI_SHA256` en de
+bronregel erboven samen; `tests/test_harbor_onderhoud.py` controleert dat de bronregel het archief van die versie
+noemt. Haal de `sha256sum -c` nooit weg om een rode job groen te krijgen.
+
 Benodigde Harbor-rechten van de robot:
 
 | Onderdeel | Rechten |
