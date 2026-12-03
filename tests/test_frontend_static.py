@@ -301,7 +301,9 @@ def test_een_schrijvende_methode_op_een_gereserveerd_pad_is_een_404(tmp_path, pa
     assert resp.json() == {"detail": NIET_GEVONDEN}
 
 
-@pytest.mark.parametrize("pad", ["/chat", "/dashboards/landelijk", "/statusbalk", "/users", "/documenten", "/.well-knownx"])
+@pytest.mark.parametrize(
+    "pad", ["/chat", "/dashboards/landelijk", "/statusbalk", "/users", "/documenten", "/.well-knownx"]
+)
 def test_een_spa_pad_naast_een_gereserveerd_pad_blijft_de_spa(tmp_path, pad):
     # Alleen het segment is gereserveerd, niet elk pad dat met die letters begint.
     resp = TestClient(_app_met_eigen_routes(tmp_path)).get(pad)

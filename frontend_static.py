@@ -39,7 +39,17 @@ _ROOT_BESTANDEN = {
 # Paden die nooit de app-shell geven, met alles eronder: zonder echte route een JSON-404 (#482, #1239, #1277). De frontend heeft
 # geen client-route met een van deze namen; docs/routing.md noemt ze. /.well-known (#1371): daar zoeken MCP-clients OAuth- en
 # OIDC-metadata; HTML met 200 gaf hun een parse-fout in plaats van "geen metadata".
-GERESERVEERDE_PADEN = ("/api", "/docs", "/redoc", "/openapi.json", "/status", "/session", "/user", "/mcp", "/.well-known")
+GERESERVEERDE_PADEN = (
+    "/api",
+    "/docs",
+    "/redoc",
+    "/openapi.json",
+    "/status",
+    "/session",
+    "/user",
+    "/mcp",
+    "/.well-known",
+)
 
 
 class _StatischMetCache(StaticFiles):
