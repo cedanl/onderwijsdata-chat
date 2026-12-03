@@ -9,6 +9,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from core.config import prompt_library_adres
+
 _ROOT = Path(__file__).resolve().parent.parent
 _CHART = yaml.safe_load((_ROOT / "charts/onderwijsdata-chat/values.yaml").read_text())
 _OMGEVINGEN = sorted(p.parent for p in _ROOT.glob("manifests/*/values.yaml"))
@@ -48,6 +50,24 @@ def test_app_url_van_test_is_de_testapp():
     env = {e["name"]: e.get("value") for e in values["env"]}
     host = values["ingress"]["web"]["hosts"][0]["host"]
     assert env["APP_URL"] == f"https://{host}"
+
+
+# De verwijzing naar de Prompt Library staat aan op test en playground; de andere omgevingen laten haar leeg, zoals
+# het chart.
+_PROMPT_LIBRARY = {
+    "test": "https://prompt-library.test.sdp.surf.nl",
+    "playground": "https://prompt-library.playground.sdp.surf.nl",
+}
+
+
+@pytest.mark.parametrize("omgeving", _OMGEVINGEN, ids=lambda p: p.name)
+def test_prompt_library_alleen_op_test_en_playground(omgeving):
+    env = {e["name"]: e.get("value") for e in _values(omgeving).get("env") or []}
+    verwacht = _PROMPT_LIBRARY.get(omgeving.name)
+    assert env.get("PROMPT_LIBRARY_BASE_URL") == verwacht
+    if verwacht:
+        # Een ongeldige waarde laat de app niet starten: de validatie van de app moet haar ongewijzigd accepteren.
+        assert prompt_library_adres(verwacht) == verwacht
 
 
 # ── Opschoning na de bewaartermijn (#485): CronJob in de chart, per omgeving aan of uit ──
