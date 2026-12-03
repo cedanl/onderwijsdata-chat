@@ -135,6 +135,10 @@ _DOORSTROOM = {
     "instroomprognose op basis van havo 4 en havo 5",
     "Hoeveel instroom van havisten verwachten we de komende jaren?",
     "Hoeveel toekomstige eerstejaars zitten op het vwo?",
+    # Instroom uit het vo, ook als samenstelling na "instroom" (#1337).
+    "instroom vanuit het vwo",
+    "instroom uit havo en vwo",
+    "instroom havo-leerlingen",
 }
 # Geen doorstroom: een losse vo-vraag, doorstroom of mbo zonder vo-niveau, vsv zonder terugkeer, of po/(v)so erbij.
 _GEEN_DOORSTROOM = {
@@ -164,6 +168,10 @@ _GEEN_DOORSTROOM = {
     "Hoeveel eerstejaars vwo?",
     "eerstejaars havo per gemeente",
     "Hoeveel instroom heeft het vmbo?",
+    # Ook zonder voorzetsel (#1337).
+    "instroom vmbo per gemeente",
+    "Hoeveel instroom vmbo per gemeente?",
+    "instroom leerlingen vwo 2024",
     "Hoeveel examenkandidaten havo en vwo zijn er per jaar?",
     # Instroom zonder vo-niveau opent niets (de lek van 6 oktober).
     "instroom per instelling",

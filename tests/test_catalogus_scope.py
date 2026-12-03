@@ -57,6 +57,18 @@ def test_dezelfde_zoekterm_bij_een_vraag_over_het_vo_is_out_of_scope():
         assert envelop(search_catalog("havo"))["status"] == "out_of_scope"
 
 
+@pytest.mark.parametrize(
+    "vraag", ["instroom vmbo per gemeente", "Hoeveel instroom vmbo per gemeente?", "instroom leerlingen vwo 2024"]
+)
+def test_instroom_binnen_het_vo_zonder_voorzetsel_geeft_geen_vo_context(vraag):
+    """Instroom binnen het vo blijft dicht, ook zonder "in" of "op" (#1337)."""
+    with ho_markers.beurtvraag(vraag):
+        uitkomst = envelop(search_catalog(vraag))
+
+    gevonden = {k["dataset_id"] for k in uitkomst["kandidaten"]}
+    assert not gevonden & set(scopeprofiel.VO_CONTEXT)
+
+
 @pytest.mark.parametrize("zoekterm", ["basisonderwijs leerlingen", "vo examens"])
 def test_een_mcp_client_krijgt_out_of_scope_bij_een_po_of_vo_zoekterm(zoekterm):
     tekst, is_fout = mcp_server.voer_uit("search_catalog", {"query": zoekterm})
