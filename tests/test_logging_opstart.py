@@ -22,6 +22,7 @@ import uvicorn
 import uvicorn.config
 from websockets.exceptions import InvalidStatus
 from websockets.sync.client import connect
+from websockets.typing import Origin
 
 import logging_config
 
@@ -158,7 +159,7 @@ def test_het_logniveau_van_de_app_geldt_ook_voor_uvicorn(logging_zoals_uvicorn_h
 
 # --- #1349: de WebSocket-regel van uvicorn noemt geen client-adres en geen query ---
 
-_VREEMDE_ORIGIN = "https://elders.example"
+_VREEMDE_ORIGIN = Origin("https://elders.example")
 
 
 async def _chat_app(scope, receive, send):
@@ -185,6 +186,7 @@ def uvicorn_server(logging_zoals_uvicorn_het_laat):
     logging_config.setup_logging(level="INFO", json_format=True)
     buffer = io.StringIO()
     [handler] = logging.getLogger().handlers
+    assert isinstance(handler, logging.StreamHandler)
     handler.setStream(buffer)
     sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -213,7 +215,7 @@ def uvicorn_server(logging_zoals_uvicorn_het_laat):
 
 def test_de_websocket_regel_van_uvicorn_noemt_geen_adres_en_geen_query(uvicorn_server):
     url, buffer = uvicorn_server
-    eigen = "http://127.0.0.1"
+    eigen = Origin("http://127.0.0.1")
     for ip in ("198.51.100.41", "2001:db8::41"):
         with connect(url, origin=eigen, additional_headers={"X-Forwarded-For": ip, "Cookie": "token=t"}):
             pass
