@@ -190,7 +190,14 @@ def uvicorn_server(logging_zoals_uvicorn_het_laat):
     sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     sock.bind(("127.0.0.1", 0))
     server = uvicorn.Server(
-        uvicorn.Config(_chat_app, host="127.0.0.1", port=sock.getsockname()[1], forwarded_allow_ips="*", log_config=None, lifespan="off")
+        uvicorn.Config(
+            _chat_app,
+            host="127.0.0.1",
+            port=sock.getsockname()[1],
+            forwarded_allow_ips="*",
+            log_config=None,
+            lifespan="off",
+        )
     )
     draad = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
     draad.start()
