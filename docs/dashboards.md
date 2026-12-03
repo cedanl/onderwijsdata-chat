@@ -176,9 +176,14 @@ Landelijk heten zoals op Mijn instelling ("BOL voltijd", "Extraneus"), niet naar
   totaal, dus de som wijkt daarvan af.
 - **Aanbod in de arbeidsmarktmatch** (`gediplomeerden_per_sector`): gediplomeerden per sector, gemiddeld over de
   laatste drie diplomajaren: per ho-onderdeel uit `p04hogdipl`, per mbo-hoofdgroep uit `gediplomeerde-mbo-studenten`.
-  Eerder stond voor het mbo `TOTAAL MBO` (ingeschrevenen) in dit veld.
+  Eerder stond voor het mbo `TOTAAL MBO` (ingeschrevenen) in dit veld. Een onderdrukte diplomacel (DUO publiceert
+  aantallen van 1 tot en met 4 niet) telt niet mee: `onderdrukt.gediplomeerden_per_sector` geeft per sector het aantal
+  lege cellen in de diplomajaren van het gemiddelde, alleen voor sectoren met minstens één. Het aanbod van zo'n sector
+  is dan een ondergrens: de grafiek "Gediplomeerden en vacatures per sector" zet "ten minste" in de tooltip en de
+  waardentabel en noemt die sectoren in een noot eronder.
 - **Aansluiting op de arbeidsmarkt** (`match_score`): per sector het aandeel in de vacatures van zijn bedrijfstakken
-  (`vacatures_per_sector`) tegenover het aandeel in de gediplomeerden, beide binnen de sectoren van de instelling. De
+  (`vacatures_per_sector`) tegenover het aandeel in de gediplomeerden, beide binnen de sectoren van de instelling met
+  vacaturegegevens (een sector zonder koppeling of zonder CBS-cijfer telt in geen van beide noemers mee). De
   vacatures zijn het gemiddelde van de laatste vier kwartalen van CBS 83599NED per SBI-sectie
   (`vacatures_per_bedrijfstak`), verdeeld over de sectoren met de koppeltabel `data/sbi_onderwijssector.csv` (kolom mbo,
   of hbo of wo naar het type van de instelling; `sector_sbi_mapping` geeft per sector zijn secties). Het team stelde die
@@ -186,7 +191,11 @@ Landelijk heten zoals op Mijn instelling ("BOL voltijd", "Extraneus"), niet naar
   indicatie. Een sectie bij meer sectoren telt voor elk naar rato mee, zodat de som het totaal blijft. Schaarste als het
   vacature-aandeel meer dan `_MATCH_DREMPEL` (1,2) keer het diploma-aandeel is, overaanbod omgekeerd, anders evenwicht;
   `None` voor een sector zonder koppeling, met in `match_weggelaten` "geen vacaturegegevens per bedrijfstak voor deze
-  sector" (zoals Entree en sectoroverstijgend). `match_duiding` zegt waar de score op rust: `drempel`,
+  sector" (zoals Entree en sectoroverstijgend). Het label wordt twee keer berekend: met de gemiddelden zoals ze zijn, en
+  met elke onderdrukte diplomacel als 1 (per sector `onderdrukt.gediplomeerden_per_sector` gedeeld door het aantal
+  diplomajaren erbij, voor alle sectoren tegelijk, dus ook in de noemer). Verschilt het label, dan zijn `match_score`
+  en `match_verhouding` van die sector `None` en staat in `match_weggelaten` "label hangt af van onderdrukte
+  diplomacellen: DUO publiceert aantallen van 1 tot en met 4 niet". `match_duiding` zegt waar de score op rust: `drempel`,
   `min_gediplomeerden`, `vacatures` (bron, tabel, link, licentie, `periode` en `perioden` van het gemiddelde,
   `kwartalen` en `voorlopig`) met `peildatum_ouderdom_maanden` en `verouderd` van het laatste kwartaal, `diplomajaren`
   (de jaren van het gemiddelde), `roa_versie`, `koppeltabel` (`herkomst`: "met de hand opgesteld door het team, geen
@@ -206,8 +215,9 @@ Landelijk heten zoals op Mijn instelling ("BOL voltijd", "Extraneus"), niet naar
 - **Kleine sectoren**: een sector met minder dan `_MATCH_MIN_GEDIPLOMEERDEN` (30) gediplomeerden per jaar (het
   gemiddelde over drie jaar) krijgt geen label en geen verhouding: daar verschoof één diploma de verhouding met
   tientallen procenten (Tilburg University, Techniek: 52,15 bij 63 gediplomeerden; BUas 7,73 bij 13). Hij telt wel mee
-  in de totalen, dus de aandelen van de andere sectoren veranderen niet. `match_weggelaten` geeft per sector zonder
-  label de reden (te weinig gediplomeerden, geen koppeling met een bedrijfstak, geen cijfer van CBS, geen vacatures);
+  in beide noemers, dus de aandelen van de andere sectoren veranderen niet. `match_weggelaten` geeft per sector zonder
+  label de reden (te weinig gediplomeerden, geen koppeling met een bedrijfstak, geen cijfer van CBS, geen vacatures,
+  een label dat van onderdrukte diplomacellen afhangt);
   het dashboard noemt ze per reden. De duiding zegt ook dat teller en noemer verschillende grootheden zijn: een
   gemiddelde voorraad vacatures over vier kwartalen in de provincie tegen een jaarlijkse stroom diploma's van één
   instelling.

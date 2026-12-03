@@ -14,21 +14,26 @@ ChartJS.register(CategoryScale, LinearScale, BarElement, LineElement, PointEleme
 // Diplomas vs. vacancies per sector. The backend counts a CBS industry (SBI section) shared by several sectors
 // pro rata (#455, #1225), so the vacancy series is its per-sector count, not a sum over industries.
 // Aflopend op gediplomeerden en zonder sector met 0 of zonder waarde; die staan in `weggelaten`. Een sector zonder
-// vacaturetelling krijgt geen staaf, geen 0 (#902).
-export function buildSupplyDemandData(gediplomeerdenPerSector, vacaturesPerSector) {
+// vacaturetelling krijgt geen staaf, geen 0 (#902). `onderdrukt` ({sector: lege diplomacellen}, #1342): het aanbod van
+// zo'n sector is een ondergrens; de reeks Gediplomeerden zegt per staaf of dat zo is (`ondergrens`, voor tooltip en
+// tabel) en `onderdrukt` noemt die getekende sectoren met hun label, voor de noot (OndergrensCategorieen).
+export function buildSupplyDemandData(gediplomeerdenPerSector, vacaturesPerSector, onderdrukt) {
   if (!gediplomeerdenPerSector || !vacaturesPerSector) return null
   const alle = Object.keys(gediplomeerdenPerSector)
   const sectors = alle
     .filter(s => gediplomeerdenPerSector[s] > 0)
     .sort((a, b) => gediplomeerdenPerSector[b] - gediplomeerdenPerSector[a])
   if (!sectors.length) return null
+  const label = s => SECTOR_LABELS[s] || s
+  const ondergrens = sectors.map(s => (onderdrukt?.[s] ?? 0) > 0)
   return {
-    labels: sectors.map(s => SECTOR_LABELS[s] || s),
+    labels: sectors.map(label),
     datasets: [
-      { label: 'Gediplomeerden', data: sectors.map(s => gediplomeerdenPerSector[s]), backgroundColor: CHART_COLORS[0], borderWidth: 0, borderRadius: 4 },
+      { label: 'Gediplomeerden', data: sectors.map(s => gediplomeerdenPerSector[s]), ondergrens, backgroundColor: CHART_COLORS[0], borderWidth: 0, borderRadius: 4 },
       { label: 'Vacatures (bedrijfstakken)', data: sectors.map(s => vacaturesPerSector[s] ?? null), backgroundColor: CHART_COLORS[2], borderWidth: 0, borderRadius: 4 },
     ],
-    weggelaten: alle.filter(s => !sectors.includes(s)).map(s => SECTOR_LABELS[s] || s),
+    weggelaten: alle.filter(s => !sectors.includes(s)).map(label),
+    onderdrukt: Object.fromEntries(sectors.filter((_, i) => ondergrens[i]).map(s => [label(s), onderdrukt[s]])),
   }
 }
 

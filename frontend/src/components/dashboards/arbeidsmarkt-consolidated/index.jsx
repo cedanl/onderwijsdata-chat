@@ -5,7 +5,7 @@ import {
   useDarkMode, DashboardShell, SectionHeader, RegioBadges,
   RoaSection, PrognoseSection, VacatureSection,
   darkColors, horizontalBarOpts, staafHoogte, SECTOR_LABELS, ChartCard, Grafiek, oordeelKleur,
-  DashboardSources, bronnenVan, bronBadge, buildSupplyDemandData, WeggelatenNoot,
+  DashboardSources, bronnenVan, bronBadge, buildSupplyDemandData, WeggelatenNoot, OndergrensCategorieen,
   NietGeladen, DeelLading, gatenVan, VacatureBron, MatchDuiding, cbsBron, jarenTekst, fmt,
   MatchVerhoudingChart, MatchWeggelaten, MATCH_OORDEEL, MATCH_LABELS, MATCH_GRAFIEK_VANAF,
 } from '../shared/index'
@@ -57,14 +57,16 @@ export function MatchScoreSection({ matchScore, verhouding, weggelaten, duiding,
   )
 }
 
-function SupplyDemandChart({ gediplomeerdenPerSector, vacaturesPerSector, duiding, dark }) {
+// Een sector met onderdrukte diplomacellen (`onderdrukt`, #1342) heeft als aanbod een ondergrens: "ten minste" in de
+// tooltip en de tabel, en de noot eronder noemt die sectoren.
+function SupplyDemandChart({ gediplomeerdenPerSector, vacaturesPerSector, onderdrukt, duiding, dark }) {
   const chartData = useMemo(
-    () => buildSupplyDemandData(gediplomeerdenPerSector, vacaturesPerSector),
-    [gediplomeerdenPerSector, vacaturesPerSector],
+    () => buildSupplyDemandData(gediplomeerdenPerSector, vacaturesPerSector, onderdrukt),
+    [gediplomeerdenPerSector, vacaturesPerSector, onderdrukt],
   )
 
   if (!chartData) return null
-  const { weggelaten, ...barData } = chartData
+  const { weggelaten, onderdrukt: ondergrens, ...barData } = chartData
   const { label } = darkColors(dark)
   const baseOpts = horizontalBarOpts(dark)
   const jaren = jarenTekst(duiding?.diplomajaren)
@@ -83,6 +85,7 @@ function SupplyDemandChart({ gediplomeerdenPerSector, vacaturesPerSector, duidin
             },
           },
         }} />
+      <OndergrensCategorieen onderdrukt={ondergrens} />
       <WeggelatenNoot namen={weggelaten} reden="geen gediplomeerden in de laatste drie jaar" />
     </ChartCard>
   )
@@ -142,6 +145,7 @@ export function InlineDashboardArbeidsmarkt({ instelling }) {
         <SupplyDemandChart
           gediplomeerdenPerSector={matchData?.gediplomeerden_per_sector}
           vacaturesPerSector={matchData?.vacatures_per_sector}
+          onderdrukt={matchData?.onderdrukt?.gediplomeerden_per_sector}
           duiding={matchData?.match_duiding}
           dark={dark}
         />
