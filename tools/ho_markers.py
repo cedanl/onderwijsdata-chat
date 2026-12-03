@@ -18,8 +18,9 @@ het mbo"), en een vraag die het po noemt opent zo niets: po en (v)so blijven dic
 schoolverlaters (vsv) zijn geen vo-niveau, maar hun terugkeer in het onderwijs is wel doorstroom.
 Naast een vo-niveau telt ook de instroom in vervolgonderwijs als vervolgdoel (#1039, seminar): "instroom",
 "eerstejaars" en "aankomende/toekomstige/potentiële studenten" ("Hoeveel potentiële eerstejaars zitten nu in havo 4?").
-Instroom binnen het vo ("instroom in de havo", "Hoeveel eerstejaars zitten er op het vwo?") blijft dicht, behalve met
-een van die drie bijvoeglijke naamwoorden ervoor: die zeggen dat het om toekomstige studenten gaat.
+Instroom binnen het vo ("instroom in de havo", "instroom vmbo per gemeente", "Hoeveel eerstejaars zitten er op het
+vwo?") blijft dicht, behalve met een van die drie bijvoeglijke naamwoorden ervoor: die zeggen dat het om toekomstige
+studenten gaat.
 
 De poort kijkt naar de vraag van de gebruiker, niet naar de zoekterm van het model (#597): anders opent
 het model de poort door zelf "hbo" of "doorstroom" toe te voegen. `run()` zet die vraag per beurt
@@ -84,6 +85,9 @@ _VO_INSTROOM = re.compile(
     rf"\b(?:instro\w*|eerstejaars\w*)\s+(?:\w+\s+){{0,2}}?(?:in|op|naar)\s+(?:het\s+|de\s+|een\s+)?{_VO_SOORT}\b"
     # "Hoeveel instroom heeft het vmbo?"
     rf"|\binstro\w*\s+(?:heeft|hebben|had|hadden)\s+(?:het\s+|de\s+)?{_VO_SOORT}\b"
+    # Zonder voorzetsel: "instroom vmbo per gemeente", "instroom leerlingen vwo" (#1337). Een samenstelling of
+    # persoonsnaam erna ("instroom havo-leerlingen", "vwo'ers") is wel instroom uit het vo, en "van"/"uit" ook.
+    rf"|\binstro\w*\s+(?:leerlingen?\s+)?{_VO_SOORT}(?![-\w'’])"
     # "eerstejaars havo", "havo-eerstejaars": de eerste klas van die vo-soort
     rf"|\beerstejaars\w*\s+{_VO_SOORT}\b|\b{_VO_SOORT}[-\s]eerstejaars\b",
     re.IGNORECASE,
