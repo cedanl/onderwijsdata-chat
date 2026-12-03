@@ -223,11 +223,13 @@ def test_een_storing_bij_de_controle_geeft_een_melding_geen_run_en_de_verbinding
     echte = db.is_token_revoked
     aanroepen = {"n": 0}
 
-    def eerst_goed_dan_storing(*args):
-        aanroepen["n"] += 1
+    def eerst_goed_dan_storing(token_hash, user_hash, start):
+        # Elke controle begint met het pseudoniem; de terugval op de oude vorm (core/auth.py) hoort bij dezelfde.
+        if user_hash.startswith("h1:"):
+            aanroepen["n"] += 1
         if aanroepen["n"] > 1:
             raise sqlite3.OperationalError("database is locked")
-        return echte(*args)
+        return echte(token_hash, user_hash, start)
 
     monkeypatch.setattr(db, "is_token_revoked", eerst_goed_dan_storing)
     with _verbind(client, _token()) as ws:
@@ -308,10 +310,12 @@ def test_een_login_na_het_verwijderen_geldt_weer(client):
 # ── De tabel revoked_users ───────────────────────────────────────────────────
 
 
-def test_revoked_users_bewaart_alleen_een_hash_tot_alle_tokens_verlopen_zijn(client):
+def test_revoked_users_bewaart_alleen_een_pseudoniem_tot_alle_tokens_verlopen_zijn(client):
+    """Een kale SHA-256 van een accountnaam (met SRAM een e-mailadres) is terug te rekenen: de rij krijgt een HMAC."""
     import hashlib
 
     from core import auth
+    from core.pseudoniem import pseudoniem
     from persistence import db
 
     nu = int(time.time())
@@ -321,10 +325,81 @@ def test_revoked_users_bewaart_alleen_een_hash_tot_alle_tokens_verlopen_zijn(cli
         rijen = [dict(r) for r in db._execute(conn, "SELECT * FROM revoked_users")]
         assert db._execute(conn, "SELECT COUNT(*) AS n FROM revoked_tokens").fetchone()["n"] == 0
     [rij] = rijen
-    assert rij["user_hash"] == hashlib.sha256(b"anna").hexdigest()
+    assert rij["user_hash"] == pseudoniem("revoked_users", "anna")
+    assert rij["user_hash"].startswith("h1:")
+    assert rij["user_hash"] != hashlib.sha256(b"anna").hexdigest()
     assert "anna" not in str(rij)
     assert nu <= rij["revoked_before"] <= int(time.time())
     assert rij["expires_at"] == rij["revoked_before"] + max(auth.SESSION_MAX, 24 * UUR)
+
+
+def test_na_verwijderen_en_opnieuw_inloggen_geldt_alleen_het_nieuwe_token(client, monkeypatch):
+    from core import auth
+    from routes import auth as auth_routes
+
+    monkeypatch.setattr(auth_routes, "AUTH_ENABLED", True)
+    monkeypatch.setattr(auth_routes, "USERS", {"anna": "geheim"})
+    monkeypatch.setattr(auth_routes, "_login_limiter", RateLimiter(max_attempts=100, window_seconds=600))
+    oud = _token("anna", start=int(time.time()) - 60)
+
+    assert _verwijder(client, oud).status_code == 200
+    # De volgende login valt zeker in een latere seconde dan de intrekking (zie de test hierboven).
+    monkeypatch.setattr(auth, "time", Klok(int(time.time()) + 1))
+    login = client.post("/api/auth/login", json={"username": "anna", "password": "geheim"})
+    assert login.status_code == 200
+
+    assert client.get("/api/conversations", headers=_bearer(oud)).status_code == 401
+    assert client.get("/api/conversations", headers=_bearer(login.json()["token"])).status_code == 200
+
+
+def _oude_vorm(gebruiker: str) -> str:
+    import hashlib
+
+    return hashlib.sha256(gebruiker.encode()).hexdigest()
+
+
+def _nieuwe_vorm(gebruiker: str) -> str:
+    from core.pseudoniem import pseudoniem
+
+    return pseudoniem("revoked_users", gebruiker)
+
+
+@pytest.mark.parametrize("vorm", [_oude_vorm, _nieuwe_vorm], ids=["kale-sha256", "pseudoniem"])
+def test_een_intrekking_in_beide_vormen_geldt_voor_eerdere_tokens_niet_voor_latere(runs, vorm):
+    """Een rij van vóór het pseudoniem (kale SHA-256) blijft in de overgang gelden tot hij verloopt."""
+    from core import auth
+    from persistence import db
+
+    nu = int(time.time())
+    db.revoke_user_tokens(vorm("anna"), nu - 100, nu + UUR)
+
+    assert auth.verify_token(_token("anna", start=nu - 200)) is None
+    assert auth.verify_token(_token("anna", start=nu - 100)) is None
+    assert auth.verify_token(_token("anna", start=nu - 99)) == "anna"
+    assert auth.verify_token(_token("bert", start=nu - 200)) == "bert"
+
+
+def test_de_oude_vorm_wordt_alleen_gevraagd_als_de_nieuwe_niets_vindt(runs, monkeypatch):
+    """De terugval op de oude vorm vraagt de database alleen als de nieuwe vorm niets vindt."""
+    from core import auth
+    from persistence import db
+
+    echte = db.is_token_revoked
+    gevraagd: list[str] = []
+
+    def tel(token_hash, user_hash, start):
+        gevraagd.append(user_hash)
+        return echte(token_hash, user_hash, start)
+
+    monkeypatch.setattr(db, "is_token_revoked", tel)
+    nu = int(time.time())
+    db.revoke_user_tokens(_nieuwe_vorm("anna"), nu - 100, nu + UUR)
+
+    assert auth.verify_token(_token("anna", start=nu - 200)) is None
+    assert gevraagd == [_nieuwe_vorm("anna")]
+    gevraagd.clear()
+    assert auth.verify_token(_token("anna", start=nu - 50)) == "anna"
+    assert gevraagd == [_nieuwe_vorm("anna"), _oude_vorm("anna")]
 
 
 def test_intrekken_per_account_grenst_op_de_sessiestart(runs):

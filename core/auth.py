@@ -9,6 +9,7 @@ from typing import Annotated
 from fastapi import Header, HTTPException
 
 from core.config import AuthConfigFout
+from core.pseudoniem import pseudoniem
 from persistence import db
 
 _TOKEN_SECRET_RAW = os.getenv("CHAT_SECRET", "")
@@ -113,12 +114,26 @@ def _token_hash(token: str) -> str:
 
 
 def _gebruiker_hash(username: str) -> str:
+    """De sleutel van een account in `revoked_users`: een pseudoniem, want een kale SHA-256 is terug te rekenen."""
+    return pseudoniem("revoked_users", username)
+
+
+def _oude_gebruiker_hash(username: str) -> str:
+    """De kale SHA-256 die `revoked_users` vóór het pseudoniem bewaarde.
+
+    Overgang: mag weg zodra deze versie overal `max(SESSION_MAX, _OUDE_TTL)` heeft gedraaid; dan is elke rij in de oude
+    vorm verlopen.
+    """
     return hashlib.sha256(username.encode()).hexdigest()
 
 
 def _ingetrokken(token: str, claims: tuple[str, int, int]) -> bool:
     user, start, _ = claims
-    return db.is_token_revoked(_token_hash(token), _gebruiker_hash(user), start)
+    token_hash = _token_hash(token)
+    # De oude vorm alleen als de nieuwe niets vindt: een ingetrokken token kost één query. Een databasefout gaat door.
+    return db.is_token_revoked(token_hash, _gebruiker_hash(user), start) or db.is_token_revoked(
+        token_hash, _oude_gebruiker_hash(user), start
+    )
 
 
 def verify_token(token: str) -> str | None:
