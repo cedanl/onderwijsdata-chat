@@ -221,3 +221,45 @@ describe('SettingsModal: the onboarding question about the work (#1269)', () => 
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ geavanceerd: true }))
   })
 })
+
+describe('SettingsModal: Escape in de instellingskiezer (#1359)', () => {
+  const INSTELLINGEN = [
+    { naam: 'Albeda', type: 'mbo', aliassen: [] },
+    { naam: 'Alfa-college', type: 'mbo', aliassen: [] },
+  ]
+  const veld = () => container.querySelector('#settings-instelling')
+  const escape = () => act(async () => {
+    document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+  })
+
+  async function typeAlbe() {
+    await act(async () => {
+      veld().focus()
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(veld(), 'Albe')
+      veld().dispatchEvent(new Event('input', { bubbles: true }))
+    })
+  }
+
+  it('sluit met de eerste Escape alleen de open lijst', async () => {
+    const onClose = vi.fn()
+    await render({ onClose, instellingen: INSTELLINGEN })
+    await typeAlbe()
+    expect(container.querySelector('[role="listbox"]')).not.toBeNull()
+
+    await escape()
+    expect(container.querySelector('[role="listbox"]')).toBeNull()
+    expect(onClose).not.toHaveBeenCalled()
+    expect(container.querySelector('[role="dialog"]')).not.toBeNull()
+    expect(veld().value).toBe('Albe')
+    expect(document.activeElement).toBe(veld())
+  })
+
+  it('sluit met de tweede Escape het dialoog', async () => {
+    const onClose = vi.fn()
+    await render({ onClose, instellingen: INSTELLINGEN })
+    await typeAlbe()
+    await escape()
+    await escape()
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+})

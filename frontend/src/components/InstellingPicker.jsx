@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useId } from 'react'
 import { suggereerInstellingen } from '../instellingenMatch'
 
 const NIVEAUS = [
@@ -7,7 +7,16 @@ const NIVEAUS = [
   { id: 'mbo', label: 'MBO' },
 ]
 
+// Exacte treffer op naam of afkorting eerst, dan namen of afkortingen die met de term beginnen, dan de rest (#1360).
+function rang(inst, q) {
+  const namen = [inst.naam, ...inst.aliassen].map(n => n.toLowerCase())
+  if (namen.includes(q)) return 0
+  if (namen.some(n => n.startsWith(q))) return 1
+  return 2
+}
+
 // De lijst komt van App, die /api/instellingen één keer per paginalading ophaalt (#836).
+// Een ARIA-combobox (#1358): het veld houdt de focus, de gemarkeerde optie gaat via aria-activedescendant.
 export default function InstellingPicker({ inputId, value, onChange, instellingen: allInstellingen = [] }) {
   const [query, setQuery] = useState(value || '')
   const [niveauFilter, setNiveauFilter] = useState(new Set())
@@ -16,6 +25,9 @@ export default function InstellingPicker({ inputId, value, onChange, instellinge
   const wrapperRef = useRef(null)
   const listRef = useRef(null)
   const inputRef = useRef(null)
+  const id = useId()
+  const lijstId = `${id}-lijst`
+  const optieId = i => `${id}-optie-${i}`
 
   useEffect(() => { setQuery(value || '') }, [value])
 
@@ -27,13 +39,15 @@ export default function InstellingPicker({ inputId, value, onChange, instellinge
     return () => document.removeEventListener('mousedown', handler)
   }, [])
 
+  const q = query.trim().toLowerCase()
   const filtered = allInstellingen.filter(inst => {
     if (niveauFilter.size > 0 && !niveauFilter.has(inst.type)) return false
-    if (!query.trim()) return true
-    const q = query.trim().toLowerCase()
+    if (!q) return true
     if (inst.naam.toLowerCase().includes(q)) return true
     return inst.aliassen.some(a => a.toLowerCase().includes(q))
   })
+  // sort is stabiel: binnen elke groep blijft de volgorde van de lijst.
+  if (q) filtered.sort((a, b) => rang(a, q) - rang(b, q))
 
   // Niets gevonden: de dichtstbijzijnde namen aanbieden, binnen hetzelfde niveaufilter.
   const suggesties = filtered.length === 0 && query.trim()
@@ -58,6 +72,9 @@ export default function InstellingPicker({ inputId, value, onChange, instellinge
     inputRef.current?.focus()
   }
 
+  const lijstOpen = open && filtered.length > 0
+  const leegOpen = open && filtered.length === 0 && !!query.trim() && allInstellingen.length > 0
+
   const select = (inst) => {
     setQuery(inst.naam)
     onChange(inst.naam)
@@ -80,8 +97,13 @@ export default function InstellingPicker({ inputId, value, onChange, instellinge
     } else if (e.key === 'Enter' && highlightIdx >= 0 && highlightIdx < filtered.length) {
       e.preventDefault()
       select(filtered[highlightIdx])
-    } else if (e.key === 'Escape') {
+    } else if (e.key === 'Escape' && (lijstOpen || leegOpen)) {
+      // Eerst alleen de lijst dicht (#1359): stopPropagation houdt de Escape weg bij het dialoog (useDialog luistert op
+      // document, React op de root), dus pas een tweede Escape sluit het dialoog.
+      e.preventDefault()
+      e.stopPropagation()
       setOpen(false)
+      setHighlightIdx(-1)
     }
   }
 
@@ -134,11 +156,16 @@ export default function InstellingPicker({ inputId, value, onChange, instellinge
           if (!wrapperRef.current?.contains(e.relatedTarget)) setOpen(false)
         }}
         onKeyDown={handleKeyDown}
+        role="combobox"
+        aria-autocomplete="list"
+        aria-controls={lijstId}
+        aria-expanded={lijstOpen}
+        aria-activedescendant={lijstOpen && highlightIdx >= 0 && highlightIdx < filtered.length ? optieId(highlightIdx) : undefined}
         placeholder="Zoek op naam of afkorting..."
         autoComplete="off"
         className="instelling-search"
       />
-      {open && filtered.length === 0 && query.trim() && allInstellingen.length > 0 && (
+      {leegOpen && (
         <div
           className="instelling-empty"
           role="status"
@@ -176,10 +203,12 @@ export default function InstellingPicker({ inputId, value, onChange, instellinge
           )}
         </div>
       )}
-      {open && filtered.length > 0 && (
+      {lijstOpen && (
         <div
           ref={listRef}
+          id={lijstId}
           role="listbox"
+          aria-label="Onderwijsinstellingen"
           tabIndex={-1}
           style={{
             position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 10,
@@ -188,13 +217,19 @@ export default function InstellingPicker({ inputId, value, onChange, instellinge
             borderRadius: 'var(--radius)', boxShadow: 'var(--shadow-lg)',
           }}
         >
+          {/* Kiezen op mousedown houdt de focus in het veld (preventDefault, geen blur); de click is voor schermlezers
+              en spraakbediening, die alleen een click sturen (#1358). Het toetsenbord blijft in het veld
+              (aria-activedescendant), daarom heeft de optie zelf geen toetsafhandeling. */}
           {filtered.map((inst, i) => (
+            // eslint-disable-next-line jsx-a11y/click-events-have-key-events -- het toetsenbord bedient de lijst vanuit het veld
             <div
               key={inst.naam}
+              id={optieId(i)}
               role="option"
               aria-selected={i === highlightIdx}
               tabIndex={-1}
-              onMouseDown={() => select(inst)}
+              onMouseDown={e => { e.preventDefault(); select(inst) }}
+              onClick={() => select(inst)}
               onMouseEnter={() => setHighlightIdx(i)}
               style={{
                 padding: '8px 14px', cursor: 'pointer', fontSize: '.85rem',
