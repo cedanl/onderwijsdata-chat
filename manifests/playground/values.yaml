@@ -55,6 +55,9 @@ env:
     value: "https://proxy.sram.surf.nl/.well-known/openid-configuration"
   - name: SERVER_URL
     value: "https://onderwijsdata-chat.playground.sdp.surf.nl"
+  # Adres van de Prompt Library (https://<host>): de link in de lege chat en het blok "Meer van Npuls" in de voettekst.
+  - name: PROMPT_LIBRARY_BASE_URL
+    value: "https://prompt-library.playground.sdp.surf.nl"
   - name: OIDC_CLIENT_ID
     valueFrom:
       secretKeyRef:
