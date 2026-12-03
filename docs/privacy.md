@@ -57,7 +57,7 @@ Per account, in `persistence/db.py` (SQLite lokaal, PostgreSQL op SDP):
 | De instelling "Geavanceerd": aan of uit, en wanneer je haar laatst wijzigde, onder een pseudoniem van de accountnaam (een HMAC met een geheim van de server, `core/pseudoniem.py`). Alleen met een eigen login, en pas als je een keuze maakt of als je account op de pilotlijst `GEAVANCEERD_PILOT` staat (dan bij je eerste login "aan"); geen rol, instelling of functie | `geavanceerd` | geen termijn: de rij blijft staan tot de gebruiker al zijn gegevens verwijdert, ook als het account daarna nooit meer inlogt. Een keuze, ook "uit", moet blijven staan, anders zet de pilotlijst haar bij de volgende login terug. De nachtelijke opschoning slaat haar over; de rij heeft alleen aan/uit en een tijdstip onder een pseudoniem, en staat in de export |
 | Herlaadvlag: welke data na een herstart van de app of op een andere server opnieuw bij de bron is opgehaald voor een antwoord van de gebruiker, zodat dat antwoord en de download melden dat de cijfers kunnen afwijken. Per vlag de datakey (bron en dataset, zoals `duo:p01hoinges:0`), de dag van het ophalen en het tijdstip waarop de vlag is gezet, onder een pseudoniem van de accountnaam (een HMAC met een geheim van de server, `core/pseudoniem.py`); geen vraag, antwoord of cijfers. Zonder eigen login staat de vlag onder het gedeelde account `gast` | `herlaadvlaggen` | 30 dagen nadat de vlag voor het laatst is gezet; de nachtelijke taak ruimt ze op en elke start van de app. Hooguit 5000 vlaggen tegelijk: daarboven gaan de oudste weg. Eerder als de gebruiker al zijn gegevens verwijdert, en in de export |
 | Interne fouten: het fout-ID uit de melding, het tijdstip, waar in de verwerking, het type van de fout met de lengte en een hash van de fouttekst, de plaats in de code (bestand, regel en functie) en de versie van de app; geen accountnaam, vraag, antwoord of fouttekst | `interne_fouten` | 30 dagen; de nachtelijke taak ruimt ze op en elke start van de app. Niet aan een account gekoppeld, dus niet in de export en niet bij "verwijder al mijn gegevens" |
-| Na "verwijder al mijn gegevens": de accountnaam als hash, zodat geen enkele sessie van vóór dat moment nog geldt | `revoked_users` | tot elke sessie van vóór het verwijderen verlopen is (standaard 24 uur) |
+| Na "verwijder al mijn gegevens": een pseudoniem van de accountnaam (een HMAC met een geheim van de server, `core/pseudoniem.py`, geen kale hash), zodat geen enkele sessie van vóór dat moment nog geldt | `revoked_users` | tot elke sessie van vóór het verwijderen verlopen is (standaard 24 uur) |
 
 Een oordeel op een antwoord (👍/👎 met toelichting en een kopie van vraag, antwoord en stappen) bewaart de server sinds
 9 november 2026 niet meer: de knoppen zijn weg en wat er stond, is bij de volgende start van de app verwijderd.
@@ -176,8 +176,9 @@ plaats in de code en de versie, zonder fouttekst en niet gekoppeld aan een accou
   je wordt uitgelogd en al je sessies worden ingetrokken, ook die op een ander apparaat
 : een open chat daar sluit bij de volgende vraag. De tellers in `rate_limit_hits` gaan niet direct weg: ze
   staan onder een pseudoniem en hebben geen accountnaam om op te verwijderen (hoogstens tien minuten). Wat blijft
-  verder: de serverlogs (zonder gesprekstekst) en de back-ups van de beheerder, de hash van je accountnaam in
-  `revoked_users` tot je laatste sessie verlopen is, de hash van een sessie waarmee je uitlogde in `revoked_tokens` tot
+  verder: de serverlogs (zonder gesprekstekst) en de back-ups van de beheerder, een pseudoniem van je accountnaam (een
+  HMAC met een geheim van de server, `core/pseudoniem.py`, geen kale hash) in `revoked_users` tot je laatste sessie
+  verlopen is, de hash van een sessie waarmee je uitlogde in `revoked_tokens` tot
   zij verloopt, en de kopie in de browser van een ander apparaat tot je daar uitlogt. Gebruik je een gedeeld account (zoals `demo` of een
   teamaccount in `CHAT_USERS`), dan verdwijnt ook het werk van de anderen. Zonder eigen login (iedereen is dan
   `gast`) kan het niet: de knop ontbreekt en de server antwoordt 404.

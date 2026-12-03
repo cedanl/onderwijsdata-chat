@@ -210,7 +210,8 @@ export default function PrivacyInhoud() {
           browser gaat weg. Je wordt uitgelogd, ook op een ander apparaat. De tellers van het inloggen en de limieten gaan niet
           direct weg. Ze staan onder een pseudoniem en verdwijnen na
           hoogstens tien minuten. Wat blijft verder: de serverlogs (zonder gesprekstekst) en de back-ups van de
-          beheerder. Ook blijft een controlecode van je accountnaam staan, tot je laatste sessie verlopen is. Een
+          beheerder. Ook blijft een pseudoniem van je accountnaam (een code waar je accountnaam niet uit terug te
+          halen is) staan, tot je laatste sessie verlopen is. Een
           controlecode van een sessie waarmee je uitlogde blijft staan tot zij verloopt. De kopie in de browser van een
           ander apparaat blijft staan tot je daar uitlogt.
         </li>
