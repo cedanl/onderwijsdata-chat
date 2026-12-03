@@ -33,8 +33,13 @@ zie "Landelijk, groei en het regiogemiddelde" hieronder.
 
 **Frontend.** De dashboards staan in `frontend/src/components/dashboards/` (een map per dashboard, gedeelde delen in
 `shared/`) en tekenen met Chart.js (`react-chartjs-2`); alleen de kaart is een Plotly-figuur die de backend bouwt.
-`WorkbookViewer` laadt ze lazy, zodat de rapportenroute Chart.js niet meelaadt. Een klik op de legenda volgt
-de standaard van Chart.js. Een liggende staaf noemt elke categorie op de as: `categorieTicks` in `shared/chart-opts.js`
+`WorkbookViewer` laadt ze lazy, zodat de rapportenroute Chart.js niet meelaadt. De legenda tekent `Grafiek`
+(`shared/grafiek.jsx`) zelf, als een rij knoppen boven het canvas: per reeks een knop met kleur en label en
+`aria-pressed` (zichtbaar of niet), die de reeks aan- of uitzet. De legenda van Chart.js staat op het canvas en werkt
+alleen met de muis; deze knoppen werken ook met Tab en Enter of spatie (WCAG 2.1.1). Een grafiek vraagt erom met
+`plugins.legend.display: true`; Chart.js krijgt dan `display: false`, en `labels.filter` (alleen de eigen lijn tussen
+de peers) bepaalt welke reeksen een knop krijgen. Een reeks die verborgen begint (`hidden: true`) begint met
+`aria-pressed="false"`. Een liggende staaf noemt elke categorie op de as: `categorieTicks` in `shared/chart-opts.js`
 zet `autoSkip` uit voor elke liggende staaf, `labelRegels` breekt een lang label af in regels (ook een woord dat
 langer is dan de as, met een streepje) en `staafHoogte` geeft elke categorie de ruimte voor haar regels (eerder
 sloeg Chart.js bij veel categorieën elk tweede label over, en viel op 390 px de voorkant van een lang woord weg). De tests staan in `frontend/src/__tests__/dashboard*.test.js` (bouwfuncties, legenda,

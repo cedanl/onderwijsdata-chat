@@ -1495,6 +1495,26 @@ html.dark .db-momentopname--verouderd { background: rgba(180, 83, 9, 0.25); bord
 }
 .db-schakel[aria-pressed="true"] { background: var(--blue-100); border-color: var(--accent-text); color: var(--gray-900); }
 @media (pointer: coarse) { .db-schakel { min-height: var(--tap-min); } }
+/* De legenda van een dashboardgrafiek (#1364): knoppen boven het canvas, met Tab en Enter of spatie te bedienen
+   (WCAG 2.1.1); de legenda van Chart.js werkte alleen met de muis. Een tikdoel van 24 px (2.5.8), 44 px hoog op een
+   aanraakscherm, zoals .db-schakel. Een lang label breekt af binnen de knop, zodat de rij op 390 px niet breder wordt
+   dan de kaart. Een verborgen reeks is doorgestreept, in tekstkleur die 4,5:1 houdt. */
+.db-legenda { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; margin: 0 0 8px; min-width: 0; }
+.db-legenda-knop {
+  display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap-min-aa); min-width: var(--tap-min-aa);
+  max-width: 100%; padding: 2px 8px; border: 1px solid transparent; border-radius: 4px; background: transparent;
+  color: var(--gray-700); font: inherit; font-size: 12.5px; text-align: left; cursor: pointer;
+}
+.db-legenda-knop:hover { border-color: var(--gray-300); background: var(--gray-50); }
+.db-legenda-knop:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.db-legenda-tekst { min-width: 0; overflow-wrap: anywhere; }
+.db-legenda-kleur { flex-shrink: 0; }
+.db-legenda-kleur--lijn { width: 18px; height: 0; border-top-width: 3px; }
+.db-legenda-kleur--staaf { width: 12px; height: 12px; border-radius: 2px; }
+.db-legenda-knop[aria-pressed="false"] { color: var(--muted-text); }
+.db-legenda-knop[aria-pressed="false"] .db-legenda-tekst { text-decoration: line-through; }
+.db-legenda-knop[aria-pressed="false"] .db-legenda-kleur { opacity: .35; }
+@media (pointer: coarse) { .db-legenda-knop { min-height: var(--tap-min); } }
 /* Dashboard Opleidingen (#957): een kolomkop die sorteert (op naam, graad, vorm of plaats) en de NSE-thema's achter
    een uitklap. */
 .db-sorteerknop {
@@ -1523,6 +1543,8 @@ html.dark .db-momentopname--verouderd { background: rgba(180, 83, 9, 0.25); bord
   .db-printkop { display: block; }
   .db-printkop svg { width: 28px; height: 28px; flex-shrink: 0; }
   .dashboard-content button, .db-afdrukbalk { display: none !important; }
+  /* De legenda van een grafiek (#1364) is een rij knoppen, maar op papier de enige legenda: zij blijft staan. */
+  .dashboard-content .db-legenda .db-legenda-knop { display: inline-flex !important; border-color: transparent; }
   .db-voorbeeld button { display: none !important; }
   .dashboard-content .chart-card, .dashboard-content .kpi-card, .dashboard-sources { break-inside: avoid; }
   .dashboard-sources a[href]::after { content: " (" attr(href) ")"; font-size: 11px; overflow-wrap: anywhere; }

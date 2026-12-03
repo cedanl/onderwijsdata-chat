@@ -2,8 +2,10 @@
 // #907: een klik op een legenda-item zet die reeks aan of uit, ook bij de eerste klik op een reeks die verborgen begint.
 // Zes dashboardgrafieken hadden een eigen legendahandler die `meta.hidden = !meta.hidden` deed. Bij een reeks met
 // `hidden: true` (de peers in de trend van diploma's per eerstejaars) is `meta.hidden` eerst null, dus de eerste klik zette hem op
-// true en de reeks bleef weg. Chart.js doet het standaard goed. De test rendert de drie dashboards met de fixtures,
-// vangt elke grafiek die react-chartjs-2 zou tekenen, en klikt in een echte Chart.js elke legenda-regel aan.
+// true en de reeks bleef weg.
+// #1364: de legenda is een rij knoppen boven het canvas (Grafiek), met het toetsenbord te bedienen. De test rendert de
+// drie dashboards met de fixtures, vangt elke grafiek die react-chartjs-2 zou tekenen, klikt elke legendaknop aan en
+// kijkt in een echte Chart.js met de data en opties van na de klik of de reeks omging.
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
 import { createElement, act } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -12,10 +14,15 @@ import dashboards from './fixtures/dashboards.json'
 
 const getekend = vi.hoisted(() => [])
 const payloads = vi.hoisted(() => ({}))
-vi.mock('react-chartjs-2', () => ({
-  Bar: function BarStub({ data, options }) { getekend.push({ type: 'bar', data, options }); return null },
-  Line: function LineStub({ data, options }) { getekend.push({ type: 'line', data, options }); return null },
-}))
+vi.mock('react-chartjs-2', async () => {
+  const { createElement: maak } = await import('react')
+  // Het canvas bewaart de laatste data en opties, zodat de test bij een legendaknop de grafiek eronder vindt.
+  const stub = type => function GrafiekStub({ data, options }) {
+    getekend.push({ type, data, options })
+    return maak('canvas', { 'data-grafiek': type, ref: el => { if (el) el.props = { type, data, options } } })
+  }
+  return { Bar: stub('bar'), Line: stub('line') }
+})
 vi.mock('react-plotly.js', () => ({ default: function PlotStub() { return null } }))
 vi.mock('../api', async importOriginal => ({
   ...(await importOriginal()),
@@ -70,34 +77,48 @@ async function teken(Dashboard) {
   root = createRoot(container)
   await act(async () => { root.render(createElement(Dashboard, { instelling: dashboards.regio.instelling })) })
   await act(async () => { await new Promise(r => setTimeout(r, 0)) })
-  return getekend.filter(g => g.options?.plugins?.legend?.display !== false && g.data?.datasets?.length)
+  return [...container.querySelectorAll('.db-legenda')]
 }
 
-function klikElkeRegel(grafiek) {
-  const chart = echteGrafiek(grafiek)
+// Het canvas onder een legenda en of de reeks van een knop daar te zien is, in een echte Chart.js.
+const canvasVan = legenda => legenda.nextElementSibling.querySelector('canvas[data-grafiek]')
+
+function zichtbaar(canvas, label) {
+  const chart = echteGrafiek(canvas.props)
   try {
-    const { legend } = chart
-    return legend.legendItems.map(item => {
-      const voor = chart.isDatasetVisible(item.datasetIndex)
-      chart.options.plugins.legend.onClick.call(legend, {}, item, legend)
-      return { label: item.text, voor, na: chart.isDatasetVisible(item.datasetIndex) }
-    })
+    return chart.isDatasetVisible(canvas.props.data.datasets.findIndex(d => d.label === label))
   } finally {
     chart.destroy()
   }
 }
 
-describe('legenda van de dashboardgrafieken (#907)', () => {
+function klikElkeKnop(legenda) {
+  const canvas = canvasVan(legenda)
+  return [...legenda.querySelectorAll('button')].map(knop => {
+    const label = knop.textContent
+    const voor = { zichtbaar: zichtbaar(canvas, label), pressed: knop.getAttribute('aria-pressed') }
+    act(() => knop.click())
+    return { label, voor, na: { zichtbaar: zichtbaar(canvas, label), pressed: knop.getAttribute('aria-pressed') } }
+  })
+}
+
+describe('legenda van de dashboardgrafieken (#907, #1364)', () => {
   it.each([
     ['Mijn instelling', InlineDashboardMijnInstelling],
     ['Arbeidsmarkt', InlineDashboardArbeidsmarkt],
     ['Landelijk', InlineDashboardNationaal],
-  ])('%s: één klik zet elke reeks om, ook een die verborgen begint', async (_naam, Dashboard) => {
-    const grafieken = await teken(Dashboard)
-    expect(grafieken.length).toBeGreaterThan(0)
-    for (const grafiek of grafieken) {
-      for (const { label, voor, na } of klikElkeRegel(grafiek)) {
-        expect({ label, na }).toEqual({ label, na: !voor })
+  ])('%s: één klik op een legendaknop zet elke reeks om, ook een die verborgen begint', async (_naam, Dashboard) => {
+    const legendas = await teken(Dashboard)
+    expect(legendas.length).toBeGreaterThan(0)
+    // Elke grafiek met een legenda heeft knoppen; Chart.js tekent er zelf geen.
+    const metLegenda = getekend.filter(g => g.data?.datasets?.length > 1 && g.options?.plugins?.legend?.display !== false)
+    expect(metLegenda).toEqual([])
+    for (const legenda of legendas) {
+      expect(canvasVan(legenda).props.options.plugins.legend.display).toBe(false)
+      for (const { label, voor, na } of klikElkeKnop(legenda)) {
+        expect({ label, zichtbaar: na.zichtbaar }).toEqual({ label, zichtbaar: !voor.zichtbaar })
+        expect({ label, pressed: na.pressed }).toEqual({ label, pressed: String(na.zichtbaar) })
+        expect({ label, pressed: voor.pressed }).toEqual({ label, pressed: String(voor.zichtbaar) })
       }
     }
   })
@@ -111,13 +132,13 @@ describe('legenda van de dashboardgrafieken (#907)', () => {
       benchmark_rendement: { 2021: 0.8, 2022: 0.85 },
       peers_rendement: { Albeda: { 2021: 0.94, 2022: 0.94 }, Zadkine: { 2022: 0.89 } },
     }
-    const grafieken = await teken(InlineDashboardMijnInstelling)
-    const trend = grafieken.find(g => g.data.datasets.some(d => d.hidden))
-    expect(trend?.data.datasets.filter(d => d.hidden).map(d => d.label)).toEqual(['Albeda', 'Zadkine'])
-    const peerKlikken = klikElkeRegel(trend).filter(k => ['Albeda', 'Zadkine'].includes(k.label))
+    const legendas = await teken(InlineDashboardMijnInstelling)
+    const trend = legendas.find(l => [...l.querySelectorAll('button')].some(k => k.textContent === 'Albeda'))
+    expect(canvasVan(trend).props.data.datasets.filter(d => d.hidden).map(d => d.label)).toEqual(['Albeda', 'Zadkine'])
+    const peerKlikken = klikElkeKnop(trend).filter(k => ['Albeda', 'Zadkine'].includes(k.label))
     expect(peerKlikken).toEqual([
-      { label: 'Albeda', voor: false, na: true },
-      { label: 'Zadkine', voor: false, na: true },
+      { label: 'Albeda', voor: { zichtbaar: false, pressed: 'false' }, na: { zichtbaar: true, pressed: 'true' } },
+      { label: 'Zadkine', voor: { zichtbaar: false, pressed: 'false' }, na: { zichtbaar: true, pressed: 'true' } },
     ])
   })
 })
