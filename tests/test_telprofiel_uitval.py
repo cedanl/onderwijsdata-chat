@@ -2,6 +2,7 @@
 
 import pytest
 
+from agent.telprofielen import profielvragen
 from agent.telprofielen import uitval as profielmodule
 from agent.telprofielen.uitval import CBS_VSV, DUO_VSV, HEEL_MBO, PER_LEERWEG, PER_NIVEAU, UITVAL
 from agent.vaste_vragen import vaste_vragen
@@ -116,3 +117,46 @@ def test_een_andere_vraag_krijgt_het_uitvalprofiel_niet(vraag):
 
 def test_de_moduledocstring_noemt_wat_bewust_ontbreekt():
     assert "Bewust niet als optie" in (profielmodule.__doc__ or "")
+
+
+# ── #1369: "valt uit", "vallen uit" en "stopt" kiezen uitval, ook met eerstejaars of studiesucces ──
+
+
+@pytest.mark.parametrize(
+    "vraag",
+    [
+        "Hoeveel studenten vallen uit in het mbo?",
+        "Hoeveel procent van de mbo-studenten valt uit?",
+        "Hoeveel procent van de mbo-studenten stopt met de opleiding?",
+        "Hoeveel procent van de eerstejaars valt uit bij HU?",
+        "Hoeveel procent uitval is er bij eerstejaars in het hbo?",
+    ],
+)
+def test_het_werkwoord_kiest_uitval(vraag):
+    assert profielnaam(vraag) == "uitval"
+
+
+def test_studiesucces_met_uitval_vraagt_geen_termijn():
+    vraag = (
+        "Wat is het studiesucces van hbo-bachelorstudenten bij Hogeschool Utrecht: hoeveel procent valt uit in het "
+        "eerste jaar?"
+    )
+    assert profielnaam(vraag) == "uitval"
+    kaarten = profielvragen(vraag, {}) or []
+    assert "Na hoeveel jaar tel je het rendement?" not in [k.vraag for k in kaarten]
+
+
+def test_uitval_in_het_ho_vraagt_niets():
+    assert profielvragen("Hoeveel studenten vallen uit in het hbo?", {}) == []
+
+
+@pytest.mark.parametrize(
+    "vraag, profiel",
+    [
+        ("Hoeveel eerstejaars waren er in 2024/25 bij HU?", "instroom"),
+        ("Hoeveel studenten vallen onder de groep uit Utrecht?", "studenten"),
+        ("Hoe stop ik met roken?", None),
+    ],
+)
+def test_geen_uitval_zonder_uitvalwoord(vraag, profiel):
+    assert profielnaam(vraag) == profiel

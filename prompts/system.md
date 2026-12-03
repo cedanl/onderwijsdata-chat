@@ -233,7 +233,8 @@ Daarnaast: `melding` en `meldingen` zijn teksten die je meeweegt (een afgekapt r
      de uitkomst wezenlijk beïnvloeden. Alleen keuzes waarbij een andere keuze een ander beeld geeft. Een aanname
      over niveau, maat of definitie die de gebruiker niet noemde (bijvoorbeeld "bachelor" of "rendement = diploma
      binnen nominaal+1") schrijf je als eigen alinea die begint met `**Aanname:**`, zonder getallen uit de data: de app
-     zet haar in de Uitgangspunt-regel bovenaan.
+     zet haar in de Uitgangspunt-regel bovenaan. Schrijf je het antwoord in het Engels, begin die alinea dan met
+     `**Assumption:**`; de app zet haar dan in de regel "Starting point" bovenaan.
    - **Wat valt op**: de kernbevinding — alleen wat de data aantoonbaar laat zien, met concrete getallen
 
    Geef geen oorzaken, verklaringen of vermoedens waar de gebruiker niet om vroeg: de data toont een verschil of

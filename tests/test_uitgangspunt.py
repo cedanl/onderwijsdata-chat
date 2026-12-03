@@ -565,3 +565,44 @@ def test_een_vast_antwoord_krijgt_geen_regel(monkeypatch, vast):
     monkeypatch.setattr(run_module, "_eindtekst", lambda *args, **kwargs: vast)
     tekst, _ = _run(monkeypatch, _datastappen(), _G2_VRAAG)
     assert tekst == vast
+
+
+# --- #1368: het ho-rendement noemt de populatie van de geladen cohorttabel, niet "bachelorstarters" ---
+
+_RENDEMENTSVRAAG = "Wat is het rendement in het hbo? Rendement na 5 jaar."
+
+
+def _cbs(tabel: str) -> tuple[str, str]:
+    return "get_cbs_data", json.dumps({"data_key": f"cbs:{tabel}", "rijen": []})
+
+
+def test_het_rendement_uit_de_hbo_cohorten_noemt_hbo_en_associate_degree():
+    regel = uitgangspunt(_RENDEMENTSVRAAG, "Het rendement is 52%.", [_cbs("83286NED")])
+    assert regel is not None and regel.startswith(KOP)
+    assert "hbo" in regel and "associate degree" in regel and "83286NED" in regel
+    assert "bachelorstarters" not in regel
+
+
+def test_het_rendement_uit_de_ho_cohorten_noemt_het_ho():
+    regel = uitgangspunt(_RENDEMENTSVRAAG, "Het rendement is 52%.", [_cbs("83282NED")])
+    assert regel is not None and "starters in het ho" in regel and "83282NED" in regel
+
+
+@pytest.mark.parametrize(
+    "stap",
+    [
+        ("get_duo_data", json.dumps({"data_key": "duo:p04hogdipl:1", "rijen": []})),
+        ("get_studiekeuze", json.dumps({"opleidingen": []})),
+    ],
+)
+def test_zonder_cohorttabel_geen_ho_rendement_in_de_regel(stap):
+    regel = uitgangspunt(_RENDEMENTSVRAAG, "Het rendement is 52%.", [stap])
+    assert regel is None or "ho-rendement" not in regel
+
+
+def test_geen_bachelorstarters_in_de_constanten_en_de_module():
+    from agent.telprofielen import diplomas
+
+    assert "bachelorstarters" not in diplomas.UITGANGSPUNT_HO
+    assert "bachelorstarters" not in (diplomas.__doc__ or "")
+    assert diplomas.UITGANGSPUNT_MBO == "diplomaresultaat: geen rendement van starters"

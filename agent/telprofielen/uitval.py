@@ -1,7 +1,9 @@
 """Het profiel uitval en voortijdig schoolverlaten, mbo (#1308, profiel 5 uit de bijlage van #1304).
 
-Herkenning: uitval, voortijdig schoolverlaten, vsv of uitvallers in een vraag naar cijfers (hoeveel, percentage, trend,
-landelijk), of stoppen met een studie en wisselen van opleiding bij een telling (hoeveel, aantal). "Schoolverlaters" op zich is geen uitval: dat zijn de schoolverlaters van ROA
+Herkenning: uitval, voortijdig schoolverlaten, vsv, uitvallers of "valt uit" in een vraag naar cijfers (hoeveel,
+percentage, trend, landelijk), of stoppen ("stopt") met een studie en wisselen van opleiding bij een telling (hoeveel,
+aantal). Uitval wint van instroom en diploma's: "hoeveel eerstejaars vallen uit" en "studiesucces: hoeveel valt uit"
+gaan hierheen (#1369). "Schoolverlaters" op zich is geen uitval: dat zijn de schoolverlaters van ROA
 (prognose.py).
 
 Wat de opties betekenen, volgt uit wat de app kan laden:
@@ -36,8 +38,12 @@ from .bepaald import HO, MBO, leerweg, periode, sector
 from .motor import Context, Dimensie, Profiel
 
 _TELLING = re.compile(r"\b(hoeveel|aantal(?:len)?|percentage|aandeel)\b", re.IGNORECASE)
+# Ook het werkwoord (#1369): "valt uit", "vallen in het eerste jaar uit", "uitgevallen". "Uit" moet het einde van de
+# bijzin zijn ("valt uit bij HU?"), niet het begin van een plaats ("vallen onder studenten uit Utrecht").
 _UITVAL = re.compile(
-    r"\b(uitval\w*|voortijdig\w* schoolverla\w*|vsv\w*|uitvallers?|drop-?outs?)\b|\bstudie-?uitval\b", re.IGNORECASE
+    r"\b(uitval\w*|uitgevallen|voortijdig\w* schoolverla\w*|vsv\w*|uitvallers?|drop-?outs?)\b|\bstudie-?uitval\b|"
+    r"\b(?:val(?:t|len)|viel(?:en)?)(?:\s+[\w'/-]+){0,4}?\s+uit(?=\s*(?:[?.!,;:]|$|\s+(?:in|bij|na|tijdens|op)\b))",
+    re.IGNORECASE,
 )
 # Een vraag naar cijfers: "wat is vsv?" vraagt een uitleg, geen aantal.
 _CIJFER = re.compile(
@@ -46,7 +52,7 @@ _CIJFER = re.compile(
     re.IGNORECASE,
 )
 # Stoppen of wisselen is alleen uitval bij een telling: "hoe stop ik met roken" is het niet.
-_STOPPEN = re.compile(r"\b(stopp\w+|switch\w+|wissel\w+ van (?:studie|opleiding))\b", re.IGNORECASE)
+_STOPPEN = re.compile(r"\b(stop(?:t|te|ten)?|stopp\w+|switch\w+|wissel\w+ van (?:studie|opleiding))\b", re.IGNORECASE)
 _LANDELIJK = re.compile(r"\b(landelijk\w*|nederland\w*)\b", re.IGNORECASE)
 _NIVEAU = re.compile(r"\b(niveau ?[1-4]|entree\w*|mbo ?[1-4])\b", re.IGNORECASE)
 

@@ -50,6 +50,9 @@ class Dimensie:
     # Het label dat bij deze vraag aanbevolen is, als dat van de vraag afhangt (een rendementsvraag aan het mbo beveelt
     # het diplomaresultaat aan, een telling het aantal); None laat de optie met `aanbevolen` staan.
     aanbeveling: Callable[[Context], str | None] | None = None
+    # De opties zoals deze vraag ze toont, als hun beschrijving van de vraag afhangt (het ho-rendement van het hbo is een
+    # andere tabel dan dat van hbo en wo samen); dezelfde labels als `opties`. None toont `opties`.
+    opties_bij: Callable[[Context], tuple[dict, ...]] | None = None
 
 
 @dataclass(frozen=True)
@@ -104,10 +107,11 @@ def _als_vragen(dimensies: list[Dimensie]) -> list[dict]:
 
 def _opties(d: Dimensie, ctx: Context) -> list[dict]:
     """De opties van de dimensie, met de aanbeveling van deze vraag als die een van haar labels is."""
+    opties = d.opties_bij(ctx) if d.opties_bij else d.opties
     label = d.aanbeveling(ctx) if d.aanbeveling else None
-    if label not in {o["label"] for o in d.opties}:
-        return [dict(o) for o in d.opties]
-    uit = [{k: v for k, v in o.items() if k != "aanbevolen"} for o in d.opties]
+    if label not in {o["label"] for o in opties}:
+        return [dict(o) for o in opties]
+    uit = [{k: v for k, v in o.items() if k != "aanbevolen"} for o in opties]
     for o in uit:
         if o["label"] == label:
             o["aanbevolen"] = True

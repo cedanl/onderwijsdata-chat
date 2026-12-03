@@ -5,7 +5,8 @@
 // lezen allemaal deze functies, zodat ze één regel volgen.
 import { controleRegelTekst } from './controleRegel'
 
-export const VOORBEHOUD_KOPPEN = ['Uitgangspunt', 'Niet meegeteld', 'Bron en definitie']
+// "Starting point" is het Uitgangspunt van een Engels antwoord (agent/uitgangspunt.py).
+export const VOORBEHOUD_KOPPEN = ['Uitgangspunt', 'Starting point', 'Niet meegeteld', 'Bron en definitie']
 
 // Een alinea die met "**Uitgangspunt:**" (of "**Uitgangspunt**:") begint.
 const KOP = new RegExp(`^\\s*\\*\\*(${VOORBEHOUD_KOPPEN.join('|')})(?::\\*\\*|\\*\\*:)\\s*`)

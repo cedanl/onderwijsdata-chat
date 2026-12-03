@@ -15,8 +15,12 @@ begint, gaat de regel in, als "aanname: …" gemarkeerd, zodat ze nooit als feit
 een gecontroleerd getal blijft in de tekst, waar dat getal zijn citatie krijgt.
 
 Na de keuze van een rendement in het formulier noemt de regel wat het cijfer is, uit het profiel diploma's (#1333,
-agent/telprofielen/diplomas.py): bij het ho landelijk en bachelorstarters, bij het mbo dat het diplomaresultaat geen
-rendement van starters is.
+agent/telprofielen/diplomas.py): bij het ho landelijk en de populatie van de CBS-cohorttabel die de beurt laadde (#1368;
+geen cohorttabel, dan niets), bij het mbo dat het diplomaresultaat geen rendement van starters is.
+
+Een antwoord in het Engels krijgt de kop "**Starting point:**" en de marker "assumption:" (#1376); de taal is die van
+het antwoord, en bij twijfel die van de vraag (agent/antwoordtaal.py). Het model schrijft daar "**Assumption:**" in
+plaats van "**Aanname:**"; beide gaan de regel in. De onderdelen uit code blijven Nederlands, zoals de rest van de app.
 """
 
 import json
@@ -32,22 +36,29 @@ from tools.maten import ALLE
 from tools.schemas import TOOL_GET_MAAT
 from tools.store import KeyMeta
 
+from .antwoordtaal import taal
 from .dimensielabels import vaste_waarden
 from .grounding import bewijs_getallen, checked_numbers, getallen_met_positie
 from .selectie import SCHEIDING, bladeren, keten, laadkey, periode_in_woorden, stapkeys
 from .telprofielen.diplomas import uitgangspunt_delen as rendement_delen
 
 KOP = "**Uitgangspunt:**"
+KOP_EN = "**Starting point:**"
 # Meer instellingen is een vergelijking of een overzicht: een opsomming daarvan is geen uitgangspunt.
 _MAX_INSTELLINGEN = 3
 _JAARTAL = re.compile(r"(?<!\w)(\d{4})(?!\d)")
 # Een Uitgangspunt-regel in de tekst, van de app of van het model zelf: de kop en de rest van haar alinea (#1083).
 _EIGEN_UITGANGSPUNT = re.compile(
-    r"^[ \t]*\*\*Uitgangspunt(?::\*\*|\*\*:)[^\n]*(?:\n(?![ \t]*(?:\n|\Z))[^\n]*)*\n*", re.MULTILINE
+    r"^[ \t]*\*\*(?:Uitgangspunt|Starting [Pp]oint)(?::\*\*|\*\*:)[^\n]*(?:\n(?![ \t]*(?:\n|\Z))[^\n]*)*\n*",
+    re.MULTILINE,
 )
-# Een aanname van het model in een eigen alinea (#1330): de vaste marker en de rest van haar alinea.
-_AANNAME = re.compile(r"^[ \t]*\*\*Aannames?(?::\*\*|\*\*:)([^\n]*(?:\n(?![ \t]*(?:\n|\Z))[^\n]*)*)\n*", re.MULTILINE)
+# Een aanname van het model in een eigen alinea (#1330): de vaste marker en de rest van haar alinea; in een Engels
+# antwoord "**Assumption:**" (#1376).
+_AANNAME = re.compile(
+    r"^[ \t]*\*\*(?:Aannames?|Assumptions?)(?::\*\*|\*\*:)([^\n]*(?:\n(?![ \t]*(?:\n|\Z))[^\n]*)*)\n*", re.MULTILINE
+)
 AANNAME = "aanname:"
+AANNAME_EN = "assumption:"
 # De DUO-kolommen met het onderwijsniveau: bachelor/master in het ho, niveau 1 t/m 4 in het mbo (#1330).
 _NIVEAUKOLOMMEN = frozenset({"TYPE_HOGER_ONDERWIJS", "NIVEAU", "MBONIVEAU", "OPLEIDINGSNIVEAU"})
 
@@ -315,12 +326,14 @@ def uitgangspunt(vraag: str, tekst: str, steps: list[tuple[str, str]]) -> str | 
     `vraag` is de vraag van deze beurt met de gekozen verduidelijkingsopties. `tekst` beslist of het model de
     instelling al volledig noemde (naam of code) en op welke stappen zijn getallen rusten; de onderdelen komen uit de
     toolstappen. Alleen de alinea's "**Aanname:** …" van een antwoord met data gaan de regel in, als aanname (#1330),
-    en bij een antwoord met data wat een gekozen rendement is (#1333).
+    en bij een antwoord met data wat een gekozen rendement is (#1333). Een Engels antwoord krijgt de Engelse kop en
+    marker (#1376).
     """
+    engels = (taal(tekst) or taal(vraag)) == "en"
     tekst, aannames = _zonder_aannames(tekst) if steps else (tekst, [])
-    rendement = rendement_delen(vraag) if steps else []
-    delen = _code_delen(vraag, tekst, steps) + rendement + [f"{AANNAME} {zin}" for zin in aannames]
-    return f"{KOP} {SCHEIDING.join(delen)}" if delen else None
+    marker = AANNAME_EN if engels else AANNAME
+    delen = _code_delen(vraag, tekst, steps) + rendement_delen(vraag, steps) + [f"{marker} {zin}" for zin in aannames]
+    return f"{KOP_EN if engels else KOP} {SCHEIDING.join(delen)}" if delen else None
 
 
 def zonder_uitgangspunt(tekst: str) -> str:

@@ -290,3 +290,44 @@ def test_een_beurt_met_een_nepmodel_opent_met_niveau_en_definitie(monkeypatch):
     assert alineas.index(regel) < alineas.index(_ZONDER_GETAL) and alineas.index(regel) <= 1, tekst
     assert "bachelor" in regel and "nominaal+1" in regel
     assert "**Aanname:**" not in tekst and tekst.count("nominaal+1") == 1
+
+
+# --- #1376: een Engels antwoord krijgt de regel ook, met Engelse kop en marker ---
+
+_VRAAG_EN = "What is the dropout rate of our institution?"
+_ANTWOORD_EN = "The success rate at Universiteit Utrecht was 62% and it is the highest of all the universities."
+
+
+@pytest.mark.parametrize("marker", ["**Assumption:**", "**Assumptions:**"])
+def test_een_engelse_aanname_gaat_de_regel_in(marker):
+    tekst = met_uitgangspunt(
+        f"{marker} success = diploma within nominal+1 years.\n\n{_ANTWOORD_EN}", _VRAAG_EN, _stappen()
+    )
+    regel = _eerste(tekst)
+    assert regel.startswith("**Starting point:**") and KOP not in tekst
+    assert "assumption: success = diploma within nominal+1 years" in regel
+    assert "Universiteit Utrecht (21PD)" in regel
+    assert marker not in tekst and tekst.count("nominal+1") == 1
+
+
+def test_een_engels_antwoord_op_een_instelling_opent_met_de_vaste_regel():
+    tekst = met_uitgangspunt(_ANTWOORD_EN, _VRAAG_EN, _stappen())
+    assert tekst.startswith("**Starting point:** Universiteit Utrecht (21PD)")
+    assert tekst.endswith(_ANTWOORD_EN)
+
+
+def test_een_nederlands_antwoord_houdt_de_nederlandse_kop():
+    tekst = met_uitgangspunt(f"{_AANNAME}\n\n{_ANTWOORD}", _VRAAG, _stappen())
+    assert tekst.startswith(KOP) and "aanname: rendement" in _eerste(tekst) and "Starting point" not in tekst
+
+
+def test_de_historie_laat_ook_de_engelse_kop_weg():
+    bericht = {"role": "assistant", "content": met_uitgangspunt(_ANTWOORD_EN, _VRAAG_EN, _stappen())}
+    assert bericht["content"].startswith("**Starting point:**")
+    assert zonder_vaste_blokken(bericht)["content"] == _ANTWOORD_EN
+
+
+def test_een_eigen_engelse_regel_van_het_model_vervalt_voor_die_uit_code():
+    eigen = "**Starting point:** all of the Netherlands."
+    tekst = met_uitgangspunt(f"{eigen}\n\n{_ANTWOORD_EN}", _VRAAG_EN, _stappen())
+    assert tekst.count("Starting point") == 1 and "all of the Netherlands" not in tekst
