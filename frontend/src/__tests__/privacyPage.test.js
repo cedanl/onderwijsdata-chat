@@ -397,7 +397,7 @@ describe('where the app names the AI service and model (#1370)', () => {
     const tekst = oneLine(sectionText('Wat naar de AI-dienst gaat'))
     expect(tekst).not.toContain('Onder het invoerveld staat welke dienst en welk model je gebruikt')
     expect(tekst).not.toMatch(/invoerveld/)
-    expect(tekst).toContain('Onder elk antwoord van het model staat welk model het schreef ("Antwoord van ...")')
+    expect(tekst).toContain('Onder elk antwoord van het model staat welk model het schreef (“Antwoord van ...”)')
     expect(tekst).toContain('Op de omgevingen van SURF is de dienst Microsoft Azure AI Foundry')
   })
 

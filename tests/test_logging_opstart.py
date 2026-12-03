@@ -4,11 +4,11 @@ Het log van een SDP-omgeving gaat naar een logaggregator: elke regel moet JSON z
 noemt, en het toegangslog van uvicorn (client-adres, pad met gespreks- en rapport-ID's) hoort er niet in.
 """
 
+import io
 import json
 import logging
 import logging.config
 import os
-import io
 import socket
 import subprocess
 import sys
