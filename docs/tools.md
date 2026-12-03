@@ -238,7 +238,10 @@ hoofdgetal; die stappen staan in de redeneerkaart als "Andere definitie berekend
 "**Andere definities:** in 2024/25 telt dit antwoord 475.460; zonder extranei 465.820 (-2,0%)." Wijkt geen alternatief
 meer dan 1% af, dan de vaste zin "andere definities geven hetzelfde beeld", zonder getallen. Met en zonder extranei zijn
 de interne vormen `met_extranei` en `zonder_extranei`: alleen code kiest ze (`maten.codestap`), het schema noemt ze
-niet en het model krijgt een melding, want de standaard van de tabel en het gesprek beslissen de telling.
+niet en het model krijgt een melding, want de standaard van de tabel en het gesprek beslissen de telling. De regel
+staat er alleen onder een antwoord dat het get_maat-totaal is, onder dezelfde voorwaarde als het label "Vaste maat":
+zet het model naast `get_maat` een andere datastap (bv. `query_data` met alleen de masters), dan valt de regel weg,
+want "telt dit antwoord" zou dan het totaal noemen en niet het getal van het antwoord.
 
 **Kruiscontrole met de andere bron** (`data/bronparen.toml`, `tools/bronparen.py`). Staat de maat met haar
 niveau in de koppeltabel (nu alleen `mbo_studenten_landelijk`, landelijk), dan haalt code ook de DUO-kant op (stap

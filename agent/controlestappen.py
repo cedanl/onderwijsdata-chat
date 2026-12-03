@@ -4,7 +4,8 @@ Eén plek voor de regels onder het antwoord die op de recepten van `get_maat` re
 
 - **Andere definities** (#1256): per vaste maat de gangbare andere keuzes (`tools/andere_definities.py`), elk een
   get_maat-aanroep op dezelfde afbakening die code zet, niet het model. Wijkt er een meer af dan de drempel (1%), dan
-  noemt de regel de getallen; anders de vaste zin "andere definities geven hetzelfde beeld", zonder getallen.
+  noemt de regel de getallen; anders de vaste zin "andere definities geven hetzelfde beeld", zonder getallen. Alleen
+  onder een vaste maat (`vaste_maat`, #1366): met een andere datastap naast get_maat is N niet het antwoordgetal.
 - **Ter controle** (#1259): een maat uit de gecureerde koppeltabel (`data/bronparen.toml`) krijgt het getal van de
   andere bron op hetzelfde niveau, het verschil (absoluut en in %) en de bekende redenen uit de tabel. Boven de drempel
   van het paar zonder reden: "verschil, reden niet vastgesteld". Nooit "fout".
@@ -31,6 +32,7 @@ from tools.schemas import TOOL_GET_MAAT, TOOL_VERGELIJKINGSGROEP
 from .loop import _EVENT_OUTPUT_CHARS, ToolCall, codestap
 from .onder_antwoord import KOP_DEFINITIES, KOP_GROEP, KOP_KRUISCONTROLE, KOPPEN, zonder_regels
 from .stream import Emit
+from .vaste_maat import vaste_maat
 
 logger = logging.getLogger(__name__)
 
@@ -292,13 +294,27 @@ async def _kruiscontrole(parsed: dict, emit: Emit, on_result: StapHook | None, s
     return controle
 
 
+def _onder_vaste_maat(steps: list[Stap]) -> bool:
+    """Rust het antwoord op de vaste maat (`vaste_maat`, het label #1242)? Een fout laat de regel weg, niet het antwoord."""
+    try:
+        return vaste_maat(steps) is not None
+    except Exception as exc:
+        log_interne_fout(exc, "vaste maat")
+        return False
+
+
 async def voer_uit(steps: list[Stap], emit: Emit, on_result: StapHook | None = None) -> Controles:
     """De controles bij de stappen van het model: per get_maat-resultaat de andere definities en de kruiscontrole, en
-    de zin bij een vergelijkingsgroep. Een fout laat alleen die controle weg, nooit het antwoord."""
+    de zin bij een vergelijkingsgroep. Een fout laat alleen die controle weg, nooit het antwoord.
+
+    De andere definities alleen als het antwoord het get_maat-totaal is: onder dezelfde voorwaarde als het label
+    "Vaste maat" (#1366). Zet het model naast get_maat een andere datastap (bv. query_data met een deelselectie), dan
+    is het getal van get_maat niet het antwoordgetal en zou "telt dit antwoord N" niet kloppen."""
     controles = Controles(groepen=groepzinnen(steps))
+    definities = _onder_vaste_maat(steps)
     for result, parsed in _get_maat_resultaten(steps):
         try:
-            if (d := await _definities(result, parsed, emit, on_result, controles.stappen)) is not None:
+            if definities and (d := await _definities(result, parsed, emit, on_result, controles.stappen)) is not None:
                 controles.definities.append(d)
             if (k := await _kruiscontrole(parsed, emit, on_result, controles.stappen)) is not None:
                 controles.kruiscontroles.append(k)

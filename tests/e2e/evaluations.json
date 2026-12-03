@@ -809,6 +809,16 @@
       "expected": {
         "formulier": { "sleutels": ["termijn"], "niet_aanbevolen": ["Aantal"] }
       }
+    },
+    {
+      "label": "andere-definities-niet-onder-deelselectie",
+      "message": "Hoeveel masterstudenten waren er in 2025/26 ingeschreven bij de Rijksuniversiteit Groningen?",
+      "description": "#1366: het antwoord noemt de masters, een deelselectie naast get_maat (bachelor en master samen). De regel 'Andere definities' met 'telt dit antwoord N' hoort er dan niet onder: N zou het totaal zijn, niet het antwoordgetal",
+      "expected": {
+        "max_search_catalog": 3,
+        "must_mention": ["Rijksuniversiteit Groningen", "master"],
+        "must_not_mention": ["telt dit antwoord"]
+      }
     }
   ]
 }
