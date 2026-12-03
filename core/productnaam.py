@@ -2,7 +2,7 @@
 
 Besluit van 26-11-2026: het product heet overal openEDUdata+. De frontend heeft dezelfde naam in
 `frontend/src/constants.js` (`PRODUCTNAAM`), en `CITATION.cff` noemt hem als `title`; tests/test_productnaam.py houdt
-ze gelijk. De MCP-server houdt zijn technische id `onderwijscatalogus` (docs/mcp.md).
+ze gelijk. De MCP-server houdt zijn technische id `onderwijscatalogus` (`mcp_server.NAAM`).
 """
 
 PRODUCTNAAM = "openEDUdata+"
