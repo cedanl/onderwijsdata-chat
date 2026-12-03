@@ -7,13 +7,21 @@ selectie van de beurt een afbakening vast die de gebruiker niet noemde, dan open
 "**Uitgangspunt:** …": de instelling met haar volledige naam en code, de CBS-dimensies op één waarde en de
 periode. Alleen uit de toolstappen, geen modeltekst (#191), net als de interpretatiezin (#514). Een eigen
 berekening (run_analysis) telt met de selectie die ze las: haar uitvoer komt uit het script van het model.
+
+Op "Wat is het rendement van onze instelling?" nam het model de bachelor en een definitie van rendement aan, maar
+dat stond alleen in tekst eronder (#1330). Een DUO-selectie die op één onderwijsniveau filtert, legt dat niveau nu
+vast zoals sector en vorm. Eén uitzondering op "geen modeltekst": een alinea die met de vaste marker "**Aanname:**"
+begint, gaat de regel in, als "aanname: …" gemarkeerd, zodat ze nooit als feit over de bron leest. Een alinea met
+een gecontroleerd getal blijft in de tekst, waar dat getal zijn citatie krijgt.
 """
 
 import json
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 
 from tools import instelling, store
+from tools.canoniek import parse_filter_key
 from tools.catalog import bron_naam
 from tools.herlaad import STAP_ANALYSE
 from tools.maten import ALLE
@@ -32,6 +40,11 @@ _JAARTAL = re.compile(r"(?<!\w)(\d{4})(?!\d)")
 _EIGEN_UITGANGSPUNT = re.compile(
     r"^[ \t]*\*\*Uitgangspunt(?::\*\*|\*\*:)[^\n]*(?:\n(?![ \t]*(?:\n|\Z))[^\n]*)*\n*", re.MULTILINE
 )
+# Een aanname van het model in een eigen alinea (#1330): de vaste marker en de rest van haar alinea.
+_AANNAME = re.compile(r"^[ \t]*\*\*Aannames?(?::\*\*|\*\*:)([^\n]*(?:\n(?![ \t]*(?:\n|\Z))[^\n]*)*)\n*", re.MULTILINE)
+AANNAME = "aanname:"
+# De DUO-kolommen met het onderwijsniveau: bachelor/master in het ho, niveau 1 t/m 4 in het mbo (#1330).
+_NIVEAUKOLOMMEN = frozenset({"TYPE_HOGER_ONDERWIJS", "NIVEAU", "MBONIVEAU", "OPLEIDINGSNIVEAU"})
 
 
 @dataclass
@@ -40,6 +53,7 @@ class _Afbakening:
 
     instellingen: dict[str, str] = field(default_factory=dict)  # code → naam; "" als get_maat geen naam gaf
     waarden: list[str] = field(default_factory=list)  # sector en vorm van get_maat, CBS-dimensielabels
+    niveaus: list[str] = field(default_factory=list)  # het niveau waarop een DUO-selectie filtert (#1330)
     perioden: list[KeyMeta] = field(default_factory=list)
 
 
@@ -119,6 +133,56 @@ def _bronselecties(key: str, gezien: frozenset[str] = frozenset()) -> list[str]:
     return [bron for k in known.gelezen or () for bron in _bronselecties(k, gezien | {berekening})]
 
 
+def _niveaukolommen(df) -> list[str]:
+    return [k for k in df.columns if str(k).upper().replace(" ", "_") in _NIVEAUKOLOMMEN]
+
+
+def _filters(stap: str | None) -> dict:
+    """De filters van query_data uit de stap in woorden ("filters {…}; groepering […]"), of {} (tools/query.py)."""
+    if not stap or not stap.startswith("filters "):
+        return {}
+    try:
+        filters, _ = json.JSONDecoder().raw_decode(stap, len("filters "))
+    except ValueError:
+        return {}
+    return filters if isinstance(filters, dict) else {}
+
+
+def _gefilterd(key: str, kolom: str) -> Iterator[str]:
+    """De filterwaarden op `kolom` in de afleiding van `key`, zoals query_data ze kreeg: één waarde per filter."""
+    for k in keten(key)[:-1]:
+        for naam, waarde in _filters(m.stap if (m := store.meta(k)) else None).items():
+            col, op = parse_filter_key(naam)
+            if col != kolom or op not in ("eq", "in"):
+                continue
+            waarden = waarde if isinstance(waarde, list) else [waarde]
+            if len(waarden) == 1:
+                yield str(waarden[0])
+
+
+def _vaste_niveaus(key: str, known: KeyMeta) -> list[str]:
+    """Het onderwijsniveau waarop een afgeleide DUO-selectie filtert, zoals de geladen bron het schrijft (#1330).
+
+    Alleen een filter: de geladen data heeft meer niveaus en de selectie één. Een selectie die daarna groepeert, heeft
+    de kolom niet meer; dan zegt het filter in haar stap welk niveau het was. De waarde komt altijd uit de geladen
+    data, nooit uit het argument van het model: een filterwaarde die de bron niet kent, valt weg.
+    """
+    if known.bron != "duo" or (bron := store.get(laadkey(key))) is None or (df := store.get(key)) is None:
+        return []
+    niveaus = []
+    for kolom in _niveaukolommen(bron):
+        in_bron = {str(w).casefold(): str(w) for w in bron[kolom].dropna().unique()}
+        if len(in_bron) < 2:
+            continue
+        if kolom in df.columns:
+            gekozen = {str(w).casefold() for w in df[kolom].dropna().unique()}
+        else:
+            gekozen = {w.casefold() for w in _gefilterd(key, kolom)}
+        if len(gekozen) == 1 and (waarde := in_bron.get(gekozen.pop())):
+            niveaus.append(f"niveau {waarde}" if waarde.isdigit() else waarde)
+    return niveaus
+
+
 def _uit_selecties(steps: list[tuple[str, str]], per: dict[str, _Afbakening]) -> None:
     """De afbakening in de bladselecties van de beurt: de keys waar geen andere key van de beurt van is afgeleid."""
     bladen = bladeren([k for _, result in steps for k in stapkeys(result)])
@@ -129,6 +193,7 @@ def _uit_selecties(steps: list[tuple[str, str]], per: dict[str, _Afbakening]) ->
         for code, naam in _instellingen(key, known).items():
             afbakening.instellingen.setdefault(code, naam)
         afbakening.waarden += vaste_waarden(key)
+        afbakening.niveaus += _vaste_niveaus(key, known)
         afbakening.perioden.append(known)
 
 
@@ -154,6 +219,11 @@ def _woord_in(tekst: str, woord: str) -> bool:
     return bool(woord) and re.search(rf"(?<!\w){re.escape(woord)}(?!\w)", tekst, re.IGNORECASE) is not None
 
 
+def _niveau_genoemd(vraag: str, niveau: str) -> bool:
+    """Noemt de vraag het niveau, ook als begin van een woord: "bachelors", "bacheloropleidingen"."""
+    return re.search(rf"(?<!\w){re.escape(niveau)}", vraag, re.IGNORECASE) is not None
+
+
 def _periode_genoemd(vraag: str, known: KeyMeta) -> bool:
     """Noemt de vraag een jaar in de periode: het begin- of eindjaar van een van haar schooljaren?"""
     jaren = set(known.schooljaren or ()) | {j + 1 for j in known.schooljaren or ()}
@@ -167,6 +237,8 @@ def _delen(afbakening: _Afbakening, vraag: str, tekst: str, met_instellingen: bo
         for code, naam in (afbakening.instellingen.items() if met_instellingen else ())
     ]
     delen += [_Deel(waarde, _woord_in(vraag, waarde)) for waarde in afbakening.waarden]
+    # Een niveau dat de gebruiker zelf noemde, is geen aanname: het komt er niet in, ook niet naast iets ongenoemds.
+    delen += [_Deel(niveau, False) for niveau in afbakening.niveaus if not _niveau_genoemd(vraag, niveau)]
     delen += [
         _Deel(jaren, _periode_genoemd(vraag, known))
         for known in afbakening.perioden
@@ -197,13 +269,27 @@ def _weergave(groepen: dict[str, list[_Deel]]) -> list[str]:
     return [deel for deel in uit if not checked_numbers(deel)]
 
 
-def uitgangspunt(vraag: str, tekst: str, steps: list[tuple[str, str]]) -> str | None:
-    """De Uitgangspunt-regel, of None als de selectie niets vastlegt of de gebruiker alles al noemde.
+def _zonder_aannames(tekst: str) -> tuple[str, list[str]]:
+    """De tekst zonder de alinea's "**Aanname:** …" van het model, en hun zinnen op één regel (#1330).
 
-    `vraag` is de vraag van deze beurt met de gekozen verduidelijkingsopties. `tekst` beslist alleen of het model de
-    instelling al volledig noemde (naam of code) en op welke stappen zijn getallen rusten; de regel zelf komt
-    helemaal uit de toolstappen.
+    Een alinea met een gecontroleerd getal blijft staan: in de tekst krijgt dat getal zijn citatie, in de regel niet.
     """
+    aannames: list[str] = []
+
+    def _haal_weg(m: re.Match) -> str:
+        # Zonder vet en zonder scheidingsteken: een stuk achter " · " zou lezen als een onderdeel uit code.
+        zin = " ".join(re.sub(r"\s*·\s*", ", ", m.group(1).replace("**", "")).split()).rstrip(".").strip()
+        if not zin or checked_numbers(m.group(0)):
+            return m.group(0)
+        aannames.append(zin)
+        return ""
+
+    uit = _AANNAME.sub(_haal_weg, tekst)
+    return (uit.rstrip(), aannames) if aannames else (tekst, [])
+
+
+def _code_delen(vraag: str, tekst: str, steps: list[tuple[str, str]]) -> list[str]:
+    """De onderdelen uit de toolstappen, of [] als de selectie niets vastlegt of de gebruiker alles al noemde."""
     afbakeningen = _afbakeningen(_dragende_stappen(tekst, steps))
     codes = {code for a in afbakeningen.values() for code in a.instellingen}
     met_instellingen = len(codes) <= _MAX_INSTELLINGEN
@@ -212,9 +298,22 @@ def uitgangspunt(vraag: str, tekst: str, steps: list[tuple[str, str]]) -> str | 
         for dataset, afbakening in afbakeningen.items()
         if (delen := _delen(afbakening, vraag, tekst, met_instellingen))
     }
-    if all(deel.genoemd for delen in groepen.values() for deel in delen) or not (weergave := _weergave(groepen)):
-        return None
-    return f"{KOP} {SCHEIDING.join(weergave)}"
+    if all(deel.genoemd for delen in groepen.values() for deel in delen):
+        return []
+    return _weergave(groepen)
+
+
+def uitgangspunt(vraag: str, tekst: str, steps: list[tuple[str, str]]) -> str | None:
+    """De Uitgangspunt-regel, of None als de selectie niets vastlegt, de gebruiker alles al noemde en het model geen
+    aanname schreef.
+
+    `vraag` is de vraag van deze beurt met de gekozen verduidelijkingsopties. `tekst` beslist of het model de
+    instelling al volledig noemde (naam of code) en op welke stappen zijn getallen rusten; de onderdelen komen uit de
+    toolstappen. Alleen de alinea's "**Aanname:** …" van een antwoord met data gaan de regel in, als aanname (#1330).
+    """
+    tekst, aannames = _zonder_aannames(tekst) if steps else (tekst, [])
+    delen = _code_delen(vraag, tekst, steps) + [f"{AANNAME} {zin}" for zin in aannames]
+    return f"{KOP} {SCHEIDING.join(delen)}" if delen else None
 
 
 def zonder_uitgangspunt(tekst: str) -> str:
@@ -228,12 +327,17 @@ def zonder_uitgangspunt(tekst: str) -> str:
 
 
 def met_uitgangspunt(tekst: str, vraag: str, steps: list[tuple[str, str]]) -> str:
-    """Het antwoord met de Uitgangspunt-regel ervoor, als de selectie iets vastlegt dat de gebruiker niet noemde.
+    """Het antwoord met de Uitgangspunt-regel ervoor, als de selectie iets vastlegt dat de gebruiker niet noemde of
+    het model een aanname schreef.
 
     Schreef het model zelf een Uitgangspunt-regel, dan vervalt die voor de regel uit code: één regel, uit de
     toolstappen (#1083). Geeft de code geen regel, dan blijft die van het model staan: dan plakt de app er geen
-    tweede bij, en is er niets om te vervangen.
+    tweede bij, en is er niets om te vervangen. Een alinea "**Aanname:** …" die de regel inging, staat er niet nog
+    een keer onder (#1330).
     """
     eigen = zonder_uitgangspunt(tekst)
     regel = uitgangspunt(vraag, eigen, steps) if eigen.strip() else None
-    return f"{regel}\n\n{eigen}" if regel else tekst
+    if not regel:
+        return tekst
+    rest, _ = _zonder_aannames(eigen) if steps else (eigen, [])
+    return f"{regel}\n\n{rest}" if rest.strip() else regel
