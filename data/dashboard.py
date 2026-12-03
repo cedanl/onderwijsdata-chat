@@ -5,7 +5,7 @@ import difflib
 import functools
 import logging
 import numbers
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Collection, Iterable
 from dataclasses import dataclass, field
 
 import httpx
@@ -195,6 +195,8 @@ _MATCH_GEEN_KOPPELING = "geen vacaturegegevens per bedrijfstak voor deze sector"
 _MATCH_GEEN_GEGEVENS = "geen gegevens: CBS heeft voor de bedrijfstakken van deze sector geen cijfer in deze kwartalen"
 _MATCH_GEEN_VACATURES = "geen vacatures of geen gediplomeerden om af te zetten"
 _MATCH_TE_WEINIG = f"te weinig gediplomeerden: minder dan {_MATCH_MIN_GEDIPLOMEERDEN} per jaar"
+# Een label dat kantelt als elke onderdrukte diplomacel 1 telt in plaats van 0 (_match_kantelend, #1343).
+_MATCH_KANTELT = "label hangt af van onderdrukte diplomacellen: DUO publiceert aantallen van 1 tot en met 4 niet"
 
 # Handgemaakte referentielijsten met datum en bron (#316); zie tests/test_referentielijsten.py.
 REFERENTIELIJSTEN: dict[str, dict[str, str]] = {
@@ -2008,9 +2010,14 @@ def load_dashboard_arbeidsmarktmatch(instelling: str) -> dict:
 
     gps_final = result.get("gediplomeerden_per_sector", {})
     match = (gps_final, result["vacatures_per_sector"], result["sector_sbi_mapping"])
-    result["match_score"] = _match_scores(*match)
-    result["match_verhouding"] = _match_verhoudingen(*match)
-    result["match_weggelaten"] = _match_weggelaten(*match)
+    # De label-toets (#1343): met de onderdrukte diplomacellen per sector en het aantal jaren van het gemiddelde.
+    toets = {
+        "onderdrukt": result.get("onderdrukt", {}).get("gediplomeerden_per_sector", {}),
+        "n_jaren": len(diplomajaren),
+    }
+    result["match_score"] = _match_scores(*match, **toets)
+    result["match_verhouding"] = _match_verhoudingen(*match, **toets)
+    result["match_weggelaten"] = _match_weggelaten(*match, **toets)
     result["match_duiding"] = _match_duiding(stand, diplomajaren, roa_geladen=bool(roa_raw))
     return result
 
@@ -2020,7 +2027,8 @@ def load_dashboard_arbeidsmarktmatch(instelling: str) -> dict:
 _MATCH_UITLEG = (
     "De vacatures tellen per bedrijfstak van de werkgever (SBI), niet per beroep: een verpleegkundige in een fabriek "
     "telt bij de industrie. Welke bedrijfstakken bij een sector horen, staat in een koppeltabel van deze app. Het label "
-    "per sector is daarom indicatief."
+    "per sector is daarom indicatief. DUO publiceert aantallen van 1 tot en met 4 niet; het label is ook berekend met "
+    "elke onderdrukte diplomacel als 1, en een sector waarvan het label dan verandert, krijgt geen label."
 )
 
 
@@ -2081,10 +2089,14 @@ def _match_label(dipl_aandeel: float, vac_aandeel: float) -> str:
 
 
 def _match_reden(
-    sector: str, gps: dict[str, int], vacatures_per_sector: dict[str, int], scm: dict[str, list[str]]
+    sector: str,
+    gps: dict[str, int],
+    vacatures_per_sector: dict[str, int],
+    scm: dict[str, list[str]],
+    kantelend: Collection[str] = frozenset(),
 ) -> str | None:
     """Waarom een sector geen label en geen verhouding krijgt; None als hij er een krijgt. `scm` is sector → de
-    SBI-secties uit de koppeltabel (`sector_sbi_mapping`, #1225)."""
+    SBI-secties uit de koppeltabel (`sector_sbi_mapping`, #1225); `kantelend` de sectoren uit _match_kantelend."""
     if not sum(gps.values()) or not sum(vacatures_per_sector.values()):
         return _MATCH_GEEN_VACATURES
     if not scm.get(sector):
@@ -2093,11 +2105,33 @@ def _match_reden(
         return _MATCH_GEEN_GEGEVENS
     if gps[sector] < _MATCH_MIN_GEDIPLOMEERDEN:
         return _MATCH_TE_WEINIG
+    if sector in kantelend:
+        return _MATCH_KANTELT
     return None
 
 
+def _match_kantelend(
+    gps: dict[str, int], vacatures_per_sector: dict[str, int], onderdrukt: dict[str, int], n_jaren: int
+) -> set[str]:
+    """De sectoren waarvan het label verandert als elke onderdrukte diplomacel 1 telt in plaats van 0 (#1343).
+
+    DUO publiceert aantallen van 1 tot en met 4 niet; de som telt zo'n cel als 0 (_gemiddeld_per_sector). De tweede
+    berekening telt bij elke sector tegelijk `onderdrukt[s] / n_jaren` op, dus ook in de noemer van het diploma-aandeel.
+    Een sector waarvan het label tussen de twee verschilt, hangt af van wat DUO niet publiceert. Zonder onderdrukte cel
+    in de sectoren met vacatures (de noemer) verandert er niets."""
+    if not n_jaren or not any(onderdrukt.get(sector) for sector in vacatures_per_sector):
+        return set()
+    hoog = {sector: n + onderdrukt.get(sector, 0) / n_jaren for sector, n in gps.items()}
+    laag, met_een = _aandelen(gps, vacatures_per_sector), _aandelen(hoog, vacatures_per_sector)
+    return {s for s, a in laag.items() if s in met_een and _match_label(*a) != _match_label(*met_een[s])}
+
+
 def _match_aandelen(
-    gps: dict[str, int], vacatures_per_sector: dict[str, int], scm: dict[str, list[str]]
+    gps: dict[str, int],
+    vacatures_per_sector: dict[str, int],
+    scm: dict[str, list[str]],
+    onderdrukt: dict[str, int] | None = None,
+    n_jaren: int = 0,
 ) -> dict[str, tuple[float, float] | None]:
     """Per sector (diploma-aandeel, vacature-aandeel).
 
@@ -2109,12 +2143,15 @@ def _match_aandelen(
     telt naar rato), dus beide aandelen tellen over die sectoren op tot 1.
 
     Een sector met een reden uit _match_reden krijgt None: zonder bedrijfstak in de koppeltabel, zonder cijfer van
-    CBS, zonder vacatures, of met minder dan _MATCH_MIN_GEDIPLOMEERDEN gediplomeerden (#952). Zo'n kleine sector telt
-    wel mee in beide noemers: de aandelen van de andere veranderen niet.
+    CBS, zonder vacatures, met minder dan _MATCH_MIN_GEDIPLOMEERDEN gediplomeerden (#952), of met een label dat kantelt
+    als elke onderdrukte diplomacel 1 telt (`onderdrukt` per sector over `n_jaren` diplomajaren, _match_kantelend).
+    Zo'n sector telt wel mee in beide noemers: de aandelen van de andere veranderen niet.
     """
+    kantelend = _match_kantelend(gps, vacatures_per_sector, onderdrukt or {}, n_jaren)
     aandelen = _aandelen(gps, vacatures_per_sector)
     return {
-        sector: None if _match_reden(sector, gps, vacatures_per_sector, scm) else aandelen[sector] for sector in gps
+        sector: None if _match_reden(sector, gps, vacatures_per_sector, scm, kantelend) else aandelen[sector]
+        for sector in gps
     }
 
 
@@ -2129,27 +2166,40 @@ def _aandelen(gps: dict[str, float], vacatures_per_sector: dict[str, int]) -> di
 
 
 def _match_weggelaten(
-    gps: dict[str, int], vacatures_per_sector: dict[str, int], scm: dict[str, list[str]]
+    gps: dict[str, int],
+    vacatures_per_sector: dict[str, int],
+    scm: dict[str, list[str]],
+    onderdrukt: dict[str, int] | None = None,
+    n_jaren: int = 0,
 ) -> dict[str, str]:
     """{sector: reden} voor elke sector zonder label en verhouding, zodat het dashboard hem noemt in plaats van hem
-    stil weg te laten (#952)."""
-    redenen = {sector: _match_reden(sector, gps, vacatures_per_sector, scm) for sector in gps}
+    stil weg te laten (#952). `onderdrukt` en `n_jaren` zoals bij _match_aandelen."""
+    kantelend = _match_kantelend(gps, vacatures_per_sector, onderdrukt or {}, n_jaren)
+    redenen = {sector: _match_reden(sector, gps, vacatures_per_sector, scm, kantelend) for sector in gps}
     return {sector: reden for sector, reden in redenen.items() if reden}
 
 
 def _match_scores(
-    gps: dict[str, int], vacatures_per_sector: dict[str, int], scm: dict[str, list[str]]
+    gps: dict[str, int],
+    vacatures_per_sector: dict[str, int],
+    scm: dict[str, list[str]],
+    onderdrukt: dict[str, int] | None = None,
+    n_jaren: int = 0,
 ) -> dict[str, str | None]:
     """Per sector het label van _match_label; None waar _match_aandelen geen aandelen heeft."""
-    aandelen = _match_aandelen(gps, vacatures_per_sector, scm)
+    aandelen = _match_aandelen(gps, vacatures_per_sector, scm, onderdrukt, n_jaren)
     return {sector: _match_label(*a) if a else None for sector, a in aandelen.items()}
 
 
 def _match_verhoudingen(
-    gps: dict[str, int], vacatures_per_sector: dict[str, int], scm: dict[str, list[str]]
+    gps: dict[str, int],
+    vacatures_per_sector: dict[str, int],
+    scm: dict[str, list[str]],
+    onderdrukt: dict[str, int] | None = None,
+    n_jaren: int = 0,
 ) -> dict[str, float | None]:
     """Per sector het vacature-aandeel gedeeld door het diploma-aandeel, op twee decimalen: de lengte van de staaf in
     de staafgrafiek van de match (#949). Boven _MATCH_DREMPEL is het schaarste, onder 1 / _MATCH_DREMPEL overaanbod.
     None waar er geen aandelen zijn, of geen gediplomeerden (een deling door 0)."""
-    aandelen = _match_aandelen(gps, vacatures_per_sector, scm)
+    aandelen = _match_aandelen(gps, vacatures_per_sector, scm, onderdrukt, n_jaren)
     return {sector: round(a[1] / a[0], 2) if a and a[0] else None for sector, a in aandelen.items()}

@@ -10,3 +10,10 @@
   payload geeft nu per sector het aantal lege cellen in de diplomajaren (`onderdrukt.gediplomeerden_per_sector`), en
   de grafiek "Gediplomeerden en vacatures per sector" zegt bij die sectoren "ten minste" in de tooltip en de
   waardentabel, met een noot eronder.
+
+### Arbeidsmarktmatch: geen label dat van onderdrukte diplomacellen afhangt (#1343)
+- Het label per sector wordt ook berekend met elke onderdrukte diplomacel als 1 (voor alle sectoren tegelijk, ook in
+  de noemer). Kantelt het label daardoor, dan krijgt de sector geen label en geen verhouding; `match_weggelaten` en
+  het dashboard noemen de reden: "label hangt af van onderdrukte diplomacellen: DUO publiceert aantallen van 1 tot en
+  met 4 niet". Een sector met in beide berekeningen hetzelfde label houdt label en verhouding. De uitleg onder de
+  aansluiting noemt de toets.

@@ -465,3 +465,78 @@ def test_roa_prognose_geeft_de_baanopeningen_en_de_instroom_als_aantal():
                 "verwachte instroom van schoolverlaters tot 2030": 358700,
             }
         }
+
+
+# ─── Een label dat binnen de onderdrukkingsmarge kantelt, staat er niet ──────────────────────────────────────────────
+
+_KANTEL_GPS = {"A": 100, "B": 100, "C": 300}
+_KANTEL_VAC = {"A": 17, "B": 40, "C": 43}
+_KANTEL_SCM = {"A": ["C"], "B": ["K"], "C": ["Q"]}
+
+
+def test_de_reden_van_een_kantelend_label():
+    assert dashboard._MATCH_KANTELT == (
+        "label hangt af van onderdrukte diplomacellen: DUO publiceert aantallen van 1 tot en met 4 niet"
+    )
+
+
+def test_een_label_dat_kantelt_met_elke_onderdrukte_cel_als_1_heeft_geen_label():
+    # A: 0,17 / (100/500) = 0,85, net evenwicht. Met 30 onderdrukte cellen over 3 jaar (+10 per jaar, ook in de noemer)
+    # is het 0,17 / (110/511) = 0,79: overaanbod. B: 2,00 en met +1 per jaar 2,02, beide schaarste. C: overaanbod.
+    onderdrukt = {"A": 30, "B": 3}
+    match = (_KANTEL_GPS, _KANTEL_VAC, _KANTEL_SCM)
+
+    scores = dashboard._match_scores(*match, onderdrukt=onderdrukt, n_jaren=3)
+    verhouding = dashboard._match_verhoudingen(*match, onderdrukt=onderdrukt, n_jaren=3)
+    weggelaten = dashboard._match_weggelaten(*match, onderdrukt=onderdrukt, n_jaren=3)
+
+    assert scores == {"A": None, "B": "schaarste", "C": "overaanbod"}
+    assert verhouding == {"A": None, "B": 2.0, "C": round(0.43 / 0.6, 2)}
+    assert weggelaten == {"A": dashboard._MATCH_KANTELT}
+
+
+def test_zonder_onderdrukte_cellen_verandert_er_niets():
+    match = (_KANTEL_GPS, _KANTEL_VAC, _KANTEL_SCM)
+
+    for toets in ({}, {"onderdrukt": {}, "n_jaren": 3}, {"onderdrukt": {"A": 0}, "n_jaren": 3}):
+        assert dashboard._match_scores(*match, **toets) == {"A": "evenwicht", "B": "schaarste", "C": "overaanbod"}
+        assert dashboard._match_verhoudingen(*match, **toets) == {"A": 0.85, "B": 2.0, "C": 0.72}
+        assert dashboard._match_weggelaten(*match, **toets) == {}
+
+
+def test_een_onderdrukte_cel_buiten_de_vacaturesectoren_verandert_geen_label():
+    # D heeft geen koppeling: hij staat in geen van beide noemers, dus zijn lege cellen tellen ook bij de toets niet.
+    gps = {**_KANTEL_GPS, "D": 50}
+    match = (gps, _KANTEL_VAC, {**_KANTEL_SCM, "D": []})
+
+    assert dashboard._match_scores(*match, onderdrukt={"D": 300}, n_jaren=3) == {
+        "A": "evenwicht",
+        "B": "schaarste",
+        "C": "overaanbod",
+        "D": None,
+    }
+    assert dashboard._match_weggelaten(*match, onderdrukt={"D": 300}, n_jaren=3) == {
+        "D": dashboard._MATCH_GEEN_KOPPELING
+    }
+
+
+def test_de_payload_toetst_het_label_met_de_onderdrukte_cellen(cbs_stand):
+    # Vacature-aandelen 1450/2200 en 750/2200. TECHNIEK: 0,659 / 0,54 = 1,22, schaarste; met 9 onderdrukte cellen over
+    # 3 diplomajaren (+3 per jaar) 0,659 / (57/103) = 1,19, evenwicht. ECONOMIE blijft overaanbod.
+    uit = _match(
+        {
+            **_HO,
+            "gediplomeerden_per_sector": {"TECHNIEK": 54, "ECONOMIE": 46},
+            "diplomajaren": [2022, 2023, 2024],
+            "onderdrukt": {"gediplomeerden_per_sector": {"TECHNIEK": 9}},
+        }
+    )
+
+    assert uit["onderdrukt"]["gediplomeerden_per_sector"] == {"TECHNIEK": 9}
+    assert uit["match_score"] == {"ECONOMIE": "overaanbod", "TECHNIEK": None}
+    assert uit["match_verhouding"] == {"ECONOMIE": round((750 / 2200) / 0.46, 2), "TECHNIEK": None}
+    assert uit["match_weggelaten"] == {"TECHNIEK": dashboard._MATCH_KANTELT}
+
+
+def test_de_uitleg_noemt_de_toets_met_de_onderdrukte_cellen():
+    assert "onderdrukte diplomacel als 1" in dashboard._MATCH_UITLEG
