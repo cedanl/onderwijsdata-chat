@@ -140,3 +140,58 @@ def test_een_fout_in_de_toets_laat_de_titel_en_logt_geen_fouttekst_of_traceback(
     hoog = [r for r in caplog.records if r.levelno >= 20]
     assert hoog and all(r.exc_info is None and "geheime kolomnaam" not in r.getMessage() for r in hoog)
     assert any("ValueError" in r.getMessage() for r in hoog)
+
+
+# ── Alleen de soortkolom bij naam: een telling van personen is geen som van diploma's (#1345) ───────────────────────
+# DUO p01hoinges en p02ho1ejrs hebben een kolom TYPE_HOGER_ONDERWIJS met bachelor, master en associate degree: dat is
+# het type opleiding van een ingeschrevene, geen diplomasoort. De som over die kolom telt personen (teldefinitie).
+
+_TYPE_HO = pd.DataFrame(
+    {
+        "STUDIEJAAR": [2023, 2023, 2023, 2024, 2024, 2024],
+        "TYPE_HOGER_ONDERWIJS": ["bachelor", "master", "associate degree"] * 2,
+        "AANTAL_INGESCHREVENEN": [100, 20, 5, 110, 22, 6],
+    }
+)
+
+
+def test_een_som_over_het_type_hoger_onderwijs_is_geen_som_van_diplomas():
+    assert soorten_in_som(_TYPE_HO, ["STUDIEJAAR"], {"AANTAL_INGESCHREVENEN": "sum"}) == ()
+
+
+def test_dezelfde_waarden_onder_soort_diploma_zijn_wel_een_som_van_diplomas(cbs_key):
+    df = _TYPE_HO.rename(columns={"TYPE_HOGER_ONDERWIJS": "SOORT_DIPLOMA"})
+    assert soorten_in_som(df, ["STUDIEJAAR"], {"AANTAL_INGESCHREVENEN": "sum"}) == (
+        "bachelor", "master", "associate degree"
+    )  # fmt: skip
+    cbs = store.get(cbs_key)
+    assert soorten_in_som(cbs, ["Perioden"], {"Gediplomeerden": "sum"}) == tuple(_SOORTEN.values())
+
+
+@pytest.fixture
+def ingeschrevenen_key() -> str:
+    """De rijen van Hogeschool Utrecht (25DW) uit de bevroren DUO-fixture p01hoinges bestand 0 (#766)."""
+    from scripts.duo_testfixtures import MAP, bestandsnaam
+
+    naam = bestandsnaam("p01hoinges", 0)
+    tekst = json.loads((MAP / "tekstkolommen.json").read_text())[naam]
+    df = pd.read_csv(MAP / naam, dtype=dict.fromkeys(tekst, str))
+    df = df[df["INSTELLINGSCODE_ACTUEEL"] == "25DW"].reset_index(drop=True)
+    assert df["TYPE_HOGER_ONDERWIJS"].nunique() > 1, "de fixture heeft meer dan één type hoger onderwijs"
+    key = "duo:p01hoinges:0"
+    store.put(key, df, store.KeyMeta(bron="duo", dataset="p01hoinges", periodekolom="STUDIEJAAR"))
+    return key
+
+
+def test_query_data_over_ingeschrevenen_geeft_geen_diplomanoot_en_geen_som_van(ingeschrevenen_key):
+    uit = json.loads(
+        query_data(ingeschrevenen_key, group_by=["STUDIEJAAR"], aggregate={"AANTAL_INGESCHREVENEN": "sum"})
+    )
+
+    assert _meta(uit["data_key"]).som_over == ()
+    assert not any("diploma's" in noot for noot in uit.get("databewerking", []))
+    _, fig = create_plot(
+        data_key=uit["data_key"], x="STUDIEJAAR", y="AANTAL_INGESCHREVENEN", title="Ingeschrevenen", chart_type="line"
+    )
+    assert fig is not None
+    assert "som van" not in fig.layout.title.text.lower()

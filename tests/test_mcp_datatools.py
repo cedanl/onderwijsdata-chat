@@ -668,3 +668,40 @@ def test_een_noot_van_elke_instelling_staat_een_keer_bovenaan():
     # De cellen van de selectie, niet van het hele bestand (#1279): geen van deze instellingen heeft er een.
     assert uit["databewerking"] == ["geen ondergrens (0 onderdrukte cellen in de selectie)"]
     assert all("databewerking" not in d for d in uit["instellingen"])
+
+
+# ── Een telling van personen krijgt geen diplomanoot (#1345) ─────────────────────────────────────────────────────────
+# p01hoinges en p02ho1ejrs hebben een kolom TYPE_HOGER_ONDERWIJS (bachelor, master, associate degree). Een som daarover
+# telt ingeschrevenen of eerstejaars, geen diploma's: de noot "som van diploma's" hoort er niet bij.
+
+_HO_DASHBOARD = {"p01hoinges", "p02ho1ejrs"}
+
+
+@pytest.fixture
+def _ho_van_het_dashboard(monkeypatch):
+    """De ho-bestanden p01hoinges en p02ho1ejrs uit de DUO-fixture van het dashboard, de rest zoals de fixture `gouden`."""
+    from onderwijsbronnen import duo
+
+    from scripts.duo_testfixtures import MAP, bestandsnaam
+
+    eerder = duo.load
+    tekst = json.loads((MAP / "tekstkolommen.json").read_text())
+
+    def load(dataset_id: str, resource: int = 0, **kwargs) -> pd.DataFrame:
+        naam = bestandsnaam(dataset_id, resource)
+        if dataset_id not in _HO_DASHBOARD or naam not in tekst:
+            return eerder(dataset_id, resource, **kwargs)
+        df = pd.read_csv(MAP / naam, dtype=dict.fromkeys(tekst[naam], str))
+        df.attrs["bron"] = {"dataset_id": dataset_id, "last_modified": "2026-02-02T09:00:00"}
+        return df
+
+    monkeypatch.setattr(duo, "load", load)
+
+
+@pytest.mark.usefixtures("_ho_van_het_dashboard")
+@pytest.mark.parametrize("telling", ["studenten", "eerstejaars"])
+def test_een_telling_van_personen_in_het_hbo_heeft_geen_diplomanoot(telling):
+    uit = _mcp("aantallen_per_jaar", {"instelling": "Hogeschool Utrecht", "telling": telling})
+
+    assert uit["reeks"], "de fixture heeft rijen van Hogeschool Utrecht"
+    assert not any("diploma's" in noot for noot in uit.get("databewerking", []))
