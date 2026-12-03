@@ -151,9 +151,14 @@ def _dfs(zonder: frozenset[str] = frozenset()) -> tuple[pd.DataFrame, ...]:
     )
 
 
-def test_het_regiototaal_telt_ook_de_instellingen_onder_de_drempel(register):
+def _context() -> dashboard.RegioContext:
     ctx = dashboard._build_regio_context("Eigen", "ho")
     assert ctx is not None
+    return ctx
+
+
+def test_het_regiototaal_telt_ook_de_instellingen_onder_de_drempel(register):
+    ctx = _context()
     assert (ctx.regio_type, ctx.peer_codes) == ("arbeidsmarktregio", {"G1", "G2", "G3"})
 
     bm = dashboard._ho_regio_benchmark(ctx, *_dfs(), "CODE", "NAAM", {2024: 990, 2025: 1000}, {2025: 2})
@@ -173,7 +178,7 @@ def test_het_regiototaal_telt_ook_de_instellingen_onder_de_drempel(register):
 
 
 def test_een_jaar_zonder_lege_cellen_staat_niet_in_onderdrukt(register):
-    ctx = dashboard._build_regio_context("Eigen", "ho")
+    ctx = _context()
 
     bm = dashboard._ho_regio_benchmark(ctx, *_dfs(zonder=frozenset({"K1", "L0"})), "CODE", "NAAM", {2025: 1000})
 
@@ -184,8 +189,7 @@ def test_een_jaar_zonder_lege_cellen_staat_niet_in_onderdrukt(register):
 
 def test_de_eigen_groep_van_de_chat_telt_over_de_gekozen_instellingen(register):
     # Een context zonder regiocodes (de groep die de gebruiker koos, #1267) houdt haar totaal over die groep.
-    ctx = dashboard._build_regio_context("Eigen", "ho")
-    eigen, _ = dashboard._eigen_context(ctx, "ho", ["Groot 1", "Klein"])
+    eigen, _ = dashboard._eigen_context(_context(), "ho", ["Groot 1", "Klein"])
 
     bm = dashboard._ho_regio_benchmark(eigen, *_dfs(), "CODE", "NAAM", {2025: 1000})
 
