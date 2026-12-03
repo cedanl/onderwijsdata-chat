@@ -6,3 +6,4 @@
   sluit Instellingen.
 - Een exacte treffer op naam of afkorting staat bovenaan de lijst, daarna namen die met je zoekterm beginnen. "HAN"
   geeft eerst de Hogeschool van Arnhem en Nijmegen, "Universiteit Utrecht" eerst de Universiteit Utrecht.
+- Het label "mbo" in de lijst heeft nu genoeg contrast (5,3:1).
