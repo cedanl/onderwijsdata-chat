@@ -5,7 +5,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { createElement, act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 
 vi.mock('../api', () => ({
   fetchWorkbooks: vi.fn().mockResolvedValue([]),
@@ -25,13 +25,18 @@ const MIJN = '__builtin_mijn_instelling__'
 let root
 let container
 
+// De zoekregel van de router, zichtbaar in de DOM zodat de test haar kan lezen.
+function Locatie() {
+  return createElement('output', { className: 'locatie' }, useLocation().search)
+}
+
 async function render(pad, settings = {}, onOpenSettings = vi.fn()) {
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
   await act(async () => {
     root.render(createElement(MemoryRouter, { initialEntries: [pad] },
-      createElement(DashboardPage, { settings, onOpenSettings })))
+      createElement(DashboardPage, { settings, onOpenSettings }), createElement(Locatie)))
   })
   await vi.waitFor(async () => {
     await act(async () => {})
@@ -42,6 +47,7 @@ async function render(pad, settings = {}, onOpenSettings = vi.fn()) {
 
 const melding = () => container.querySelector('.db-voorbeeld')
 const knop = () => melding()?.querySelector('button')
+const zoekregel = () => container.querySelector('output.locatie').textContent
 
 afterEach(() => {
   if (root) act(() => root.unmount())
@@ -87,5 +93,28 @@ describe('/dashboards zonder gekozen instelling (#1098)', () => {
   it('laat de melding weg bij een gedeelde link met een instelling', async () => {
     await render(`/dashboards?id=${MIJN}&instelling=ROC+Midden+Nederland`)
     expect(melding()).toBeNull()
+  })
+})
+
+describe('een vast dashboard uit de galerij zonder gekozen instelling (#1344)', () => {
+  it('houdt de voorbeeldmelding en zet geen instelling in de URL', async () => {
+    await render('/dashboards')
+    const kaart = [...container.querySelectorAll('.wb-card')].find(k => k.textContent.includes('Mijn instelling'))
+    await act(async () => kaart.click())
+    await vi.waitFor(async () => {
+      await act(async () => {})
+      if (!container.querySelector('.meta-badge.instelling')) throw new Error('nog geen band')
+    })
+    expect(melding().textContent).toContain(`${DEFAULT_INSTELLING} is een voorbeeld`)
+    expect(knop().textContent).toBe('Kies je instelling')
+    const zoek = zoekregel()
+    expect(new URLSearchParams(zoek).get('id')).toBe(MIJN)
+    expect(new URLSearchParams(zoek).has('instelling')).toBe(false)
+
+    // Herladen met dezelfde zoekregel, nog steeds zonder profiel: de melding blijft.
+    await act(async () => root.unmount())
+    container.remove()
+    await render(`/dashboards${zoek}`)
+    expect(melding().textContent).toContain(`${DEFAULT_INSTELLING} is een voorbeeld`)
   })
 })
