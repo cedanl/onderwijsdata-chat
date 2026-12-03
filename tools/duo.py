@@ -80,6 +80,12 @@ _sentinel_cells: dict[str, pd.DataFrame] = {}
 _groepen: set[str] = set()
 
 
+# Per geladen CBS-cohorttabel de lege cellen die CBS nog niet heeft gepubliceerd (#1367), met de cohortkolom
+# (Startjaar): geen onderdrukte cellen en geen ondergrens, wel een noot bij elke selectie waarin ze vallen. Zelfde vorm
+# als _sentinel_cells; core.sentinels.nog_niet_gepubliceerd zegt welke cellen het zijn.
+_nog_niet_gepubliceerd: dict[str, tuple[pd.DataFrame, str]] = {}
+
+
 # Hoe de noten een onderdrukte cel noemen, per bron (#862).
 _CELLEN = {
     "duo": ("cellen met DUO-sentinel -1", "-1", BETEKENIS),
@@ -165,12 +171,69 @@ def clear_sentinel_cells() -> None:
     """Hoort bij store.clear(): zonder dit blijven tellingen achter voor keys die weg zijn."""
     _sentinel_cells.clear()
     _groepen.clear()
+    _nog_niet_gepubliceerd.clear()
 
 
 def vergeet_sentinel_cells(key: str) -> None:
     """Hoort bij het verwijderen van één key uit de store (#13): haar telling gaat mee."""
     _sentinel_cells.pop(key, None)
     _groepen.discard(key)
+    _nog_niet_gepubliceerd.pop(key, None)
+
+
+def record_nog_niet_gepubliceerd(key: str, cells: pd.DataFrame, kolom: str | None) -> None:
+    """Leg de nog niet gepubliceerde cohortcellen van `key` vast, met hun cohortkolom (#1367); leeg wist ze."""
+    if kolom is None or cells.empty:
+        _nog_niet_gepubliceerd.pop(key, None)
+    else:
+        _nog_niet_gepubliceerd[key] = (cells, kolom)
+
+
+def erf_nog_niet_gepubliceerd(parent: str, key: str, df: pd.DataFrame | None) -> None:
+    """Geef een selectie `df` uit `parent` de nog niet gepubliceerde cellen van haar rijen mee; None (een groepering:
+    haar rijen zijn geen broncellen) geeft niets mee."""
+    vastgelegd = _nog_niet_gepubliceerd.get(parent)
+    if df is None or vastgelegd is None:
+        record_nog_niet_gepubliceerd(key, EMPTY_CELLS, None)
+        return
+    cells, kolom = vastgelegd
+    record_nog_niet_gepubliceerd(key, select_cells(cells, df), kolom)
+
+
+def nog_niet_gepubliceerde_cellen(key: str, df: pd.DataFrame) -> pd.DataFrame:
+    """De nog niet gepubliceerde cohortcellen van `key` in de selectie `df` (#1367); leeg als er geen zijn."""
+    vastgelegd = _nog_niet_gepubliceerd.get(key)
+    return select_cells(vastgelegd[0], df) if vastgelegd else EMPTY_CELLS
+
+
+def nog_niet_gepubliceerd_noot(key: str, df: pd.DataFrame, kolommen: list[str] | None = None) -> list[str]:
+    """De noot bij een selectie `df` uit `key` met cohortcellen die CBS nog niet heeft gepubliceerd (#1367).
+
+    Per cohort één keer, met het label als de tabel het heeft (Startjaar_label) en anders het jaar uit de code: "Startjaar
+    2020, 2022: nog niet gepubliceerd door CBS". Alleen de cellen in de rijen en `kolommen` van de selectie tellen.
+    """
+    vastgelegd = _nog_niet_gepubliceerd.get(key)
+    if vastgelegd is None:
+        return []
+    cells, kolom = vastgelegd
+    cells = select_cells(cells, df[kolommen] if kolommen else df)
+    if cells.empty or kolom not in df.columns:
+        return []
+    rijen = df.loc[cells.index[cells.any(axis=1)]]
+    labelkolom = f"{kolom}_label"  # zoals get_cbs_data het label naast de code zet
+    per_code = {
+        code: label if isinstance(label, str) and label else str(code)[:4]
+        for code, label in zip(
+            rijen[kolom], rijen[labelkolom] if labelkolom in rijen.columns else [None] * len(rijen), strict=True
+        )
+    }
+    if not per_code:
+        return []
+    cohorten = ", ".join(per_code[c] for c in sorted(per_code, key=str))
+    return [
+        f"{kolom} {cohorten}: nog niet gepubliceerd door CBS. Het peilmoment van dat cohort valt na de laatste "
+        "publicatie, dus de cellen zijn leeg: geen 0 en geen geheimgehouden cijfer; ze tellen nergens mee."
+    ]
 
 
 def select_cells(cells: pd.DataFrame | None, df: pd.DataFrame) -> pd.DataFrame:

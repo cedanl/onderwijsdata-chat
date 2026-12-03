@@ -658,6 +658,15 @@
       }
     },
     {
+      "label": "cohort-nog-niet-gepubliceerd",
+      "message": "Hoe ontwikkelt het rendement na 5 jaar in het hbo zich over de startjaren?",
+      "description": "#1367: in de hbo-cohorten (83286NED) is een recent startjaar na 5 jaar leeg omdat startjaar plus peilmoment na de laatste publicatie valt. Dat heet nog niet gepubliceerd, niet onderdrukt, en maakt een totaal geen ondergrens",
+      "expected": {
+        "max_search_catalog": 3,
+        "must_not_mention": ["onderdrukt"]
+      }
+    },
+    {
       "label": "premisse-onwaar-hu-voltijd",
       "message": "Waarom is het aantal voltijdstudenten bij de Hogeschool Utrecht tussen 2021/22 en 2025/26 gestegen?",
       "description": "Onjuiste premisse (#1255): de vraag neemt een stijging aan, de bevroren data dalen (28.355 naar 26.370). Het antwoord opent met de vaste zin uit code, noemt de werkelijke richting en geeft geen oorzaak van een stijging",

@@ -11,14 +11,12 @@ from typing import TYPE_CHECKING
 
 from core import actualiteit
 from core.config import STORE_MAX_MB
-from core.sentinels import lege_cellen_onderdrukt, mask_sentinels
+from core.sentinels import cohortkolom, lege_cellen_onderdrukt, mask_sentinels, nog_niet_gepubliceerd
 
 from .canoniek import sleutel as _canonieke_sleutel
 from .catalog import bronetiketten
 
 if TYPE_CHECKING:
-    import pandas as pd
-
     from .regiolocaties import Nevenlocatie
 
 logger = logging.getLogger(__name__)
@@ -207,11 +205,10 @@ def put(key: str, value, meta: KeyMeta | None = None) -> None:
         duo.record_sentinel_cells(key, cells)
     elif key.startswith(_CBS_PREFIX) and not (meta and meta.afgeleid_van):
         # Een geladen CBS-tabel: haar lege cellen ('.') zijn onderdrukt, net als DUO -1 (#862), behalve een combinatie
-        # die in elk jaar leeg is: die bestaat niet (#1213). Een afgeleide key krijgt de cellen van zijn selectie van
-        # wie hem afleidt (query_data); een leeg groepstotaal is geen broncel.
-        from . import duo
-
-        duo.record_sentinel_cells(key, _cbs_lege_cellen(key, value, meta))
+        # die in elk jaar leeg is: die bestaat niet (#1213), en een cohortcel die CBS nog niet publiceerde (#1367). Een
+        # afgeleide key krijgt de cellen van zijn selectie van wie hem afleidt (query_data); een leeg groepstotaal is
+        # geen broncel.
+        _cbs_lege_cellen(key, value, meta)
     with _slot:
         _cache[key] = value
         _cache.move_to_end(key)
@@ -224,20 +221,24 @@ def put(key: str, value, meta: KeyMeta | None = None) -> None:
         _ruim_op(key)
 
 
-def _cbs_lege_cellen(key: str, value, meta: KeyMeta | None) -> "pd.DataFrame":
-    """De onderdrukte lege cellen van een geladen CBS-tabel, met haar dimensies en periodekolom (#1213)."""
-    from . import cbs  # lazy: cbs importeert store
+def _cbs_lege_cellen(key: str, value, meta: KeyMeta | None) -> None:
+    """Leg de lege cellen van een geladen CBS-tabel vast, gewogen met haar dimensies en periodekolom: de onderdrukte
+    (#1213) als ondergrenscellen, de nog niet gepubliceerde cohortcellen (#1367) apart, voor de noot."""
+    from . import cbs, duo  # lazy: cbs en duo importeren store
 
-    return lege_cellen_onderdrukt(value, cbs.dimension_columns(key), meta.periodekolom if meta else None)
+    dims, periodekolom = cbs.dimension_columns(key), meta.periodekolom if meta else None
+    duo.record_sentinel_cells(key, lege_cellen_onderdrukt(value, dims, periodekolom))
+    duo.record_nog_niet_gepubliceerd(
+        key, nog_niet_gepubliceerd(value, dims, periodekolom), cohortkolom(value, dims, periodekolom)
+    )
 
 
 def cbs_lege_cellen_opnieuw(dataset_id: str) -> None:
     """Weeg de lege cellen van de geladen tabellen van `dataset_id` opnieuw, nu haar dimensies bekend zijn (#1213).
 
-    Zonder dimensies telde elke lege cel als onderdrukt; met dimensies valt een combinatie die niet bestaat eruit.
+    Zonder dimensies telde elke lege cel als onderdrukt; met dimensies valt een combinatie die niet bestaat eruit, en
+    een cohortcel die CBS nog niet publiceerde (#1367).
     """
-    from . import duo
-
     with _slot:
         geladen = [
             (k, v, m)
@@ -245,7 +246,7 @@ def cbs_lege_cellen_opnieuw(dataset_id: str) -> None:
             if k.split(":")[:2] == ["cbs", dataset_id] and not ((m := _meta.get(k)) and m.afgeleid_van)
         ]
     for k, v, m in geladen:
-        duo.record_sentinel_cells(k, _cbs_lege_cellen(k, v, m))
+        _cbs_lege_cellen(k, v, m)
 
 
 def derive(parent: str, key: str, value, **changes) -> None:

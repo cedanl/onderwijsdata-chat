@@ -1,0 +1,266 @@
+{
+ "bron": "CBS OData 83286NED, opgehaald 2026-12-03: hbo-cohorten, totaal geslacht, vooropleiding, studierichting en onderwijspositie; startjaren 2018, 2020 en 2022, peilmoment 1 en 5 jaar na startjaar. Startjaar 2020 en 2022 zijn na 5 jaar '.' (null): nog niet gepubliceerd",
+ "definitions": {
+  "Geslacht": {
+   "title": "Geslacht",
+   "description": "",
+   "unit": "",
+   "type": "Dimension",
+   "datatype": "",
+   "decimals": null
+  },
+  "Startjaar": {
+   "title": "Startjaar",
+   "description": "",
+   "unit": "",
+   "type": "Dimension",
+   "datatype": "",
+   "decimals": null
+  },
+  "Vooropleiding": {
+   "title": "Vooropleiding",
+   "description": "",
+   "unit": "",
+   "type": "Dimension",
+   "datatype": "",
+   "decimals": null
+  },
+  "Peilmoment": {
+   "title": "Peilmoment",
+   "description": "",
+   "unit": "",
+   "type": "Dimension",
+   "datatype": "",
+   "decimals": null
+  },
+  "StudierichtingDiploma": {
+   "title": "Studierichting diploma",
+   "description": "",
+   "unit": "",
+   "type": "Dimension",
+   "datatype": "",
+   "decimals": null
+  },
+  "OnderwijspositiePeilmoment": {
+   "title": "Onderwijspositie peilmoment",
+   "description": "",
+   "unit": "",
+   "type": "Dimension",
+   "datatype": "",
+   "decimals": null
+  },
+  "TotaalStudentenStartjaar_1": {
+   "title": "Totaal studenten startjaar",
+   "description": "De totale groep studenten die in het startjaar voor het eerst een inschrijving in het hoger beroepsonderwijs had.",
+   "unit": "aantal",
+   "type": "Topic",
+   "datatype": "Long",
+   "decimals": 0
+  },
+  "TotaalGediplomeerden_2": {
+   "title": "Totaal gediplomeerden",
+   "description": "Aantal studenten dat een diploma heeft behaald in het hoger beroepsonderwijs.",
+   "unit": "aantal",
+   "type": "Topic",
+   "datatype": "Long",
+   "decimals": 0
+  },
+  "AssociateDegree_3": {
+   "title": "Associate degree",
+   "description": "Aantal studenten waarvan het eerstbehaalde diploma in het hoger beroepsonderwijs een associate degree is.",
+   "unit": "aantal",
+   "type": "Topic",
+   "datatype": "Long",
+   "decimals": 0
+  },
+  "Bachelor_4": {
+   "title": "Bachelor",
+   "description": "Aantal studenten waarvan het eerstbehaalde diploma in het hoger beroepsonderwijs een bachelordiploma is.",
+   "unit": "aantal",
+   "type": "Topic",
+   "datatype": "Long",
+   "decimals": 0
+  },
+  "TotaalGediplomeerden_5": {
+   "title": "Totaal gediplomeerden",
+   "description": "Percentage studenten dat een diploma heeft behaald in het hoger beroepsonderwijs. Er is gepercenteerd op de totale groep studenten die in het startjaar voor het eerst een inschrijving in het hoger beroepsonderwijs had.",
+   "unit": "%",
+   "type": "Topic",
+   "datatype": "Long",
+   "decimals": 0
+  },
+  "AssociateDegree_6": {
+   "title": "Associate degree",
+   "description": "Percentage studenten waarvan het eerstbehaalde diploma in het hoger beroepsonderwijs een associate degree is. Er is gepercenteerd op de totale groep studenten die in het startjaar voor het eerst een inschrijving in het hoger beroepsonderwijs had.",
+   "unit": "%",
+   "type": "Topic",
+   "datatype": "Long",
+   "decimals": 0
+  },
+  "Bachelor_7": {
+   "title": "Bachelor",
+   "description": "Percentage studenten waarvan het eerstbehaalde diploma in het hoger beroepsonderwijs een bachelordiploma is. Er is gepercenteerd op de totale groep studenten die in het startjaar voor het eerst een inschrijving in het hoger beroepsonderwijs had.",
+   "unit": "%",
+   "type": "Topic",
+   "datatype": "Long",
+   "decimals": 0
+  },
+  "NietGediplomeerden_8": {
+   "title": "Niet-gediplomeerden",
+   "description": "Aantal studenten dat (nog) geen diploma heeft behaald in het hoger beroepsonderwijs.",
+   "unit": "aantal",
+   "type": "Topic",
+   "datatype": "Long",
+   "decimals": 0
+  },
+  "NietGediplomeerdenRelatief_9": {
+   "title": "Niet-gediplomeerden, relatief",
+   "description": "Percentage studenten dat (nog) geen diploma heeft behaald in het hoger beroepsonderwijs. Er is gepercenteerd op de totale groep studenten die in het startjaar voor het eerst een inschrijving in het hoger beroepsonderwijs had.",
+   "unit": "%",
+   "type": "Topic",
+   "datatype": "Long",
+   "decimals": 0
+  }
+ },
+ "rows": [
+  {
+   "ID": 105975,
+   "Geslacht": "T001038",
+   "Startjaar": "2018SJ00",
+   "Vooropleiding": "T001230",
+   "Peilmoment": "A041744",
+   "StudierichtingDiploma": "T001072",
+   "OnderwijspositiePeilmoment": "T001297",
+   "TotaalStudentenStartjaar_1": 97490,
+   "TotaalGediplomeerden_2": 150,
+   "AssociateDegree_3": 10,
+   "Bachelor_4": 140,
+   "TotaalGediplomeerden_5": 0,
+   "AssociateDegree_6": 0,
+   "Bachelor_7": 0,
+   "NietGediplomeerden_8": 97340,
+   "NietGediplomeerdenRelatief_9": 100
+  },
+  {
+   "ID": 107859,
+   "Geslacht": "T001038",
+   "Startjaar": "2018SJ00",
+   "Vooropleiding": "T001230",
+   "Peilmoment": "A041748",
+   "StudierichtingDiploma": "T001072",
+   "OnderwijspositiePeilmoment": "T001297",
+   "TotaalStudentenStartjaar_1": 97490,
+   "TotaalGediplomeerden_2": 46940,
+   "AssociateDegree_3": 1130,
+   "Bachelor_4": 45820,
+   "TotaalGediplomeerden_5": 48,
+   "AssociateDegree_6": 1,
+   "Bachelor_7": 47,
+   "NietGediplomeerden_8": 50540,
+   "NietGediplomeerdenRelatief_9": 52
+  },
+  {
+   "ID": 127170,
+   "Geslacht": "T001038",
+   "Startjaar": "2020SJ00",
+   "Vooropleiding": "T001230",
+   "Peilmoment": "A041744",
+   "StudierichtingDiploma": "T001072",
+   "OnderwijspositiePeilmoment": "T001297",
+   "TotaalStudentenStartjaar_1": 107910,
+   "TotaalGediplomeerden_2": 80,
+   "AssociateDegree_3": 0,
+   "Bachelor_4": 70,
+   "TotaalGediplomeerden_5": 0,
+   "AssociateDegree_6": 0,
+   "Bachelor_7": 0,
+   "NietGediplomeerden_8": 107830,
+   "NietGediplomeerdenRelatief_9": 100
+  },
+  {
+   "ID": 129054,
+   "Geslacht": "T001038",
+   "Startjaar": "2020SJ00",
+   "Vooropleiding": "T001230",
+   "Peilmoment": "A041748",
+   "StudierichtingDiploma": "T001072",
+   "OnderwijspositiePeilmoment": "T001297",
+   "TotaalStudentenStartjaar_1": null,
+   "TotaalGediplomeerden_2": null,
+   "AssociateDegree_3": null,
+   "Bachelor_4": null,
+   "TotaalGediplomeerden_5": null,
+   "AssociateDegree_6": null,
+   "Bachelor_7": null,
+   "NietGediplomeerden_8": null,
+   "NietGediplomeerdenRelatief_9": null
+  },
+  {
+   "ID": 148365,
+   "Geslacht": "T001038",
+   "Startjaar": "2022SJ00",
+   "Vooropleiding": "T001230",
+   "Peilmoment": "A041744",
+   "StudierichtingDiploma": "T001072",
+   "OnderwijspositiePeilmoment": "T001297",
+   "TotaalStudentenStartjaar_1": 89380,
+   "TotaalGediplomeerden_2": 100,
+   "AssociateDegree_3": 10,
+   "Bachelor_4": 90,
+   "TotaalGediplomeerden_5": 0,
+   "AssociateDegree_6": 0,
+   "Bachelor_7": 0,
+   "NietGediplomeerden_8": 89280,
+   "NietGediplomeerdenRelatief_9": 100
+  },
+  {
+   "ID": 150249,
+   "Geslacht": "T001038",
+   "Startjaar": "2022SJ00",
+   "Vooropleiding": "T001230",
+   "Peilmoment": "A041748",
+   "StudierichtingDiploma": "T001072",
+   "OnderwijspositiePeilmoment": "T001297",
+   "TotaalStudentenStartjaar_1": null,
+   "TotaalGediplomeerden_2": null,
+   "AssociateDegree_3": null,
+   "Bachelor_4": null,
+   "TotaalGediplomeerden_5": null,
+   "AssociateDegree_6": null,
+   "Bachelor_7": null,
+   "NietGediplomeerden_8": null,
+   "NietGediplomeerdenRelatief_9": null
+  }
+ ],
+ "dimensies": {
+  "Startjaar": [
+   {
+    "Key": "2018SJ00",
+    "Title": "2018",
+    "Description": "Alle studenten die in het studiejaar 2018/'19 voor het eerst stonden ingeschreven in het hoger beroepsonderwijs."
+   },
+   {
+    "Key": "2020SJ00",
+    "Title": "2020",
+    "Description": "Alle studenten die in het studiejaar 2020/'21 voor het eerst stonden ingeschreven in het hoger beroepsonderwijs."
+   },
+   {
+    "Key": "2022SJ00",
+    "Title": "2022",
+    "Description": "Alle studenten die in het studiejaar 2022/'23 voor het eerst stonden ingeschreven in het hoger beroepsonderwijs."
+   }
+  ],
+  "Peilmoment": [
+   {
+    "Key": "A041744",
+    "Title": "1 jaar na startjaar",
+    "Description": "1 oktober, 1 jaar na startjaar."
+   },
+   {
+    "Key": "A041748",
+    "Title": "5 jaar na startjaar",
+    "Description": "1 oktober, 5 jaar na startjaar."
+   }
+  ]
+ }
+}
