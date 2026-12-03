@@ -41,7 +41,7 @@ def build_persona_block(settings: dict) -> str:
         lines.append(f"- Gebruikersrol: **{rol}** — stem taalgebruik en diepte van uitleg hierop af.")
     if domein := profiel.get("domein"):
         lines.append(
-            f"- Domein: **{domein}** — prioriteer datasets en voorbeelden uit dit domein. Sla de scope-vraag naar onderwijsniveau over als {domein} dit al bepaalt."
+            f"- Domein: **{domein}** — prioriteer datasets en voorbeelden uit dit domein. Sla de scope-vraag naar de sector (hbo, wo of mbo) over als {domein} die al bepaalt."
         )
     if instelling := profiel.get("instelling"):
         lines.append(

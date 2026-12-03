@@ -24,10 +24,12 @@ _WOORD_HO = re.compile(
 )
 _WOORD_MBO = re.compile(r"\b(mbo|roc(?:'s)?|aoc|mbo-\w+)\b", re.IGNORECASE)
 
-# Een periode die de vraag noemt: een jaartal of schooljaar, of een woord dat het moment of de reeks vastlegt.
+# Een periode die de vraag noemt: een jaartal of schooljaar, of een woord dat het moment of de reeks vastlegt. "Na 5
+# jaar" of "binnen 5 jaar" is een termijn (het rendement na zoveel jaar, agent/telprofielen/diplomas.py), geen periode:
+# daarna staat het jaar nog open.
 _PERIODE = re.compile(
     r"(?<!\d)(?:19|20)\d{2}(?!\d)|\b(?:dit|vorig|volgend|huidig\w*|afgelopen|laatste|recent\w*|actuele?|sinds|vanaf|tot|"
-    r"trend\w*|ontwikkeling\w*|verloop|jaar op jaar|per jaar|cohort\w*|nu)\b|\b\d+ jaar\b",
+    r"trend\w*|ontwikkeling\w*|verloop|jaar op jaar|per jaar|cohort\w*|nu)\b|(?<!\bna )(?<!\bbinnen )\b\d+ jaar\b",
     re.IGNORECASE,
 )
 # Een plek die de vraag noemt: landelijk, een gebied of een instelling.

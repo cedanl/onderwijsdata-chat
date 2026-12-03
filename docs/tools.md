@@ -80,8 +80,11 @@ Open slots herkent de app zelf, vóór het model de vraag ziet (`agent/vaste_vra
   haar onderscheidt; per profiel zegt de moduledocstring waar de opties vandaan komen en wat is weggelaten.
   Profielen: **instroom** (ho en mbo: onderwijs, definitie, fase alleen bij CBS, periode; in het mbo de instroom uit
   het vmbo, CBS landelijk of DUO per instelling), **studenten** (onderwijs, personen of inschrijvingen, opleidingsvorm,
-  leerweg, periode, regio), **diploma's en rendement** (ho of mbo, aantal of rendement na 4, 5 of 7 jaar, soort diploma
-  of niveau), **uitval en vsv** (mbo: CBS landelijk of DUO per instelling, welk deel van het mbo), **vacatures**
+  leerweg, periode, regio), **diploma's en rendement** (ho of mbo, aantal of rendement, soort diploma of mbo-niveau;
+  een rendementsvraag aan het ho vraagt de termijn, na 4, 5 of 7 jaar: het rendement van bachelorstarters, landelijk,
+  hbo en wo samen; aan het mbo is het diplomaresultaat aanbevolen, dat geen rendement van starters is; "na 5 jaar" in
+  de vraag legt de termijn vast, niet het jaar; slagen, studiesucces en "halen hun diploma" tellen als rendement),
+  **uitval en vsv** (mbo: CBS landelijk of DUO per instelling, welk deel van het mbo), **vacatures**
   (openstaand of ontstaan, met elk een eigen uitsplitsing) en **prognose** (ROA: prognose of wat schoolverlaters doen,
   per niveau of sector, regio). Een vraag die geen profiel herkent, krijgt geen vraag uit code. Een waarom-vraag, een
   vraag die een dataset noemt en een vraag die al alles vastlegt, ook niet.
@@ -1296,9 +1299,10 @@ model); alle open keuzes in dit ene formulier, hoogstens vier vragen; per vraag 
 "Anders"; niet vragen wat de vraag of het profiel al vastlegt; direct aanroepen zonder tekst vooraf; na de aanroep is de
 beurt klaar. De systeemprompt (`prompts/system.md`, Stap 1) stuurt alle scopevragen hierheen: de scopevraag, de keuze
 bij meer studies of instellingen, de maat bij een vaag thema, de bronkeuze en `needs_clarification`. Loopt de maat over
-meerdere onderwijsniveaus of heeft ze meerdere gangbare definities (rendement, uitval, instroom, doorstroom), dan vraagt
-het model niveau en definitie in hetzelfde formulier, tenzij de vraag of het profiel ze al vastlegt; bij meer dan vier
-open punten gaat het niveau voor de definitie en wordt de rest een aanname. Nooit als platte
+meerdere sectoren of heeft ze meerdere definities die de app kan laden (rendement, uitval, instroom, doorstroom), dan
+vraagt het model sector en definitie in hetzelfde formulier, tenzij de vraag of het profiel ze al vastlegt; bij meer
+dan vier open punten gaat de sector voor de definitie en wordt de rest een aanname. Die regel is een vangnet voor een
+vraag zonder formulier van de app. Nooit als platte
 tekst, en na het antwoord geen tweede formulier maar aannames. Had de vraag al een formulier van de app, dan vraagt het
 model niets meer en noemt het zijn aanname.
 

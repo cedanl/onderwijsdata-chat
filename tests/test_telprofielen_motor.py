@@ -1,5 +1,7 @@
 """De motor van de telvraagprofielen (#1307): wat de vraag al vastlegt valt weg, `alleen_bij` en de grens van vier."""
 
+from dataclasses import replace
+
 import pytest
 
 from agent import formulier
@@ -122,3 +124,13 @@ def test_elke_kaart_past_in_het_formulier_met_een_aanbevolen_optie():
 def test_binnen_de_grens_blijft_alles(aantal):
     profiel = _profiel(*(_dim(f"d{i}", "x", "y") for i in range(aantal)))
     assert len(vragen(profiel, CTX)) == aantal <= MAX_ZICHTBAAR
+
+
+def test_een_aanbeveling_per_vraag_verzet_alleen_het_aanbevolen_label():
+    """Bij een rendementsvraag aan het mbo is het diplomaresultaat aanbevolen, bij een aantal het aantal (#1333)."""
+    d = replace(_dim("a", "x", "y", "z"), aanbeveling=lambda ctx: "y" if "y" in ctx.vraag else None)
+    [kaart] = vragen(_profiel(d), Context("kies y"))
+    assert [(o["label"], o.get("aanbevolen", False)) for o in kaart.opties] == [("x", False), ("y", True), ("z", False)]
+    [kaart] = vragen(_profiel(d), CTX)
+    assert [o["label"] for o in kaart.opties if o.get("aanbevolen")] == ["x"]
+    assert d.opties[0]["aanbevolen"] is True and "aanbevolen" not in d.opties[1]

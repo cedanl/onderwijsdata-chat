@@ -145,7 +145,7 @@ def test_de_scopestap_houdt_de_vaste_regels_zonder_lijst():
         assert uitzondering in stap, uitzondering
 
 
-# --- Niveau en definitie in hetzelfde formulier (#1327, #1329) --------------------------------------------------------
+# --- Sector en definitie in hetzelfde formulier (#1327, #1329, #1333) --------------------------------------------------------
 
 
 def _verduidelijkregel() -> str:
@@ -156,18 +156,21 @@ def _verduidelijkregel() -> str:
     return stap.split(start, 1)[1].split("**Sla over**", 1)[0]
 
 
-def test_een_maat_over_meerdere_niveaus_vraagt_het_onderwijsniveau_in_het_formulier():
-    """Bij "het rendement van onze instelling" vraagt het model het niveau, tenzij vraag of profiel het vastleggen."""
+def test_een_maat_over_meerdere_sectoren_vraagt_de_sector_in_het_formulier():
+    """Bij "het rendement van onze instelling" vraagt het model de sector, tenzij vraag of profiel die vastleggen.
+
+    "Niveau" is eenduidig (#1333): hbo, wo of mbo heet de sector, niveau 2, 3 of 4 het mbo-niveau."""
     regel = _verduidelijkregel()
 
-    assert "onderwijsniveau" in regel
+    assert "de sector (hbo, wo of mbo)" in regel
+    assert "niveau" not in regel.lower()
     for maat in ("rendement", "uitval", "instroom", "doorstroom"):
         assert maat in regel, maat
     assert "in het formulier" in regel
     assert "tenzij de gebruiker het noemde of het profiel het bepaalt" in regel
 
 
-def test_de_niveauregel_laat_de_vaste_formulierregels_staan():
+def test_de_sectorregel_laat_de_vaste_formulierregels_staan():
     stap = " ".join(_sectie(_SCOPESTAP).split())
 
     assert "**Maximaal 4 vragen in één formulier, en één formulier per vraag.**" in stap
@@ -179,20 +182,27 @@ def test_de_niveauregel_laat_de_vaste_formulierregels_staan():
 
 
 def test_een_maat_met_meer_definities_vraagt_de_definitie_in_hetzelfde_formulier():
-    """Rendement is diplomarendement of doorstroom naar jaar 2: de definitie komt bij het niveau, niet in een tweede."""
+    """Rendement is het ho-rendement na 4, 5 of 7 jaar of het mbo-diplomaresultaat, de definities die de catalogus
+    (agent/telprofielen) kent: de definitie komt bij de sector, niet in een tweede formulier. Geen definitie die de app
+    niet kan laden, zoals de doorstroom naar jaar 2 (#1333)."""
     regel = _verduidelijkregel()
 
     assert "definitie" in regel
-    assert "diplomarendement" in regel and "doorstroom naar jaar 2" in regel
-    assert "per instelling" in regel and "per opleiding" in regel
-    assert "in hetzelfde formulier als het niveau" in regel and "nooit in een tweede formulier" in regel
+    assert "na 4, 5 of 7 jaar, landelijk" in regel and "diplomaresultaat per instelling" in regel
+    assert "doorstroom naar jaar 2" not in regel and "diplomarendement" not in regel and "per opleiding" not in regel
+    assert "in hetzelfde formulier als de sector" in regel and "nooit in een tweede formulier" in regel
     assert "de definitie al noemde" in regel
 
 
-def test_bij_te_veel_open_punten_gaat_het_niveau_voor_de_definitie():
+def test_de_regel_is_een_vangnet_voor_een_vraag_zonder_formulier_van_de_app():
+    """Een rendementsvraag die een profiel herkent, krijgt het formulier uit code; de regel geldt voor de rest (#1333)."""
+    assert _verduidelijkregel().count("Kreeg de vraag geen formulier van de app") == 1
+
+
+def test_bij_te_veel_open_punten_gaat_de_sector_voor_de_definitie():
     regel = _verduidelijkregel()
 
     assert "meer dan 4" in regel
     daarna = regel.split("meer dan 4", 1)[1]
-    assert "het niveau voor de definitie" in daarna
+    assert "de sector voor de definitie" in daarna
     assert "aanname" in daarna and "Uitgangspunt" in daarna

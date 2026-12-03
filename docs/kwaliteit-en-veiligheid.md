@@ -69,7 +69,7 @@ lijst `BESCHERMEND` van beide tests en in de tabel hieronder.
 |---|---|---|
 | Controle na het antwoord: een antwoord met een getal dat niet in de data staat, wordt ingehouden of aangepast, met "Let op: …" eronder | Altijd aan | `agent/controles.py`, `Message.jsx` |
 | Ingetrokken versie met de reden ("Eerste versie van dit antwoord is aangepast na controle") | Altijd aan | `IngetrokkenVersies.jsx` |
-| "Uitgangspunt:" bovenaan een dataantwoord, met de afbakening van de selectie (ook een gekozen onderwijsniveau) en de aannames over niveau, maat of definitie die de gebruiker niet noemde, gemarkeerd als "aanname:" | Altijd aan | `agent/uitgangspunt.py` |
+| "Uitgangspunt:" bovenaan een dataantwoord, met de afbakening van de selectie (ook een gekozen onderwijsniveau) en de aannames over niveau, maat of definitie die de gebruiker niet noemde, gemarkeerd als "aanname:"; na de keuze van een rendement ook wat het cijfer is (ho: landelijk, bachelorstarters; mbo: het diplomaresultaat, geen rendement van starters) | Altijd aan | `agent/uitgangspunt.py` |
 | "Niet meegeteld:" | Altijd aan | `agent/niet_meegeteld.py` |
 | "Bron en definitie:" | Altijd aan | `agent/bronkeuze.py` |
 | Ondergrens: "≥" en "ten minste" bij onderdrukte kleine aantallen | Altijd aan | `tools/kleine_aantallen.py`, `agent/telling.py` |
@@ -278,8 +278,10 @@ niet. `expected.formulier` leest daarom de vragen van het `clarification`-event,
   beperking is aanvaard. De uitslag staat in de log van de run (`Formulier: …`).
 
 Eén case heeft er nu een: de vage maatvraag `scope-rendement-formulier` ("Wat is het rendement van onze instelling?").
-Het formulier moet de termijn vragen en mag geen aantal aanbevelen. `score-unit.mjs` toetst de vorm en de uitslag op
-een nagebootst formulier, zonder app en zonder LLM.
+Het formulier moet de termijn vragen en mag geen aantal aanbevelen. Het formulier uit code (het profiel diploma's in
+`agent/telprofielen/diplomas.py`) doet dat: een rendementsvraag aan het ho krijgt de vraag `termijn` (na 4, 5 of 7 jaar,
+5 aanbevolen), aan het mbo het diplomaresultaat als aanbevolen optie. `score-unit.mjs` toetst de vorm en de uitslag op
+een nagebootst formulier, zonder app en zonder LLM; `tests/test_telprofiel_rendement.py` toetst het formulier uit code.
 
 Het harnas (`tests/e2e/gesprek.js`) beantwoordt een formulier zelf, zodat een eval niet bij het formulier stopt: het
 stuurt één `clarification_form`-frame met per zichtbare vraag de aanbevolen optie (anders de eerste; bij `meerdere` de

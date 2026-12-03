@@ -33,7 +33,7 @@ def test_kaal_houdt_de_vaste_regels_aan():
 
 def test_de_regio_valt_af_en_een_rendement_telt_geen_soort():
     assert "regio" not in sleutels(_KAAL)
-    assert sleutels("Wat is het rendement?") == ["sector", "periode"]
+    assert sleutels("Wat is het rendement?") == ["sector", "termijn", "diploma_mbo", "periode"]
 
 
 def test_hoeveel_vraagt_een_aantal_en_laat_de_definitie_weg():
@@ -66,9 +66,9 @@ def test_met_het_mbo_in_de_vraag_komen_de_mbo_vragen():
     assert sleutels("Wat is het aandeel gediplomeerden in het mbo?") == ["diploma_mbo", "niveau", "periode", "regio"]
 
 
-def test_een_rendement_legt_definitie_soort_niveau_en_regio_vast():
-    assert sleutels("Wat is het rendement van het hbo?") == ["periode"]
-    assert sleutels("Wat is het rendement van het mbo?") == ["periode"]
+def test_een_rendement_vraagt_de_termijn_of_het_diplomaresultaat_en_legt_soort_mbo_niveau_en_regio_vast():
+    assert sleutels("Wat is het rendement van het hbo?") == ["termijn", "periode"]
+    assert sleutels("Wat is het rendement van het mbo?") == ["diploma_mbo", "periode"]
 
 
 def test_een_soort_diploma_of_niveau_in_de_vraag_valt_weg():
@@ -84,7 +84,7 @@ def test_een_soort_diploma_of_niveau_in_de_vraag_valt_weg():
     [
         "Hoeveel bachelordiploma's gaf het hbo in 2023 landelijk?",
         "Wat is het diplomaresultaat van ROC van Amsterdam in 2023?",
-        "Wat is het rendement van het wo landelijk in 2023?",
+        "Wat is het rendement na 5 jaar van het wo landelijk in 2023?",
     ],
 )
 def test_een_volledig_afgebakende_vraag_krijgt_geen_formulier(vraag):

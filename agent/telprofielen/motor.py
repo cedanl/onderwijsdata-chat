@@ -47,6 +47,9 @@ class Dimensie:
     # (sleutel van een eerdere dimensie, label van haar optie): alleen te tonen bij die keuze. De eerdere dimensie
     # staat vóór deze in het profiel.
     alleen_bij: tuple[str, str] | None = None
+    # Het label dat bij deze vraag aanbevolen is, als dat van de vraag afhangt (een rendementsvraag aan het mbo beveelt
+    # het diplomaresultaat aan, een telling het aantal); None laat de optie met `aanbevolen` staan.
+    aanbeveling: Callable[[Context], str | None] | None = None
 
 
 @dataclass(frozen=True)
@@ -99,6 +102,18 @@ def _als_vragen(dimensies: list[Dimensie]) -> list[dict]:
     ]
 
 
+def _opties(d: Dimensie, ctx: Context) -> list[dict]:
+    """De opties van de dimensie, met de aanbeveling van deze vraag als die een van haar labels is."""
+    label = d.aanbeveling(ctx) if d.aanbeveling else None
+    if label not in {o["label"] for o in d.opties}:
+        return [dict(o) for o in d.opties]
+    uit = [{k: v for k, v in o.items() if k != "aanbevolen"} for o in d.opties]
+    for o in uit:
+        if o["label"] == label:
+            o["aanbevolen"] = True
+    return uit
+
+
 def max_zichtbaar(dimensies: list[Dimensie]) -> int:
     """Het grootste aantal vragen dat bij één reeks keuzes tegelijk in beeld staat (agent/formulier.py)."""
     return formulier.max_zichtbaar(_als_vragen(dimensies))
@@ -117,7 +132,7 @@ def vragen(profiel: Profiel, ctx: Context) -> list[Kaart]:
         Kaart(
             d.sleutel,
             d.vraag,
-            [dict(o) for o in d.opties],
+            _opties(d, ctx),
             kop=d.kop,
             meerdere=d.meerdere,
             alleen_bij={"vraag": d.alleen_bij[0], "optie": d.alleen_bij[1]} if d.alleen_bij else None,
