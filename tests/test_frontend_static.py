@@ -260,6 +260,16 @@ def test_de_echte_app_houdt_de_405_van_een_bestaand_pad_met_een_gebouwde_fronten
 # ── Gereserveerde paden (#1239) ──────────────────────────────────────────────
 
 _GERESERVEERD = ["/docs", "/openapi.json", "/status", "/session", "/user", "/docs/", "/user/123", "/redoc", "/redoc/x"]
+# #1371: hier zoeken MCP-clients OAuth- en OIDC-metadata; HTML met 200 gaf hun een parse-fout.
+_WELL_KNOWN = [
+    "/.well-known",
+    "/.well-known/oauth-protected-resource",
+    "/.well-known/oauth-protected-resource/mcp",
+    "/.well-known/oauth-authorization-server",
+    "/.well-known/openid-configuration",
+    "/.well-known/x",
+]
+_GERESERVEERD += _WELL_KNOWN
 
 
 @pytest.mark.parametrize("pad", _GERESERVEERD)
@@ -283,7 +293,7 @@ def test_head_op_een_gereserveerd_pad_is_een_404_zonder_body(tmp_path, pad):
 
 
 @pytest.mark.parametrize("methode", _SCHRIJVEND)
-@pytest.mark.parametrize("pad", ["/status", "/session", "/redoc", "/redoc/x"])
+@pytest.mark.parametrize("pad", ["/status", "/session", "/redoc", "/redoc/x", "/.well-known/x"])
 def test_een_schrijvende_methode_op_een_gereserveerd_pad_is_een_404(tmp_path, pad, methode):
     resp = LokaleTestClient(_app_met_eigen_routes(tmp_path)).request(methode, pad)
 
@@ -292,7 +302,9 @@ def test_een_schrijvende_methode_op_een_gereserveerd_pad_is_een_404(tmp_path, pa
     assert resp.json() == {"detail": NIET_GEVONDEN}
 
 
-@pytest.mark.parametrize("pad", ["/chat", "/dashboards/landelijk", "/statusbalk", "/users", "/documenten"])
+@pytest.mark.parametrize(
+    "pad", ["/chat", "/dashboards/landelijk", "/statusbalk", "/users", "/documenten", "/.well-knownx"]
+)
 def test_een_spa_pad_naast_een_gereserveerd_pad_blijft_de_spa(tmp_path, pad):
     # Alleen het segment is gereserveerd, niet elk pad dat met die letters begint.
     resp = LokaleTestClient(_app_met_eigen_routes(tmp_path)).get(pad)
@@ -323,6 +335,25 @@ def test_een_echte_route_op_een_gereserveerd_pad_wint(tmp_path):
     assert client.get("/session").json() == {"detail": NIET_GEVONDEN}
 
 
+def test_een_echte_route_onder_well_known_wint(tmp_path):
+    # #1371: komt er later OAuth-metadata (#1302), dan staat die route vóór mount_frontend en antwoordt zelf.
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "index.html").write_text("<!doctype html><title>EDUdata</title>")
+    app = FastAPI(openapi_url=None, docs_url=None, redoc_url=None)
+
+    @app.get("/.well-known/oauth-protected-resource")
+    async def metadata() -> dict:
+        return {"resource": "eigen"}
+
+    mount_frontend(app, tmp_path)
+    client = TestClient(app)
+
+    resp = client.get("/.well-known/oauth-protected-resource")
+    assert resp.status_code == 200
+    assert resp.json() == {"resource": "eigen"}
+    assert client.get("/.well-known/openid-configuration").json() == {"detail": NIET_GEVONDEN}
+
+
 def test_zonder_schema_is_openapi_json_de_json_404(tmp_path):
     (tmp_path / "assets").mkdir()
     (tmp_path / "index.html").write_text("<!doctype html><title>EDUdata</title>")
@@ -336,7 +367,9 @@ def test_zonder_schema_is_openapi_json_de_json_404(tmp_path):
         assert resp.json() == {"detail": NIET_GEVONDEN}
 
 
-@pytest.mark.parametrize("pad", ["/docs", "/openapi.json", "/status", "/session", "/user", "/redoc"])
+@pytest.mark.parametrize(
+    "pad", ["/docs", "/openapi.json", "/status", "/session", "/user", "/redoc", "/.well-known/oauth-protected-resource"]
+)
 def test_de_echte_app_geeft_op_een_gereserveerd_pad_de_json_404(tmp_path, pad):
     import server
 

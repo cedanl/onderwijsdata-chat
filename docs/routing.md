@@ -21,6 +21,7 @@ route antwoorden ze met 404 en `{"detail": "Niet gevonden"}`, ook alles eronder:
 | `/redoc` | Hier zoeken clients ReDoc; dat is er ook niet |
 | `/openapi.json` | Hier zoeken clients het schema; dat staat onder `/api/openapi.json` |
 | `/status`, `/session`, `/user` | Namen die op een API lijken; scanners en clients die ze proberen, horen geen 200 |
+| `/.well-known` en `/.well-known/…` | Hier zoeken MCP-clients OAuth- en OIDC-metadata (`oauth-protected-resource`, `openid-configuration`). De app heeft geen OAuth-metadata; een 404 met JSON zegt dat, HTML met 200 gaf een parse-fout |
 
 Wat er voor alle gereserveerde paden geldt:
 
