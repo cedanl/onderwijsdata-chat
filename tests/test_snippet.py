@@ -241,6 +241,8 @@ def clean_packages(monkeypatch):
     monkeypatch.setattr("onderwijsbronnen.duo.load", fake_duo)
     monkeypatch.setattr("onderwijsbronnen.rio.fetch", fake_fetch)
     monkeypatch.setattr("onderwijsbronnen.cbs.data", fake_cbs)
+    # Zonder kolomdefinities zet `met_labels` in een CBS-snippet geen labels en vraagt hij CBS niets (#1373).
+    monkeypatch.setattr("onderwijsbronnen.cbs.client.definitions", lambda dataset_id: {})
     # De app leest de eenheid van een CBS-kolom uit het contract in de echte package (#871); hier is die package
     # vervangen, en dataset "x" staat er toch niet in.
     monkeypatch.setattr(cbs_meta, "eenheden", lambda dataset_id: {})

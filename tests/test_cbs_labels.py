@@ -3,14 +3,24 @@
 Live-audit 4/6: een rapport las T001228 als voltijd (officieel: Totaal opleidingsvorm)
 en A025297 als hbo (officieel: Wetenschappelijk onderwijs). Met het label naast de
 code hoeft geen model een code te vertalen.
+
+Een snippet laadt CBS buiten de app met `onderwijsbronnen.cbs.data` en miste die kolommen: een filter of analyse op
+`Geslacht_label` faalde daar (#1373). Eén functie in het pakket, `onderwijsbronnen.cbs.met_labels`, doet het nu voor
+app en snippet; de tests onderaan houden ze gelijk.
 """
 
+import functools
 import json
 from unittest.mock import patch
 
 import httpx
+import pandas as pd
 import pytest
+from onderwijsbronnen.cbs import client, met_labels
 
+import tools.cbs
+from tests.cbs_feed import COHORT, COHORT_ID, maak_feed, maak_get
+from tools import store
 from tools.cbs import get_cbs_data, get_cbs_dimension
 from tools.query import query_data
 
@@ -73,3 +83,68 @@ def test_onbekende_dimensie_geeft_uitleg_met_beschikbare_dimensies():
 
     assert "Opleidingsvorm" in melding and "Perioden" in melding
     assert "Periodestatus" in melding
+
+
+# --- #1373: dezelfde labels in het pakket (`met_labels`) als in de app ---
+
+
+@pytest.fixture
+def cohort(monkeypatch):
+    """De vaste cohorttabel achter de app (tools.cbs) en achter het pakket (client.get), zonder netwerk."""
+    get = maak_get({COHORT_ID: COHORT})
+    monkeypatch.setattr(client, "get", get)
+    monkeypatch.setattr(tools.cbs, "get", get)
+    # Met cache_clear, zoals de echte: de actualiteitsklok van de CBS-metadata leegt hem.
+    monkeypatch.setattr(tools.cbs, "definitions", functools.cache(client.definitions.__wrapped__))
+    monkeypatch.setattr(tools.cbs, "data", maak_feed(COHORT["rijen"]))
+    monkeypatch.setattr(tools.cbs, "scope_blokkade", lambda dataset_id: None)
+    tools.cbs._dimension_rows.cache_clear()
+    client.definitions.cache_clear()
+    yield
+    tools.cbs._dimension_rows.cache_clear()
+    client.definitions.cache_clear()  # met_labels vroeg ze via de nep-get: niet laten staan voor een volgende test
+
+
+def _app_lading() -> pd.DataFrame:
+    uit = json.loads(tools.cbs.get_cbs_data(COHORT_ID))
+    return store.get(uit["data_key"])
+
+
+def test_met_labels_geeft_de_kolommen_en_waarden_van_de_app_lading(cohort):
+    app = _app_lading()
+
+    pakket = met_labels(pd.DataFrame(COHORT["rijen"]), COHORT_ID)
+
+    assert list(pakket.columns) == list(app.columns)
+    assert {"Geslacht_label", "Startjaar_label", "Peilmoment_label", "Periodestatus"} <= set(pakket.columns)
+    pd.testing.assert_frame_equal(pakket.reset_index(drop=True), app.reset_index(drop=True))
+    assert set(pakket["Geslacht_label"]) == {"Totaal mannen en vrouwen", "Mannen", "Vrouwen"}
+    assert set(pakket["Periodestatus"]) == {"Definitief", "Voorlopig"}
+
+
+def test_de_app_rekent_met_dezelfde_pakketfunctie(cohort):
+    with patch("tools.cbs.met_labels", wraps=met_labels) as gedeeld:
+        _app_lading()
+
+    assert gedeeld.call_count == 1
+    assert gedeeld.call_args.args[1] == COHORT_ID
+
+
+def test_een_afgekapte_titel_krijgt_ook_in_het_pakket_zijn_volledige_naam(monkeypatch):
+    tabel = {
+        "eigenschappen": [{"Key": "Studierichting", "Type": "Dimension"}],
+        "dimensies": {
+            "Studierichting": [
+                {
+                    "Key": "A010290",
+                    "Title": "04 Recht, administratie, handel en za...",
+                    "Description": "Recht, administratie, handel en zakelijke dienstverlening. Met meer tekst.",
+                }
+            ]
+        },
+    }
+    monkeypatch.setattr(client, "get", maak_get({"85421NED": tabel}))
+
+    uit = met_labels(pd.DataFrame([{"Studierichting": "A010290"}]), "85421NED")
+
+    assert uit["Studierichting_label"].tolist() == ["04 Recht, administratie, handel en zakelijke dienstverlening"]

@@ -179,9 +179,11 @@ def _cbs_laadregels(args: dict) -> list[str]:
     extra = f", **{filters!r}" if filters else ""
     regels = [
         "import pandas as pd",
-        "from onderwijsbronnen.cbs import data",
+        "from onderwijsbronnen.cbs import data, met_labels",
         "",
         f"df = pd.DataFrame(data({_lit(args['dataset_id'])}{extra}))",
+        # Dezelfde functie als de app (#1373): analysecode en filters mogen op de labels en de status rekenen.
+        f"df = met_labels(df, {_lit(args['dataset_id'])})  # <dimensie>_label en Periodestatus, zoals in de app",
     ]
     if selectie:
         rijen = f"df = df[df[{selectie.dimensie!r}].str.strip().isin({sorted(selectie.codes)!r})]"

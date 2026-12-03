@@ -323,9 +323,13 @@ def opnemer(duo_fixtures, monkeypatch) -> Generator[Opnemer, None, None]:
     # Met cache_clear, zoals de echte: de actualiteitsklok van de CBS-metadata leegt hem (tools/cbs.py).
     definities = functools.cache(lambda dataset_id: tabellen[dataset_id]["definitions"])
     monkeypatch.setattr(tools.cbs, "definitions", definities)
-    monkeypatch.setattr(
-        tools.cbs, "get", lambda dataset_id, endpoint, **params: tabellen[dataset_id]["get"].get(endpoint, [])
-    )
+    def get(dataset_id, endpoint, **params):
+        return tabellen[dataset_id]["get"].get(endpoint, [])
+
+    monkeypatch.setattr(tools.cbs, "get", get)
+    # De snippet zet de labels met dezelfde pakketfunctie als de app (`met_labels`, #1373), via de client van het pakket.
+    monkeypatch.setattr(cbs_client, "definitions", definities)
+    monkeypatch.setattr(cbs_client, "get", get)
     monkeypatch.setattr(ob_duo, "resources", _duo_bestanden)
     uwv = pd.read_csv(gouden.g.MAP / gouden.g.UWV, dtype={"PEILDATUM": str})
     roa = pd.read_csv(gouden.g.MAP / gouden.g.ROA, dtype={"versie": str})
