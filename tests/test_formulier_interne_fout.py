@@ -87,7 +87,7 @@ def model(monkeypatch):
 @pytest.fixture
 def codekaarten(monkeypatch):
     """Het formulier uit code: elke nieuwe vraag krijgt de vragen naar plaats en maat (`_vaste_verduidelijking`)."""
-    monkeypatch.setattr(run_module, "vaste_vragen", lambda vraag, settings: list(KAARTEN))
+    monkeypatch.setattr(run_module, "vaste_vragen", lambda vraag, settings, **_: list(KAARTEN))
 
 
 @pytest.fixture
