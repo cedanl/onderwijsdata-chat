@@ -4,6 +4,7 @@
  * geeft; `rapport` vraagt het rapport op zoals de app dat doet (#751), met de onderzoeksvraag erbij.
  */
 import { WebSocket } from 'ws'
+import { formulierAntwoord } from './formulierantwoord.js'
 import { WS_URL, binnenLimiet, nieuwAntwoord, protocollen, verwerk } from './chatstream.js'
 
 // Na een message_end kan nog een verduidelijkingsvraag volgen (agent/run.py sluit eerst de
@@ -51,11 +52,12 @@ export function verbind(token, model, url = WS_URL, instellingen = {}) {
 
     const gesprek = {
       /**
-       * Eén beurt: het antwoord zoals chatstream.verwerk het opbouwt; een verduidelijking krijgt de aanbevolen optie.
-       * Weigert de berichtlimiet de vraag, dan volgt hij opnieuw na de wachttijd (#909).
+       * Eén beurt: het antwoord zoals chatstream.verwerk het opbouwt; een verduidelijking krijgt de aanbevolen optie,
+       * een formulier in één keer (`formulieren`: alle formulieren van de beurt). `opties.formulier` (`{ <sleutel>: <label> }`)
+       * wint van de aanbeveling voor die vraag. Weigert de berichtlimiet de vraag, dan volgt hij opnieuw na de wachttijd (#909).
        */
-      vraag(tekst, timeoutMs = VRAAG_TIMEOUT_MS) {
-        return binnenLimiet(() => eenVraag(tekst, timeoutMs))
+      vraag(tekst, timeoutMs = VRAAG_TIMEOUT_MS, opties = {}) {
+        return binnenLimiet(() => eenVraag(tekst, timeoutMs, opties))
       },
 
       /** De beurten met data die de app bij "Genereer rapport" als checklist toont (#908): { items }, anders { error } of { timeout }. */
@@ -81,8 +83,9 @@ export function verbind(token, model, url = WS_URL, instellingen = {}) {
       },
     }
 
-    async function eenVraag(tekst, timeoutMs) {
+    async function eenVraag(tekst, timeoutMs, { formulier: keuzes = {} } = {}) {
       const antwoord = nieuwAntwoord()
+      const formulieren = []
       let naEinde = null
       ws.send(JSON.stringify({ action: 'message', content: tekst }))
       const extra = await wacht(timeoutMs, (event, rond) => {
@@ -91,6 +94,19 @@ export function verbind(token, model, url = WS_URL, instellingen = {}) {
         if (event.type === 'clarification') {
           clearTimeout(naEinde)
           antwoord.einde = null
+          // Het formulier (clarification met `vragen`, #1335): één frame met een antwoord per zichtbare vraag.
+          if (event.vragen !== undefined) {
+            const antwoorden = formulierAntwoord(event, keuzes)
+            if (!antwoorden) {
+              console.log('  CLARIFY: formulier zonder bruikbare vragen; de beurt eindigt')
+              return rond({})
+            }
+            formulieren.push({ id: event.id ?? null, vragen: event.vragen })
+            console.log(`  CLARIFY: formulier ${event.id ?? ''} → ${JSON.stringify(antwoorden)}`)
+            setTimeout(() => ws.send(JSON.stringify({ action: 'clarification_form', id: event.id, antwoorden })), 500)
+            return
+          }
+          // Het oude formaat uit opgeslagen gesprekken: `opties` en `vraag`, antwoord via clarification_choice.
           const opties = event.opties || []
           const keuze = opties.find(o => o.aanbevolen) || opties[0]
           if (!keuze) return rond({})
@@ -107,7 +123,7 @@ export function verbind(token, model, url = WS_URL, instellingen = {}) {
         }
       })
       clearTimeout(naEinde)
-      return { ...antwoord, ...extra }
+      return { ...antwoord, formulieren, ...extra }
     }
 
     function eenRapport({ onderzoeksvraag, auteur = 'eval', beurten } = {}, timeoutMs) {
@@ -135,10 +151,10 @@ export function verbind(token, model, url = WS_URL, instellingen = {}) {
 }
 
 /** Eén losse vraag in een eigen gesprek, zoals real-questions.spec.js die stelt. */
-export async function losseVraag(token, tekst, model, timeoutMs = VRAAG_TIMEOUT_MS, instellingen = {}) {
+export async function losseVraag(token, tekst, model, timeoutMs = VRAAG_TIMEOUT_MS, instellingen = {}, opties = {}) {
   const gesprek = await verbind(token, model, WS_URL, instellingen)
   try {
-    return await gesprek.vraag(tekst, timeoutMs)
+    return await gesprek.vraag(tekst, timeoutMs, opties)
   } finally {
     gesprek.sluit()
   }
