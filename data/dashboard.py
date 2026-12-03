@@ -5,7 +5,7 @@ import difflib
 import functools
 import logging
 import numbers
-from collections.abc import Callable, Collection, Iterable
+from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass, field
 
 import httpx
@@ -2155,7 +2155,7 @@ def _match_aandelen(
     }
 
 
-def _aandelen(gps: dict[str, float], vacatures_per_sector: dict[str, int]) -> dict[str, tuple[float, float]]:
+def _aandelen(gps: Mapping[str, float], vacatures_per_sector: dict[str, int]) -> dict[str, tuple[float, float]]:
     """(diploma-aandeel, vacature-aandeel) voor elke sector in `vacatures_per_sector`, beide over die sectoren; leeg
     zonder gediplomeerden of zonder vacatures daarin."""
     totaal_dipl = sum(gps.get(sector, 0) for sector in vacatures_per_sector)

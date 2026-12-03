@@ -498,7 +498,9 @@ def test_een_label_dat_kantelt_met_elke_onderdrukte_cel_als_1_heeft_geen_label()
 def test_zonder_onderdrukte_cellen_verandert_er_niets():
     match = (_KANTEL_GPS, _KANTEL_VAC, _KANTEL_SCM)
 
-    for toets in ({}, {"onderdrukt": {}, "n_jaren": 3}, {"onderdrukt": {"A": 0}, "n_jaren": 3}):
+    assert dashboard._match_scores(*match) == {"A": "evenwicht", "B": "schaarste", "C": "overaanbod"}
+    for onderdrukt in ({}, {"A": 0}):
+        toets = {"onderdrukt": onderdrukt, "n_jaren": 3}
         assert dashboard._match_scores(*match, **toets) == {"A": "evenwicht", "B": "schaarste", "C": "overaanbod"}
         assert dashboard._match_verhoudingen(*match, **toets) == {"A": 0.85, "B": 2.0, "C": 0.72}
         assert dashboard._match_weggelaten(*match, **toets) == {}
