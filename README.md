@@ -10,6 +10,10 @@ https://github.com/user-attachments/assets/9ab68b2a-7c00-4b2b-82ea-cbba245f1edb
 
 De assistent heeft toegang tot CBS, RIO en DUO via tool calling en genereert antwoorden met volledige herkomstketen — per analysestap toont de app de Python-code die is uitgevoerd.
 
+## Live proberen
+
+De omgeving voor gebruikers is **playground**: <https://onderwijsdata-chat.playground.sdp.surf.nl>. Die draait een vaste release (zie [docs/promoten.md](docs/promoten.md)); `test` volgt elke push naar `main`. Alle omgevingen en hun adressen staan in [manifests/README.md](manifests/README.md).
+
 ## Reproduceerbare analyses
 
 **Elke analyse exporteert zichzelf als draaibare Python-code.** Dit is cruciaal voor onderzoeksinstellingen:
