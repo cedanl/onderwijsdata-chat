@@ -286,9 +286,9 @@ def client(monkeypatch, dashboards_aan):
     import server
 
     importlib.reload(server)
-    from fastapi.testclient import TestClient
+    from tests.lokaal import LokaleTestClient
 
-    return TestClient(server.app)
+    return LokaleTestClient(server.app)
 
 
 def test_api_instellingen_returns_list(client):

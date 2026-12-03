@@ -10,7 +10,6 @@ from unittest.mock import MagicMock, patch
 
 import httpx
 import pytest
-from fastapi.testclient import TestClient
 
 from agent import beurtbewijs, herhaling, recepten
 from agent.session_data import record_data_key
@@ -18,6 +17,7 @@ from core import tokenbudget
 from core.rate_limit import RateLimiter
 from routes import chat
 from routes import herhaal as herhaal_route
+from tests.lokaal import LokaleTestClient
 from tools import brondiff, store
 from tools.analysis import run_analysis
 from tools.catalog import bron_titel
@@ -84,7 +84,7 @@ def client(database, monkeypatch):
     monkeypatch.setattr(chat, "_berichtlimiter", RateLimiter(max_attempts=100, window_seconds=60))
     import server
 
-    return TestClient(server.app)
+    return LokaleTestClient(server.app)
 
 
 @pytest.fixture(autouse=True)

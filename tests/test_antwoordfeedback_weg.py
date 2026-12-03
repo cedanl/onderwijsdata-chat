@@ -7,9 +7,9 @@ import importlib
 import sqlite3
 
 import pytest
-from fastapi.testclient import TestClient
 
 import server
+from tests.lokaal import LokaleTestClient
 from tests.test_persistence_beurtbewijs import postgres  # noqa: F401  (fixture)
 
 
@@ -21,7 +21,7 @@ def client(request, tmp_path):
         (tmp_path / "assets").mkdir()
         (tmp_path / "index.html").write_text("<!doctype html><title>EDUdata</title>")
         dist = tmp_path
-    return TestClient(server.create_app(frontend_dist=dist))
+    return LokaleTestClient(server.create_app(frontend_dist=dist))
 
 
 @pytest.mark.parametrize("methode", ["GET", "POST", "PUT", "PATCH", "DELETE"])

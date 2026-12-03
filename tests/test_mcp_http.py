@@ -10,7 +10,6 @@ import os
 import anyio
 import httpx2
 import pytest
-from fastapi.testclient import TestClient
 from mcp.client.session import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
@@ -19,6 +18,7 @@ import server
 from core.appversie import app_versie
 from core.foutmeldingen import NIET_GEVONDEN
 from routes import mcp_http
+from tests.lokaal import LokaleTestClient
 
 SLEUTEL = "sleutel-a-0123456789abcdef"
 INITIALIZE = {
@@ -64,7 +64,7 @@ def via_mcp(app, actie, *, koppen=None, pad="/mcp", statussen=None):
             httpx2.AsyncClient(
                 transport=httpx2.ASGITransport(app=app), headers=koppen, event_hooks={"response": [noteer]}
             ) as http,
-            streamable_http_client(f"http://test{pad}", http_client=http) as (lezen, schrijven),
+            streamable_http_client(f"http://localhost{pad}", http_client=http) as (lezen, schrijven),
             ClientSession(lezen, schrijven) as sessie,
         ):
             init = await sessie.initialize()
@@ -132,7 +132,7 @@ def test_een_toolaanroep_houdt_de_event_loop_niet_vast(maak_app, monkeypatch):
 def test_zonder_sleutels_is_mcp_er_niet(maak_app, caplog):
     """Fail-closed (#706, #939): zonder MCP_API_KEYS geeft /mcp 404, ook GET (geen index.html), en de start zegt waarom."""
     app = maak_app()
-    with caplog.at_level("INFO", logger=mcp_http.__name__), TestClient(app) as client:
+    with caplog.at_level("INFO", logger=mcp_http.__name__), LokaleTestClient(app) as client:
         post = client.post("/mcp", json=INITIALIZE, headers=ACCEPT | {"Authorization": f"Bearer {SLEUTEL}"})
         get = client.get("/mcp")
     assert (post.status_code, post.json()) == (404, {"detail": NIET_GEVONDEN})
@@ -145,7 +145,7 @@ def test_zonder_sleutels_maar_met_app_url_waarschuwt_de_start(maak_app, caplog, 
     """APP_URL zet alleen een omgeving die /mcp aanbiedt (test); ontbreekt de sleutel daar, dan een WARNING, geen INFO
     die tussen de startregels verdwijnt (#941, audit L-07)."""
     monkeypatch.setenv("APP_URL", "https://onderwijsdata-chat.test.sdp.surf.nl")
-    with caplog.at_level("INFO", logger=mcp_http.__name__), TestClient(maak_app()):
+    with caplog.at_level("INFO", logger=mcp_http.__name__), LokaleTestClient(maak_app()):
         pass
     uit = [r for r in caplog.records if "MCP_API_KEYS" in r.getMessage()]
     assert [r.levelname for r in uit] == ["WARNING"]
@@ -153,7 +153,7 @@ def test_zonder_sleutels_maar_met_app_url_waarschuwt_de_start(maak_app, caplog, 
 
 def test_zonder_sleutels_en_zonder_app_url_blijft_het_info(maak_app, caplog, monkeypatch):
     monkeypatch.delenv("APP_URL", raising=False)
-    with caplog.at_level("INFO", logger=mcp_http.__name__), TestClient(maak_app()):
+    with caplog.at_level("INFO", logger=mcp_http.__name__), LokaleTestClient(maak_app()):
         pass
     uit = [r for r in caplog.records if "MCP_API_KEYS" in r.getMessage()]
     assert [r.levelname for r in uit] == ["INFO"]
@@ -162,14 +162,14 @@ def test_zonder_sleutels_en_zonder_app_url_blijft_het_info(maak_app, caplog, mon
 @pytest.mark.parametrize(("sleutels", "aan"), [((), False), ((SLEUTEL,), True)])
 def test_version_zegt_of_mcp_aan_staat_zonder_sleutels_te_tonen(maak_app, sleutels, aan):
     """Een deploy is zonder sleutel te controleren: /version zegt alleen aan of uit (#941, audit L-07)."""
-    with TestClient(maak_app(*sleutels)) as client:
+    with LokaleTestClient(maak_app(*sleutels)) as client:
         antwoord = client.get("/version")
     assert antwoord.json()["mcp"] is aan
     assert SLEUTEL not in antwoord.text
 
 
 def test_health_version_en_beveiligingsheaders_blijven(maak_app):
-    with TestClient(maak_app(SLEUTEL)) as client:
+    with LokaleTestClient(maak_app(SLEUTEL)) as client:
         assert client.get("/health").status_code == 200
         assert client.get("/version").json()["version"]
         antwoord = client.post("/mcp", json=INITIALIZE, headers=ACCEPT | {"Authorization": f"Bearer {SLEUTEL}"})
@@ -184,7 +184,7 @@ def test_health_version_en_beveiligingsheaders_blijven(maak_app):
 def test_alleen_post(maak_app, methode):
     """Stateless geen GET-stroom: de SDK hield een GET met Accept text/event-stream open zonder ooit iets te sturen."""
     koppen = {"Accept": "text/event-stream", "Authorization": f"Bearer {SLEUTEL}"}
-    with TestClient(maak_app(SLEUTEL)) as client:
+    with LokaleTestClient(maak_app(SLEUTEL)) as client:
         antwoord = client.request(methode, "/mcp", headers=koppen)
     assert antwoord.status_code == 405
     assert antwoord.headers["allow"] == "POST"
@@ -194,7 +194,7 @@ def test_de_app_start_vaker_met_dezelfde_fabriek(maak_app):
     """De sessiemanager van de SDK draait maar één keer; een tweede start (tests, herstart) maakt een nieuwe."""
     app = maak_app(SLEUTEL)
     for _ in range(2):
-        with TestClient(app) as client:
+        with LokaleTestClient(app) as client:
             koppen = ACCEPT | {"Authorization": f"Bearer {SLEUTEL}"}
             assert client.post("/mcp", json=INITIALIZE, headers=koppen).status_code == 200
 
@@ -212,7 +212,7 @@ def dist(tmp_path):
 
 def test_zonder_sleutels_is_mcp_met_slash_er_ook_niet(maak_app, dist):
     """Een client met de URL /mcp/ kreeg index.html met 200, ook voor POST geen 404 (#1215)."""
-    with TestClient(maak_app(frontend_dist=dist), follow_redirects=False) as client:
+    with LokaleTestClient(maak_app(frontend_dist=dist), follow_redirects=False) as client:
         for pad in ("/mcp", "/mcp/"):
             get = client.get(pad)
             post = client.post(pad, json=INITIALIZE, headers=ACCEPT | _bearer(SLEUTEL))
@@ -225,7 +225,7 @@ def test_zonder_sleutels_is_mcp_met_slash_er_ook_niet(maak_app, dist):
 
 
 def test_zonder_sleutels_en_zonder_frontend_geen_redirect_op_de_slash(maak_app):
-    with TestClient(maak_app(), follow_redirects=False) as client:
+    with LokaleTestClient(maak_app(), follow_redirects=False) as client:
         antwoord = client.get("/mcp/")
     assert (antwoord.status_code, antwoord.json()) == (404, {"detail": NIET_GEVONDEN})
 
@@ -234,7 +234,7 @@ def test_zonder_sleutels_en_zonder_frontend_geen_redirect_op_de_slash(maak_app):
 def test_met_sleutels_doet_mcp_met_slash_hetzelfde_zonder_redirect(maak_app, dist, frontend):
     """Geen 307/308: een POST door een redirect breekt veel MCP-clients (#1215)."""
     app = maak_app(SLEUTEL, frontend_dist=dist if frontend else None)
-    with TestClient(app, follow_redirects=False) as client:
+    with LokaleTestClient(app, follow_redirects=False) as client:
         zonder = client.post("/mcp/", json=INITIALIZE, headers=ACCEPT)
         verkeerd = client.post("/mcp/", json=INITIALIZE, headers=ACCEPT | _bearer("verkeerd"))
         goed = client.post("/mcp/", json=INITIALIZE, headers=ACCEPT | _bearer(SLEUTEL))
@@ -260,7 +260,7 @@ ANDERE = "sleutel-b-fedcba9876543210"
 
 
 def _initialize(app, koppen: dict[str, str]):
-    with TestClient(app) as client:
+    with LokaleTestClient(app) as client:
         return client.post("/mcp", json=INITIALIZE, headers=ACCEPT | koppen)
 
 
@@ -315,7 +315,7 @@ def test_de_client_van_de_sdk_met_een_foute_sleutel_komt_er_niet_in(maak_app):
 def test_bronregels_zonder_geldige_sleutel_401(maak_app, methode, params):
     """#1249: prompt en resource achter dezelfde sleutelcontrole als de tools (#939)."""
     verzoek = {"jsonrpc": "2.0", "id": 2, "method": methode, "params": params}
-    with TestClient(maak_app(SLEUTEL)) as client:
+    with LokaleTestClient(maak_app(SLEUTEL)) as client:
         for koppen in ({}, {"Authorization": "Bearer verkeerd"}):
             antwoord = client.post("/mcp", json=verzoek, headers=ACCEPT | koppen)
             assert (antwoord.status_code, antwoord.json()) == (401, {"detail": mcp_http.GEEN_SLEUTEL}), koppen
@@ -377,7 +377,7 @@ def grenzen(monkeypatch):
 
 
 def _drie_keer(app, koppen_per_verzoek):
-    with TestClient(app) as client:
+    with LokaleTestClient(app) as client:
         return [client.post("/mcp", json=INITIALIZE, headers=ACCEPT | k) for k in koppen_per_verzoek]
 
 
@@ -425,7 +425,7 @@ def test_gelijktijdigheidsgrens_geeft_snel_503(maak_app, grenzen, monkeypatch):
         async with (
             app.router.lifespan_context(app),
             httpx2.AsyncClient(transport=httpx2.ASGITransport(app=app), headers=_bearer(SLEUTEL)) as http,
-            streamable_http_client("http://test/mcp", http_client=http) as (lezen, schrijven),
+            streamable_http_client("http://localhost/mcp", http_client=http) as (lezen, schrijven),
             ClientSession(lezen, schrijven) as sessie,
             anyio.create_task_group() as groep,
         ):
@@ -439,7 +439,7 @@ def test_gelijktijdigheidsgrens_geeft_snel_503(maak_app, grenzen, monkeypatch):
             try:
                 await anyio.to_thread.run_sync(gestart.wait, 5)
                 with anyio.fail_after(5):
-                    tweede = await http.post("http://test/mcp", json=INITIALIZE, headers=ACCEPT)
+                    tweede = await http.post("http://localhost/mcp", json=INITIALIZE, headers=ACCEPT)
             finally:
                 los.set()
         return tweede, uitkomst["traag"]

@@ -43,7 +43,7 @@ async def test_trage_databaseaanroep_houdt_een_gelijktijdig_verzoek_niet_tegen(a
         return []
 
     monkeypatch.setattr(db, "list_conversations", traag)
-    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://localhost") as client:
         # Op een geblokkeerde loop komt de slaap van 0,1 s pas na de databaseaanroep van 0,5 s terug,
         # en /health dus ook; de klok loopt daarom vanaf het starten van het trage verzoek.
         start = time.perf_counter()
@@ -107,11 +107,11 @@ def _op_de_loop() -> bool:
 
 
 def test_de_websocket_handshake_leest_de_denylist_buiten_de_loop(app, monkeypatch):
-    from fastapi.testclient import TestClient
     from starlette.websockets import WebSocketDisconnect
 
     from core.auth import WS_SUBPROTOCOL
     from routes import chat
+    from tests.lokaal import LokaleTestClient
 
     op_loop: list[bool] = []
 
@@ -123,7 +123,7 @@ def test_de_websocket_handshake_leest_de_denylist_buiten_de_loop(app, monkeypatc
     monkeypatch.setattr(chat, "verify_token", verify)
     with (
         pytest.raises(WebSocketDisconnect) as gesloten,
-        TestClient(app).websocket_connect("/api/chat", subprotocols=[WS_SUBPROTOCOL, "verlopen-token"]) as ws,
+        LokaleTestClient(app).websocket_connect("/api/chat", subprotocols=[WS_SUBPROTOCOL, "verlopen-token"]) as ws,
     ):
         ws.receive_text()
 

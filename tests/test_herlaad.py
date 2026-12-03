@@ -17,12 +17,12 @@ from unittest.mock import MagicMock, patch
 import httpx
 import pandas as pd
 import pytest
-from fastapi.testclient import TestClient
 
 from agent import recepten
 from agent.datasetcontext import herstel_data
 from agent.session_data import herstel_data_keys, record_data_key
 from routes import chat
+from tests.lokaal import LokaleTestClient
 from tools import bronretry, herlaad, store
 from tools.analysis import run_analysis
 from tools.catalog import bron_titel
@@ -118,7 +118,7 @@ def client(database, monkeypatch):
     monkeypatch.setattr(auth, "AUTH_ENABLED", True)
     import server
 
-    return TestClient(server.app)
+    return LokaleTestClient(server.app)
 
 
 def _als(username: str) -> dict:

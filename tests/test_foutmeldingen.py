@@ -15,6 +15,7 @@ from pydantic import BaseModel
 
 from core import foutmeldingen
 from frontend_static import mount_frontend
+from tests.lokaal import LokaleTestClient
 
 _ENGELS = ("Field required", "Input should", "Not Found", "Method Not Allowed")
 
@@ -57,7 +58,7 @@ def _geen_engels_of_invoer(resp, *invoer: str) -> None:
 
 @pytest.mark.parametrize("limit", ["999777", "0", "geen-getal"])
 def test_ongeldige_query_geeft_een_nederlandse_string(limit):
-    resp = TestClient(_app()).get("/api/lijst", params={"limit": limit})
+    resp = LokaleTestClient(_app()).get("/api/lijst", params={"limit": limit})
 
     assert resp.status_code == 422
     assert resp.json() == {"detail": foutmeldingen.ONGELDIGE_INVOER}
@@ -65,7 +66,7 @@ def test_ongeldige_query_geeft_een_nederlandse_string(limit):
 
 
 def test_ontbrekend_veld_in_de_body_geeft_dezelfde_vorm():
-    resp = TestClient(_app()).patch("/api/ding/x", json={"titel": "merk-424242"})
+    resp = LokaleTestClient(_app()).patch("/api/ding/x", json={"titel": "merk-424242"})
 
     assert resp.status_code == 422
     assert resp.json() == {"detail": foutmeldingen.ONGELDIGE_INVOER}
@@ -74,7 +75,7 @@ def test_ontbrekend_veld_in_de_body_geeft_dezelfde_vorm():
 
 @pytest.mark.parametrize("pad", ["/api/bestaat-niet-31337", "/api", "/nergens"])
 def test_onbekende_route_is_een_nederlandse_404_zonder_het_pad(pad):
-    resp = TestClient(_app()).get(pad)
+    resp = LokaleTestClient(_app()).get(pad)
 
     assert resp.status_code == 404
     assert resp.json() == {"detail": foutmeldingen.NIET_GEVONDEN}
@@ -82,7 +83,7 @@ def test_onbekende_route_is_een_nederlandse_404_zonder_het_pad(pad):
 
 
 def test_verkeerde_methode_is_nederlands_en_houdt_de_allow_header():
-    resp = TestClient(_app()).get("/api/werkboek/bestaat-niet")
+    resp = LokaleTestClient(_app()).get("/api/werkboek/bestaat-niet")
 
     assert resp.status_code == 405
     assert resp.json() == {"detail": foutmeldingen.METHODE_NIET_TOEGESTAAN}
@@ -91,14 +92,14 @@ def test_verkeerde_methode_is_nederlands_en_houdt_de_allow_header():
 
 
 def test_een_eigen_melding_van_een_route_blijft_gelijk():
-    resp = TestClient(_app()).get("/api/eigen-404")
+    resp = LokaleTestClient(_app()).get("/api/eigen-404")
 
     assert resp.status_code == 404
     assert resp.content == b'{"detail":"Gesprek niet gevonden"}'
 
 
 def test_headers_van_een_eigen_httpexception_blijven_staan():
-    resp = TestClient(_app()).get("/api/eigen-429")
+    resp = LokaleTestClient(_app()).get("/api/eigen-429")
 
     assert resp.status_code == 429
     assert resp.json() == {"detail": "Te veel verzoeken"}
@@ -110,7 +111,7 @@ def _met_frontend(tmp_path) -> TestClient:
     (tmp_path / "index.html").write_text("<!doctype html><title>EDUdata</title>")
     app = _app()
     mount_frontend(app, tmp_path)
-    return TestClient(app)
+    return LokaleTestClient(app)
 
 
 @pytest.mark.parametrize("pad", ["/api/bestaat-niet", "/api/werkboek/bestaat-niet"])
@@ -148,7 +149,7 @@ def server_client(tmp_path, monkeypatch):
     db.init_db()
     import server
 
-    return TestClient(server.app)
+    return LokaleTestClient(server.app)
 
 
 def test_server_onbekende_api_route_is_nederlands(server_client):
@@ -195,7 +196,7 @@ def storing(server_client, monkeypatch):
         raise RuntimeError("geheim-host-424242 database geheim-db")
 
     monkeypatch.setattr(db, "upsert_workbook", stuk)
-    return TestClient(server.app, raise_server_exceptions=False)
+    return LokaleTestClient(server.app, raise_server_exceptions=False)
 
 
 def test_een_onverwachte_fout_geeft_een_nederlandse_json_500_met_fout_id(storing, caplog):
@@ -248,7 +249,7 @@ _ONLEESBAAR = {
 
 @pytest.mark.parametrize("inhoud", _ONLEESBAAR.values(), ids=_ONLEESBAAR)
 def test_een_onleesbare_body_geeft_dezelfde_nederlandse_melding(inhoud):
-    resp = TestClient(_app()).patch("/api/ding/x", content=inhoud, headers={"Content-Type": "application/json"})
+    resp = LokaleTestClient(_app()).patch("/api/ding/x", content=inhoud, headers={"Content-Type": "application/json"})
 
     assert resp.status_code == 422
     assert resp.json() == {"detail": foutmeldingen.ONGELDIGE_INVOER}

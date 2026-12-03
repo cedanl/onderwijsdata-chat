@@ -1,7 +1,8 @@
 import importlib
 
 import pytest
-from fastapi.testclient import TestClient
+
+from tests.lokaal import LokaleTestClient
 
 
 @pytest.fixture
@@ -15,7 +16,7 @@ def client(monkeypatch):
     import server
 
     importlib.reload(server)
-    return TestClient(server.app)
+    return LokaleTestClient(server.app)
 
 
 def test_health_returns_200(client):

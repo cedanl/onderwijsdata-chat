@@ -358,7 +358,7 @@ def test_health_en_ready_antwoorden_terwijl_de_opwarming_nog_loopt(monkeypatch, 
         try:
             async with (
                 app.router.lifespan_context(app),
-                httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as http,
+                httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://localhost") as http,
             ):
                 assert await asyncio.to_thread(begonnen.wait, 10), "de opwarming startte niet"
                 volgorde.append("opwarming")

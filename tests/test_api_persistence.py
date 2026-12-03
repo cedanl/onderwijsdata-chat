@@ -1,10 +1,10 @@
 import json
 
 import pytest
-from fastapi.testclient import TestClient
 
 from core.foutmeldingen import ONGELDIGE_INVOER
 from core.persoonsgegevens import GESPREKSTITEL_ZONDER_PERSOONSGEGEVENS, MAX_GESPREKSTITEL
+from tests.lokaal import LokaleTestClient
 
 
 @pytest.fixture
@@ -368,7 +368,7 @@ def _zonder(veld: str) -> dict:
 @pytest.fixture
 def los_client(client):
     """Dezelfde app, maar een fout in de route geeft een 500-response in plaats van een uitzondering in de test."""
-    return TestClient(client.app, raise_server_exceptions=False)
+    return LokaleTestClient(client.app, raise_server_exceptions=False)
 
 
 @pytest.mark.parametrize(
@@ -555,7 +555,7 @@ def test_put_workbook_zoals_de_frontend_hem_stuurt(client):
 
 
 def test_auth_enabled_no_token_returns_401(authed_client):
-    c = TestClient(authed_client.app)
+    c = LokaleTestClient(authed_client.app)
     resp = c.get("/api/conversations")
     assert resp.status_code == 401
 
@@ -568,7 +568,7 @@ def test_unknown_conversation_with_a_valid_token_is_404(authed_client):
 
 
 def test_unknown_conversation_without_authorization_header_is_401(authed_client):
-    resp = TestClient(authed_client.app).get("/api/conversations/bestaat-niet-123")
+    resp = LokaleTestClient(authed_client.app).get("/api/conversations/bestaat-niet-123")
     assert resp.status_code == 401
     assert resp.content == b'{"detail":"Niet geautoriseerd"}'
 

@@ -1,10 +1,10 @@
 """Het auth-token staat nooit in een URL: proxy- en serverlogs bewaren query-strings (#103)."""
 
 import pytest
-from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
 from core.auth import token_uit_protocol
+from tests.lokaal import LokaleTestClient
 
 
 def test_token_uit_het_subprotocol():
@@ -23,7 +23,7 @@ def ws_client(monkeypatch):
 
     monkeypatch.setattr(routes.chat, "AUTH_ENABLED", True)
     monkeypatch.setattr(routes.chat, "verify_token", lambda t: "alice" if t == "goed.token" else None)
-    return TestClient(server.app)
+    return LokaleTestClient(server.app)
 
 
 def test_websocket_accepteert_token_in_het_subprotocol(ws_client):
@@ -49,6 +49,6 @@ def test_rest_negeert_token_in_de_url(monkeypatch, tmp_path):
     db.init_db()
     monkeypatch.setattr(auth, "AUTH_ENABLED", True)
     monkeypatch.setattr(auth, "verify_token", lambda t: "alice" if t == "goed.token" else None)
-    client = TestClient(server.app)
+    client = LokaleTestClient(server.app)
     assert client.get("/api/conversations", params={"token": "goed.token"}).status_code == 401
     assert client.get("/api/conversations", headers={"Authorization": "Bearer goed.token"}).status_code == 200

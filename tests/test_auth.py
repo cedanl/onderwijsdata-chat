@@ -220,12 +220,11 @@ _GEEN_TEKST = [5, None, True, ["a"], {"a": 1}]
 @pytest.mark.parametrize("users", [None, "testuser:testpass"], ids=["zonder-login", "met-login"])
 @pytest.mark.parametrize("veld", ["username", "password"])
 def test_login_met_veld_dat_geen_tekst_is_geeft_422(app_client, caplog, users, veld):
-    from fastapi.testclient import TestClient
-
     from core.foutmeldingen import ONGELDIGE_INVOER
+    from tests.lokaal import LokaleTestClient
 
     # Eén app per geval: elke app_client maakt een database aan, en dat is traag.
-    client = TestClient(app_client(users=users).app, raise_server_exceptions=False)
+    client = LokaleTestClient(app_client(users=users).app, raise_server_exceptions=False)
     for waarde in _GEEN_TEKST:
         resp = client.post("/api/auth/login", json={"username": "testuser", "password": "testpass", veld: waarde})
         assert resp.status_code == 422, waarde
@@ -251,11 +250,11 @@ def test_login_zonder_login_en_zonder_naam_blijft_gast(app_client):
 def oidc_auth_client(auth_module, monkeypatch):
     """Alleen de auth-routes, met OIDC aan zodat /refresh bestaat; daarna weer zonder."""
     from fastapi import FastAPI
-    from fastapi.testclient import TestClient
 
     import routes.auth
     from config import Config
     from core import foutmeldingen
+    from tests.lokaal import LokaleTestClient
 
     monkeypatch.setattr(auth_module, "AUTH_ENABLED", True)
     for naam in ("OIDC_PROVIDER", "OIDC_DISCOVERY_URL", "OIDC_CLIENT_ID", "OIDC_CLIENT_SECRET", "SERVER_URL"):
@@ -264,7 +263,7 @@ def oidc_auth_client(auth_module, monkeypatch):
     app = FastAPI()
     foutmeldingen.registreer(app)
     app.include_router(routes.auth.router)
-    yield TestClient(app, raise_server_exceptions=False)
+    yield LokaleTestClient(app, raise_server_exceptions=False)
     monkeypatch.undo()
     importlib.reload(routes.auth)
 
