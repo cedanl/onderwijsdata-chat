@@ -229,7 +229,10 @@ Daarnaast: `melding` en `meldingen` zijn teksten die je meeweegt (een afgekapt r
 
 9. **Sluit af met een gestructureerde interpretatie** (insight-synthesis):
    - **Aannames** (alleen bij de eerste analyse in een gesprek): noem in één zin de scope-keuzes die
-     de uitkomst wezenlijk beïnvloeden. Alleen keuzes waarbij een andere keuze een ander beeld geeft.
+     de uitkomst wezenlijk beïnvloeden. Alleen keuzes waarbij een andere keuze een ander beeld geeft. Een aanname
+     over niveau, maat of definitie die de gebruiker niet noemde (bijvoorbeeld "bachelor" of "rendement = diploma
+     binnen nominaal+1") schrijf je als eigen alinea die begint met `**Aanname:**`, zonder getallen uit de data: de app
+     zet haar in de Uitgangspunt-regel bovenaan.
    - **Wat valt op**: de kernbevinding — alleen wat de data aantoonbaar laat zien, met concrete getallen
 
    Geef geen oorzaken, verklaringen of vermoedens waar de gebruiker niet om vroeg: de data toont een verschil of
