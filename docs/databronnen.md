@@ -304,7 +304,7 @@ naar `get_vacatures`.
 - **Voorlopig in het bronblok:** de regel van 83599NED onder een dashboard noemt het kwartaal, het gemiddelde, de
   licentie en de kwartalen die CBS voorlopig noemt (`data/bronblok.py`).
 - **In de chat** (`get_vacatures`): dezelfde lader, voor één provincie of landelijk (de rij Nederland, NL01: zonder
-  provincie of met "Nederland", #1390), alle secties of één sectie, met het totaal erbij. Elke waarde heeft haar periode en status (voorlopig, definitief of geen gegevens); de tabel staat in de
+  provincie of met "Nederland"), alle secties of één sectie, met het totaal erbij. Elke waarde heeft haar periode en status (voorlopig, definitief of geen gegevens); de tabel staat in de
   store, zodat bronregel ("laatste kwartaal 2026 3e kwartaal", met de voorlopige kwartalen), citaties, snippet,
   herlaad en CSV-export meelopen. De tabel gaat tot provincie: een gemeente, woonplaats of arbeidsmarktregio krijgt de
   provincie waarin ze ligt (uit `data/woonplaatsen.py` en `data/arbeidsmarktregio.py`), met die melding erbij; een

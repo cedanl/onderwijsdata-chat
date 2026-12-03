@@ -831,7 +831,7 @@ en zonder opleidingsniveau.
   gemiddelde (`PROVINCIE`, `SECTIE`, `MAAT`, `Perioden`, `Periodestatus`, `VACATURES`); dezelfde tabel staat in de
   store, voor `query_data`, `create_plot`, de citaties, de snippet, herlaad en de CSV-export.
 - **Geen gegevens:** een lege cel is `null`, nooit 0; een gemiddelde over een kwartaal zonder cijfer ook.
-- **Landelijk** (#1390): zonder `provincie`, `gemeente` en `regio`, of met `provincie` `"Nederland"`, `"landelijk"` of
+- **Landelijk:** zonder `provincie`, `gemeente` en `regio`, of met `provincie` `"Nederland"`, `"landelijk"` of
   `"NL"` (hoofdletters maken niet uit), geeft de tool de CBS-rij Nederland (NL01) in één aanroep, met dezelfde velden
   als een provincie; `provincie` is dan `"Nederland"` en de `data_key` bijv. `cbs:83599NED:vacatures:nederland:q`.
   "Nederland" is daarbij altijd het land, nooit de woonplaats Nederland (gemeente Steenwijkerland, Overijssel). Een
