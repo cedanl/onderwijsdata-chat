@@ -16,7 +16,7 @@ vi.mock('../api', () => ({
 vi.mock('react-plotly.js', () => ({ default: function PlotStub() { return null } }))
 
 import DashboardPage, { effectieveInstelling, MAX_URL_INSTELLING } from '../pages/DashboardPage'
-import { DEFAULT_INSTELLING } from '../constants'
+import { DEFAULT_INSTELLING, STORAGE_SETTINGS } from '../constants'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -36,6 +36,14 @@ async function render(pad, settings = {}) {
   root = createRoot(container)
   await act(async () => {
     root.render(createElement(MemoryRouter, { initialEntries: [pad] },
+      createElement(DashboardPage, { settings }), createElement(Locatie)))
+  })
+}
+
+// Dezelfde boom opnieuw met andere settings, zoals na opslaan in Instellingen: de router houdt zijn locatie.
+async function rerender(settings) {
+  await act(async () => {
+    root.render(createElement(MemoryRouter, { initialEntries: ['/genegeerd'] },
       createElement(DashboardPage, { settings }), createElement(Locatie)))
   })
 }
@@ -106,5 +114,46 @@ describe('/dashboards met ?instelling= (#1071)', () => {
     const kaart = [...container.querySelectorAll('.wb-card')].find(k => k.textContent.includes('Landelijk'))
     await act(async () => kaart.click())
     expect(params().get('instelling')).toBe('Universiteit Utrecht')
+  })
+})
+
+describe('een nieuwe keuze in Instellingen terwijl een dashboard open is (#1344)', () => {
+  const MARKT = '__builtin_arbeidsmarkt__'
+
+  it('het dashboard volgt het nieuwe profiel', async () => {
+    await render('/dashboards', { instelling: 'Hogeschool Rotterdam' })
+    const kaart = [...container.querySelectorAll('.wb-card')].find(k => k.textContent.includes('Arbeidsmarkt'))
+    await act(async () => kaart.click())
+    expect(await band()).toBe('Hogeschool Rotterdam')
+    await rerender({ instelling: 'ROC Midden Nederland' })
+    expect(await band()).toBe('ROC Midden Nederland')
+    expect(params().get('id')).toBe(MARKT)
+    expect(params().get('instelling')).toBe('ROC Midden Nederland')
+  })
+
+  it('een ongewijzigd profiel laat een gedeelde link staan', async () => {
+    const profiel = JSON.stringify({ instelling: 'Hogeschool Rotterdam' })
+    localStorage.setItem(STORAGE_SETTINGS, profiel)
+    await render(`/dashboards?id=${MIJN}&instelling=Universiteit+Utrecht`, { instelling: 'Hogeschool Rotterdam' })
+    expect(await band()).toBe('Universiteit Utrecht')
+    await rerender({ instelling: 'Hogeschool Rotterdam' })
+    expect(await band()).toBe('Universiteit Utrecht')
+    expect(params().get('instelling')).toBe('Universiteit Utrecht')
+    expect(localStorage.getItem(STORAGE_SETTINGS)).toBe(profiel)
+  })
+
+  it('een gewijzigd profiel gaat voor een gedeelde link', async () => {
+    await render(`/dashboards?id=${MIJN}&instelling=Universiteit+Utrecht`, { instelling: 'Hogeschool Rotterdam' })
+    expect(await band()).toBe('Universiteit Utrecht')
+    await rerender({ instelling: 'ROC Midden Nederland' })
+    expect(await band()).toBe('ROC Midden Nederland')
+    expect(params().get('instelling')).toBe('ROC Midden Nederland')
+  })
+
+  it('in de galerij verandert een nieuwe keuze de URL niet', async () => {
+    await render('/dashboards', { instelling: 'Hogeschool Rotterdam' })
+    await rerender({ instelling: 'ROC Midden Nederland' })
+    expect(params().get('instelling')).toBeNull()
+    expect(params().get('id')).toBeNull()
   })
 })

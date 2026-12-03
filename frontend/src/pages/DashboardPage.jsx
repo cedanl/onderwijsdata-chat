@@ -77,10 +77,30 @@ export default function DashboardPage({ settings, instellingen = GEEN_INSTELLING
     focusEerste(focusNaWissel.current)
     focusNaWissel.current = null
   }, [selected?.id])
+  // Openen zet de instelling alleen in de URL als ze gekozen is (link of profiel): de voorbeeldinstelling niet,
+  // anders verdwijnt de voorbeeldmelding en wint die waarde later van een keuze in Instellingen.
   const open = wb => {
     focusNaWissel.current = '.wb-viewer-heading'
-    setSearchParams({ id: wb.id, instelling }, { replace: true })
+    setSearchParams(voorbeeld ? { id: wb.id } : { id: wb.id, instelling }, { replace: true })
   }
+
+  // Een nieuwe keuze in Instellingen terwijl een dashboard open is, gaat voor de instelling in de URL. Alleen bij een
+  // echte wijziging van het profiel: een ongewijzigd profiel laat een gedeelde link staan, en de galerij blijft zoals
+  // ze is. Het opgeslagen profiel verandert hier niet.
+  const profiel = settings?.instelling?.trim() || ''
+  const vorigProfiel = useRef(profiel)
+  const openId = selected?.id
+  useEffect(() => {
+    if (vorigProfiel.current === profiel) return
+    vorigProfiel.current = profiel
+    if (!openId) return
+    setSearchParams(huidig => {
+      const volgende = new URLSearchParams(huidig)
+      if (profiel) volgende.set('instelling', profiel)
+      else volgende.delete('instelling')
+      return volgende
+    }, { replace: true })
+  }, [profiel, openId, setSearchParams])
   const terug = () => {
     focusNaWissel.current = kiezerMetId('.wb-card', 'data-wb-id', selected.id)
     setSearchParams({}, { replace: true })
@@ -96,7 +116,7 @@ export default function DashboardPage({ settings, instellingen = GEEN_INSTELLING
           workbook={selected}
           instelling={instelling}
           sector={sector}
-          gekozenInstelling={settings?.instelling?.trim() || ''}
+          gekozenInstelling={profiel}
           voorbeeld={voorbeeld}
           onKiesInstelling={onOpenSettings}
           onBack={terug}
