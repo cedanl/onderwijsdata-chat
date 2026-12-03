@@ -369,6 +369,25 @@ def test_de_noot_reist_mee_naar_een_selectie_uit_de_selectie(cohort):
     assert "Startjaar 2022: nog niet gepubliceerd" in " ".join(result["databewerking"])
 
 
+def test_een_som_per_startjaar_noemt_de_lege_cohorten_nog_niet_gepubliceerd(cohort):
+    result = json.loads(
+        query_data(
+            cohort,
+            filters={"Peilmoment": [_NA_5_JAAR]},
+            group_by=["Startjaar"],
+            aggregate={"TotaalGediplomeerden_2": "sum"},
+        )
+    )
+
+    rijen = {r["Startjaar"]: r["TotaalGediplomeerden_2"] for r in result["rijen"]}
+    assert rijen == {"2018SJ00": 46940, "2020SJ00": None, "2022SJ00": None}
+    uit = json.dumps(result, ensure_ascii=False)
+    assert "onderdrukt" not in uit.lower()
+    noten = " ".join(result["databewerking"])
+    assert "Startjaar=2020SJ00, Startjaar=2022SJ00 leeg (null): nog niet gepubliceerd door CBS" in noten
+    assert "ondergrens" not in telling_blok([json.dumps({"data_key": result["data_key"]})]).lower()
+
+
 def _reeks(aantallen: Mapping[str, Sequence[float | None]], startjaren: Sequence[str]) -> pd.DataFrame:
     return pd.DataFrame(
         [
@@ -386,7 +405,9 @@ def test_een_afsluitende_lege_reeks_na_een_gevulde_periode_is_nog_niet_gepublice
     df = _reeks({"1j": [1.0, 2.0, 3.0, 4.0], "5j": [5.0, 6.0, None, None]}, _STARTJAREN)
 
     assert duo.count_cells(lege_cellen_onderdrukt(df, ["Peilmoment", "Startjaar"], None)) == {}
-    assert sorted(df.loc[sentinels.nog_niet_gepubliceerd(df, ["Peilmoment", "Startjaar"], None).index, "Startjaar"]) == [
+    assert sorted(
+        df.loc[sentinels.nog_niet_gepubliceerd(df, ["Peilmoment", "Startjaar"], None).index, "Startjaar"]
+    ) == [
         "2020SJ00",
         "2022SJ00",
     ]
@@ -414,4 +435,6 @@ def test_zonder_cohortdimensie_of_andere_dimensie_geen_nog_niet_gepubliceerd():
     df = _reeks({"5j": [5.0, 6.0, None, None]}, _STARTJAREN)
 
     assert sentinels.nog_niet_gepubliceerd(df, ["Startjaar"], None).empty  # geen andere dimensie: geen groep
-    assert sentinels.nog_niet_gepubliceerd(df.assign(Startjaar=["a", "b", "c", "d"]), ["Peilmoment", "Startjaar"], None).empty
+    assert sentinels.nog_niet_gepubliceerd(
+        df.assign(Startjaar=["a", "b", "c", "d"]), ["Peilmoment", "Startjaar"], None
+    ).empty
