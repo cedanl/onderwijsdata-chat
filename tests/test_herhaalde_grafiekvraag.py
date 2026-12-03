@@ -72,7 +72,10 @@ def _slot(events: list[dict]) -> dict:
     [
         pytest.param([StreamResult(text="", tool_calls=[]), StreamResult(text="", tool_calls=[])], id="twee-keer-leeg"),
         pytest.param(
-            [StreamResult(text="De visualisatie staat hierboven.", tool_calls=[]), StreamResult(text="", tool_calls=[])],
+            [
+                StreamResult(text="De visualisatie staat hierboven.", tool_calls=[]),
+                StreamResult(text="", tool_calls=[]),
+            ],
             id="eerst-zonder-tool-dan-leeg",
         ),
         pytest.param([StreamResult(text="   \n", tool_calls=[])], id="alleen-witruimte"),
@@ -96,4 +99,3 @@ def test_lege_beurt_zonder_grafiekvraag_krijgt_een_melding(monkeypatch):
     assert slot["content"] == run_module.LEEG_ANTWOORD
     assert "aborted" not in slot
     assert not any(e["type"] == "error" for e in events)
-
