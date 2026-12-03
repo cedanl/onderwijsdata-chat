@@ -128,6 +128,10 @@ env:
   # andere testers tegen. Zijn gebruik telt nog mee in de database. Alleen op test; de andere omgevingen zetten dit niet.
   - name: TOKENBUDGET_VRIJGESTELD
     value: "demo"
+  # Accounts zonder berichtlimiet op de chat (#1365): live audits op `demo` stellen meer dan 30 vragen per tien minuten.
+  # Hun verzoeken tellen nog mee; de login-limiet blijft. Alleen op test; de andere omgevingen zetten dit niet.
+  - name: CHAT_RATE_LIMIT_VRIJGESTELD
+    value: "demo"
   # Pseudoniem `gebruiker=` en HMAC in plaats van een kale SHA-256 in het log (#678, core/logging_util.py).
   # optional: zonder deze sleutel in het secret start de pod zoals nu; de waarde zetten is beheer (SOPS).
   - name: LOG_HASH_SECRET

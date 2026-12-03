@@ -39,6 +39,9 @@ Afspraken voor de gedeelde testomgeving (privacy H2):
   Het account `demo` is vrijgesteld (`TOKENBUDGET_VRIJGESTELD`): team, demo's en live audits delen het, en het
   zat tijdens audits aan zijn dagbudget. Zijn gebruik telt nog wel mee. Playground en productie houden de standaard,
   zonder vrijstelling.
+- **Berichtlimiet op test.** Het account `demo` is ook vrijgesteld van de berichtlimiet van de chat
+  (`CHAT_RATE_LIMIT_VRIJGESTELD`), zodat live audits meer dan 30 vragen per tien minuten kunnen stellen. Zijn gebruik
+  telt nog wel mee; de login-limiet blijft gelden. Playground en productie zetten deze vrijstelling niet.
 - **Geen persoonsgegevens in de testomgeving**, ook geen dummy-BSN of fictief e-mailadres in een vraag: de vraag gaat
   naar de externe AI-dienst en wordt bewaard. De app waarschuwt bij een BSN, e-mailadres of telefoonnummer, maar
   blokkeert niet.

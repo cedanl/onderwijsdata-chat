@@ -22,6 +22,7 @@ from core import geavanceerd, tokenbudget
 from core.auth import AUTH_ENABLED, FALLBACK_USER, WS_SUBPROTOCOL, token_uit_protocol, verify_token
 from core.config import (
     CHAT_RATE_LIMIT,
+    CHAT_RATE_LIMIT_VRIJGESTELD,
     CHAT_RATE_WINDOW_S,
     GENEREER_TIMEOUT_S,
     HISTORY_MAX_CHARS,
@@ -511,11 +512,18 @@ def _limietsleutel(session: dict) -> str:
     return username if username != FALLBACK_USER else f"verbinding:{session.get('verbinding')}"
 
 
+def _vrijgesteld(session: dict) -> bool:
+    """Staat de ingelogde gebruiker in CHAT_RATE_LIMIT_VRIJGESTELD (#1365)? Op de exacte naam, nooit een gast."""
+    username = session.get("username")
+    return bool(username) and username != FALLBACK_USER and username in CHAT_RATE_LIMIT_VRIJGESTELD
+
+
 async def _binnen_limiet(session: dict, emit) -> bool:
     """Telt een verzoek dat het model kost mee; boven de limiet een melding met de wachttijd (#444, S5)."""
     sleutel = _limietsleutel(session)
     wacht = await asyncio.to_thread(_berichtlimiter.probeer, sleutel)
-    if wacht is None:
+    # Een vrijgesteld account (#1365) telt wel mee, maar krijgt geen melding; geen log, want dat zou de naam noemen.
+    if wacht is None or _vrijgesteld(session):
         return await _binnen_budget(session, emit)
     # Geen gebruikersnaam in het log; de verbinding is aan de regels van die verbinding te koppelen.
     logger.warning("BERICHTLIMIET bereikt  limiet=%d/%ds  wacht=%ds", CHAT_RATE_LIMIT, CHAT_RATE_WINDOW_S, wacht)
