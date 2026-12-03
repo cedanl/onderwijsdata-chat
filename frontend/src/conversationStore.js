@@ -25,8 +25,13 @@ export function persistConversationHistory(list) {
 export const newConversationId = () => crypto.randomUUID()
 
 // An answer stopped because the user left before it said anything still shows that line (#772).
+// So does an answer cut off before it said anything (`interrupted`, or `done: false` from a reload during the
+// question) and a finished turn that came back empty (`empty`): their line and "Probeer opnieuw" are the only way
+// back to the question; dropping them left the question without an answer (#1354). An old server record without
+// `done` and without content still goes.
 const showsSomething = m =>
-  !!(m.content || m.figures?.length || m.tools?.length || m.clarification || m.formulier || m.vervangen?.length || m.weggegaan)
+  !!(m.content || m.figures?.length || m.tools?.length || m.clarification || m.formulier || m.vervangen?.length ||
+    m.weggegaan || m.interrupted || m.done === false || m.empty)
 
 // A reopened conversation shows what the chat showed (#109). Records from the old server copy
 // also hold tool messages ('OK', catalogue JSON) and tool calls without text, and a stopped
