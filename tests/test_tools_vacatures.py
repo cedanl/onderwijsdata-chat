@@ -200,7 +200,8 @@ def test_de_provincies_blijven_de_twaalf_zonder_landelijk():
 def test_landelijk_staat_in_de_store_en_laadt_opnieuw():
     uit = json.loads(get_vacatures(sectie="Q"))
     key = uit["data_key"]
-    assert store.meta(key).laad == (TOOL_GET_VACATURES, {"provincie": "Nederland", "sectie": "Q"})
+    known = store.meta(key)
+    assert known is not None and known.laad == (TOOL_GET_VACATURES, {"provincie": "Nederland", "sectie": "Q"})
 
     voor = store.get(key).copy()
     store.clear()
