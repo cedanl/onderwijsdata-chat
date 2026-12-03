@@ -281,6 +281,14 @@ Eén case heeft er nu een: de vage maatvraag `scope-rendement-formulier` ("Wat i
 Het formulier moet de termijn vragen en mag geen aantal aanbevelen. `score-unit.mjs` toetst de vorm en de uitslag op
 een nagebootst formulier, zonder app en zonder LLM.
 
+Het harnas (`tests/e2e/gesprek.js`) beantwoordt een formulier zelf, zodat een eval niet bij het formulier stopt: het
+stuurt één `clarification_form`-frame met per zichtbare vraag de aanbevolen optie (anders de eerste; bij `meerdere` de
+aanbevolen opties). Een vraag met `alleen_bij` die niet vervuld is door de gekozen waarde van de andere vraag krijgt geen
+antwoord. Een eval of test kan een keuze opgeven die de aanbeveling vervangt: `gesprek.vraag(tekst, timeoutMs, { formulier:
+{ termijn: 'Na 4 jaar' } })`, ook via `losseVraag`. Het resultaat van `vraag()` heeft `formulieren: [{ id, vragen }]` met alle
+formulieren van de beurt. Een lege of ongeldige lijst met vragen eindigt de beurt met een regel in het log; het oude formaat
+(`opties`, antwoord via `clarification_choice`) blijft werken. `score-unit.mjs` toetst het antwoord op een nagebootst event.
+
 ### Gedragstests (Playwright E2E)
 
 - **Scope-discipline:** vage vraag moet een verduidelijkingsformulier activeren (niet direct data ophalen); de prompt

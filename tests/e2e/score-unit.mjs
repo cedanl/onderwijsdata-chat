@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs'
 import { binnenLimiet, bronVan, limietWacht, nieuwAntwoord, poorten, protocollen, verwerk } from './chatstream.js'
 import { scoreResult, scoreWeigering } from './score.js'
 import { controleerMustCall, mustCallFouten, toetsMustCall } from './toolasserties.js'
+import { formulierAntwoord, isFormulier } from './formulierantwoord.js'
 import { controleerFormulier, formulierFouten, toetsFormulier } from './formulierasserties.js'
 import { getallen, waardeInAntwoord, waardeInBron } from './antwoord.js'
 import { drempel, foutenVan, isKritiek, kritiekVerslag, nieuweStand, samenvatting, voegRunToe } from './kritiek.js'
@@ -784,4 +785,59 @@ test('een ongeldige formulierassertie laat de run falen, nooit een stille pass (
   const met = EVALS.filter(e => e.expected.formulier !== undefined)
   assert.ok(met.length >= 1)
   for (const e of met) assert.deepEqual(controleerFormulier(e.expected.formulier), [], e.label)
+})
+
+// Het antwoord van het harnas op een formulier (action clarification_form, #1335): zonder netwerk op een nagebootst event.
+const kiesVraag = (sleutel, labels, aanbevolen, extra = {}) => ({
+  sleutel, kop: sleutel, vraag: `${sleutel}?`, ...extra,
+  opties: labels.map((label, i) => ({ label, ...(aanbevolen.includes(i) && { aanbevolen: true }) })),
+})
+const SECTOR = kiesVraag('sector', ['Hoger onderwijs (hbo en wo)', 'Mbo'], [0])
+const formulierEvent = vragen => ({ type: 'clarification', id: 'f7', vragen })
+
+test('formulierAntwoord kiest per vraag de aanbevolen optie, anders de eerste (#1335)', () => {
+  const event = formulierEvent([SECTOR, kiesVraag('periode', ['Laatste jaar', 'Trend'], [1]), kiesVraag('maat', ['Aantal', 'Rendement'], [])])
+  assert.deepEqual(formulierAntwoord(event), {
+    sector: { keuze: 'Hoger onderwijs (hbo en wo)' }, periode: { keuze: 'Trend' }, maat: { keuze: 'Aantal' },
+  })
+})
+
+test('formulierAntwoord: een opgegeven keuze wint van de aanbeveling, ook bij meerdere (#1335)', () => {
+  const vragen = [SECTOR, kiesVraag('jaren', ['2022', '2023', '2024'], [2], { meerdere: true })]
+  assert.deepEqual(formulierAntwoord(formulierEvent(vragen), { sector: 'Mbo', jaren: ['2022', '2023'] }), {
+    sector: { keuze: 'Mbo' }, jaren: { keuzes: ['2022', '2023'] },
+  })
+  // Een enkel label bij een meervoudige vraag wordt een lijst; zonder opgegeven keuze volgt de aanbeveling.
+  assert.deepEqual(formulierAntwoord(formulierEvent(vragen), { jaren: '2023' }).jaren, { keuzes: ['2023'] })
+  assert.deepEqual(formulierAntwoord(formulierEvent(vragen)).jaren, { keuzes: ['2024'] })
+})
+
+test('formulierAntwoord: meerdere geeft alle aanbevolen opties, of de eerste zonder aanbeveling (#1335)', () => {
+  const vragen = [kiesVraag('jaren', ['2022', '2023', '2024'], [0, 2], { meerdere: true }), kiesVraag('bron', ['CBS', 'DUO'], [], { meerdere: true })]
+  assert.deepEqual(formulierAntwoord(formulierEvent(vragen)), { jaren: { keuzes: ['2022', '2024'] }, bron: { keuzes: ['CBS'] } })
+})
+
+test('formulierAntwoord: een vraag met alleen_bij zonder vervulde keuze krijgt geen antwoord (#1335)', () => {
+  const HO = { alleen_bij: { vraag: 'sector', optie: 'Hoger onderwijs (hbo en wo)' } }
+  const vragen = [SECTOR, kiesVraag('termijn', ['Na 4 jaar', 'Na 5 jaar'], [1], HO)]
+  assert.deepEqual(formulierAntwoord(formulierEvent(vragen)), { sector: { keuze: 'Hoger onderwijs (hbo en wo)' }, termijn: { keuze: 'Na 5 jaar' } })
+  // Een gekozen Mbo verbergt de vraag; de aanbeveling van een verborgen vraag telt niet.
+  assert.deepEqual(formulierAntwoord(formulierEvent(vragen), { sector: 'Mbo' }), { sector: { keuze: 'Mbo' } })
+})
+
+test('formulierAntwoord: alleen_bij volgt ook een keuze uit meerdere (#1335)', () => {
+  const vragen = [kiesVraag('sector', ['Ho', 'Mbo'], [0], { meerdere: true }), kiesVraag('termijn', ['4', '5'], [1], { alleen_bij: { vraag: 'sector', optie: 'Mbo' } })]
+  assert.deepEqual(Object.keys(formulierAntwoord(formulierEvent(vragen))), ['sector'])
+  assert.deepEqual(Object.keys(formulierAntwoord(formulierEvent(vragen), { sector: ['Ho', 'Mbo'] })), ['sector', 'termijn'])
+})
+
+test('formulierAntwoord: een lege of ongeldige vragenlijst geeft null, het oude formaat is geen formulier (#1335)', () => {
+  for (const vragen of [[], null, 'tekst', [{ sleutel: 'a' }], [{ sleutel: 'a', opties: [] }], [{ opties: [{ label: 'x' }] }], [SECTOR, null]]) {
+    assert.equal(formulierAntwoord(formulierEvent(vragen)), null, JSON.stringify(vragen))
+    assert.equal(isFormulier(formulierEvent(vragen)), false)
+  }
+  const oud = { type: 'clarification', vraag: 'Welk niveau?', opties: [{ label: 'Mbo', aanbevolen: true }] }
+  assert.equal(isFormulier(oud), false)
+  assert.equal(formulierAntwoord(oud), null)
+  assert.equal(isFormulier(formulierEvent([SECTOR])), true)
 })
