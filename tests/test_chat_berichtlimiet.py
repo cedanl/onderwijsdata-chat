@@ -97,3 +97,73 @@ def test_de_limiet_komt_uit_de_configuratie():
 
     assert chat._berichtlimiter._max == CHAT_RATE_LIMIT
     assert chat._berichtlimiter._window == CHAT_RATE_WINDOW_S
+
+
+# ── Vrijstelling van de berichtlimiet (#1365): op test het gedeelde account `demo` ──
+
+
+@pytest.fixture
+def demo_vrijgesteld(monkeypatch):
+    monkeypatch.setattr(chat, "CHAT_RATE_LIMIT_VRIJGESTELD", frozenset({"demo"}), raising=False)
+    monkeypatch.setattr(chat, "_berichtlimiter", RateLimiter(max_attempts=30, window_seconds=600))
+
+    async def geen_model(*args, **kwargs):
+        return None
+
+    async def binnen_budget(session, emit):
+        return True
+
+    monkeypatch.setattr(chat, "_process_message", geen_model)
+    monkeypatch.setattr(chat, "_binnen_budget", binnen_budget)
+
+
+def test_een_vrijgesteld_account_krijgt_geen_berichtlimiet_en_een_ander_wel(demo_vrijgesteld):
+    demo, anna = chat._new_session(username="demo"), chat._new_session(username="anna")
+    for _ in range(31):
+        taak, events = _run("message", {"content": "vraag"}, demo)
+        assert taak is not None and not _geweigerd(events)
+    for _ in range(30):
+        assert not _geweigerd(_run("message", {"content": "vraag"}, anna)[1])
+    taak, events = _run("message", {"content": "vraag"}, anna)
+    assert taak is None and _geweigerd(events)
+
+
+def test_de_vrijstelling_geldt_op_de_exacte_naam(demo_vrijgesteld, monkeypatch):
+    monkeypatch.setattr(chat, "_berichtlimiter", RateLimiter(max_attempts=1, window_seconds=600))
+    for naam in ("Demo", "demo ", "demo2"):
+        session = chat._new_session(username=naam)
+        _run("message", {"content": "vraag"}, session)
+        assert _geweigerd(_run("message", {"content": "vraag"}, session)[1]), naam
+
+
+def test_een_gast_valt_nooit_onder_de_vrijstelling(demo_vrijgesteld, monkeypatch):
+    monkeypatch.setattr(chat, "CHAT_RATE_LIMIT_VRIJGESTELD", frozenset({FALLBACK_USER}), raising=False)
+    monkeypatch.setattr(chat, "_berichtlimiter", RateLimiter(max_attempts=1, window_seconds=600))
+    gast = chat._new_session()
+    _run("message", {"content": "vraag"}, gast)
+    assert _geweigerd(_run("message", {"content": "vraag"}, gast)[1])
+
+
+def test_het_gebruik_van_een_vrijgesteld_account_telt_mee_en_logt_geen_naam(demo_vrijgesteld, monkeypatch, caplog):
+    aanroepen: list[str] = []
+
+    class Spion:
+        def probeer(self, sleutel: str) -> int | None:
+            aanroepen.append(sleutel)
+            return 42  # boven de limiet
+
+    monkeypatch.setattr(chat, "_berichtlimiter", Spion())
+    with caplog.at_level("DEBUG"):
+        taak, events = _run("message", {"content": "vraag"}, chat._new_session(username="demo"))
+    assert aanroepen == ["demo"]
+    assert taak is not None and not _geweigerd(events)
+    assert "demo" not in caplog.text and "BERICHTLIMIET" not in caplog.text
+
+
+def test_zonder_variabele_is_niemand_vrijgesteld(monkeypatch):
+    from core import config
+
+    monkeypatch.delenv("CHAT_RATE_LIMIT_VRIJGESTELD", raising=False)
+    assert config._namenlijst("CHAT_RATE_LIMIT_VRIJGESTELD") == frozenset()
+    monkeypatch.setenv("CHAT_RATE_LIMIT_VRIJGESTELD", " demo , ,team@hu.nl,")
+    assert config._namenlijst("CHAT_RATE_LIMIT_VRIJGESTELD") == frozenset({"demo", "team@hu.nl"})

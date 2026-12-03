@@ -79,6 +79,10 @@ def _namenlijst(naam: str) -> frozenset[str]:
 # Accounts zonder tokenbudget (#1234): op test het gedeelde account `demo`, dat team, demo's en audits samen gebruiken.
 # Hun gebruik telt nog wel mee in de database. De naam moet precies kloppen, zoals bij het inloggen (core/auth.py).
 TOKENBUDGET_VRIJGESTELD = _namenlijst("TOKENBUDGET_VRIJGESTELD")
+# Accounts zonder berichtlimiet op de chat (#1365): op test ook `demo`, omdat live audits er meer dan 30 vragen per tien
+# minuten stellen. Hun verzoeken tellen nog mee in de limiter. Alleen de chat; de login-limiet, de gelijktijdigheids-
+# grenzen en het tokenbudget blijven. De naam moet precies kloppen; een gast (zonder login) valt er nooit onder.
+CHAT_RATE_LIMIT_VRIJGESTELD = _namenlijst("CHAT_RATE_LIMIT_VRIJGESTELD")
 # Pilotaccounts voor de instelling "Geavanceerd" (#1269): bij hun eerste login, als er nog geen keuze bewaard is, staat
 # ze aan; daarna beslist de gebruiker zelf, en uit blijft uit. Accountnamen (SRAM: het e-mailadres, anders `sub`), de naam
 # moet precies kloppen. Nooit een rol, instelling of functie: die bepalen de instelling niet.
