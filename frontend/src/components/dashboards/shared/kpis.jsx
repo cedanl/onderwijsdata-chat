@@ -31,13 +31,31 @@ export function JaarNoot({ noot, testid }) {
   return <div className="kpi-trend" data-testid={testid ?? 'jaarnoot'} style={{ color: 'var(--muted-text)' }}>{noot}</div>
 }
 
+// De noten onder de kaart Geslachtsverhouding (#1341). Het percentage gaat over vrouwen en mannen: zijn er studenten met
+// geslacht onbekend, dan noemt de kaart ze, zoals de genderbalken per sector (#931). Vrouw, man en onbekend komen uit
+// het geslacht-bestand van DUO, de ingeschrevenen uit de bestandskeuze (#1238); tellen ze in het jaar van de kaart
+// anders, dan zegt de kaart dat. Zonder onbekenden en zonder verschil: geen noot.
+export function geslachtNoten({ vrouw, man, onbekend, ingeschrevenen }) {
+  const noten = {}
+  if (onbekend > 0) noten.onbekend = `Het percentage gaat over vrouwen en mannen; ${fmt(onbekend)} met geslacht onbekend tellen niet mee.`
+  if (ingeschrevenen != null && vrouw != null && man != null) {
+    const verschil = vrouw + man + (onbekend || 0) - Number(ingeschrevenen)
+    if (verschil !== 0) {
+      const n = Math.abs(verschil)
+      noten.bestand = `De verdeling komt uit het geslacht-bestand van DUO; dat telt ${fmt(n)} ${n === 1 ? 'student' : 'studenten'} ${verschil > 0 ? 'meer' : 'minder'} dan de ingeschrevenen.`
+    }
+  }
+  return noten
+}
+
 // Een nationaal benchmark (wo) is een landelijk totaal; een regionaal benchmark een regiototaal (#918). Het totaal telt de
 // eigen instelling mee (`totaal_regio`, #951): het regiototaal was de som van de peers alleen, naast "6 instellingen in
 // regio" terwijl de tabel er 8 toonde. `nPeers`: de andere instellingen in het totaal van dat jaar; `populatie` de groep
 // in woorden ("mbo-instellingen in provincie Noord-Brabant"). `onderdrukt`/`bmOnderdrukt`: de lege cellen van de eigen
 // reeks en van de peers (#902), voor "ten minste".
-export function DemografieKpis({ instelling, lastInges, ingesDelta, ingesEntries, totaalRegio, totaalRegioJaar, nPeers, populatie, regioType, pctVrouw, vrouw, man, laatsteJaar, perioden, onderdrukt, bmOnderdrukt }) {
+export function DemografieKpis({ instelling, lastInges, ingesDelta, ingesEntries, totaalRegio, totaalRegioJaar, nPeers, populatie, regioType, pctVrouw, vrouw, man, onbekend, ingeschrevenenLaatsteJaar, laatsteJaar, perioden, onderdrukt, bmOnderdrukt }) {
   const landelijk = regioType === 'nationaal'
+  const geslacht = geslachtNoten({ vrouw, man, onbekend, ingeschrevenen: ingeschrevenenLaatsteJaar })
   const jaar = j => jaarLabel(j, perioden?.ingeschrevenen)
   const totaalOndergrens = isOndergrens(onderdrukt, totaalRegioJaar) || isOndergrens(bmOnderdrukt, totaalRegioJaar)
   return (
@@ -88,6 +106,8 @@ export function DemografieKpis({ instelling, lastInges, ingesDelta, ingesEntries
               <span><span aria-hidden="true" style={{ color: '#64748B' }}>●</span> {fmt(man)} man</span>
             </div>
           </div>
+          <JaarNoot noot={geslacht.onbekend} testid="geslachtnoot-onbekend" />
+          <JaarNoot noot={geslacht.bestand} testid="geslachtnoot-bestand" />
         </div>
       )}
     </div>

@@ -91,7 +91,10 @@ De footer, de bronbadge en de ROA-teksten bij de grafieken tonen dit blok; de fr
   laadde, staat er niet in, wel in `niet_beschikbaar`. De ho-poging van een mbo-instelling (de naam zoeken in
   `p01hoinges`) telt niet mee.
 - **DUO:** per bestand het resource-ID en `last_modified` uit `onderwijsbronnen.duo`; `peilmoment` in de woorden van de
-  bronregel in de chat. `peildatum` en `voorlopig_jaren` komen uit de DUO-beschrijving in de catalogus.
+  bronregel in de chat. `peildatum` en `voorlopig_jaren` komen uit de DUO-beschrijving in de catalogus. Het bronblok
+  van Mijn instelling (ho) noemt onder `p01hoinges`, `p02ho1ejrs` en `p04hogdipl` de titels van de bestanden uit
+  `bestandskeuze` (ingeschrevenen, eerstejaars, gediplomeerden), elke titel één keer; wisselt het bestand binnen een
+  reeks, dan per jaar ("2021: <titel>", "2022–2025: <titel>"). Een ander dashboard noemt alleen de dataset.
 - **CBS 83599NED** (de vacatures): titel, link (de tabel in StatLine) en `licentie` ("CC BY 4.0") uit de
   melding van `data/vacatures_cbs.py`; `peilmoment` noemt het laatste kwartaal en het gemiddelde ("2026 3e kwartaal;
   gemiddelde 2025 4e kwartaal t/m 2026 3e kwartaal"), `voorlopig_jaren` de kwartalen daarvan die CBS voorlopig noemt.
@@ -174,6 +177,12 @@ Landelijk heten zoals op Mijn instelling ("BOL voltijd", "Extraneus"), niet naar
   `JAAR`-kolom; eerder was het stil het bestand van 2021). Dat zijn ingeschrevenen, nieuw of niet, geen eerstejaars
   (domeinregel `mbo-instroom-totaal-mbo` in `data/domeinregels.toml`). Het is een ander DUO-bestand dan dat van het
   totaal, dus de som wijkt daarvan af.
+- **Geslacht** (`geslacht`, ho): vrouw, man en onbekend komen uit het geslacht-bestand van `p01hoinges`, het enige
+  DUO-bestand met `GESLACHT`, in het laatste jaar van de ingeschrevenen. Het percentage op de kaart
+  Geslachtsverhouding gaat over vrouw + man; zijn er studenten met geslacht onbekend, dan noemt de kaart hun aantal.
+  Het totaal ingeschrevenen komt uit de bestandskeuze, een ander bestand dat andere cellen onderdrukt: wijkt vrouw +
+  man + onbekend daarvan af, dan noemt de kaart de afwijking van de ingeschrevenen en dat de verdeling uit het
+  geslacht-bestand van DUO komt.
 - **Aanbod in de arbeidsmarktmatch** (`gediplomeerden_per_sector`): gediplomeerden per sector, gemiddeld over de
   laatste drie diplomajaren: per ho-onderdeel uit `p04hogdipl`, per mbo-hoofdgroep uit `gediplomeerde-mbo-studenten`.
   Eerder stond voor het mbo `TOTAAL MBO` (ingeschrevenen) in dit veld. Een onderdrukte diplomacel (DUO publiceert

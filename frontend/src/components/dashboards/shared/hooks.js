@@ -172,6 +172,10 @@ export function useRegioComputed(data, instelling) {
     const vrouw = data?.geslacht?.VROUW || 0
     const man = data?.geslacht?.MAN || 0
     const totaalGeslacht = vrouw + man
+    // Het geslacht-bestand van DUO telt ook onbekenden, en kan van het totaal van de ingeschrevenen afwijken (#1341):
+    // de kaart Geslachtsverhouding noemt beide, in het jaar van de kaart (`laatste_jaar`).
+    const onbekend = data?.geslacht?.ONBEKEND || 0
+    const ingeschrevenenLaatsteJaar = data?.ingeschrevenen?.[data?.laatste_jaar] ?? null
 
     const ingesLineData = hasPeers
       ? buildPeerLinesData(data?.ingeschrevenen, peers.ingeschrevenen, instelling, CHART_COLORS[0], bmColor, perioden.ingeschrevenen)
@@ -193,7 +197,7 @@ export function useRegioComputed(data, instelling) {
       totaalRegio: totaalRegioEntry?.[1] ?? null,
       totaalRegioJaar: totaalRegioEntry?.[0] ?? data?.laatste_jaar,
       pctVrouw: totaalGeslacht > 0 ? Math.round((vrouw / totaalGeslacht) * 1000) / 10 : null,
-      vrouw, man,
+      vrouw, man, onbekend, ingeschrevenenLaatsteJaar,
       ingesLineData,
       ejLineData: buildBenchmarkLineData(data?.eerstejaars, bm.eerstejaars, instelling, bmLabel, CHART_COLORS[2], bmColor, perioden.eerstejaars),
       diplLineData: buildBenchmarkLineData(data?.gediplomeerden, bm.gediplomeerden, instelling, bmLabel, CHART_COLORS[5], bmColor, perioden.gediplomeerden),

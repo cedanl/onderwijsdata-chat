@@ -152,7 +152,7 @@ export function InlineDashboardMijnInstelling({ instelling, sector = null }) {
           </DeelLading>
         )}
 
-        <DashboardSources sources={bronnen} />
+        <DashboardSources sources={bronnen} bestandskeuze={data?.bestandskeuze} />
       </div>
     </DashboardShell>
   )
