@@ -43,7 +43,7 @@ describe('tabel in een antwoord (#626)', () => {
     const wrap = tabel.parentElement
     expect(wrap.classList.contains('tabel-scroll')).toBe(true)
     expect(wrap.getAttribute('role')).toBe('region')
-    expect(wrap.getAttribute('aria-label')).toBe('Tabel')
+    expect(wrap.getAttribute('aria-label')).toBe('Tabel: Instelling')
     expect(wrap.tabIndex).toBe(0)
   })
 
@@ -67,6 +67,33 @@ describe('tabel in een antwoord (#626)', () => {
 
 // #657 (spec van #611, rood na #626): de scrollbox knipt ook verticaal (overflow-y wordt auto), dus de open herkomst van een getal in de
 // tabel viel onderaan weg en scrolde binnen de tabel. Hij hangt nu buiten de box en schuift met de tabel mee.
+// #1384: elke tabel heette "Tabel"; met twee tabellen in een gesprek gaf axe landmark-unique. De naam komt nu uit de
+// eerste kolomkop, en binnen één antwoord krijgt een dubbele naam een volgnummer.
+describe('naam van een tabel (#1384)', () => {
+  const namen = el => [...el.querySelectorAll('.tabel-scroll')].map(w => w.getAttribute('aria-label'))
+  const tabel = kop => `| ${kop} | Aantal |\n|---|---|\n| 2024 | 1 |`
+
+  it('noemt de tabel naar zijn eerste kolomkop', () => {
+    const el = render({ ...antwoord, content: `${tabel('Jaar')}\n\nEn per sector:\n\n${tabel('Sector')}` })
+    expect(namen(el)).toEqual(['Tabel: Jaar', 'Tabel: Sector'])
+  })
+
+  it('nummert een dubbele naam binnen één antwoord', () => {
+    const el = render({ ...antwoord, content: `${tabel('Jaar')}\n\nTekst.\n\n${tabel('Jaar')}\n\nTekst.\n\n${tabel('Jaar')}` })
+    expect(namen(el)).toEqual(['Tabel: Jaar', 'Tabel: Jaar (2)', 'Tabel: Jaar (3)'])
+  })
+
+  it('valt zonder tekst in de eerste kolomkop terug op "Tabel"', () => {
+    const el = render({ ...antwoord, content: '|  | Aantal |\n|---|---|\n| a | 1 |' })
+    expect(namen(el)).toEqual(['Tabel'])
+  })
+
+  it('neemt de tekst van een opgemaakte kop', () => {
+    const el = render({ ...antwoord, content: '| **Instelling** *(brin)* | Aantal |\n|---|---|\n| a | 1 |' })
+    expect(namen(el)).toEqual(['Tabel: Instelling (brin)'])
+  })
+})
+
 describe('herkomst van een getal in een tabel (#657)', () => {
   const regel = kiezer => css.match(new RegExp(`${kiezer.replace(/[.]/g, '\\.')}\\s*\\{([^}]*)\\}`))?.[1] ?? ''
 
