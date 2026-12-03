@@ -17,7 +17,7 @@ import pytest
 from agent.grounding import checked_numbers
 from agent.probleem import INGEHOUDEN
 from agent.stream import StreamResult
-from agent.uitgangspunt import KOP, met_uitgangspunt, uitgangspunt
+from agent.uitgangspunt import KOP, VESTIGING, VESTIGING_MET_PLAATS, met_uitgangspunt, uitgangspunt
 from agent.vaste_antwoorden import SCOPE_UITLEG, WEIGER_ANTWOORD
 from tools import TOOL_GET_MAAT, cbs, store
 from tools.analysis import run_analysis
@@ -296,6 +296,68 @@ def test_zonder_namen_uit_de_geladen_data_geen_instelling(monkeypatch, geladen):
         monkeypatch.setattr(store, "get", lambda key: None if key == _LAAD else echt(key))
 
     assert uitgangspunt("Hoeveel studenten?", "Antwoord.", [_stap(sel)]) == "**Uitgangspunt:** 2023/24"
+
+
+# --- vestigingen gevraagd, per instelling geteld (#1353) ---
+
+_VESTIGINGSVRAAG = "In welke provincie liggen de vestigingen met de meeste eerstejaars ingeschrevenen?"
+
+
+def _groepering(*kolommen: str, bron: str = "duo", dataset: str = "p02ho1ejrs") -> str:
+    """Een selectie zoals query_data haar na een groepering geeft: alleen de gegroepeerde kolommen en het aantal."""
+    laad = f"{bron}:{dataset}:0"
+    store.put(laad, pd.DataFrame({k: ["x"] for k in kolommen} | {"AANTAL": [1]}), KeyMeta(bron=bron, dataset=dataset))
+    key = f"{laad}:{'-'.join(kolommen)}"
+    store.derive(laad, key, pd.DataFrame({k: ["Utrecht", "Delft"] for k in kolommen} | {"AANTAL": [4120, 3870]}))
+    return key
+
+
+def test_vestigingen_gevraagd_en_per_instelling_geteld_zegt_de_regel():
+    steps = [_stap(_groepering("INSTELLINGSNAAM_ACTUEEL"))]
+
+    regel = uitgangspunt(_VESTIGINGSVRAAG, "De meeste eerstejaars staan bij de TU Delft (4.120).", steps)
+
+    assert regel == f"{KOP} {VESTIGING}"
+    assert VESTIGING == "per instelling, niet per vestiging"
+
+
+def test_met_de_plaats_van_de_instelling_noemt_de_regel_de_hoofdvestiging():
+    key = _groepering("PROVINCIE INSTELLING", dataset="instromende-mbo-studenten")
+
+    regel = uitgangspunt("Welke provincie heeft de meeste mbo-vestigingen met instromers?", "Antwoord.", [_stap(key)])
+
+    assert regel == f"{KOP} {VESTIGING_MET_PLAATS}"
+    assert "plaats van de hoofdvestiging" in VESTIGING_MET_PLAATS and "niet per vestiging" in VESTIGING_MET_PLAATS
+
+
+@pytest.mark.parametrize(
+    ("vraag", "steps"),
+    [
+        pytest.param(
+            "In welke provincie staan de meeste eerstejaars ingeschreven?",
+            lambda: [_stap(_groepering("INSTELLINGSNAAM_ACTUEEL"))],
+            id="geen vestigingen gevraagd",
+        ),
+        pytest.param(
+            _VESTIGINGSVRAAG,
+            lambda: [_stap(_groepering("INSTELLINGSNAAM_ACTUEEL", "PROVINCIENAAM"))],
+            id="ho-plaats is de vestiging",
+        ),
+        pytest.param(
+            _VESTIGINGSVRAAG,
+            lambda: [
+                ("get_rio_data", json.dumps({"rijen": []})),
+                _stap(_groepering("INSTELLINGSNAAM_ACTUEEL")),
+            ],
+            id="locatiedata uit RIO",
+        ),
+        pytest.param(_VESTIGINGSVRAAG, lambda: [_stap(_groepering("STUDIEJAAR"))], id="landelijk, niet per instelling"),
+    ],
+)
+def test_geen_vestigingsdeel_zonder_vestigingsvraag_of_als_de_telling_per_plek_is(vraag, steps):
+    regel = uitgangspunt(vraag, "Antwoord.", steps()) or ""
+
+    assert "per vestiging" not in regel
 
 
 # --- R-08 / G2: de CBS-dimensies op één waarde en de periode ---

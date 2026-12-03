@@ -22,6 +22,16 @@ Sinds #615 komen de eerste twee knoppen uit de vraag zelf: dezelfde maat als in 
 die het antwoord citeert, voor een ander schooljaar en als ontwikkeling over de jaren. De derde komt uit de
 voorbeeldvragen van de dataset (andere snede). Beide in code: de maat en de selectie staan in de citaties
 (agent/citaties.py), de schooljaren in de store; er komt geen model aan te pas (#191).
+
+Sinds #1351 volgen de knoppen de afbakening van het antwoord (agent/gespreksafbakening.py). Een kandidaat valt af als
+ze ander onderwijs noemt dan het antwoord (hbo, wo, mbo, ho; "uit het mbo" is de vooropleiding, geen onderwijs), een
+andere termijn van een rendement ("binnen 4 jaar" onder "na 5 jaar"; behalve als ze vergelijkt: "vergeleken met", "ten
+opzichte van", "versus") of een andere fase (bachelor, master). Rust het antwoord op één instelling, dan valt ook een
+vraag over de instellingen heen af ("per instelling", "welke instellingen", "alle instellingen") en een vraag naar de
+provincie, gemeente, regio of plaats van haar vestigingen. Een vervolgvraag die zelf een jaar of een reeks noemt, blijft:
+dat is de andere snede die de contextknoppen bieden. Op een waarom-vraag komt er een verklarende stap vooraan, uit
+code: bij één instelling het landelijke verloop in haar onderwijs, landelijk een uitsplitsing naar vooropleiding (bij
+een studierichting) of per studierichting.
 """
 
 import json
@@ -31,9 +41,13 @@ from itertools import chain, zip_longest
 
 from tools import catalog, periode, scopeprofiel, store
 from tools.ho_markers import opent_vo_context
+from tools.verklaring_markers import vraagt_verklaring
 
+from . import gespreksafbakening
 from .citaties import citaties
+from .gespreksafbakening import Gespreksafbakening
 from .selectie import SCHEIDING, laadkey, stapkeys
+from .telprofielen.afbakening import _DOMEIN
 
 MAX_VERVOLGVRAGEN = 3
 # Hoeveel knoppen uit de vraagcontext komen (#615); de rest uit de voorbeeldvragen van de dataset.
@@ -196,21 +210,128 @@ def uit_vraagcontext(steps: list[tuple[str, str]], tekst: str) -> list[str]:
     return kandidaten_uit_context(citaties(tekst, steps), lambda key: store.meta(laadkey(key)))
 
 
+# --- binnen de afbakening van het antwoord (#1351) ---
+
+# Een vraag die twee termijnen naast elkaar zet, mag een andere noemen.
+_VERGELIJKT = re.compile(r"\b(?:vergeleken\s+met|ten\s+opzichte\s+van|versus|vs\b\.?)", re.IGNORECASE)
+# Over de instellingen heen: bij één instelling in het antwoord geen vervolgstap.
+_OVER_INSTELLINGEN = re.compile(
+    r"\bper\s+instelling\b|\bwelke\s+(?:instelling(?:en)?|hogescholen|universiteiten|roc(?:['’]?s)?)\b"
+    r"|\balle\s+instellingen\b",
+    re.IGNORECASE,
+)
+# De plek van de vestigingen van die ene instelling: een triviale snede.
+_GEOGRAFIE = re.compile(r"\b(?:provincie\w*|gemeente\w*|regio(?:['’]?s)?|plaats(?:en)?)\b", re.IGNORECASE)
+
+
+def buiten_afbakening(vraag: str, afbakening: Gespreksafbakening | None) -> bool:
+    """Verlaat de vraag de afbakening van het antwoord: ander onderwijs, een andere termijn of fase, of bij één
+    instelling een vraag over de instellingen heen of naar de plek van haar vestigingen? Zonder afbakening: nee."""
+    if afbakening is None:
+        return False
+    niveaus = gespreksafbakening.niveaus(vraag)
+    if afbakening.sectoren and niveaus and not niveaus <= afbakening.sectoren:
+        return True
+    termijnen = gespreksafbakening.termijnen(vraag)
+    if afbakening.termijnen and termijnen and not termijnen <= afbakening.termijnen and not _VERGELIJKT.search(vraag):
+        return True
+    fasen = gespreksafbakening.fasen(vraag)
+    if afbakening.fasen and fasen and not fasen <= afbakening.fasen:
+        return True
+    return len(afbakening.instellingen) == 1 and bool(_OVER_INSTELLINGEN.search(vraag) or _GEOGRAFIE.search(vraag))
+
+
+# Het onderwerp van een waarom-vraag: een telling ("het aantal eerstejaars") of een maat ("het rendement").
+_TELWOORD = re.compile(
+    r"\b(eerstejaars(?:studenten)?|instromers|ingeschrevenen|inschrijvingen|studenten|gediplomeerden|afgestudeerden|"
+    r"diploma's|uitvallers|vsv'ers)\b",
+    re.IGNORECASE,
+)
+_MAATWOORD = re.compile(r"\b(instroom|uitval|doorstroom|rendement|diplomarendement|studiesucces)\b", re.IGNORECASE)
+_HET = frozenset({"rendement", "diplomarendement", "studiesucces"})
+_SECTORTEKST = {
+    frozenset({"hbo"}): "het hbo",
+    frozenset({"wo"}): "het wo",
+    frozenset({"mbo"}): "het mbo",
+    frozenset({"hbo", "wo"}): "het hoger onderwijs",
+}
+
+
+def _richting(afbakening: Gespreksafbakening) -> str | None:
+    """De studierichting van het antwoord zoals de vraag haar noemt ("in de techniek"), anders uit de selectie."""
+    for m in _DOMEIN.finditer(afbakening.vraag):
+        if m.group(0).lower() != "onderwijs":  # "hoger onderwijs" is geen richting
+            voor = re.search(r"\bin\s+(?:de\s+|het\s+)?$", afbakening.vraag[: m.start()], re.IGNORECASE)
+            return f"{voor.group(0) if voor else 'in '}{m.group(0).lower()}"
+    for waarde in afbakening.waarden:
+        if (m := _DOMEIN.fullmatch(waarde.strip())) and m.group(0).lower() != "onderwijs":
+            return f"in {m.group(0).lower()}"
+    return None
+
+
+def _verklaaronderwerp(afbakening: Gespreksafbakening) -> str | None:
+    """ "het aantal eerstejaars in de techniek": de maat van de vraag met haar studierichting; None zonder maat."""
+    if m := _TELWOORD.search(afbakening.vraag):
+        onderwerp = f"het aantal {m.group(1).lower()}"
+    elif m := _MAATWOORD.search(afbakening.vraag):
+        woord = m.group(1).lower()
+        onderwerp = f"{'het' if woord in _HET else 'de'} {woord}"
+    else:
+        return None
+    richting = _richting(afbakening)
+    return f"{onderwerp} {richting}" if richting else onderwerp
+
+
+def verklarende_vraag(afbakening: Gespreksafbakening) -> str | None:
+    """Een verklarende vervolgstap bij een waarom-vraag, uit de afbakening (#1351); None als ze er niet genoeg voor
+    vastlegt.
+
+    Bij één instelling een vergelijking met het landelijke verloop in haar onderwijs, over dezelfde jaren; landelijk
+    een uitsplitsing: naar vooropleiding als het antwoord al één studierichting is, anders per studierichting. De vraag
+    noemt het onderwerp en de afbakening, zodat ze op zichzelf staat."""
+    if not (onderwerp := _verklaaronderwerp(afbakening)):
+        return None
+    sector = _SECTORTEKST.get(afbakening.sectoren, "")
+    if len(afbakening.instellingen) == 1:
+        jaren = afbakening.perioden
+        span = f" van {periode.label(jaren[0])} tot en met {periode.label(jaren[-1])}" if len(jaren) >= 2 else ""
+        waar = f"landelijk in {sector}" if sector else "landelijk"
+        vraag = f"Hoe ontwikkelde {onderwerp} zich {waar}{span}, vergeleken met {afbakening.instellingen[0]}?"
+    elif afbakening.instellingen:
+        return None
+    else:
+        snede = "naar vooropleiding" if _richting(afbakening) else "per studierichting"
+        vraag = f"Hoe verschilt {onderwerp}{f' in {sector}' if sector else ''} {snede}?"
+    vraag = vraag[0].upper() + vraag[1:]
+    return vraag if _leesbaar(vraag) else None
+
+
 def kies(
-    steps: list[tuple[str, str]], gevraagd: str, getoond: list[str], n: int = MAX_VERVOLGVRAGEN, tekst: str = ""
+    steps: list[tuple[str, str]],
+    gevraagd: str,
+    getoond: list[str],
+    n: int = MAX_VERVOLGVRAGEN,
+    tekst: str = "",
+    afbakening: Gespreksafbakening | None = None,
 ) -> list[str]:
     """Tot `n` vervolgvragen: eerst (tot twee) uit de vraagcontext van `tekst` (#615), dan uit de
     voorbeeldvragen van de datasets van de beurt, om en om per dataset.
 
     Niet de vraag die de gebruiker net stelde en niets wat dit gesprek al eerder aanbood (`getoond`);
-    hoofdletters en spaties tellen daarbij niet. Zonder geladen dataset: geen vragen.
+    hoofdletters en spaties tellen daarbij niet. Zonder geladen dataset: geen vragen. Met de `afbakening` van het
+    antwoord (#1351) valt een kandidaat die haar verlaat af (`buiten_afbakening`), en krijgt een waarom-vraag eerst
+    een verklarende stap (`verklarende_vraag`).
     """
     bekend = {_vorm(gevraagd), *map(_vorm, getoond)}
     per_dataset = [_beantwoordbaar(dataset_id) for dataset_id in datasets_van(steps)]
     if not per_dataset:
         return []
+    verklarend: list[str] = []
+    if afbakening and (vraagt_verklaring(afbakening.vraag) or vraagt_verklaring(gevraagd)):
+        verklarend = [v] if (v := verklarende_vraag(afbakening)) else []
+    kandidaten = chain(uit_vraagcontext(steps, tekst), chain.from_iterable(zip_longest(*per_dataset)))
     gekozen: list[str] = []
-    for vraag in chain(uit_vraagcontext(steps, tekst), chain.from_iterable(zip_longest(*per_dataset))):
+    for vraag in chain(verklarend, (v for v in kandidaten if v and not buiten_afbakening(v, afbakening))):
         if len(gekozen) == n:
             break
         if vraag and _vorm(vraag) not in bekend:

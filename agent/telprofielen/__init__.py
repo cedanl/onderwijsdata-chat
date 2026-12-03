@@ -8,6 +8,8 @@ eerste die de vraag herkent, wint ("eerstejaars studenten" is instroom, niet stu
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from ..scopevraag import _VERKLARING, Kaart
 from .diplomas import DIPLOMAS
 from .instroom import INSTROOM
@@ -16,6 +18,9 @@ from .prognose import PROGNOSE
 from .studenten import STUDENTEN
 from .uitval import UITVAL
 from .vacatures import VACATURES
+
+if TYPE_CHECKING:
+    from ..gespreksafbakening import Gespreksafbakening
 
 # De volgorde bepaalt welk profiel een vraag krijgt: uitval staat eerst, want "hoeveel eerstejaars vallen uit" vraagt
 # uitval, geen instroom (#1369), en voor prognose, want "voortijdig schoolverlaters" is geen "schoolverlaters";
@@ -30,11 +35,16 @@ def kies(ctx: Context) -> Profiel | None:
     return next((p for p in PROFIELEN if p.herkent(ctx)), None)
 
 
-def profielvragen(vraag: str, settings: dict | None = None) -> list[Kaart] | None:
-    """De open vragen van het profiel dat bij de vraag past; een lege lijst als alles al vastligt; None zonder profiel."""
+def profielvragen(
+    vraag: str, settings: dict | None = None, vorige: Gespreksafbakening | None = None
+) -> list[Kaart] | None:
+    """De open vragen van het profiel dat bij de vraag past; een lege lijst als alles al vastligt; None zonder profiel.
+
+    `vorige`: waarop het vorige antwoord met data in dit gesprek rustte (#1353); wat het vastlegde, vraagt het profiel
+    niet opnieuw, tenzij de vraag zelf iets anders noemt."""
     # Een waarom-vraag zoekt een verklaring, geen aantal: de dimensies van een telling bakenen haar niet af (#1049).
     if _VERKLARING.search(vraag):
         return None
-    ctx = Context(vraag, settings or {})
+    ctx = Context(vraag, settings or {}, vorige)
     profiel = kies(ctx)
     return None if profiel is None else vragen(profiel, ctx)
