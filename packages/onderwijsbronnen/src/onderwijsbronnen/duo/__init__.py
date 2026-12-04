@@ -42,7 +42,6 @@ DUO_COLUMN_GLOSSARY: dict[str, str] = {
     "BRIN_NUMMER": "Basisregistratie Instellingen-nummer: unieke code voor elke onderwijsinstelling.",
     "INSTELLINGSCODE_ACTUEEL": "Actuele BRIN-code van de instelling (kan afwijken van historische code bij fusie of naamswijziging).",
     "INSTELLINGSNAAM_ACTUEEL": "Actuele naam van de onderwijsinstelling zoals geregistreerd in de Basisregistratie Instellingen.",
-    "INSTROOM": "Eerstejaars inschrijvingen: studenten die voor het eerst staan ingeschreven in een opleiding of instelling.",
     "UITSTROOM": "Studenten die de opleiding verlaten, onderscheiden in gediplomeerd en niet-gediplomeerd uitstroom.",
     "GEDIPLOMEERDEN": "Studenten die in het studiejaar een diploma of getuigschrift hebben behaald.",
     "GESLACHT": "Geslacht zoals gepubliceerd; de codes verschillen per dataset (bijv. MAN/VROUW/ONBEKEND of M/V/O).",
@@ -68,6 +67,9 @@ DUO_COLUMN_GLOSSARY: dict[str, str] = {
 # (waarden VZP/VZP_MTGO, niet NL/EU), SOORT_INSTELLING, TYPE_HOGER_ONDERWIJS, DIPLOMAJAAR en
 # SOORT_DIPLOMA (in p04 het behaalde ho-diploma, geen vooropleiding) en AANTAL_INGESCHREVENEN
 # (peildatum per dataset). Ze staan nu alleen per dataset hieronder.
+# INSTROOM vervalt ook: geen DUO-bestand heeft die kolom, en de tekst (inschrijvingen in plaats van
+# personen) sprak DUO en CBS tegen: eerstejaars zijn personen die voor het eerst in het hoger
+# onderwijs staan ingeschreven.
 
 _HO_1CIJFER = ("p01hoinges", "p02ho1ejrs", "p03hoinschr", "p04hogdipl")
 _MBO_1CIJFER = (
