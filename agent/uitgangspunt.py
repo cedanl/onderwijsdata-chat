@@ -28,8 +28,9 @@ model het daar zet. Dat deel staat er altijd bij zo'n stap, ook als het model ge
 onderaan zette.
 
 Een antwoord in het Engels krijgt de kop "**Starting point:**" en de marker "assumption:" (#1376); de taal is die van
-het antwoord, en bij twijfel die van de vraag (agent/antwoordtaal.py). Het model schrijft daar "**Assumption:**" in
-plaats van "**Aanname:**"; beide gaan de regel in. De onderdelen uit code blijven Nederlands, zoals de rest van de app.
+het antwoord, en bij twijfel die van de vraag (agent/antwoordtaal.py). De Nederlandse regel "Niet meegeteld:" die de
+app erboven zet, telt daarbij niet mee (#1389): anders las een kort Engels antwoord als Nederlands. Het model schrijft
+daar "**Assumption:**" in plaats van "**Aanname:**"; beide gaan de regel in. De onderdelen uit code blijven Nederlands, zoals de rest van de app.
 """
 
 import json
@@ -48,6 +49,7 @@ from tools.store import KeyMeta
 from .antwoordtaal import taal
 from .dimensielabels import vaste_waarden
 from .grounding import bewijs_getallen, checked_numbers, getallen_met_positie
+from .niet_meegeteld import zonder_regel as zonder_niet_meegeteld
 from .selectie import SCHEIDING, bladeren, keten, laadkey, periode_in_woorden, stapkeys
 from .telprofielen.diplomas import uitgangspunt_delen as rendement_delen
 
@@ -406,7 +408,8 @@ def uitgangspunt(vraag: str, tekst: str, steps: list[tuple[str, str]]) -> str | 
     en bij een antwoord met data wat een gekozen rendement is (#1333), en dat het per instelling telt als de vraag
     naar vestigingen vraagt (#1353). Een Engels antwoord krijgt de Engelse kop en marker (#1376).
     """
-    engels = (taal(tekst) or taal(vraag)) == "en"
+    # De taal van wat het model schreef: de Nederlandse regel "Niet meegeteld:" uit code telt niet mee (#1389).
+    engels = (taal(zonder_niet_meegeteld(tekst)) or taal(vraag)) == "en"
     tekst, aannames = _zonder_aannames(tekst) if steps else (tekst, [])
     marker = AANNAME_EN if engels else AANNAME
     vestiging = _vestigingsdeel(vraag, tekst, steps) if steps else None

@@ -16,6 +16,8 @@ import pytest
 
 from agent.budget import DEELANTWOORD
 from agent.history import zonder_vaste_blokken
+from agent.niet_meegeteld import KOP as NIET_MEEGETELD_KOP
+from agent.niet_meegeteld import met_niet_meegeteld
 from agent.stream import StreamResult
 from agent.uitgangspunt import KOP, met_uitgangspunt, uitgangspunt
 from tools import store
@@ -331,3 +333,48 @@ def test_een_eigen_engelse_regel_van_het_model_vervalt_voor_die_uit_code():
     eigen = "**Starting point:** all of the Netherlands."
     tekst = met_uitgangspunt(f"{eigen}\n\n{_ANTWOORD_EN}", _VRAAG_EN, _stappen())
     assert tekst.count("Starting point") == 1 and "all of the Netherlands" not in tekst
+
+
+# --- #1389: het Nederlandse Telling-blok beslist de taal van de regel niet ---
+
+
+def _met_telling(tekst: str, vraag: str) -> str:
+    """Zoals _met_kopregels: eerst de regel "Niet meegeteld:" (p02ho1ejrs sluit iets uit), dan het Uitgangspunt."""
+    telling = "duo:p02ho1ejrs:5:telling"
+    store.put(
+        telling,
+        pd.DataFrame({"STUDIEJAAR": [2023], "AANTAL": [345]}),
+        KeyMeta("duo", "p02ho1ejrs", resource=5),
+    )
+    stappen = [*_stappen(), _stap(telling)]
+    tekst = met_niet_meegeteld(tekst, [result for _, result in stappen])
+    assert tekst.startswith(NIET_MEEGETELD_KOP)
+    return met_uitgangspunt(tekst, vraag, stappen)
+
+
+# Eén Engelse zin: met het Nederlandse Telling-blok erbij las de hele tekst als Nederlands.
+_KORT_EN = "The success rate at Universiteit Utrecht was 62% in 2023."
+
+
+def test_een_engels_antwoord_met_telling_houdt_de_engelse_kop():
+    tekst = _met_telling(_KORT_EN, _VRAAG_EN)
+    assert _eerste(tekst).startswith("**Starting point:**")
+    assert "Uitgangspunt" not in tekst and NIET_MEEGETELD_KOP in tekst
+
+
+def test_een_engelse_aanname_met_telling_krijgt_de_engelse_marker():
+    tekst = _met_telling(f"**Assumption:** success = diploma within nominal+1 years.\n\n{_KORT_EN}", _VRAAG_EN)
+    regel = _eerste(tekst)
+    assert regel.startswith("**Starting point:**")
+    assert "assumption: success = diploma within nominal+1 years" in regel and "aanname:" not in tekst
+
+
+def test_een_kort_engels_antwoord_met_telling_volgt_de_vraag():
+    tekst = _met_telling("62%.", _VRAAG_EN)
+    assert _eerste(tekst).startswith("**Starting point:**") and "Uitgangspunt" not in tekst
+
+
+def test_een_nederlands_antwoord_met_telling_houdt_de_nederlandse_kop():
+    tekst = _met_telling(f"{_AANNAME}\n\n{_ANTWOORD}", _VRAAG)
+    regel = _eerste(tekst)
+    assert regel.startswith(KOP) and "aanname: rendement" in regel and "Starting point" not in tekst
