@@ -20,6 +20,7 @@ import re
 from dataclasses import dataclass
 from datetime import date
 
+from core.tijd import vandaag_nl
 from tools import periode, store
 from tools.arbeidsmarkt import ROA_ID
 
@@ -134,7 +135,7 @@ def afwijkingen(
     erom vraagt. `keys` zijn de keys die het rapport las en tekende. Heeft het rapport geen grafiek met een tijdas, dan
     toetst de periode de schooljaren van die keys; kent de store ze niet, dan komt er geen regel.
     """
-    vandaag = vandaag or date.today()
+    vandaag = vandaag or vandaag_nl()
     regels: list[str] = []
     gevraagd = next((p for v in vragen if v and (p := _periode(v))), None)
     if gevraagd and (regel := _periode_toets(gevraagd, visualisaties, keys)):

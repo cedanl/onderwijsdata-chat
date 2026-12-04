@@ -17,7 +17,6 @@ een mislukte lookup is daarom None (onbekend), geen gok.
 
 import hashlib
 import logging
-from datetime import date
 from functools import lru_cache
 from pathlib import Path
 
@@ -28,6 +27,7 @@ from core.appversie import app_versie as versielabel
 from core.config import SEED, TEMPERATURE, model_naam
 from core.logging_util import foutkenmerk
 from core.pakketherkomst import korte_commit
+from core.tijd import vandaag_nl
 from tools import herlaad, store
 from tools.catalog import catalogus_digest, catalogus_laatste_update
 from tools.inhoudshash import hash_van
@@ -125,7 +125,7 @@ def bouw(model: str, data_keys, model_versie: str | None = None, username: str |
         "catalogus": _catalogus(),
         "app": app_versie(),
         "data_as_of": _data_as_of(data_keys, username),
-        "gemaakt_op": f"{date.today():%d-%m-%Y}",
+        "gemaakt_op": f"{vandaag_nl():%d-%m-%Y}",
     }
     if model_versie and model_versie != model:
         m["model_versie"] = model_versie
