@@ -2,11 +2,13 @@
 
 import re
 import zipfile
+from dataclasses import replace
 from datetime import UTC, datetime
 from io import BytesIO
 
 import pytest
 from docx import Document
+from docx.oxml import parse_xml
 from docx.oxml.ns import qn
 from docxtpl import DocxTemplate
 
@@ -231,6 +233,63 @@ def test_tekens_die_xml_niet_toestaat_gaan_eruit():
     html = '<div class="vraag"><div class="vraag-text">a&#1;b\x07c\x0cd</div></div>'
     assert rapport_uit_html(html).onderzoeksvraag == "a\x01b\x07c d"
     assert _alineas(_document(html, {})[0])[1:] == [("Heading 2", "Onderzoeksvraag"), ("Onderzoeksvraag", "abc d")]
+
+
+# ── Alternatieve tekst voor grafiek en logo (#1410) ─────────────────────────────────────────────────────────────
+
+_WP = "{http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing}"
+_DECORATIEF = "{http://schemas.microsoft.com/office/drawing/2017/decorative}decorative"
+
+
+def _docprs(data: bytes, deel: str) -> list:
+    return list(parse_xml(zipfile.ZipFile(BytesIO(data)).read(deel)).iter(f"{_WP}docPr"))
+
+
+def _koppen_met_logo(data: bytes) -> list:
+    delen = [n for n in zipfile.ZipFile(BytesIO(data)).namelist() if re.fullmatch(r"word/header\d*\.xml", n)]
+    return [d for n in delen for d in _docprs(data, n)]
+
+
+def _logo_is_decoratief(data: bytes) -> None:
+    (logo,) = _koppen_met_logo(data)
+    assert logo.get("descr") == "Npuls-logo"
+    markering = list(logo.iter(_DECORATIEF))
+    assert [m.get("val") for m in markering] == ["1"]
+    # De volgorde die Word verwacht: docPr > a:extLst > a:ext > adec:decorative.
+    ext = markering[0].getparent()
+    assert ext.get("uri") == "{C183D7F6-B498-43B3-948B-1728B52AA6E4}"
+    assert ext.getparent().getparent() is logo
+
+
+def test_elke_grafiek_heeft_de_titel_als_alternatieve_tekst():
+    rapport = rapport_uit_html(RAPPORT_HTML)
+    zonder_titel = replace(rapport.visualisaties[2], titel="")
+    rapport = replace(rapport, visualisaties=(*rapport.visualisaties[:2], zonder_titel))
+    data = render_docx(rapport, {0: grafiek(png(8, 2)), 2: grafiek(png(2, 8))})
+    descr = [d.get("descr") for d in _docprs(data, "word/document.xml")]
+    assert descr == ["Instroom per jaar", "Visualisatie 3"]
+    ids = [d.get("id") for d in _docprs(data, "word/document.xml") + _koppen_met_logo(data)]
+    assert len(set(ids)) == len(ids)
+    assert len(Document(BytesIO(data)).inline_shapes) == 2
+
+
+def test_de_alternatieve_tekst_is_de_titel_letterlijk():
+    rapport = rapport_uit_html(RAPPORT_HTML)
+    titel = 'Instroom & "uitval" <b> {{ 7*7 }}\x01'
+    rapport = replace(rapport, visualisaties=(replace(rapport.visualisaties[0], titel=titel),))
+    data = render_docx(rapport, {0: grafiek(png())})
+    (docpr,) = _docprs(data, "word/document.xml")
+    assert docpr.get("descr") == 'Instroom & "uitval" <b> {{ 7*7 }}'
+
+
+def test_zonder_grafiek_geen_lege_alternatieve_tekst_en_het_logo_is_decoratief():
+    _, data = _document(grafieken={})
+    assert [d for d in _docprs(data, "word/document.xml") if not d.get("descr")] == []
+    _logo_is_decoratief(data)
+
+
+def test_het_logo_in_het_sjabloon_is_decoratief():
+    _logo_is_decoratief(SJABLOON.read_bytes())
 
 
 # ── Het sjabloon (criterium 7) ────────────────────────────────────────────────────────────────────────────────────

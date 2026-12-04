@@ -210,6 +210,21 @@ def _veld(alinea, code: str) -> None:
     alinea._p.append(veld)
 
 
+def _decoratief(vorm, beschrijving: str) -> None:
+    """Het logo is versiering (#1410, WCAG 1.1.1): Word en schermlezers slaan een decoratieve afbeelding over. Daarnaast
+    een korte `descr` voor lezers die de markering niet kennen. Volgorde: docPr > a:extLst > a:ext > adec:decorative."""
+    docpr = vorm._inline.docPr
+    docpr.set("descr", beschrijving)
+    docpr.append(
+        parse_xml(
+            '<a:extLst xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">'
+            '<a:ext uri="{C183D7F6-B498-43B3-948B-1728B52AA6E4}">'
+            '<adec:decorative xmlns:adec="http://schemas.microsoft.com/office/drawing/2017/decorative" val="1"/>'
+            "</a:ext></a:extLst>"
+        )
+    )
+
+
 def _pagina(doc) -> None:
     sectie = doc.sections[0]
     sectie.orientation = WD_ORIENT.PORTRAIT
@@ -219,7 +234,7 @@ def _pagina(doc) -> None:
     sectie.header_distance, sectie.footer_distance = Cm(1.1), Cm(1)
 
     kop = sectie.header.paragraphs[0]
-    kop.add_run().add_picture(str(LOGO), height=Cm(0.8))
+    _decoratief(kop.add_run().add_picture(str(LOGO), height=Cm(0.8)), "Npuls-logo")
     naam = kop.add_run(f"  {PRODUCT}")
     naam.bold = True
     naam.font.size = Pt(11)
