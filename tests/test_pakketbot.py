@@ -260,6 +260,55 @@ def test_het_token_staat_niet_op_de_opdrachtregel_van_git(repo):
     assert "${PAKKETBOT_TOKEN}" in " ".join(push_cmd)
 
 
+def _nep_git(push_stderr: str):
+    """Een nep-`run`: elk git-commando slaagt, behalve push, die faalt met de gegeven stderr."""
+
+    def run(cmd, **kw):
+        if "push" in cmd:
+            return subprocess.CompletedProcess(cmd, 128, stdout="", stderr=push_stderr)
+        uit = "abc123\n" if "rev-parse" in cmd else ""
+        return subprocess.CompletedProcess(cmd, 0, stdout=uit, stderr="")
+
+    return run
+
+
+@pytest.mark.parametrize(
+    "stderr",
+    [
+        "remote: You are not allowed to push code to this project.\n"
+        "fatal: unable to access 'https://oauth2:geheim-token@gitlab.test/groep/repo.git/': "
+        "The requested URL returned error: 403",
+        "remote: GitLab: You are NOT ALLOWED TO PUSH code to protected branches on this project.",
+    ],
+)
+def test_een_geweigerde_push_noemt_de_oorzaak_zonder_token_of_ruwe_uitvoer(stderr):
+    with pytest.raises(pakketbot.BotFout) as fout:
+        pakketbot.commit_en_push(
+            "bot/test", "chore: test", ["data"], "https://gitlab.test/groep/repo.git", ENV, run=_nep_git(stderr)
+        )
+    melding = str(fout.value)
+    assert "PAKKETBOT_TOKEN mag niet pushen" in melding
+    assert "write_repository" in melding and "bot/*" in melding and "protected" in melding
+    assert "geheim-token" not in melding and "oauth2:" not in melding and "@gitlab.test" not in melding
+    assert "remote:" not in melding and "allowed to push" not in melding.lower()
+    assert fout.value.code == 1
+
+
+def test_een_andere_pushfout_houdt_de_gewone_melding():
+    with pytest.raises(pakketbot.BotFout, match=r"^git push faalde: fatal: Could not read from remote repository"):
+        pakketbot.commit_en_push(
+            "bot/test", "chore: test", ["data"], "u", ENV, run=_nep_git("fatal: Could not read from remote repository")
+        )
+
+
+def test_een_403_buiten_push_houdt_de_gewone_melding():
+    def run(cmd, **kw):
+        return subprocess.CompletedProcess(cmd, 128, stdout="", stderr="returned error: 403")
+
+    with pytest.raises(pakketbot.BotFout, match=r"^git status faalde: returned error: 403"):
+        pakketbot.gewijzigde_paden(["data"], run=run)
+
+
 def test_de_bothelper_gaat_voor_de_jobtokenhelper_van_de_runner(repo, monkeypatch):
     """De runner zet een helper met het job-token in de git-config; die mag niet pushen (#974). Systeem- en
     gebruikersconfig staan buiten de test, zodat een echte helper van de ontwikkelaar hier nooit antwoordt."""

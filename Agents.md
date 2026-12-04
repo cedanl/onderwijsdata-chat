@@ -229,6 +229,8 @@ De taken die in de oude pakketrepo's GitHub Actions waren, zijn GitLab-jobs met 
   een nieuw te openen.
 - Het token staat in de protected, masked variabele `PAKKETBOT_TOKEN`. Vraag of toon het nooit; de gebruiker maakt en
   vernieuwt het zelf.
+- Het token heeft de scope `write_repository` en een rol die mag pushen, en `bot/*` moet voor het token pushbaar zijn
+  (protected-branchregel); anders weigert GitLab de push met een 403.
 - De catalogussites (`packages/*/docs`) staan op de Pages-site van de GitHub-mirror als `/catalogus/cbs/` en
   `/catalogus/rio/` (`.github/workflows/docs.yml`). Pas `docs/` daar niet met de hand aan.
 
