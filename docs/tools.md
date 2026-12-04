@@ -41,7 +41,7 @@ flowchart TD
     
     Decision1 -->|Ja| Iterate["Iteratie 1-25"]
     Iterate --> CheckLimit["⚙️ Check tool limits<br/>search_catalog ≤3x"]
-    CheckLimit --> CheckCache["💾 Cache check:<br/>Call al uit voerd?"]
+    CheckLimit --> CheckCache["💾 Cache: al uitgevoerd?"]
     
     CheckCache -->|Cache hit| ReturnCached["📦 Gebruik cached result"]
     CheckCache -->|Cache miss| Execute["▶️ Voer tool uit"]

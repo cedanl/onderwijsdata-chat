@@ -53,7 +53,7 @@ describe('genderbalken per sector (#931)', () => {
   // #951: de sectorcode (GEDRAG_EN_MAATSCHAPPIJ) stond ruw boven de balk.
   it('noemt de sector bij zijn naam, niet bij zijn code', () => {
     const tekst = render(TILBURG)
-    expect(tekst).toContain('Gedrag & Maatschappij')
+    expect(tekst).toContain('Gedrag en maatschappij')
     expect(tekst).not.toContain('GEDRAG_EN_MAATSCHAPPIJ')
   })
 })

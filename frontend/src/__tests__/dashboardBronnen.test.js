@@ -127,7 +127,7 @@ describe('bronregel (#904)', () => {
 
     expect(bronnenVan([regio, rendement], ['DUO']).map(b => b.dataset)).toEqual(['p01hoinges', 'p04hogdipl'])
     expect(bronnenVan([regio, null, {}]).map(b => b.bron)).toEqual(['DUO', 'CBS', 'ROA'])
-    expect(bronBadge([P01, P04, CBS, ROA])).toBe('DUO, CBS & ROA')
+    expect(bronBadge([P01, P04, CBS, ROA])).toBe('DUO, CBS en ROA')
   })
 })
 

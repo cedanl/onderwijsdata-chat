@@ -236,7 +236,7 @@ def test_een_peer_met_vijf_jaar_nul_telt_niet_mee_in_het_gemiddelde(monkeypatch)
     assert bm["n_per_jaar"]["ingeschrevenen"] == dict.fromkeys(range(2021, 2026), 6)
     assert bm["n_instellingen"] == 6
     # Het regiototaal telt Curio zelf mee (#951): 56.816 van de zes peers plus 15.288 van Curio is 72.104, het getal in
-    # de concurrententabel en de noemer van het marktaandeel e / (e + t). "Regio totaal" zei eerst 56.816.
+    # de vergelijkingstabel en de noemer van het marktaandeel e / (e + t). "Regio totaal" zei eerst 56.816.
     assert regio["ingeschrevenen"][2025] == 15288
     assert bm["totaal_regio"][2025] == 56816 + 15288 == 72104
     # BBO de Schalm heeft elk jaar een onderdrukte cel; het gemiddelde van de zes is daardoor geen ondergrens.

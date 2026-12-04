@@ -198,7 +198,7 @@ function MarktaandeelPerSectorChart({ eigenSectoren, sectorenLandelijk, populati
   return (
     <ChartCard title="Marktaandeel per sector" subtitle={`Aandeel van ${studenten} per sector, ${jaar}`}>
       {/* Elke sector zijn naam op de as (categorieTicks, zonder autoSkip) en 44 px per sector: op 390 px sloeg
-          Chart.js anders de helft over, en "Gedrag & Maatschappij" breekt in twee regels. */}
+          Chart.js anders de helft over, en "Gedrag en maatschappij" breekt in twee regels. */}
       <Grafiek soort="bar" categorie="Sector" hoogte={staafHoogte(chartData.labels, { perRij: 44, kader: 0 })} options={{
           ...baseOpts,
           plugins: {

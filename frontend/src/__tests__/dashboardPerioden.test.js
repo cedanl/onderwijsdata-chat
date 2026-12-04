@@ -100,7 +100,7 @@ describe('schooljaren op de assen en in de koppen (#904)', () => {
   })
 })
 
-describe('één jaar voor iedereen in de marktpositie en de concurrententabel (#927-regel)', () => {
+describe('één jaar voor iedereen in de marktpositie en de vergelijkingstabel (#927-regel)', () => {
   // Peer B heeft geen cijfers over 2025; zijn laatste jaar is 2024.
   const DATA = {
     laatste_jaar: 2025,
@@ -131,7 +131,7 @@ describe('één jaar voor iedereen in de marktpositie en de concurrententabel (#
     expect(el.textContent).not.toContain('9999')
   })
 
-  it('de concurrententabel toont zo\'n peer zonder getal, niet met dat van een ander jaar', () => {
+  it('de vergelijkingstabel toont zo\'n peer zonder getal, niet met dat van een ander jaar', () => {
     const el = render(createElement(PeersTable, { data: DATA, instelling: 'Eigen' }))
     expect(el.textContent).toContain('Ingeschrevenen 2025/26')
     const rijen = [...el.querySelectorAll('tbody tr')].map(tr => [...tr.querySelectorAll('td')].map(td => td.textContent))

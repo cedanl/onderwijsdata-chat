@@ -24,7 +24,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const figuur = (zonder = []) => JSON.stringify({
   data: [
     { type: 'choropleth', name: 'Provincies', locations: ['PV26'], z: [0], colorscale: [[0, '#F8FAFC'], [1, '#F8FAFC']], marker: { line: { color: '#94A3B8', width: 1 } } },
-    { type: 'scattergeo', mode: 'markers+text', meta: 'aantal', name: 'Concurrenten', lon: [4.9], lat: [52.37], text: [''], textfont: { size: 13, color: '#1F2937' } },
+    { type: 'scattergeo', mode: 'markers+text', meta: 'aantal', name: 'Vergelijkingsgroep', lon: [4.9], lat: [52.37], text: [''], textfont: { size: 13, color: '#1F2937' } },
     { type: 'scattergeo', mode: 'markers+text', meta: 'eigen', name: 'Hogeschool Utrecht', lon: [5.11], lat: [52.09], text: ['Hogeschool Utrecht'], textfont: { size: 12, color: '#1E40AF' } },
   ],
   layout: {
@@ -33,7 +33,7 @@ const figuur = (zonder = []) => JSON.stringify({
     meta: {
       data: [
         { Instelling: 'Hogeschool Utrecht', Plaats: 'Utrecht', Rol: 'eigen instelling' },
-        { Instelling: 'Hogeschool van Amsterdam', Plaats: 'Amsterdam', Rol: 'concurrent' },
+        { Instelling: 'Hogeschool van Amsterdam', Plaats: 'Amsterdam', Rol: 'vergelijking' },
       ],
       zonder_locatie: zonder,
     },
@@ -102,9 +102,9 @@ describe('KaartSection (#906)', () => {
   it('noemt in de beschrijving hoeveel instellingen er in een plaats zitten', () => {
     const rijen = [
       { Instelling: 'ROC Midden Nederland', Plaats: 'Utrecht', Rol: 'eigen instelling' },
-      { Instelling: 'Grafisch Lyceum', Plaats: 'Utrecht', Rol: 'concurrent' },
-      { Instelling: 'Nimeto', Plaats: 'Utrecht', Rol: 'concurrent' },
-      { Instelling: 'SVO', Plaats: 'Houten', Rol: 'concurrent' },
+      { Instelling: 'Grafisch Lyceum', Plaats: 'Utrecht', Rol: 'vergelijking' },
+      { Instelling: 'Nimeto', Plaats: 'Utrecht', Rol: 'vergelijking' },
+      { Instelling: 'SVO', Plaats: 'Houten', Rol: 'vergelijking' },
     ]
     expect(kaartBeschrijving({ layout: { meta: { data: rijen } } }, false)).toBe(
       'Kaart met 4 instellingen in de regio, op benaderde plaatscoördinaten. ' +

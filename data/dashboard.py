@@ -14,6 +14,7 @@ from onderwijsbronnen import duo
 
 from core import actualiteit, brongebruik
 from core.logging_util import foutkenmerk, tekst_kenmerk
+from core.plaatsnaam import plaatsnaam
 from core.sentinels import mask_sentinels
 from tools import duo_bestandskeuze, periode
 
@@ -211,6 +212,7 @@ _CITY_COORDS: dict[str, tuple[float, float]] = {
     "AMSTERDAM": (52.374, 4.899),
     "ROTTERDAM": (51.922, 4.480),
     "'S-GRAVENHAGE": (52.081, 4.313),
+    "S GRAVENHAGE": (52.081, 4.313),
     "DEN HAAG": (52.081, 4.313),
     "HAAG": (52.081, 4.313),
     "UTRECHT": (52.091, 5.114),
@@ -685,7 +687,7 @@ def _build_kaart_figure(ctx: RegioContext, instelling_naam: str) -> str | None:
             return _CITY_COORDS.get(_plaats(code))
 
         def _rij(code: str, naam: str, rol: str) -> dict[str, str]:
-            return {"Instelling": naam, "Plaats": _plaats(code).title(), "Rol": rol}
+            return {"Instelling": naam, "Plaats": plaatsnaam(_plaats(code)), "Rol": rol}
 
         rijen: list[dict[str, str]] = []
         zonder_locatie: list[str] = []
@@ -694,8 +696,8 @@ def _build_kaart_figure(ctx: RegioContext, instelling_naam: str) -> str | None:
             naam = code_to_naam.get(code, code)
             c = _coords(code)
             if c:
-                peers.append((c, _plaats(code).title(), naam))
-                rijen.append(_rij(code, naam, "concurrent"))
+                peers.append((c, plaatsnaam(_plaats(code)), naam))
+                rijen.append(_rij(code, naam, "vergelijking"))
             else:
                 zonder_locatie.append(naam)
 
@@ -712,14 +714,14 @@ def _build_kaart_figure(ctx: RegioContext, instelling_naam: str) -> str | None:
         if grond is not None:
             fig.add_trace(grond)
         if peers:
-            fig.add_trace(kaart_regio.concurrenten(kaart_regio.groepeer(peers)))
+            fig.add_trace(kaart_regio.vergelijkingsgroep(kaart_regio.groepeer(peers)))
         if own:
             buren = tuple(naam for c, _, naam in peers if c == own)
             fig.add_trace(
                 kaart_regio.eigen_instelling(
                     own,
                     instelling_naam,
-                    _plaats(ctx.self_code).title(),
+                    plaatsnaam(_plaats(ctx.self_code)),
                     buren,
                     kaart_regio.labelpositie(own[1], lon_range),
                 )

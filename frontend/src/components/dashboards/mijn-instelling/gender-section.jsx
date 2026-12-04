@@ -166,7 +166,7 @@ export function GenderSection({ data, instelling, dark }) {
 
   return (
     <>
-      <SectionHeader title="Gender & diversiteit" subtitle={`Verdeling vrouw/man — ${instelling}`} />
+      <SectionHeader title="Gender en diversiteit" subtitle={`Verdeling vrouw/man — ${instelling}`} />
       <GeslachtKpis pctVrouw={pctVrouw} vrouw={vrouw} man={man} fiveYearChange={fiveYearChange} lastJaar={jaarLabel(data?.laatste_jaar, data?.perioden?.ingeschrevenen)} />
 
       {trendLineData && (

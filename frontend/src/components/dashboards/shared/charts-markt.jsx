@@ -8,7 +8,7 @@ import { fmt } from './getal'
 import { asJaar, jaarLabel } from '../../../schooljaar'
 import { gebiedTekst, totaalTekst } from './vergelijking'
 
-// ─── Marktaandeel trend & Instroom ratio ─────────────────────────────────────
+// ─── Marktaandeel trend en instroom ratio────────────────────────────────────
 
 // Het aandeel van de eigen instelling in het regiototaal, dat haar zelf meetelt (`totaal_regio`, #951): e / (e + t). t telt
 // elke andere instelling van het type in de trede, ook onder de omvangsdrempel van de vergelijking (#1339).
@@ -115,7 +115,7 @@ export function InstroomRatioChart({ data, dark, type }) {
   )
 }
 
-// ─── Marktaandeel & Groei helpers ───────────────────────────────────────────
+// ─── Marktaandeel en groei helpers──────────────────────────────────────────
 
 // Eén jaar voor iedereen, het laatste jaar van de eigen instelling, zoals de ratio van #927: een peer zonder cijfers in
 // dat jaar valt weg en staat in `weggelaten`, in plaats van stil zijn eigen laatste jaar te lenen.

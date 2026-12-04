@@ -2,7 +2,7 @@ import { Chart as ChartJS } from 'chart.js'
 import { CHART_COLORS } from '../../../constants'
 import { fmt } from './getal'
 
-// ─── Chart options & constants ───────────────────────────────────────────────
+// ─── Chart options en constants──────────────────────────────────────────────
 
 // Wat elke dashboardgrafiek deelt (#905, #906), als standaard van Chart.js, zodat geen grafiek het vergeet:
 // - letters van 13 px: de ondergrens voor leesbare lagen is 12,5 px (#613); Chart.js begint op 12;
@@ -91,7 +91,7 @@ export function buildIndexChartOpts(dark) {
   }
 }
 
-// De vergelijking (benchmark, concurrenten) in grijs, met 3:1 tegen de kaart in beide thema's (#905): #94A3B8 en
+// De vergelijking (benchmark, vergelijkingsgroep) in grijs, met 3:1 tegen de kaart in beide thema's (#905): #94A3B8 en
 // #CBD5E1 haalden op wit 2,6:1 en 1,5:1, #475569 in het donkere thema 2,1:1.
 const BENCHMARK_COLOR_LIGHT = '#64748B'
 const BENCHMARK_COLOR_DARK = '#9CA3AF'
@@ -108,11 +108,11 @@ export const oordeelKleur = (oordeel, dark) => (dark ? OORDEEL_DONKER : OORDEEL_
 export const SECTOR_LABELS = {
   ECONOMIE: 'Economie',
   GEZONDHEIDSZORG: 'Gezondheidszorg',
-  GEDRAG_EN_MAATSCHAPPIJ: 'Gedrag & Maatschappij',
+  GEDRAG_EN_MAATSCHAPPIJ: 'Gedrag en maatschappij',
   ONDERWIJS: 'Onderwijs',
   TECHNIEK: 'Techniek',
   NATUUR: 'Natuur',
-  TAAL_EN_CULTUUR: 'Taal & Cultuur',
+  TAAL_EN_CULTUUR: 'Taal en cultuur',
   RECHT: 'Recht',
   LANDBOUW_EN_NATUURLIJKE_OMGEVING: 'Landbouw',
   SECTOROVERSTIJGEND: 'Sectoroverstijgend',
@@ -134,7 +134,7 @@ export function sectorKleuren(namen) {
 }
 
 // Een lang label op de as van een liggende staaf in regels van hoogstens `breedte` tekens (#905). Chart.js geeft die as
-// hoogstens de halve grafiek; met 13 px viel op 390 px de voorkant van "Gedrag & Maatschappij" en van lange
+// hoogstens de halve grafiek; met 13 px viel op 390 px de voorkant van "Gedrag en maatschappij" en van lange
 // instellingsnamen weg. Een woord langer dan de breedte breekt af met een streepje (#951: van "Informatie- en
 // communicatietechnologie" bleef op 390 px "…municatietechnologie" over).
 export const LABEL_BREEDTE = 18

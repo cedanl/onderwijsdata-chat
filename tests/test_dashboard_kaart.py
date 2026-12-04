@@ -50,7 +50,7 @@ def test_kaart_geeft_haar_punten_als_rijen_voor_de_tabel(regio):
     rijen = _meta(regio)["data"]
     assert rijen == [
         {"Instelling": "Hogeschool Utrecht", "Plaats": "Utrecht", "Rol": "eigen instelling"},
-        {"Instelling": "Hogeschool van Amsterdam", "Plaats": "Amsterdam", "Rol": "concurrent"},
+        {"Instelling": "Hogeschool van Amsterdam", "Plaats": "Amsterdam", "Rol": "vergelijking"},
     ]
 
 
@@ -113,17 +113,17 @@ def test_kaart_heeft_een_ondergrond_van_provinciegrenzen_onder_de_punten(samen):
 
 
 def test_kaart_zet_instellingen_in_dezelfde_plaats_op_een_punt_met_hun_aantal(samen):
-    concurrenten = _trace(_figuur(samen), "Concurrenten")
+    vergelijking = _trace(_figuur(samen), "Vergelijkingsgroep")
 
-    per_plaats = dict(zip(concurrenten["text"], concurrenten["hovertext"], strict=True))
+    per_plaats = dict(zip(vergelijking["text"], vergelijking["hovertext"], strict=True))
     assert per_plaats["3"].startswith("3 instellingen in Utrecht:")
     assert all(f"Instelling U{n}" in per_plaats["3"] for n in (1, 2, 3))
     assert per_plaats["2"].startswith("2 instellingen in Houten:")
     # Eén instelling in een plaats houdt haar naam en krijgt geen getal.
     assert per_plaats[""] == "Instelling A1"
-    grootte = dict(zip(concurrenten["text"], concurrenten["marker"]["size"], strict=True))
+    grootte = dict(zip(vergelijking["text"], vergelijking["marker"]["size"], strict=True))
     assert grootte[""] < grootte["2"] == grootte["3"]
-    assert len(concurrenten["lat"]) == 3
+    assert len(vergelijking["lat"]) == 3
 
 
 def test_de_ster_noemt_de_andere_instellingen_in_haar_plaats(samen):
@@ -202,3 +202,35 @@ def test_curio_staat_op_haar_eigen_kaart():
 
     assert meta["data"][0] == {"Instelling": "Curio", "Plaats": "Etten-Leur", "Rol": "eigen instelling"}
     assert "Curio" not in meta["zonder_locatie"]
+
+
+# ─── Plaatsnamen in de gewone spelling: 's-Gravenhage, zonder provinciecode ────────────────────────────────────────
+
+
+def test_plaatsnamen_staan_in_de_tabel_en_de_tooltip_in_de_gewone_spelling(monkeypatch):
+    plaatsen = {"EIGEN": "'S-GRAVENHAGE", "D1": "S GRAVENHAGE", "V1": "VELP GLD", "H1": "HENGELO OV"}
+    adres = {code: {"plaatsnaam": plaats} for code, plaats in plaatsen.items()}
+    monkeypatch.setattr(dashboard, "get_adres_lookup", lambda: adres)
+    monkeypatch.setattr(dashboard, "get_all_instellingen", lambda: [{"instellingscode": c, "naam": c} for c in adres])
+    ctx = RegioContext(
+        regio_naam="Nederland",
+        regio_type="nationaal",
+        provincie="Zuid-Holland",
+        self_code="EIGEN",
+        peer_codes=frozenset(plaatsen) - {"EIGEN"},
+        soort="mbo",
+        terugval=None,
+    )
+    figuur = _figuur(ctx, "EIGEN")
+
+    rijen = {r["Instelling"]: r for r in figuur["layout"]["meta"]["data"]}
+    assert {c: r["Plaats"] for c, r in rijen.items()} == {
+        "EIGEN": "'s-Gravenhage",
+        "D1": "'s-Gravenhage",
+        "V1": "Velp",
+        "H1": "Hengelo",
+    }
+    assert rijen["D1"]["Rol"] == "vergelijking" and rijen["EIGEN"]["Rol"] == "eigen instelling"
+    assert figuur["layout"]["meta"]["zonder_locatie"] == []
+    assert _trace(figuur, "EIGEN")["hovertext"] == ["EIGEN<br>Ook in 's-Gravenhage: D1"]
+    assert "Vergelijkingsgroep" in {t.get("name") for t in figuur["data"]}

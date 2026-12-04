@@ -6,7 +6,7 @@ import { Grafiek } from './grafiek'
 import { asJaar, jaarLabel } from '../../../schooljaar'
 import { fmt } from './getal'
 
-// ─── Sector trend & Leerweg trend ────────────────────────────────────────────
+// ─── Sector trend en leerweg trend───────────────────────────────────────────
 
 // `soort`: het soort jaar van de ingeschrevenen uit de payload (#904); de as toont een schooljaar als 2025/26.
 export function buildSectorTrendData(sectorenTrend, soort) {

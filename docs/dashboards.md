@@ -169,7 +169,7 @@ welk soort jaar elke reeks heeft (`PERIODEN` in `data/dashboard.py`).
 Alle getallen gaan door één formatter, `fmt` in `frontend/src/components/dashboards/shared/getal.js`: komma als
 decimaalteken, punt als duizendtal, in tegels, tabellen, tooltips en de callbacks van de assen. Een aandeel vrouw staat
 met `fmtProcent` altijd op één decimaal ("32,0%" naast "67,2%"). Een sector heet bij zijn naam uit
-`SECTOR_LABELS` ("Gedrag & Maatschappij"), ook in de genderbalken en de ondergrensnoot; de leerwegen op
+`SECTOR_LABELS` ("Gedrag en maatschappij"), ook in de genderbalken en de ondergrensnoot; de leerwegen op
 Landelijk heten zoals op Mijn instelling ("BOL voltijd", "Extraneus"), niet naar hun DUO-kolom (`_mbo_per_leerweg`). Chart.js zelf staat op
 `nl-NL` voor de ticks zonder eigen callback.
 
@@ -343,7 +343,7 @@ cellen krijgt geen waarde: een gat, geen 0. Een positie landelijk waarin een leg
   een gemiddelde, ook bij het mbo (eerder had het mbo bij de gediplomeerden alleen de peers, terwijl de grafiek een
   vergelijking beloofde; een grafiek zonder gemiddelde zegt dat nu). Een peer met in elk jaar 0 of een lege cel telt
   niet mee in gemiddelde, aantal (`n_per_jaar`, `n_instellingen`) en de `onderdrukt` van die reeks; hij staat per reeks
-  in `benchmark.geen_gegevens` en in de concurrententabel met "geen gegevens". Een peer met één echt nuljaar telt wel
+  in `benchmark.geen_gegevens` en in de tabel van de vergelijkingsgroep met "geen gegevens". Een peer met één echt nuljaar telt wel
   mee. Het regiototaal kent die uitzondering niet: daar telt elke instelling van de trede mee, en haar lege cellen staan
   onder `onderdrukt.totaal_regio` ("ten minste").
 - **Te weinig peers met cijfers**: de drempel van de vergelijkingsgroep (`_MIN_PEERS`) geldt ook per reeks.
@@ -362,7 +362,7 @@ cellen krijgt geen waarde: een gat, geen 0. Een positie landelijk waarin een leg
   vergelijking) met "Curio en 7 andere mbo-instellingen in provincie Noord-Brabant" (het aantal uit `n_totaal_regio`),
   "ten minste" bij een lege cel in het totaal of in de eigen reeks, en de noemer van het marktaandeel. Eerder was het
   veld `totaal_ingeschrevenen`, de som van de peers zonder de eigen instelling, onder "Regio totaal" en "6 instellingen
-  in regio" (Curio: 56.816, terwijl de concurrententabel 72.104 gaf, met Curio). Daarna telde het totaal alleen de peers
+  in regio" (Curio: 56.816, terwijl de vergelijkingstabel 72.104 gaf, met Curio). Daarna telde het totaal alleen de peers
   na de omvangsdrempel, en week het "Landelijk totaal" van Mijn instelling af van het Landelijk dashboard (bij de
   Hogeschool Utrecht ontbrak Codarts).
 
@@ -436,6 +436,8 @@ peers en hetzelfde peergemiddelde geven.
   kaart onder `zonder_locatie`. Onder de punten liggen de provinciegrenzen (`data/provincies.geojson`, CBS en
   Kadaster via cartomap, vereenvoudigd; in de figuur zelf, dus zonder verzoek naar buiten). Instellingen in dezelfde
   plaats delen één punt met hun aantal; de tooltip en de tekst voor schermlezers noemen ze.
+  De plaatsnamen in de tabel en de tooltips staan in de gewone spelling: 's-Gravenhage, zonder de provinciecode die
+  DUO er soms achter zet ("Velp", niet "VELP GLD"; `core/plaatsnaam.py`).
 
 - **Regio en provincie** komen uit één adres per instelling: de hoofdvestiging in het DUO-adressenbestand
   (`adressen_ho`, `adressen_mbo`; `get_adres_lookup` in `data/instellingen.py`). Vestigingen elders tellen niet mee

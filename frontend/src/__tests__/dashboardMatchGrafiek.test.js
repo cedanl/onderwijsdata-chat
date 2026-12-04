@@ -147,8 +147,8 @@ describe('de grafiek is toegankelijk en Nederlands (#905, #904)', () => {
     const hoogte = parseInt(container.querySelector('canvas').parentElement.style.height, 10)
     expect(hoogte).toBeGreaterThanOrEqual(18 * 30)
     // De categorie-as breekt lange namen af (labelRegels, #905), zoals de andere liggende staven.
-    const regels = options.scales.y.ticks.callback.call({ getLabelForValue: () => 'Gedrag & Maatschappij' }, 0)
-    expect(regels).toEqual(['Gedrag &', 'Maatschappij'])
+    const regels = options.scales.y.ticks.callback.call({ getLabelForValue: () => 'Gedrag en maatschappij' }, 0)
+    expect(regels).toEqual(['Gedrag en', 'maatschappij'])
   })
 })
 

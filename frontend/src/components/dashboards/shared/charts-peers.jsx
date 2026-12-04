@@ -67,12 +67,12 @@ export function PeersTable({ data, instelling, dark }) {
   return (
     <>
       <SectionHeader
-        title="Overzicht concurrenten"
+        title="Instellingen in de vergelijking"
         subtitle={`${rows.length} instellingen in ${gebied} — gesorteerd op omvang ingeschrevenen`}
       />
       <div className="chart-card" style={{ padding: 0 }}>
-        <TabelScroll label="Overzicht concurrenten" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.85rem' }}>
-          <caption className="sr-only">Overzicht concurrenten in {gebied}, gesorteerd op ingeschrevenen</caption>
+        <TabelScroll label="Instellingen in de vergelijking" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.85rem' }}>
+          <caption className="sr-only">Instellingen in de vergelijking in {gebied}, gesorteerd op ingeschrevenen</caption>
           <thead>
             <tr style={{ background: 'var(--gray-50)', borderBottom: '2px solid var(--gray-200)' }}>
               <th scope="col" style={{ textAlign: 'left', padding: '10px 16px', fontWeight: 600, color: 'var(--gray-600)' }}>#</th>
