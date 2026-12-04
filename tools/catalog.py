@@ -1264,15 +1264,23 @@ _DETAILS_EXTRA = frozenset(
 # DUO-details blijven onder het toolbudget van de agent (agent/run.py): de hele steekproef
 # duwde de kolommen van latere bestanden erbuiten (#395). Voorbeeldwaarden per kolom worden
 # stapsgewijs minder, tot het past; drie laten de codering nog zien. Sinds riodata 0.5.0 elk
-# bestand beschrijft, past ook dat niet altijd (#390): dan vallen de voorbeelden weg, en zo
-# nodig ook de kolomtypes. De kolommen per bestand en de toelichting blijven altijd staan.
-_DETAILS_BUDGET = 11_000
+# bestand beschrijft, past ook dat niet altijd (#390): dan vallen eerst het kolomprofiel van de
+# geladen bestanden (~1.500 tekens per bestand, #1433; get_duo_data geeft het per bestand), dan de
+# voorbeelden en zo nodig ook de kolomtypes weg. De kolommen per bestand en de toelichting blijven
+# altijd staan. Het budget laat ruimte voor de MCP-envelop (`bewijs`, `vervolg`: ~1.400 tekens),
+# zodat ook /mcp onder TOOL_RESULT_MAX_CHARS (12.000) blijft en niets afkapt (#1433).
+_DETAILS_BUDGET = 10_500
 _VOORBEELDEN = (10, 5, 3)
+_KOLOMPROFIEL = "het kolomprofiel van de geladen bestanden (kolomprofiel)"
 _ZONDER_KOLOMDETAIL = (
-    (("_kolommen", "kolommen_steekproef"), "de voorbeeldwaarden (_kolommen)"),
+    (("kolomprofiel",), _KOLOMPROFIEL),
     (
-        ("_kolommen", "kolommen_steekproef", "_kolomtypes"),
-        "de voorbeeldwaarden (_kolommen) en kolomtypes (_kolomtypes)",
+        ("kolomprofiel", "_kolommen", "kolommen_steekproef"),
+        f"{_KOLOMPROFIEL} en de voorbeeldwaarden (_kolommen)",
+    ),
+    (
+        ("kolomprofiel", "_kolommen", "kolommen_steekproef", "_kolomtypes"),
+        f"{_KOLOMPROFIEL}, de voorbeeldwaarden (_kolommen) en kolomtypes (_kolomtypes)",
     ),
 )
 
@@ -1313,9 +1321,9 @@ def _ingekort(kolommen, maximum: int):
 
 def _weggelaten(wat: str) -> str:
     return (
-        f"Om binnen één toolantwoord te passen staan {wat} hier niet bij; de bestanden hebben ze wel. "
+        f"Om binnen één toolantwoord te passen is hier weggelaten: {wat}; de bestanden hebben het wel. "
         "Welke kolommen elk bestand heeft, staat bij _resources. get_duo_data met de index van een bestand "
-        "geeft per kolom het type, het bereik en de unieke waarden van dat bestand."
+        "geeft per kolom het type, het bereik en de unieke waarden van dat bestand (het kolomprofiel)."
     )
 
 
@@ -1323,8 +1331,10 @@ def _kleiner(entry: dict):
     """Steeds kleinere kolomdetails voor _build_details: (entry, velden die wegvallen)."""
     for maximum in _VOORBEELDEN:
         yield {**entry, "_kolommen": _ingekort(entry.get("_kolommen"), maximum)}, ()
+    kortst = _ingekort(entry.get("_kolommen"), _VOORBEELDEN[-1])
     for zonder, wat in _ZONDER_KOLOMDETAIL:
-        yield {**entry, "kolomdetail_weggelaten": _weggelaten(wat)}, zonder
+        # Zonder kolomprofiel blijven de kortste voorbeeldlijsten staan, tot ook die wegvallen.
+        yield {**entry, "_kolommen": kortst, "kolomdetail_weggelaten": _weggelaten(wat)}, zonder
 
 
 def _duo_details(entry: dict, dataset_id: str) -> str:
