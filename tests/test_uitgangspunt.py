@@ -131,6 +131,68 @@ def test_get_maat_en_zijn_selectie_geven_de_instelling_een_keer():
     assert regel == "**Uitgangspunt:** Universiteit Utrecht (21PD) · 2023/24"
 
 
+# --- de periode van de getallen in het antwoord, niet van de hele key (#1442) ---
+
+_REEKS = [{"STUDIEJAAR": 2022, "AANTAL_INGESCHREVENEN": 37012}, {"STUDIEJAAR": 2023, "AANTAL_INGESCHREVENEN": 38288}]
+
+
+def test_de_periode_is_het_jaar_van_het_genoemde_getal():
+    sel = _duo_selectie("21PD")  # 2022/23 en 2023/24
+    regel = uitgangspunt("Hoeveel studenten?", _UTRECHT, [_maat(instelling=_UU, data_key=sel, rijen=_REEKS)])
+
+    assert regel == "**Uitgangspunt:** Universiteit Utrecht (21PD) · 2023/24"
+    assert "t/m" not in regel
+
+
+def test_twee_stappen_met_hetzelfde_getal_geven_een_periode():
+    """Een reeks-key en een key van één jaar dragen allebei het genoemde getal: één periode, geen "… t/m … · …"."""
+    reeks, jaar = _duo_selectie("21PD"), _duo_selectie("21PD", "25DW", jaren=(2023,))
+    rij = {"STUDIEJAAR": 2023, "AANTAL_INGESCHREVENEN": 38288}
+    steps = [
+        _maat(instelling=_UU, data_key=reeks, rijen=_REEKS),
+        ("query_data", json.dumps({"data_key": jaar, "rijen": [rij]})),
+    ]
+    regel = uitgangspunt("Hoeveel studenten?", "Het waren er 38.288.", steps)
+
+    assert regel is not None and regel.count("2023/24") == 1 and "t/m" not in regel
+
+
+def test_getallen_uit_meer_jaren_houden_het_bereik():
+    sel = _duo_selectie("21PD")
+    tekst = "Utrecht ging van 37.012 studenten in 2022/23 naar 38.288 in 2023/24."
+    regel = uitgangspunt("Hoeveel studenten?", tekst, [_maat(instelling=_UU, data_key=sel, rijen=_REEKS)])
+
+    assert regel == "**Uitgangspunt:** Universiteit Utrecht (21PD) · 2022/23 t/m 2023/24"
+
+
+def test_een_getal_in_meer_jaren_krijgt_het_jaar_dat_de_tekst_noemt():
+    sel = _duo_selectie("21PD")
+    rijen = [{"STUDIEJAAR": 2022, "AANTAL_INGESCHREVENEN": 38288}, {"STUDIEJAAR": 2023, "AANTAL_INGESCHREVENEN": 38288}]
+    stap = _maat(instelling=_UU, data_key=sel, rijen=rijen)
+
+    assert uitgangspunt("Hoeveel?", "In 2022/2023 waren het 38.288.", [stap]) == (
+        "**Uitgangspunt:** Universiteit Utrecht (21PD) · 2022/23"
+    )
+    # Noemt de tekst geen jaar, dan tellen beide.
+    assert uitgangspunt("Hoeveel?", "Het waren er 38.288.", [stap]) == (
+        "**Uitgangspunt:** Universiteit Utrecht (21PD) · 2022/23 t/m 2023/24"
+    )
+
+
+@pytest.mark.parametrize(
+    "rijen",
+    [
+        [{"AANTAL_INGESCHREVENEN": 38288}],  # geen schooljaar bij het getal
+        [{"STUDIEJAAR": 1990, "AANTAL_INGESCHREVENEN": 38288}],  # een jaar buiten de key
+    ],
+)
+def test_zonder_aanwijsbaar_jaar_blijft_de_periode_van_de_key(rijen):
+    sel = _duo_selectie("21PD")
+    regel = uitgangspunt("Hoeveel?", "Het waren er 38.288.", [_maat(instelling=_UU, data_key=sel, rijen=rijen)])
+
+    assert regel == "**Uitgangspunt:** Universiteit Utrecht (21PD) · 2022/23 t/m 2023/24"
+
+
 def test_get_maat_zonder_recept_hoort_bij_de_dataset_van_zijn_key():
     """Zonder recept geeft de key de dataset: get_maat en zijn selectie vormen één groep, zonder bronnaam ervoor."""
     sel = _duo_selectie("21PD", jaren=(2023,))

@@ -31,14 +31,19 @@ Een antwoord in het Engels krijgt de kop "**Starting point:**" en de marker "ass
 het antwoord, en bij twijfel die van de vraag (agent/antwoordtaal.py). De Nederlandse regel "Niet meegeteld:" die de
 app erboven zet, telt daarbij niet mee (#1389): anders las een kort Engels antwoord als Nederlands. Het model schrijft
 daar "**Assumption:**" in plaats van "**Aanname:**"; beide gaan de regel in. De onderdelen uit code blijven Nederlands, zoals de rest van de app.
+
+Op "Wat is de instroom?" met "Laatste beschikbare jaar" noemde het antwoord alleen 2025/26, maar de regel de jaren van
+de hele geladen key, "2021/22 t/m 2025/26" (#1442). De periode is nu die van de rijen waarin de getallen van het
+antwoord staan, als één bereik over de stappen; staat een getal in meer jaren, dan het jaar dat de tekst noemt. Rust
+geen getal op een rij met een schooljaar uit de key, dan blijft de periode van de key.
 """
 
 import json
 import re
 from collections.abc import Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
-from tools import instelling, store, wo_personeel
+from tools import instelling, periode, store, wo_personeel
 from tools.canoniek import parse_filter_key
 from tools.catalog import bron_naam
 from tools.herlaad import STAP_ANALYSE
@@ -58,6 +63,7 @@ KOP_EN = "**Starting point:**"
 # Meer instellingen is een vergelijking of een overzicht: een opsomming daarvan is geen uitgangspunt.
 _MAX_INSTELLINGEN = 3
 _JAARTAL = re.compile(r"(?<!\w)(\d{4})(?!\d)")
+_SCHOOLJAAR = re.compile(r"(?<!\w)(\d{4})\s*[/-]\s*(?:\d{4}|\d{2})(?!\d)")
 # Een Uitgangspunt-regel in de tekst, van de app of van het model zelf: de kop en de rest van haar alinea (#1083).
 _EIGEN_UITGANGSPUNT = re.compile(
     r"^[ \t]*\*\*(?:Uitgangspunt|Starting [Pp]oint)(?::\*\*|\*\*:)[^\n]*(?:\n(?![ \t]*(?:\n|\Z))[^\n]*)*\n*",
@@ -244,6 +250,52 @@ def _dragende_stappen(tekst: str, steps: list[tuple[str, str]]) -> list[tuple[st
     return [stap for stap in steps if getallen & bewijs_getallen(stap[1])] or steps
 
 
+def _jaren_in_tekst(tekst: str) -> set[int]:
+    """De startjaren van de schooljaren die de tekst noemt: "2023/24" en "2023/2024" zijn 2023, een los jaartal 2024
+    kan 2023/24 of 2024/25 zijn."""
+    jaren = {int(m.group(1)) for m in _SCHOOLJAAR.finditer(tekst)}
+    los = {int(jaar) for jaar in _JAARTAL.findall(_SCHOOLJAAR.sub(" ", tekst))}
+    return jaren | los | {jaar - 1 for jaar in los}
+
+
+def _gebruikte_jaren(tekst: str, steps: list[tuple[str, str]]) -> set[int]:
+    """De schooljaren van de rijen waarin de getallen uit `tekst` staan, over de stappen; leeg als geen getal op een
+    rij met een bekend schooljaar rust.
+
+    Staat een getal in rijen van meer jaren, dan tellen de jaren die de tekst noemt; noemt ze er geen, dan alle.
+    """
+    getallen = {cijfers for _, cijfers, _ in getallen_met_positie(tekst)}
+    genoemd = _jaren_in_tekst(tekst)
+    jaren: set[int] = set()
+    for _, result in steps:
+        parsed = _json(result)
+        rijen = parsed.get("rijen")
+        known = store.meta(key) if isinstance(key := parsed.get("data_key"), str) else None
+        if not getallen or not isinstance(rijen, list) or known is None or not known.periodekolom:
+            continue
+        per_getal: dict[str, set[int]] = {}
+        for rij in rijen:
+            if (
+                not isinstance(rij, dict)
+                or (jaar := periode.startjaar(known.bron, rij.get(known.periodekolom))) is None
+            ):
+                continue
+            for getal in getallen & bewijs_getallen(json.dumps(rij)):
+                per_getal.setdefault(getal, set()).add(jaar)
+        for kandidaten in per_getal.values():
+            jaren |= (kandidaten & genoemd) or kandidaten
+    return jaren
+
+
+def _versmald(perioden: list[KeyMeta], jaren: set[int]) -> list[KeyMeta]:
+    """De perioden als één bereik, beperkt tot `jaren` waar die in de key vallen (de schooljaren van de getallen in het
+    antwoord); een key zonder zulke jaren houdt al zijn schooljaren. Zonder schooljaren: ongewijzigd."""
+    gekozen = [(set(known.schooljaren) & jaren) or set(known.schooljaren) for known in perioden if known.schooljaren]
+    if not gekozen:
+        return perioden
+    return [replace(perioden[0], schooljaren=tuple(sorted(set().union(*gekozen))))]
+
+
 def _afbakeningen(steps: list[tuple[str, str]]) -> dict[str, _Afbakening]:
     per: dict[str, _Afbakening] = {}
     _uit_maten(steps, per)
@@ -346,7 +398,12 @@ def _code_delen(vraag: str, tekst: str, steps: list[tuple[str, str]]) -> list[st
 
 def _selectiedelen(vraag: str, tekst: str, steps: list[tuple[str, str]]) -> list[str]:
     """De onderdelen uit de selecties van de toolstappen, of [] als ze niets vastleggen of de gebruiker alles noemde."""
-    afbakeningen = _afbakeningen(_dragende_stappen(tekst, steps))
+    dragend = _dragende_stappen(tekst, steps)
+    afbakeningen = _afbakeningen(dragend)
+    # De periode is die van de getallen in het antwoord, niet de hele key (#1442); de gespreksafbakening houdt de key.
+    jaren = _gebruikte_jaren(tekst, dragend)
+    for afbakening in afbakeningen.values():
+        afbakening.perioden = _versmald(afbakening.perioden, jaren)
     codes = {code for a in afbakeningen.values() for code in a.instellingen}
     met_instellingen = len(codes) <= _MAX_INSTELLINGEN
     groepen = {
