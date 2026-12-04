@@ -1246,6 +1246,7 @@ _DETAILS_EXTRA = frozenset(
         "sectoren",
         "teldefinitie",
         "teldefinitie_niet_gebruikt",
+        "telregels",  # wat één eenheid is, uit data/domeinregels.toml (duo_meta.telregels)
         "publicatieregels",
         "metadata_onbekend",
         "kolommen_steekproef",
@@ -1705,7 +1706,7 @@ def dataset_details(dataset_id: str) -> str:
                 # vóór het filtert ziet wat er per kolom in zit (#362).
                 entry = {
                     **entry,
-                    **duo_meta.metadata(entry),
+                    **duo_meta.metadata(entry, dataset_id=dataset_id),
                     **duo_meta.kolomdekking(entry),
                     "kolomprofiel": duo.geladen_profielen(dataset_id),
                 }
