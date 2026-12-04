@@ -1,4 +1,9 @@
-"""Het profiel instroom, ho en mbo (#1307): acceptatie uit het issue, in de drie vormen kaal, half gevuld en volledig."""
+"""Het profiel instroom, ho en mbo (#1307): acceptatie uit het issue, in de drie vormen kaal, half gevuld en volledig.
+
+#1355: de definitievraag kiest alleen de definitie ("Eerstejaars ho (bachelor)" of "Ook masters"); landelijk of per
+instelling is de regio, of volgt uit het profiel, en de beschrijving van elke definitie zegt vóór de keuze of ze per
+instelling kan. Er is geen aparte fasevraag meer.
+"""
 
 import pytest
 
@@ -15,7 +20,11 @@ _REGISTER = [
     {"naam": "Hogeschool van Amsterdam", "type": "hbo", "aliassen": ["HvA"]},
     {"naam": "Universiteit Leiden", "type": "wo", "aliassen": []},
     {"naam": "ROC van Amsterdam", "type": "mbo", "aliassen": ["ROCvA"]},
+    {"naam": "Rijksuniversiteit Groningen", "type": "wo", "aliassen": ["RUG"]},
+    {"naam": "Albeda", "type": "mbo", "aliassen": []},
 ]
+_RUG = {"instelling": "Rijksuniversiteit Groningen"}
+_ALBEDA = {"instelling": "Albeda"}
 
 
 @pytest.fixture(autouse=True)
@@ -31,10 +40,10 @@ def _sleutels(vraag: str, settings: dict | None = None) -> list[str]:
 # ── Kaal: "Hoeveel instroom?" ─────────────────────────────────────────────────
 
 
-def test_kaal_geeft_onderwijs_definitie_fase_en_periode():
+def test_kaal_geeft_onderwijs_definitie_periode_en_regio():
     kaarten = vaste_vragen("Hoeveel instroom?")
-    assert [k.slot for k in kaarten] == ["sector", "definitie", "fase", "definitie_mbo", "periode"]
-    assert [k.alleen_bij and k.alleen_bij["optie"] for k in kaarten] == [None, HO, CBS_PER_FASE, MBO, None]
+    assert [k.slot for k in kaarten] == ["sector", "definitie", "definitie_mbo", "periode", "regio"]
+    assert [k.alleen_bij and k.alleen_bij["optie"] for k in kaarten] == [None, HO, MBO, None, None]
 
 
 def test_kaal_is_in_twee_runs_woordelijk_gelijk():
@@ -51,20 +60,38 @@ def test_kaal_heeft_hoogstens_vier_vragen_tegelijk_zichtbaar_en_een_aanbevolen_o
         {
             "sector": {"keuze": HO},
             "definitie": {"keuze": CBS_PER_FASE},
-            "fase": {"keuze": "Alleen master"},
             "periode": {"keuze": "Laatste beschikbare jaar"},
+            "regio": {"keuze": "Landelijk"},
         },
     )
-    assert ho is not None and [a.sleutel for a in ho] == ["sector", "definitie", "fase", "periode"]
+    assert ho is not None and [a.sleutel for a in ho] == ["sector", "definitie", "periode", "regio"]
     mbo = formulier.toets(
-        form, {"sector": {"keuze": MBO}, "definitie_mbo": {"keuze": VMBO_CBS}, "periode": {"anders": "2022/23"}}
+        form,
+        {
+            "sector": {"keuze": MBO},
+            "definitie_mbo": {"keuze": VMBO_CBS},
+            "periode": {"anders": "2022/23"},
+            "regio": {"keuze": "Landelijk"},
+        },
     )
-    assert mbo is not None and len(mbo) == 3
+    assert mbo is not None and len(mbo) == 4
     assert all(sum(bool(o.get("aanbevolen")) for o in k.opties) == 1 for k in kaarten)
 
 
-def test_de_regio_valt_af_omdat_er_hoogstens_vier_passen():
-    assert "regio" not in _sleutels("Hoeveel instroom?")
+def test_de_regio_is_een_vraag_en_geen_aanname_van_het_model():
+    """#1355: landelijk of per instelling kwam door een aanname van het model; nu staat de regio in het formulier."""
+    assert "regio" in _sleutels("Hoeveel instroom?")
+    assert (
+        formulier.max_zichtbaar(
+            formulier.maak(
+                [
+                    formulier.vraag(k.slot, k.vraag, k.opties, kop=k.kop, alleen_bij=k.alleen_bij)
+                    for k in vaste_vragen("Hoeveel instroom?")
+                ]
+            )["vragen"]
+        )
+        <= 4
+    )
 
 
 # ── Half gevuld ───────────────────────────────────────────────────────────────
@@ -72,12 +99,12 @@ def test_de_regio_valt_af_omdat_er_hoogstens_vier_passen():
 
 def test_met_een_sector_in_de_vraag_valt_de_onderwijsvraag_weg_en_de_voorwaarde_ook():
     kaarten = vaste_vragen("Hoeveel instroom in het hbo?")
-    assert [k.slot for k in kaarten] == ["definitie", "fase", "periode", "regio"]
-    assert kaarten[0].alleen_bij is None and kaarten[1].alleen_bij == {"vraag": "definitie", "optie": CBS_PER_FASE}
+    assert [k.slot for k in kaarten] == ["definitie", "periode", "regio"]
+    assert all(k.alleen_bij is None for k in kaarten)
 
 
 def test_een_instelling_in_de_vraag_legt_sector_en_regio_vast():
-    assert _sleutels("Hoeveel instroom heeft de HvA?") == ["definitie", "fase", "periode"]
+    assert _sleutels("Hoeveel instroom heeft de HvA?") == ["definitie", "periode"]
     assert _sleutels("Hoeveel instroom heeft ROC van Amsterdam?") == ["definitie_mbo", "periode"]
 
 
@@ -134,7 +161,7 @@ def test_alleen_een_open_regio_is_ook_een_vraag():
 def test_een_profiel_met_een_sector_laat_precies_de_onderwijsvraag_vallen():
     kaal = _sleutels("Hoeveel instroom?")
     met_ho = _sleutels("Hoeveel instroom?", {"domein": "hbo"})
-    assert met_ho == ["definitie", "fase", "periode", "regio"]
+    assert met_ho == ["definitie", "periode", "regio"]
     assert [s for s in kaal if s not in met_ho] == ["sector", "definitie_mbo"]
 
 
@@ -143,11 +170,7 @@ def test_een_profiel_met_een_mbo_instelling_geeft_de_mbo_vragen():
 
 
 def test_een_profiel_met_een_ho_instelling_laat_ook_de_regio_vallen():
-    assert _sleutels("Hoeveel instroom?", {"instelling": "Hogeschool van Amsterdam"}) == [
-        "definitie",
-        "fase",
-        "periode",
-    ]
+    assert _sleutels("Hoeveel instroom?", {"instelling": "Hogeschool van Amsterdam"}) == ["definitie", "periode"]
 
 
 # ── Herkenning ────────────────────────────────────────────────────────────────
@@ -186,7 +209,7 @@ def test_elke_optie_heeft_een_uniek_label_en_een_beschrijving_waar_ze_iets_te_ki
 
 
 def test_de_labels_van_de_definitie_zijn_de_vaste_namen_van_de_bronnen():
-    assert DUO_ERSTEJAARS.endswith("zonder masters)") and "85422NED" in CBS_PER_FASE
+    assert (DUO_ERSTEJAARS, CBS_PER_FASE) == ("Eerstejaars ho (bachelor)", "Ook masters")
     assert "85569NED" in VMBO_CBS and "DUO" in VMBO_DUO
 
 
@@ -239,3 +262,72 @@ def test_een_nieuw_gesprek_en_een_elliptisch_vervolg_werken_als_voorheen():
     elliptisch = vaste_vragen("En in het mbo?", None, _HBO_TECHNIEK)
     assert elliptisch == vaste_vragen("En in het mbo?")
     assert not {"sector", "definitie", "definitie_mbo"} & {k.slot for k in elliptisch}
+
+
+# ── #1355: definitie en landelijk-of-per-instelling gescheiden ────────────────
+
+
+def _kaart(vraag: str, slot: str, settings: dict | None = None):
+    return next(k for k in vaste_vragen(vraag, settings) if k.slot == slot)
+
+
+def test_wo_profiel_labels_noemen_alleen_de_definitie_en_de_beschrijving_zegt_landelijk():
+    kaarten = vaste_vragen("Wat is de instroom?", _RUG)
+    definitie = next(k for k in kaarten if k.slot == "definitie")
+    labels = [o["label"] for o in definitie.opties]
+    assert labels == [DUO_ERSTEJAARS, CBS_PER_FASE]
+    for label in labels:
+        assert "landelijk" not in label.lower() and "per instelling" not in label.lower()
+    beschrijving = {o["label"]: o["beschrijving"] for o in definitie.opties}
+    assert "alleen landelijk, niet per instelling" in beschrijving[CBS_PER_FASE].lower()
+    assert "per instelling" in beschrijving[DUO_ERSTEJAARS]
+    # Het profiel legt de instelling vast: geen regiovraag, en geen fasevraag na "Ook masters".
+    assert [k.slot for k in kaarten] == ["definitie", "periode"]
+    assert not any("Alleen master" in o["label"] for k in kaarten for o in k.opties)
+
+
+def test_ook_masters_krijgt_geen_fasevraag_erachter():
+    kaarten = vaste_vragen("Hoeveel instroom?")
+    assert "fase" not in [k.slot for k in kaarten]
+    assert all(not k.alleen_bij or k.alleen_bij["optie"] != CBS_PER_FASE for k in kaarten)
+
+
+def test_elke_optie_zonder_instellingsniveau_zegt_dat_voor_de_keuze():
+    """CBS 85422NED en CBS 85569NED tellen alleen landelijk; de DUO-opties zeggen dat ze per instelling tellen."""
+    ho = {o["label"]: o["beschrijving"] for o in _kaart("Wat is de instroom in het hbo?", "definitie").opties}
+    mbo = {o["label"]: o["beschrijving"] for o in _kaart("Wat is de instroom in het mbo?", "definitie_mbo").opties}
+    assert "alleen landelijk, niet per instelling" in ho[CBS_PER_FASE].lower()
+    assert "alleen landelijk, niet per instelling" in mbo[VMBO_CBS].lower()
+    for beschrijving in (ho[DUO_ERSTEJAARS], mbo[VMBO_DUO], mbo[ALLE_MBO]):
+        assert "per instelling" in beschrijving
+
+
+def test_mbo_profiel_heeft_de_hele_instroom_per_instelling_en_beveelt_die_aan():
+    kaarten = vaste_vragen("Wat is de instroom?", _ALBEDA)
+    assert [k.slot for k in kaarten] == ["definitie_mbo", "periode"]
+    opties = {o["label"]: o for o in kaarten[0].opties}
+    assert {VMBO_CBS, VMBO_DUO, ALLE_MBO} == set(opties)
+    assert opties[ALLE_MBO].get("aanbevolen") is True
+    assert sum(bool(o.get("aanbevolen")) for o in opties.values()) == 1
+
+
+def test_zonder_mbo_instelling_blijft_de_vmbo_telling_aanbevolen():
+    [kaart] = [k for k in vaste_vragen("Wat is de instroom in het mbo?") if k.slot == "definitie_mbo"]
+    assert next(o for o in kaart.opties if o.get("aanbevolen"))["label"] == VMBO_CBS
+    assert ALLE_MBO in [o["label"] for o in kaart.opties]
+
+
+@pytest.mark.parametrize("settings", [_RUG, _ALBEDA], ids=["RUG", "Albeda"])
+def test_instroom_hbo_2024_is_voor_elk_profiel_dezelfde_definitievraag(settings):
+    """#1355: "Instroom hbo 2024" gaf bij RUG een formulier en bij Albeda niet (de vraag noemt hbo, het profiel mbo)."""
+    kaarten = vaste_vragen("Instroom hbo 2024", settings)
+    assert [k.slot for k in kaarten] == ["definitie"]
+    assert [o["label"] for o in kaarten[0].opties] == [DUO_ERSTEJAARS, CBS_PER_FASE]
+
+
+def test_instroom_hbo_2024_is_voor_beide_profielen_woordelijk_gelijk():
+    assert vaste_vragen("Instroom hbo 2024", _RUG) == vaste_vragen("Instroom hbo 2024", _ALBEDA)
+
+
+def test_een_vraag_die_de_definitie_noemt_krijgt_geen_definitievraag():
+    assert vaste_vragen("Hoeveel eerstejaars bachelor hbo in 2024?", _ALBEDA) == []
