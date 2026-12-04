@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { describe, it, expect } from 'vitest'
 import { GEEN_CODE, conversationMarkdown, conversationNotebook, exportBestandsnaam } from '../conversationExport'
+import { figuurBeschrijving } from '../figuurBeschrijving'
+import { figuurTitel } from '../figuurTabel'
 
 // Een gesprek met echte snippets van tools/snippet.py (versiekop, query_data en run_analysis op DUO p02ho1ejrs).
 // tests/test_notebook_export.py draait het notebook hieruit in een kernel tegen de bevroren DUO-fixture.
@@ -125,6 +127,22 @@ describe('conversationNotebook: de cellen (#1247)', () => {
     expect(cel).toContain('Teldefinitie: personen')
     expect(cel).toContain('#### Herkomst')
     expect(cel).toContain('Dataversie: DUO p02ho1ejrs (herladen 26-11-2026)')
+  })
+
+  it('noemt een grafiek in de markdowncel bij titel en beschrijving, zoals de Markdown-export', () => {
+    const figuur = {
+      data: [{ type: 'bar', x: ['2023', '2024'], y: [36000, 38000] }],
+      layout: { title: 'Eerstejaars techniek' },
+    }
+    const gesprek = [
+      { role: 'user', content: 'Hoeveel eerstejaars?' },
+      { role: 'assistant', content: 'Zoveel.', figures: [{ label: 'Grafiek aangemaakt', json: JSON.stringify(figuur) }], done: true },
+    ]
+    const cel = tekst(nb(gesprek).cells.at(-1))
+    const grafiek = `**Grafiek: ${figuurTitel(figuur.layout)}**\n\n${figuurBeschrijving(figuur)}`
+    expect(cel).toContain(grafiek)
+    expect(conversationMarkdown(gesprek, { datum: DATUM })).toContain(grafiek)
+    expect(JSON.stringify(nb(gesprek))).not.toContain('Grafiek aangemaakt')
   })
 })
 

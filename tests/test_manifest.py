@@ -122,3 +122,27 @@ def test_manifest_draagt_de_modelnaam_naast_het_id():
         onbekend = manifest.bouw("azure_ai/nieuw-model", [])
     assert (bekend["model"], bekend["model_naam"]) == ("azure_ai/claude-sonnet-5-5", "Claude Sonnet 5.5")
     assert (onbekend["model"], onbekend["model_naam"]) == ("azure_ai/nieuw-model", "nieuw-model")
+
+
+def test_data_as_of_koppelt_elke_md5_aan_zijn_eigen_duo_bestand():
+    """Twee bestanden van één DUO-dataset: per md5 het bestand, zodat een bronregel alleen haar eigen md5 noemt."""
+    df = pd.DataFrame({"AANTAL": [1]})
+    store.put("duo:p01hoinges:1", df, store.KeyMeta(bron="duo", dataset="p01hoinges", resource=1, bronhash="a" * 32))
+    store.put("duo:p01hoinges:3", df, store.KeyMeta(bron="duo", dataset="p01hoinges", resource=3, bronhash="b" * 32))
+    titels = {1: "Ingeschrevenen hbo", 3: "Ingeschrevenen hbo inclusief opleidingsvorm"}
+    with patch("agent.manifest.resource_titel", lambda _id, r: titels.get(r)):
+        m = _bouw(["duo:p01hoinges:3", "duo:p01hoinges:1"])
+    [entry] = m["data_as_of"]
+    # De lijst blijft, voor wie hem al las.
+    assert entry["bronhash"] == ["a" * 32, "b" * 32]
+    assert entry["bronbestanden"] == [
+        {"md5": "a" * 32, "resource": 1, "bestand": "Ingeschrevenen hbo"},
+        {"md5": "b" * 32, "resource": 3, "bestand": "Ingeschrevenen hbo inclusief opleidingsvorm"},
+    ]
+
+
+def test_bronbestanden_alleen_bij_duo():
+    """Een sha256 van een andere bron (SKDB) is geen md5 van een DUO-bestand."""
+    store.put("skdb:x", pd.DataFrame({"A": [1]}), store.KeyMeta(bron="skdb", dataset="skdb", bronhash="c" * 64))
+    [entry] = _bouw(["skdb:x"])["data_as_of"]
+    assert "bronbestanden" not in entry
