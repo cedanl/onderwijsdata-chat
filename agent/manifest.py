@@ -29,7 +29,7 @@ from core.config import SEED, TEMPERATURE, model_naam
 from core.logging_util import foutkenmerk
 from core.pakketherkomst import korte_commit
 from tools import herlaad, store
-from tools.catalog import catalogus_digest, catalogus_laatste_update
+from tools.catalog import catalogus_digest, catalogus_laatste_update, resource_titel
 from tools.inhoudshash import hash_van
 
 logger = logging.getLogger(__name__)
@@ -69,10 +69,23 @@ def _sampling(model: str) -> dict:
     }
 
 
+def _bronbestand(known: store.KeyMeta) -> dict:
+    """Bij welk bestand een bronhash hoort: de resource en de bestandsnaam uit de catalogus, zoals de bronregel hem
+    noemt ("bestand <naam>"). Zo kan de citeerregel per bronregel de md5 van haar eigen bestand noemen; de lijst
+    `bronhash` blijft voor wie hem al las."""
+    bestand: dict = {"md5": known.bronhash}
+    if known.resource is not None:
+        bestand["resource"] = known.resource
+        if naam := resource_titel(known.dataset, known.resource):
+            bestand["bestand"] = naam
+    return bestand
+
+
 def _data_as_of(data_keys, username: str | None = None) -> list[dict]:
     """Per dataset wat er over haar actualiteit bekend is: de catalogusdatum (CBS), de
     CBS-Periodestatus van de geladen rijen (#180), een eventuele herlaaddatum (#472), bij een
-    momentopname (UWV, ROA) de peildatum of versie (#577), bij DUO de versie en de md5 van het bestand (#717)
+    momentopname (UWV, ROA) de peildatum of versie (#577), bij DUO de versie en de md5 van het bestand (#717),
+    met per md5 het bestand waar hij bij hoort (`bronbestanden`)
     en bij CBS en RIO de inhoudshash (#715)."""
     per_dataset: dict[tuple, dict] = {}
     for key in data_keys:
@@ -100,6 +113,11 @@ def _data_as_of(data_keys, username: str | None = None) -> list[dict]:
             entry["inhoudshash"] = sorted({*entry.get("inhoudshash", ()), inhoud})
         if known.bronhash:
             entry["bronhash"] = sorted({*entry.get("bronhash", ()), known.bronhash})
+        if known.bron == "duo" and known.bronhash:
+            bestanden = entry.setdefault("bronbestanden", [])
+            if (bestand := _bronbestand(known)) not in bestanden:
+                bestanden.append(bestand)
+                bestanden.sort(key=lambda b: (str(b.get("resource")), b["md5"]))
     return [per_dataset[sleutel] for sleutel in sorted(per_dataset)]
 
 

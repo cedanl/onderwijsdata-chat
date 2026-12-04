@@ -95,6 +95,47 @@ describe('citeerTekst (#1245)', () => {
     expect(regel).toBe(`${DUO_BRON}.`)
   })
 
+  describe('twee bestanden van één DUO-dataset', () => {
+    const MD5_HBO = '11111111111111111111111111111111'
+    const MD5_WO = '22222222222222222222222222222222'
+    const HBO = 'DUO · Ingeschrevenen hoger onderwijs, bestand Ingeschrevenen hbo, 2023/24 (p01hoinges)'
+    const HBO_VORM = 'DUO · Ingeschrevenen hoger onderwijs, bestand Ingeschrevenen hbo inclusief opleidingsvorm, 2023/24 (p01hoinges)'
+    const beide = { bron: 'duo', dataset: 'p01hoinges', bronhash: [MD5_HBO, MD5_WO] }
+    const metBestanden = {
+      ...beide,
+      bronbestanden: [
+        { resource: 1, bestand: 'Ingeschrevenen hbo', md5: MD5_HBO },
+        { resource: 3, bestand: 'Ingeschrevenen hbo inclusief opleidingsvorm', md5: MD5_WO },
+      ],
+    }
+
+    it('noemt per bronregel precies één md5: die van haar eigen bestand', () => {
+      const [hbo, vorm] = bronLagen(antwoord({ bronnen: [HBO, HBO_VORM], manifest: { ...MANIFEST, data_as_of: [metBestanden] } }))
+      expect(hbo).toBe(`${HBO}, md5 ${MD5_HBO}.`)
+      expect(vorm).toBe(`${HBO_VORM}, md5 ${MD5_WO}.`)
+    })
+
+    it('een ouder manifest zonder bestand per md5 koppelt niets in laag 1; laag 2 noemt alle md5\'s', () => {
+      const msg = antwoord({ bronnen: [HBO, HBO_VORM], manifest: { ...MANIFEST, data_as_of: [beide] } })
+      expect(bronLagen(msg)).toEqual([`${HBO}.`, `${HBO_VORM}.`])
+      expect(bewerkingRegel(msg, { datum: DATUM })).toContain(`md5 ${MD5_HBO}/${MD5_WO}`)
+      const nieuw = antwoord({ bronnen: [HBO, HBO_VORM], manifest: { ...MANIFEST, data_as_of: [metBestanden] } })
+      expect(bewerkingRegel(nieuw, { datum: DATUM })).toContain(`md5 ${MD5_HBO}/${MD5_WO}`)
+    })
+
+    it('een bronregel die geen van de bestanden noemt krijgt geen md5', () => {
+      const kaal = 'DUO · Ingeschrevenen hoger onderwijs (p01hoinges)'
+      const [regel] = bronLagen(antwoord({ bronnen: [kaal], manifest: { ...MANIFEST, data_as_of: [metBestanden] } }))
+      expect(regel).toBe(`${kaal}.`)
+    })
+
+    it('een dataset met één bestand: de bronregel noemt het bestand niet en krijgt toch zijn md5', () => {
+      const een = { ...DUO, bronbestanden: [{ resource: 0, md5: DUO.bronhash[0] }] }
+      const [regel] = bronLagen(antwoord({ bronnen: [DUO_BRON], manifest: { ...MANIFEST, data_as_of: [een] } }))
+      expect(regel).toBe(`${DUO_BRON}, md5 ${DUO.bronhash[0]}.`)
+    })
+  })
+
   it('noemt in laag 2 de naam van CITATION.cff, uit dezelfde constante als het rapport', () => {
     expect(PRODUCTNAAM).toBe(citatieTitel())
     expect(bewerkingRegel(antwoord(), { datum: DATUM })).toMatch(new RegExp(`^Bewerkt met ${citatieTitel().replace('+', '\\+')}[ ,]`))

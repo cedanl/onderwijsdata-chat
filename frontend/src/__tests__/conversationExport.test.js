@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'vitest'
 import { conversationMarkdown } from '../conversationExport'
+import { figuurBeschrijving } from '../figuurBeschrijving'
+import { figuurTitel } from '../figuurTabel'
+
+// Een staafdiagram met titel, zoals tools/plot.py hem stuurt; het label is dat van de toolstap.
+const FIGUUR = {
+  data: [{ type: 'bar', x: ['2023', '2024'], y: [36000, 38000], name: 'HU' }],
+  layout: { title: { text: 'Studenten per jaar' }, xaxis: { title: { text: 'Jaar' } }, yaxis: { title: { text: 'Aantal' } } },
+}
 
 const SNIPPET = "import pandas as pd\ndf = pd.read_csv('https://duo.nl/p01hoinges.csv')"
 
@@ -15,7 +23,7 @@ const GESPREK = [
       { name: 'search_catalog', label: 'Catalogus doorzocht', done: true, snippet: null },
     ],
   },
-  { role: 'assistant', content: '', figures: [{ label: 'Studenten per jaar', json: '{}' }], done: true },
+  { role: 'assistant', content: '', figures: [{ label: 'Grafiek aangemaakt', json: JSON.stringify(FIGUUR) }], done: true },
   { role: 'user', content: 'En de HAN?' },
   { role: 'assistant', content: 'Er ging iets mis.', isError: true, done: true },
 ]
@@ -56,7 +64,28 @@ describe('conversationMarkdown (#366)', () => {
   it('houdt de controle van de server en de grafieken erin', () => {
     const tekst = md()
     expect(tekst).toContain('> Let op: het jaar 2025 staat niet in de data')
-    expect(tekst).toContain('_Grafiek: Studenten per jaar_')
+    expect(tekst).toContain('Grafiek: Studenten per jaar')
+  })
+
+  it('noemt een grafiek bij haar titel en daaronder haar beschrijving, niet bij het label van de stap', () => {
+    const tekst = md()
+    const titel = figuurTitel(FIGUUR.layout)
+    const beschrijving = figuurBeschrijving(FIGUUR)
+    expect(titel).toBe('Studenten per jaar')
+    expect(beschrijving).toContain('Staafdiagram')
+    expect(tekst).toContain(`**Grafiek: ${titel}**\n\n${beschrijving}`)
+    expect(tekst).not.toContain('Grafiek aangemaakt')
+  })
+
+  it('valt bij een grafiek zonder titel terug op de beschrijving', () => {
+    const zonderTitel = { ...FIGUUR, layout: { xaxis: FIGUUR.layout.xaxis } }
+    const tekst = conversationMarkdown([
+      { role: 'user', content: 'Vraag' },
+      { role: 'assistant', content: '', figures: [{ label: 'Grafiek aangemaakt', json: JSON.stringify(zonderTitel) }], done: true },
+    ], { datum: '5 oktober 2026' })
+    expect(tekst).toContain(figuurBeschrijving(zonderTitel))
+    expect(tekst).not.toContain('Grafiek aangemaakt')
+    expect(tekst).not.toContain('**Grafiek:')
   })
 
   it('laat mislukte stappen en foutmeldingen standaard weg', () => {

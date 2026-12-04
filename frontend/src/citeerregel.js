@@ -1,6 +1,7 @@
 // De knop "Citeer" bij een data-antwoord (#1245): een kant-en-klare bronvermelding in twee lagen, zoals Our World in
 // Data die geeft. Laag 1: per bron één regel, uit de bronregel van de server (dataset, versie, opgehaald op), aangevuld
-// met wat het manifest van het antwoord over die dataset weet: de bestandsversie en md5 van een DUO-bestand (#717), de
+// met wat het manifest van het antwoord over die dataset weet: de bestandsversie en md5 van een DUO-bestand (#717, per
+// bronregel alleen de md5 van haar eigen bestand), de
 // inhoudshash van een CBS- of RIO-tabel (#715) en "voorlopig" bij voorlopige CBS-cijfers (#1097). Laag 2: de
 // bewerking, met de productnaam uit constants.js (#1183), de appversie en de commit uit het manifest.
 // Alleen velden uit het bericht en de appversie; geen nieuwe API (#1245).
@@ -48,10 +49,30 @@ function aanvulling(regel, datasets) {
     if (bron === 'cbs' && isVoorlopig(d) && !/voorlopig/i.test(regel)) nieuw('cijfers voorlopig')
     const inhoud = lijst(d.inhoudshash)
     if (inhoud.length) nieuw(`inhoudshash ${inhoud.join('/')}`)
-    const md5 = lijst(d.bronhash)
+    const md5 = eigenMd5(regel, d)
     if (md5.length) nieuw(`md5 ${md5.join('/')}`)
   }
   return delen
+}
+
+// De bestanden achter de md5's van een dataset (`bronbestanden` in het manifest): {md5, resource, bestand}.
+const bronbestanden = d => (Array.isArray(d.bronbestanden)
+  ? d.bronbestanden.filter(b => b && typeof b.md5 === 'string' && b.md5.trim()) : null)
+
+// De md5 van het bestand dat deze bronregel noemt, nooit die van een ander bestand uit dezelfde dataset. Een bronregel
+// noemt het bestand ("bestand <naam>") als de dataset er meer heeft; heeft de dataset maar één md5, dan is dat de
+// zijne. Een ouder manifest zonder bestand per md5 met meer md5's koppelt niets: die staan alleen in laag 2.
+function eigenMd5(regel, d) {
+  const md5 = lijst(d.bronhash)
+  const bestanden = bronbestanden(d)
+  if (bestanden) {
+    const genoemd = bestanden.filter(b => typeof b.bestand === 'string' && b.bestand.trim()
+      && new RegExp(`bestand ${escapeRegex(b.bestand.trim())}(?=,|\\s\\(|\\.?$)`).test(regel))
+    if (genoemd.length) return [...new Set(genoemd.map(b => b.md5.trim()))]
+    const alle = [...new Set(bestanden.map(b => b.md5.trim()))]
+    return alle.length === 1 ? alle : []
+  }
+  return md5.length === 1 ? md5 : []
 }
 
 // Laag 1: per bronregel één regel.

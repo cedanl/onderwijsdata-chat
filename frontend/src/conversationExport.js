@@ -8,6 +8,9 @@ import { PRODUCTNAAM } from './constants'
 import { meldingRegels, metBronnen } from './answerBlocks'
 import { manifestRegels } from './manifestRegels'
 import { VASTE_MAAT_UITLEG, vasteMaat, vasteMaatLabel, vastgelegdTekst } from './vasteMaat'
+import { figuurBeschrijving } from './figuurBeschrijving'
+import { figuurTitel } from './figuurTabel'
+import { leesFiguur } from './figuurJson'
 
 const failed = step => ['error', 'empty', 'buiten_scope'].includes(step.status)
 
@@ -34,6 +37,16 @@ function stepLines(tools, { snippets, fouten }, correctie) {
 
 const telt = (msg, fouten) => !msg.isError || fouten
 
+// Een grafiek in de export: haar titel en daaronder de beschrijving, zoals de aria-label in de chat. Niet het label van
+// de toolstap ("Grafiek aangemaakt"), dat zegt niets over de grafiek. Zonder titel alleen de beschrijving.
+function grafiekTekst(fig) {
+  const figuur = leesFiguur(fig?.json ?? null)
+  const titel = (figuurTitel(figuur?.layout) || '').toString().replace(/<[^<>]*>/g, ' ').replace(/\s+/g, ' ').trim()
+  const beschrijving = figuurBeschrijving(figuur)
+  const regels = [titel && `**Grafiek: ${titel}**`, beschrijving].filter(Boolean)
+  return regels.length ? regels.join('\n\n') : '**Grafiek zonder titel**'
+}
+
 // What stands under an answer, the same in markdown and notebook; the steps follow apart.
 function antwoordBlokken(msg) {
   const blocks = []
@@ -49,7 +62,7 @@ function antwoordBlokken(msg) {
   if (vm) {
     blocks.push([`**${vasteMaatLabel(vm)}**`, VASTE_MAAT_UITLEG, `Teldefinitie: ${vm.teldefinitie}`, vastgelegdTekst(vm)].join('\n\n'))
   }
-  for (const fig of msg.figures || []) blocks.push(`_Grafiek: ${fig.label || 'zonder titel'}_`)
+  for (const fig of msg.figures || []) blocks.push(grafiekTekst(fig))
   // Where the answer came from (#713): the model and versions that made it, and the version of the data behind it.
   const herkomst = manifestRegels(msg.manifest)
   if (herkomst) {
