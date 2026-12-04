@@ -1050,6 +1050,8 @@ html.dark .message-counter--limit { color: #FCA5A5; }
 .send-btn:disabled, .send-btn[aria-disabled="true"] { background: var(--gray-200); color: var(--muted-text); cursor: not-allowed; box-shadow: none; transform: none; }
 .message-model { font-size: .72rem; color: var(--muted-text); margin-left: 2px; }
 .message-stopped { font-size: .78rem; color: var(--gray-500); font-style: italic; margin-top: 4px; }
+/* Waarom de getallen van een afgebroken antwoord "…" blijven (#1385): een eigen regel in de melding, voor de knop. */
+.message-niet-gecontroleerd { display: block; }
 /* Verbinding terug na een afgebroken antwoord (#617): de regel wordt gewoon leesbaar en de knop licht even op
    (de algemene reduced-motion-regel onderaan zet ook deze animatie uit). */
 .message-stopped.verbinding-terug { font-style: normal; color: var(--gray-700); }

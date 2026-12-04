@@ -8,6 +8,10 @@
 // ongecontroleerd getal.
 
 export const WACHT_LABEL = 'getal wordt gecontroleerd'
+// Een antwoord dat afbrak voor message_end, kreeg de controle nooit: zijn getallen blijven "…", maar wachten niet meer
+// (geen aria-busy) en heten zo ook niet. De regel onder het bericht zegt waarom (AFGEBROKEN_GETALLEN).
+export const NIET_GECONTROLEERD_LABEL = 'getal niet gecontroleerd'
+export const AFGEBROKEN_GETALLEN = 'Getallen niet getoond: dit antwoord is niet gecontroleerd.'
 export const WACHT_TEKEN = '…'
 
 // Zonder regel: elke reeks cijfers, met scheidingstekens en een procentteken erbij.
@@ -140,15 +144,23 @@ export function zoalsGetoond(tekst, regel) {
   return stukken(tekst, regel).map(d => d.tekst ?? WACHT_TEKEN).join('')
 }
 
-function wachtElement(lengte) {
+// De toegankelijke naam en aria-busy van een plek: tijdens het streamen wacht ze, na een afgebroken antwoord niet meer.
+export function wachtAttributen(afgebroken) {
+  return afgebroken
+    ? { label: NIET_GECONTROLEERD_LABEL, busy: undefined }
+    : { label: WACHT_LABEL, busy: 'true' }
+}
+
+function wachtElement(lengte, afgebroken) {
+  const { label, busy } = wachtAttributen(afgebroken)
   return {
     type: 'element',
     tagName: 'span',
     properties: {
       className: ['getal-wacht'],
       role: 'img',
-      ariaLabel: WACHT_LABEL,
-      ariaBusy: 'true',
+      ariaLabel: label,
+      ...(busy && { ariaBusy: busy }),
       // Even breed als het getal: de regel verspringt niet als het verschijnt.
       style: `width: ${lengte}ch`,
     },
@@ -156,28 +168,42 @@ function wachtElement(lengte) {
   }
 }
 
-function vervang(node, regel, inCode) {
+function vervang(node, regel, inCode, afgebroken) {
   if (!Array.isArray(node.children)) return
   node.children = node.children.flatMap(kind => {
     if (kind.type !== 'text') {
-      vervang(kind, regel, inCode || kind.tagName === 'code' || kind.tagName === 'pre')
+      vervang(kind, regel, inCode || kind.tagName === 'code' || kind.tagName === 'pre', afgebroken)
       return [kind]
     }
     const delen = stukken(kind.value, regel)
     if (!delen.some(d => d.wacht)) return [kind]
     // In code geen element: het codeblok leest zijn tekst als string. Daar staat alleen het teken.
     if (inCode) return [{ type: 'text', value: zoalsGetoond(kind.value, regel) }]
-    return delen.map(d => (d.wacht ? wachtElement(d.wacht) : { type: 'text', value: d.tekst }))
+    return delen.map(d => (d.wacht ? wachtElement(d.wacht, afgebroken) : { type: 'text', value: d.tekst }))
   })
 }
 
-// Rehype-plugin voor react-markdown: elk getal dat wacht, wordt een "…" met de toegankelijke naam WACHT_LABEL.
-export function rehypeGetalWacht(regel) {
-  return () => tree => vervang(tree, regel, false)
+// Rehype-plugin voor react-markdown: elk getal dat wacht, wordt een "…" met de toegankelijke naam WACHT_LABEL. Met
+// `afgebroken` (het antwoord brak af voor de controle) heet het NIET_GECONTROLEERD_LABEL, zonder aria-busy.
+export function rehypeGetalWacht(regel, afgebroken = false) {
+  return () => tree => vervang(tree, regel, false, afgebroken)
 }
 
 // Wacht dit bericht nog op de controle? Tijdens het streamen, en een antwoord dat afbrak voor message_end: dat
 // heeft de controle nooit gezien.
 export function wachtOpControle(msg) {
   return msg?.role === 'assistant' && (!msg.done || !!msg.interrupted)
+}
+
+// Brak dit antwoord af voor de controle? Dan wachten zijn getallen niet meer: ze komen niet.
+export function nietGecontroleerd(msg) {
+  return wachtOpControle(msg) && !!msg.interrupted
+}
+
+// Staat er in dit afgebroken antwoord een getal als "…"? Dan zegt de melding eronder waarom (#1385).
+export function heeftVerborgenGetallen(msg) {
+  if (!nietGecontroleerd(msg)) return false
+  const regel = msg.getalregel ?? null
+  const teksten = [msg.content, ...(Array.isArray(msg.tussentekst) ? msg.tussentekst : [msg.tussentekst])]
+  return teksten.some(t => typeof t === 'string' && wachtendeGetallen(t, regel).length > 0)
 }

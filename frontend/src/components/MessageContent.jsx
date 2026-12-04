@@ -19,7 +19,7 @@ import { useDarkMode } from '../hooks/useDarkMode'
 import CopyButton from './CopyButton'
 import { splitsTelling } from '../telling'
 import { useGeavanceerd } from '../geavanceerd'
-import { rehypeGetalWacht, wachtOpControle, zonderStaart } from '../getalWacht'
+import { nietGecontroleerd, rehypeGetalWacht, wachtOpControle, zonderStaart } from '../getalWacht'
 import WachtTekst from './WachtTekst'
 
 SyntaxHighlighter.registerLanguage('python', python)
@@ -104,7 +104,8 @@ function zichtbareKaarthoogte(panel) {
 }
 
 // `wacht`: de tussentekst wacht nog op de controle (#1254), met de regel van de server (null: zonder regel).
-export function ReasoningPanel({ tools, tussentekst, isDone, heeftTekst = false, wacht = undefined }) {
+// `afgebroken`: het antwoord brak af voor de controle; de getallen komen niet meer (#1385).
+export function ReasoningPanel({ tools, tussentekst, isDone, heeftTekst = false, wacht = undefined, afgebroken = false }) {
   const [open, setOpen] = useState(!isDone) // Auto-open while tools are running
   // On a phone the code sits under its own step, folded (#595); in one block under the steps it filled the
   // screen before the answer. A wide screen keeps the block.
@@ -170,7 +171,7 @@ export function ReasoningPanel({ tools, tussentekst, isDone, heeftTekst = false,
           ))}
           {/* What the model wrote between tool rounds: worth a look, but no answer (#393). */}
           {tussentekst?.map((tekst, i) => (
-            <p key={i} className="reasoning-tussentekst">{wacht === undefined ? tekst : <WachtTekst tekst={tekst} regel={wacht} />}</p>
+            <p key={i} className="reasoning-tussentekst">{wacht === undefined ? tekst : <WachtTekst tekst={tekst} regel={wacht} afgebroken={afgebroken} />}</p>
           ))}
           {hasSnippets && !codePerStap && (
             <div className="reasoning-snippets">
@@ -198,9 +199,12 @@ export function ReasoningPanel({ tools, tussentekst, isDone, heeftTekst = false,
 
 // Parsing markdown is the costly part of a message; props are stable while a message is unchanged.
 // `wacht` (#1254): de getallen die de controle toetst, staan als "…" tot ze gecontroleerd zijn. Een regel van de
-// server, of null zonder regel (dan wacht elk getal); weggelaten wacht er niets.
-export const Markdown = memo(function Markdown({ text, citaties, wacht = undefined }) {
-  const plugins = wacht === undefined ? [rehypeCitaties(citaties)] : [rehypeCitaties(citaties), rehypeGetalWacht(wacht)]
+// server, of null zonder regel (dan wacht elk getal); weggelaten wacht er niets. `afgebroken` (#1385): het antwoord
+// brak af voor de controle, de "…" wacht niet meer en heet "getal niet gecontroleerd".
+export const Markdown = memo(function Markdown({ text, citaties, wacht = undefined, afgebroken = false }) {
+  const plugins = wacht === undefined
+    ? [rehypeCitaties(citaties)]
+    : [rehypeCitaties(citaties), rehypeGetalWacht(wacht, afgebroken)]
   // De naam van elke tabel, uniek binnen dit antwoord (#1384).
   plugins.push(rehypeTabelNamen)
   return (
@@ -227,7 +231,7 @@ export function TellingDetails({ msg, kop = true }) {
   return (
     <details className="telling">
       <summary>{kop ? <><strong>Telling</strong> {samenvatting}</> : samenvatting || 'Toon de telling'}</summary>
-      <Markdown text={telling} citaties={msg.citaties} wacht={wachtVan(msg)} />
+      <Markdown text={telling} citaties={msg.citaties} wacht={wachtVan(msg)} afgebroken={nietGecontroleerd(msg)} />
     </details>
   )
 }
@@ -236,14 +240,15 @@ export function MessageContent({ msg, blocks = null }) {
   if (isAwaitingFirstToken(msg)) return <div className="ai-typing"><span /><span /><span /></div>
   if (!msg.content && !msg.figures?.length && !msg.clarification && !msg.starterQuestions) return null
   const wacht = wachtVan(msg)
+  const afgebroken = nietGecontroleerd(msg)
   // Tijdens het streamen kan het eind van de tekst het begin van een getal zijn ("27." voor "135", "70,6 pro" voor
   // "70,6 procent"): dat wacht mee.
   const tekst = msg.done ? msg.content : zonderStaart(msg.content, wacht)
   const { antwoord, telling } = splitsTelling(tekst)
-  if (!telling) return <Markdown text={tekst} citaties={msg.citaties} wacht={wacht} />
+  if (!telling) return <Markdown text={tekst} citaties={msg.citaties} wacht={wacht} afgebroken={afgebroken} />
   return (
     <>
-      <Markdown text={antwoord} citaties={msg.citaties} wacht={wacht} />
+      <Markdown text={antwoord} citaties={msg.citaties} wacht={wacht} afgebroken={afgebroken} />
       {/* Met de vaste bouwstenen staat de Telling daar, op een vaste plek (#416). */}
       {!blocks && <TellingDetails msg={msg} />}
     </>

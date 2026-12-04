@@ -15,7 +15,7 @@ import HerhaalAnalyse from './HerhaalAnalyse'
 import { answerBlocks, kopieerTekst } from '../answerBlocks'
 import { actualiteitRegels, voorbehoudRegels } from '../voorbehoud'
 import ControleRegel from './ControleRegel'
-import { zonderStaart, zoalsGetoond } from '../getalWacht'
+import { AFGEBROKEN_GETALLEN, heeftVerborgenGetallen, nietGecontroleerd, zonderStaart, zoalsGetoond } from '../getalWacht'
 import { vervolgvragenTekst } from '../vervolgvragen'
 import { ReasoningPanel, TellingDetails, MessageContent, isAwaitingFirstToken, wachtVan } from './MessageContent'
 import { PlotlyFigure } from './PlotlyFigure'
@@ -197,8 +197,9 @@ export function Message({ msg, gesprekId = null, vraag = null, figures = null, v
       <div className="message-avatar">{AVATAR}</div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: 1, minWidth: 0 }}>
         {/* Getallen die de controle toetst, wachten tot die klaar is (#1254): ook in de tussentekst en een eerdere versie. */}
-        <ReasoningPanel tools={msg.tools} tussentekst={msg.tussentekst} isDone={msg.done} heeftTekst={!!msg.content} wacht={wachtVan(msg)} />
-        <IngetrokkenVersies versies={msg.vervangen} eindtekst={msg.content || ''} wacht={wachtVan(msg)} />
+        <ReasoningPanel tools={msg.tools} tussentekst={msg.tussentekst} isDone={msg.done} heeftTekst={!!msg.content} wacht={wachtVan(msg)}
+          afgebroken={nietGecontroleerd(msg)} />
+        <IngetrokkenVersies versies={msg.vervangen} eindtekst={msg.content || ''} wacht={wachtVan(msg)} afgebroken={nietGecontroleerd(msg)} />
         {(awaiting || exportable || inhoud) && (
           <div className={`message-bubble message-bubble-assistant${msg.isError ? ' message-bubble-error' : ''}`}>
             {msg.content && <CopyButton text={kopieVan(msg)} className="copy-btn-message" />}
@@ -271,6 +272,9 @@ export function Message({ msg, gesprekId = null, vraag = null, figures = null, v
                  kan, en beide zinnen zijn even lang, zodat de rij op 390 px niet verspringt. */
               <div className={`message-stopped${verbinding && herhaal ? ' verbinding-terug' : ''}`} role="status" aria-live="polite">
                 {verbinding && herhaal ? 'Antwoord afgebroken — de verbinding is terug' : 'Verbinding verbroken — antwoord onvolledig'}
+                {/* De getallen staan als "…" en komen niet meer: de controle zag dit antwoord nooit (#1385). In dezelfde
+                    statusregel, geen tweede live-regio; vóór de knop, die zegt wat er kan. */}
+                {heeftVerborgenGetallen(msg) && <>{' '}<span className="message-niet-gecontroleerd">{AFGEBROKEN_GETALLEN}</span></>}
                 {/* Herstel bij de fout (#547, WCAG 3.3.3): de vraag ervoor opnieuw, zonder ander model. */}
                 {herhaal && (
                   <>
