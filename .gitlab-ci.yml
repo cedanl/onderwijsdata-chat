@@ -43,7 +43,7 @@ include:
   - component: $CI_SERVER_FQDN/surf-internal/sdp/components/helm/helm-lint@0.9.16
     inputs:
       dir: $CHART_PATH
-  - local: .gitlab/helm-package.yaml
+  - component: $CI_SERVER_FQDN/surf-internal/sdp/components/helm/helm-package@0.9.16
     inputs:
       dir: $CHART_PATH
   - component: $CI_SERVER_FQDN/surf-internal/sdp/components/helm/helm-publish@0.9.16
@@ -78,6 +78,14 @@ variables:
   # projectvariabele verdwijnt (#685), zodat het pad alleen hier staat en niet buiten de review om te wijzigen is.
   CHART_PATH: charts/onderwijsdata-chat
   CI_PROJECT_NAME: onderwijsdata-chat
+  # CI-tools op een vaste versie; Renovate volgt ze via het `# renovate:`-commentaar (customManagers in renovate.json).
+  # uv is dezelfde als in de Dockerfile (ghcr.io/astral-sh/uv); tests/test_ci_pins.py bewaakt beide.
+  # renovate: datasource=docker depName=ghcr.io/astral-sh/uv
+  UV_VERSIE: "0.13.12"
+  # renovate: datasource=pypi depName=pyyaml
+  PYYAML_VERSIE: "6.0.4"
+  # renovate: datasource=pypi depName=coverage
+  COVERAGE_VERSIE: "7.18.0"
 
 # Een geplande pipeline (schedule) op main bouwt en rolt niets uit: elke regel op main sluit haar uit, zodat
 # alleen bron:ping (met BRON_PING=1), ijkwaarden:ververs (met IJKWAARDEN_VERVERS=1, #869), eval:bronwaarheid (met
@@ -142,7 +150,7 @@ version:promote:
     # curl voor helm hieronder. git niet meer voor de pakketten (workspace-leden in packages/, #885), wel voor
     # tests/test_pakketbot.py: die commit en pusht naar een lokale bare remote, zoals de bot-MR-jobs (#887).
     - apt-get update && apt-get install -y --no-install-recommends curl ca-certificates git && rm -rf /var/lib/apt/lists/*
-    - pip install --no-cache-dir uv
+    - pip install --no-cache-dir "uv==${UV_VERSIE}"
     # Eén statische binary, gecontroleerd op checksum; geen pakketbron.
     - curl -fsSL --retry 3 -o /tmp/helm.tgz "https://get.helm.sh/helm-${HELM_VERSION}-linux-amd64.tar.gz"
     - echo "${HELM_SHA256}  /tmp/helm.tgz" | sha256sum -c -
@@ -202,7 +210,7 @@ coverage:combine:
   image:
     name: python:3.14-slim@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604
   script:
-    - pip install --no-cache-dir "coverage>=7"
+    - pip install --no-cache-dir "coverage==${COVERAGE_VERSIE}"
     - coverage combine .coverage.1 .coverage.2
     - coverage report --skip-covered
   coverage: '/^TOTAL.*\s+(\d+(?:\.\d+)?)%/'
@@ -288,7 +296,7 @@ eval:bronwaarheid:
       - .uv-cache
   before_script:
     # Geen git meer nodig: onderwijsbronnen komt uit packages/ (workspace-lid), niet van GitHub (#885, #910).
-    - pip install --no-cache-dir uv
+    - pip install --no-cache-dir "uv==${UV_VERSIE}"
     - uv sync --frozen
 
 # Eén aanroep per bron door de toollaag van de chat (CBS, DUO, RIO en de GeoJSON van de kaart), zonder LLM
@@ -341,7 +349,7 @@ ijkwaarden:ververs:
     - apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
     - git config --global --add safe.directory "$CI_PROJECT_DIR"
     # Zoals .bronnen-python (een eigen before_script vervangt dat van de basis).
-    - pip install --no-cache-dir uv
+    - pip install --no-cache-dir "uv==${UV_VERSIE}"
     - uv sync --frozen
 
 # Wekelijks (zondag): _laatste_update en periode per CBS-tabel uit TableInfos, dan de keten die de catalogus consistent houdt
@@ -472,7 +480,7 @@ harbor:onderhoud:
     - curl -fsSLo /tmp/harbor.tgz "https://github.com/goharbor/harbor-cli/releases/download/v${HARBOR_CLI_VERSIE}/harbor-cli_${HARBOR_CLI_VERSIE}_linux_amd64.tar.gz"
     - echo "${HARBOR_CLI_SHA256}  /tmp/harbor.tgz" | sha256sum -c -
     - tar -xzf /tmp/harbor.tgz -C /tmp ./harbor-cli && install -m 755 /tmp/harbor-cli /usr/local/bin/harbor
-    - pip install --no-cache-dir pyyaml
+    - pip install --no-cache-dir "pyyaml==${PYYAML_VERSIE}"
     - harbor login "$HARBOR_HOST" -u "$HARBOR_ROBOT_USER" -p "$HARBOR_ROBOT_PASSWORD"
   script:
     - |
@@ -498,26 +506,14 @@ audit:python:
   image:
     name: python:3.14-slim@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604
   before_script:
-    - pip install --no-cache-dir uv
+    - pip install --no-cache-dir "uv==${UV_VERSIE}"
   script:
     # De gelockte versies, zonder installatie. onderwijsbronnen (workspace-lid uit packages/) staat niet in
     # de PyPI-advisorydatabase en gaan er daarom uit (--no-emit-workspace; anders staan er `-e ./packages/…`-regels in
-    # die pip-audit niet leest). Hun eigen afhankelijkheden (httpx, pandas, …) zitten wel in de export: dezelfde 92 als vóór #885.
+    # die pip-audit niet leest). Hun eigen afhankelijkheden (httpx, pandas, …) zitten wel in de export.
     - uv export --frozen --no-dev --no-emit-project --no-emit-workspace --no-hashes --extra postgres -o requirements-pypi.txt
-    # Bewust genegeerd (SECURITY.md, S12; herzien uiterlijk 06-12-2026): filelock 3.32.7, fix in 4.2.1, maar litellm
-    # (ook 1.108.1) eist filelock<4.0. Weg zodra filelock>=4.2.1 kan.
-    # - 112907, 112910, 112913: alleen op Windows.
-    # - 112915, 112936, 112940 (ReadWriteLock) en 112908, 112911, 112938 (StrictSoftFileLock/SoftReadWriteLock):
-    #   geen pakket hier gebruikt die klassen.
-    # - 112909 (UnixFileLock) en 112912, 112935, 112939 (SoftFileLock): vragen een tweede lokale gebruiker; de pod draait
-    #   één uid, en huggingface_hub neemt die locks alleen bij een HF-download, die de app niet doet.
-    - >-
-      uvx pip-audit==2.10.1 -r requirements-pypi.txt --no-deps --disable-pip --progress-spinner off
-      --ignore-vuln CVE-2026-112907 --ignore-vuln CVE-2026-112910 --ignore-vuln CVE-2026-112913
-      --ignore-vuln CVE-2026-112915 --ignore-vuln CVE-2026-112936 --ignore-vuln CVE-2026-112940
-      --ignore-vuln CVE-2026-112908 --ignore-vuln CVE-2026-112911 --ignore-vuln CVE-2026-112938
-      --ignore-vuln CVE-2026-112909 --ignore-vuln CVE-2026-112912 --ignore-vuln CVE-2026-112935
-      --ignore-vuln CVE-2026-112939
+    # Niets bewust genegeerd (SECURITY.md, S12). Een `--ignore-vuln` hier hoort met reden in S12 (tests/test_audit_negeerlijst.py).
+    - uvx pip-audit==2.10.1 -r requirements-pypi.txt --no-deps --disable-pip --progress-spinner off
 
 audit:npm:
   stage: test
@@ -638,7 +634,7 @@ env:promotion-ladder:
     GIT_DEPTH: "0"
   before_script:
     - apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
-    - pip install --no-cache-dir pyyaml
+    - pip install --no-cache-dir "pyyaml==${PYYAML_VERSIE}"
   script:
     - python scripts/promotie.py check
 

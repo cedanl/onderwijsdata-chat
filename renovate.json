@@ -59,6 +59,25 @@
       "matchPackageNames": [
         "to-px"
       ]
+    },
+    {
+      "description": "uv in CI (UV_VERSIE in .gitlab-ci.yml) en in de Dockerfile gaan samen omhoog: tests/test_ci_pins.py eist dezelfde versie.",
+      "groupName": "uv",
+      "matchDepNames": [
+        "ghcr.io/astral-sh/uv"
+      ]
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "CI-tools in .gitlab-ci.yml (pip install met vaste versie): een `# renovate: datasource=… depName=…`-regel boven de variabele. Het SURF-preset leest zulke regels alleen in templates/.",
+      "managerFilePatterns": [
+        "/^\\.gitlab-ci\\.yml$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>[a-z-]+) depName=(?<depName>\\S+)\\s+[A-Z_]+: \"(?<currentValue>[^\"]+)\""
+      ]
     }
   ],
   "lockFileMaintenance": {
