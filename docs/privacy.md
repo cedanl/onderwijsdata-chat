@@ -45,7 +45,7 @@ Per account, in `persistence/db.py` (SQLite lokaal, PostgreSQL op SDP):
 | Gegevens | Tabel | Tot wanneer |
 |---|---|---|
 | Gesprekken: vraag, antwoord, toolstappen (met hun argumenten, voor het bewijsbestand), titel | `conversations` | 90 dagen na het laatste bericht in het gesprek; eerder als de gebruiker het gesprek of al zijn gegevens verwijdert |
-| Rapporten en dashboards | `workbooks` | 365 dagen nadat het rapport of dashboard voor het laatst is opgeslagen of geopend; eerder als de gebruiker het onder Rapporten of al zijn gegevens verwijdert. Het verwijderen van een gesprek laat ze staan |
+| Rapporten en dashboards, met de instelling die de gebruiker in de app koos (in de titel en tekst van het rapport en in een eigen kolom `instelling`) | `workbooks` | 365 dagen nadat het rapport of dashboard voor het laatst is opgeslagen of geopend; eerder als de gebruiker het onder Rapporten of al zijn gegevens verwijdert. Het verwijderen van een gesprek laat ze staan |
 | Feedback op rapporten en dashboards, inclusief de antwoorden over de eigen instelling, de instelling uit het profiel in de app (naam, kolom `instelling`: de gekozen instelling of anders die van het SRAM-account; leeg als er geen is) en eventueel achtergelaten contactgegevens (vrije tekst). De vragen over de eigen instelling worden alleen na een eigen keuze van de gebruiker gesteld (knop Help ons verder); de rapportvragen zijn zonder die vragen te versturen | `feedback` | 90 dagen na het geven; eerder als de gebruiker al zijn gegevens verwijdert |
 | Algemene feedback via de link Feedback: tekst, soort en pagina | `algemene_feedback` | 90 dagen na het versturen; eerder als de gebruiker al zijn gegevens verwijdert |
 | Datarecepten: hoe een tabel is opgehaald | `data_recipes` | gaan weg met het gesprek (ook bij de opschoning) of met al zijn gegevens; een recept zonder gesprek na 90 dagen |
@@ -200,3 +200,6 @@ verwerkingsverantwoordelijke is besloten (zie hierboven). Open blijven:
 - De bewaartermijn van het logplatform en van de back-ups van SDP; die van de gegevens in de app staat hierboven
 .
 - Of er een DPIA nodig is.
+- De doeleinden en de grondslag per verwerking, en de rechten van de betrokkene (inzage, rectificatie,
+  verwijdering, bezwaar en een klacht bij de Autoriteit Persoonsgegevens). De deelnemende instelling stelt
+  ze vast.
