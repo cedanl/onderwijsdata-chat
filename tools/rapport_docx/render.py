@@ -16,6 +16,7 @@ from html import escape
 from io import BytesIO
 from pathlib import Path
 
+from docx.oxml.ns import qn
 from docx.shared import Mm
 from docxtpl import DocxTemplate, InlineImage
 from jinja2 import Environment, StrictUndefined
@@ -135,20 +136,36 @@ def _bron(tpl: DocxTemplate, v: Visualisatie) -> Runs | None:
     return runs
 
 
-def _afbeelding(tpl: DocxTemplate, grafiek: Grafiek | None) -> InlineImage | None:
+class Grafiekbeeld(InlineImage):
+    """Een grafiek met een vaste naam in `wp:docPr` (#1410). InlineImage kent geen alternatieve tekst; na het renderen
+    zet `alternatieve_tekst` die aan de hand van deze naam. De titel zelf gaat niet door het sjabloon: hij is
+    onvertrouwd, en docxtpl bewerkt de tekst na het renderen nog (`{_{` wordt `{{`)."""
+
+    def __init__(self, tpl: DocxTemplate, grafiek: Grafiek, breedte: float, hoogte: float, naam: str, titel: str):
+        super().__init__(tpl, BytesIO(grafiek.png), width=Mm(breedte), height=Mm(hoogte))
+        self.naam, self.titel = naam, titel
+
+    def _insert_image(self) -> str:
+        inline = self.tpl.current_rendering_part.new_pic_inline(self.image_descriptor, self.width, self.height)
+        inline.docPr.set("name", self.naam)
+        return f'</w:t></w:r><w:r><w:drawing>{inline.xml}</w:drawing></w:r><w:r><w:t xml:space="preserve">'
+
+
+def _afbeelding(tpl: DocxTemplate, i: int, titel: str, grafiek: Grafiek | None) -> Grafiekbeeld | None:
     if grafiek is None:
         return None
     breedte = BEELD_BREEDTE_MM
     hoogte = breedte * grafiek.hoogte_px / grafiek.breedte_px
     if hoogte > BEELD_HOOGTE_MAX_MM:
         breedte, hoogte = breedte * BEELD_HOOGTE_MAX_MM / hoogte, BEELD_HOOGTE_MAX_MM
-    return InlineImage(tpl, BytesIO(grafiek.png), width=Mm(breedte), height=Mm(hoogte))
+    return Grafiekbeeld(tpl, grafiek, breedte, hoogte, naam=f"Grafiek {i + 1}", titel=titel)
 
 
 def _visualisatie(tpl: DocxTemplate, i: int, v: Visualisatie, grafiek: Grafiek | None) -> dict:
+    titel = v.titel or f"Visualisatie {i + 1}"
     return {
-        "titel": v.titel or f"Visualisatie {i + 1}",
-        "afbeelding": _afbeelding(tpl, grafiek),
+        "titel": titel,
+        "afbeelding": _afbeelding(tpl, i, titel, grafiek),
         "noot": v.noot,
         "bron": _bron(tpl, v),
         "toelichting": v.toelichting,
@@ -186,12 +203,24 @@ def eigenschappen(props, rapport: Rapport) -> None:
     props.author = props.last_modified_by = schoon(rapport.opsteller)[:MAX_EIGENSCHAP]
 
 
+def alternatieve_tekst(body, beelden: list[Grafiekbeeld]) -> None:
+    """Elke grafiek krijgt de titel van haar visualisatie als alternatieve tekst (`descr`, #1410: WCAG 1.1.1). lxml
+    escapet de attribuutwaarde; `schoon` haalt de tekens eruit die XML niet toestaat."""
+    titels = {b.naam: schoon(b.titel).strip() or b.naam for b in beelden}
+    for docpr in body.iter(qn("wp:docPr")):
+        if (titel := titels.get(docpr.get("name"))) is not None:
+            docpr.set("descr", titel)
+
+
 def render_docx(rapport: Rapport, grafieken: Mapping[int, Grafiek], sjabloon: Path = SJABLOON) -> bytes:
     tpl = DocxTemplate(sjabloon)
-    tpl.render(context(tpl, rapport, grafieken), omgeving(), autoescape=True)
+    ctx = context(tpl, rapport, grafieken)
+    tpl.render(ctx, omgeving(), autoescape=True)
     # tpl.docx, niet tpl.get_docx(): dat laadt na het renderen het lege sjabloon opnieuw.
     if (document := tpl.docx) is not None:
         eigenschappen(document.core_properties, rapport)
+        beelden = [v["afbeelding"] for v in ctx["visualisaties"] if v["afbeelding"] is not None]
+        alternatieve_tekst(document.element.body, beelden)
     uit = BytesIO()
     tpl.save(uit)
     return uit.getvalue()
