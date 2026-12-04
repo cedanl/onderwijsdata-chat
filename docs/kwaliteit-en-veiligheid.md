@@ -29,7 +29,12 @@ Een regel in de systeemprompt is een verzoek aan het model, geen garantie. Meetb
   testomgeving (`EVAL_BASE_URL`, `EVAL_USERNAME`, `EVAL_PASSWORD`), los van `/health` en `/ready`: dat de server draait
   zegt niets over de juistheid van een antwoord. Het slagingspercentage per model en vraag komt als artifact in
   `eval_results/`. Na de login zet de runner Geavanceerd aan voor dat account (`haalToken` in `tests/e2e/chatstream.js`):
-  met login telt de modelkeuze anders niet en zou elke run stil het standaardmodel meten.
+  met login telt de modelkeuze anders niet en zou elke run stil het standaardmodel meten. Een vergelijking meet alleen
+  modellen uit het aanbod van de server (`AVAILABLE_MODELS`/`USER_MODELS`): de server vervangt een model daarbuiten
+  stil door zijn standaardmodel. Daarom haalt de runner vóór de eerste vraag `/api/settings/config` op en stopt de run
+  als een model uit `TEST_MODELS` er niet in staat (`controleerAanbod`). Elke beurt vergelijkt bovendien het gevraagde
+  model met `manifest.model` uit `message_end`; wijkt het af ("model X niet beschikbaar, Y gebruikt"), dan faalt de
+  beurt. Het slagingspercentage noemt per model de gebruikte modellen (`gebruikt`).
 - **Bronnen, gepland**: de CI-job `bron:ping` doet dagelijks één aanroep per bron door de toollaag van de chat (CBS,
   DUO, RIO en de GeoJSON van de kaart; `scripts/bronping.py`, zonder LLM en zonder testomgeving) en faalt zodra één
   bron niet antwoordt. Een verwijderde API of een gewijzigd filtercontract (RIO v2 → v3 op 19 oktober 2026) komt
@@ -181,7 +186,9 @@ tolerantie. Zonder `--schrijf` toont het script elk verschil met de bron en faal
 bewuste stap in een MR. Definities: `tests/ijkwaarden/README.md`. Met `TEST_REPEATS=3` loopt elke vraag drie
 keer per model en schrijft de runner het slagingspercentage per model en vraag naar
 `eval_results/slagingspercentage-<datum>.json`; één fout in drie beurten telt. `scripts/betrouwbaarheid.py` maakt van een
-run de rij voor de pagina "Betrouwbaarheid per release"; die pagina staat pas op de site als er een eerste run is.
+run de rij voor de pagina "Betrouwbaarheid per release"; die pagina staat pas op de site als er een eerste run is. Het
+script weigert een verslag waarin `gebruikt` bij een model een ander model noemt, en ook een verslag zonder `gebruikt`
+(van een runner van vóór deze controle): daarvan is de herkomst van het model onbekend. Draai zo'n run opnieuw.
 
 **Betrouwbaarheid per release terugzetten.** De pagina `docs/betrouwbaarheid.md` staat niet in de navigatie en niet op de
 site (`exclude_docs` in `mkdocs.yml`), zolang er geen gemeten rij is; het script en de data blijven staan. Terugzetten
@@ -301,7 +308,10 @@ antwoord. Een eval of test kan een keuze opgeven die de aanbeveling vervangt: `g
 { termijn: 'Na 4 jaar' } })`, ook via `losseVraag`. Het resultaat van `vraag()` heeft `formulieren: [{ id, vragen }]` met alle
 formulieren van de beurt. Een lege of ongeldige lijst met vragen eindigt de beurt met een regel in het log; het oude formaat
 (`opties`, antwoord via `clarification_choice`) blijft werken. Het frame komt uit `antwoordFrame`
-(`tests/e2e/formulierantwoord.js`); `score-unit.mjs` toetst het op een nagebootst event.
+(`tests/e2e/formulierantwoord.js`); `score-unit.mjs` toetst het op een nagebootst event. Het resultaat heeft ook
+`gebruiktModel`: het model uit `manifest.model` van `message_end`. Noemt de server een ander model dan het gevraagde, dan
+krijgt de beurt de fout "model X niet beschikbaar, Y gebruikt" (`modelVanEinde` in `tests/e2e/chatstream.js`, getoetst
+in `model-unit.mjs`).
 
 ### Gedragstests (Playwright E2E)
 
@@ -310,7 +320,10 @@ formulieren van de beurt. Een lege of ongeldige lijst met vragen eindigt de beur
   aanroep van `formulier_voorleggen`
 - **Catalog-flow:** `search_catalog` → `dataset_details` (two-stage retrieval)
 - **Toon-check:** zakelijke toon, geen fluff of complimenten (regex-detectie)
-- **Cross-model vergelijking:** beide modellen vinden dezelfde datasets en vergelijkbare getallen
+- **Cross-model vergelijking:** beide modellen vinden dezelfde datasets en vergelijkbare getallen. De vergelijking meet
+  alleen modellen uit `AVAILABLE_MODELS`/`USER_MODELS`, met Geavanceerd aan voor het eval-account: een model daarbuiten
+  laat de run vóór de eerste vraag falen, en een antwoord van een ander model dan het gevraagde (`manifest.model`) laat de
+  test falen
 - **Rapport volgt de keuze:** de rapporteval (`rapport-bijsturing.spec.js`) speelt ook een gesprek waarin de gebruiker bij
   Genereer rapport een zijsprong uitzet (`rapport-zijsprong-uit`): het rapport noemt die nergens, ook niet in de
   bronnen of de dataversie (`spec_niet` in `tests/e2e/rapportscenarios.json`)
