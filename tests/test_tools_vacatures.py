@@ -130,7 +130,7 @@ def test_een_arbeidsmarktregio_krijgt_de_provincie_waar_ze_grotendeels_ligt():
     assert "niet voor arbeidsmarktregio Rijk van Nijmegen" in uit["plaatsniveau"]
 
 
-@pytest.mark.parametrize("args", [{"provincie": "Atlantis"}, {"gemeente": "Atlantis"}, {}])
+@pytest.mark.parametrize("args", [{"provincie": "Atlantis"}, {"gemeente": "Atlantis"}])
 def test_een_onbekende_plaats_biedt_de_provincies_aan(args):
     uit = get_vacatures(**args)
 
@@ -138,6 +138,75 @@ def test_een_onbekende_plaats_biedt_de_provincies_aan(args):
     assert "Gelderland" in uit and "Fryslân" in uit  # de keuzelijst van 83599NED
     with pytest.raises(ValueError):
         json.loads(uit)
+
+
+# --- landelijk: de rij NL01 van 83599NED (#1390) ----------------------------------------------------------------------
+# Nederland, Q Gezondheids- en welzijnszorg, in duizendtallen: 67,6 (2025 kw4), 69,6, 70,5 en 69,7 (2026 kw3).
+
+
+@pytest.mark.parametrize(
+    "args",
+    [{}, {"provincie": "Nederland"}, {"provincie": "nederland"}, {"provincie": "Landelijk"}, {"provincie": "NL"}],
+)
+def test_landelijk_geeft_de_rij_nederland(args):
+    uit = json.loads(get_vacatures(**args, sectie="Q"))
+
+    assert uit["provincie"] == "Nederland"
+    assert uit["data_key"] == "cbs:83599NED:vacatures:nederland:q"
+    assert "plaatsniveau" not in uit
+    assert uit["sectie"] == "Q Gezondheids- en welzijnszorg"
+    assert uit["laatste_kwartaal"]["periode"] == "2026 3e kwartaal"
+    assert (uit["laatste_kwartaal"]["vacatures"], uit["laatste_kwartaal"]["status"]) == (69_700, "voorlopig")
+    assert uit["gemiddelde"]["periode"] == "2025 4e kwartaal t/m 2026 3e kwartaal"
+    assert uit["gemiddelde"]["vacatures"] == 69_350
+    assert [(r["PROVINCIE"], r["SECTIE"][:2]) for r in uit["rijen"]] == [("Nederland", "A-"), ("Nederland", "A-")] + [
+        ("Nederland", "Q ")
+    ] * 2
+
+
+def test_landelijk_zonder_sectie_geeft_het_totaal_en_alle_secties():
+    uit = json.loads(get_vacatures("Nederland"))
+
+    assert (uit["provincie"], uit["data_key"]) == ("Nederland", "cbs:83599NED:vacatures:nederland")
+    assert uit["sectie"] == "A-U Alle economische activiteiten"
+    assert len(uit["rijen"]) == 2 * 20
+    assert all(r["VACATURES"] is not None for r in uit["rijen"])
+
+
+def test_nederland_is_nooit_de_woonplaats_in_overijssel():
+    """Het geval uit #1390: "Nederland" viel terug op de woonplaats Nederland (gemeente Steenwijkerland)."""
+    resultaat = get_vacatures(provincie="Nederland", sectie="Q")
+    uit = json.loads(resultaat)
+
+    assert uit["provincie"] == "Nederland" and "overijssel" not in uit["data_key"]
+    assert "Overijssel" not in resultaat
+    assert "plaatsniveau" not in uit
+
+
+def test_een_gemeente_gaat_voor_landelijk():
+    uit = json.loads(get_vacatures(provincie="Nederland", gemeente="Arnhem"))
+    assert uit["provincie"] == "Gelderland" and "Arnhem" in uit["plaatsniveau"]
+
+
+def test_de_provincies_blijven_de_twaalf_zonder_landelijk():
+    from data import vacatures_cbs
+
+    get_vacatures("Nederland")
+    assert len(vacatures_cbs.provincies()) == 12 and "Nederland" not in vacatures_cbs.provincies()
+    assert vacatures_cbs.provincie_bij_code("NL01") is None
+    assert vacatures_cbs.stand("Nederland") is None  # de dashboards vragen een provincie; landelijk is apart
+
+
+def test_landelijk_staat_in_de_store_en_laadt_opnieuw():
+    uit = json.loads(get_vacatures(sectie="Q"))
+    key = uit["data_key"]
+    known = store.meta(key)
+    assert known is not None and known.laad == (TOOL_GET_VACATURES, {"provincie": "Nederland", "sectie": "Q"})
+
+    voor = store.get(key).copy()
+    store.clear()
+    assert herlaad.herlaad(key, {"laad": [TOOL_GET_VACATURES, {"provincie": "Nederland", "sectie": "Q"}]}).gelukt
+    pd.testing.assert_frame_equal(store.get(key), voor)
 
 
 # --- de dataset: store, bronregel, citaties, CSV, herlaad, snippet ---------------------------------------------------
@@ -202,7 +271,13 @@ def _snippet_df(tool: str, args: dict) -> tuple[str, pd.DataFrame, dict]:
 
 
 @pytest.mark.parametrize(
-    "args", [{"provincie": "Gelderland"}, {"provincie": "Fryslân", "sectie": "P"}, {"gemeente": "Arnhem"}]
+    "args",
+    [
+        {"provincie": "Gelderland"},
+        {"provincie": "Fryslân", "sectie": "P"},
+        {"gemeente": "Arnhem"},
+        {"provincie": "Nederland", "sectie": "Q"},
+    ],
 )
 def test_de_snippet_geeft_dezelfde_tabel_als_de_app(args):
     """Equivalentie (#945): de snippet haalt 83599NED met de CBS-client op en rekent zoals data/vacatures_cbs.py."""

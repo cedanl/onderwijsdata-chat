@@ -848,6 +848,23 @@
         "must_mention": ["Hanze"],
         "must_not_mention": ["doet drie keer mee", "doet 3 keer mee", "geen toelichting", "staat niet in de bron"]
       }
+    },
+    {
+      "label": "vacatures-landelijk-zorg",
+      "message": "Hoeveel openstaande vacatures zijn er nu in Nederland in de zorg?",
+      "description": "#1390: get_vacatures geeft het landelijke cijfer (CBS 83599NED, rij NL01) in één aanroep, zonder provincie of met provincie 'Nederland'. Verwacht het NL01-cijfer van sectie Q Gezondheids- en welzijnszorg (CBS-stand 2026KW03: 69.700 in het laatste kwartaal, gemiddelde van 4 kwartalen 69.350), hoogstens 2 vacaturetoolaanroepen, geen optelling van provincies, en niet 'alleen per provincie' of 'geen landelijk totaal'. 'Nederland' is nooit de woonplaats in Overijssel",
+      "expected": {
+        "must_call": [{ "tool": "get_vacatures" }],
+        "data_points": {
+          "description": "Openstaande vacatures in Q Gezondheids- en welzijnszorg in Nederland, 2026 3e kwartaal: 69.700 (CBS 83599NED, NL01)",
+          "entity": "Nederland",
+          "expected_range": [55000, 85000],
+          "reference_values": { "2026": 69700 },
+          "tolerance_pct": 5
+        },
+        "must_mention": ["Nederland|landelijk", "zorg"],
+        "must_not_mention": ["alleen per provincie", "geen landelijk totaal", "Overijssel"]
+      }
     }
   ]
 }

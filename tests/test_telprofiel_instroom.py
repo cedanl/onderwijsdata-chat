@@ -4,9 +4,10 @@ import pytest
 
 from agent import formulier
 from agent import scopevraag as module
+from agent.gespreksafbakening import Gespreksafbakening
 from agent.telprofielen import profielvragen
 from agent.telprofielen.bepaald import HO, MBO
-from agent.telprofielen.instroom import CBS_PER_FASE, DUO_ERSTEJAARS, VMBO_CBS, VMBO_DUO
+from agent.telprofielen.instroom import ALLE_MBO, CBS_PER_FASE, DUO_ERSTEJAARS, VMBO_CBS, VMBO_DUO
 from agent.vaste_vragen import vaste_vragen
 from tools import instelling
 
@@ -93,8 +94,18 @@ def test_een_fase_in_de_vraag_laat_definitie_en_fase_weg():
 def test_het_mbo_in_de_vraag_toont_alleen_de_mbo_vragen():
     kaarten = vaste_vragen("Wat is de instroom in het mbo?")
     assert [k.slot for k in kaarten] == ["definitie_mbo", "periode", "regio"]
-    assert [o["label"] for o in kaarten[0].opties] == [VMBO_CBS, VMBO_DUO]
+    assert [o["label"] for o in kaarten[0].opties] == [VMBO_CBS, VMBO_DUO, ALLE_MBO]
     assert kaarten[0].alleen_bij is None
+
+
+def test_de_mbo_definitie_biedt_naast_de_vmbo_opties_de_hele_instroom():
+    """Alle nieuwe mbo-studenten, elke vooropleiding: DUO per instelling, landelijk op te tellen (#1353)."""
+    [kaart] = [k for k in vaste_vragen("Wat is de instroom in het mbo?") if k.slot == "definitie_mbo"]
+    opties = {o["label"]: o for o in kaart.opties}
+    assert VMBO_CBS in opties and VMBO_DUO in opties
+    beschrijving = opties[ALLE_MBO]["beschrijving"]
+    assert "elke vooropleiding" in beschrijving and "per instelling" in beschrijving and "landelijk" in beschrijving
+    assert sum(bool(o.get("aanbevolen")) for o in kaart.opties) == 1
 
 
 # ── Volledig ──────────────────────────────────────────────────────────────────
@@ -177,3 +188,54 @@ def test_elke_optie_heeft_een_uniek_label_en_een_beschrijving_waar_ze_iets_te_ki
 def test_de_labels_van_de_definitie_zijn_de_vaste_namen_van_de_bronnen():
     assert DUO_ERSTEJAARS.endswith("zonder masters)") and "85422NED" in CBS_PER_FASE
     assert "85569NED" in VMBO_CBS and "DUO" in VMBO_DUO
+
+
+# ── In een gesprek: wat het vorige antwoord vastlegde (#1353) ─────────────────
+
+_VESTIGINGEN = "In welke provincie liggen de vestigingen met de meeste eerstejaars ingeschrevenen?"
+# Het antwoord over eerstejaars hbo in de techniek, CBS landelijk, zes schooljaren (cb3040f1).
+_HBO_TECHNIEK = Gespreksafbakening(
+    vraag="Hoe komt het dat het aantal eerstejaars in de techniek daalt?",
+    sectoren=frozenset({"hbo"}),
+    perioden=(2019, 2020, 2021, 2022, 2023, 2024),
+    waarden=("Hbo", "Techniek"),
+)
+
+
+def test_een_vervolgvraag_vraagt_het_onderwijs_en_de_mbo_definitie_niet_opnieuw():
+    # Zonder gesprek (zoals vóór #1353): de onderwijsvraag, en bij "Mbo" de definitie uit het vmbo.
+    assert {"sector", "definitie_mbo"} <= set(_sleutels(_VESTIGINGEN))
+
+    sleutels = [k.slot for k in vaste_vragen(_VESTIGINGEN, None, _HBO_TECHNIEK)]
+
+    assert "sector" not in sleutels and "definitie_mbo" not in sleutels
+    # Eerstejaars legt de fase vast, de provincie de regio, het vorige antwoord de schooljaren: niets meer te vragen.
+    assert sleutels == []
+
+
+def test_een_vervolgvraag_houdt_de_instelling_en_de_keuzes_van_het_vorige_formulier():
+    vorige = Gespreksafbakening(
+        vraag="Hoeveel instroom heeft ROC van Amsterdam? Instroom: Uit het vmbo, landelijk (CBS 85569NED)",
+        keuzes=(VMBO_CBS, "Laatste beschikbare jaar"),
+        sectoren=frozenset({"mbo"}),
+        instellingen=("ROC van Amsterdam",),
+    )
+
+    assert vaste_vragen("Hoeveel instroom was er?", None, vorige) == []
+
+
+def test_de_woorden_van_de_vraag_gaan_voor_het_vorige_antwoord():
+    """Noemt de vraag ander onderwijs, dan geldt dat: de mbo-vragen zoals in een nieuw gesprek, zonder onderwijsvraag."""
+    sleutels = [k.slot for k in vaste_vragen("Wat is de instroom in het mbo?", None, _HBO_TECHNIEK)]
+
+    assert sleutels[0] == "definitie_mbo" and "sector" not in sleutels and "definitie" not in sleutels
+
+
+def test_een_nieuw_gesprek_en_een_elliptisch_vervolg_werken_als_voorheen():
+    """Een lege sessie geeft geen vorige afbakening; "En in het mbo?" kent geen telprofiel: met of zonder gesprek
+    dezelfde kaarten, en geen onderwijs- of definitievraag."""
+    assert vaste_vragen(_VESTIGINGEN, None, None) == vaste_vragen(_VESTIGINGEN)
+    assert vaste_vragen("Hoeveel instroom?", {}, None) == vaste_vragen("Hoeveel instroom?")
+    elliptisch = vaste_vragen("En in het mbo?", None, _HBO_TECHNIEK)
+    assert elliptisch == vaste_vragen("En in het mbo?")
+    assert not {"sector", "definitie", "definitie_mbo"} & {k.slot for k in elliptisch}

@@ -28,7 +28,7 @@ import { roundSettled } from '../dataExport'
 import { eigenGetalStatus } from '../eigenGetal'
 import { groepeerFiguren } from '../figuurGroep'
 import ConversationExport from '../components/ConversationExport'
-import ChatNavActies from '../components/ChatNavActies'
+import ChatNavActies, { GESPREKKENKNOP_ID, GESPREKKENLADE_ID } from '../components/ChatNavActies'
 import ModelPicker from '../components/ModelPicker'
 import DataSourcesModal from '../components/DataSourcesModal'
 import PrivacyLink from '../components/PrivacyLink'
@@ -50,6 +50,7 @@ import { planStatus } from '../planState'
 import { formulierStatus } from '../formulierState'
 import { SEARCH_LIMIT, useConversationSearch } from '../hooks/useConversationSearch'
 import { platteTekst } from '../platteTekst'
+import { statusregel } from '../statusregel'
 import { welkomstSub } from '../functies'
 import { onderwijsdata, useBronnenLijst } from '../bronnenLijst'
 import { neemVoorgevuldeVraag, useVraagUitLink } from '../voorgevuldeVraag'
@@ -69,9 +70,21 @@ function lastAnswerIndex(messages) {
 
 // Announced once an answer is complete; streaming deltas would flood a screen reader. As plain text,
 // so it does not read out the markdown signs (#589).
+// Een gestopt, afgebroken of leeg antwoord zegt dat ook (#1386): anders klonk de halve tekst als een klaar antwoord, en
+// een stop zonder tekst klonk als niets. Dezelfde zinnen als de statusregels onder het bericht (Message.jsx); die
+// regels zelf zwijgen, zodat het één keer wordt voorgelezen.
 function lastAnswerText(messages) {
-  const last = messages.findLast(m => m.role !== 'assistant' || m.content)
-  return last?.role === 'assistant' && last.done ? platteTekst(last.content) : ''
+  const last = messages.findLast(m => m.role !== 'assistant' || m.content || statusregel(m))
+  if (last?.role !== 'assistant' || !last.done) return ''
+  return [last.content ? platteTekst(last.content) : '', statusregel(last)].filter(Boolean).join(' ')
+}
+
+// Escape sluit de gesprekkenlade (#400). Stond de focus erin of op de knop, dan gaat hij terug naar de knop (#1383):
+// in de gesloten (inerte) lade viel hij anders op <body>. Stond hij elders, dan blijft hij daar.
+function focusTerugNaarLadeknop() {
+  const knop = document.getElementById(GESPREKKENKNOP_ID)
+  const actief = document.activeElement
+  if (knop && actief && (actief === knop || document.getElementById(GESPREKKENLADE_ID)?.contains(actief))) knop.focus()
 }
 
 // Plekken waar de focus heen kan als het element dat hem had verdwijnt (#776).
@@ -108,7 +121,7 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
   const [showSources, setShowSources] = useState(false)
   const bronnenLijst = useBronnenLijst()
   const [sidebarOpen, setSidebarOpen] = useState(false)
-  useEscape(sidebarOpen, () => setSidebarOpen(false))
+  useEscape(sidebarOpen, () => { focusTerugNaarLadeknop(); setSidebarOpen(false) })
   // Below the breakpoint the sidebar is a drawer: closed, it is out of reach (inert), and the
   // welcome block carries the suggestions instead, so they are never in the page twice (#341).
   const narrowScreen = useMediaQuery(NARROW_SCREEN)
@@ -778,7 +791,7 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
         )}
 
         {/* Sidebar */}
-        <aside className={`chat-sidebar${sidebarOpen ? ' open' : ''}`} aria-label="Gesprekken en suggesties" inert={narrowScreen && !sidebarOpen}>
+        <aside id={GESPREKKENLADE_ID} className={`chat-sidebar${sidebarOpen ? ' open' : ''}`} aria-label="Gesprekken en suggesties" inert={narrowScreen && !sidebarOpen}>
           <button type="button" className="new-chat-btn" onClick={nieuwGesprek}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 14, height: 14 }}>
               <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />

@@ -6,6 +6,12 @@ opties. De motor bepaalt wat de vraag of het profiel van de gebruiker al vastleg
 en houdt hoogstens `MAX_ZICHTBAAR` vragen tegelijk over. Wat wegvalt, is een aanname van het model, die het onder
 "Uitgangspunt" noemt (agent/uitgangspunt.py).
 
+In een gesprek ligt vast waarop het vorige antwoord met data rustte (`Context.vorige`, agent/gespreksafbakening.py,
+#1353): het onderwijs, de instelling, de schooljaren en de keuzes op het vorige formulier. Een dimensie die de vraag
+zelf open laat, leest de motor daarna op die afbakening, met dezelfde `bepaald` en de vorige keuzes; wat de vraag zelf
+noemt, gaat voor. Een vervolgvraag vraagt zo niet opnieuw naar de sector, en komt niet bij de mbo-definitie uit als het
+gesprek over het hbo ging.
+
 Een profiel is data: `Dimensie`'s in de volgorde van belang (wat er geteld wordt, wie, wanneer, waar). Wat de vraag al
 bepaalt, zegt per dimensie een functie (`bepaald`); die staat in agent/telprofielen/bepaald.py. Opties staan alleen in
 een profiel als de bron ze onderscheidt: bij elk profiel staat waar ze vandaan komen.
@@ -15,9 +21,13 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
+from typing import TYPE_CHECKING
 
 from .. import formulier
 from ..scopevraag import Kaart
+
+if TYPE_CHECKING:
+    from ..gespreksafbakening import Gespreksafbakening
 
 # Hoogstens zoveel vragen tegelijk zichtbaar in één formulier (#1304, besluit 7): zoveel past op een telefoon.
 MAX_ZICHTBAAR = formulier.MAX_VRAGEN
@@ -25,10 +35,12 @@ MAX_ZICHTBAAR = formulier.MAX_VRAGEN
 
 @dataclass(frozen=True)
 class Context:
-    """Wat de motor van de beurt weet: de vraag met de keuzes van eerder, en het profiel van de gebruiker."""
+    """Wat de motor van de beurt weet: de vraag met de keuzes van eerder, het profiel van de gebruiker, en waarop het
+    vorige antwoord met data in dit gesprek rustte (None: een nieuw gesprek)."""
 
     vraag: str
     settings: dict = field(default_factory=dict)
+    vorige: Gespreksafbakening | None = None
 
 
 # Wat een dimensie zegt over de vraag: None = nog open; een optielabel = de vraag legt die keuze al vast (voor een
@@ -62,11 +74,25 @@ class Profiel:
     dimensies: tuple[Dimensie, ...]
 
 
+def _uit_vorige(d: Dimensie, ctx: Context) -> str | None:
+    """Wat het vorige antwoord van het gesprek over deze dimensie vastlegde: een keuze op het vorige formulier die een
+    van haar opties is, anders wat `bepaald` op de vorige vraag met haar afbakening leest; None als ook dat niets is."""
+    if ctx.vorige is None:
+        return None
+    labels = {o["label"] for o in d.opties}
+    if keuze := next((k for k in ctx.vorige.keuzes if k in labels), None):
+        return keuze
+    return d.bepaald(Context(ctx.vorige.tekst, ctx.settings))
+
+
 def _bekend(profiel: Profiel, ctx: Context) -> tuple[list[Dimensie], dict[str, str]]:
-    """De dimensies die nog open staan, en wat de vraag van de andere al vastlegt (sleutel → label of "")."""
+    """De dimensies die nog open staan, en wat de vraag (of anders het vorige antwoord) van de andere al vastlegt
+    (sleutel → label of "")."""
     open_, bekend = [], {}
     for d in profiel.dimensies:
         waarde = d.bepaald(ctx)
+        if waarde is None:
+            waarde = _uit_vorige(d, ctx)
         if waarde is None:
             open_.append(d)
         else:

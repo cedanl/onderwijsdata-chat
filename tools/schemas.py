@@ -858,12 +858,13 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
         "function": {
             "name": TOOL_GET_VACATURES,
             "description": (
-                "Actuele openstaande vacatures per provincie en bedrijfstak (CBS 83599NED, per kwartaal): het "
+                "Actuele openstaande vacatures landelijk of per provincie, en per bedrijfstak (CBS 83599NED, per "
+                "kwartaal): het "
                 "laatste kwartaal en het gemiddelde van de laatste 4 kwartalen, elk met periode en voorlopig of "
                 "definitief, voor alle bedrijfstakken (SBI-secties A t/m S) of één sectie. Een stand (wat op de "
-                "laatste dag van het kwartaal openstond), geen stroom. De eerste keus bij elke vacaturevraag. Alleen "
-                "per provincie: niet per gemeente of arbeidsmarktregio (noem je die, dan geeft de tool de provincie "
-                "en zegt dat), niet per beroep (daarvoor get_ontstane_vacatures), niet per instelling of "
+                "laatste dag van het kwartaal openstond), geen stroom. De eerste keus bij elke vacaturevraag. "
+                "Landelijk (heel Nederland): laat provincie weg of geef 'Nederland'. Verder per provincie: niet per "
+                "gemeente of arbeidsmarktregio (noem je die, dan geeft de tool de provincie en zegt dat), niet per beroep (daarvoor get_ontstane_vacatures), niet per instelling of "
                 "opleidingsniveau. Het resultaat heeft een data_key: de tabel (PROVINCIE, SECTIE, MAAT, Perioden, "
                 "Periodestatus, VACATURES) voor query_data en create_plot."
             ),
@@ -872,7 +873,10 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
                 "properties": {
                     "provincie": {
                         "type": "string",
-                        "description": "Provincienaam, bijv. 'Gelderland', 'Noord-Holland', 'Fryslân'",
+                        "description": (
+                            "Provincienaam, bijv. 'Gelderland', 'Noord-Holland', 'Fryslân'; 'Nederland' of weglaten "
+                            "voor het landelijke cijfer"
+                        ),
                     },
                     "sectie": {
                         "type": "string",

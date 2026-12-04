@@ -115,8 +115,9 @@ export default function SettingsModal({ settings, onSave, onClose, onLogout, onG
             : 'Pas je profiel en weergave aan.'}
         </p>
         <p style={{ fontSize: '.78rem', color: 'var(--gray-500)', marginBottom: 32, lineHeight: 1.5 }}>
-          Je instelling en functie staan alleen in deze browser en gaan als context met je vragen mee naar de
-          externe AI-dienst; uitloggen wist ze.{' '}
+          Je instelling en functie staan in deze browser en gaan als context met je vragen mee naar de externe
+          AI-dienst. Je instelling komt ook op de server: bij je feedback en in een opgeslagen rapport of dashboard.
+          Uitloggen wist alleen de kopie in deze browser.{' '}
           <PrivacyLink />
         </p>
 

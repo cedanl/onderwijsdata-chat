@@ -5,7 +5,7 @@ doen staan in prognose.py. De app kent twee vacaturecijfers die niet bij elkaar 
 "Wanneer welke tabel"):
 
 - **Openstaande vacatures op een moment** (`get_vacatures`, CBS 83599NED): de stand op de laatste dag van een kwartaal,
-  per provincie en per bedrijfstak van de werkgever (SBI-sectie A tot en met S, met het totaal). De tool geeft het
+  landelijk (NL01, #1390) of per provincie, en per bedrijfstak van de werkgever (SBI-sectie A tot en met S, met het totaal). De tool geeft het
   laatste kwartaal en het gemiddelde van de laatste vier kwartalen, geen reeks.
 - **Vacatures die in een jaar ontstonden** (`get_ontstane_vacatures`, CBS 85081NED): een stroom, de som van vier kwartalen,
   landelijk, per beroep (klasse of segment van de BRC 2014) en per jaar vanaf 2018; de tool geeft alle jaren.
@@ -15,9 +15,9 @@ daarom `alleen_bij` op de definitie.
 
 Bewust niet als optie, uit de bijlage:
 
-- **Regio**: de stand heeft de provincie nodig, één per aanroep, en kent geen landelijk totaal; de ontstane vacatures zijn
-  alleen landelijk. Een regiovraag met één echte optie is geen vraag: noemt de gebruiker geen provincie, dan zegt de tool
-  welke het zijn. Een gemeente of arbeidsmarktregio valt terug op haar provincie, met die melding erbij.
+- **Regio**: de stand geeft het landelijke cijfer (geen provincie, of "Nederland") of één provincie per aanroep; de
+  ontstane vacatures zijn alleen landelijk. Een regiovraag met één echte optie is geen vraag: noemt de gebruiker geen
+  provincie, dan geeft de tool het landelijke cijfer. Een gemeente of arbeidsmarktregio valt terug op haar provincie, met die melding erbij.
 - **Trend voor de stand**: de tool geeft het laatste kwartaal en het gemiddelde, geen reeks per kwartaal.
 - **Het UWV-archief** (peildatum mei 2023): alleen bij een historische aanwijzing (mei 2023, de momentopname, Open Match,
   een beroepencluster, of UWV met 2023); het profiel vraagt dan niets. Het woord "UWV" alleen is geen archiefvraag

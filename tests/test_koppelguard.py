@@ -429,7 +429,7 @@ def test_een_nagebootst_model_krijgt_de_weigering_en_koppelt_daarna_met_koppel_d
             return StreamResult(text="De koppeling staat klaar, met de instellingen zonder match apart.", tool_calls=[])
         return StreamResult(text="", tool_calls=stap(resultaten))
 
-    monkeypatch.setattr(run_module, "vaste_vragen", lambda vraag, settings: [])
+    monkeypatch.setattr(run_module, "vaste_vragen", lambda vraag, settings, **_: [])
     monkeypatch.setattr(loop_module, "acompletion_with_backoff", fake_completion)
     monkeypatch.setattr(loop_module, "accumulate_stream", fake_accumulate)
     events: list[dict] = []

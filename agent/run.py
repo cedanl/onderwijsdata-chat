@@ -25,6 +25,7 @@ from . import (
     controlestappen,
     figuurstappen,
     formulier,
+    gespreksafbakening,
     manifest,
     modelformulier,
     plankaart,
@@ -780,12 +781,17 @@ def _log_export(text_content: str, steps: list[tuple[str, str]]) -> None:
     )
 
 
-async def _vervolgvragen(result: LoopResult, text_content: str, vraag: str, session: dict) -> list[str]:
+async def _vervolgvragen(
+    result: LoopResult, text_content: str, vraag: str, session: dict, met_keuzes: str | None = None
+) -> list[str]:
     """Vervolgvragen onder elk gewoon antwoord met data (#364): code biedt ze aan, geen keuze van het model (#539).
     De eerste twee uit de vraag zelf (zelfde maat, ander schooljaar, ontwikkeling; #615), de rest uit de dataset.
 
     Een weigering, een ingehouden of leeg antwoord, een deelantwoord en een afgekapt antwoord krijgen er geen.
-    Wat dit gesprek al aanbood, onthoudt de sessie: een nieuw gesprek begint met een lege sessie."""
+    Wat dit gesprek al aanbood, onthoudt de sessie: een nieuw gesprek begint met een lege sessie.
+
+    Een antwoord met toolstappen legt zijn afbakening in de sessie (#1351, #1353): de knoppen blijven erbinnen, en het
+    formulier van de volgende vraag vraagt niet opnieuw wat ze vastlegt. `met_keuzes` is de vraag met haar keuzes."""
     if result.wrapped_up or result.finish_reason == "length" or text_content in _ZONDER_BRONNEN:
         return []
     getoond = session.setdefault("vervolgvragen_getoond", [])
@@ -793,8 +799,21 @@ async def _vervolgvragen(result: LoopResult, text_content: str, vraag: str, sess
     gekozen: list[str] = []
     try:
         datasets = vervolgvragen.datasets_van(result.steps)
+        afbakening = None
+        if result.steps:
+            # Het register laadt over het netwerk als het antwoord een instelling noemt: niet op de event loop.
+            afbakening = await asyncio.to_thread(
+                gespreksafbakening.uit_beurt,
+                met_keuzes or vraag,
+                list(session.get("clarify_keuzes", [])),
+                text_content,
+                result.steps,
+            )
+            session[gespreksafbakening.SESSIE] = afbakening
         # Een dataset die nog niet getoetst is, kost een paar zoekacties in de catalogus: niet op de event loop.
-        gekozen = await asyncio.to_thread(vervolgvragen.kies, result.steps, vraag, getoond, tekst=text_content)
+        gekozen = await asyncio.to_thread(
+            vervolgvragen.kies, result.steps, vraag, getoond, tekst=text_content, afbakening=afbakening
+        )
     except Exception as exc:
         # Vervolgvragen zijn een extra: lukt het niet, dan gaat het antwoord zonder (zoals bij citaties).
         log_interne_fout(exc, "vervolgvragen")
@@ -832,7 +851,10 @@ async def run(
     # loop. Een codeverzoek vraagt naar een stap die er al is, niet naar nieuwe data: "Geef de code" kreeg een maatkaart
     # (#969).
     if not plan and session.get("clarify_rondes", 0) < _MAX_CLARIFY_RONDES and not is_codeverzoek(last_user_msg):
-        kaarten = await asyncio.to_thread(vaste_vragen, _vraag_met_keuzes(messages, session), settings)
+        # Wat het vorige antwoord met data vastlegde, vraagt het formulier niet opnieuw (#1353); zonder vorig antwoord
+        # (een nieuw of heropend gesprek) is de aanroep die van vóór #1353.
+        vorig = {"vorige": vorige} if (vorige := session.get(gespreksafbakening.SESSIE)) else {}
+        kaarten = await asyncio.to_thread(vaste_vragen, _vraag_met_keuzes(messages, session), settings, **vorig)
         if kaarten:
             return await _vaste_verduidelijking(kaarten, messages, session, emit)
 
@@ -893,7 +915,9 @@ async def run(
     # loop (het register laadt over het netwerk); alleen nodig zolang de tool er is.
     formuliervraag = _vraag_met_keuzes(messages, session)
     formulier_vast = (
-        await asyncio.to_thread(modelformulier.vastgelegd, formuliervraag, settings)
+        await asyncio.to_thread(
+            modelformulier.vastgelegd, formuliervraag, settings, session.get(gespreksafbakening.SESSIE)
+        )
         if session.get("clarify_rondes", 0) < _MAX_CLARIFY_RONDES
         else frozenset()
     )
@@ -1009,7 +1033,7 @@ async def run(
         model_versie=result.model_versie,
         username=session.get("username"),
     )
-    gekozen = await _vervolgvragen(result, text_content, last_user_msg, session)
+    gekozen = await _vervolgvragen(result, text_content, last_user_msg, session, _vraag_met_keuzes(messages, session))
     if text_content not in _ZONDER_BRONNEN:
         log_publicatie(ANTWOORD, data_keys(met_controles.tool_results), mani, username=session.get("username"))
     await emit(

@@ -6,10 +6,11 @@ app erover kan laden (tools/maten.py); een optie die geen bron onderscheidt, sta
 - **Hoger onderwijs, definitie**: eerstejaars ho per instelling (DUO p02ho1ejrs, zonder doorstroom naar een master, dus
   geen masters) of landelijk per opleidingsfase (CBS 85422NED, bachelor én master). Eén instroom is het niet: #743.
 - **Hoger onderwijs, fase**: alleen bij CBS; DUO telt per opleiding en kent hier geen fase.
-- **Mbo, definitie**: de app kent twee tellingen van mbo-instroom, beide uit het vmbo: CBS 85569NED landelijk
-  (`doorstroom_vmbo_mbo`) en DUO "Instromende mbo-studenten" per instelling. Mbo-instroom uit een andere route (havo,
-  entree, een ander mbo-niveau) kent de app niet; wie die bedoelt, vult dat bij "Anders" in en hoort dat het niet
-  bestaat.
+- **Mbo, definitie**: de app kent drie tellingen van mbo-instroom. Twee uit het vmbo: CBS 85569NED landelijk
+  (`doorstroom_vmbo_mbo`) en DUO "Instromende mbo-studenten" per instelling met een vmbo-diploma. De derde is de hele
+  instroom (#1353): alle nieuwe mbo-studenten, met elke vooropleiding (havo, entree, een ander mbo-niveau, onbekend),
+  uit DUO `instromende-mbo-studenten` (het bestand met soorten instroom) met `INSTROOM MBO` = J. Die telt per
+  instelling en is landelijk op te tellen.
 - **Periode en regio**: het laatste jaar of een reeks. Per instelling kan alleen bij de DUO-telling.
 
 Het formulier voor "Hoeveel instroom?" is zo: onderwijs, definitie, fase (alleen bij CBS) en periode; de regio valt
@@ -39,6 +40,7 @@ DUO_ERSTEJAARS = "Eerstejaars ho per instelling (DUO, zonder masters)"
 CBS_PER_FASE = "Ook masters: landelijk per hbo en wo (CBS 85422NED)"
 VMBO_CBS = "Uit het vmbo, landelijk (CBS 85569NED)"
 VMBO_DUO = "Uit het vmbo, per instelling (DUO)"
+ALLE_MBO = "Alle nieuwe mbo-studenten, per instelling (DUO)"
 
 
 def _fase_genoemd(ctx: Context) -> str | None:
@@ -119,6 +121,11 @@ INSTROOM = Profiel(
                 {
                     "label": VMBO_DUO,
                     "beschrijving": "Mbo-instromers met een vmbo-diploma, direct of later na het diploma.",
+                },
+                {
+                    "label": ALLE_MBO,
+                    "beschrijving": "Alle nieuwe mbo-studenten, met elke vooropleiding; per instelling, en landelijk "
+                    "op te tellen.",
                 },
             ),
             nooit_bepaald,

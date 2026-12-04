@@ -18,6 +18,10 @@ Na de keuze van een rendement in het formulier noemt de regel wat het cijfer is,
 agent/telprofielen/diplomas.py): bij het ho landelijk en de populatie van de CBS-cohorttabel die de beurt laadde (#1368;
 geen cohorttabel, dan niets), bij het mbo dat het diplomaresultaat geen rendement van starters is.
 
+Vraagt de vraag naar vestigingen of locaties en telt de beurt per instelling (de plaats van de instelling, geen
+locatiedata uit RIO), dan zegt de regel "per instelling (plaats van de hoofdvestiging), niet per vestiging" (#1353): het
+antwoord beantwoordt dan een verschoven vraag, en dat staat erboven.
+
 Een antwoord in het Engels krijgt de kop "**Starting point:**" en de marker "assumption:" (#1376); de taal is die van
 het antwoord, en bij twijfel die van de vraag (agent/antwoordtaal.py). Het model schrijft daar "**Assumption:**" in
 plaats van "**Aanname:**"; beide gaan de regel in. De onderdelen uit code blijven Nederlands, zoals de rest van de app.
@@ -33,7 +37,7 @@ from tools.canoniek import parse_filter_key
 from tools.catalog import bron_naam
 from tools.herlaad import STAP_ANALYSE
 from tools.maten import ALLE
-from tools.schemas import TOOL_GET_MAAT
+from tools.schemas import TOOL_GET_MAAT, TOOL_GET_RIO_DATA, TOOL_GET_RIO_INSTELLING
 from tools.store import KeyMeta
 
 from .antwoordtaal import taal
@@ -59,6 +63,15 @@ _AANNAME = re.compile(
 )
 AANNAME = "aanname:"
 AANNAME_EN = "assumption:"
+# Een vraag naar vestigingen of locaties (#1353): telt de beurt per instelling, dan zegt de regel dat.
+_VESTIGINGEN = re.compile(r"\b(?:(?:neven|hoofd)?vestiging\w*|(?:onderwijs)?locaties?)\b", re.IGNORECASE)
+# Een kolom met een plaats: van de instelling ("PROVINCIE INSTELLING"), of van een vestiging of de student.
+_PLAATSKOLOM = re.compile(r"provincie|gemeente|plaats|regio|corop|vestiging|locatie", re.IGNORECASE)
+_INSTELLINGSKOLOMMEN = frozenset(
+    {"INSTELLINGSCODE", "INSTELLINGSNAAM", "INSTELLINGSCODE_ACTUEEL", "INSTELLINGSNAAM_ACTUEEL", "BRIN"}
+)
+VESTIGING_MET_PLAATS = "per instelling (plaats van de hoofdvestiging), niet per vestiging"
+VESTIGING = "per instelling, niet per vestiging"
 # De DUO-kolommen met het onderwijsniveau: bachelor/master in het ho, niveau 1 t/m 4 in het mbo (#1330).
 _NIVEAUKOLOMMEN = frozenset({"TYPE_HOGER_ONDERWIJS", "NIVEAU", "MBONIVEAU", "OPLEIDINGSNIVEAU"})
 
@@ -231,6 +244,12 @@ def _afbakeningen(steps: list[tuple[str, str]]) -> dict[str, _Afbakening]:
     return per
 
 
+def afbakeningen(tekst: str, steps: list[tuple[str, str]]) -> dict[str, _Afbakening]:
+    """Per dataset wat de selecties vastleggen waarop de getallen in `tekst` rusten (de afbakening van het gesprek,
+    agent/gespreksafbakening.py)."""
+    return _afbakeningen(_dragende_stappen(tekst, steps))
+
+
 def _woord_in(tekst: str, woord: str) -> bool:
     return bool(woord) and re.search(rf"(?<!\w){re.escape(woord)}(?!\w)", tekst, re.IGNORECASE) is not None
 
@@ -319,6 +338,45 @@ def _code_delen(vraag: str, tekst: str, steps: list[tuple[str, str]]) -> list[st
     return _weergave(groepen)
 
 
+def _plaats_van_instelling(kolom: str) -> bool:
+    return kolom.upper().replace("_", " ").endswith(" INSTELLING")
+
+
+def _vestigingsdeel(vraag: str, tekst: str, steps: list[tuple[str, str]]) -> str | None:
+    """Het deel "per instelling, niet per vestiging" als de vraag naar vestigingen of locaties vraagt en de getallen
+    per instelling tellen (#1353); anders None.
+
+    Per instelling telt een get_maat met een instelling, of een selectie met een instellingskolom of alleen de plaats
+    van de instelling ("PROVINCIE INSTELLING": het adres van de hoofdvestiging). Een selectie met een andere plaats
+    (de vestiging in de ho-bestanden, de woonplaats van de student) of locatiedata uit RIO telt wel per plek: dan niets.
+    """
+    if not _VESTIGINGEN.search(vraag):
+        return None
+    dragend = _dragende_stappen(tekst, steps)
+    if any(tool in (TOOL_GET_RIO_DATA, TOOL_GET_RIO_INSTELLING) for tool, _ in steps):
+        return None
+    per_instelling = any(
+        tool == TOOL_GET_MAAT and isinstance(_json(result).get("instelling"), dict) for tool, result in dragend
+    )
+    plaats = False
+    for key in bladeren([k for _, result in dragend for k in stapkeys(result)]):
+        known, df = store.meta(key), store.get(key)
+        if known is None or df is None:
+            continue
+        if known.bron == "rio":
+            return None
+        kolommen = [str(k) for k in df.columns]
+        plaatsen = [k for k in kolommen if _PLAATSKOLOM.search(k)]
+        if any(not _plaats_van_instelling(k) for k in plaatsen):
+            return None
+        if plaatsen or any(k.upper().replace(" ", "_") in _INSTELLINGSKOLOMMEN for k in kolommen):
+            per_instelling = True
+            plaats = plaats or bool(plaatsen)
+    if not per_instelling:
+        return None
+    return VESTIGING_MET_PLAATS if plaats else VESTIGING
+
+
 def uitgangspunt(vraag: str, tekst: str, steps: list[tuple[str, str]]) -> str | None:
     """De Uitgangspunt-regel, of None als de selectie niets vastlegt, de gebruiker alles al noemde en het model geen
     aanname schreef.
@@ -326,13 +384,19 @@ def uitgangspunt(vraag: str, tekst: str, steps: list[tuple[str, str]]) -> str | 
     `vraag` is de vraag van deze beurt met de gekozen verduidelijkingsopties. `tekst` beslist of het model de
     instelling al volledig noemde (naam of code) en op welke stappen zijn getallen rusten; de onderdelen komen uit de
     toolstappen. Alleen de alinea's "**Aanname:** …" van een antwoord met data gaan de regel in, als aanname (#1330),
-    en bij een antwoord met data wat een gekozen rendement is (#1333). Een Engels antwoord krijgt de Engelse kop en
-    marker (#1376).
+    en bij een antwoord met data wat een gekozen rendement is (#1333), en dat het per instelling telt als de vraag
+    naar vestigingen vraagt (#1353). Een Engels antwoord krijgt de Engelse kop en marker (#1376).
     """
     engels = (taal(tekst) or taal(vraag)) == "en"
     tekst, aannames = _zonder_aannames(tekst) if steps else (tekst, [])
     marker = AANNAME_EN if engels else AANNAME
-    delen = _code_delen(vraag, tekst, steps) + rendement_delen(vraag, steps) + [f"{marker} {zin}" for zin in aannames]
+    vestiging = _vestigingsdeel(vraag, tekst, steps) if steps else None
+    delen = [
+        *_code_delen(vraag, tekst, steps),
+        *rendement_delen(vraag, steps),
+        *([vestiging] if vestiging else []),
+        *(f"{marker} {zin}" for zin in aannames),
+    ]
     return f"{KOP_EN if engels else KOP} {SCHEIDING.join(delen)}" if delen else None
 
 

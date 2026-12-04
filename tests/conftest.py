@@ -333,7 +333,7 @@ def zonder_scopekaart(monkeypatch):
     """
     # agent/__init__ exporteert run(), dat het module-attribuut agent.run overschaduwt.
     run_module = importlib.import_module("agent.run")
-    monkeypatch.setattr(run_module, "vaste_vragen", lambda vraag, settings: [])
+    monkeypatch.setattr(run_module, "vaste_vragen", lambda vraag, settings, **_: [])
 
 
 TEST_SECRET = "test-secret-for-tests"

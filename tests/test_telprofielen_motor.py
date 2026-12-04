@@ -5,6 +5,7 @@ from dataclasses import replace
 import pytest
 
 from agent import formulier
+from agent.gespreksafbakening import Gespreksafbakening
 from agent.telprofielen.motor import MAX_ZICHTBAAR, Context, Dimensie, Profiel, max_zichtbaar, vragen
 
 
@@ -134,3 +135,36 @@ def test_een_aanbeveling_per_vraag_verzet_alleen_het_aanbevolen_label():
     [kaart] = vragen(_profiel(d), CTX)
     assert [o["label"] for o in kaart.opties if o.get("aanbevolen")] == ["x"]
     assert d.opties[0]["aanbevolen"] is True and "aanbevolen" not in d.opties[1]
+
+
+# ── De afbakening van het vorige antwoord (#1353) ─────────────────────────────
+
+
+def _noemt(woord: str, label: str = ""):
+    return lambda ctx: label if woord in ctx.vraag else None
+
+
+def test_een_dimensie_die_de_vraag_open_laat_volgt_het_vorige_antwoord():
+    profiel = _profiel(
+        _dim("sector", "Hbo", "Mbo", bepaald=_noemt("hbo", "Hbo")),
+        _dim("periode", "Laatste jaar", "Trend"),
+        _dim("regio", "Landelijk", "Per instelling"),
+    )
+    vorige = Gespreksafbakening(vraag="Hoeveel eerstejaars?", keuzes=("Trend",), sectoren=frozenset({"hbo"}))
+
+    assert _sleutels(vragen(profiel, Context("Hoeveel studenten?"))) == ["sector", "periode", "regio"]
+    # Het onderwijs uit de afbakening, de periode uit de vorige keuze; de regio stond ook toen open.
+    assert _sleutels(vragen(profiel, Context("Hoeveel studenten?", {}, vorige))) == ["regio"]
+
+
+def test_de_vraag_zelf_gaat_voor_en_een_vorige_keuze_kiest_de_afhankelijke_dimensie():
+    profiel = _profiel(
+        _dim("sector", "Hbo", "Mbo", bepaald=lambda ctx: "Mbo" if "mbo" in ctx.vraag else None),
+        _dim("definitie", "x", "y", alleen_bij=("sector", "Hbo")),
+        _dim("definitie_mbo", "p", "q", alleen_bij=("sector", "Mbo")),
+    )
+    vorige = Gespreksafbakening(vraag="Hbo-vraag", keuzes=("Hbo", "x"))
+
+    assert _sleutels(vragen(profiel, Context("Hoeveel?", {}, vorige))) == []
+    # De vraag noemt het mbo: dat geldt, en de mbo-definitie staat open zoals in een nieuw gesprek.
+    assert _sleutels(vragen(profiel, Context("Hoeveel in het mbo?", {}, vorige))) == ["definitie_mbo"]

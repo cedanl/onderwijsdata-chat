@@ -4,6 +4,10 @@
 echte client, met haar `$filter`, paginering en het wegknippen van de spaties in de sleutels, maar zonder netwerk.
 `aanpassen` wijzigt een kopie van het antwoord (een lege cel, een ontbrekende rij) voordat de bron het geeft. De
 cache van de lader leegt `zet_klaar` vooraf; de fixture `cbs_vacatures` (tests/conftest.py) ook achteraf.
+
+De opname heeft ook Nederland (NL01) en de landsdelen (LD..) (#1390). De nagebootste bron past het `$filter` toe zoals
+CBS: `FILTER` (de snippet) geeft alleen de provincies, `LAADFILTER` (de lader) de provincies en Nederland; een ander
+filter faalt, zodat een test merkt dat de lader iets anders vraagt.
 """
 
 from __future__ import annotations
@@ -18,6 +22,8 @@ import httpx
 
 PAD = Path(__file__).parent / "fixtures" / "cbs" / "83599NED_provincies.json"
 FILTER = "substringof('PV',RegioS)"
+LAADFILTER = "substringof('PV',RegioS) or substringof('NL01',RegioS)"
+_REGIOS = {FILTER: ("PV",), LAADFILTER: ("PV", "NL01")}
 
 
 def opname() -> dict:
@@ -45,9 +51,10 @@ def zet_klaar(monkeypatch, aanpassen: Callable[[dict], None] | None = None) -> l
         deel = url.rstrip("/").split("/")[-1]
         assert "/83599NED/" in url, url
         if deel == "TypedDataSet":
-            assert params.get("$filter") == FILTER, params
+            assert params.get("$filter") in _REGIOS, params
             aanroepen.append(params)
-            rijen = bron["TypedDataSet"]
+            regios = _REGIOS[params["$filter"]]
+            rijen = [r for r in bron["TypedDataSet"] if r["RegioS"].startswith(regios)]
             skip, top = int(params.get("$skip", 0)), int(params.get("$top", 10000))
             return _antwoord(url, rijen[skip : skip + top])
         return _antwoord(url, bron[deel])

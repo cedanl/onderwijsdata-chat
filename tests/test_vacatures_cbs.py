@@ -44,8 +44,10 @@ def test_laatste_kwartaal_en_gemiddelde_van_vier_als_aantal(cbs_vacatures):
 def test_de_lader_vraagt_alle_kwartalen_van_de_provincies(cbs_vacatures):
     vacatures_cbs.stand("Utrecht")
 
-    # Eén $filter op de provincies, geen filter op de perioden: alle kwartalen vanaf 2011 kw1.
-    assert cbs_vacatures and all(p["$filter"] == cbs_83599ned.FILTER for p in cbs_vacatures)
+    # Eén $filter op de provincies en Nederland (#1390), geen filter op de perioden: alle kwartalen vanaf 2011 kw1.
+    assert cbs_vacatures and all(p["$filter"] == cbs_83599ned.LAADFILTER for p in cbs_vacatures)
+    # Het filter van de snippet blijft dat van de provincies.
+    assert vacatures_cbs.FILTER == cbs_83599ned.FILTER
     assert vacatures_cbs.API_URL == "https://opendata.cbs.nl/ODataApi/odata/83599NED"
 
 
