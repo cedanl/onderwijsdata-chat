@@ -1,7 +1,8 @@
 """Een pseudoniem voor een accountnaam of adres dat de database in gaat (#1112, #1117; AVG art. 25 en 32).
 
 Een accountnaam is met SRAM een e-mailadres en een IPv4-adres telt hooguit 2^32 waarden: een kale SHA-256 ervan is met
-één hash terug te rekenen. Wat in `tokengebruik` en `rate_limit_hits` komt, is daarom een HMAC met een servergeheim,
+één hash terug te rekenen. Wat in `tokengebruik`, `rate_limit_hits`, `revoked_users`, `oidc_gebruikers`, `geavanceerd`
+en `herlaadvlaggen` komt, is daarom een HMAC met een servergeheim,
 zoals `core.logging_util.gebruiker_kenmerk` voor het log.
 
 Het geheim is `CHAT_SECRET`, dat elke omgeving met een login al heeft (core/auth.py); de sleutel van het pseudoniem is

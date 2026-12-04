@@ -83,8 +83,8 @@ describe('PrivacyPage', () => {
     }
     const appBullets = sectionElements('Open punten').flatMap(el => [...el.querySelectorAll('li')]).map(li => li.textContent)
     const docsBullets = docsSection('Open punten').split(/^- /m).slice(1)
-    expect(appBullets).toHaveLength(3)
-    expect(docsBullets).toHaveLength(3)
+    expect(appBullets).toHaveLength(4)
+    expect(docsBullets).toHaveLength(4)
     for (const bullet of [...appBullets, ...docsBullets]) expect(bullet).not.toMatch(/verwerkingsverantwoordelijke/i)
   })
 
@@ -419,9 +419,36 @@ describe('buttons for the privacy information', () => {
 
   it('the settings dialog says where the profile lives and offers it', async () => {
     await render(createElement(SettingsModal, { settings: {}, onSave: vi.fn(), onClose: vi.fn() }))
-    expect(container.textContent).toContain('alleen in deze browser')
+    // #1396: de instelling staat niet alleen in de browser; ze gaat ook mee met feedback en opgeslagen rapporten.
+    const tekst = oneLine(container.textContent)
+    expect(tekst).not.toContain('alleen in deze browser')
+    expect(tekst).toContain('externe AI-dienst')
+    expect(tekst).toContain('op de server')
+    expect(tekst).toContain('feedback')
+    expect(tekst).toContain('rapport of dashboard')
+    expect(tekst).toContain('Uitloggen wist alleen de kopie in deze browser')
     expect(privacyButtons()).toHaveLength(1)
     expect(privacyLinks()).toHaveLength(0)
+  })
+})
+
+// #1397: doeleinden, grondslag en rechten zijn nog niet vastgesteld; app en docs noemen dat als open punt.
+// #1396: de gekozen instelling wordt bij een rapport of dashboard bewaard.
+describe('open punt over grondslag en rechten, instelling bij rapporten', () => {
+  it('noemt grondslag en rechten onder Open punten, in de app en in docs/privacy.md', async () => {
+    await render(createElement(PrivacyPage))
+    for (const tekst of [oneLine(sectionText('Open punten')), oneLine(docsSection('Open punten'))]) {
+      expect(tekst).toContain('grondslag')
+      expect(tekst).toContain('Autoriteit Persoonsgegevens')
+      expect(tekst).toContain('deelnemende instelling')
+    }
+  })
+
+  it('zegt dat de instelling bij een rapport of dashboard wordt bewaard', async () => {
+    await render(createElement(PrivacyPage))
+    expect(oneLine(sectionText('Wat de server bewaart'))).toContain('bewaren we bij het rapport of dashboard')
+    const docs = oneLine(docsSection('Wat de server bewaart'))
+    expect(docs).toMatch(/Rapporten en dashboards, met de instelling[^|]*kolom `instelling`[^|]*\| `workbooks`/)
   })
 })
 

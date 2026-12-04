@@ -76,7 +76,8 @@ export default function PrivacyInhoud() {
         <li>
           <strong>Rapporten en dashboards</strong>: blijven bewaard als je het gesprek verwijdert. De
           verwijderdialoog zegt dat ook. Verwijder ze apart onder Rapporten. Een rapport of dashboard dat je {rapport} dagen
-          niet hebt geopend of gewijzigd, wordt verwijderd.
+          niet hebt geopend of gewijzigd, wordt verwijderd. De instelling die je in de app koos, bewaren we bij het
+          rapport of dashboard: in de titel, in de tekst en apart.
         </li>
         <li>
           <strong>Feedback</strong>: je antwoorden op de vragen bij een rapport of dashboard. We bewaren ze met de
@@ -210,7 +211,8 @@ export default function PrivacyInhoud() {
           browser gaat weg. Je wordt uitgelogd, ook op een ander apparaat. De tellers van het inloggen en de limieten gaan niet
           direct weg. Ze staan onder een pseudoniem en verdwijnen na
           hoogstens tien minuten. Wat blijft verder: de serverlogs (zonder gesprekstekst) en de back-ups van de
-          beheerder. Ook blijft een controlecode van je accountnaam staan, tot je laatste sessie verlopen is. Een
+          beheerder. Ook blijft een pseudoniem van je accountnaam (een code waar je accountnaam niet uit terug te
+          halen is) staan, tot je laatste sessie verlopen is. Een
           controlecode van een sessie waarmee je uitlogde blijft staan tot zij verloopt. De kopie in de browser van een
           ander apparaat blijft staan tot je daar uitlogt.
         </li>
@@ -237,6 +239,11 @@ export default function PrivacyInhoud() {
         </li>
         <li>De bewaartermijn van het serverlog en van de back-ups van de beheerder.</li>
         <li>Of er een DPIA nodig is: een onderzoek naar de privacyrisico&rsquo;s.</li>
+        <li>
+          Het doel en de grondslag van elke verwerking. De grondslag is de wettelijke reden om gegevens te
+          verwerken. Ook open: je rechten, zoals inzage, rectificatie, verwijdering, bezwaar en een klacht bij de
+          Autoriteit Persoonsgegevens. De deelnemende instelling legt ze vast.
+        </li>
       </ul>
     </div>
   )

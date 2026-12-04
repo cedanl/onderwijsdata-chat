@@ -191,6 +191,46 @@ describe('de chat op een telefoon', () => {
     expect(container.querySelector('#navbar-meer-menu')).toBeNull()
   })
 
+  // #1383: Escape sloot de drawer, maar de focus bleef in de (nu inerte) lade en viel terug op <body>.
+  it('sluit de gesprekkenlade met Escape en geeft de focus terug aan de gesprekkenknop (#1383)', async () => {
+    smal.aan = true
+    await render(createElement(Pagina))
+    const gesprekken = knop('Gesprekken en suggesties')
+    const lade = container.querySelector('aside.chat-sidebar')
+    expect(lade.id).not.toBe('')
+    expect(gesprekken.getAttribute('aria-controls')).toBe(lade.id)
+
+    await klik(gesprekken)
+    expect(gesprekken.getAttribute('aria-expanded')).toBe('true')
+    lade.querySelector('.new-chat-btn').focus()
+    await toets('Escape')
+    expect(lade.classList.contains('open')).toBe(false)
+    expect(gesprekken.getAttribute('aria-expanded')).toBe('false')
+    expect(document.activeElement).toBe(gesprekken)
+  })
+
+  it('geeft de focus ook terug als die op de gesprekkenknop zelf stond (#1383)', async () => {
+    smal.aan = true
+    await render(createElement(Pagina))
+    const gesprekken = knop('Gesprekken en suggesties')
+    await klik(gesprekken)
+    gesprekken.focus()
+    await toets('Escape')
+    expect(container.querySelector('aside.chat-sidebar').classList.contains('open')).toBe(false)
+    expect(document.activeElement).toBe(gesprekken)
+  })
+
+  it('pakt de focus niet af als die buiten de lade stond (#1383)', async () => {
+    smal.aan = true
+    await render(createElement(Pagina))
+    await klik(knop('Gesprekken en suggesties'))
+    const invoer = container.querySelector('textarea')
+    invoer.focus()
+    await toets('Escape')
+    expect(container.querySelector('aside.chat-sidebar').classList.contains('open')).toBe(false)
+    expect(document.activeElement).toBe(invoer)
+  })
+
   it('noemt in het ⋯-menu de aanbieder van het gekozen model, net als de modelkiezer op desktop', async () => {
     smal.aan = true
     api.fetchSettingsConfig.mockResolvedValueOnce({

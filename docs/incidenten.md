@@ -88,8 +88,9 @@ gesprekstekst of persoonsgegevens in het logboek of in een issue; verwijs naar f
      `sdp-secrets-management`), laat Flux uitrollen en herstart de pod (`kubectl rollout restart
      deploy/fn-onderwijsdata-chat -n services-onderwijsdata-chat`). Een LLM-sleutel trek je ook bij de aanbieder in;
      een sleutel uit `MCP_API_KEYS` haal je uit de lijst.
-   - **Misbruikt account:** trek alle tokens van dat account in via `revoked_users` (`sha256(gebruikersnaam)` met het
-     huidige moment; een login daarna werkt weer, zie `SECURITY.md`) en wijzig of verwijder het wachtwoord in
+   - **Misbruikt account:** trek alle tokens van dat account in via `revoked_users`
+     (`core.pseudoniem.pseudoniem("revoked_users", gebruikersnaam)`, berekend in de pod zodat het `CHAT_SECRET` klopt,
+     met het huidige moment; een login daarna werkt weer, zie `SECURITY.md`) en wijzig of verwijder het wachtwoord in
      `CHAT_USERS`. Voor een SRAM-account blokkeert de instelling het account.
    - **Onbekende oorzaak of actief misbruik:** schaal de app naar 0 (zie Datalek).
 2. Vastleggen: bewaar de logregels van de periode (`kubectl logs`, ook `--previous`) buiten de pod, voordat ze

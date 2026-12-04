@@ -20,6 +20,7 @@ import { vervolgvragenTekst } from '../vervolgvragen'
 import { ReasoningPanel, TellingDetails, MessageContent, isAwaitingFirstToken, wachtVan } from './MessageContent'
 import { PlotlyFigure } from './PlotlyFigure'
 import { WEGGEGAAN } from '../weggegaan'
+import { AFGEBROKEN, GESTOPT, LEEG } from '../statusregel'
 import { useGeavanceerd } from '../geavanceerd'
 import { citeerbaar, citeerTekst } from '../citeerregel'
 import { useAppVersie } from '../hooks/useAppVersie'
@@ -102,7 +103,8 @@ function kopieVan(msg) {
 // clarification form (msg.formulier) does not (#1312).
 // figures: de grafieken in deze bubbel; zonder opgave die van het bericht zelf (#610, figuurGroep.js).
 // verbinding: of de chat nu verbonden is; een afgebroken antwoord zegt dan dat opnieuw proberen kan (#617).
-// vraag: de vraag vóór dit antwoord; alleen voor de naam van het bewijsbestand, met de regel van de export (#1244).
+// vraag: de vraag vóór dit antwoord: voor de naam van het bewijsbestand, met de regel van de export (#1244), en de naam
+// van een verduidelijkingsformulier (#1384).
 // onEigenGetal: (id, getal) => verstuurd?; onder een antwoord met één hoofdgetal de knop "Wijkt af van je eigen cijfer?" (#1258).
 // eigenGetal: of die knop werkt ('open', 'wacht' of 'weg'; eigenGetalStatus in eigenGetal.js, #1276). Bij 'weg' stelt
 // "Vraag opnieuw stellen" de vraag opnieuw (herhaal).
@@ -163,7 +165,7 @@ export function Message({ msg, gesprekId = null, vraag = null, figures = null, v
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: 1, minWidth: 0 }}>
           <div className="message-bubble message-bubble-assistant message-bubble-formulier">
             <VerduidelijkingsFormulier formulier={msg.formulier} {...(formulier ?? { status: 'verlopen' })}
-              onVerstuur={onFormulier} busy={busy} />
+              onVerstuur={onFormulier} busy={busy} vraag={vraag} />
           </div>
           {modelLabel && <div className="message-model">Antwoord van {modelLabel}</div>}
         </div>
@@ -230,7 +232,10 @@ export function Message({ msg, gesprekId = null, vraag = null, figures = null, v
               <EigenGetal hoofdgetal={msg.hoofdgetal} onVerstuur={onEigenGetal} busy={busy} status={eigenGetal ?? 'open'}
                 onOpnieuw={herhaal} />
             )}
-            {msg.stopped && !msg.timeout && !msg.weggegaan && <div className="message-stopped">Genereren gestopt</div>}
+            {/* Gestopt, afgebroken of leeg (#1386): een statusregel, maar stil (aria-live="off"). Voorgelezen wordt hij door de
+                altijd aanwezige live-regio van de chat (ChatPage, lastAnswerText): een regel die met tekst en al verschijnt,
+                lezen niet alle schermlezers voor, en zo klinkt hij niet twee keer. */}
+            {msg.stopped && !msg.timeout && !msg.weggegaan && <div className="message-stopped" role="status" aria-live="off">{GESTOPT}</div>}
             {/* De gebruiker ging zelf weg tijdens het antwoord (#772): geen "Verbinding verbroken". Wie terugkomt, kan de
                 vraag met één klik opnieuw stellen, zoals na een afgebroken antwoord. */}
             {msg.weggegaan && !msg.isError && (
@@ -250,8 +255,8 @@ export function Message({ msg, gesprekId = null, vraag = null, figures = null, v
               <div className="message-stopped" role="status">{msg.stopreden || 'De vraag is gestopt: de tijd was om.'}</div>
             )}
             {msg.truncated && (
-              <div className="message-stopped">
-                Antwoord afgebroken: de maximale lengte is bereikt.{' '}
+              <div className="message-stopped" role="status" aria-live="off">
+                {AFGEBROKEN}{' '}
                 <button type="button" className="message-continue" onClick={() => onSend('Ga verder waar je gebleven was.')} disabled={busy}>
                   Ga verder
                 </button>
@@ -277,7 +282,7 @@ export function Message({ msg, gesprekId = null, vraag = null, figures = null, v
                 )}
               </div>
             )}
-            {msg.empty && <div className="message-stopped">Geen antwoord ontvangen — stuur je vraag opnieuw</div>}
+            {msg.empty && <div className="message-stopped" role="status" aria-live="off">{LEEG}</div>}
             {retry && (
               <ErrorRetry
                 question={retry.question?.content}

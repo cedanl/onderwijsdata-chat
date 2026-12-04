@@ -15,6 +15,9 @@ import { useEscape } from '../hooks/useEscape'
 // exportMessages: de berichten om te exporteren; null zolang er geen gesprek is (dan geen exportknop).
 // feedback: of het algemene feedbackformulier (#600) aanstaat.
 // aanbieder: de aanbieder van het gekozen model ("Via …", zoals de modelkiezer op desktop); leeg zolang onbekend.
+// De gesprekkenknop bestuurt de lade met deze id (aria-controls, #1383); ChatPage geeft hem bij Escape de focus terug.
+export const GESPREKKENLADE_ID = 'chat-gesprekkenlade'
+export const GESPREKKENKNOP_ID = 'chat-gesprekkenknop'
 export const EXTERNE_AI_MELDING = 'Je vraag gaat naar een externe AI-dienst en wordt bewaard. Voer geen persoonsgegevens in.'
 
 export default function ChatNavActies({ sidebarOpen, onToggleSidebar, exportMessages, feedback = false, aanbieder = '' }) {
@@ -25,8 +28,8 @@ export default function ChatNavActies({ sidebarOpen, onToggleSidebar, exportMess
   return (
     <NavSlot>
       <button
-        type="button" className="navbar-icon-btn"
-        aria-label="Gesprekken en suggesties" aria-expanded={sidebarOpen}
+        type="button" id={GESPREKKENKNOP_ID} className="navbar-icon-btn"
+        aria-label="Gesprekken en suggesties" aria-expanded={sidebarOpen} aria-controls={GESPREKKENLADE_ID}
         onClick={onToggleSidebar}
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

@@ -5,6 +5,7 @@ import KolomKop from './KolomKop'
 import TabelScroll from './TabelScroll'
 import CitedNumber from './CitedNumber'
 import { rehypeCitaties } from '../citations'
+import { rehypeTabelNamen } from '../tabelNaam'
 import { PrismLight as SyntaxHighlighter } from 'react-syntax-highlighter'
 import python from 'react-syntax-highlighter/dist/esm/languages/prism/python'
 import sql from 'react-syntax-highlighter/dist/esm/languages/prism/sql'
@@ -200,6 +201,8 @@ export function ReasoningPanel({ tools, tussentekst, isDone, heeftTekst = false,
 // server, of null zonder regel (dan wacht elk getal); weggelaten wacht er niets.
 export const Markdown = memo(function Markdown({ text, citaties, wacht = undefined }) {
   const plugins = wacht === undefined ? [rehypeCitaties(citaties)] : [rehypeCitaties(citaties), rehypeGetalWacht(wacht)]
+  // De naam van elke tabel, uniek binnen dit antwoord (#1384).
+  plugins.push(rehypeTabelNamen)
   return (
     <ReactMarkdown
       remarkPlugins={[remarkGfm]}

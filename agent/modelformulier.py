@@ -9,7 +9,7 @@ het model af met `formulier_voorleggen`: het levert een lijst vragen in het form
 - geen optie "Anders": dat vrije antwoord voegt code toe (het formulier biedt het altijd). Een modeloptie die alleen
   "Anders" is, keurt code af, zodat het formulier er nooit twee heeft;
 - geen vraag naar een dimensie die de vraag of het profiel van de gebruiker al vastlegt (de sector, de instelling, het
-  schooljaar). Bewust smal (`_DIMENSIES`): alleen een duidelijke treffer keurt af, want een te strenge toets laat het
+  schooljaar), of in een gesprek het vorige antwoord met data (agent/gespreksafbakening.py, #1353). Bewust smal (`_DIMENSIES`): alleen een duidelijke treffer keurt af, want een te strenge toets laat het
   model nooit een formulier tonen.
 
 Afgekeurd: geen formulier, het model krijgt de melding als toolresultaat en de beurt gaat door. Goedgekeurd: de beurt
@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import logging
 import re
+from typing import TYPE_CHECKING
 
 from tools import instelling
 from tools.schemas import TOOL_FORMULIER_VOORLEGGEN
@@ -31,6 +32,9 @@ from .aanspreekvorm import je_vorm
 from .loop import ToolCall
 from .telprofielen import bepaald
 from .telprofielen.motor import Context
+
+if TYPE_CHECKING:
+    from .gespreksafbakening import Gespreksafbakening
 
 logger = logging.getLogger(__name__)
 
@@ -151,21 +155,25 @@ _DIMENSIES = {
 }
 
 
-def vastgelegd(vraag: str, settings: dict | None) -> frozenset[str]:
+def vastgelegd(vraag: str, settings: dict | None, vorige: Gespreksafbakening | None = None) -> frozenset[str]:
     """De dimensies die de vraag of het profiel van de gebruiker al vastlegt: een deel van `_DIMENSIES`.
 
     De sector zoals de telprofielen hem lezen (`bepaald.sector`: de vraag, een genoemde instelling of het profiel), de
     instelling als de vraag er een uit het register noemt of het profiel er een heeft, het schooljaar als de vraag een
-    jaar noemt. Het register laadt over het netwerk: roep dit niet op de event loop aan."""
+    jaar noemt. In een gesprek ook wat het vorige antwoord met data vastlegde (`vorige`, #1353): zijn onderwijs, zijn
+    instelling en zijn schooljaren of gekozen periode. Het register laadt over het netwerk: roep dit niet op de event
+    loop aan."""
     settings = settings or {}
-    ctx = Context(vraag, settings)
     uit: set[str] = set()
-    if bepaald.sector(ctx) is not None:
-        uit.add("sector")
-    if instelling.genoemde_namen(vraag) or str(settings.get("instelling") or "").strip():
+    for tekst in [vraag, *([vorige.tekst] if vorige else [])]:
+        if bepaald.sector(Context(tekst, settings)) is not None:
+            uit.add("sector")
+        if instelling.genoemde_namen(tekst) or str(settings.get("instelling") or "").strip():
+            uit.add("instelling")
+        if _PERIODE_IN_VRAAG.search(tekst):
+            uit.add("periode")
+    if vorige and vorige.instellingen:
         uit.add("instelling")
-    if _PERIODE_IN_VRAAG.search(vraag):
-        uit.add("periode")
     return frozenset(uit)
 
 

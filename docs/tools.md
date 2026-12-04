@@ -80,7 +80,8 @@ Open slots herkent de app zelf, vóór het model de vraag ziet (`agent/vaste_vra
   past, is een aanname van het model onder "Uitgangspunt". Een optie staat er alleen als de app de bron kan laden die
   haar onderscheidt; per profiel zegt de moduledocstring waar de opties vandaan komen en wat is weggelaten.
   Profielen: **instroom** (ho en mbo: onderwijs, definitie, fase alleen bij CBS, periode; in het mbo de instroom uit
-  het vmbo, CBS landelijk of DUO per instelling), **studenten** (onderwijs, personen of inschrijvingen, opleidingsvorm,
+  het vmbo, CBS landelijk of DUO per instelling, of de hele instroom: alle nieuwe mbo-studenten met elke vooropleiding,
+  DUO per instelling en landelijk op te tellen), **studenten** (onderwijs, personen of inschrijvingen, opleidingsvorm,
   leerweg, periode, regio), **diploma's en rendement** (ho of mbo, aantal of rendement, soort diploma of mbo-niveau;
   een rendementsvraag aan het ho vraagt de termijn, na 4, 5 of 7 jaar: het rendement landelijk uit een CBS-cohorttabel
   die bij de sector in de vraag past (hbo, wo, of hbo en wo samen), en de Uitgangspunt-regel noemt de populatie van
@@ -92,6 +93,10 @@ Open slots herkent de app zelf, vóór het model de vraag ziet (`agent/vaste_vra
   (openstaand of ontstaan, met elk een eigen uitsplitsing) en **prognose** (ROA: prognose of wat schoolverlaters doen,
   per niveau of sector, regio). Een vraag die geen profiel herkent, krijgt geen vraag uit code. Een waarom-vraag, een
   vraag die een dataset noemt en een vraag die al alles vastlegt, ook niet.
+  Een vervolgvraag in hetzelfde gesprek houdt vast wat het vorige antwoord met data vastlegde
+  (`agent/gespreksafbakening.py`): het onderwijs, de instelling, de schooljaren en de keuzes op het vorige formulier.
+  Het formulier vraagt die niet opnieuw, tenzij de vraag zelf iets anders noemt ("Hoeveel instroom in het mbo?" na een
+  antwoord over het hbo): de woorden van de vraag gaan voor. Een nieuw of heropend gesprek begint zonder.
 
 Alle open slots komen samen in **één formulier** (`agent/formulier.py`): per slot een vraag met radiobuttons, de
 aanbevolen optie vooraf gekozen, altijd een vrij antwoord bij "Anders", en één knop "Antwoorden bevestigen". Een vraag
@@ -811,14 +816,14 @@ playground); zonder sleutel staat de tool niet in de toolset en geeft de dispatc
 
 ## get_vacatures
 
-De actuele openstaande vacatures per provincie en bedrijfstak uit CBS 83599NED (`tools/vacatures.py`; de lader `data/vacatures_cbs.py` is die van de dashboards). De eerste keus bij elke vacaturevraag.
+De actuele openstaande vacatures landelijk of per provincie, en per bedrijfstak, uit CBS 83599NED (`tools/vacatures.py`; de lader `data/vacatures_cbs.py` is die van de dashboards). De eerste keus bij elke vacaturevraag.
 Een stand: wat op de laatste dag van het kwartaal openstond, bij de bedrijfstak van de werkgever. Niet per gemeente of
 arbeidsmarktregio, niet per beroep (daarvoor [get_ontstane_vacatures](#get_ontstane_vacatures)), niet per instelling
 en zonder opleidingsniveau.
 
 | Parameter | Type | Beschrijving |
 |-----------|------|-------------|
-| `provincie` | string | Provincienaam, bijv. `"Gelderland"`; ook `"Friesland"` voor Fryslân |
+| `provincie` | string | Provincienaam, bijv. `"Gelderland"`; ook `"Friesland"` voor Fryslân. `"Nederland"`, `"landelijk"` of `"NL"`, of weglaten: het landelijke cijfer |
 | `sectie` | string | Optioneel: één SBI-sectie als letter of naam, bijv. `"Q"` of `"Gezondheids- en welzijnszorg"`. Zonder sectie: alle secties A t/m S |
 | `gemeente` | string | Optioneel: een gemeente of woonplaats; de tool geeft de provincie waarin die ligt |
 | `regio` | string | Optioneel: een arbeidsmarktregio, bijv. `"Rijk van Nijmegen"`; de tool geeft de provincie |
@@ -831,11 +836,17 @@ en zonder opleidingsniveau.
   gemiddelde (`PROVINCIE`, `SECTIE`, `MAAT`, `Perioden`, `Periodestatus`, `VACATURES`); dezelfde tabel staat in de
   store, voor `query_data`, `create_plot`, de citaties, de snippet, herlaad en de CSV-export.
 - **Geen gegevens:** een lege cel is `null`, nooit 0; een gemiddelde over een kwartaal zonder cijfer ook.
+- **Landelijk:** zonder `provincie`, `gemeente` en `regio`, of met `provincie` `"Nederland"`, `"landelijk"` of
+  `"NL"` (hoofdletters maken niet uit), geeft de tool de CBS-rij Nederland (NL01) in één aanroep, met dezelfde velden
+  als een provincie; `provincie` is dan `"Nederland"` en de `data_key` bijv. `cbs:83599NED:vacatures:nederland:q`.
+  "Nederland" is daarbij altijd het land, nooit de woonplaats Nederland (gemeente Steenwijkerland, Overijssel). Een
+  `gemeente` of `regio` ernaast gaat voor: dan geldt de provincie daarvan.
 - **Alleen provincie** (afspraak bij de bouw): met `gemeente` of `regio`, of een plaatsnaam als `provincie`
   (`"Arnhem"`), geeft de tool de provincie waarin die ligt en zegt in `plaatsniveau` dat de actuele bron tot provincie
   gaat. De ligging komt uit de CBS-indelingen van de app (`data/woonplaatsen.py`, `data/arbeidsmarktregio.py`): een
   regio over meer provincies krijgt die met de meeste van haar gemeenten (de andere staan erbij), een plaats die even
-  vaak in twee provincies ligt (Velp) de vraag welke. Een onbekende plaats geeft een melding met de 12 provincies.
+  vaak in twee provincies ligt (Velp) de vraag welke. Een onbekende plaats geeft een melding met de 12 provincies en
+  de keuze landelijk.
 - **Bronregel:** "CBS · Openstaande vacatures; SBI 2008, regio, laatste kwartaal 2026 3e kwartaal (83599NED), cijfers
   … voorlopig, opgehaald op …".
 
@@ -1352,6 +1363,24 @@ de chat haar kan beantwoorden:
 
 De vraag die de gebruiker net stelde en wat het gesprek al eerder aanbood, komen niet terug. Een klik zet de vraag in
 het invoerveld; de gebruiker past haar aan of verstuurt haar zelf.
+
+De vervolgvragen blijven binnen de afbakening van het antwoord: het onderwijs, de instelling(en), de termijn van een
+rendement en de fase waarop het rustte (`agent/gespreksafbakening.py`, uit de vraag met haar keuzes en de toolstappen).
+Een kandidaat valt af als ze
+
+- ander onderwijs noemt (hbo, wo, mbo; "ho" is hbo en wo samen). Een herkomst als "uit het mbo" of "vanuit het vo" is de
+  vooropleiding en telt niet als onderwijs;
+- een andere termijn noemt ("binnen 4 jaar" onder "Rendement na 5 jaar"), behalve als ze vergelijkt ("vergeleken met",
+  "ten opzichte van", "versus");
+- een andere fase noemt (bachelor tegenover master);
+- bij een antwoord over één instelling over de instellingen heen vraagt ("per instelling", "welke instellingen",
+  "alle instellingen"), of naar de provincie, gemeente, regio of plaats van haar vestigingen.
+
+Een vervolgvraag die zelf een jaar of een reeks noemt ("… in 2024/25", "… van 2019/20 tot en met 2024/25"), blijft.
+Op een waarom-vraag zet de app vooraan een verklarende stap, in code uit de afbakening: bij één instelling het
+landelijke verloop in haar onderwijs over dezelfde jaren, landelijk een uitsplitsing naar vooropleiding (als het
+antwoord al één studierichting is) of per studierichting. De afbakening geldt ook voor het formulier van de volgende
+vraag (zie de verduidelijking hierboven).
 
 Geen vervolgvragen na een verduidelijkingsvraag, een weigering, een ingehouden, leeg, afgekapt of afgebroken
 antwoord, een deelantwoord (het stappenbudget was op), of een beurt zonder geladen dataset (zoals alleen UWV of ROA).

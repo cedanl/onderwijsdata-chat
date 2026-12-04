@@ -228,8 +228,12 @@ def _uwv_laadregels(args: dict) -> list[str]:
 def _vacatures_laadregels(args: dict) -> list[str]:
     """Dezelfde tabel als get_vacatures in de store zet (#1226): CBS 83599NED via de client van onderwijsbronnen, met
     dezelfde stappen als data/vacatures_cbs.py: het laatste kwartaal met cijfers en het gemiddelde van de laatste vier,
-    van duizendtallen naar een aantal; een lege cel blijft leeg (geen gegevens), nooit 0."""
+    van duizendtallen naar een aantal; een lege cel blijft leeg (geen gegevens), nooit 0. Landelijk (#1390) is de regio
+    Nederland (NL01) en laadt het filter van de lader ook die rij; een provincie houdt het filter op de provincies."""
     sectie = args.get("sectie")
+    landelijk = args["provincie"] == vacatures_cbs.LANDELIJK
+    regiotitel = args["provincie"] if landelijk else args["provincie"] + " (PV)"
+    regiofilter = vacatures_cbs.LAADFILTER if landelijk else vacatures_cbs.FILTER
     keuze = f"code == {_lit(sectie)}" if sectie else "len(code) == 1"
     n = vacatures_cbs.GEMIDDELD_OVER
     return [
@@ -238,7 +242,7 @@ def _vacatures_laadregels(args: dict) -> list[str]:
         "",
         f"# CBS {vacatures_cbs.DATASET} {_lit(vacatures_cbs.TITEL)} ({vacatures_cbs.LICENTIE}), {vacatures_cbs.STATLINE_URL}",
         f"dataset = {_lit(vacatures_cbs.DATASET)}",
-        f'regio = next(k for k, t in client.dimension(dataset, "RegioS").items() if t == {_lit(args["provincie"] + " (PV)")})',
+        f'regio = next(k for k, t in client.dimension(dataset, "RegioS").items() if t == {_lit(regiotitel)})',
         'titels = client.dimension(dataset, "BedrijfstakkenBranchesSBI2008")',
         "perioden = [",
         '    (str(r["Key"]).strip(), str(r["Title"]).strip(), str(r.get("Status") or "").strip() == "Voorlopig")',
@@ -246,7 +250,7 @@ def _vacatures_laadregels(args: dict) -> list[str]:
         "]",
         "cellen = [",
         "    r",
-        f'    for r in client.data(dataset, **{{"$filter": {_lit(vacatures_cbs.FILTER)}}})',
+        f'    for r in client.data(dataset, **{{"$filter": {_lit(regiofilter)}}})',
         '    if r.get("OpenstaandeVacatures_1") is not None',
         "]",
         "# Het laatste kwartaal met cijfers (voor elke provincie hetzelfde) en de kwartalen van het gemiddelde.",

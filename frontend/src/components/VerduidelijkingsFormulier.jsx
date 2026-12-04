@@ -20,11 +20,20 @@ const STATUSREGEL = {
 // De gekozen optie, anders de eerste: waar Tab in een radiogroep ook landt.
 const eersteKeuze = el => el?.querySelector('input:checked') ?? el?.querySelector('input')
 
+// De naam van het blok (#1384): met twee formulieren in een gesprek heetten ze allebei "Wat bedoel je precies?"
+// (axe: landmark-unique). Nu de vraag waar het bij hoort: die van de gebruiker, anders de eerste vraag van het
+// formulier; zonder beide de kop. De zichtbare kop blijft gelijk.
+const KOP = 'Wat bedoel je precies?'
+export function formulierNaam(formulier, vraag) {
+  const bij = (vraag || formulier?.vragen?.[0]?.vraag || '').replace(/\s+/g, ' ').trim()
+  return bij ? `Verduidelijking bij: ${bij}` : KOP
+}
+
+// vraag: de vraag van de gebruiker waar dit formulier bij hoort, of null.
 export default function VerduidelijkingsFormulier({
   formulier, status = 'verlopen', antwoord = null, wijzigbaar = false, onVerstuur = null,
-  busy = false,
+  busy = false, vraag = null,
 }) {
-  const kopId = useId()
   const naamId = useId()
   const ref = useRef(null)
   const [bewerken, setBewerken] = useState(false)
@@ -90,12 +99,13 @@ export default function VerduidelijkingsFormulier({
     focusNaRef.current = 'blok'
   }
 
-  const kop = <h2 id={kopId} className="formulier-kop">Wat bedoel je precies?</h2>
+  const kop = <h2 className="formulier-kop">{KOP}</h2>
+  const blokNaam = formulierNaam(formulier, vraag)
 
   if (!invullen) {
     const regels = status === 'beantwoord' ? antwoordRegels(formulier, antwoord) : []
     return (
-      <section ref={ref} className="formulier formulier-dicht" aria-labelledby={kopId} tabIndex={-1}>
+      <section ref={ref} className="formulier formulier-dicht" aria-label={blokNaam} tabIndex={-1}>
         {kop}
         {status === 'beantwoord' ? (
           <ul className="formulier-overzicht" aria-label="Je antwoorden">
@@ -117,7 +127,7 @@ export default function VerduidelijkingsFormulier({
   }
 
   return (
-    <section ref={ref} className="formulier" aria-labelledby={kopId} tabIndex={-1}>
+    <section ref={ref} className="formulier" aria-label={blokNaam} tabIndex={-1}>
       {kop}
       {/* Een echte form: Enter in een veld of op een optie bevestigt ook. Zonder eigen naam, het blok draagt de kop. */}
       <form className="formulier-form" onSubmit={bevestig} noValidate>

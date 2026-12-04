@@ -13,6 +13,7 @@ import json
 import pytest
 
 from agent import formulier, modelformulier, plankaart
+from agent.gespreksafbakening import Gespreksafbakening
 from agent.loop import ToolCall
 from agent.run import tools_for
 from agent.stream import StreamResult
@@ -220,6 +221,38 @@ def test_de_toets_is_smal_een_vraag_over_iets_anders_mag_met_een_vol_profiel():
     }
 
     assert _afgekeurd(args, "studentenwelzijn in 2024 bij de HU", settings) is None
+
+
+_VORIGE_HBO = Gespreksafbakening(
+    vraag="Hoeveel eerstejaars in de techniek? Periode: Laatste beschikbare jaar",
+    keuzes=("Laatste beschikbare jaar",),
+    sectoren=frozenset({"hbo"}),
+    instellingen=("Hogeschool Utrecht",),
+    perioden=(2024,),
+)
+
+
+@pytest.mark.usefixtures("register")
+def test_in_een_gesprek_ligt_vast_wat_het_vorige_antwoord_vastlegde():
+    """Het modelformulier vraagt het onderwijs, de instelling en de periode van het vorige antwoord niet opnieuw (#1353)."""
+    vast = modelformulier.vastgelegd(VAAG, {}, _VORIGE_HBO)
+
+    assert vast == {"sector", "instelling", "periode"}
+    for formuliervraag in (_SECTORVRAAG, _INSTELLINGSVRAAG, _JAARVRAAG):
+        assert isinstance(modelformulier.toets({"vragen": [formuliervraag]}, vast), str)
+    # Een nieuw gesprek (geen vorige afbakening): zoals voorheen.
+    assert modelformulier.vastgelegd(VAAG, {}, None) == modelformulier.vastgelegd(VAAG, {}) == frozenset()
+
+
+@pytest.mark.usefixtures("register")
+def test_in_een_gesprek_blijft_een_vraag_over_iets_anders_mogelijk():
+    vast = modelformulier.vastgelegd(
+        VAAG, {}, Gespreksafbakening(vraag="Hoeveel studenten?", sectoren=frozenset({"wo"}))
+    )
+
+    assert vast == {"sector"}
+    assert modelformulier.toets({"vragen": [_vraag()]}, vast) != []
+    assert not isinstance(modelformulier.toets({"vragen": [_vraag()]}, vast), str)
 
 
 def test_de_dimensies_van_een_modelvraag_uit_tekst_of_opties():
