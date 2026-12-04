@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 
 import pytest
 
+from agent.terugval import met_terugval
 from core import actualiteit
 from tools.arbeidsmarkt import get_roa_benchmark, get_uwv_vacatures
 
@@ -231,3 +232,21 @@ def test_uwv_bij_een_ho_onderdeel_zegt_dat_vacatures_geen_opleidingsniveau_hebbe
     uit = json.loads(get_uwv_vacatures("Flevoland", sector="GEDRAG_EN_MAATSCHAPPIJ"))
 
     assert uit["opleidingsniveau"].startswith("onbekend: UWV legt bij vacatures geen opleidingsniveau vast")
+
+
+def test_rug_gedrag_en_maatschappij_in_groningen_krijgt_een_regio_regel_per_laag():
+    """De Regio-regel onder het antwoord (#1391): de schoolverlaters landelijk, de prognose per opleidingstype
+    landelijk, de prognose per niveau en subsector voor Groningen; geen zin die de prognose zonder laag landelijk noemt."""
+    resultaat = get_roa_benchmark(onderdeel="GEDRAG_EN_MAATSCHAPPIJ", regio="Groningen")
+
+    tekst = met_terugval("De arbeidsmarkt voor gedrag en maatschappij in Groningen is redelijk.", [resultaat])
+
+    regel = tekst.split("\n\n")[-1]
+    assert regel == (
+        "**Regio:** ROA heeft voor Groningen geen cijfers voor schoolverlaters (SIS 2025) per niveau, subsector en "
+        "opleidingstype, en voor prognose tot 2030 per opleidingstype; daar staan de landelijke cijfers. ROA publiceert "
+        "opleidingstypen niet per regio. Wel voor Groningen: prognose tot 2030 per niveau en subsector."
+    )
+    assert tekst.count("**Regio:**") == 1
+    # De oude blokzin zei zonder laag dat de prognose voor Groningen landelijk is.
+    assert "geen cijfers voor schoolverlaters (SIS 2025) en prognose tot 2030;" not in tekst
