@@ -111,9 +111,9 @@ function VerwijderDialoog({ onClose, onVerwijderd, verwijder }) {
         <h2 className="mijn-gegevens-verwijderen-titel" id={titelId}>Al je gegevens verwijderen?</h2>
         <div id={uitlegId} className="mijn-gegevens-verwijderen-uitleg">
           <p>
-            Dit verwijdert alles wat de server onder je account bewaart: je gesprekken, je rapporten en dashboards,
-            al je feedback (bij rapporten en dashboards en via de link Feedback), je datarecepten en het bewijs achter je
-            antwoorden. Ook je tokengebruik, je naam, organisatie en instelling uit SRAM en je keuze voor
+            Dit verwijdert alles wat de server onder je account bewaart. Dat zijn je gesprekken, je rapporten en
+            dashboards, je datarecepten en het bewijs achter je antwoorden. Ook al je feedback gaat weg: bij rapporten en
+            dashboards en via de link Feedback. Ook je tokengebruik, je naam, organisatie en instelling uit SRAM en je keuze voor
             &ldquo;Geavanceerd&rdquo; gaan weg.{' '}
             <strong>Dit kan niet ongedaan worden gemaakt.</strong>
           </p>

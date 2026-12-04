@@ -28,8 +28,8 @@ NIVEAUS = ("mbo", "hbo", "wo")
 GEEN_KOPPELING = "geen koppeling"
 # Wie de tabel maakte en wat dat betekent (#1284): het dashboard, `match_duiding` en docs/dashboards.md zeggen dit.
 HERKOMST = (
-    "met de hand opgesteld door het team, geen taalmodel, en niet getoetst door een arbeidsmarktdeskundige: het label "
-    "per sector is daarom een indicatie"
+    "Het team stelde de koppeltabel met de hand op, zonder taalmodel. Een arbeidsmarktdeskundige heeft haar niet "
+    "getoetst: het label per sector is daarom een indicatie."
 )
 BIJGEWERKT = "2026-11-26"  # de laatste keer dat de rijen zijn nagelopen
 _KOLOMMEN = ["sectie", "naam", *NIVEAUS, "reden"]

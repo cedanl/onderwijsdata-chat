@@ -48,8 +48,8 @@ def test_de_herkomst_zegt_door_het_team_en_niet_getoetst_door_een_deskundige():
     # woorden, zodat een lezer het label als indicatie leest. Datum en versie van de tabel blijven gelijk.
     herkomst = sbi_koppeling.HERKOMST
 
-    assert "met de hand opgesteld door het team" in herkomst
-    assert "niet getoetst door een arbeidsmarktdeskundige" in herkomst
+    assert herkomst.startswith("Het team stelde de koppeltabel met de hand op, zonder taalmodel.")  # bedrijvend (#1426)
+    assert "Een arbeidsmarktdeskundige heeft haar niet getoetst" in herkomst
     assert "indicatie" in herkomst
     for woord in ("expert", "mapping", "LLM", "SBI", "validatie", "gevalideerd"):
         assert woord.lower() not in herkomst.lower(), woord
@@ -61,7 +61,7 @@ def test_de_duiding_draagt_de_herkomst_uit_de_ene_constante():
     duiding = dashboard.load_dashboard_arbeidsmarktmatch(_HU)["match_duiding"]
 
     assert duiding["koppeltabel"]["herkomst"] is sbi_koppeling.HERKOMST
-    assert "niet getoetst door een arbeidsmarktdeskundige" in duiding["koppeltabel"]["herkomst"]
+    assert "arbeidsmarktdeskundige heeft haar niet getoetst" in duiding["koppeltabel"]["herkomst"]
 
 
 @pytest.mark.usefixtures("duo_fixtures", "arbeidsmarkt_fixtures")

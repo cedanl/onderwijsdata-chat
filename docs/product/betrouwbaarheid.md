@@ -29,7 +29,7 @@ Een taalmodel formuleert het antwoord, maar code controleert de getallen tegen d
 
 De controles zijn code, geen begrip. Onder elk dataantwoord staat deze vaste zin:
 
-> Niet gecontroleerd: of de bron zelf klopt, getallen onder de duizend en jaartallen, conclusies en verbanden die niet uit de cijfers volgen, en bij welke groep een getal hoort als de zin of tabelrij geen jaar of instelling noemt.
+> Niet gecontroleerd: of de bron zelf klopt. Ook niet: getallen onder de duizend, jaartallen en conclusies of verbanden die niet uit de cijfers volgen. En niet bij welke groep een getal hoort als de zin of tabelrij geen jaar of instelling noemt.
 
 Controleer dus zelf of een conclusie uit de cijfers volgt, en bekijk de bron als het getal ertoe doet.
 

@@ -240,7 +240,7 @@ komen. Het schema blijft daarmee `onderwijsdata-chat/bewijs/1`. Een voorbeeld, i
   "citaties": [{ "getal": "38.000", "selectie": "HU, 2024/25", "bron": "DUO p01hoinges", "vastgesteld": true }],
   "controle": null,
   "controles": {
-    "regel": "Wat is gecontroleerd: 1 getal tegen de opgehaalde data gelegd. … Niet gecontroleerd: of de bron zelf klopt, …",
+    "regel": "Wat is gecontroleerd: 1 getal tegen de opgehaalde data gelegd. … Niet gecontroleerd: of de bron zelf klopt. …",
     "per_controle": { "ongedekte_getallen": { "gedraaid": true, "uitkomst": "ok" } },
     "getallen": 1,
     "gebonden": 1,

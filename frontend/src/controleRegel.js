@@ -4,7 +4,7 @@
 // docs/anti-hallucination-architecture.md (tests/test_controleoverzicht.py houdt ze gelijk). Geen vinkje en geen woord
 // dat meer belooft dan de controle doet.
 
-export const NIET_GECONTROLEERD = 'Niet gecontroleerd: of de bron zelf klopt, getallen onder de duizend en jaartallen, conclusies en verbanden die niet uit de cijfers volgen, en bij welke groep een getal hoort als de zin of tabelrij geen jaar of instelling noemt.'
+export const NIET_GECONTROLEERD = 'Niet gecontroleerd: of de bron zelf klopt. Ook niet: getallen onder de duizend, jaartallen en conclusies of verbanden die niet uit de cijfers volgen. En niet bij welke groep een getal hoort als de zin of tabelrij geen jaar of instelling noemt.'
 export const GEEN_GETALLEN = 'Geen getallen om te controleren'
 export const KOP = 'Wat is gecontroleerd'
 
