@@ -1029,7 +1029,10 @@ SCHEMA_GET_WO_PERSONEEL: dict[str, Any] = {
         "description": (
             "Personeel in dienst van een universiteit of van alle 14 universiteiten samen (landelijk), uit het "
             "WOPI-bestand van Universiteiten van Nederland, peildatum 31 december. Standaard in fte en zonder het "
-            "HOOP-gebied Gezondheid (gezo='excl'); gezo='incl' alleen als de gebruiker er uitdrukkelijk om vraagt. "
+            "HOOP-gebied Gezondheid (gezo='excl'); gezo='incl' als de gebruiker erom vraagt, ook als hij in het "
+            "formulier 'Met Gezondheid' koos. Bij gezo='excl' geeft de tool `met_gezo` (het totaal met Gezondheid en "
+            "het verschil, uit code) of null met `met_gezo_reden`: zeg in de eerste alinea dat het totaal zonder "
+            "Gezondheid is en hoeveel de variant met Gezondheid scheelt, of dat de bron die variant niet heeft. "
             "Gebruik dit bij elke vraag naar personeel, medewerkers, wetenschappelijk personeel, hoogleraren, "
             "promovendi of tijdelijke contracten van een universiteit, en ook bij zo'n vraag over een hogeschool of "
             "mbo-instelling: de tool zegt dan dat daarvoor geen open bron is. Neem de getallen, de eenheid, de "
@@ -1069,7 +1072,10 @@ SCHEMA_GET_WO_PERSONEEL: dict[str, Any] = {
                 "gezo": {
                     "type": "string",
                     "enum": ["excl", "incl"],
-                    "description": "excl (standaard): zonder het HOOP-gebied Gezondheid; incl alleen op verzoek.",
+                    "description": (
+                        "excl (standaard): zonder het HOOP-gebied Gezondheid; incl op verzoek, ook als het formulier "
+                        "'Met Gezondheid' koos."
+                    ),
                 },
             },
             "required": [],

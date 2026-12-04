@@ -14,6 +14,7 @@ from ..scopevraag import _VERKLARING, Kaart
 from .diplomas import DIPLOMAS
 from .instroom import INSTROOM
 from .motor import Context, Profiel, vragen
+from .personeel import PERSONEEL
 from .prognose import PROGNOSE
 from .studenten import STUDENTEN
 from .uitval import UITVAL
@@ -23,11 +24,12 @@ if TYPE_CHECKING:
     from ..gespreksafbakening import Gespreksafbakening
 
 # De volgorde bepaalt welk profiel een vraag krijgt: uitval staat eerst, want "hoeveel eerstejaars vallen uit" vraagt
-# uitval, geen instroom (#1369), en voor prognose, want "voortijdig schoolverlaters" is geen "schoolverlaters";
+# uitval, geen instroom (#1369), en voor prognose, want "voortijdig schoolverlaters" is geen "schoolverlaters"; personeel
+# staat erna en voor de tellingen van studenten (#1356): "hoeveel medewerkers" telt geen studenten;
 # instroom en vacatures noemen een eigen woord ("eerstejaars", "vacatures") dat ook in een telling van studenten of
 # diploma's kan staan; prognose staat voor diploma's ("arbeidsmarktperspectief van afgestudeerden"); studenten is het
 # laatste, de telling van personen waar geen ander woord bij staat.
-PROFIELEN: tuple[Profiel, ...] = (UITVAL, INSTROOM, VACATURES, PROGNOSE, DIPLOMAS, STUDENTEN)
+PROFIELEN: tuple[Profiel, ...] = (UITVAL, PERSONEEL, INSTROOM, VACATURES, PROGNOSE, DIPLOMAS, STUDENTEN)
 
 
 def kies(ctx: Context) -> Profiel | None:

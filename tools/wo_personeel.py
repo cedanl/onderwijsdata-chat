@@ -10,7 +10,8 @@ Wat hier in code staat en niet bij het model (ADR-001, epic #191):
   mbo-instelling krijgt een vaste melding zonder cijfers, net als de vier wo-instellingen die niet in WOPI staan;
 - elk getal is een som over de records van de draaitabellen (`onderwijsbronnen.unl`), nooit over getoonde cellen
   met een rij "Totaal"; wetenschappelijk personeel, OBP, vast en tijdelijk en het aandeel vrouwen rekent de code uit;
-- één GEZO-variant per aanroep, en die variant staat in de bronregel;
+- één GEZO-variant per aanroep, en die variant staat in de bronregel; zonder GEZO geeft de tool het totaal met GEZO
+  ernaast (`met_gezo`, #1356: zelfde jaar, eenheid en instelling, met het verschil uit code), of null met de reden;
 - breuken in de reeks (GEZO vóór 2006, docent en onderzoeker vóór 2005, vast/tijdelijk vóór 2003) geven een weigering
   of een vaste zin, nooit een stil afwijkend getal;
 - de vaste voorbehouden (peildatum, fte is geen personen, wat niet meetelt) komen altijd mee.
@@ -110,7 +111,10 @@ ZONDER_GEZO = (
     "mét GEZO"
 )
 GEZO_UITLEG = {
-    "excl": f"{ZONDER_GEZO}; die variant alleen als de gebruiker er uitdrukkelijk om vraagt.",
+    "excl": (
+        f"{ZONDER_GEZO}; die variant alleen als de gebruiker er uitdrukkelijk om vraagt. De keuze 'Met Gezondheid' in "
+        "het formulier is zo'n verzoek."
+    ),
     "incl": (
         "Met het HOOP-gebied Gezondheid (GEZO), zoals het kopcijfer van UNL. Vóór 2006 is deze variant niet "
         "vergelijkbaar: toen ging het medische personeel over naar de umc's."
@@ -153,6 +157,13 @@ TELT = {
     ),
 }
 GEZO_KORT = {"excl": "zonder het HOOP-gebied Gezondheid (GEZO)", "incl": "met het HOOP-gebied Gezondheid (GEZO)"}
+
+# Bij een totaal zonder GEZO (#1356): de eerste alinea zegt dat, en hoeveel de variant met GEZO scheelt.
+MET_GEZO_INSTRUCTIE = (
+    "Zeg in de eerste alinea dat het totaal zonder het HOOP-gebied Gezondheid (GEZO) is, en hoeveel het totaal met GEZO "
+    "scheelt (`met_gezo.verschil`, het totaal in `met_gezo.totaal`); is `met_gezo` null, zeg dan dat de bron die "
+    "variant voor dit jaar niet heeft (`met_gezo_reden`). Reken het verschil niet zelf."
+)
 
 _NOG_NIET = (
     "Uitsplitsing naar HOOP-gebied, salarisgroep of fte per leeftijd zit (nog) niet in deze tool; noem er geen cijfers "
@@ -449,6 +460,31 @@ def _uitkomst(df: pd.DataFrame, keuze: Keuze, herkomst: unl.Herkomst) -> dict:
     return uit
 
 
+def _met_gezo(wopi: unl.Wopi, keuze: Keuze, zonder: pd.DataFrame) -> tuple[dict | None, str | None]:
+    """Het totaal met GEZO naast een totaal zonder (#1356): zelfde jaar (het laatste van de keuze), eenheid en instelling,
+    met het verschil uit code; (None, reden) als de bron die variant voor dat jaar niet heeft."""
+    jaar = keuze.jaren[-1]
+    if jaar < GEZO_VANAF:
+        return (
+            None,
+            f"Met GEZO is vóór {GEZO_VANAF} niet vergelijkbaar (overgang van het medische personeel naar de umc's).",
+        )
+    geen = f"De bron heeft voor {jaar} geen variant met GEZO."
+    if jaar not in _beschikbaar(wopi, keuze.tabel, "incl"):
+        return None, geen
+    met = reken(
+        wopi.frame(keuze.tabel, "incl", "totaal"),
+        None,
+        Keuze(keuze.brin, keuze.naam, keuze.eenheid, "geen", "incl", (jaar,)),
+    )
+    if met.empty:
+        return None, geen
+    totaal = met["totaal"].iloc[0]
+    eigen = zonder.loc[zonder["jaar"] == jaar, "totaal"].iloc[0]
+    rond = (lambda x: round(float(x), 2)) if keuze.maat == "fte" else int
+    return {"jaar": jaar, "totaal": rond(totaal), "verschil": rond(totaal - eigen)}, None
+
+
 def _keuze(instelling, jaar, reeks, uitsplitsing, eenheid, gezo, wopi: unl.Wopi) -> Keuze | str:
     eenheid = str(eenheid or "fte").lower()
     gezo = str(gezo or "excl").lower()
@@ -498,7 +534,13 @@ def get_wo_personeel(
         return keuze
     vrouwen = wopi.frame(keuze.tabel, keuze.gezo, "vrouwen") if keuze.uitsplitsing == "geslacht" else None
     df = reken(wopi.frame(keuze.tabel, keuze.gezo, "totaal"), vrouwen, keuze)
-    return json.dumps(_uitkomst(df, keuze, wopi.herkomst), ensure_ascii=False, separators=(",", ":"))
+    uit = _uitkomst(df, keuze, wopi.herkomst)
+    if keuze.gezo == "excl":
+        uit["met_gezo"], reden = _met_gezo(wopi, keuze, df)
+        if reden:
+            uit["met_gezo_reden"] = reden
+        uit["instructie"] = f"{uit['instructie']} {MET_GEZO_INSTRUCTIE}"
+    return json.dumps(uit, ensure_ascii=False, separators=(",", ":"))
 
 
 # --- het dashboard ---------------------------------------------------------------------------------------------
