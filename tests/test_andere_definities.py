@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 import pytest
 
-from agent import controlestappen
+from agent import controlestappen, verschilverklaring
 from agent.citaties import citaties
 from agent.controles import maak_getalcontrole
 from agent.history import zonder_vaste_blokken
@@ -27,7 +27,7 @@ from tools import andere_definities, cbs_standaard, maten, store
 from tools.duo import get_duo_data
 from tools.maten import MATEN, MBO_STUDENTEN_LANDELIJK, get_maat
 from tools.query import query_data
-from tools.schemas import TOOL_GET_MAAT, TOOL_QUERY_DATA
+from tools.schemas import TOOL_DATASET_PROFIEL, TOOL_GET_MAAT, TOOL_QUERY_DATA, TOOL_RUN_ANALYSIS
 
 _INCL, _EXCL, _BOL, _BBL = "A025290", "A041867", "A041868", "A025293"
 _VAST = {"Geslacht": "T001038", "Niveau": "T001336", "Herkomstland": "T001040", "GeboortelandOuders": "T001638"}
@@ -393,3 +393,66 @@ def test_de_regel_staat_er_precies_als_het_label_vaste_maat(uu):
         controles = _uu_controles(*stappen)
         assert bool(controles.definities) == (vaste_maat(stappen) is not None), [t for t, _ in stappen]
     assert vaste_maat([hoofd, master]) is None and _uu_controles(hoofd, master).definities == []
+
+
+# --- de knop houdt de andere definities, ook buiten een vaste maat (#1403) ----------------------------------------
+# "De MBO Raad noemt 467.500": het model zette naast get_maat een run_analysis (475.460 − 467.500). De regel "Andere
+# definities" valt dan weg (#1366), maar de knop "Wijkt af van je eigen cijfer?" kent de grootte van extranei wel: code
+# rekent haar stil uit, zonder stap in de redeneerkaart.
+
+
+def _knop(stappen: list[tuple[str, str]], vragen: tuple[str, ...]) -> tuple[controlestappen.Controles, list, dict]:
+    events: list[dict] = []
+
+    async def emit(ev):
+        events.append(ev)
+
+    async def draai():
+        with cbs_standaard.gesprek(list(vragen)):
+            return await controlestappen.voer_uit(stappen, emit)
+
+    controles = asyncio.run(draai())
+    session: dict = {}
+    hoofd = verschilverklaring.onthoud(session, stappen, controles)
+    assert hoofd is not None
+    return controles, events, session["hoofdgetallen"][hoofd["id"]]
+
+
+def test_naast_run_analysis_geen_regel_maar_de_knop_kent_zonder_extranei(bron):
+    hoofd = _hoofdstap()
+    analyse = (TOOL_RUN_ANALYSIS, json.dumps({"resultaat": 7960}))
+
+    controles, events, info = _knop([hoofd, analyse], (_VRAAG,))
+
+    assert controles.definities == [] and controles.stappen == []
+    assert not any(regel.startswith(KOP_DEFINITIES) for regel in controles.regels())
+    assert controles.bewijs() == []
+    # Stil: geen stap in de redeneerkaart.
+    assert events == []
+    assert info["alternatieven"]["zonder extranei"] == 465820
+
+    tekst = verschilverklaring.verklaar(467500, info)["tekst"]
+    assert "Extranei (examendeelnemers): ons getal telt ze mee: verklaart ongeveer 9.640." in tekst
+    assert verschilverklaring.ONBEKEND not in tekst.split("Extranei", 1)[1].split("\n", 1)[0]
+
+
+def test_onder_een_vaste_maat_krijgt_de_knop_dezelfde_definities_als_de_regel(bron):
+    controles, events, info = _knop([_hoofdstap()], (_VRAAG,))
+
+    assert controles.definities and controles.knopdefinities == controles.definities
+    assert any(ev.get("type") == "tool_start" for ev in events)
+    assert info["alternatieven"]["zonder extranei"] == 465820
+
+
+def test_eerstejaars_ho_naast_dataset_profiel_vult_alleen_voltijd_voor_de_knop(uu):
+    vraag = "Hoeveel eerstejaars had de Universiteit Utrecht in 2024/25?"
+    with cbs_standaard.gesprek([vraag]):
+        hoofd = (TOOL_GET_MAAT, get_maat(maten.EERSTEJAARS_HO, _UU, vorm=maten.ALLE, schooljaren=["2024/25"]))
+    key = json.loads(hoofd[1])["data_key"]
+    profiel = (TOOL_DATASET_PROFIEL, json.dumps({"data_key": key, "kolommen": []}))
+    assert vaste_maat([hoofd, profiel]) is None
+
+    controles, events, info = _knop([hoofd, profiel], (vraag,))
+
+    assert controles.definities == [] and events == []
+    assert info["alternatieven"].get("alleen voltijd") == 5218

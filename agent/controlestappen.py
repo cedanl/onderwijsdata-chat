@@ -6,6 +6,8 @@ Eén plek voor de regels onder het antwoord die op de recepten van `get_maat` re
   get_maat-aanroep op dezelfde afbakening die code zet, niet het model. Wijkt er een meer af dan de drempel (1%), dan
   noemt de regel de getallen; anders de vaste zin "andere definities geven hetzelfde beeld", zonder getallen. Alleen
   onder een vaste maat (`vaste_maat`, #1366): met een andere datastap naast get_maat is N niet het antwoordgetal.
+  Daarbuiten rekent code ze stil uit, zonder stap in de redeneerkaart, alleen voor de groottes van de knop "Wijkt af van
+  je eigen cijfer?" (`knopdefinities`, #1403).
 - **Ter controle** (#1259): een maat uit de gecureerde koppeltabel (`data/bronparen.toml`) krijgt het getal van de
   andere bron op hetzelfde niveau, het verschil (absoluut en in %) en de bekende redenen uit de tabel. Boven de drempel
   van het paar zonder reden: "verschil, reden niet vastgesteld". Nooit "fout".
@@ -26,7 +28,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 
 from core.errors import log_interne_fout
-from tools import afbreken, andere_definities, bronparen, maten, outcome, periode
+from tools import afbreken, andere_definities, bronparen, dispatch, maten, outcome, periode
 from tools.schemas import TOOL_GET_MAAT, TOOL_VERGELIJKINGSGROEP
 
 from .loop import _EVENT_OUTPUT_CHARS, ToolCall, codestap
@@ -185,6 +187,9 @@ class Controles:
     """Wat code na het antwoord rekende: per soort de uitkomsten, en de stappen die het deed (voor de citaties)."""
 
     definities: list[Definitiecontrole] = field(default_factory=list)
+    # De andere definities voor de knop "Wijkt af van je eigen cijfer?" (#1403): ook buiten een vaste maat, stil
+    # uitgerekend. Geen regel, bewijs of rapport leest ze; alleen `verschilverklaring._alternatieven`.
+    knopdefinities: list[Definitiecontrole] = field(default_factory=list)
     kruiscontroles: list[Kruiscontrole] = field(default_factory=list)
     groepen: list[str] = field(default_factory=list)  # de zinnen bij de vergelijkingsgroep
     stappen: list[Stap] = field(default_factory=list)
@@ -254,7 +259,18 @@ async def _kruisstap(paar: bronparen.Bronpaar, startjaar: int, emit: Emit, on_re
     return result
 
 
-async def _definities(result: str, parsed: dict, emit: Emit, on_result: StapHook | None, stappen: list[Stap]):
+async def _stille_stap(name: str, args: dict) -> str:
+    """Een get_maat-aanroep van code zonder event, snippet of stap: alleen het resultaat (voor de knop, #1403)."""
+    with maten.codestap():
+        result, _ = await afbreken.in_thread(dispatch, name, args)
+    return str(result)
+
+
+async def _definities(
+    result: str, parsed: dict, emit: Emit | None, on_result: StapHook | None, stappen: list[Stap] | None
+):
+    """De andere definities bij één get_maat-resultaat. Zonder `emit` stil: geen stap in de redeneerkaart, in de
+    citaties of in het bewijs (`stappen` blijft dan None)."""
     aanroepen = andere_definities.aanroepen(result)
     hoofd = andere_definities.hoofdgetal(parsed)
     if not aanroepen or hoofd is None or not hoofd.waarde:
@@ -263,14 +279,19 @@ async def _definities(result: str, parsed: dict, emit: Emit, on_result: StapHook
     onderwerp = instelling.get("naam") if isinstance(instelling, dict) else None
     controle = Definitiecontrole(hoofd, onderwerp)
     for alternatief, args in aanroepen:
-        alt = await _stap(TOOL_GET_MAAT, args, emit, f"{LABEL_DEFINITIE}: {alternatief.naam}", on_result)
+        if emit is None:
+            alt = await _stille_stap(TOOL_GET_MAAT, args)
+        else:
+            alt = await _stap(TOOL_GET_MAAT, args, emit, f"{LABEL_DEFINITIE}: {alternatief.naam}", on_result)
         waarde = andere_definities.waarde_in(alt, hoofd.startjaar)
         pct = andere_definities.verschil_pct(waarde, hoofd.waarde) if waarde is not None else None
         if waarde is None or pct is None:
-            stappen.append((TOOL_GET_MAAT, alt))
+            if stappen is not None:
+                stappen.append((TOOL_GET_MAAT, alt))
             continue
         # Het verschil dat de regel noemt, staat in de stap: zo is ook het percentage gedekt in de getalcontrole.
-        stappen.append((TOOL_GET_MAAT, _met_vergelijking(alt, hoofdgetal=hoofd.waarde, verschil_pct=pct)))
+        if stappen is not None:
+            stappen.append((TOOL_GET_MAAT, _met_vergelijking(alt, hoofdgetal=hoofd.waarde, verschil_pct=pct)))
         key = _json(alt).get("data_key")
         controle.uitkomsten.append(Alternatiefuitkomst(alternatief.naam, alternatief.uitleg, waarde, pct, key))
     return controle
@@ -309,13 +330,18 @@ async def voer_uit(steps: list[Stap], emit: Emit, on_result: StapHook | None = N
 
     De andere definities alleen als het antwoord het get_maat-totaal is: onder dezelfde voorwaarde als het label
     "Vaste maat" (#1366). Zet het model naast get_maat een andere datastap (bv. query_data met een deelselectie), dan
-    is het getal van get_maat niet het antwoordgetal en zou "telt dit antwoord N" niet kloppen."""
+    is het getal van get_maat niet het antwoordgetal en zou "telt dit antwoord N" niet kloppen. Dan rekent code ze stil
+    uit, alleen voor de knop (`knopdefinities`, #1403): geen regel, stap of bewijs."""
     controles = Controles(groepen=groepzinnen(steps))
     definities = _onder_vaste_maat(steps)
     for result, parsed in _get_maat_resultaten(steps):
         try:
-            if definities and (d := await _definities(result, parsed, emit, on_result, controles.stappen)) is not None:
-                controles.definities.append(d)
+            if definities:
+                if (d := await _definities(result, parsed, emit, on_result, controles.stappen)) is not None:
+                    controles.definities.append(d)
+                    controles.knopdefinities.append(d)
+            elif (d := await _definities(result, parsed, None, None, None)) is not None:
+                controles.knopdefinities.append(d)
             if (k := await _kruiscontrole(parsed, emit, on_result, controles.stappen)) is not None:
                 controles.kruiscontroles.append(k)
         except asyncio.CancelledError:
