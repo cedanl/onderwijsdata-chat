@@ -302,7 +302,11 @@ def _rio(fout) -> str:
 
 
 # Per bron de tool en een stuk van zijn herstelhint (de hint die bij een weigering wel hoort).
-_BRONNEN = {"cbs": (_cbs, "get_cbs_dimension"), "duo": (_duo, "Andere bestanden"), "rio": (_rio, "Resource 'erkenningen'")}
+_BRONNEN = {
+    "cbs": (_cbs, "get_cbs_dimension"),
+    "duo": (_duo, "Andere bestanden"),
+    "rio": (_rio, "Resource 'erkenningen'"),
+}
 
 
 @pytest.mark.parametrize("bron", list(_BRONNEN))
