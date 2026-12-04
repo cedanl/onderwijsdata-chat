@@ -900,7 +900,7 @@ en zonder opleidingsniveau.
 
 - **Resultaat:** `laatste_kwartaal` en `gemiddelde` (van de laatste 4 kwartalen) van de gekozen sectie of het totaal,
   elk met `periode` ("2026 3e kwartaal", "2025 4e kwartaal t/m 2026 3e kwartaal"), `vacatures` (een aantal; CBS
-  publiceert duizendtallen), `voorlopig` en `status` (`voorlopig`, `definitief` of `geen gegevens`). `bron` noemt CBS,
+  publiceert duizendtallen met één decimaal (op honderdtallen)), `voorlopig` en `status` (`voorlopig`, `definitief` of `geen gegevens`). `bron` noemt CBS,
   de titel, de link naar de tabel in StatLine en de licentie (CC BY 4.0).
 - **`rijen` en `data_key`:** het totaal plus de gekozen sectie of alle secties, per sectie het laatste kwartaal en het
   gemiddelde (`PROVINCIE`, `SECTIE`, `MAAT`, `Perioden`, `Periodestatus`, `VACATURES`); dezelfde tabel staat in de
