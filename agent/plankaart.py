@@ -39,6 +39,7 @@ from tools.schemas import (
     TOOL_GET_MAAT,
     TOOL_GET_MBO_INDICATOREN,
     TOOL_GET_ONTSTANE_VACATURES,
+    TOOL_GET_RENDEMENT_MBO,
     TOOL_GET_RIO_DATA,
     TOOL_GET_RIO_INSTELLING,
     TOOL_GET_ROA_BENCHMARK,
@@ -76,6 +77,7 @@ LAADSTAPPEN = frozenset(
         TOOL_GET_INSPECTIEOORDEEL,
         TOOL_GET_INSPECTIEOORDEEL_VO,
         TOOL_GET_MBO_INDICATOREN,
+        TOOL_GET_RENDEMENT_MBO,
         TOOL_GET_ACCREDITATIE,
         TOOL_GET_COLLEGEGELD,
         TOOL_GET_BESTUURSFINANCIEN,
@@ -103,6 +105,7 @@ _BRONNAAM = {
     TOOL_GET_INSPECTIEOORDEEL: "Onderwijsinspectie: oordelen",
     TOOL_GET_INSPECTIEOORDEEL_VO: "Onderwijsinspectie: oordelen vo",
     TOOL_GET_MBO_INDICATOREN: "Mbo-indicatoren",
+    TOOL_GET_RENDEMENT_MBO: "Diploma's na 3 jaar per eerstejaars (mbo)",
     TOOL_GET_ACCREDITATIE: "NVAO: accreditaties",
     TOOL_GET_COLLEGEGELD: "Collegegeld",
 }

@@ -29,6 +29,7 @@ from tools import (
     inspectie_vo,
     mbo_indicatoren,
     periode,
+    rendement_mbo,
     store,
     studiekeuze,
     wo_personeel,
@@ -50,6 +51,7 @@ from tools.schemas import (
     TOOL_GET_INSPECTIEOORDEEL,
     TOOL_GET_INSPECTIEOORDEEL_VO,
     TOOL_GET_MBO_INDICATOREN,
+    TOOL_GET_RENDEMENT_MBO,
     TOOL_GET_RIO_INSTELLING,
     TOOL_GET_ROA_BENCHMARK,
     TOOL_GET_STUDIEKEUZE,
@@ -265,6 +267,9 @@ _BESTANDSBRONNEN = {
     TOOL_GET_STUDIEKEUZE: f"{studiekeuze.BRONNAAM}{SCHEIDING}{studiekeuze.BRONTITEL}",
     # De vergelijkingsgroep van Mijn instelling (#1267): de bronregel komt uit de tool zelf (`bron.regel`).
     TOOL_VERGELIJKINGSGROEP: "DUO",
+    # Diploma's na 3 jaar per eerstejaars van Mijn instelling: de bronregel komt uit de tool zelf (`bron.regel`), met de
+    # instromende en gediplomeerde mbo-studenten en hun versie uit het bronblok van het dashboard.
+    TOOL_GET_RENDEMENT_MBO: rendement_mbo.BRONNAAM,
 }
 # Welke velden van `bron` in de bronregel komen, en met welk woord ervoor.
 _BRONVELDEN = {"editie": "editie", "peildatum": "peildatum", "versie": "versie van", "opgehaald": "opgehaald op"}

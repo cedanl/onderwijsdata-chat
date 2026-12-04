@@ -212,6 +212,8 @@ adres van de hoofdvestiging.
 **Twee-stap patroon:**
 DUO-data wordt in twee stappen geladen: eerst `get_duo_data` (schema + preview), dan `query_data` (gefilterde rijen). Eenmaal geladen data wordt hergebruikt binnen een gesprek via de sessiecache.
 
+**Diploma's na 3 jaar per eerstejaars (mbo):** de verhouding van het dashboard Mijn instelling, uit `instromende-mbo-studenten` en `gediplomeerde-mbo-studenten`, haalt de chat zonder deze twee stappen met `get_rendement_mbo`: dezelfde lader, cijfers en definitie als het dashboard (zie [Tools](tools.md#get_rendement_mbo) en [Dashboards](dashboards.md#diplomas-na-3-jaar-per-eerstejaars-mbo-en-geen-rendement-bij-hbo-en-wo)).
+
 **Voorbeeldvragen:**
 - *"Laad de dataset over studentprognoses MBO en maak een trendgrafiek."*
 - *"Vergelijk de diplomering in de sector techniek voor 2020-2023."*

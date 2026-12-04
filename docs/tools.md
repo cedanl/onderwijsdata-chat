@@ -646,6 +646,35 @@ uit DUO's indicatoren per instelling (`tools/mbo_indicatoren.py`).
 
 ---
 
+## get_rendement_mbo
+
+Diploma's na 3 jaar per eerstejaars van een mbo-instelling, zoals op het dashboard Mijn instelling
+(`tools/rendement_mbo.py`).
+- **Route:** de tool vraagt dezelfde lader als het dashboard (`data.dashboard.load_dashboard_rendement`) en rekent zelf
+  niets. Het model roept haar aan bij een vraag naar het rendement of de diploma's na 3 jaar per eerstejaars van een
+  mbo-instelling; koos de gebruiker het diplomaresultaat, dan is het `get_mbo_indicatoren`.
+- **Resultaat:** per cohort (het schooljaar van de eerstejaars) de verhouding in `rendement_per_jaar`, en in
+  `weggelaten` elk cohort zonder verhouding met zijn reden. Verder `definitie` (naam, termijn, definitie,
+  `niet_meegeteld`, `wel_meegeteld`), `laatste_jaar`, het regiogemiddelde (`benchmark_label`,
+  `benchmark_populatie`, `benchmark_rendement`, `benchmark_n_per_jaar`), het bronblok van het dashboard (`bronnen`)
+  en `perioden`.
+  - De peers zelf staan er niet in, alleen het gemiddelde: zo blijft het resultaat klein.
+  - Een `noot` zegt dat het een ruwe verhouding is en geen cohortrendement, dat teller en noemer ondergrenzen zijn
+    (DUO laat cellen met 1 tot en met 4 studenten leeg) en dat het niet het diplomaresultaat is.
+  - Laadde een onderdeel niet (de eerstejaars), dan staat het in `niet_beschikbaar` en zegt de noot dat.
+- **Geen cijfers:** een hbo- of wo-instelling krijgt alleen de reden van de lader (`geen_rendement`); een onbekende
+  instelling `gevonden: false` met een melding. Ligt DUO eruit, dan volgt een foutmelding (`bron_onbereikbaar`)
+  zonder getal.
+- **Bronregel:** de app zet "DUO · Instromende mbo-studenten, versie van …; Gediplomeerde mbo-studenten, versie van
+  …; …: diploma's na 3 jaar per eerstejaars, zoals op het dashboard Mijn instelling" onder het antwoord. De regel
+  komt uit de tool (`bron.regel`), met de versie van elk bestand uit het bronblok.
+
+| Parameter | Type | Beschrijving |
+|-----------|------|-------------|
+| `instelling` | string | Officiële naam of alias van de mbo-instelling, bijv. `"Curio"` |
+
+---
+
 ## get_bestuursfinancien
 
 De financiële positie van het bestuur (bevoegd gezag) van een mbo-, hbo- of wo-instelling, uit DUO's financiële

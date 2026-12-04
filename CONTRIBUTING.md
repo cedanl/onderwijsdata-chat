@@ -80,6 +80,9 @@ hebben gouden tests met verwachte getallen in `tests/test_gouden_*.py`, op bevro
 `tests/fixtures/gouden/` (fixture `gouden`; #870). `bronnen.json` noemt per bestand de
 bron en de ophaaldatum. Ververs ze met `uv run python scripts/gouden_testfixtures.py` en reken de verwachte waarden
 daarna opnieuw na met pandas op de nieuwe bestanden (de berekening staat bij elke test).
+`get_rendement_mbo` rekent niet zelf: ze geeft de verhoudingen van de dashboardlader
+(`data.dashboard.load_dashboard_rendement`). Haar test (`tests/test_rendement_mbo_tool.py`) vergelijkt het resultaat met
+die lader op de bevroren DUO-fixtures; de getallen zelf zijn met pandas nagerekend in `tests/test_dashboard_rendement.py`.
 `get_bestuursfinancien` rekent in het pakket (`onderwijsbronnen.duo.financien`); zijn tests draaien op synthetische
 xlsx-bestanden en eenheden (`packages/onderwijsbronnen/tests/test_financien.py`, `tests/test_financien.py`, #935), met de
 snippet als equivalentietest.
