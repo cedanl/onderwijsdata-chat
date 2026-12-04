@@ -165,12 +165,12 @@ def _bewijs(naam: str, argumenten: dict[str, Any], resultaat: dict[str, Any]) ->
         return bewijs
     kaal = catalog.bron_id(argumenten["dataset_id"])
     if leverancier := catalog.leverancier(kaal):
-        documentatie = resultaat.get("documentatie")
         bewijs |= {
             "bron": leverancier,
             "dataset_id": kaal,
             "peildatum": catalog.catalogus_laatste_update(kaal),
-            "verwijzing": documentatie.get("url") if isinstance(documentatie, dict) else None,
+            # Dezelfde link als de bronregel in de chat: de DUO-datasetpagina of de StatLine-tabelpagina.
+            "verwijzing": catalog.documentatie_url(kaal),
         }
     return bewijs
 

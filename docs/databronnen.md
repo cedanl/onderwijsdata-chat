@@ -825,6 +825,10 @@ Een CBS-regel eindigt met de dag waarop CBS de tabel het laatst bijwerkte en de 
 
 Elke regel is een link naar de bronpagina van die dataset, die in een nieuw tabblad opent. Het is dezelfde link als onder een grafiek in een rapport: voor CBS de StatLine-tabelpagina, voor de andere bronnen de documentatie-URL uit de catalogus. Op een telefoon is de hele regel aan te tikken.
 
+Het bronblok van een dashboard (`url`) en `bewijs.verwijzing` in de MCP-server geven dezelfde link, zonder het bestand:
+bij DUO de datasetpagina, niet het datasetsoverzicht (`…/dataset/<id>`), en bij CBS de StatLine-tabelpagina, niet de
+OData-JSON. Kent de catalogus de dataset of de link niet, dan is er geen link.
+
 | Bron | Link naar |
 |------|-----------|
 | CBS | de tabelpagina op StatLine, bijv. `https://opendata.cbs.nl/#/CBS/nl/dataset/85423NED/table` (niet de OData-JSON; het ID in de spelling van de catalogus) |

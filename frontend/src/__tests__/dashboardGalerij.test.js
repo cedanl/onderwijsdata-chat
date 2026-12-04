@@ -74,8 +74,8 @@ describe('bronlinks van een dashboard (#921)', () => {
   it('melden dat ze in een nieuw tabblad openen, in naam en met een zichtbare cue', async () => {
     // Regels van het bronblok uit de payload (#904).
     const bronnen = [
-      { bron: 'DUO', dataset: 'p01hoinges', titel: 'Ingeschrevenen hoger onderwijs', url: 'https://onderwijsdata.duo.nl/dataset/p01hoinges' },
-      { bron: 'DUO', dataset: 'mbo-studenten-per-instelling', titel: 'Mbo-studenten per instelling', url: 'https://onderwijsdata.duo.nl/dataset/mbo-studenten-per-instelling' },
+      { bron: 'DUO', dataset: 'p01hoinges', titel: 'Ingeschrevenen hoger onderwijs', url: 'https://onderwijsdata.duo.nl/datasets/p01hoinges' },
+      { bron: 'DUO', dataset: 'mbo-studenten-per-instelling', titel: 'Mbo-studenten per instelling', url: 'https://onderwijsdata.duo.nl/datasets/mbo-studenten-per-instelling' },
     ]
     await toon(createElement(DashboardSources, { sources: bronnen }))
     const links = [...container.querySelectorAll('.dashboard-sources-list a')]

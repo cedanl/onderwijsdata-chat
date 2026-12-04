@@ -79,7 +79,7 @@ De footer, de bronbadge en de ROA-teksten bij de grafieken tonen dit blok; de fr
   "bron": "DUO",
   "dataset": "gediplomeerde-mbo-studenten",
   "titel": "Gediplomeerde mbo-studenten",
-  "url": "https://onderwijsdata.duo.nl/dataset/gediplomeerde-mbo-studenten",
+  "url": "https://onderwijsdata.duo.nl/datasets/gediplomeerde-mbo-studenten",
   "bestanden": [{"resource": 0, "resource_id": "…", "last_modified": "2026-04-08T03:04:43"}],
   "editie": null,
   "last_modified": "2026-04-08T03:04:43",

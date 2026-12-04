@@ -5,8 +5,10 @@ ROA in `_roa` van data/arbeidsmarkt.py, de vacatures van CBS (83599NED) in `_tab
 `_export` van data/dashboard_opleidingen.py. Een bron die niet laadde, meldt niets en staat er dus niet in;
 hij staat in `niet_beschikbaar` (#901). Per dataset één regel, in de volgorde waarin het dashboard ze laadde:
 
-- `bron`, `dataset`, `titel` en `url`: de titel en documentatielink uit de riodata-catalogus, zoals de chat de bron
-  noemt (`catalogus_titel`).
+- `bron`, `dataset`, `titel` en `url`: de titel uit de riodata-catalogus, zoals de chat de bron noemt
+  (`catalogus_titel`), en dezelfde link als de bronregel in de chat en het rapport (`catalog.documentatie_url`): bij
+  DUO de datasetpagina, bij CBS de StatLine-tabelpagina. Een bron die die functie niet kent (de Studiekeuzedatabase)
+  houdt het http(s)-adres uit haar catalogusrecord.
 - `editie`, `last_modified` en `peilmoment`: de versie van wat er geladen is. DUO: `last_modified` per bestand (#717)
   en het peilmoment in de woorden van de bronregel in de chat ("versie van 08-04-2026"). ROA: de editie uit het schema
   van riodata, het SIS-jaar uit de thema's van het bestand (`sis`, #1091) en de kolom `versie` van het bestand.
@@ -31,7 +33,7 @@ from collections.abc import Callable, Iterable, Mapping
 import onderwijsbronnen
 
 from data import arbeidsmarkt
-from tools import bestandsversie
+from tools import bestandsversie, catalog
 from tools.scopeprofiel import dataset_id
 
 
@@ -122,6 +124,11 @@ _VERSIE: dict[str, Callable[[list[Mapping]], dict]] = {"DUO": _duo, "CBS": _cbs,
 _VERSIE_PER_DATASET: dict[str, Callable[[list[Mapping]], dict]] = {"financien": _editie, "unl:wopi": _editie}
 
 
+def _http(url: object) -> str | None:
+    """Alleen een http(s)-adres wordt een link, zoals in `catalog.documentatie_url`: de regel komt in HTML terecht."""
+    return url if isinstance(url, str) and url.lower().startswith(("https://", "http://")) else None
+
+
 def _regel(bron: str, dataset: str, meldingen: list[Mapping]) -> dict:
     record = _catalogus().get(dataset, {})
     tijd = (record.get("_zoekkaart") or {}).get("tijd") or {}
@@ -130,7 +137,7 @@ def _regel(bron: str, dataset: str, meldingen: list[Mapping]) -> dict:
         "bron": bron,
         "dataset": dataset,
         "titel": record.get("bron") or dataset,
-        "url": (record.get("documentatie") or {}).get("url"),
+        "url": catalog.documentatie_url(dataset) or _http((record.get("documentatie") or {}).get("url")),
         "editie": None,
         "last_modified": None,
         "peilmoment": None,

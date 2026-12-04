@@ -47,7 +47,7 @@ const badge = () => [...container.querySelectorAll('.meta-badge')].map(b => b.te
 // Regels zoals data/bronblok.py ze geeft.
 const OPGEHAALD = '2026-11-05T09:30:00+00:00'
 const duo = (dataset, titel, extra = {}) => ({
-  bron: 'DUO', dataset, titel, url: `https://onderwijsdata.duo.nl/dataset/${dataset}`,
+  bron: 'DUO', dataset, titel, url: `https://onderwijsdata.duo.nl/datasets/${dataset}`,
   editie: null, last_modified: '2026-04-08T03:04:43', peilmoment: 'versie van 08-04-2026', peildatum: '1 oktober',
   voorlopig: false, voorlopig_jaren: [], opgehaald_op: OPGEHAALD, ...extra,
 })
@@ -150,7 +150,7 @@ describe('arbeidsmarkt: bronnen uit de payload (#904, #917)', () => {
     expect(links[1].href).toBe('https://opendata.cbs.nl/#/CBS/nl/dataset/83599NED/table')
     expect(details()[1]).toContain('licentie CC BY 4.0')
     expect(details()[1]).toContain('voorlopig')
-    expect(links[0].href).toBe('https://onderwijsdata.duo.nl/dataset/gediplomeerde-mbo-studenten')
+    expect(links[0].href).toBe('https://onderwijsdata.duo.nl/datasets/gediplomeerde-mbo-studenten')
     expect(links[2].href).toBe('https://doi.org/10.34894/DVQTOG')
     expect(details()[2]).toContain('editie 2026, SIS 2025')
     expect(details()[0]).toContain('cijfers 2025 voorlopig')
