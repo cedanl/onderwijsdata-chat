@@ -68,7 +68,7 @@ def test_de_telling_noemt_de_precisie_van_cbs_en_geen_afronding_op_duizendtallen
     assert "rondt af" not in telling and "afgerond" not in telling
 
 
-@pytest.mark.parametrize("sectie", ["Q", "q","Gezondheids- en welzijnszorg", "Q Gezondheids- en welzijnszorg"])
+@pytest.mark.parametrize("sectie", ["Q", "q", "Gezondheids- en welzijnszorg", "Q Gezondheids- en welzijnszorg"])
 def test_een_sectie_als_letter_of_naam(sectie):
     uit = json.loads(get_vacatures("Gelderland", sectie=sectie))
 
