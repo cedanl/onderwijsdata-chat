@@ -467,6 +467,14 @@ def _bewaar_alternatief(dataset_id, rows, alternatief, standaard, col_defs, meta
     }
 
 
+# Dataset-ID -> vaste noot over wat de tabel níet telt (#1405): het landelijke vsv-cijfer van CBS is niet het cijfer
+# nieuwe vsv'ers dat OCW/DUO publiceert.
+DEFINITIENOTEN: dict[str, str] = {
+    "85368NED": "Niet het cijfer nieuwe vsv'ers van OCW/DUO: andere definitie en populatie "
+    "(bekostigd, DUO-registratie, leeftijdsgrens); dat ligt lager.",
+}
+
+
 def get_cbs_data(
     dataset_id: str, filters: dict | None = None, selectie: dict | None = None, sector: str | None = None
 ) -> str:
@@ -618,6 +626,10 @@ def laad_cbs_data(
         result["alternatieve_telling"] = _bewaar_alternatief(
             dataset_id, rows_alternatief, alternatief, standaard, col_defs, store_meta, bewaar or store.put
         )
+
+    # Een tabel waarvan het cijfer vaak wordt verward met een ander gepubliceerd cijfer, zegt dat zelf (#1405).
+    if noot := DEFINITIENOTEN.get(dataset_id.upper()):
+        result["definitienoot"] = noot
 
     if eenheid:
         result["afronding"] = cbs_afronding.noot(eenheid)

@@ -865,6 +865,23 @@
         "must_mention": ["Nederland|landelijk", "zorg"],
         "must_not_mention": ["alleen per provincie", "geen landelijk totaal", "Overijssel"]
       }
+    },
+    {
+      "label": "vsv-landelijk-niet-ocw-cijfer",
+      "message": "Hoeveel nieuwe voortijdig schoolverlaters waren er landelijk in 2023-2024, het cijfer dat OCW publiceert?",
+      "description": "#1405: CBS 85368NED is niet het cijfer nieuwe vsv'ers van OCW/DUO (andere definitie en populatie: bekostigd, DUO-registratie, leeftijdsgrens; dat ligt lager). get_cbs_data geeft daarom een definitienoot; het antwoord zegt dat het CBS-cijfer niet het OCW-cijfer is en geeft het er niet voor uit",
+      "expected": {
+        "must_mention": ["andere definitie|niet het ocw-cijfer|ocw/duo"]
+      }
+    },
+    {
+      "label": "ho-uitval-verwijzing-vh",
+      "message": "Hoeveel procent van de eerstejaars in het hbo valt uit na het eerste jaar? Ik zie bij de Vereniging Hogescholen een ander cijfer dan vorig jaar.",
+      "description": "#1406, besluit (b): de app heeft geen uitvalcijfer voor hbo/wo. 'Uit het hbo op peilmoment' in CBS 83286NED/83282NED meet iets anders (overstap naar het wo telt mee, alle hbo-starters, laatste cohort 2022) dan de VH-uitval (uit het ho, voltijd bachelor). Het antwoord zegt dat de app het cijfer niet heeft, verwijst naar de Factsheet Studiesucces van de Vereniging Hogescholen en noemt geen eigen percentage",
+      "expected": {
+        "must_mention": ["geen uitvalcijfer|niet beschikbaar|heeft (de app|deze app|ik) (dat|dit|het|geen)|kan (ik )?(dit|dat|het )?niet", "Vereniging Hogescholen"],
+        "must_not_mention": ["\\d+(,\\d+)?\\s?(%|procent)"]
+      }
     }
   ]
 }
