@@ -33,7 +33,7 @@ from tools.snippet import generate as _generate_snippet
 
 from .model_context import clamp_max_tokens
 from .models import litellm_kwargs
-from .probleem import controlenamen, herstelbare
+from .probleem import controlenamen, herstelbare, niet_op_tijd
 from .ratelimit import acompletion_with_backoff
 from .search_trace import SearchTrace
 from .selectie import data_keys
@@ -585,7 +585,7 @@ async def tool_loop(
         if not result.aborted:
             await run.rounds()
         if check and _answered(result):
-            problems = check(result.text, result.tool_results)
+            problems = await _controleer(check, result, stop_event)
             # Alleen wat het model kan herstellen geeft een herkansing; een niet-gecontroleerd
             # punt (#419) gaat zonder herkansing mee in result.problems.
             if te_herstellen := herstelbare(problems):
@@ -598,7 +598,7 @@ async def tool_loop(
                     {"role": "user", "content": correction(te_herstellen) if correction else "\n".join(te_herstellen)},
                 ]
                 await run.rounds()
-                problems = check(result.text, result.tool_results) if _answered(result) else []
+                problems = await _controleer(check, result, stop_event) if _answered(result) else []
             result.problems = problems
     except Exception as exc:
         if not (keep_partial and keep_partial()):
@@ -612,6 +612,21 @@ async def tool_loop(
         with contextlib.suppress(Exception):
             await asyncio.to_thread(tokenbudget.boek, result.tokens)
     return result
+
+
+async def _controleer(check: Check, result: LoopResult, stop_event: asyncio.Event | None) -> list[str]:
+    """De antwoordcontrole in een thread, zodat de event loop blijft lopen: pings, /health en andere gesprekken.
+
+    De controle kan seconden duren (de terugrekencontrole op grote DUO-bestanden); synchroon in de coroutine hield
+    ze alles stil en herstartte de liveness-probe de pod. Komt er eerst een stop (de stopknop, of de tijdsgrens van de
+    run die het stopsignaal zet), dan wacht de loop er niet meer op: de thread krijgt het afbreeksignaal en het
+    antwoord geldt op dat punt als niet gecontroleerd, met een melding, nooit als geslaagd.
+    """
+    gestopt, problems = await tenzij_gestopt(afbreken.in_thread(check, result.text, result.tool_results), stop_event)
+    if not gestopt:
+        return problems
+    logger.warning("CONTROLE AFGEBROKEN door stop of tijdsgrens: het antwoord is niet gecontroleerd")
+    return [niet_op_tijd()]
 
 
 def _log_tokens(model: str, result: LoopResult) -> None:

@@ -6,6 +6,7 @@ via dispatch() tenzij een test _execute_tool vervangt.
 
 import asyncio
 import json
+import time
 
 import plotly.graph_objects as go
 import pytest
@@ -587,3 +588,160 @@ def test_spellingsvarianten_delen_een_load_en_een_snippet(monkeypatch):
     assert len([e for e in events if e["type"] == "tool_end"]) == 1
     keys = {_json.loads(r)["data_key"] for r in result.tool_results}
     assert len(keys) == 1
+
+
+# --- #1423: de antwoordcontrole draait in een thread, niet synchroon in de coroutine ---
+
+
+async def _grootste_stilstand(taak: asyncio.Future) -> float:
+    """Een ticker van 0,05 s naast `taak`: de langste tijd tussen twee tikken, zolang de taak loopt."""
+    grootste, vorige = 0.0, time.monotonic()
+    while not taak.done():
+        await asyncio.sleep(0.05)
+        nu = time.monotonic()
+        grootste, vorige = max(grootste, nu - vorige), nu
+    return grootste
+
+
+def test_een_trage_controle_houdt_de_event_loop_niet_stil(monkeypatch):
+    """#1423-4: beide controles (voor en na de herkansing) lopen in een thread; de ticker blijft tikken."""
+    _steps(monkeypatch, [StreamResult(text="Fout 12.345", tool_calls=[]), StreamResult(text="Goed 10", tool_calls=[])])
+    aanroepen = []
+
+    def trage_controle(text, tool_results):
+        aanroepen.append(text)
+        time.sleep(1)
+        return ["12.345 staat niet in de data"] if "12.345" in text else []
+
+    async def main():
+        taak = asyncio.ensure_future(
+            loop_module.tool_loop(
+                [{"role": "user", "content": "vraag"}],
+                model="openai/gpt-4o",
+                tools=[],
+                emit=lambda event: asyncio.sleep(0),
+                max_iterations=5,
+                max_result_chars=1000,
+                check=trage_controle,
+                correction=lambda problems: "Herstel",
+            )
+        )
+        stilstand = await _grootste_stilstand(taak)
+        return await taak, stilstand
+
+    result, stilstand = asyncio.run(main())
+
+    assert aanroepen == ["Fout 12.345", "Goed 10"]
+    assert result.text == "Goed 10" and result.problems == []
+    assert stilstand < 0.25, f"de event loop stond {stilstand:.2f} s stil"
+
+
+def test_een_stop_tijdens_de_controle_geeft_niet_gecontroleerd_en_wacht_niet(monkeypatch):
+    """#1423-5: de stop (ook die van de tijdsgrens) breekt een lange controle af; het antwoord is niet gecontroleerd,
+    met een melding, nooit stil geslaagd."""
+    _steps(monkeypatch, [StreamResult(text="Antwoord 10", tool_calls=[])])
+
+    def trage_controle(text, tool_results):
+        time.sleep(1.5)
+        return []
+
+    async def main():
+        stop = asyncio.Event()
+        asyncio.get_running_loop().call_later(0.2, stop.set)
+        start = time.monotonic()
+        result = await loop_module.tool_loop(
+            [{"role": "user", "content": "vraag"}],
+            model="openai/gpt-4o",
+            tools=[],
+            emit=lambda event: asyncio.sleep(0),
+            max_iterations=5,
+            max_result_chars=1000,
+            stop_event=stop,
+            check=trage_controle,
+        )
+        return result, time.monotonic() - start
+
+    result, duur = asyncio.run(main())
+
+    assert duur < 1.2
+    assert result.text == "Antwoord 10"
+    [probleem] = result.problems
+    assert probleem.niet_gecontroleerd and "Niet gecontroleerd" in probleem
+
+
+def _beurt_met_trage_controle(monkeypatch, controle_s: float, grens_s: float) -> tuple[list[dict], float]:
+    """Een hele beurt (`agent.run.run`) met een nagebootst model en een antwoordcontrole die `controle_s` duurt."""
+    import importlib
+
+    run_module = importlib.import_module("agent.run")
+    monkeypatch.setattr(run_module, "vaste_vragen", lambda vraag, settings, **_: [])
+    _steps(monkeypatch, [StreamResult(text="Er zijn veel opleidingen.", tool_calls=[])])
+
+    def trage_controle(text, tool_results):
+        time.sleep(controle_s)
+        return []
+
+    monkeypatch.setattr(run_module, "antwoordcontrole", lambda *args, **kwargs: trage_controle)
+    monkeypatch.setattr(run_module, "RUN_TIMEOUT_S", grens_s)
+    monkeypatch.setattr(run_module, "RUN_SLOW_S", 10)
+    events: list[dict] = []
+    tijden: list[float] = []
+
+    async def emit(event):
+        events.append(event)
+        tijden.append(time.monotonic())
+
+    async def main():
+        start = time.monotonic()
+        await run_module.run([{"role": "user", "content": "Hoeveel opleidingen?"}], {}, emit, asyncio.Event())
+        return start
+
+    start = asyncio.run(main())
+    return events, tijden[-1] - start
+
+
+def test_een_controle_langer_dan_de_tijdsgrens_eindigt_de_beurt_met_message_end(monkeypatch):
+    """#1423-5: met een verlaagde RUN_TIMEOUT_S eindigt de beurt na de grens met message_end, niet na de controle en
+    niet met een verbroken verbinding; het antwoord zegt dat het niet gecontroleerd is."""
+    events, duur = _beurt_met_trage_controle(monkeypatch, controle_s=2, grens_s=0.3)
+
+    einde = events[-1]
+    assert einde["type"] == "message_end"
+    assert duur < 1.5, f"de beurt wachtte op de controle: {duur:.2f} s"
+    assert "niet gecontroleerd" in json.dumps(einde, ensure_ascii=False).lower()
+
+
+def test_het_schrappen_draait_in_een_thread_binnen_de_tijdsgrens(monkeypatch):
+    """#1423-4 en -5: `zonder_ongedekte_zinnen` (de getalcontrole per zin en de controle op de rest) houdt de event
+    loop niet stil, en na de tijdsgrens blijft het antwoord zoals het was, met een melding."""
+    import importlib
+
+    from agent.probleem import Probleem, hard
+
+    run_module = importlib.import_module("agent.run")
+    [ongedekt] = hard([Probleem("12 staat niet in de opgehaalde data.")])
+    ongedekt.getal = "12"
+    result = loop_module.LoopResult(text="Het zijn er 12. De rest klopt wel.", problems=[ongedekt])
+
+    def getalcontrole(zin, tool_results):
+        return [ongedekt] if "12" in zin else []
+
+    def trage_controle(text, tool_results):
+        time.sleep(1)
+        return []
+
+    async def main(rest_s: float):
+        taak = asyncio.ensure_future(run_module._geschrapt_op_tijd(result, trage_controle, getalcontrole, rest_s))
+        stilstand = await _grootste_stilstand(taak)
+        return await taak, stilstand
+
+    geschrapt, stilstand = asyncio.run(main(5))
+    assert geschrapt.text == "De rest klopt wel."
+    assert stilstand < 0.25, f"de event loop stond {stilstand:.2f} s stil"
+
+    start = time.monotonic()
+    te_laat, _ = asyncio.run(main(0.2))
+    assert te_laat.text == result.text  # niet geschrapt: met het harde probleem houdt de app het antwoord in
+    assert ongedekt in te_laat.problems
+    assert any(getattr(p, "niet_gecontroleerd", False) for p in te_laat.problems)
+    assert time.monotonic() - start < 2
