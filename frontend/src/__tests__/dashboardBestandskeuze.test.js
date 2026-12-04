@@ -38,7 +38,7 @@ async function render(element, payloads = {}) {
 }
 
 const duo = (dataset, titel) => ({
-  bron: 'DUO', dataset, titel, url: `https://onderwijsdata.duo.nl/dataset/${dataset}`,
+  bron: 'DUO', dataset, titel, url: `https://onderwijsdata.duo.nl/datasets/${dataset}`,
   peilmoment: null, peildatum: null, voorlopig: false, voorlopig_jaren: [],
 })
 const P01 = duo('p01hoinges', 'Ingeschrevenen hoger onderwijs')

@@ -316,9 +316,8 @@ def _versie(keys: list[str]) -> str | None:
 
 
 def _verwijzing(dataset: str) -> str | None:
-    details = json.loads(catalog.dataset_details(dataset))
-    documentatie = details.get("documentatie") if isinstance(details, dict) else None
-    return documentatie.get("url") if isinstance(documentatie, dict) else None
+    """Dezelfde link als de bronregel in de chat (de DUO-datasetpagina); None als de catalogus hem niet kent."""
+    return catalog.documentatie_url(dataset)
 
 
 def _bewijs(reeksen: list[_Reeks], selectie: Any, kwaliteit: Any) -> dict[str, Any]:

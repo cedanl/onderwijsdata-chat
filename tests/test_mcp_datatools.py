@@ -328,7 +328,7 @@ def test_elk_resultaat_heeft_bewijs_en_vervolg_en_geen_data_key(naam, argumenten
     assert list(uit["bewijs"]) == list(mcp_server.BEWIJS_SLEUTELS)
     assert uit["bewijs"]["bron"] == "DUO"
     assert uit["bewijs"]["maat"] == uit["teldefinitie"]
-    assert uit["bewijs"]["verwijzing"].startswith("https://onderwijsdata.duo.nl/dataset/")
+    assert uit["bewijs"]["verwijzing"].startswith("https://onderwijsdata.duo.nl/datasets/")
     assert "versie van" in uit["bewijs"]["versie"]
     assert uit["vervolg"]["url"].startswith(f"{mcp_server.STANDAARD_APP_URL}/chat#vraag=")
     assert "data_key" not in set(_sleutels(uit)), "sessieloos: geen key naar buiten"
@@ -705,3 +705,10 @@ def test_een_telling_van_personen_in_het_hbo_heeft_geen_diplomanoot(telling):
 
     assert uit["reeks"], "de fixture heeft rijen van Hogeschool Utrecht"
     assert not any("diploma's" in noot for noot in uit.get("databewerking", []))
+
+
+def test_verwijzing_is_de_link_van_de_chat_en_gokt_niet():
+    """Dezelfde link als de bronregel in de chat: de datasetpagina, niet het datasetsoverzicht (`/dataset/<id>`)."""
+    assert kernvragen._verwijzing("p01hoinges") == tools.catalog.documentatie_url("p01hoinges")
+    assert kernvragen._verwijzing("p01hoinges") == "https://onderwijsdata.duo.nl/datasets/p01hoinges"
+    assert kernvragen._verwijzing("onbekend123") is None, "geen link als de catalogus de dataset niet kent"

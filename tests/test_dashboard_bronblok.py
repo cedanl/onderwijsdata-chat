@@ -14,7 +14,7 @@ import data.dashboard as dashboard
 from core import actualiteit
 from data import arbeidsmarkt, bronblok, vacatures_cbs
 from tests import bestandskeuze_hulp
-from tools import scopeprofiel
+from tools import catalog, scopeprofiel
 
 pytestmark = pytest.mark.usefixtures("duo_fixtures", "arbeidsmarkt_fixtures")
 
@@ -60,7 +60,8 @@ def test_de_arbeidsmarkt_noemt_de_duo_bestanden_cbs_en_roa_die_ze_laadde(bronver
     assert [b["bron"] for b in result["bronnen"]] == ["DUO", "DUO", "CBS", "ROA"]
 
     dipl = bronnen["p04hogdipl"]
-    assert dipl["url"] == "https://onderwijsdata.duo.nl/dataset/p04hogdipl"
+    # Dezelfde link als de bronregel in de chat en het rapport: de datasetpagina, niet het datasetsoverzicht.
+    assert dipl["url"] == "https://onderwijsdata.duo.nl/datasets/p04hogdipl"
     assert dipl["titel"]  # de titel uit de catalogus, zoals de chat hem noemt
     # De bestanden die de bestandskeuze per instelling en jaar gebruikte (#1238), niet elk bestand dat ze laadde.
     assert dipl["bestanden"] == [
@@ -87,6 +88,12 @@ def test_cbs_noemt_tabel_link_licentie_kwartalen_en_voorlopig():
     assert cbs["voorlopig"] is True
     assert cbs["voorlopig_jaren"] == ["2025 4e kwartaal", "2026 1e kwartaal", "2026 2e kwartaal", "2026 3e kwartaal"]
     assert cbs["opgehaald_op"] == _NU.isoformat()
+
+
+def test_het_bronblok_geeft_dezelfde_link_als_de_chat(bronversie):
+    bronnen = _per_dataset(dashboard.load_dashboard_arbeidsmarktmatch(_HU))
+    for dataset in ("p01hoinges", "p04hogdipl", "83599NED"):
+        assert bronnen[dataset]["url"] == catalog.documentatie_url(dataset), dataset
 
 
 def test_een_andere_bron_heeft_geen_licentie_in_het_bronblok(bronversie):

@@ -191,7 +191,21 @@ def test_bewijs_van_een_cbs_tabel_noemt_bron_peildatum_en_verwijzing():
     assert bewijs["dataset_id"] == "85423NED"
     assert bewijs["selectie"] == {"dataset_id": "cbs:85423NED"}
     assert bewijs["peildatum"] == tools.catalog.catalogus_laatste_update("85423NED")
-    assert bewijs["verwijzing"] == envelop["documentatie"]["url"]
+    assert bewijs["verwijzing"] == tools.catalog.documentatie_url("85423NED")
+
+
+@pytest.mark.parametrize(
+    ("dataset_id", "kaal", "link"),
+    [
+        ("duo:p02ho1ejrs", "p02ho1ejrs", "https://onderwijsdata.duo.nl/datasets/p02ho1ejrs"),
+        ("cbs:85422NED", "85422NED", "https://opendata.cbs.nl/#/CBS/nl/dataset/85422NED/table"),
+    ],
+)
+def test_verwijzing_is_dezelfde_link_als_de_bronregel_in_de_chat(dataset_id, kaal, link):
+    """De datasetpagina (DUO) of StatLine-tabelpagina (CBS), niet het datasetsoverzicht of de OData-JSON."""
+    bewijs = json.loads(mcp_server.voer_uit("dataset_details", {"dataset_id": dataset_id})[0])["bewijs"]
+    assert bewijs["verwijzing"] == tools.catalog.documentatie_url(kaal)
+    assert bewijs["verwijzing"] == link
 
 
 def test_bewijs_van_een_onbekende_dataset_noemt_geen_bron():
