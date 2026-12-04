@@ -24,6 +24,7 @@ from core.domeinregels import (
     Opleidingsvormregel,
     Regel,
     Sentinelregel,
+    Telregel,
 )
 from core.sentinels import mask_sentinels
 from tests.zoekuitkomst import treffers
@@ -65,6 +66,14 @@ melding = "Niet geschikt voor herkomst."
 
 [herkomst_is_vestiging.voorbeeldvragen]
 "Waar wonen ze?" = "Waar liggen de vestigingen?"
+
+[[telregel]]
+id = "t"
+bron = "bron van t"
+gecontroleerd = 2026-12-04
+datasets = ["mbo_opleidingsaanbod"]
+kolommen = ["ERKENDEOPLEIDINGSCODE"]
+regel = "Een opleiding is één ERKENDEOPLEIDINGSCODE."
 """
 
 
@@ -90,7 +99,8 @@ def test_een_geldig_bestand_laadt(tmp_path):
     assert regels.kolomcorrecties[0].datasets == ("p04hogdipl",)
     assert regels.kolomcorrecties[0].gecontroleerd == date(2026, 10, 8)
     assert dict(regels.herkomst_is_vestiging[0].voorbeeldvragen) == {"Waar wonen ze?": "Waar liggen de vestigingen?"}
-    assert [r.id for r in regels.alle()] == ["s", "o", "k", "h"]
+    assert regels.telregels[0].kolommen == ("ERKENDEOPLEIDINGSCODE",)
+    assert [r.id for r in regels.alle()] == ["s", "o", "k", "h", "t"]
 
 
 def test_herschreven_voorbeeldvragen_zijn_optioneel(tmp_path):
@@ -125,6 +135,24 @@ def test_herschreven_voorbeeldvragen_zijn_optioneel(tmp_path):
         ),
         pytest.param("waarden = [-1]", "waarden = -1", r"regel 's'.*'waarden' moet een lijst", id="geen-lijst"),
         pytest.param("waarden = [-1]", "waarden = []", r"regel 's'.*'waarden' is een lege lijst", id="lege-lijst"),
+        pytest.param(
+            'regel = "Een opleiding is één ERKENDEOPLEIDINGSCODE."\n',
+            "",
+            r"regel 't' \(telregel\): 'regel' ontbreekt",
+            id="telregel-zonder-regel",
+        ),
+        pytest.param(
+            'kolommen = ["ERKENDEOPLEIDINGSCODE"]',
+            "kolommen = []",
+            r"regel 't'.*'kolommen' is een lege lijst",
+            id="telregel-zonder-kolommen",
+        ),
+        pytest.param(
+            'regel = "Een opleiding is één ERKENDEOPLEIDINGSCODE."',
+            'regel = "Een opleiding\\nis één crebo."',
+            r"regel 't'.*'regel' moet op één regel staan.*U\+000A",
+            id="telregel-regeleinde",
+        ),
         pytest.param(
             "gecontroleerd = 2026-10-08",
             'gecontroleerd = "2026-10-08"',
@@ -237,6 +265,15 @@ def test_een_dataset_in_twee_herkomstregels_wordt_geweigerd(tmp_path):
         _laad(tmp_path, _GELDIG + tweede)
 
 
+def test_een_dataset_in_twee_telregels_wordt_geweigerd(tmp_path):
+    """Anders staan er twee eenheden voor één bestand in het Telling-blok."""
+    tweede = '\n[[telregel]]\nid = "t2"\nbron = "b"\ngecontroleerd = 2026-12-04\n'
+    tweede += 'datasets = ["mbo_opleidingsaanbod"]\nkolommen = ["NAAM"]\nregel = "Anders."\n'
+
+    with pytest.raises(DomeinregelFout, match=r"regel 't2'.*mbo_opleidingsaanbod heeft al een telregel in regel 't'"):
+        _laad(tmp_path, _GELDIG + tweede)
+
+
 def test_een_regel_in_een_lijst_moet_een_tabel_zijn(tmp_path):
     begin, eind = _GELDIG.index("[[kolomcorrectie]]"), _GELDIG.index("[[herkomst_is_vestiging]]")
     tekst = 'kolomcorrectie = ["k"]\n' + _GELDIG[:begin] + _GELDIG[eind:]
@@ -336,6 +373,15 @@ def _contract_opleidingsvorm(regel: Opleidingsvormregel) -> None:
             assert re.search(rf"\b{re.escape(code)} {re.escape(vorm)}\b", beschrijving), f"{code} {vorm} in {dataset}"
 
 
+def _contract_telregel(regel: Telregel) -> None:
+    for dataset in regel.datasets:
+        kolommen = {k for per_bestand in _in_scope(dataset)["_kolommen"].values() for k in per_bestand}
+        assert set(regel.kolommen) <= kolommen, (
+            f"{set(regel.kolommen) - kolommen} staat niet in _kolommen van {dataset}"
+        )
+    assert all(kolom in regel.regel for kolom in regel.kolommen), "de regel noemt elke kolom uit 'kolommen'"
+
+
 def _effect_sentinel(regel: Sentinelregel) -> None:
     rij = [10, *regel.waarden]
     df = pd.DataFrame({"AANTAL": rij} | {f"{deel}_AANTAL": rij for deel in regel.uitgezonderd_als_kolom_bevat})
@@ -376,17 +422,25 @@ def _effect_opleidingsvorm(regel: Opleidingsvormregel) -> None:
             assert labels[code] == vorm.capitalize()
 
 
+def _effect_telregel(regel: Telregel) -> None:
+    for dataset in regel.datasets:
+        assert regel.regel in duo_meta.telregels(dataset)
+        assert regel.regel in json.loads(dataset_details(dataset))["telregels"]
+
+
 _CONTRACT = {
     Sentinelregel: _contract_sentinel,
     Kolomcorrectie: _contract_kolomcorrectie,
     HerkomstIsVestiging: _contract_herkomst,
     Opleidingsvormregel: _contract_opleidingsvorm,
+    Telregel: _contract_telregel,
 }
 _EFFECT = {
     Sentinelregel: _effect_sentinel,
     Kolomcorrectie: _effect_kolomcorrectie,
     HerkomstIsVestiging: _effect_herkomst,
     Opleidingsvormregel: _effect_opleidingsvorm,
+    Telregel: _effect_telregel,
 }
 _REGELS = domeinregels.laad().alle()
 

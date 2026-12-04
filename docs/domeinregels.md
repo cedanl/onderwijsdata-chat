@@ -21,6 +21,7 @@ bron, en de tests lopen vanzelf over elke regel in het bestand.
 | `[opleidingsvorm]` | Geven de codes een definitie en een woord (VT → Voltijd), alleen bij de genoemde bestanden; de antwoordcontrole toetst "deeltijd (DU)" eraan. | kolomdefinitie in `get_duo_data`, grafieklabels, rapportdefinities |
 | `[[kolomcorrectie]]` | Vervangen de definitie uit `onderwijsbronnen` van één kolom in de genoemde bestanden. | `get_duo_data`, `dataset_details`, `search_catalog` |
 | `[[herkomst_is_vestiging]]` | Zetten een melding `niet_geschikt_voor` op de genoemde bestanden en herschrijven voorbeeldvragen die naar woonplaats vragen. | `dataset_details`, `search_catalog` |
+| `[[telregel]]` | Zeggen wat één eenheid in een bestand is, voor bestanden waarvan de DUO-metadata geen teleenheid noemt (bijv. wat "een opleiding" is in `mbo_opleidingsaanbod`). Het CKAN-record wordt bij elke verversing overschreven; deze regel niet. Eén telregel per bestand. | het Telling-blok onder het antwoord (na `get_duo_data`), `telregels` in `get_duo_data` en `dataset_details` |
 
 `[soort]` komt precies één keer voor; `[[soort]]` is een lijst: elk blok met die kop is één regel.
 
@@ -63,6 +64,9 @@ Daarnaast per soort:
 | `herkomst_is_vestiging` | `datasets` | lijst van dataset-ID's | Bestanden waarvan de plaatskolommen de vestiging zijn. |
 | | `melding` | tekst | Wat de catalogus als `niet_geschikt_voor` toont. |
 | | `voorbeeldvragen` | tabel, optioneel | `"vraag uit de catalogus" = "herschreven vraag"`. |
+| `telregel` | `datasets` | lijst van dataset-ID's | De bestanden waarvoor de regel geldt; een bestand staat in hoogstens één telregel. |
+| | `kolommen` | lijst van teksten | De kolommen die de regel noemt, precies zoals in het bestand; de contracttest zoekt ze in de catalogus. |
+| | `regel` | tekst | De regel zoals hij in het Telling-blok staat, in één zin, met de naam van het bestand. |
 
 Alle teksten behalve `bron` staan op één regel tussen `"…"`: wat je ziet is wat het model krijgt. Het
 laden weigert daarin een regeleinde (ook `\n` of `"""…"""`), een tab en onzichtbare tekens. `betekenis`
@@ -104,7 +108,7 @@ formule zou worden. Een `bron` mag over meer regels lopen, tussen `"""…"""`. C
     Controleer daarna de labels in `tests/retrieval_baseline/vragenset.json` en zet het bijgewerkte
     `tests/retrieval_baseline/baseline.json` in dezelfde MR. Weigert het script omdat een kritieke vraag nu
     faalt, dan verandert de regel de zoekresultaten: zie de release-eis in `tests/retrieval_baseline/README.md`.
-    `[sentinel]`, `[opleidingsvorm]` en een wijziging alleen in `bron` of `gecontroleerd` raken de catalogus
+    `[sentinel]`, `[opleidingsvorm]`, `[[telregel]]` en een wijziging alleen in `bron` of `gecontroleerd` raken de catalogus
     niet.
 
 5. Open een MR. Na de merge staat de regel op test met de gewone deploy van `main`; playground krijgt
@@ -135,11 +139,13 @@ opnieuw nagaat, ook als de tekst niet verandert.
   Een kolomcorrectie: elke dataset staat erin en de kolom staat in `_kolommen` van die dataset. Hernoemt
   DUO een kolom, dan faalt deze test, in plaats van dat de correctie stil wegvalt. Herkomst: elke te
   herschrijven vraag stelt de catalogus nog. Opleidingsvorm: de DUO-beschrijving noemt OPLEIDINGSVORM en
-  elke code met zijn woord ("VT voltijd"). Sentinel: een DUO-beschrijving zegt dat cellen "vervangen
+  elke code met zijn woord ("VT voltijd"). Telregel: elke dataset staat erin, elke kolom uit `kolommen` staat
+  in `_kolommen` van die dataset en de regel noemt hem. Sentinel: een DUO-beschrijving zegt dat cellen "vervangen
   door ‘-1’" zijn. Daarnaast ligt `gecontroleerd` niet in de toekomst.
 - **effect**: de regel is zichtbaar in de tools: in `column_definitions` en `dataset_details`
   (kolomcorrectie), `dataset_details` en `search_catalog` (herkomst), de kolomdefinitie en de
-  grafieklabels (opleidingsvorm), `mask_sentinels` en de -1-melding (sentinel).
+  grafieklabels (opleidingsvorm), `mask_sentinels` en de -1-melding (sentinel), `telregels` in
+  `dataset_details` (telregel).
 
 Daarnaast controleert het laden zelf het schema; zie hieronder. `test_duo_correcties.py` loopt ook over
 de kolomcorrecties; `test_duo_kolomdefinities.py` en `test_sentinel_masking.py` testen het gedrag van de

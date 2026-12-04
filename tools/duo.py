@@ -480,6 +480,8 @@ def get_duo_data(dataset_id: str, resource: int | str | None = None) -> str:
             dataset=dataset_id,
             resource=resource,
             teldefinitie=duo_meta.teldefinitie(duo_meta.record(dataset_id)),
+            # Wat één eenheid is, uit data/domeinregels.toml: de CKAN-metadata noemt het niet altijd.
+            telregels=duo_meta.telregels(dataset_id),
             periodekolom=kolom,
             schooljaren=periode.dekking(df, "duo", kolom),
             instellingskolom=codekolom,
@@ -526,7 +528,7 @@ def get_duo_data(dataset_id: str, resource: int | str | None = None) -> str:
     if drift := drift or duo_laden.eerdere_drift(known.bronhash if known else None):
         result["waarschuwing"] = drift.tekst()
     profiel = kleine_aantallen.waargenomen(df, min1)
-    result.update(duo_meta.metadata(duo_meta.record(dataset_id), profiel, geladen=True))
+    result.update(duo_meta.metadata(duo_meta.record(dataset_id), profiel, geladen=True, dataset_id=dataset_id))
     if known and known.schooljaren:
         result["beschikbare_schooljaren"] = periode.labels(known.schooljaren)
     if keuze := duo_bestandskeuze.melding(dataset_id, resource):

@@ -186,3 +186,28 @@ gecontroleerd = 2026-10-08
 [herkomst_is_vestiging.voorbeeldvragen]
 "In welke provincie wonen de meeste ingeschrevenen?" = "In welke provincie liggen de vestigingen met de meeste ingeschrevenen?"
 "In welke provincie wonen de meeste eerstejaars ingeschrevenen?" = "In welke provincie liggen de vestigingen met de meeste eerstejaars ingeschrevenen?"
+
+
+# --- Wat een bestand telt (telregel) ---------------------------------------------------------------
+#
+# Voor bestanden zonder teleenheid in de DUO-metadata (_teldefinitie.teleenheid is leeg): wat één
+# eenheid is, zodat het aantal niet afhangt van de kolom die het model kiest. get_duo_data zet de
+# regel in het Telling-blok onder het antwoord, dataset_details geeft hem als 'telregels'.
+# `kolommen` zijn de kolommen die de regel noemt; tests/test_domeinregels.py zoekt ze in de catalogus.
+
+[[telregel]]
+id = "mbo-opleidingsaanbod-opleiding"
+datasets = ["mbo_opleidingsaanbod"]
+kolommen = ["ERKENDEOPLEIDINGSCODE", "OPLEIDINGSEENHEID_TYPE", "MBONIVEAU", "AANGEBODEN_OPLEIDINGCODE"]
+regel = "Mbo-opleidingsaanbod: een opleiding is één ERKENDEOPLEIDINGSCODE (crebo) met OPLEIDINGSEENHEID_TYPE = MBOKWALIFICATIE, het niveau komt uit MBONIVEAU; een rij is één aangeboden opleiding per locatie en leerweg (AANGEBODEN_OPLEIDINGCODE)."
+bron = """
+De kolommen en voorbeeldwaarden van het bestand mbo_opleidingsaanbod in de gepinde catalogus (RIO via
+DUO): OPLEIDINGSEENHEID_TYPE kent naast MBOKWALIFICATIE ook MBOKWALIFICATIEDOSSIER, MBOKEUZEDEEL,
+MBODOMEIN en MBOBEROEPSGERICHTONDERDEEL; het niveau staat in MBONIVEAU en in OPLEIDINGSEENHEID_NIVEAU.
+De DUO-metadata noemt geen teleenheid (_teldefinitie.teleenheid is leeg), alleen een selectietekst.
+Een telling per aanbieder in het volledige bestand liet zien dat één opleidingsnaam
+(OPLEIDINGSEENHEID_NAAM, EIGENNAAM) bij meer crebo's hoort en dat OPLEIDINGSEENHEID_NIVEAU van MBONIVEAU
+kan afwijken: unieke namen tellen geeft een ander getal dan unieke crebo's. De regel zegt wat de app
+telt, geen claim over DUO's eigen definitie.
+"""
+gecontroleerd = 2026-12-04

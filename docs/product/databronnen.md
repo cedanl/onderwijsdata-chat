@@ -22,6 +22,10 @@ De assistent gebruikt alleen open of gelicentieerde bronnen. Per bron staat hier
 | **Universiteiten van Nederland (WOPI)** | Personeel in dienst van de universiteiten. | Alleen wo en alleen op de testomgeving; voor hbo en mbo bestaat geen open personeelsbestand per instelling. |
 | **Studiekeuzedatabase (LCSK)** | Gelicentieerde data van het Landelijk Centrum Studiekeuze (studententevredenheid, doorstroom, numerus fixus, toelatingseisen), voor het dashboard Opleidingen en voor vragen in de chat, ook in combinatie met DUO-aantallen. | Geen open data; alleen hbo en wo, geen mbo. Alleen op omgevingen waar de sleutel staat (test en playground). |
 
+## Wat "een opleiding" is in het mbo-opleidingsaanbod
+
+In het mbo-opleidingsaanbod (`mbo_opleidingsaanbod`) telt de assistent een opleiding als één crebo (`ERKENDEOPLEIDINGSCODE`) van het type mbo-kwalificatie, met het niveau uit `MBONIVEAU`. Een rij in het bestand is één aangeboden opleiding op één locatie in één leerweg; tel je namen, dan krijg je een ander getal. Die regel staat onder het antwoord in het blok **Telling**.
+
 ## Wat "gearchiveerd" betekent
 
 Een gearchiveerde CBS-tabel is een tabel die CBS niet meer bijwerkt. De assistent zet er dan "gearchiveerd" en de laatste periode bij, bijvoorbeeld "gearchiveerd, laatste periode 2016/'17". Het vacature-archief van UWV (peildatum 16-05-2023) heet zo omdat UWV de reeks niet meer bijwerkt.
