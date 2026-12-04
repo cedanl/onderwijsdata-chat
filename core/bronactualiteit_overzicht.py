@@ -1,6 +1,6 @@
 """Hoe actueel elke bron is, op één plek (#1266): de pagina /bronnen, `GET /api/bronactualiteit` en de MCP-resource.
 
-Per bron (CBS, DUO, RIO, UWV, ROA, SKDB) en per dataset de laatste periode of editie, de laatste wijziging, de status
+Per bron (CBS, DUO, RIO, UWV, ROA en de Studiekeuzedatabase waar die aanstaat) en per dataset de laatste periode of editie, de laatste wijziging, de status
 (voorlopig of definitief), de frequentie en een verwachte volgende editie. Alles komt uit de metadata die de app al
 heeft: de catalogus van `onderwijsbronnen` (het broncontract, #911, en bij CBS de vastgelegde TableInfos). Er gaat
 geen verzoek naar een bron: een trage of falende bron houdt de pagina dus nooit op. Of een bron nu antwoordt, komt uit
@@ -25,6 +25,7 @@ from datetime import date, datetime
 
 from core import actualiteit, bronstatus
 from core.logging_util import foutkenmerk
+from tools import beschikbaarheid
 
 logger = logging.getLogger(__name__)
 
@@ -47,11 +48,15 @@ BRONNEN = (
     ("roa", "ROA", "ROA Arbeidsmarktinformatiesysteem", "https://doi.org/10.34894/DVQTOG"),
     (
         "skdb",
-        "SKDB",
+        "Studiekeuzedatabase (LCSK)",  # dezelfde naam als in frontend/src/bronnenLijst.js
         "Studiekeuzedatabase (Landelijk Centrum Studiekeuze)",
         "https://lcsk.nl/over-ons/studiekeuzedata-raadplegen/",
     ),
 )
+
+# Bronnen die van de omgeving afhangen staan er alleen waar ze aanstaan, met dezelfde regel als /api/config `bronnen`
+# (tools/beschikbaarheid.py). Een bron zonder regel staat er altijd.
+_OMGEVINGSREGEL = {"skdb": beschikbaarheid.studiekeuze}
 
 # Zo schrijft de catalogus dezelfde frequentie soms anders; de rest blijft zoals de bron hem noemt.
 _FREQUENTIE = {"perjaar": "Jaarlijks", "perkwartaal": "Per kwartaal", "kwartaal": "Per kwartaal"}
@@ -441,7 +446,11 @@ def overzicht() -> dict:
     """Per bron de actualiteit en haar datasets, voor /api/bronactualiteit en de MCP-resource."""
     niet_live = {b["bron"] for b in bronstatus.niet_live()}
     return {
-        "bronnen": [_bron(sleutel, naam, titel, url, niet_live) for sleutel, naam, titel, url in BRONNEN],
+        "bronnen": [
+            _bron(sleutel, naam, titel, url, niet_live)
+            for sleutel, naam, titel, url in BRONNEN
+            if _OMGEVINGSREGEL.get(sleutel, lambda: True)()
+        ],
         "uitleg": (
             "Uit de catalogus van de app, niet live opgevraagd. Een verwachte editie staat er alleen als de bron haar "
             "zelf noemt; anders 'onbekend'. Elke datum staat er zoals de bron hem geeft."

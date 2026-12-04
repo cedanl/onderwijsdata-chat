@@ -38,6 +38,6 @@ De chat werkt voor mbo, hbo en wo. Daarop is één uitzondering: negen CBS-tabel
 ## Hoe actueel zijn de cijfers?
 
 - Onder elk antwoord staat het blok **Bronnen**. Een CBS-regel noemt de dag waarop CBS de tabel het laatst bijwerkte en de dag waarop de assistent hem ophaalde.
-- De pagina **Actualiteit van de bronnen** (`/bronnen`, link onderaan de startpagina) toont per bron en dataset de laatste periode of editie, de laatste wijziging en of het cijfer voorlopig of definitief is. Die datums zijn de stand van de catalogus van de app, niet live bij de bron opgevraagd: per dataset staat erbij wanneer de catalogus hem het laatst controleerde ("Gecontroleerd op"), per bron de oudste controle. De assistent rekent zelf geen verwachte datum uit: noemt de bron er geen, dan staat er "onbekend".
+- De pagina **Actualiteit van de bronnen** (`/bronnen`, link onderaan de startpagina) toont per bron en dataset de laatste periode of editie, de laatste wijziging en of het cijfer voorlopig of definitief is. Die datums zijn de stand van de catalogus van de app, niet live bij de bron opgevraagd: per dataset staat erbij wanneer de catalogus hem het laatst controleerde ("Gecontroleerd op"), per bron de oudste controle. De assistent rekent zelf geen verwachte datum uit: noemt de bron er geen, dan staat er "onbekend". Bronnen die in deze omgeving uit staan, staan er niet.
 - Een opgehaalde tabel en de CBS-metadata gelden 24 uur.
 

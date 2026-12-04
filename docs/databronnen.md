@@ -860,7 +860,8 @@ dataset hoe actueel de data is: de laatste periode of editie, de laatste wijzigi
 definitief), de frequentie en een verwachte volgende editie. Dezelfde inhoud geeft
 [`GET /api/bronactualiteit`](api.md#infrastructuur) en de MCP-resource
 `onderwijscatalogus://bronactualiteit`. Code:
-`core/bronactualiteit_overzicht.py`.
+`core/bronactualiteit_overzicht.py`. Een bron die in deze omgeving uit staat, staat er niet: de Studiekeuzedatabase
+alleen waar haar sleutel staat, met dezelfde regel als de chat (`tools/beschikbaarheid.py`).
 
 Drie regels gelden voor elke bron:
 
@@ -880,7 +881,7 @@ Drie regels gelden voor elke bron:
 | RIO | de registers die de chat kan laden | "actueel": een live register | onbekend (geen wijzigingsdatum per register) | onbekend (een register kent geen voorlopige cijfers) | onbekend |
 | UWV | Open Match | de laatste peildatum (`2023-05-16`), met de leeftijd van de stand in dezelfde woorden als op de dashboards (`ouderdom_tekst`) | onbekend (bevroren reeks) | onbekend | onbekend |
 | ROA | AIS tot 2030 en tot 2028 | de nieuwste editie in de catalogus | de DataverseNL-release van die editie | onbekend (ROA markeert niets als voorlopig) | onbekend |
-| SKDB | de Studiekeuzedatabase | onbekend (de exportdatum staat pas in een lading) | onbekend | definitief | onbekend |
+| Studiekeuzedatabase (LCSK), alleen met haar sleutel | de Studiekeuzedatabase | onbekend (de exportdatum staat pas in een lading) | onbekend | definitief | onbekend |
 
 **Onder een antwoord.** Las een data-antwoord voorlopige CBS-cijfers, dan staat er één regel onder: "Let op: voorlopig
 cijfer: 2025/26 in 85423NED. CBS kan het nog herzien." Noemt CBS in de TableInfos van een gelezen tabel een dag voor de
