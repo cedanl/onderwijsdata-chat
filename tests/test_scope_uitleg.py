@@ -12,7 +12,7 @@ import json
 import pytest
 
 from agent.stream import StreamResult
-from agent.vaste_antwoorden import SCOPE_UITLEG, scope_uitleg
+from agent.vaste_antwoorden import SCOPE_UITLEG, SCOPE_UITLEG_ALLE_NIVEAUS, scope_uitleg
 from tools import scopeprofiel
 
 pytestmark = pytest.mark.usefixtures("zonder_scopekaart")  # de kaart uit code is hier niet het onderwerp
@@ -23,6 +23,9 @@ loop_module = importlib.import_module("agent.loop")
 GROEP_8 = "Hoeveel leerlingen zaten er in 2022 in groep 8?"
 TOOLTAAL = "De tool weigerde mijn selectie."
 _PO_TABEL = json.dumps(scopeprofiel.buiten_scope("CBS"), ensure_ascii=False)
+# Een CBS-tabel over alle onderwijsniveaus zonder sectorselectie, zoals 85525NED (#1394).
+_ALLEN_RECORD = {"_cbs_id": "85525NED", "bron": "CBS", "onderwijstype": ["Allen"]}
+_ALLEN_TABEL = json.dumps(scopeprofiel.buiten_scope_voor(_ALLEN_RECORD), ensure_ascii=False)
 _REGISTER = json.dumps(scopeprofiel.buiten_scope("RIO", register=True), ensure_ascii=False)
 # Wat het CBS-contract zegt als de code niet bij de sector past (tools/cbs_preflight.py).
 _CONTRACT = (
@@ -167,3 +170,40 @@ def test_mbo_vraag_na_een_scopegrens_houdt_het_antwoord_van_het_model(monkeypatc
     assert text == _UIT_CATALOGUS
     end = events[-1]
     assert end["type"] == "message_end" and end["content"] != SCOPE_UITLEG
+
+
+def test_een_tabel_over_alle_niveaus_draagt_de_reden():
+    weigering = scopeprofiel.buiten_scope_voor(_ALLEN_RECORD)
+    assert weigering["buiten_scope"] is True and weigering["reden"] == scopeprofiel.REDEN_ALLE_NIVEAUS
+    assert "sector niet behandelt" not in weigering["melding"]
+    # Een po-, vo- of gemengd record houdt de po/so/vo-melding, zonder reden.
+    for typen in (["PO"], ["VO"], ["Allen", "VO"]):
+        weigering = scopeprofiel.buiten_scope_voor({**_ALLEN_RECORD, "onderwijstype": typen})
+        assert "reden" not in weigering and weigering["melding"] == scopeprofiel.MELDING
+    # Een RIO-register over alle sectoren houdt zijn eigen melding.
+    register = scopeprofiel.buiten_scope_voor({"_rio_resource": "x", "leverancier": "RIO", "onderwijstype": ["Allen"]})
+    assert register["melding"] == scopeprofiel.REGISTER_MELDING and "reden" not in register
+
+
+def test_alle_niveaus_krijgt_een_eigen_uitleg_zonder_po_so_vo():
+    vraag = "Wat is het hoogst behaalde onderwijsniveau per regio?"
+    uitleg = scope_uitleg("Daar heb ik geen cijfers voor.", [_ALLEN_TABEL], vraag)
+
+    assert uitleg == SCOPE_UITLEG_ALLE_NIVEAUS
+    tekst = uitleg.lower()
+    assert "alle onderwijsniveaus" in tekst and "zonder selectie" in tekst
+    for fout in ("primair", "speciaal", "voortgezet onderwijs", "po, so", "basisschool"):
+        assert fout not in tekst
+    for intern in ("de tool", "weiger", "profiel", "bestaat niet"):
+        assert intern not in tekst
+
+
+def test_alle_niveaus_noemt_een_alternatief_in_de_scope():
+    tekst = SCOPE_UITLEG_ALLE_NIVEAUS.lower()
+    assert "variant van de tabel alleen voor het mbo, hbo of wo" in tekst
+    assert "?" in SCOPE_UITLEG_ALLE_NIVEAUS  # een voorbeeldvraag die wel kan
+
+
+def test_een_po_tabel_naast_alle_niveaus_houdt_de_po_uitleg():
+    assert scope_uitleg("Geen cijfers.", [_ALLEN_TABEL, _PO_TABEL], GROEP_8) == SCOPE_UITLEG
+    assert scope_uitleg("Geen cijfers.", [_ALLEN_TABEL, _ALLEN_TABEL], "Hoeveel mensen?") == SCOPE_UITLEG_ALLE_NIVEAUS

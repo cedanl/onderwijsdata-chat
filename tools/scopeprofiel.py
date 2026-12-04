@@ -35,7 +35,7 @@ from dataclasses import dataclass
 from onderwijsbronnen import scope
 
 from .canoniek import zonder_bronprefix
-from .schemas import TOOL_GET_RIO_INSTELLING
+from .schemas import TOOL_GET_RIO_INSTELLING, TOOL_SEARCH_CATALOG
 
 SECTOREN = frozenset({"MBO", "HBO", "WO", "HO"})
 # Het wettelijk kader van een RIO-erkenning (`wet`) voor po, vo en so (WPO, WVO, WEC, ook met een toevoeging): zo'n
@@ -381,6 +381,16 @@ MELDING = (
     "sector niet behandelt."
 )
 
+# Een tabel over alle onderwijsniveaus ('Allen') zonder sectorselectie: geen po/so/vo-bron, maar de chat kan er geen
+# mbo/hbo/wo-deel uit selecteren. De reden `alle_niveaus` laat de vaste uitleg dat zeggen in plaats van de po/so/vo-tekst.
+REDEN_ALLE_NIVEAUS = "alle_niveaus"
+ALLE_NIVEAUS_MELDING = (
+    "Deze dataset bevat alle onderwijsniveaus zonder sectorselectie; de chat laadt hem daarom niet, want die werkt "
+    "alleen voor mbo, hbo en wo. Geef er geen cijfers voor en zeg niet dat de bron niet bestaat; zoek met "
+    f"{TOOL_SEARCH_CATALOG} een mbo-, hbo- of wo-variant van de tabel."
+)
+_PO_SO_VO_TYPEN = frozenset({"PO", "SO", "VO"})
+
 # Een RIO-register zonder sectorfilter (contactadressen, onderwijslocaties, erkenningen, ...)
 # is geen po/vo-bron, maar een pagina ervan bevat wel po/vo-records.
 REGISTER_MELDING = (
@@ -533,13 +543,28 @@ def bronetiket(dataset_id: str, vo_context: bool = False) -> str | None:
     )
 
 
-def buiten_scope(bron: str, *, register: bool = False) -> dict:
+def buiten_scope(bron: str, *, register: bool = False, reden: str | None = None) -> dict:
     """Het toolresultaat voor een record buiten de grens; `opvraagbaar: false` zoals bij #200,
-    zodat de afwezigheidscontrole (#396) 'niet via de chat' als eerlijk antwoord ziet."""
-    melding = REGISTER_MELDING if register else MELDING
-    return {"bron": bron, "opvraagbaar": False, "buiten_scope": True, "melding": melding}
+    zodat de afwezigheidscontrole (#396) 'niet via de chat' als eerlijk antwoord ziet. `reden` `REDEN_ALLE_NIVEAUS`
+    (een tabel over alle onderwijsniveaus) geeft een eigen melding en staat als `reden` in het resultaat."""
+    if register:
+        melding = REGISTER_MELDING
+    elif reden == REDEN_ALLE_NIVEAUS:
+        melding = ALLE_NIVEAUS_MELDING
+    else:
+        melding = MELDING
+    uitkomst = {"bron": bron, "opvraagbaar": False, "buiten_scope": True, "melding": melding}
+    if reden and not register:
+        uitkomst["reden"] = reden
+    return uitkomst
 
 
 def buiten_scope_voor(entry: dict) -> dict:
     """`buiten_scope` voor een bekend catalogusrecord."""
-    return buiten_scope(entry.get("bron") or dataset_id(entry) or "?", register=entry.get("leverancier") == "RIO")
+    typen = set(entry.get("onderwijstype") or ())
+    alle_niveaus = "Allen" in typen and not typen & _PO_SO_VO_TYPEN
+    return buiten_scope(
+        entry.get("bron") or dataset_id(entry) or "?",
+        register=entry.get("leverancier") == "RIO",
+        reden=REDEN_ALLE_NIVEAUS if alle_niveaus else None,
+    )

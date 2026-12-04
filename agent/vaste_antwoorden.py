@@ -85,6 +85,17 @@ SCOPE_UITLEG = (
     "- Hoeveel vmbo-leerlingen stromen door naar het mbo?"
 )
 
+# Een tabel over alle onderwijsniveaus zonder sectorselectie (CBS en DUO labelen hem 'Allen') is geen po/so/vo-bron:
+# de reden is dat de chat er geen mbo/hbo/wo-deel uit kan selecteren (scopeprofiel.REDEN_ALLE_NIVEAUS).
+SCOPE_UITLEG_ALLE_NIVEAUS = (
+    "Deze tabel bevat alle onderwijsniveaus samen, zonder selectie op mbo, hbo of wo. Deze chat beantwoordt alleen "
+    "vragen over het mbo, hbo en wo en laadt zo'n tabel daarom niet.\n\n"
+    "Vaak bestaat er een variant van de tabel alleen voor het mbo, hbo of wo. Stel je vraag met de sector erbij, "
+    "dan zoek ik die variant op, bijvoorbeeld:\n"
+    "- Hoeveel mbo-gediplomeerden waren er in 2023?\n"
+    "- Hoeveel hbo-studenten had Nederland in 2024/25?"
+)
+
 # Tooltaal in het antwoord: "De tool weigerde mijn selectie", "de selectie werd geweigerd".
 _TOOLWEIGERING = re.compile(
     r"\btools?\b[^.\n]{0,30}\bweiger|\bweiger\w*\s+(?:mijn|de|je)\s+selectie\b|\bselectie\b[^.\n]{0,30}\bgeweigerd\b",
@@ -94,18 +105,21 @@ _TOOLWEIGERING = re.compile(
 _MBO_HBO_WO = re.compile(r"\b(?:mbo|hbo|wo|ho|hoger\s+onderwijs|hogescho\w*|universiteit\w*|roc)\b", re.IGNORECASE)
 
 
-def _scopegrens(result: str) -> bool:
-    """Weigerde een tool deze stap omdat de data over po, so of vo gaat? Een RIO-register zonder
-    sectorfilter (REGISTER_MELDING) is geen po/so/vo-vraag: dat register haalt de chat voor niemand op."""
+def _scopegrens(result: str) -> dict | None:
+    """De weigering als een tool deze stap buiten de scope legde (po, so of vo, of alle onderwijsniveaus zonder
+    sectorselectie); anders None. Een RIO-register zonder sectorfilter (REGISTER_MELDING) is geen po/so/vo-vraag:
+    dat register haalt de chat voor niemand op."""
     try:
         parsed = json.loads(result)
     except (TypeError, ValueError):
-        return False
-    return (
+        return None
+    if (
         isinstance(parsed, dict)
         and parsed.get("buiten_scope") is True
         and parsed.get("melding") != scopeprofiel.REGISTER_MELDING
-    )
+    ):
+        return parsed
+    return None
 
 
 def scope_uitleg(tekst: str, tool_results: list[str], vraag: str) -> str | None:
@@ -115,10 +129,13 @@ def scope_uitleg(tekst: str, tool_results: list[str], vraag: str) -> str | None:
     (#877), dan blijft het antwoord van het model; het model kan na een po/so/vo-tabel een passende bron gevonden
     hebben (#563).
     Anders is het de uitleg als een tool de data buiten de scope legde (`buiten_scope`), of als het
-    antwoord tooltaal doorgeeft op een vraag die po, so of vo noemt."""
+    antwoord tooltaal doorgeeft op een vraag die po, so of vo noemt. Had elke weigering de reden `alle_niveaus`
+    (een tabel over alle onderwijsniveaus zonder sectorselectie), dan zegt de uitleg dat, niet de po/so/vo-tekst."""
     if data_keys(tool_results) or _MBO_HBO_WO.search(vraag) or noemt_vo_doorstroom(vraag):
         return None
-    if any(_scopegrens(result) for result in tool_results):
+    if weigeringen := [w for result in tool_results if (w := _scopegrens(result))]:
+        if all(w.get("reden") == scopeprofiel.REDEN_ALLE_NIVEAUS for w in weigeringen):
+            return SCOPE_UITLEG_ALLE_NIVEAUS
         return SCOPE_UITLEG
     if scopeprofiel.PO_SO_VO.search(vraag) and _TOOLWEIGERING.search(tekst):
         return SCOPE_UITLEG
