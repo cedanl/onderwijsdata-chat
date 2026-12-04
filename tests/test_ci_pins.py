@@ -47,8 +47,9 @@ def test_elke_ci_pin_wordt_door_renovate_gevolgd():
     gevolgd = {}
     for regex in regexen:
         for m in regex.finditer(CI_TEKST):
-            naam = re.search(r"(\w+):\s*\"[^\"]*\"$", m.group(0)).group(1)
-            gevolgd[naam] = m.group("currentValue")
+            variabele = re.search(r"(\w+):\s*\"[^\"]*\"$", m.group(0))
+            assert variabele is not None, f"matchString vangt geen `NAAM: \"versie\"`-regel: {m.group(0)!r}"
+            gevolgd[variabele.group(1)] = m.group("currentValue")
     variabelen = set(re.findall(r"==\$\{(\w+)\}", CI_TEKST))
     assert variabelen, "geen pin via een variabele gevonden"
     for naam in variabelen:
