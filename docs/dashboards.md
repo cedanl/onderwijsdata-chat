@@ -273,6 +273,8 @@ tegel onder de naam van wat hij telt, hbo en wo krijgen geen tegel tot er een ec
   live kwam de verhouding tot 2,45 en viel elk cohort af. Of de naam in het ho staat, zegt `p01hoinges`; dat bestand
   draagt geen getal en staat niet in het bronblok (`bronnen` is leeg). Het rendement per sector en de ho-peerberekening
   zijn weg.
+- **In de chat**: de tool `get_rendement_mbo` vraagt dezelfde lader en geeft dezelfde verhoudingen, definitie,
+  het regiogemiddelde en het bronblok, zonder de peers zelf (zie [Tools](tools.md#get_rendement_mbo)).
 
 ## Financiën van het bestuur en personeel (Mijn instelling)
 
