@@ -408,6 +408,14 @@ De sleutels komen uit het catalogusrecord (`_sleutels`, `onderwijsbronnen.sleute
 schemasnapshot, bij CBS uit de regiodimensie (de niveaus uit `_geo_niveau`) en Perioden (alleen schooljaarcodes `SJ`),
 bij RIO uit de kolommen van het register, en vast bij de Studiekeuzedatabase, WOPI en de financiën.
 
+Een DUO-dataset noemt bij `_resources` de kolommen van elk bestand, met voorbeeldwaarden (`_kolommen`), kolomtypes
+(`_kolomtypes`) en, voor elk bestand dat in het gesprek al geladen is, het `kolomprofiel` (per kolom het bereik en de
+unieke waarden). Het resultaat blijft binnen een vast detailbudget, met ruimte voor de MCP-envelop, zodat de chat en
+`/mcp` het nooit afkappen. Past het niet, dan worden eerst de voorbeeldwaarden korter (tot drie per kolom), valt daarna
+het `kolomprofiel` van de geladen bestanden weg, dan de voorbeeldwaarden en als laatste de kolomtypes. Wat wegvalt,
+noemt `kolomdetail_weggelaten`, met de verwijzing naar `get_duo_data` met de index van een bestand: dat geeft het
+profiel van dat bestand. De kolommen per bestand en de toelichting blijven altijd staan.
+
 De Studiekeuzedatabase (alleen waar haar sleutel staat): `skdb:studiekeuzedatabase` geeft naast `via_tool` het
 schema uit de export van vandaag (`schema`: editie, betekenis van een leeg veld, en per tabel de omschrijving, het aantal
 kolommen en wat de chat ermee kan); `skdb:studiekeuzedatabase/<tabel>` het schema van één tabel (kolommen met type,

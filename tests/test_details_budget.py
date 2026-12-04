@@ -131,7 +131,8 @@ def test_het_detailsbudget_ligt_onder_het_agentbudget():
 
 
 def test_bij_te_veel_tekst_worden_de_voorbeelden_verder_ingekort():
-    breed = {**_ENTRY, "_kolommen": {"mbo_opleidingsaanbod": {f"K{i}": _VEEL for i in range(80)}}}
+    # Met drie voorbeelden per kolom past het nog net binnen _DETAILS_BUDGET (10.500 sinds #1433).
+    breed = {**_ENTRY, "_kolommen": {"mbo_opleidingsaanbod": {f"K{i}": _VEEL for i in range(75)}}}
     waarden = _details(breed)["_kolommen"]["mbo_opleidingsaanbod"]["K0"]
 
     assert len(waarden) == 3
