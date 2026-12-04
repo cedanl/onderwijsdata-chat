@@ -69,6 +69,33 @@ function zonderBreuklabels(annotations, width) {
   return annotations.filter(a => a?.name !== TRENDBREUK)
 }
 
+// Tot deze breedte (px) staan de waardelabels van een lijn te dicht op elkaar (#1382): ze overlapten op een telefoon.
+// Eén lijn houdt dan alleen het label van het eerste en het laatste punt (het begin en het eind van de trend); bij meer lijnen gaan de labels weg (die van
+// verschillende lijnen bij dezelfde x botsten). De waarden blijven in de tik/hover en in "Toon de waarden".
+export const LABEL_WIDTH = 480
+
+const isLijnMetLabels = t => (t?.type ?? 'scatter') === 'scatter' && typeof t.mode === 'string' &&
+  t.mode.split('+').includes('text') && t.mode.split('+').includes('lines')
+
+const zonderText = mode => mode.split('+').filter(m => m !== 'text').join('+')
+
+// De traces van een grafiek in de chat, voor de breedte die ze echt heeft. Boven LABEL_WIDTH (of bij een nog
+// onbekende breedte) is dat figure.data zelf; eronder nieuwe traces, zodat de figuur (CSV, rapport) blijft zoals ze is.
+export function chatFigureData(figure, width) {
+  const data = figure?.data
+  if (!Array.isArray(data) || !(width > 0 && width <= LABEL_WIDTH)) return data
+  const lijnen = data.filter(isLijnMetLabels)
+  if (!lijnen.length) return data
+  return data.map(t => {
+    if (!isLijnMetLabels(t)) return t
+    if (lijnen.length > 1 || !Array.isArray(t.text)) return { ...t, mode: zonderText(t.mode) }
+    // Via texttemplate, niet via text: de tik/hover leest text, en die blijft per punt zoals hij was.
+    const laatste = t.text.length - 1
+    const sjabloon = i => (Array.isArray(t.texttemplate) ? t.texttemplate[i] : t.texttemplate) ?? '%{text}'
+    return { ...t, texttemplate: t.text.map((_, i) => (i === 0 || i === laatste ? sjabloon(i) : '')) }
+  })
+}
+
 export function chatFigureLayout(figure, dark, width) {
   const isMap = isMapFigure(figure)
   const colours = dark ? DARK : LIGHT
