@@ -31,7 +31,7 @@ ANTHROPIC_API_KEY=sk-ant-...
 | `MAX_TOKENS` | `40960` | Maximum tokens per LLM-aanroep |
 | `TEMPERATURE` | `0` | Sampling-temperatuur van het model; 0 geeft de minst wisselende uitkomsten, maar maakt de modeltekst niet deterministisch (de berekeningen in code zijn dat wel) |
 | `SEED` | `42` | Vaste seed voor providers die dat ondersteunen; de rest negeert hem |
-| `MAX_TOOL_ITERATIONS` | `25` | Maximum tool-aanroepen per vraag |
+| `MAX_TOOL_ITERATIONS` | `25` | Maximum aantal modelrondes met tools per vraag, herkansing inbegrepen; één ronde kan meer tools tegelijk aanroepen |
 | `MAX_HISTORY` | `40` | Maximum aantal berichten in gespreksgeschiedenis die het model ziet. Daarboven vallen de oudste berichten af, maar de eerste vraag blijft staan: live, bij een heropend gesprek en in de browser op dezelfde manier. Bepaalt ook het aantal vragen per gesprek: `MAX_HISTORY // 2` (een vraag en zijn antwoord), minimaal 1; daarna neemt de meegeleverde frontend geen nieuwe vraag meer aan. De server dwingt dat aantal beurten niet zelf af; voor kosten en belasting gelden de rate limits en tokenbudgetten. De frontend krijgt beide via `/api/config` en volgt dus een gewijzigde instelling |
 | `CHAT_RATE_LIMIT` | `30` | Verzoeken die het model kosten (vraag, verduidelijking, dashboard, rapport) per gebruiker per venster; zonder login per verbinding. Daarboven een melding met de wachttijd |
 | `CHAT_RATE_WINDOW_S` | `600` | Het venster van `CHAT_RATE_LIMIT` in seconden |

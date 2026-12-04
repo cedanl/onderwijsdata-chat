@@ -101,7 +101,7 @@ Optionele instellingen:
 | `MAX_TOKENS` | `40960` | Maximum tokens per LLM-aanroep |
 | `TEMPERATURE` | `0` | Sampling-temperatuur van het model; 0 voor herhaalbare analyses |
 | `SEED` | `42` | Vaste seed voor providers die dat ondersteunen; de rest negeert hem |
-| `MAX_TOOL_ITERATIONS` | `25` | Maximum tool-aanroepen per vraag |
+| `MAX_TOOL_ITERATIONS` | `25` | Maximum aantal modelrondes met tools per vraag, herkansing inbegrepen; één ronde kan meer tools tegelijk aanroepen |
 | `CBS_ROW_LIMIT` | `5000` | Maximum rijen uit CBS-datasets |
 | `RIO_PAGE_SIZE` | `50` | Maximum records per RIO-aanroep |
 | `DUO_ROW_LIMIT` | `500` | Maximum rijen uit DUO-datasets |

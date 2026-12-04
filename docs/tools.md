@@ -23,7 +23,7 @@ De assistent volgt een **agentic loop**:
 5. **Loop** → Stappen 2-4 herhalen totdat LLM alleen tekst antwoordt (geen tool calls meer)
 
 **Beperkingen per turn:**
-- Maximaal 25 iteraties (stap 2-4, configureerbaar via `MAX_TOOL_ITERATIONS`)
+- Maximaal 25 modelrondes met tools per vraag (`MAX_TOOL_ITERATIONS`, stap 2-4), herkansing inbegrepen; één ronde kan meer tools tegelijk aanroepen
 - `search_catalog` max 3x per vraag (`SEARCH_CATALOG_LIMIT` in `core/config.py`; de prompt noemt hetzelfde getal)
 - Tool-resultaten begrensd op 12.000 karakters (standaard; `TOOL_RESULT_MAX_CHARS`)
 
@@ -51,8 +51,8 @@ flowchart TD
     GenerateSnippet --> AddToHistory
     
     AddToHistory --> NextIter{Meer tools<br/>nodig?}
-    NextIter -->|Ja + iteraties < 25| LLM
-    NextIter -->|Ja + iteraties ≥ 25| ErrorMax["❌ Max stappen bereikt"]
+    NextIter -->|Ja + rondes < 25| LLM
+    NextIter -->|Ja + rondes ≥ 25| ErrorMax["❌ Max stappen bereikt"]
     ErrorMax --> End
     NextIter -->|Nee| FinalAnswer
 ```
