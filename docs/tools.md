@@ -956,15 +956,16 @@ vacatures niet vast.
 
 ## get_roa_benchmark
 
-Cijfers van ROA (AIS 2030) als arbeidsmarkt-context (`tools/arbeidsmarkt.py`): de schoolverlatersinformatie (SIS
-2024: werkloosheid, vast dienstverband, werk buiten de vakrichting; alleen landelijk) en de prognose tot 2030
-(landelijk, of per arbeidsmarktregio of provincie). Per opleidingsniveau (mbo 2-4, bachelor, master) of voor één
-opleidingssector; niet per instelling.
+Cijfers van ROA (AIS 2030) als arbeidsmarkt-context (`tools/arbeidsmarkt.py`): de schoolverlatersinformatie (het
+SIS-jaar van het geladen bestand, nu SIS 2025: werkloosheid, vast dienstverband, werk buiten de vakrichting; alleen
+landelijk) en de prognose tot 2030 (landelijk, of per arbeidsmarktregio of provincie). Per opleidingsniveau (mbo 2-4,
+bachelor, master), voor één opleidingssector of voor één hbo/wo-onderdeel van DUO; niet per instelling.
 
 | Parameter | Type | Beschrijving |
 |-----------|------|-------------|
 | `sector` | string | Optioneel: een ROA-opleidingssector, bijv. `"Mbo4 - techniek en ict"`; zonder sector alle mbo/hbo/wo-niveaus |
 | `regio` | string | Optioneel: een arbeidsmarktregio (bijv. `"Midden-Utrecht"`) of provincie; zonder regio landelijk |
+| `onderdeel` | string | Optioneel: een hbo/wo-onderdeel van DUO, bijv. `"GEDRAG_EN_MAATSCHAPPIJ"` (niet samen met `sector`). Geeft de ho-niveaus (bachelor, master) en `ho_opleiding`: de gekoppelde subsector of sector per niveau voor de regio, de opleidingstypen eronder (alleen landelijk) en meldingen over de koppeling |
 
 - **Resultaat:** `editie`, `sis` (het SIS-jaar van het geladen bestand, bijv. `SIS 2025`), `versie`, `regio`,
   `schoolverlaters` en `prognose_tot_2030` (tot dan heette `schoolverlaters` `schoolverlaters_sis_2024`).
@@ -972,6 +973,12 @@ opleidingssector; niet per instelling.
   onderdeel (de schoolverlaters zijn er alleen landelijk), dan staan daar de landelijke cijfers en zegt `terugval` dat,
   met het onderdeel in woorden: "ROA heeft voor Midden-Utrecht geen cijfers voor schoolverlaters (SIS 2025); daar staan
   de landelijke cijfers." De app zet die zin als vaste regel "**Regio:** …" onder het antwoord.
+- **Met een `onderdeel` en een regio** heeft elk blok (niveau, gekoppelde subsector of sector, opleidingstype) zijn
+  eigen `herkomst` en `terugval`. De regel onder het antwoord voegt ze samen en noemt per onderdeel de lagen waarin het
+  landelijk is, en wat wel voor de regio is: "ROA heeft voor Groningen geen cijfers voor schoolverlaters (SIS 2025) per
+  niveau, subsector en opleidingstype, en voor prognose tot 2030 per opleidingstype; daar staan de landelijke cijfers.
+  ROA publiceert opleidingstypen niet per regio. Wel voor Groningen: prognose tot 2030 per niveau en subsector." Een
+  losse blokzin die het model overschreef, valt uit het antwoord.
 - **Een naam voor meer regio's**: een provincie op haar eigen naam wordt de provincie (`Utrecht` →
   `provincie Utrecht`), een naam die ook een arbeidsmarktregio is wordt die regio (`Groningen`). Draagt een andere
   ROA-regio dezelfde naam als heel woord (`Midden-Utrecht`, `provincie Groningen`, `Noord-/Midden-/Zuid-Limburg`), dan
