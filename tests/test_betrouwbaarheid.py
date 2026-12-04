@@ -141,3 +141,39 @@ def test_de_pagina_staat_niet_op_de_site_zolang_er_geen_mens_of_derde_partij_naa
     assert "betrouwbaarheid.md" not in str(config["nav"])
     assert "betrouwbaarheid.md" in (ROOT / "docs/kwaliteit-en-veiligheid.md").read_text(encoding="utf-8")
     assert "scripts/betrouwbaarheid.py" in (ROOT / "docs/promoten.md").read_text(encoding="utf-8")
+
+
+def _met_gebruikt(tmp_path: Path, gebruikt: dict) -> Path:
+    """Het fixture-verslag met `gebruikt` per model vervangen; `None` haalt de sleutel weg (oud formaat)."""
+    data = json.loads(SLAGING.read_text(encoding="utf-8"))
+    for model, waarde in gebruikt.items():
+        if waarde is None:
+            data["modellen"][model].pop("gebruikt", None)
+        else:
+            data["modellen"][model]["gebruikt"] = waarde
+    pad = tmp_path / "slagingspercentage-2026-11-25.json"
+    pad.write_text(json.dumps(data), encoding="utf-8")
+    return pad
+
+
+def test_een_verslag_met_een_ander_gebruikt_model_wordt_geweigerd(tmp_path):
+    """De server viel stil terug op het standaardmodel: de run mat niet het model dat hij noemt."""
+    pad = _met_gebruikt(tmp_path, {"azure_ai/claude-haiku-4-5": ["azure_ai/claude-sonnet-5-5"]})
+    with pytest.raises(SystemExit, match=r"model azure_ai/claude-haiku-4-5 .*azure_ai/claude-sonnet-5-5"):
+        _release(slaging=pad)
+
+
+def test_een_verslag_zonder_gebruikt_wordt_geweigerd(tmp_path):
+    pad = _met_gebruikt(tmp_path, {"openai/gpt-oss-120b": None})
+    with pytest.raises(SystemExit, match=r"herkomst van het model ontbreekt voor openai/gpt-oss-120b"):
+        _release(slaging=pad)
+
+
+def test_een_kloppend_verslag_met_gebruikt_werkt_als_voorheen(tmp_path):
+    # Een lege lijst (elke beurt faalde vóór message_end) noemt geen ander model.
+    pad = _met_gebruikt(tmp_path, {"openai/gpt-oss-120b": []})
+    release = _release(slaging=pad)
+    assert release.modellen == ["azure_ai/claude-haiku-4-5", "openai/gpt-oss-120b"]
+    assert betrouwbaarheid.werk_bij(PAGINA.read_text(encoding="utf-8"), release) == betrouwbaarheid.werk_bij(
+        PAGINA.read_text(encoding="utf-8"), _release()
+    )

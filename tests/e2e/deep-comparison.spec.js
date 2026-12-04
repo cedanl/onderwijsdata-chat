@@ -6,13 +6,15 @@
  * 2. Vergelijkbare data ophalen
  * 3. Geen hallucinaties produceren (antwoord gebaseerd op opgehaalde data)
  *
- * Run: TEST_MODELS=azure_ai/claude-haiku-4-5,openai/gpt-oss-120b npx playwright test deep-comparison
+ * Run: TEST_MODELS=azure_ai/claude-sonnet-5-5,azure_ai/claude-opus-5-5 npx playwright test deep-comparison
+ * Elk model in TEST_MODELS moet in het aanbod van de server staan (AVAILABLE_MODELS/USER_MODELS): anders stopt de run vóór
+ * de eerste vraag. Noemt een antwoord een ander model dan het gevraagde (`manifest.model`), dan faalt de test.
  */
 import { test, expect } from 'playwright/test'
 import { WebSocket } from 'ws'
-import { WS_URL, haalToken, protocollen } from './chatstream.js'
+import { WS_URL, controleerAanbod, haalToken, modelVanEinde, protocollen } from './chatstream.js'
 
-const MODELS = (process.env.TEST_MODELS || 'azure_ai/claude-haiku-4-5,openai/gpt-oss-120b').split(',').filter(Boolean)
+const MODELS = (process.env.TEST_MODELS || 'azure_ai/claude-sonnet-5-5').split(',').filter(Boolean)
 
 function chatViaWebSocket(token, messages, model, timeoutMs = 180_000) {
   return new Promise((resolve) => {
@@ -24,13 +26,17 @@ function chatViaWebSocket(token, messages, model, timeoutMs = 180_000) {
     let resolved = false
     let gotClarification = false
     let msgIndex = 0
+    let gebruiktModel = null
 
     const finish = (extra = {}) => {
       if (resolved) return
       resolved = true
       clearTimeout(timer)
       try { ws.close() } catch {}
-      resolve({ toolCalls, toolResults, content: textParts.join(''), events: allEvents, clarification: gotClarification, ...extra })
+      resolve({
+        toolCalls, toolResults, content: textParts.join(''), events: allEvents, clarification: gotClarification, gebruiktModel,
+        ...extra,
+      })
     }
     const timer = setTimeout(() => finish({ timeout: true }), timeoutMs)
 
@@ -75,6 +81,10 @@ function chatViaWebSocket(token, messages, model, timeoutMs = 180_000) {
         }
         if (event.type === 'error') finish({ timeout: false, error: event })
         if (event.type === 'message_end') {
+          // Het model dat de server werkelijk gebruikte; een ander dan het gevraagde stopt de vergelijking.
+          const controle = modelVanEinde(model, event)
+          gebruiktModel = controle.gebruiktModel ?? gebruiktModel
+          if (controle.fout) return finish({ timeout: false, modelFout: controle.fout })
           if (msgIndex < messages.length) {
             setTimeout(sendNext, 500)
             textParts.length = 0
@@ -92,7 +102,11 @@ function chatViaWebSocket(token, messages, model, timeoutMs = 180_000) {
 
 test.describe('Diepe model-vergelijking', () => {
   let token
-  test.beforeAll(async () => { token = await haalToken() })
+  test.beforeAll(async () => {
+    token = await haalToken()
+    // Een model buiten het aanbod zou de server stil vervangen door zijn standaardmodel.
+    await controleerAanbod(token, MODELS)
+  })
 
   test('catalog-retrieval: beide modellen vinden dezelfde datasets', async () => {
     test.setTimeout(300_000)
@@ -103,6 +117,7 @@ test.describe('Diepe model-vergelijking', () => {
       const r = await chatViaWebSocket(token, [
         'Zoek datasets over arbeidsmarktpositie van hbo-afgestudeerden',
       ], model)
+      expect(r.modelFout, `${model}: ${r.modelFout}`).toBeFalsy()
 
       const datasetIds = r.toolResults
         .filter(t => t.name === 'search_catalog')
@@ -160,6 +175,7 @@ test.describe('Diepe model-vergelijking', () => {
       const r = await chatViaWebSocket(token, [
         'Hoeveel eerstejaars studenten had Hogeschool Utrecht in het laatste schooljaar? Geef het totaal.',
       ], model)
+      expect(r.modelFout, `${model}: ${r.modelFout}`).toBeFalsy()
 
       results[modelShort] = {
         tools: r.toolCalls,

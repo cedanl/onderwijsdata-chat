@@ -5,7 +5,7 @@
  */
 import { WebSocket } from 'ws'
 import { antwoordFrame } from './formulierantwoord.js'
-import { WS_URL, binnenLimiet, nieuwAntwoord, protocollen, verwerk } from './chatstream.js'
+import { WS_URL, binnenLimiet, modelVanEinde, nieuwAntwoord, protocollen, verwerk } from './chatstream.js'
 
 // Na een message_end kan nog een verduidelijkingsvraag volgen (agent/run.py sluit eerst de
 // lopende tekst af); pas als die uitblijft, is het antwoord af.
@@ -52,8 +52,9 @@ export function verbind(token, model, url = WS_URL, instellingen = {}) {
 
     const gesprek = {
       /**
-       * Eén beurt: het antwoord zoals chatstream.verwerk het opbouwt; een verduidelijking krijgt de aanbevolen optie,
-       * een formulier in één keer (`formulieren`: alle formulieren van de beurt). `opties.formulier` (`{ <sleutel>: <label> }`)
+       * Eén beurt: het antwoord zoals chatstream.verwerk het opbouwt, met `gebruiktModel` (`manifest.model` van message_end);
+       * noemt de server een ander model dan het gevraagde, dan krijgt de beurt een fout en `modelFout` (modelVanEinde).
+       * Een verduidelijking krijgt de aanbevolen optie, een formulier in één keer (`formulieren`: alle formulieren van de beurt). `opties.formulier` (`{ <sleutel>: <label> }`)
        * wint van de aanbeveling voor die vraag. Weigert de berichtlimiet de vraag, dan volgt hij opnieuw na de wachttijd (#909).
        */
       vraag(tekst, timeoutMs = VRAAG_TIMEOUT_MS, opties = {}) {
@@ -115,6 +116,14 @@ export function verbind(token, model, url = WS_URL, instellingen = {}) {
           rond({})
         }
         if (event.type === 'message_end') {
+          // Het model dat de server werkelijk gebruikte; wijkt het af van het gevraagde, dan faalt de beurt.
+          const { gebruiktModel, fout } = modelVanEinde(model, event)
+          if (gebruiktModel) antwoord.gebruiktModel = gebruiktModel
+          if (fout) {
+            console.log(`  MODEL: ${fout}`)
+            antwoord.error = fout
+            antwoord.modelFout = fout
+          }
           clearTimeout(naEinde)
           naEinde = setTimeout(() => rond({}), NA_EINDE_MS)
         }
@@ -147,7 +156,7 @@ export function verbind(token, model, url = WS_URL, instellingen = {}) {
   })
 }
 
-/** Eén losse vraag in een eigen gesprek, zoals real-questions.spec.js die stelt. */
+/** Eén losse vraag in een eigen gesprek, zoals real-questions.spec.js die stelt; met `gebruiktModel` zoals `vraag`. */
 export async function losseVraag(token, tekst, model, timeoutMs = VRAAG_TIMEOUT_MS, instellingen = {}, opties = {}) {
   const gesprek = await verbind(token, model, WS_URL, instellingen)
   try {

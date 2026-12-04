@@ -9,11 +9,13 @@
  * Vereist: make dev draait, CHAT_USERS=admin:admin,
  * AVAILABLE_MODELS bevat beide modellen, WILLMA_API_KEY is ingesteld.
  *
- * Run: TEST_MODELS=anthropic/claude-sonnet-4-6,openai/gpt-oss-120b npx playwright test model-comparison
+ * Run: TEST_MODELS=azure_ai/claude-sonnet-5-5,azure_ai/claude-opus-5-5 npx playwright test model-comparison
+ * Elk model in TEST_MODELS moet in het aanbod van de server staan: anders stopt de run vóór de eerste vraag. Noemt een
+ * antwoord een ander model dan het gevraagde (`manifest.model`), dan faalt de test.
  */
 import { test, expect } from 'playwright/test'
 import { WebSocket } from 'ws'
-import { WS_URL, haalToken, protocollen } from './chatstream.js'
+import { WS_URL, controleerAanbod, haalToken, modelVanEinde, protocollen } from './chatstream.js'
 
 const MODELS = (process.env.TEST_MODELS || '').split(',').filter(Boolean)
 const USE_DEFAULT = MODELS.length === 0
@@ -49,12 +51,13 @@ function chatViaWebSocket(token, message, model, timeoutMs = 120_000) {
     const allEvents = []
     let gotClarification = false
     let resolved = false
+    let gebruiktModel = null
     const finish = (extra = {}) => {
       if (resolved) return
       resolved = true
       clearTimeout(timer)
       try { ws.close() } catch {}
-      resolve({ toolCalls, content: textParts.join(''), clarification: gotClarification, events: allEvents, ...extra })
+      resolve({ toolCalls, content: textParts.join(''), clarification: gotClarification, events: allEvents, gebruiktModel, ...extra })
     }
     const timer = setTimeout(() => finish({ timeout: true }), timeoutMs)
 
@@ -84,7 +87,12 @@ function chatViaWebSocket(token, message, model, timeoutMs = 120_000) {
           console.log(`WS ERROR: ${JSON.stringify(event)}`)
           finish({ timeout: false, error: event })
         }
-        if (event.type === 'message_end') finish({ timeout: false })
+        if (event.type === 'message_end') {
+          // Het model dat de server werkelijk gebruikte; een ander dan het gevraagde laat de test falen.
+          const controle = modelVanEinde(model, event)
+          gebruiktModel = controle.gebruiktModel
+          finish({ timeout: false, ...(controle.fout && { modelFout: controle.fout }) })
+        }
       } catch {}
     })
 
@@ -99,6 +107,8 @@ test.describe('Model-vergelijking', () => {
   test.beforeAll(async () => {
     token = await haalToken()
     expect(token).toBeTruthy()
+    // Een model buiten het aanbod zou de server stil vervangen door zijn standaardmodel.
+    await controleerAanbod(token, MODELS)
   })
 
   const effectiveModels = USE_DEFAULT ? ['default'] : MODELS
@@ -110,6 +120,7 @@ test.describe('Model-vergelijking', () => {
       test(`[${modelShort}] ${q.label}: ${q.description}`, async () => {
         test.setTimeout(120_000)
         const result = await chatViaWebSocket(token, q.message, model === 'default' ? null : model)
+        expect(result.modelFout, `${model}: ${result.modelFout}`).toBeFalsy()
 
         console.log(`\n${'='.repeat(60)}`)
         console.log(`MODEL: ${model}`)

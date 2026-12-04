@@ -11,7 +11,8 @@
       },
       "beurten": 12,
       "geslaagd": 10,
-      "percentage": 83
+      "percentage": 83,
+      "gebruikt": ["azure_ai/claude-haiku-4-5"]
     },
     "openai/gpt-oss-120b": {
       "vragen": {
@@ -22,7 +23,8 @@
       },
       "beurten": 12,
       "geslaagd": 10,
-      "percentage": 83
+      "percentage": 83,
+      "gebruikt": ["openai/gpt-oss-120b"]
     }
   }
 }

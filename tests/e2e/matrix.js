@@ -20,8 +20,12 @@ export function voegToe(matrix, model, label, geslaagd) {
   return matrix
 }
 
-/** Per model en vraag het percentage geslaagde beurten, plus het gemiddelde per model. */
-export function slagingspercentages(matrix) {
+/**
+ * Per model en vraag het percentage geslaagde beurten, plus het gemiddelde per model en `gebruikt`: de modellen die de
+ * server volgens `manifest.model` werkelijk gebruikte (`gebruikt`: model → namen). scripts/betrouwbaarheid.py weigert een
+ * verslag waarin `gebruikt` een ander model noemt of ontbreekt.
+ */
+export function slagingspercentages(matrix, gebruikt = {}) {
   const uit = {}
   for (const [model, vragen] of Object.entries(matrix)) {
     const perVraag = {}
@@ -31,11 +35,14 @@ export function slagingspercentages(matrix) {
       beurten += cel.beurten
       geslaagd += cel.geslaagd
     }
-    uit[model] = { vragen: perVraag, beurten, geslaagd, percentage: beurten ? Math.round(100 * geslaagd / beurten) : null }
+    uit[model] = {
+      vragen: perVraag, beurten, geslaagd, percentage: beurten ? Math.round(100 * geslaagd / beurten) : null,
+      gebruikt: [...new Set(gebruikt[model] || [])].sort(),
+    }
   }
   return uit
 }
 
-export function rapport(matrix, { gemeten_op = new Date().toISOString().slice(0, 10), herhalingen = 1 } = {}) {
-  return { gemeten_op, herhalingen, modellen: slagingspercentages(matrix) }
+export function rapport(matrix, { gemeten_op = new Date().toISOString().slice(0, 10), herhalingen = 1, gebruikt = {} } = {}) {
+  return { gemeten_op, herhalingen, modellen: slagingspercentages(matrix, gebruikt) }
 }

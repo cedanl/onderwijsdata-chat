@@ -6,7 +6,9 @@
  * hallucinatie-risico (score.js). Een leeg, mislukt of afgebroken antwoord faalt altijd,
  * en elke eis faalt apart (CH-28). Het token gaat als WS-subprotocol mee (chatstream.js).
  *
- * Run: TEST_MODELS=azure_ai/claude-haiku-4-5,openai/gpt-oss-120b npx playwright test real-questions
+ * Run: TEST_MODELS=azure_ai/claude-sonnet-5-5 npx playwright test real-questions
+ * Elk model in TEST_MODELS moet in het aanbod van de server staan (AVAILABLE_MODELS/USER_MODELS): anders stopt de run vóór
+ * de eerste vraag. Noemt een antwoord een ander model dan het gevraagde (`manifest.model`), dan faalt de beurt en de test.
  * Herhaling: TEST_REPEATS=3 laat elke vraag drie keer per model lopen; één fout telt (#190). Het
  * slagingspercentage per model en vraag gaat als JSON naar eval_results/slagingspercentage-<datum>.json, de kritieke
  * set met haar drempel (besluit #693) naar eval_results/kritiek-<datum>.json, met één regel per model in de log
@@ -24,7 +26,7 @@ import { mustCallFouten } from './toolasserties.js'
 import { laadIjkwaarden, metIjkwaarden } from './ijkwaarden.js'
 import { foutenVan } from './kritiek.js'
 import { legVast } from './runlog.js'
-import { haalToken } from './chatstream.js'
+import { controleerAanbod, haalToken } from './chatstream.js'
 import { losseVraag } from './gesprek.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -32,12 +34,16 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 const IJK = laadIjkwaarden()
 const EVALS = JSON.parse(readFileSync(resolve(__dirname, 'evaluations.json'), 'utf-8')).evaluations.map(ev => metIjkwaarden(ev, IJK))
 
-const MODELS = (process.env.TEST_MODELS || 'azure_ai/claude-haiku-4-5,openai/gpt-oss-120b').split(',').filter(Boolean)
+const MODELS = (process.env.TEST_MODELS || 'azure_ai/claude-sonnet-5-5').split(',').filter(Boolean)
 const REPEATS = Math.max(1, Number(process.env.TEST_REPEATS) || 1)
 
 test.describe('Productie-vragen (evaluatie)', () => {
   let token
-  test.beforeAll(async () => { token = await haalToken() })
+  test.beforeAll(async () => {
+    token = await haalToken()
+    // Een model buiten het aanbod zou de server stil vervangen door zijn standaardmodel.
+    await controleerAanbod(token, MODELS)
+  })
 
   for (const ev of EVALS) {
     test(`${ev.label}: ${ev.description}`, async () => {
@@ -54,9 +60,11 @@ test.describe('Productie-vragen (evaluatie)', () => {
         // bron per aanroep, zodat een latere run de bronkeuze tegen de nulmeting kan leggen (#909); met de uitslag per
         // toolassertie (#1243).
         legVast({
-          soort: 'vraag', model, label: ev.label, fouten: foutenVan(ev, scores), tools: r.toolCalls, bronnen: r.bronnen,
-          ...(scores.must_call && { must_call: scores.must_call }),
+          soort: 'vraag', model, gebruikt: r.gebruiktModel, label: ev.label, fouten: foutenVan(ev, scores), tools: r.toolCalls,
+          bronnen: r.bronnen, ...(scores.must_call && { must_call: scores.must_call }),
         })
+        // Een ander model dan het gevraagde: deze run meet niet wat hij noemt, dus de test stopt hier.
+        if (r.modelFout) throw new Error(r.modelFout)
 
         console.log(`\n${'─'.repeat(60)}`)
         console.log(`[${short}] ${ev.label}`)
