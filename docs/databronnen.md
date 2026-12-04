@@ -630,9 +630,12 @@ bestaat geen open personeelsbestand per instelling, en de tool zegt dat bij zo'n
   (116.924 in plaats van 58.462 fte). Elk totaal is een som over de records.
 - **Controles:** de velden van elke cache, 14 BRIN-codes in het jongste jaar en het jongste jaar gelijk aan de editie;
   wijkt er iets af, dan geeft de tool een bronfout en geen cijfer. Het bestand gaat door `defusedxml`.
-- **GEZO:** standaard zonder het HOOP-gebied Gezondheid (`gezo="excl"`), zodat de reeks vergelijkbaar blijft; met GEZO
-  alleen op uitdrukkelijk verzoek, één variant per antwoord, en de variant staat in de bronregel. Met GEZO is vóór 2006
-  niet vergelijkbaar (het medische personeel ging over naar de umc's): de tool weigert die jaren.
+- **GEZO:** de tool telt standaard zonder het HOOP-gebied Gezondheid (`gezo="excl"`), zodat de reeks vergelijkbaar
+  blijft; met GEZO alleen op verzoek, één variant per antwoord, en de variant staat in de bronregel. Een keuze in het
+  formulier telt als verzoek: bij een personeelsvraag over een universiteit vraagt het formulier met of zonder
+  Gezondheid, met "Met Gezondheid" (het kopcijfer van UNL) aanbevolen. Zonder GEZO geeft de tool het totaal met GEZO
+  van hetzelfde jaar ernaast (`met_gezo`, met het verschil uit code), en de Uitgangspunt-regel noemt de variant. Met
+  GEZO is vóór 2006 niet vergelijkbaar (het medische personeel ging over naar de umc's): de tool weigert die jaren.
 - **Eenheid:** standaard fte; personen per instelling bestaan alleen per leeftijdsklasse (vanaf 2005). Docent en
   onderzoeker bestaan vanaf 2005, vast en tijdelijk vanaf 2003. "Mannen" leidt de app niet af (totaal min vrouwen).
 - **Wat er niet in staat:** inhuur, uitzendkrachten, studentassistenten, gastmedewerkers en umc-personeel; promovendi
