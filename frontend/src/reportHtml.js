@@ -8,6 +8,8 @@ import { veiligeBronUrl } from './bronLink'
 import { manifestRegels } from './manifestRegels'
 import { NPULS, NPULS_LETTER, NPULS_LOGO_SVG, NPULS_PRODUCTNAAM } from './npulsHuisstijl'
 import { PRODUCTNAAM } from './constants'
+import { figuurBeschrijving } from './figuurBeschrijving'
+import { leesFiguur } from './figuurJson'
 
 export function escapeHtml(str) {
   return String(str)
@@ -122,6 +124,10 @@ const DARK_RULES = [
   ['body', 'color:#F9FAFB;background:#111827'],
   ['.header', 'background:#1F2937;border-bottom-color:#374151'],
   ['.header h1', 'color:#F9FAFB'],
+  // Het blauw, groen en rood van het lichte thema halen op de donkere kaart geen 3:1; deze tinten wel 4,5:1.
+  ['.header-label', 'color:#93C5FD'],
+  ['.scope-yes', 'color:#4ADE80'],
+  ['.scope-no', 'color:#F87171'],
   ['.meta-chip,.meta-chip b', 'color:#9CA3AF'],
   ['.card', 'background:#1F2937'],
   ['.vraag', 'background:#1E3A5F;border-left-color:#3B82F6'],
@@ -139,7 +145,7 @@ const DARK_RULES = [
   ['.scope-col li', 'border-bottom-color:#374151'],
   ['.def', 'border-bottom-color:#374151'],
   ['.vis-note', 'background:#111827;border-left-color:#1D4ED8'],
-  ['.manifest,.footer', 'border-top-color:#374151'],
+  ['.manifest,.footer', 'color:#9CA3AF;border-top-color:#374151'],
   ['.prose th,.prose td', 'border-color:#374151'],
   ['.prose th', 'color:#F9FAFB;background:#111827'],
 ]
@@ -190,14 +196,20 @@ const TOP_ZONDER_TITEL = 16
 
 // `extraBoven`: de ruimte voor de bronregel boven het plotvlak (figuurNoot.js, metBronregel, #1257). Op een telefoon gaat
 // het label van een trendbreuk uit de figuur (#1262): de noot eronder zegt het ook, en het label botste met de lijn.
-function plotlyHtml(figureJson, id, { titelWeg = false, extraBoven = 0 } = {}) {
+// `naam`: het tekstalternatief van de grafiek, zoals in de chat (PlotlyFigure.jsx, figuurBeschrijving.js). Een wrapper met
+// role="img" draagt de naam; wat Plotly tekent krijgt na elke tekenbeurt role="none" (_pr). Alleen role="img" volstond
+// niet: een getagde PDF van Chromium maakte van de SVG-delen van Plotly elk een /Figure zonder /Alt. aria-hidden op de
+// plot haalde ook de wrapper uit de PDF, en daarmee de naam.
+function plotlyHtml(figureJson, id, { titelWeg = false, extraBoven = 0, naam = '' } = {}) {
   const eigen = figureHeightOfJson(figureJson, 0)
-  const div = eigen ? `<div id="${id}" class="plot" style="height:${eigen}px">` : `<div id="${id}" class="plot plot-auto">`
+  const div = eigen
+    ? `<div id="${id}" class="plot" style="height:${eigen}px">`
+    : `<div id="${id}" class="plot plot-auto">`
   const boven = (titelWeg ? TOP_ZONDER_TITEL : 48) + extraBoven
-  return `<div class="card">${div}</div></div>
+  return `<div class="card"><div class="plot-img" role="img" aria-label="${escapeHtml(naam)}">${div}</div></div></div>
     <script>(function(){${DARK_FIGURE_JS}
 ${NARROW_FIGURE_JS}
-var f=${scriptSafe(figureJson)},_h=document.documentElement.classList,_d=_h.contains('dark')||(!_h.contains('light')&&window.matchMedia('(prefers-color-scheme:dark)').matches),_n=window.innerWidth<=${NARROW_PX},_e=document.getElementById('${id}'),_l=Object.assign({},f.layout,{paper_bgcolor:'transparent',plot_bgcolor:_d?'#111827':'#F9FAFB',margin:{t:${boven},r:24,b:48,l:60},font:{color:_d?'#D1D5DB':'#374151',family:'system-ui,sans-serif',size:12}}),_data=_d?_dd(f.data):f.data,_rij=0;if(_d)_l=_dl(_l);if(_n){var _y=_ny(_nl(_l),_data);_l=_nx(_y.layout,_data,_e.getBoundingClientRect().width||window.innerWidth-32);_l.dragmode=false;_rij=_y.rij;_data=_nd(_data);if(Array.isArray(_l.annotations))_l.annotations=_l.annotations.filter(function(a){return !a||a.name!=='trendbreuk'})}var _p=Plotly.newPlot(_e,_data,_l,{responsive:true,displayModeBar:false});if(_n&&_p&&typeof _p.then==='function')_p.then(function(){return _ng(_e,_rij)});})()</script>`
+var f=${scriptSafe(figureJson)},_h=document.documentElement.classList,_d=_h.contains('dark')||(!_h.contains('light')&&window.matchMedia('(prefers-color-scheme:dark)').matches),_n=window.innerWidth<=${NARROW_PX},_e=document.getElementById('${id}'),_l=Object.assign({},f.layout,{paper_bgcolor:'transparent',plot_bgcolor:_d?'#111827':'#F9FAFB',margin:{t:${boven},r:24,b:48,l:60},font:{color:_d?'#D1D5DB':'#374151',family:'system-ui,sans-serif',size:12}}),_data=_d?_dd(f.data):f.data,_rij=0;if(_d)_l=_dl(_l);if(_n){var _y=_ny(_nl(_l),_data);_l=_nx(_y.layout,_data,_e.getBoundingClientRect().width||window.innerWidth-32);_l.dragmode=false;_rij=_y.rij;_data=_nd(_data);if(Array.isArray(_l.annotations))_l.annotations=_l.annotations.filter(function(a){return !a||a.name!=='trendbreuk'})}var _p=Plotly.newPlot(_e,_data,_l,{responsive:true,displayModeBar:false}),_pr=function(){Array.prototype.forEach.call(_e.querySelectorAll('*'),function(n){n.setAttribute('role','none')})};if(_p&&typeof _p.then==='function')_p.then(function(){_pr();if(_e.on)_e.on('plotly_afterplot',_pr)});if(_n&&_p&&typeof _p.then==='function')_p.then(function(){return _ng(_e,_rij)});})()</script>`
 }
 
 // Afdrukken als PDF (#622): de browser drukt af, het rapport zorgt dat het op A4 past. Licht thema (de
@@ -333,9 +345,11 @@ export function buildReportHtml(spec, { instelling = '' } = {}) {
     // De bron ín de figuur, voor afdruk en Word (#1257): de PNG voor Word komt uit deze figuur (rapportGrafieken.js).
     const metBron = metBronregelJson(figuur.figureJson)
     const noten = [noot, ...figuurNotenJson(figureJson)].filter(Boolean)
+    // Een figuur zonder data (of onleesbaar) heeft geen beschrijving; dan noemt de kop haar.
+    const naam = figuurBeschrijving(leesFiguur(figureJson)) || `Grafiek: ${kop}`
     return `<div class="vis">
        <h3 class="vis-title">${escapeHtml(kop)}</h3>
-       ${plotlyHtml(metBron.figureJson, `rp${i}`, { titelWeg: figuur.titelWeg, extraBoven: metBron.extraBoven })}
+       ${plotlyHtml(metBron.figureJson, `rp${i}`, { titelWeg: figuur.titelWeg, extraBoven: metBron.extraBoven, naam })}
        ${noten.map(n => `<p class="vis-noot">${escapeHtml(n)}</p>`).join('')}
        ${bronregelHtml(v.bron)}
        ${v.toelichting ? `<p class="vis-note">${escapeHtml(v.toelichting)}</p>` : ''}
@@ -423,8 +437,8 @@ ${(s.visualisaties || []).length ? plotlyScript() : ''}
   .prose p{margin:.5em 0}
   .bronnen{margin-left:20px}
   .bronnen li{color:#4B5563;font-size:.88rem;line-height:1.6;margin:.3em 0}
-  .manifest{color:#9CA3AF;font-size:.7rem;line-height:1.6;padding:12px 32px 0;border-top:1px solid #F3F4F6;margin-top:8px}
-  .footer{text-align:center;color:#9CA3AF;font-size:.72rem;padding:20px 32px 32px;border-top:1px solid #F3F4F6;margin-top:8px}
+  .manifest{color:#4B5563;font-size:.7rem;line-height:1.6;padding:12px 32px 0;border-top:1px solid #F3F4F6;margin-top:8px}
+  .footer{text-align:center;color:#4B5563;font-size:.72rem;padding:20px 32px 32px;border-top:1px solid #F3F4F6;margin-top:8px}
   .header h1,.vraag-text,.scope-col li,.def-desc,.vis-note,.vis-noot,.vis-bron,.prose,.bronnen li,.manifest{overflow-wrap:anywhere}
   @media(max-width:640px){.scope-row{grid-template-columns:1fr}.body{padding:16px}.header{padding:20px 16px}.header-top{flex-direction:column}.def{flex-direction:column;gap:4px}.card{padding:16px}.vis .card{padding:0;margin:0 -16px}.plot-auto{height:420px}.header-label,.section-label,.manifest,.footer{font-size:.75rem}}
   ${PRINT_CSS}

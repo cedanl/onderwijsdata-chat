@@ -9,6 +9,7 @@ import { layout, data } from './fixtures/plotFigure'
 import { parseRules } from './helpers/cssRegels'
 import { NPULS } from '../npulsHuisstijl'
 import { JSDOM } from 'jsdom'
+import { figuurBeschrijving } from '../figuurBeschrijving'
 
 const fullSpec = {
   title: 'Instroom ROC van Flevoland 2018–2024',
@@ -556,7 +557,7 @@ describe('rapportgrafiek op een telefoon, restpunten (#579)', () => {
     expect(seen.errors).toEqual([])
     return { data: seen.plots[0][1], layout: seen.plots[0][2] }
   }
-  const vis = html => html.slice(html.indexOf('<div class="vis">'), html.indexOf('<div class="card"><div id="rp0"'))
+  const vis = html => html.slice(html.indexOf('<div class="vis">'), html.indexOf('<div class="card"><div class="plot-img"'))
   const onderGrafiek = html => html.slice(html.indexOf('</script>', html.indexOf('<div id="rp0"')), html.indexOf('<p class="vis-bron">'))
 
   describe('punt 1: de titel één keer', () => {
@@ -917,5 +918,74 @@ describe('tabel en lijsten in de conclusie (#1075)', () => {
     expect(PRINT_CSS).toContain('.prose tr{break-inside:avoid;page-break-inside:avoid}')
     expect(PRINT_CSS).toContain('.prose thead{display:table-header-group}')
     expect(PRINT_CSS).toContain(`.prose th,.prose td{border-color:${NPULS.zwart}}`)
+  })
+})
+
+// Een grafiek in het rapport heeft een tekstalternatief, zoals in de chat (figuurBeschrijving.js): één afbeelding met
+// die naam, waarbinnen Plotly's SVG presentational is (#1409).
+describe('tekstalternatief van een rapportgrafiek (#1409)', () => {
+  const figuur = {
+    data: [{ type: 'bar', name: 'Instroom', x: ['2022', '2023', '2024'], y: [1200, 1350, 1410] }],
+    layout: { title: { text: 'Instroom per jaar' }, xaxis: { title: { text: 'Jaar' } }, yaxis: { title: { text: 'Studenten' } } },
+  }
+  const metFiguur = (f, titel = 'Instroom per jaar') => buildReportHtml({
+    ...fullSpec, visualisaties: [{ titel, figure_json: JSON.stringify(f) }],
+  })
+  const imgs = html => new JSDOM(html).window.document.querySelectorAll('.vis [role="img"]')
+
+  it('geeft de grafiek precies één role="img" met de beschrijving van haar figuur als naam, om de plot heen', () => {
+    const gevonden = imgs(metFiguur(figuur))
+    expect(gevonden).toHaveLength(1)
+    expect(gevonden[0].querySelector('#rp0')).not.toBeNull()
+    expect(gevonden[0].getAttribute('aria-label')).toBe(figuurBeschrijving(figuur))
+    expect(gevonden[0].getAttribute('aria-label')).toContain('Staafdiagram: Instroom per jaar')
+  })
+
+  it('escapet de naam, en noemt een figuur zonder data naar haar kop', () => {
+    const lastig = { ...figuur, layout: { title: { text: 'A "B" & <C>' } } }
+    expect(imgs(metFiguur(lastig))[0].getAttribute('aria-label')).toBe(figuurBeschrijving(lastig))
+    expect(imgs(metFiguur({ data: [], layout: {} }, 'Leeg'))[0].getAttribute('aria-label')).toBe('Grafiek: Leeg')
+  })
+
+  // Een getagde PDF van Chromium maakte van elk SVG-deel van Plotly een /Figure zonder /Alt; daarom na elke tekenbeurt
+  // role="none" op alles wat Plotly tekent (de browsertest staat in tests/e2e/rapport-toegankelijkheid.spec.js).
+  it('maakt na elke tekenbeurt wat Plotly tekent presentational', () => {
+    const html = metFiguur(figuur)
+    expect(html).toContain("_e.querySelectorAll('*'),function(n){n.setAttribute('role','none')}")
+    expect(html).toContain("_e.on('plotly_afterplot',_pr)")
+  })
+})
+
+// Contrast van het rapport op het scherm (#1411): de kop, de reikwijdte in het donkere thema en de voet in het lichte.
+describe('contrast van het rapport (#1411)', () => {
+  const html = buildReportHtml({ ...fullSpec, manifest: { model: 'x/y', app: '2.2.0' } })
+  const css = html.slice(html.indexOf('<style>') + 7, html.indexOf('</style>'))
+  const regels = parseRules(css)
+  const kleur = (selector, media) => regels
+    .filter(r => r.media === media && r.selectors.includes(selector))
+    .map(r => r.body.match(/(?:^|;)color:([^;]+)/)?.[1]).filter(Boolean).at(-1)
+
+  it('haalt in het donkere thema 4,5:1 voor kop-label en reikwijdte op de kaart', () => {
+    for (const selector of ['.header-label', '.scope-yes', '.scope-no']) {
+      for (const [prefix, media] of [['html.dark', null], ['html:not(.light)', '@media(prefers-color-scheme:dark)']]) {
+        const tekst = kleur(`${prefix} ${selector}`, media)
+        expect(tekst, `${prefix} ${selector}`).toBeDefined()
+        expect(contrast(tekst, '#1F2937'), `${selector}: ${tekst}`).toBeGreaterThanOrEqual(4.5)
+      }
+    }
+  })
+
+  it('haalt voor verantwoording en voet 4,5:1 op de grijze achtergrond, licht en donker', () => {
+    for (const selector of ['.manifest', '.footer']) {
+      expect(contrast(kleur(selector, null), '#F3F4F6'), selector).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(kleur(`html.dark ${selector}`, null), '#111827'), selector).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
+  it('laat de printstijl van verantwoording en voet ongewijzigd: zwart, de verantwoording op roze', () => {
+    const print = selector => regels.filter(r => r.media === '@media print' && r.selectors.includes(selector))
+      .map(r => r.body).join(';')
+    expect(print('.manifest')).toContain(`background:${NPULS.roze};color:${NPULS.zwart}`)
+    expect(print('.footer')).toContain(`color:${NPULS.zwart}`)
   })
 })
