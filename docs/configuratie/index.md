@@ -152,8 +152,8 @@ Formaat: `gebruiker:model1,model2;gebruiker2:model3`. Vereist dat `CHAT_USERS` i
 |-----------|-----------|--------------|
 | `CHAT_SECRET` | *(niet ingesteld)* | HMAC-secret voor de tokens, en de basis van de pseudoniemen van accountnamen en adressen in `tokengebruik`, `rate_limit_hits`, `revoked_users`, `oidc_gebruikers`, `geavanceerd` en `herlaadvlaggen` (`core/pseudoniem.py`); roteren verloopt de sessies en zet de tellers in `tokengebruik` en `rate_limit_hits` op nul. Het pseudoniem in `revoked_users` verandert dan ook; dat laat geen gat, want de tokens die het introk gelden dan ook niet meer. Verplicht zodra `CHAT_USERS` of `OIDC_PROVIDER` is ingesteld: zonder start de app dan niet, met één melding in het log (`Config.validate()`). Zonder login gebruikt de app een vaste ontwikkelsleutel; buiten `local` waarschuwt de start daarvoor |
 | `CHAT_USERS` | *(niet ingesteld)* | Wachtwoord-authenticatie: `user:pass,user2:pass2`. Vereist dat `CHAT_SECRET` is ingesteld. |
-| `SESSION_TTL_HOURS` | `8` | Geldigheid van een token in uren (decimaal mag, bv. `0.5`). Bij wachtwoord-login (geen verversing) moet de gebruiker na deze tijd opnieuw inloggen. |
-| `SESSION_MAX_HOURS` | `24` | Maximale sessieduur in uren vanaf het inloggen: verversen (SRAM) geeft nooit een token dat later verloopt. |
+| `SESSION_TTL_HOURS` | `8` | Geldigheid van een token in uren (decimaal mag, bv. `0.5`). Of een token wordt ververst, hangt af van `OIDC_PROVIDER` (SRAM), niet van de manier van inloggen. Alleen zonder `OIDC_PROVIDER` moet een wachtwoordgebruiker na deze tijd opnieuw inloggen. |
+| `SESSION_MAX_HOURS` | `24` | Maximale sessieduur in uren vanaf het inloggen: verversen (SRAM) geeft nooit een token dat later verloopt. Met `OIDC_PROVIDER` wordt elke sessie bij gebruik verlengd tot dit maximum, ook die van een wachtwoordaccount (`CHAT_USERS`). |
 
 Een ongeldige of niet-positieve waarde voor `SESSION_TTL_HOURS` of `SESSION_MAX_HOURS` laat de app niet starten. Uitloggen trekt het token ook server-side in (tabel `revoked_tokens`).
 
