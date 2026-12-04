@@ -50,7 +50,7 @@ _ANDERE_TEKST = "·"
 
 
 def _getallen(tekst: str) -> set[Decimal]:
-    return {Decimal(g) for g in _GETAL.findall(tekst)}
+    return {Decimal(g) for g in set(_GETAL.findall(tekst))}
 
 
 def _uit(waarde: Any) -> set[Decimal]:
@@ -58,9 +58,57 @@ def _uit(waarde: Any) -> set[Decimal]:
 
 
 def _uit_frame(frame: Any) -> set[Decimal]:
+    """Elk getal in de tabel, zoals het in haar JSON staat: in een cel, in tekst of als deel van een datum.
+
+    De JSON van de hele tabel is duur (vijf DUO-jaarbestanden: 9 s). Een getal loopt nooit over twee cellen heen (er staat
+    een komma of aanhalingsteken tussen), dus de getallen van de tabel zijn die van haar cellen samen, en een cel met
+    dezelfde waarde in dezelfde kolom geeft dezelfde getallen. Daarom alleen de rijen waarin een kolom een waarde voor
+    het eerst heeft: dezelfde kolommen en types, dus dezelfde JSON per cel."""
     if not isinstance(frame, pd.DataFrame):
         return set()
-    return _getallen(frame.to_json(orient="values", default_handler=str))
+    eerste = np.zeros(len(frame), dtype=bool)
+    for i in range(frame.shape[1]):
+        eerste |= _eerste_keer(frame.iloc[:, i])
+        if eerste.all():
+            break
+    rijen = frame if eerste.all() else frame.iloc[np.flatnonzero(eerste)]
+    return _getallen(rijen.to_json(orient="values", default_handler=str))
+
+
+def _eerste_keer(kolom: pd.Series) -> np.ndarray:
+    """Waar de kolom een waarde voor het eerst heeft; elke rij als dat niet vast te stellen is.
+
+    In een object-kolom is True gelijk aan 1 en 1.0 gelijk aan 1, maar de JSON verschilt (`true`, `1`, `1.0`): daar telt
+    het type mee. Een cel die niet te hashen is (een lijst), maakt elke rij van de kolom nodig."""
+    try:
+        if pd.api.types.is_object_dtype(kolom) and pd.api.types.infer_dtype(kolom, skipna=False) != "string":
+            paren = pd.DataFrame(
+                {"type": kolom.map(lambda w: type(w).__qualname__).to_numpy(), "waarde": kolom.to_numpy()}
+            )
+            return ~paren.duplicated().to_numpy()
+        return ~kolom.duplicated().to_numpy()
+    except TypeError:
+        return np.ones(len(kolom), dtype=bool)
+
+
+def _invoergetallen(df: pd.DataFrame | None, tabellen: dict[str, Any]) -> set[Decimal]:
+    """De getallen van de invoer; een tabel die als df en als tabel meegaat (twee kopieën van één key), één keer."""
+    getallen: set[Decimal] = set()
+    frames = [t for t in tabellen.values() if isinstance(t, pd.DataFrame)]
+    for frame in frames:
+        getallen |= _uit_frame(frame)
+    if isinstance(df, pd.DataFrame) and not any(_dezelfde(df, t) for t in frames):
+        getallen |= _uit_frame(df)
+    return getallen
+
+
+def _dezelfde(a: pd.DataFrame, b: pd.DataFrame) -> bool:
+    """Dezelfde inhoud; eerst wat goedkoop verschilt (vorm, kolommen, types, de eerste en laatste rij)."""
+    if a is b:
+        return True
+    if a.shape != b.shape or not a.columns.equals(b.columns) or not a.dtypes.equals(b.dtypes):
+        return False
+    return a.iloc[[0, -1]].equals(b.iloc[[0, -1]]) and a.equals(b) if len(a) else a.equals(b)
 
 
 def _waarden(frame: pd.DataFrame) -> pd.DataFrame:
@@ -191,9 +239,11 @@ def toets(
     if not eigen:
         return Toets(AFHANKELIJK)
     afgekeurd = {Decimal(str(g)) for g in geerfd}
-    invoer = set().union(_uit_frame(df), *(_uit_frame(t) for t in tabellen.values())) - afgekeurd
     with ThreadPoolExecutor(max_workers=2) as pool:
-        herhalingen = list(pool.map(lambda v: _verstoord(code, df, tabellen, v), (_waarden, _rijen)))
+        lopend = [pool.submit(_verstoord, code, df, tabellen, v) for v in (_waarden, _rijen)]
+        # Terwijl de herhalingen in hun kindproces lopen: de getallen van de invoer.
+        invoer = _invoergetallen(df, tabellen) - afgekeurd
+        herhalingen = [h.result() for h in lopend]
     if fout := next((h.fout for h in herhalingen if h.fout), None):
         # De sandboxfout citeert het script van het model: op INFO een kenmerk, de tekst op DEBUG (#502).
         logger.info("afhankelijkheid niet vast te stellen: %s", tekst_kenmerk(fout, "fout_"))

@@ -1275,7 +1275,11 @@ De 10 seconden gelden per script, niet voor de hele aanroep. Na het script volge
 nog twee keer, op verstoorde invoer, elk met dezelfde time-out) en de terugrekencontrole. De hele aanroep heeft geen
 eigen time-out: de terugrekencontrole stopt pas bij een stop van de gebruiker of bij de tijdsgrens van de run
 (`RUN_TIMEOUT_S`, standaard 300 seconden). Een test bewaakt dat `run_analysis` en `compute_kpi` op vijf DUO-jaarbestanden met hun
-totaalbestanden, terugrekencontrole inbegrepen, binnen 10 seconden klaar zijn.
+totaalbestanden, terugrekencontrole inbegrepen, binnen 10 seconden klaar zijn. Dat geldt ook voor de hele aanroep van
+`run_analysis` met een script dat alle vijf jaarbestanden, hun totaalbestanden en selecties leest (15 tabellen,
+±450.000 rijen), afhankelijkheidstoets en terugrekencontrole inbegrepen; ook dat bewaakt een test. Daarvoor leest de
+afhankelijkheidstoets de getallen van een invoertabel per unieke waarde per kolom, niet uit de hele tabel, en een
+tabel die als `df` en via `store_get` meegaat één keer; de toets en de terugrekencontrole lopen tegelijk.
 
 ---
 

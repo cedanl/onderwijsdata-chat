@@ -6,11 +6,13 @@ van de data afhangt (`afhankelijkheid`, CH-27), bewaart rijen als nieuwe key en 
 stap die de analyse kan stoppen, zegt dat met `_Afgebroken`; de melding is de tekst voor het model.
 """
 
+import contextvars
 import hashlib
 import json
 import logging
 import traceback
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import Any
 
@@ -315,12 +317,17 @@ def run_analysis(code: str, data_key: str | None = None) -> str | tuple[str, go.
     # Dat geldt voor elke gelezen key, niet alleen voor data_key (#201).
     if not run.complete and run.result is not None and not isinstance(run.result, list):
         return store.ONVOLLEDIG
-    controle = _controle(run)
-    # Totaal min de zichtbare delen is een onderdrukte cel: niet als getal, tabel of grafiek (#1265). Vóór het opslaan,
-    # zodat er ook geen key met de cel ontstaat.
-    if terugrekenen.teruggerekend(
-        [run.result, run.figure], run.bronnen, constanten=afhankelijkheid.getypte_getallen(run.code)
-    ):
+    # De afhankelijkheidstoets wacht vooral op haar twee sandboxherhalingen, de terugrekencontrole rekent: tegelijk
+    # blijft de hele aanroep op vijf DUO-jaarbestanden binnen 10 s. De context gaat mee, ook het afbreeksignaal.
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        lopend = pool.submit(contextvars.copy_context().run, _controle, run)
+        # Totaal min de zichtbare delen is een onderdrukte cel: niet als getal, tabel of grafiek (#1265). Vóór het
+        # opslaan, zodat er ook geen key met de cel ontstaat.
+        teruggerekend = terugrekenen.teruggerekend(
+            [run.result, run.figure], run.bronnen, constanten=afhankelijkheid.getypte_getallen(run.code)
+        )
+        controle = lopend.result()
+    if teruggerekend:
         logger.info("TERUGREKENEN geweigerd  bronnen=%s", ",".join(run.bronnen))
         return terugrekenen.MELDING
     if run.figure is None:

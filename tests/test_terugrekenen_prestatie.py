@@ -427,3 +427,19 @@ def test_run_analysis_en_compute_kpi_op_vijf_jaren_binnen_tien_seconden(monkeypa
     assert t_analyse <= 10, f"run_analysis: {t_analyse:.2f} s"
     assert t_kpi <= 10, f"compute_kpi: {t_kpi:.2f} s"
     assert t_cel <= 10, f"run_analysis met een teruggerekende cel: {t_cel:.2f} s"
+
+
+def test_run_analysis_dat_alle_vijf_jaren_leest_binnen_tien_seconden():
+    """#1446: een script dat alle 15 keys van de vijf jaren leest (±450.000 rijen) duurt hoogstens 10 s, de
+    afhankelijkheidstoets en de terugrekencontrole inbegrepen. Dat waren 18 s: de toets serialiseerde elke invoertabel
+    als JSON en liep er een regex over."""
+    keys = _laad_jaren(5)
+    lezen = "\n".join(f"t{i} = store_get({k!r})" for i, k in enumerate(keys))
+    sommen = ", ".join(f"'t{i}': int(t{i}['AANTAL'].sum())" for i in range(len(keys)))
+    code = f"{lezen}\nresult = {{{sommen}}}"
+
+    t_analyse, analyse = _gemeten(lambda: run_analysis(code=code, data_key=keys[0]))
+
+    assert isinstance(analyse, str) and "fout" not in analyse.lower() and analyse != terugrekenen.MELDING
+    assert all(k in analyse for k in keys)  # elke key is gelezen en staat als bron in de uitkomst
+    assert t_analyse <= 10, f"run_analysis die alle vijf jaren leest: {t_analyse:.2f} s"
