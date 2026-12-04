@@ -57,7 +57,7 @@ def test_de_plaatskaart_blijft_voor_het_profiel(monkeypatch):
 
 
 def test_een_profiel_zonder_open_vragen_geeft_ook_geen_maatkaart(monkeypatch):
-    monkeypatch.setattr(module, "profielvragen", lambda vraag, settings: [])
+    monkeypatch.setattr(module, "profielvragen", lambda vraag, settings, vorige=None: [])
     assert sleutels("Studiesucces", {}) == []
 
 

@@ -279,7 +279,7 @@ def test_een_beurt_met_een_nepmodel_opent_met_niveau_en_definitie(monkeypatch):
     monkeypatch.setattr(loop_module, "acompletion_with_backoff", fake_completion)
     monkeypatch.setattr(loop_module, "accumulate_stream", fake_accumulate)
     monkeypatch.setattr(loop_module, "_execute_tool", execute)
-    monkeypatch.setattr(run_module, "vaste_vragen", lambda vraag, settings: [])
+    monkeypatch.setattr(run_module, "vaste_vragen", lambda vraag, settings, **_: [])
     messages = [{"role": "user", "content": _VRAAG}]
     with patch("tools.catalog._cbs", return_value=[]), patch("tools.catalog._rio_duo", return_value=[]):
         tekst = asyncio.run(run_module.run(messages, {}, emit, asyncio.Event(), model="openai/gpt-4o"))

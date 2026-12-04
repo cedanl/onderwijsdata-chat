@@ -13,9 +13,10 @@ import re
 import pandas as pd
 import pytest
 
-from agent import vervolgvragen
+from agent import gespreksafbakening, vervolgvragen
 from agent.budget import DEELANTWOORD
 from agent.citaties import citaties
+from agent.gespreksafbakening import Gespreksafbakening
 from agent.loop import LoopResult
 from agent.meetwaarden import eenheden
 from agent.niet_meegeteld import KOP as NIET_KOP
@@ -24,7 +25,7 @@ from agent.probleem import INGEHOUDEN, Probleem, hard
 from agent.scopevraag import Kaart
 from agent.stream import StreamResult
 from agent.vaste_antwoorden import WEIGER_ANTWOORD
-from tools import catalog, scopeprofiel, store
+from tools import catalog, cbs, scopeprofiel, store
 from tools.ho_markers import noemt_ho, opent_vo_context
 from tools.store import KeyMeta
 
@@ -619,7 +620,7 @@ def _beurt(monkeypatch, steps, *, session=None, problemen=(), toolresultaat=None
     monkeypatch.setattr(loop_module, "acompletion_with_backoff", fake_completion)
     monkeypatch.setattr(loop_module, "accumulate_stream", fake_accumulate)
     monkeypatch.setattr(loop_module, "_execute_tool", fake_execute)
-    monkeypatch.setattr(run_module, "vaste_vragen", lambda vraag, settings: [kaart] if kaart else [])
+    monkeypatch.setattr(run_module, "vaste_vragen", lambda vraag, settings, **_: [kaart] if kaart else [])
     monkeypatch.setattr(run_module, "antwoordcontrole", lambda *a: lambda text, results: list(problemen))
     monkeypatch.setattr(vervolgvragen, "_beantwoordbaar", lambda dataset_id: _VETTED.get(dataset_id, ()))
     if max_iteraties is not None:
@@ -881,3 +882,249 @@ def test_de_datasets_van_de_testronde_krijgen_vervolgvragen(tool, dataset_id, br
     assert 1 <= len(gekozen) <= 3
     # Wat beantwoordbare_vragen() voor deze dataset geeft, zonder de hele catalogus te toetsen.
     assert set(gekozen) <= set(vervolgvragen._beantwoordbaar(dataset_id))
+
+
+# --- binnen de afbakening van het antwoord (#1351) ---
+
+_HBO = Gespreksafbakening(vraag="Hoeveel eerstejaars had het hbo?", sectoren=frozenset({"hbo"}))
+_TU_DELFT = Gespreksafbakening(
+    vraag="Hoeveel eerstejaars had de TU Delft?",
+    sectoren=frozenset({"wo"}),
+    instellingen=("Technische Universiteit Delft",),
+)
+_RENDEMENT_5 = Gespreksafbakening(
+    vraag="Rendement na 5 jaar in het hbo", sectoren=frozenset({"hbo"}), termijnen=frozenset({5})
+)
+_BACHELOR = Gespreksafbakening(vraag="Hoeveel wo-bachelors?", sectoren=frozenset({"wo"}), fasen=frozenset({"bachelor"}))
+
+
+@pytest.mark.parametrize(
+    ("vraag", "afbakening", "buiten"),
+    [
+        ("Hoeveel studenten volgen een wo-master?", _HBO, True),
+        ("Hoeveel eerstejaars telt het mbo?", _HBO, True),
+        ("Wat is de M/V-verhouding bij eerstejaars per type ho?", _HBO, True),
+        ("Hoe verdeelt het hbo zich over de studierichtingen?", _HBO, False),
+        ("Welk deel van HBO-instroom komt vanuit MBO?", _HBO, False),  # "vanuit MBO" is de vooropleiding
+        ("Hoeveel hbo-studenten komen uit het vo?", _HBO, False),
+        ("Hoeveel hbo'ers hebben een mbo-diploma?", _HBO, False),
+        ("Hoeveel studenten per studierichting?", _HBO, False),
+        ("Welk percentage HBO-studenten behaalt binnen 4 jaar een diploma?", _RENDEMENT_5, True),
+        ("Welk percentage HBO-studenten behaalt binnen vijf jaar een diploma?", _RENDEMENT_5, False),
+        ("Hoe verhoudt het rendement na 4 jaar zich ten opzichte van na 5 jaar?", _RENDEMENT_5, False),
+        ("Rendement binnen 7 jaar vergeleken met 5 jaar", _RENDEMENT_5, False),
+        ("Hoe heeft het rendement zich ontwikkeld over cohorten?", _RENDEMENT_5, False),
+        ("Hoe lang doen WO-studenten over hun master?", _BACHELOR, True),
+        ("Hoeveel wo-bachelors per studierichting?", _BACHELOR, False),
+        ("Hoeveel studenten volgen een wo-master?", None, False),
+    ],
+)
+def test_een_kandidaat_buiten_het_onderwijs_de_termijn_of_de_fase_van_het_antwoord_valt_af(vraag, afbakening, buiten):
+    assert vervolgvragen.buiten_afbakening(vraag, afbakening) is buiten
+
+
+@pytest.mark.parametrize(
+    "vraag",
+    [
+        "In welke provincie liggen de vestigingen met de meeste ingeschrevenen?",
+        "Hoeveel bachelor vs. masterstudenten zijn er per instelling?",
+        "Welke instellingen trekken de meeste eerstejaars?",
+        "Hoe verdelen eerstejaars zich over alle instellingen?",
+        "In welke gemeente staan de meeste studenten ingeschreven?",
+        "Hoe verdelen eerstejaars zich over de regio's?",
+    ],
+)
+def test_bij_een_instelling_geen_vraag_over_de_instellingen_heen_of_naar_haar_plaats(vraag):
+    assert vervolgvragen.buiten_afbakening(vraag, _TU_DELFT)
+    # Landelijk is dezelfde vraag een andere snede van het antwoord.
+    assert not vervolgvragen.buiten_afbakening(vraag, Gespreksafbakening(sectoren=frozenset({"wo"})))
+
+
+def test_kies_laat_met_de_afbakening_vallen_wat_haar_verlaat(monkeypatch):
+    lijst = {"duo-a": ("Hoeveel studenten volgen een wo-master?", "Hoeveel hbo-studenten per studierichting?")}
+    monkeypatch.setattr(vervolgvragen, "_beantwoordbaar", lambda dataset_id: lijst.get(dataset_id, ()))
+    steps = [("get_duo_data", _laad("duo:duo-a:0", "duo-a"))]
+
+    assert vervolgvragen.kies(steps, "Vraag?", [], afbakening=_HBO) == ["Hoeveel hbo-studenten per studierichting?"]
+    # Zonder afbakening (een aanroeper van vóór #1351): alles zoals voorheen.
+    assert vervolgvragen.kies(steps, "Vraag?", []) == list(lijst["duo-a"])
+
+
+def test_een_contextvraag_met_een_ander_jaar_of_een_reeks_blijft():
+    """Een vervolgvraag die zelf een dimensie verandert (een jaar, een reeks) blijft binnen de afbakening (#615)."""
+    for vraag in vervolgvragen.kandidaten_uit_context(
+        [_cite(selectie="Niveau: Mbo · Perioden: 2021/'22")], lambda key: _META
+    ):
+        assert not vervolgvragen.buiten_afbakening(vraag, Gespreksafbakening(sectoren=frozenset({"mbo"})))
+
+
+_WAAROM = "Hoe komt het dat het aantal eerstejaars in de techniek daalt?"
+
+
+@pytest.mark.parametrize(
+    ("afbakening", "verwacht"),
+    [
+        (
+            Gespreksafbakening(vraag=_WAAROM, sectoren=frozenset({"hbo"})),
+            "Hoe verschilt het aantal eerstejaars in de techniek in het hbo naar vooropleiding?",
+        ),
+        (
+            Gespreksafbakening(vraag="Waarom daalt de instroom in het mbo?", sectoren=frozenset({"mbo"})),
+            "Hoe verschilt de instroom in het mbo per studierichting?",
+        ),
+        (
+            Gespreksafbakening(
+                vraag=_WAAROM,
+                sectoren=frozenset({"wo"}),
+                instellingen=("Technische Universiteit Delft",),
+                perioden=(2021, 2022, 2023, 2024),
+            ),
+            "Hoe ontwikkelde het aantal eerstejaars in de techniek zich landelijk in het wo van 2021/22 tot en met "
+            "2024/25, vergeleken met Technische Universiteit Delft?",
+        ),
+    ],
+    ids=["landelijk-richting", "landelijk-zonder-richting", "een-instelling"],
+)
+def test_de_verklarende_stap_noemt_onderwerp_en_afbakening_en_staat_op_zichzelf(afbakening, verwacht):
+    vraag = vervolgvragen.verklarende_vraag(afbakening)
+
+    assert vraag == verwacht
+    assert vervolgvragen._leesbaar(verwacht)
+
+
+def test_zonder_onderwerp_of_bij_meer_instellingen_geen_verklarende_stap():
+    assert vervolgvragen.verklarende_vraag(Gespreksafbakening(vraag="Waarom?", sectoren=frozenset({"hbo"}))) is None
+    meer = Gespreksafbakening(vraag=_WAAROM, instellingen=("Hogeschool Utrecht", "Hogeschool van Amsterdam"))
+    assert vervolgvragen.verklarende_vraag(meer) is None
+
+
+def test_een_waarom_vraag_krijgt_de_verklarende_stap_vooraan_een_telvraag_niet(vaste_lijst):
+    steps = [("get_duo_data", _laad("duo:duo-a:0", "duo-a"))]
+    waarom = Gespreksafbakening(vraag=_WAAROM, sectoren=frozenset({"hbo"}))
+    telvraag = Gespreksafbakening(vraag="Hoeveel eerstejaars in de techniek?", sectoren=frozenset({"hbo"}))
+
+    assert vervolgvragen.kies(steps, _WAAROM, [], afbakening=waarom) == [
+        "Hoe verschilt het aantal eerstejaars in de techniek in het hbo naar vooropleiding?",
+        "A1?",
+        "A2?",
+    ]
+    assert vervolgvragen.kies(steps, telvraag.vraag, [], afbakening=telvraag) == ["A1?", "A2?", "A3?"]
+
+
+# De voorbeeldvragen uit de catalogus zoals ze er nu staan (p02ho1ejrs, 85422NED); vast, zodat de test niet met de
+# catalogus meebeweegt.
+_P02 = (
+    "Hoeveel eerstejaars zijn er per instelling en studierichting?",
+    "Wat is de M/V-verhouding bij eerstejaars per type ho?",
+    "In welke provincie liggen de vestigingen met de meeste eerstejaars ingeschrevenen?",
+)
+_CBS_EERSTEJAARS = (
+    "Welk deel van HBO-instroom komt vanuit MBO?",
+    "Hoe is de verhouding HAVO/VWO-instroom bij WO bachelor veranderd?",
+    "Welk aandeel eerstejaars had eerder een andere HO-opleiding?",
+)
+_TUD = {"naam": "Technische Universiteit Delft", "type": "wo", "aliassen": ["TU Delft"], "instellingscodes": ["21PF"]}
+
+
+def _gesprek_90e6a271(monkeypatch) -> tuple[list[tuple[str, str]], Gespreksafbakening]:
+    """Het antwoord uit DUO voor één wo-instelling: get_maat met de TU Delft."""
+    monkeypatch.setattr("agent.scopevraag.get_all", lambda: [_TUD])
+    maat = {
+        "data_key": "maat:p02ho1ejrs:21PF",
+        "maat": "eerstejaars_ho",
+        "instelling": {"naam": _TUD["naam"], "instellingscode": "21PF"},
+        "recept": {"bron": "duo", "dataset": "p02ho1ejrs"},
+    }
+    store.put("maat:p02ho1ejrs:21PF", pd.DataFrame({"AANTAL": [1]}), KeyMeta(bron="duo", dataset="p02ho1ejrs"))
+    steps = [("get_maat", json.dumps(maat))]
+    return steps, gespreksafbakening.uit_beurt(_WAAROM, [], "De TU Delft had minder eerstejaars.", steps)
+
+
+def _gesprek_cb3040f1() -> tuple[list[tuple[str, str]], Gespreksafbakening]:
+    """Het antwoord uit CBS voor het hbo landelijk: een selectie op hbo en techniek, zes schooljaren."""
+    jaren = (2019, 2020, 2021, 2022, 2023, 2024)
+    vast = {"Onderwijssoort": ("A1", "Hbo"), "Studierichting": ("A2", "Techniek")}
+    df = pd.DataFrame(
+        {
+            **{dim: [code] * len(jaren) for dim, (code, _) in vast.items()},
+            **{f"{dim}_label": [label] * len(jaren) for dim, (_, label) in vast.items()},
+            "Perioden": [f"{j}SJ00" for j in jaren],
+            "Eerstejaars_1": [9000 - 100 * i for i in range(len(jaren))],
+        }
+    )
+    cbs.register_dimensions("85900NED", [*vast, "Perioden"])
+    meta = KeyMeta(bron="cbs", dataset="85900NED", schooljaren=jaren, kolomtitels={"Eerstejaars_1": "Eerstejaars"})
+    store.put("cbs:85900NED:t", df, meta)
+    steps = [("get_cbs_data", json.dumps({"data_key": "cbs:85900NED:t"}))]
+    return steps, gespreksafbakening.uit_beurt(_WAAROM, [], "Het aantal daalde.", steps)
+
+
+@pytest.fixture
+def twee_gesprekken(monkeypatch):
+    lijst = {"p02ho1ejrs": _P02, "85900NED": _CBS_EERSTEJAARS}
+    monkeypatch.setattr(vervolgvragen, "_beantwoordbaar", lambda dataset_id: lijst.get(dataset_id, ()))
+    # De contextknoppen van het CBS-antwoord, zoals ze uit de citaties komen (#615).
+    cite = _cite(selectie="Onderwijssoort: Hbo · Studierichting: Techniek · Perioden: 2023/'24", maat="Eerstejaars_1")
+    meta = KeyMeta(bron="cbs", dataset="85900NED", schooljaren=_JAREN, kolomtitels={"Eerstejaars_1": "Eerstejaars"})
+    context = vervolgvragen.kandidaten_uit_context([cite], lambda key: meta)
+    monkeypatch.setattr(
+        vervolgvragen, "uit_vraagcontext", lambda steps, tekst: context if datasets_van_cbs(steps) else []
+    )
+    yield
+    cbs.clear_dimensions()
+
+
+def datasets_van_cbs(steps) -> bool:
+    return "85900NED" in vervolgvragen.datasets_van(steps)
+
+
+def test_dezelfde_waarom_vraag_bij_een_instelling_en_landelijk_geeft_verschillende_knoppen(
+    monkeypatch, twee_gesprekken
+):
+    """90e6a271 en cb3040f1: dezelfde vraag, de knoppen volgen de afbakening van elk antwoord (#1351)."""
+    steps_wo, wo = _gesprek_90e6a271(monkeypatch)
+    steps_hbo, hbo = _gesprek_cb3040f1()
+    assert (wo.sectoren, wo.instellingen) == (frozenset({"wo"}), ("Technische Universiteit Delft",))
+    assert (hbo.sectoren, hbo.instellingen, hbo.perioden[-1]) == (frozenset({"hbo"}), (), 2024)
+
+    bij_wo = vervolgvragen.kies(steps_wo, _WAAROM, [], tekst="De TU Delft had minder eerstejaars.", afbakening=wo)
+    bij_hbo = vervolgvragen.kies(steps_hbo, _WAAROM, [], tekst="Het aantal daalde.", afbakening=hbo)
+
+    assert bij_wo != bij_hbo
+    # Eén instelling: geen knop per instelling, per type ho of naar de provincie; wel de vergelijking met landelijk.
+    assert bij_wo == [
+        "Hoe ontwikkelde het aantal eerstejaars in de techniek zich landelijk in het wo, "
+        "vergeleken met Technische Universiteit Delft?"
+    ]
+    # Hbo landelijk: de uitsplitsing naar vooropleiding, dan de contextknoppen; geen wo- of ho-vraag.
+    assert bij_hbo[0] == "Hoe verschilt het aantal eerstejaars in de techniek in het hbo naar vooropleiding?"
+    assert bij_hbo[1:] == [
+        "Hoeveel eerstejaars (hbo, techniek) waren er in 2024/25?",
+        "Hoe ontwikkelde het aantal eerstejaars (hbo, techniek) zich van 2019/20 tot en met 2024/25?",
+    ]
+    for vragen, afbakening in ((bij_wo, wo), (bij_hbo, hbo)):
+        assert all(vervolgvragen._leesbaar(v) for v in vragen)
+        assert not any(vervolgvragen.buiten_afbakening(v, afbakening) for v in vragen)
+
+
+def test_onder_rendement_na_5_jaar_geen_andere_termijn_en_wel_de_contextknoppen(monkeypatch):
+    lijst = {
+        "83286NED": (
+            "Welk percentage HBO-studenten behaalt binnen 4 jaar een diploma?",
+            "Hoe verschilt rendement per studierichting en startjaar?",
+            "Hoe heeft het rendement zich ontwikkeld over cohorten?",
+        )
+    }
+    monkeypatch.setattr(vervolgvragen, "_beantwoordbaar", lambda dataset_id: lijst.get(dataset_id, ()))
+    store.put("cbs:83286NED:r", pd.DataFrame({"Gediplomeerd_1": [55.0]}), KeyMeta(bron="cbs", dataset="83286NED"))
+    steps = [("get_cbs_data", json.dumps({"data_key": "cbs:83286NED:r"}))]
+    vraag = "Rendement na 5 jaar in het hbo"
+    afbakening = gespreksafbakening.uit_beurt(vraag, [], "Het rendement is 55%.", steps)
+    assert (afbakening.sectoren, afbakening.termijnen) == (frozenset({"hbo"}), frozenset({5}))
+    context = ["Hoe hoog was gediplomeerd (na 5 jaar) in 2018/19?", "Hoe ontwikkelde gediplomeerd (na 5 jaar) zich?"]
+    monkeypatch.setattr(vervolgvragen, "uit_vraagcontext", lambda steps, tekst: context)
+
+    gekozen = vervolgvragen.kies(steps, vraag, [], tekst="Het rendement is 55%.", afbakening=afbakening)
+
+    assert gekozen == [*context, "Hoe verschilt rendement per studierichting en startjaar?"]
+    assert not any(gespreksafbakening.termijnen(v) - {5} for v in gekozen)
