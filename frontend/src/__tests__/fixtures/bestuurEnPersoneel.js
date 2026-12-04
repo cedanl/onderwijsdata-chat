@@ -32,7 +32,7 @@ export const FIN = {
           ],
         }),
       ],
-      melding: 'De variant wisselt binnen de reeks (geconsolideerd 2024, enkelvoudig 2025): een verschil rond de wissel kan door de variant komen in plaats van door de financiële positie.',
+      melding: 'De variant wisselt binnen de reeks (geconsolideerd 2024, enkelvoudig 2025). Een verschil rond de wissel kan door de variant komen in plaats van door de financiële positie.',
     }],
     sectorcijfer: { sector: 'hbo', methode: 'Gewogen', eenheden_per_jaar: { 2024: 35, 2025: 35 } },
     definities: { solvabiliteit_2: 'Solvabiliteit II: (eigen vermogen + voorzieningen) / totaal passiva (definitie DUO).' },

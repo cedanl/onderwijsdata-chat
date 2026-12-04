@@ -73,7 +73,7 @@ function SupplyDemandChart({ gediplomeerdenPerSector, vacaturesPerSector, onderd
   return (
     <ChartCard
       title="Gediplomeerden en vacatures per sector"
-      subtitle={`Gemiddeld aantal gediplomeerden per jaar (DUO${jaren ? `, diplomajaren ${jaren}` : ''}) tegenover de openstaande vacatures in de bedrijfstakken van de sector (${cbsBron(duiding?.vacatures?.periode && `gemiddelde ${duiding.vacatures.periode}`, duiding?.vacatures?.voorlopig)}). Een bedrijfstak die bij meer sectoren hoort, telt per sector naar rato mee.`}
+      subtitle={`Gemiddeld aantal gediplomeerden per jaar tegenover de openstaande vacatures in de bedrijfstakken van de sector. Gediplomeerden: DUO${jaren ? `, diplomajaren ${jaren}` : ''}. Vacatures: ${cbsBron(duiding?.vacatures?.periode && `gemiddelde ${duiding.vacatures.periode}`, duiding?.vacatures?.voorlopig)}. Een bedrijfstak die bij meer sectoren hoort, telt per sector naar rato mee.`}
     >
       <VacatureBron periode={duiding?.vacatures?.periode} voorlopig={duiding?.vacatures?.voorlopig} gemiddelde ouderdomMaanden={duiding?.peildatum_ouderdom_maanden} verouderd={duiding?.verouderd} />
       <Grafiek soort="bar" data={barData} categorie="Sector" hoogte={staafHoogte(barData.labels, { perRij: 50, kader: 60, minimum: 200 })} options={{

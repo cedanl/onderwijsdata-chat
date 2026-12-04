@@ -83,7 +83,7 @@ De controles zijn code, geen begrip. Ze vangen een bepaalde klasse fouten en lat
 staat dat in de regel "Wat is gecontroleerd" in één vaste zin, gelijk aan deze (`frontend/src/controleRegel.js`;
 `tests/test_controleoverzicht.py` houdt ze gelijk):
 
-> Niet gecontroleerd: of de bron zelf klopt, getallen onder de duizend en jaartallen, conclusies en verbanden die niet uit de cijfers volgen, en bij welke groep een getal hoort als de zin of tabelrij geen jaar of instelling noemt.
+> Niet gecontroleerd: of de bron zelf klopt. Ook niet: getallen onder de duizend, jaartallen en conclusies of verbanden die niet uit de cijfers volgen. En niet bij welke groep een getal hoort als de zin of tabelrij geen jaar of instelling noemt.
 
 In detail:
 

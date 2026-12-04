@@ -120,7 +120,7 @@ describe('het arbeidsmarktdashboard noemt overal CBS 83599NED (#1225)', () => {
 
     const subs = [...container.querySelectorAll('.chart-sub, .db-sectie-sub')].map(s => s.textContent)
     const gediplomeerden = subs.find(s => s.startsWith('Gemiddeld aantal gediplomeerden'))
-    expect(gediplomeerden).toContain('(CBS 83599NED, gemiddelde 2025 4e kwartaal t/m 2026 3e kwartaal, voorlopig)')
+    expect(gediplomeerden).toContain('Vacatures: CBS 83599NED, gemiddelde 2025 4e kwartaal t/m 2026 3e kwartaal, voorlopig.')
     expect(gediplomeerden).toContain('Een bedrijfstak die bij meer sectoren hoort, telt per sector naar rato mee.')
     expect(subs).toContain('Openstaande vacatures per bedrijfstak — CBS 83599NED, 2026 3e kwartaal, voorlopig')
     const regels = [...container.querySelectorAll('.db-vacaturebron')].map(r => r.textContent)
@@ -130,7 +130,7 @@ describe('het arbeidsmarktdashboard noemt overal CBS 83599NED (#1225)', () => {
     const duiding = container.querySelector('.db-match-duiding').textContent
     expect(duiding).toContain('niet per beroep')
     expect(duiding).toContain('Het label per sector is daarom indicatief.')
-    expect(duiding).toContain('(bijgewerkt op 26 november 2026) is met de hand opgesteld door het team, geen taalmodel')
+    expect(duiding).toContain('(bijgewerkt op 26 november 2026) is een indeling van deze app. Het team stelde de koppeltabel met de hand op, zonder taalmodel.')
     // UWV Open Match staat nergens meer op het dashboard: geen data, geen banner, geen tekst.
     expect(container.textContent).not.toMatch(/UWV|Open Match|momentopname|beroepencluster/i)
   })

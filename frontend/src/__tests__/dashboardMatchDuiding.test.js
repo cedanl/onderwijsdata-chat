@@ -78,7 +78,7 @@ describe('de arbeidsmarktmatch noemt bron, kwartalen, drempel en definitie (#900
     await arbeidsmarkt(DUIDING)
 
     const tekst = duidingTekst()
-    expect(tekst).toContain('vacatures van zijn bedrijfstakken (CBS 83599NED, gemiddelde 2025 4e kwartaal t/m 2026 3e kwartaal, voorlopig)')
+    expect(tekst).toContain('De vacatures komen uit CBS 83599NED, gemiddelde 2025 4e kwartaal t/m 2026 3e kwartaal, voorlopig.')
     expect(tekst).toContain('DUO, gemiddeld over de diplomajaren 2023 tot en met 2025')
     expect(tekst).toContain('Schaarste: het vacature-aandeel is meer dan 1,2 keer het diploma-aandeel')
     expect(tekst).toContain('Overaanbod: het diploma-aandeel is meer dan 1,2 keer het vacature-aandeel')
@@ -86,7 +86,7 @@ describe('de arbeidsmarktmatch noemt bron, kwartalen, drempel en definitie (#900
     expect(tekst).toContain('per bedrijfstak van de werkgever (SBI), niet per beroep')
     expect(tekst).toContain('indicatief')
     expect(tekst).toContain('gemiddelde voorraad vacatures over 4 kwartalen')
-    expect(tekst).toContain('koppeltabel van bedrijfstakken en sectoren (bijgewerkt op 26 november 2026) is met de hand opgesteld door het team')
+    expect(tekst).toContain('koppeltabel van bedrijfstakken en sectoren (bijgewerkt op 26 november 2026) is een indeling van deze app. Het team stelde de koppeltabel met de hand op')
     // Beide noemers over dezelfde sectoren: een sector zonder vacaturegegevens telt in geen van beide mee.
     expect(tekst).toContain('Beide aandelen gelden binnen de sectoren van deze instelling met vacaturegegevens per bedrijfstak.')
   })
@@ -95,8 +95,8 @@ describe('de arbeidsmarktmatch noemt bron, kwartalen, drempel en definitie (#900
     await arbeidsmarkt(DUIDING)
 
     const tekst = duidingTekst()
-    expect(tekst).toContain(`De koppeltabel van bedrijfstakken en sectoren (bijgewerkt op 26 november 2026) is ${DUIDING.koppeltabel.herkomst}.`)
-    expect(tekst).toContain('niet getoetst door een arbeidsmarktdeskundige: het label per sector is daarom een indicatie.')
+    expect(tekst).toContain(`De koppeltabel van bedrijfstakken en sectoren (bijgewerkt op 26 november 2026) is een indeling van deze app. ${DUIDING.koppeltabel.herkomst}`)
+    expect(tekst).toContain('Een arbeidsmarktdeskundige heeft haar niet getoetst: het label per sector is daarom een indicatie.')
     expect(tekst).not.toMatch(/\b(expert|mapping|LLM|gevalideerd)\b/i)
   })
 
@@ -125,7 +125,7 @@ describe('de arbeidsmarktmatch noemt bron, kwartalen, drempel en definitie (#900
     await arbeidsmarkt({ ...DUIDING, vacatures }, { ...dashboards.regio, vacatureaanbod: {} })
 
     for (const regel of bronregels()) expect(regel).toContain('periode onbekend')
-    expect(duidingTekst()).toContain('(CBS 83599NED)')
+    expect(duidingTekst()).toContain('De vacatures komen uit CBS 83599NED.')
   })
 })
 

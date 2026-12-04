@@ -20,7 +20,7 @@ export const MATCH_DUIDING = {
   diplomajaren: [2023, 2024, 2025],
   roa_versie: 'v20260901',
   koppeltabel: {
-    herkomst: 'met de hand opgesteld door het team, geen taalmodel, en niet getoetst door een arbeidsmarktdeskundige: het label per sector is daarom een indicatie',
+    herkomst: 'Het team stelde de koppeltabel met de hand op, zonder taalmodel. Een arbeidsmarktdeskundige heeft haar niet getoetst: het label per sector is daarom een indicatie.',
     bijgewerkt: '2026-11-26',
   },
   indicatief: true,

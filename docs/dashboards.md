@@ -212,8 +212,9 @@ Landelijk heten zoals op Mijn instelling ("BOL voltijd", "Extraneus"), niet naar
   diplomacellen: DUO publiceert aantallen van 1 tot en met 4 niet". `match_duiding` zegt waar de score op rust: `drempel`,
   `min_gediplomeerden`, `vacatures` (bron, tabel, link, licentie, `periode` en `perioden` van het gemiddelde,
   `kwartalen` en `voorlopig`) met `peildatum_ouderdom_maanden` en `verouderd` van het laatste kwartaal, `diplomajaren`
-  (de jaren van het gemiddelde), `roa_versie`, `koppeltabel` (`herkomst`: "met de hand opgesteld door het team, geen
-  taalmodel, en niet getoetst door een arbeidsmarktdeskundige: het label per sector is daarom een indicatie", uit
+  (de jaren van het gemiddelde), `roa_versie`, `koppeltabel` (`herkomst`:
+  "Het team stelde de koppeltabel met de hand op, zonder taalmodel. Een arbeidsmarktdeskundige heeft haar niet getoetst: het label per sector is daarom een indicatie.",
+  uit
   `HERKOMST` in `data/sbi_koppeling.py`, en de datum `bijgewerkt`) en `uitleg` met `indicatief`: de vacatures tellen per bedrijfstak van de werkgever, niet per beroep, dus het label per sector is
   indicatief. De tegels, de grafiek "Gediplomeerden en vacatures per sector" en het vacatureaanbod tonen kwartaal en
   voorlopig uit de payload; onder de tegels staan de drie labels met de drempel en die uitleg.

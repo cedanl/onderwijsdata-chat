@@ -56,18 +56,18 @@ DEFINITIES = {
     ),
 }
 VOORBEHOUDEN = (
-    "Het cijfer geldt voor het hele bestuur (bevoegd gezag), niet voor één instelling, vestiging of opleiding, en ook "
-    "voor de andere sectoren van dat bestuur (vo bij 18 mbo-besturen): het is niet te splitsen naar een mbo-, hbo- of "
-    "wo-deel.",
+    "Het cijfer geldt voor het hele bestuur (bevoegd gezag), niet voor één instelling, vestiging of opleiding. Het "
+    "geldt ook voor de andere sectoren van dat bestuur (vo bij 18 mbo-besturen). Het is niet te splitsen naar een "
+    "mbo-, hbo- of wo-deel.",
     "Een financiële positie zegt niets over de kwaliteit van het onderwijs; daarover oordelen de Inspectie (mbo) en de "
     "NVAO (hbo, wo).",
     "Het verslagjaar is het boekjaar, met de stand op 31 december. Het bestuur leverde de cijfers zelf aan uit de "
-    "jaarrekening; DUO heeft ze niet door een accountant laten controleren en ze kunnen afwijken van de gedrukte "
+    "jaarrekening. DUO heeft ze niet door een accountant laten controleren. Ze kunnen afwijken van de gedrukte "
     "jaarrekening.",
     "Eén variant: standaard, dus geconsolideerd waar het bestuur dat aanleverde en anders enkelvoudig, met de variant "
     "per jaar. Varianten zijn nooit opgeteld.",
-    "Een signalering is een berekend signaal, geen oordeel: deze app toetst of een kengetal onder een "
-    "signaleringswaarde van de Inspectie valt; het is geen oordeel van de Inspectie over het bestuur. Geen "
+    "Een signalering is een berekend signaal, geen oordeel. Deze app toetst of een kengetal onder een "
+    "signaleringswaarde van de Inspectie valt. Het is geen oordeel van de Inspectie over het bestuur. Geen "
     "signalering betekent alleen dat geen kengetal onder een signaleringswaarde valt, niet dat het bestuur er "
     "financieel goed of sterk voor staat. Een negatieve rentabiliteit is op zichzelf geen signaal.",
     "Boven of onder het sectorcijfer is geen beter of slechter: een hoge solvabiliteit of liquiditeit is niet vanzelf "
@@ -214,7 +214,7 @@ def _variantwissel(regels: list[dict]) -> str | None:
             stukken.append((r["variant"], r["verslagjaar"], r["verslagjaar"]))
     delen = [f"{v} {a}" if a == b else f"{v} {a}-{b}" for v, a, b in stukken]
     return (
-        f"De variant wisselt binnen de reeks ({', '.join(delen)}): een verschil rond de wissel kan door de variant "
+        f"De variant wisselt binnen de reeks ({', '.join(delen)}). Een verschil rond de wissel kan door de variant "
         "komen in plaats van door de financiële positie."
     )
 

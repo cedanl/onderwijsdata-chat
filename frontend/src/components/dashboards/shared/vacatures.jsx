@@ -77,9 +77,9 @@ export function MatchDuiding({ duiding }) {
   return (
     <div className="db-match-duiding dashboard-noot" role="note">
       <p>
-        Per sector het aandeel in de vacatures van zijn bedrijfstakken ({cbsBron(periode, vacatures.voorlopig)}) tegenover het
-        aandeel in de gediplomeerden van deze instelling (DUO, {jaren ? `gemiddeld over de diplomajaren ${jaren}` : 'gemiddeld per jaar'}).
-        Beide aandelen gelden binnen de sectoren van deze instelling met vacaturegegevens per bedrijfstak.
+        Per sector staat het aandeel in de vacatures van zijn bedrijfstakken tegenover het aandeel in de gediplomeerden
+        van deze instelling. De vacatures komen uit {cbsBron(periode, vacatures.voorlopig)}. De gediplomeerden komen uit
+        DUO, {jaren ? `gemiddeld over de diplomajaren ${jaren}` : 'gemiddeld per jaar'}. Beide aandelen gelden binnen de sectoren van deze instelling met vacaturegegevens per bedrijfstak.
       </p>
       {drempel && (
         <ul>
@@ -91,10 +91,10 @@ export function MatchDuiding({ duiding }) {
       <p>
         {duiding.uitleg || 'De vacatures tellen per bedrijfstak, niet per beroep: het label per sector is indicatief.'}{' '}
         Teller en noemer verschillen: een gemiddelde voorraad vacatures over {kwartalen} in de hele provincie tegenover
-        een jaarlijkse stroom diploma&apos;s van deze ene instelling; de verhouding zegt niet hoeveel vacatures er per
-        gediplomeerde zijn. Een
-        bedrijfstak die bij meer sectoren hoort, telt per sector naar rato mee. De koppeltabel van bedrijfstakken en
-        sectoren{bijgewerkt} is {koppeltabel.herkomst || 'een indeling van deze app'}.
+        een jaarlijkse stroom diploma&apos;s van deze ene instelling. De verhouding zegt dus niet hoeveel vacatures er
+        per gediplomeerde zijn. Een bedrijfstak die bij meer sectoren hoort, telt per sector naar rato mee. De
+        koppeltabel van bedrijfstakken en sectoren{bijgewerkt} is een indeling van deze app.
+        {koppeltabel.herkomst && ` ${koppeltabel.herkomst}`}
         {minimum && ` Een sector met minder dan ${minimum} gediplomeerden per jaar krijgt geen label: daar verschuift één diploma de verhouding te sterk.`}
       </p>
     </div>
