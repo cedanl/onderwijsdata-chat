@@ -117,9 +117,22 @@ def _zonder_losse_functiewoorden(tekst: str) -> str:
     return " ".join(woorden)
 
 
-def rapporttitel(vraag: str, instelling: str | None, bereik: tuple[int, int] | None = None) -> str:
+# "landelijk", "Nederland", "alle (mbo-)instellingen": een landelijke vraag gaat niet over de ingestelde instelling,
+# dus de titel noemt haar niet (#1380). Alleen hele woorden: "Nederlandse studenten" is geen landelijke vraag.
+_LANDELIJK = re.compile(r"\b(?:landelijke?|nederland|alle\s+(?:(?:mbo|hbo|wo|ho)-)?instellingen)\b", re.IGNORECASE)
+
+
+def is_landelijk(vraag: str) -> bool:
+    """Of de vraag landelijk is: ze noemt "landelijk", "Nederland" of "alle instellingen" (#1380)."""
+    return bool(_LANDELIJK.search(vraag or ""))
+
+
+def rapporttitel(
+    vraag: str, instelling: str | None, bereik: tuple[int, int] | None = None, *, landelijk: bool = False
+) -> str:
     """De vraag als titel: één regel, zonder opdrachtwoorden of slotteken, met hoofdletter, met het schooljaar uit de
-    data (`bereik`, startjaren) als de vraag geen jaar noemt, en met de instelling als de vraag haar niet noemt."""
+    data (`bereik`, startjaren) als de vraag geen jaar noemt, en met de instelling als de vraag haar niet noemt.
+    Een landelijk rapport (`landelijk`, of een landelijke vraag) krijgt de instelling niet erachter (#1380)."""
     tekst = " ".join((vraag or "").split()).rstrip(_SLOTTEKENS)
     if not tekst:
         return "Rapport"
@@ -129,7 +142,7 @@ def rapporttitel(vraag: str, instelling: str | None, bereik: tuple[int, int] | N
         label = periodelabel(bereik) if bereik else None
         tekst = _vast_schooljaar(_zonder_opdracht(tekst[0].upper() + tekst[1:]), bereik)
         tekst = _met_periode(_zonder_tussenzin(tekst, label), label)
-    instelling = " ".join((instelling or "").split())
+    instelling = "" if landelijk or is_landelijk(vraag) else " ".join((instelling or "").split())
     if instelling and instelling.casefold() not in tekst.casefold():
         return f"{tekst} – {instelling}"
     return tekst

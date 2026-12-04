@@ -507,8 +507,6 @@ def _parse_spec_from_response(
         onderzoeksvraag = rapportvraag(topic)
     else:
         onderzoeksvraag = (spec_data.get("onderzoeksvraag") or "").strip() or topic
-    # De vraag van de gebruiker, niet een titel van het model: elke run gaf een andere (#416).
-    title = rapporttitel(topic, context.get("instelling"), titelperiode(periode or [], onderzoeksvraag))
 
     vis_meta = spec_data.get("visualisaties") or []
     visualisaties: list[dict] = []
@@ -527,6 +525,17 @@ def _parse_spec_from_response(
     # De modeltekst in de je-vorm (#536); de onderzoeksvraag en de titel citeren de gebruiker en blijven.
     beantwoordt = _lijst_in_je_vorm(spec_data.get("beantwoordt") or [])
     beantwoordt_niet = _lijst_in_je_vorm(spec_data.get("beantwoordt_niet") or [])
+    # De vraag van de gebruiker, niet een titel van het model: elke run gaf een andere (#416). Sluit de scope de
+    # instelling uit, dan gaat het rapport niet over haar en noemt de titel haar niet (#1380).
+    instelling = " ".join((context.get("instelling") or "").split()).casefold()
+    buiten_scope = (
+        bool(instelling)
+        and isinstance(beantwoordt_niet, list)
+        and any(instelling in " ".join(str(item).split()).casefold() for item in beantwoordt_niet)
+    )
+    title = rapporttitel(
+        topic, context.get("instelling"), titelperiode(periode or [], onderzoeksvraag), landelijk=buiten_scope
+    )
     conclusie = _conclusie((spec_data.get("conclusie") or "").strip())
     # Wat het rapport toont, om te bepalen welke brondefinities erbij horen (#422).
     rapporttekst = "\n".join(

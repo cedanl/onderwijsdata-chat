@@ -101,6 +101,46 @@ def test_instelling_komt_erbij_als_de_vraag_haar_niet_noemt():
     assert rapporttitel("Hoeveel eerstejaars?", "  ") == "Hoeveel eerstejaars"
 
 
+@pytest.mark.parametrize(
+    "vraag",
+    [
+        "Hoe ontwikkelt het landelijke aantal mbo-instromers zich tussen 2021 en 2025?",
+        "Hoeveel eerstejaars had Nederland in 2024?",
+        "Instroom bij alle instellingen per sector",
+        "Instroom bij alle mbo-instellingen per sector",
+        "Landelijk aantal gediplomeerden",
+    ],
+)
+def test_een_landelijke_vraag_krijgt_de_instelling_niet_erachter(vraag):
+    """Een landelijk rapport gaat niet over de ingestelde instelling: de titel noemt haar niet (#1380)."""
+    titel = rapporttitel(vraag, "Albeda", (2021, 2025))
+
+    assert "Albeda" not in titel
+
+
+def test_een_nederlandse_vraag_zonder_landelijk_woord_houdt_de_instelling():
+    assert rapporttitel("Hoeveel Nederlandse studenten?", "Albeda").endswith(" – Albeda")
+
+
+def test_landelijk_laat_de_instelling_weg():
+    assert rapporttitel("Hoeveel eerstejaars?", "Albeda", landelijk=True) == "Hoeveel eerstejaars"
+
+
+def _spec_titel(beantwoordt_niet: list) -> str:
+    context = {"topic": "Hoeveel eerstejaars?", "instelling": "Hogeschool Utrecht"}
+    response = json.dumps({"conclusie": "c", "beantwoordt_niet": beantwoordt_niet})
+    return _parse_spec_from_response(response, [], context, met_voorbehoud=False).title
+
+
+def test_een_scope_zonder_de_instelling_geeft_een_titel_zonder_instelling():
+    """Sluit het rapport de instelling uit, dan is het geen rapport over haar (#1380)."""
+    assert _spec_titel(["Het aandeel van hogeschool utrecht: dit rapport is landelijk."]) == "Hoeveel eerstejaars"
+
+
+def test_een_scope_die_de_instelling_niet_noemt_houdt_de_instelling():
+    assert _spec_titel(["Uitsplitsing naar provincie", 3]) == "Hoeveel eerstejaars – Hogeschool Utrecht"
+
+
 def test_vijf_modeltitels_geven_een_titel():
     context = {"topic": "hoeveel eerstejaars had de HU in 2024/25?", "instelling": "Hogeschool Utrecht"}
     titels = {

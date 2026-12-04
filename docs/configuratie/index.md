@@ -31,7 +31,7 @@ ANTHROPIC_API_KEY=sk-ant-...
 | `MAX_TOKENS` | `40960` | Maximum tokens per LLM-aanroep |
 | `TEMPERATURE` | `0` | Sampling-temperatuur van het model; 0 geeft de minst wisselende uitkomsten, maar maakt de modeltekst niet deterministisch (de berekeningen in code zijn dat wel) |
 | `SEED` | `42` | Vaste seed voor providers die dat ondersteunen; de rest negeert hem |
-| `MAX_TOOL_ITERATIONS` | `25` | Maximum tool-aanroepen per vraag |
+| `MAX_TOOL_ITERATIONS` | `25` | Maximum aantal modelrondes met tools per vraag, herkansing inbegrepen; één ronde kan meer tools tegelijk aanroepen |
 | `MAX_HISTORY` | `40` | Maximum aantal berichten in gespreksgeschiedenis die het model ziet. Daarboven vallen de oudste berichten af, maar de eerste vraag blijft staan: live, bij een heropend gesprek en in de browser op dezelfde manier. Bepaalt ook het aantal vragen per gesprek: `MAX_HISTORY // 2` (een vraag en zijn antwoord), minimaal 1; daarna neemt de meegeleverde frontend geen nieuwe vraag meer aan. De server dwingt dat aantal beurten niet zelf af; voor kosten en belasting gelden de rate limits en tokenbudgetten. De frontend krijgt beide via `/api/config` en volgt dus een gewijzigde instelling |
 | `CHAT_RATE_LIMIT` | `30` | Verzoeken die het model kosten (vraag, verduidelijking, dashboard, rapport) per gebruiker per venster; zonder login per verbinding. Daarboven een melding met de wachttijd |
 | `CHAT_RATE_WINDOW_S` | `600` | Het venster van `CHAT_RATE_LIMIT` in seconden |
@@ -152,8 +152,8 @@ Formaat: `gebruiker:model1,model2;gebruiker2:model3`. Vereist dat `CHAT_USERS` i
 |-----------|-----------|--------------|
 | `CHAT_SECRET` | *(niet ingesteld)* | HMAC-secret voor de tokens, en de basis van de pseudoniemen van accountnamen en adressen in `tokengebruik`, `rate_limit_hits`, `revoked_users`, `oidc_gebruikers`, `geavanceerd` en `herlaadvlaggen` (`core/pseudoniem.py`); roteren verloopt de sessies en zet de tellers in `tokengebruik` en `rate_limit_hits` op nul. Het pseudoniem in `revoked_users` verandert dan ook; dat laat geen gat, want de tokens die het introk gelden dan ook niet meer. Verplicht zodra `CHAT_USERS` of `OIDC_PROVIDER` is ingesteld: zonder start de app dan niet, met één melding in het log (`Config.validate()`). Zonder login gebruikt de app een vaste ontwikkelsleutel; buiten `local` waarschuwt de start daarvoor |
 | `CHAT_USERS` | *(niet ingesteld)* | Wachtwoord-authenticatie: `user:pass,user2:pass2`. Vereist dat `CHAT_SECRET` is ingesteld. |
-| `SESSION_TTL_HOURS` | `8` | Geldigheid van een token in uren (decimaal mag, bv. `0.5`). Bij wachtwoord-login (geen verversing) moet de gebruiker na deze tijd opnieuw inloggen. |
-| `SESSION_MAX_HOURS` | `24` | Maximale sessieduur in uren vanaf het inloggen: verversen (SRAM) geeft nooit een token dat later verloopt. |
+| `SESSION_TTL_HOURS` | `8` | Geldigheid van een token in uren (decimaal mag, bv. `0.5`). Of een token wordt ververst, hangt af van `OIDC_PROVIDER` (SRAM), niet van de manier van inloggen. Alleen zonder `OIDC_PROVIDER` moet een wachtwoordgebruiker na deze tijd opnieuw inloggen. |
+| `SESSION_MAX_HOURS` | `24` | Maximale sessieduur in uren vanaf het inloggen: verversen (SRAM) geeft nooit een token dat later verloopt. Met `OIDC_PROVIDER` wordt elke sessie bij gebruik verlengd tot dit maximum, ook die van een wachtwoordaccount (`CHAT_USERS`). |
 
 Een ongeldige of niet-positieve waarde voor `SESSION_TTL_HOURS` of `SESSION_MAX_HOURS` laat de app niet starten. Uitloggen trekt het token ook server-side in (tabel `revoked_tokens`).
 

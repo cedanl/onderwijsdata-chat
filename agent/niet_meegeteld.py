@@ -3,7 +3,8 @@
 Op "Wat is de instroom van de HvA?" telde het antwoord de eerstejaars in het hoger onderwijs (DUO p02ho1ejrs), en
 pas na doorvragen bleek dat de masters ontbraken. Dat stond wel in de teldefinitie onder het antwoord, maar midden in
 een lange DUO-alinea. Hier staat per telling in één regel wat er níét in zit, direct onder het Uitgangspunt (#620).
-Alleen wat de teldefinitie van DUO zelf uitsluit; test_niet_meegeteld leest dat na in de catalogus.
+Alleen wat de teldefinitie van DUO zelf uitsluit; test_niet_meegeteld leest dat na in de catalogus. Noemt de beurt
+meer dan één bron (twee DUO-tellingen, of DUO naast bv. CBS), dan noemt de regel bij elke uitsluiting haar dataset.
 """
 
 from tools import store
@@ -25,20 +26,21 @@ NIET_MEEGETELD: dict[str, str] = {
 def regel(tool_results: list[str]) -> str | None:
     """De regel voor de DUO-tellingen van deze beurt die iets uitsluiten; None als er geen is."""
     datasets: list[str] = []
+    andere_bron = False
     for key in data_keys(tool_results):
         known = store.meta(key)
-        if (
-            known is not None
-            and known.bron == "duo"
-            and known.dataset in NIET_MEEGETELD
-            and known.dataset not in datasets
-        ):
+        if known is None:
+            continue
+        if known.bron != "duo":
+            andere_bron = True
+        elif known.dataset in NIET_MEEGETELD and known.dataset not in datasets:
             datasets.append(known.dataset)
     if not datasets:
         return None
-    if len(datasets) == 1:
+    if len(datasets) == 1 and not andere_bron:
         return f"{KOP} {NIET_MEEGETELD[datasets[0]]}."
-    return f"{KOP} " + "; ".join(f"{bron_naam(d)}: {NIET_MEEGETELD[d]}" for d in datasets) + "."
+    # Meer bronnen in de beurt (#1407): de regel zegt bij welke telling de uitsluiting hoort.
+    return f"{KOP} " + "; ".join(f"DUO {bron_naam(d)}: {NIET_MEEGETELD[d]}" for d in datasets) + "."
 
 
 def met_niet_meegeteld(tekst: str, tool_results: list[str]) -> str:

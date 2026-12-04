@@ -206,3 +206,26 @@ def test_bij_te_veel_open_punten_gaat_de_sector_voor_de_definitie():
     daarna = regel.split("meer dan 4", 1)[1]
     assert "de sector voor de definitie" in daarna
     assert "aanname" in daarna and "Uitgangspunt" in daarna
+
+
+def test_ho_uitval_krijgt_een_vaste_verwijzing_en_geen_eigen_cijfer():
+    # #1406: geen uitvalcijfer uit de CBS-cohorten; zeggen dat de app het niet heeft en naar de VH verwijzen.
+    [regel] = [r for r in _PROMPT.splitlines() if r.startswith("- Uitval in het hbo of wo")]
+    for deel in (
+        "geen uitvalcijfer voor hbo/wo",
+        "83286NED/83282NED",
+        "uit het hbo op peilmoment",
+        "overstap naar het wo telt mee",
+        "Ad en deeltijd",
+        "laatste cohort 2022",
+        "voltijd bachelor",
+        "noem geen eigen percentage",
+        "Factsheet Studiesucces van de Vereniging Hogescholen",
+    ):
+        assert deel in regel, deel
+
+
+def test_landelijk_vsv_verwijst_naar_de_definitienoot():
+    # #1405: het CBS-cijfer is niet het OCW/DUO-cijfer.
+    [regel] = [r for r in _PROMPT.splitlines() if r.startswith("- VSV / voortijdig schoolverlaten landelijk")]
+    assert "definitienoot" in regel and "OCW/DUO" in regel

@@ -32,6 +32,7 @@ from tools.schemas import TOOL_GET_MAAT, TOOL_QUERY_DATA
 
 from . import controlestappen
 from .meetwaarden import meetwaarden
+from .niet_meegeteld import NIET_MEEGETELD
 from .onder_antwoord import KOP_VERSCHILVERKLARING
 from .selectie import laadkey
 from .session_data import INVOER_GEBRUIKER, leg_hoofdgetal_klaar, voeg_controlebewijs_toe
@@ -147,8 +148,9 @@ def hoofdgetal(steps: list[tuple[str, str]]) -> dict | None:
 
 
 def _alternatieven(controles: controlestappen.Controles, key: str) -> dict[str, float]:
-    """De andere definities van het hoofdgetal die code al uitrekende (#1256), op naam."""
-    return {u.naam: u.waarde for d in controles.definities if d.hoofd.data_key == key for u in d.uitkomsten}
+    """De andere definities van het hoofdgetal die code al uitrekende (#1256), op naam; ook als het antwoord naast de
+    vaste maat een andere datastap had (`knopdefinities`, #1403)."""
+    return {u.naam: u.waarde for d in controles.knopdefinities if d.hoofd.data_key == key for u in d.uitkomsten}
 
 
 def onthoud(session: dict, steps: list[tuple[str, str]], controles: controlestappen.Controles) -> dict | None:
@@ -231,6 +233,10 @@ def zet_terug(session: dict, rijen) -> list[str]:
 
 
 HOGER, LAGER, BEIDE = 1, -1, 0
+_NIET_MEEGETELD_KNOP = {d: NIET_MEEGETELD[d] for d in ("p02ho1ejrs", "p04hogdipl")}
+# Een geschatte grootte boven dit veelvoud van het verschil verklaart het niet (#1404).
+_TE_GROOT_FACTOR = 2
+_HOGER_ZONDER_UITSLUITING = "een telling van nieuw in het wo of nieuw bij de instelling komt hoger uit"
 
 
 def _teken(getal: float) -> int:
@@ -249,16 +255,28 @@ class Reden:
         """Verklaart de reden (een deel van) een verschil met dit teken (eigen getal min het onze)?"""
         return self.grootte is not None and self.richting in (BEIDE, teken)
 
-    def regel(self, teken: int) -> str:
+    def te_groot(self, verschil: float) -> bool:
+        """Scheelt de reden ongeveer veel meer dan het hele verschil (#1404: 1.753 bij een verschil van 2)? Dan wijst
+        ze niet het verschil aan. "Veel meer" is meer dan `_TE_GROOT_FACTOR` keer: een reden van 9.640 bij een verschil
+        van 7.960 (de MBO Raad naast CBS, #1403) verklaart het wel, met wat ruis van andere keuzes. Een bovengrens mag
+        groter zijn: "ten hoogste 4" dekt een verschil van 2."""
+        return self.grootte is not None and not self.bovengrens and self.grootte > _TE_GROOT_FACTOR * abs(verschil)
+
+    def verklaart(self, verschil: float) -> bool:
+        """Telt de reden mee in wat het verschil verklaart: de goede kant op en niet groter dan het verschil."""
+        return self.telt_mee(_teken(verschil)) and not self.te_groot(verschil)
+
+    def regel(self, verschil: float) -> str:
         if self.grootte is None:
             return f"{self.tekst}: {ONBEKEND}."
         getal = controlestappen.nl_getal(self.grootte)
-        if not self.telt_mee(teken):
-            woord = "ten hoogste" if self.bovengrens else "ongeveer"
+        woord = "ten hoogste" if self.bovengrens else "ongeveer"
+        if not self.telt_mee(_teken(verschil)):
             kant = "hoger" if self.richting == HOGER else "lager"
             return f"{self.tekst}: scheelt {woord} {getal}, maar de andere kant op (zo'n telling komt {kant} uit)."
-        woord = "verklaart ten hoogste" if self.bovengrens else "verklaart ongeveer"
-        return f"{self.tekst}: {woord} {getal}."
+        if self.te_groot(verschil):
+            return f"{self.tekst}: scheelt {woord} {getal}; dat is veel meer dan het verschil."
+        return f"{self.tekst}: verklaart {woord} {getal}."
 
 
 def _verschil_met(
@@ -310,6 +328,10 @@ def redenen(info: dict) -> list[Reden]:
     if "alleen voltijd" in alternatieven or (info.get("dataset") in OPLEIDINGSVORM_DATASETS and alle_vormen):
         grootte, richting = _verschil_met(alternatieven, ("alleen voltijd",), ons, LAGER)
         uit.append(Reden("Opleidingsvorm: ons getal telt voltijd, deeltijd en duaal samen", grootte, richting=richting))
+    if info.get("bron") == "duo" and (uitgesloten := _NIET_MEEGETELD_KNOP.get(str(info.get("dataset")))):
+        # Wat DUO zelf niet meetelt (#1402): wie het wel telt, komt hoger uit. p01hoinges niet: haar uitsluiting (een
+        # tweede inschrijving) is al de reden "Personen of inschrijvingen".
+        uit.append(Reden(f"Niet meegeteld: {uitgesloten} ({_HOGER_ZONDER_UITSLUITING})", None, richting=HOGER))
     if info.get("bron") == "duo" and (cellen := int(info.get("onderdrukt") or 0)):
         # Wie de weggelaten cellen wel telt, komt hoger uit.
         uit.append(
@@ -333,11 +355,11 @@ def verklaar(eigen: int, info: dict) -> dict:
     """De uitkomst bij een eigen getal: het verschil, de redenen met hun grootte en de slotzin, als tekst en als stap."""
     ons = float(info["waarde"])
     verschil = eigen - ons
-    teken = _teken(verschil)
     pct = round(verschil / ons * 100, 1) if ons else None
     gevonden = redenen(info)
-    # Alleen een reden die de kant van het verschil op werkt, verklaart er iets van (audit #1271).
-    passend = [r for r in gevonden if r.telt_mee(teken)]
+    # Alleen een reden die de kant van het verschil op werkt, verklaart er iets van (audit #1271), en niet een die
+    # ongeveer meer scheelt dan het hele verschil (#1404).
+    passend = [r for r in gevonden if r.verklaart(verschil)]
     verklaard = sum(r.grootte for r in passend if r.grootte is not None)
     rest = max(abs(verschil) - verklaard, 0)
     nl = controlestappen.nl_getal
@@ -356,7 +378,7 @@ def verklaar(eigen: int, info: dict) -> dict:
     kop = f"{KOP} je eigen getal {nl(eigen)} (jouw invoer, geen bron) {vergelijking}."
     if gevonden:
         midden = "Wat zo'n verschil kan verklaren, volgens de teldefinitie van ons getal:\n" + "\n".join(
-            f"- {r.regel(teken)}" for r in gevonden
+            f"- {r.regel(verschil)}" for r in gevonden
         )
     else:
         midden = "De teldefinitie van ons getal noemt geen bekende reden voor een verschil."
@@ -372,7 +394,7 @@ def verklaar(eigen: int, info: dict) -> dict:
                 "grootte": r.grootte,
                 "bovengrens": r.bovengrens,
                 "richting": r.richting,
-                "telt_mee": r.telt_mee(teken),
+                "telt_mee": r.verklaart(verschil),
             }
             for r in gevonden
         ],
