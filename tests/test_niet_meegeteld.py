@@ -13,6 +13,7 @@ import pytest
 
 from agent.niet_meegeteld import KOP, NIET_MEEGETELD, met_niet_meegeteld, regel
 from tools import duo_meta, store
+from tools.catalog import bron_naam
 from tools.store import KeyMeta
 
 # agent.run is ook de naam van een functie in agent/__init__.py.
@@ -48,6 +49,16 @@ def test_twee_tellingen_noemen_elk_hun_bron():
 
     assert uit is not None and uit.count(": ") >= 2
     assert NIET_MEEGETELD["p02ho1ejrs"] in uit and NIET_MEEGETELD["p01hoinges"] in uit
+
+
+def test_naast_een_andere_bron_noemt_de_regel_de_duo_dataset():
+    uit = regel([_stap("cbs:85525NED:a", "85525NED", "cbs"), _stap("duo:p02ho1ejrs:5:e", "p02ho1ejrs")])
+
+    assert uit == f"{KOP} DUO {bron_naam('p02ho1ejrs')}: {NIET_MEEGETELD['p02ho1ejrs']}."
+
+
+def test_alleen_duo_houdt_de_korte_regel():
+    assert regel([_stap("duo:p02ho1ejrs:5:f", "p02ho1ejrs")]) == f"{KOP} {NIET_MEEGETELD['p02ho1ejrs']}."
 
 
 @pytest.mark.parametrize(

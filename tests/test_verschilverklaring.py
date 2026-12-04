@@ -11,12 +11,14 @@ De stappen zijn hier toolresultaten zoals get_maat en query_data ze geven, met d
 import asyncio
 import importlib
 import json
+import re
 
 import pytest
 
 from agent import beurtbewijs, controlestappen, verschilverklaring
 from agent.controles import maak_getalcontrole
 from agent.loop import LoopResult
+from agent.niet_meegeteld import NIET_MEEGETELD
 from agent.onder_antwoord import KOP_VERSCHILVERKLARING
 from agent.session_data import rekenbewijs
 from routes import chat
@@ -50,7 +52,7 @@ def _controles_met(key: str, hoofd: float, **alternatieven: float) -> controlest
     for naam, waarde in alternatieven.items():
         pct = andere_definities.verschil_pct(waarde, hoofd) or 0.0
         definitie.uitkomsten.append(controlestappen.Alternatiefuitkomst(naam.replace("_", " "), "", waarde, pct, None))
-    return controlestappen.Controles(definities=[definitie])
+    return controlestappen.Controles(definities=[definitie], knopdefinities=[definitie])
 
 
 # --- 7. de knop alleen bij precies één hoofdgetal ---------------------------------------------------------------------
@@ -205,10 +207,19 @@ def test_naast_ons_cbs_getal_komt_de_grootte_van_extranei_uit_de_andere_definiti
     hoofd = verschilverklaring.onthoud(session, [(TOOL_GET_MAAT, stap)], controles)
     assert hoofd is not None
 
-    uitkomst = verschilverklaring.behandel(session, hoofd["id"], "474963")
+    # De MBO Raad (467.500, 7.960 lager): extranei verklaart dat.
+    uitkomst = verschilverklaring.behandel(session, hoofd["id"], "467.500")
     assert isinstance(uitkomst, dict)
     assert "Extranei (examendeelnemers): ons getal telt ze mee: verklaart ongeveer 9.640." in uitkomst["tekst"]
     assert uitkomst["tekst"].endswith("Het verschil valt binnen de bekende redenen.")
+
+    # DUO (474.963, 497 lager) telt de examendeelnemers ook mee: 9.640 is veel meer dan dat verschil (#1404).
+    uitkomst = verschilverklaring.behandel(session, hoofd["id"], "474963")
+    assert isinstance(uitkomst, dict)
+    tekst = uitkomst["tekst"]
+    assert "verklaart ongeveer 9.640" not in tekst
+    assert "Extranei (examendeelnemers): ons getal telt ze mee: scheelt ongeveer 9.640; dat is veel meer dan" in tekst
+    assert tekst.endswith("Na deze redenen blijft een verschil van 497 over.")
 
 
 def test_een_key_zonder_extraneiregel_laat_die_reden_weg_en_noemt_wat_overblijft():
@@ -346,3 +357,95 @@ def test_de_websocketactie_weigert_een_niet_getal_met_een_melding():
     (ok,) = _actie(session, {"action": "eigen_getal", "id": hoofd["id"], "getal": "475.460"})
     assert ok["type"] == "verschilverklaring" and ok["content"].startswith(KOP_VERSCHILVERKLARING)
     assert ok["stap"]["name"] == verschilverklaring.STAP
+
+
+# --- wat DUO niet meetelt is ook een reden (#1402) ---------------------------------------------------------------------
+
+_EERSTEJAARS_TEL = maten.MATEN[maten.EERSTEJAARS_HO].teldefinitie
+
+
+def _duo_info(waarde: float, dataset: str, teldefinitie: str = _EERSTEJAARS_TEL, **extra) -> dict:
+    return {
+        "waarde": waarde,
+        "data_key": f"duo:{dataset}:x",
+        "teldefinitie": teldefinitie,
+        "vorm": "alle",
+        "alternatieven": {},
+        "teldefinitie_bron": "",
+        "dataset": dataset,
+        "bron": "duo",
+        "afronding": None,
+        "onderdrukt": 0,
+    } | extra
+
+
+@pytest.mark.parametrize("dataset", ["p02ho1ejrs", "p04hogdipl"])
+def test_wat_duo_niet_meetelt_staat_bij_de_redenen(dataset):
+    gevonden = [r for r in verschilverklaring.redenen(_duo_info(5161, dataset)) if NIET_MEEGETELD[dataset] in r.tekst]
+
+    assert len(gevonden) == 1
+    (reden,) = gevonden
+    assert reden.tekst.startswith("Niet meegeteld: ")
+    assert (reden.richting, reden.grootte) == (verschilverklaring.HOGER, None)
+
+
+def test_bij_p01hoinges_geen_tweede_reden_naast_personen_of_inschrijvingen():
+    info = _duo_info(37701, "p01hoinges", _HO_TEL)
+    zonder = _duo_info(37701, "p01hoinges", _HO_TEL, bron="cbs")
+
+    assert len(verschilverklaring.redenen(info)) == len(verschilverklaring.redenen(zonder))
+    assert not any(r.tekst.startswith("Niet meegeteld") for r in verschilverklaring.redenen(info))
+
+
+def test_de_rug_met_6205_eerstejaars_noemt_wat_niet_meetelt():
+    """m09: de RUG, 5.161 eerstejaars in het ho (p02ho1ejrs); het jaarverslag telt 6.205 nieuw bij de RUG."""
+    uitkomst = verschilverklaring.verklaar(6205, _duo_info(5161, "p02ho1ejrs"))
+
+    assert f"- Niet meegeteld: {NIET_MEEGETELD['p02ho1ejrs']} (een telling van nieuw in het wo" in uitkomst["tekst"]
+    assert uitkomst["tekst"].endswith("Na deze redenen blijft een verschil van 1.044 over.")
+
+
+# --- een reden die veel meer scheelt dan het verschil, verklaart het niet (#1404) -------------------------------------
+
+_GETAL_NA_VERKLAART = re.compile(r"verklaart (?:ongeveer|ten hoogste) ([0-9.]+)")
+
+
+def _m11() -> dict:
+    """m11: de RUG op 1 oktober 2025, 32.471 personen (1 onderdrukte cel), 34.224 inschrijvingen."""
+    return _duo_info(32471, "p01hoinges", _HO_TEL, alternatieven={"inschrijvingen": 34224}, onderdrukt=1)
+
+
+def test_m11_de_onderdrukte_cel_verklaart_het_verschil_van_2():
+    tekst = verschilverklaring.verklaar(32473, _m11())["tekst"]
+
+    assert (
+        "Onderdrukte cellen: 1 cellen met 1 tot en met 4 tellen in ons getal niet mee: verklaart ten hoogste 4."
+        in tekst
+    )
+    assert "verklaart ongeveer 1.753" not in tekst
+    assert (
+        "Personen of inschrijvingen: ons getal telt personen, wie inschrijvingen telt komt hoger: scheelt ongeveer "
+        "1.753; dat is veel meer dan het verschil." in tekst
+    )
+    assert tekst.endswith("Het verschil valt binnen de bekende redenen.")
+
+
+@pytest.mark.parametrize(
+    ("eigen", "info"),
+    [
+        (32473, _m11()),
+        (32500, _m11()),
+        (36000, _m11()),
+        (475460, _duo_info(474963, "mbo-studenten-per-instelling", _DUO_TEL, extranei=9640)),
+        (40000, _duo_info(38288, "p01hoinges", _HO_TEL, alternatieven={"inschrijvingen": 40100})),
+    ],
+)
+def test_geen_geschatte_reden_verklaart_veel_meer_dan_het_verschil(eigen, info):
+    uitkomst = verschilverklaring.verklaar(eigen, info)
+    verschil = abs(uitkomst["verschil"])
+
+    for reden in uitkomst["redenen"]:
+        if reden["telt_mee"] and not reden["bovengrens"]:
+            assert reden["grootte"] <= 2 * verschil, reden
+    for getal in _GETAL_NA_VERKLAART.findall(uitkomst["tekst"].split("ten hoogste")[0]):
+        assert int(getal.replace(".", "")) <= 2 * verschil, uitkomst["tekst"]
