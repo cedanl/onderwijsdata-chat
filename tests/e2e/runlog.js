@@ -19,9 +19,10 @@ export const RESULTATEN = resolve(__dirname, '..', '..', 'eval_results')
 const RUNS = resolve(RESULTATEN, 'runs.jsonl')
 
 /**
- * Eén run: { soort: 'vraag', model, label, fouten, tools, bronnen, must_call? } of { soort: 'rapport', scenario, model,
- * fouten }. `tools` zijn de toolnamen in volgorde, `bronnen` per aanroep met een bron { tool, dataset_id?, resource?,
- * maat? }, `must_call` de uitslag per toolassertie (#1243, toolasserties.js); elke regel krijgt `op`, het tijdstip (#909).
+ * Eén run: { soort: 'vraag', model, gebruikt, label, fouten, tools, bronnen, must_call? } of { soort: 'rapport', scenario,
+ * model, fouten }. `gebruikt` is het model dat de server volgens `manifest.model` gebruikte (null zonder message_end),
+ * `tools` zijn de toolnamen in volgorde, `bronnen` per aanroep met een bron { tool, dataset_id?, resource?, maat? },
+ * `must_call` de uitslag per toolassertie (#1243, toolasserties.js); elke regel krijgt `op`, het tijdstip (#909).
  */
 export function legVast(run) {
   mkdirSync(RESULTATEN, { recursive: true })
@@ -46,11 +47,13 @@ export function verslagen(runs, evals, { herhalingen = 1, gemeten_op = new Date(
     const matrix = nieuweMatrix()
     const stand = nieuweStand()
     const perLabel = Object.fromEntries(evals.map(ev => [ev.label, ev]))
+    const gebruikt = {}
     for (const r of vragen) {
       voegToe(matrix, r.model, r.label, r.fouten.length === 0)
+      if (r.gebruikt) (gebruikt[r.model] ??= []).push(r.gebruikt)
       if (perLabel[r.label]) voegRunToe(stand, r.model, perLabel[r.label], r.fouten)
     }
-    uit.slagingspercentage = rapport(matrix, { herhalingen, gemeten_op })
+    uit.slagingspercentage = rapport(matrix, { herhalingen, gemeten_op, gebruikt })
     uit.kritiek = kritiekVerslag(stand, evals, { herhalingen, gemeten_op })
     const toolasserties = mustCallVerslag(vragen)
     if (Object.keys(toolasserties).length) uit.must_call = { gemeten_op, herhalingen, modellen: toolasserties }

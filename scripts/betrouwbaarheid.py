@@ -76,6 +76,28 @@ def _lees(pad: Path) -> dict:
     return data
 
 
+def _herkomst(verslag: dict, pad: Path) -> None:
+    """Weiger een verslag dat een ander model mat dan het noemt: per model de lijst `gebruikt` (matrix.js).
+
+    De server valt stil terug op het standaardmodel als het gevraagde niet in het aanbod staat
+    (`core.config.toegestaan_model`); zo'n run hoort niet onder de naam van het gevraagde model op de pagina. Een
+    verslag zonder `gebruikt` (van vóór deze controle) zegt niet welk model antwoordde en wordt ook geweigerd.
+    """
+    for model, cel in verslag["modellen"].items():
+        gebruikt = cel.get("gebruikt") if isinstance(cel, dict) else None
+        if not isinstance(gebruikt, list):
+            raise SystemExit(
+                f"{pad}: de herkomst van het model ontbreekt voor {model} (geen 'gebruikt'); "
+                "draai de eval opnieuw met de huidige runner"
+            )
+        anders = sorted({str(g) for g in gebruikt if g != model})
+        if anders:
+            raise SystemExit(
+                f"{pad}: model {model} niet gemeten: de server gebruikte {', '.join(anders)}; "
+                "zet het model in AVAILABLE_MODELS/USER_MODELS en draai de eval opnieuw"
+            )
+
+
 def kritiek_naast(slagingspercentage: Path) -> Path:
     """Het kritieke rapport van dezelfde run: `kritiek-<datum>.json` in dezelfde map (runlog.js)."""
     return slagingspercentage.with_name(slagingspercentage.name.replace("slagingspercentage-", "kritiek-", 1))
@@ -94,6 +116,7 @@ def lees_release(slagingspercentage: Path, kritiek: Path | None, *, versie: str,
     if not COMMIT_RE.match(commit):
         raise SystemExit(f"commit {commit!r}: verwacht de volledige commit (40 tekens), zoals /version hem noemt")
     slaging = _lees(slagingspercentage)
+    _herkomst(slaging, slagingspercentage)
     krit = _lees(kritiek or kritiek_naast(slagingspercentage))
     return Release(
         versie=versie,

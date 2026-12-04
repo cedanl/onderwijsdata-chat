@@ -82,6 +82,56 @@ export async function geavanceerdAan(token, base = BASE_URL) {
 }
 
 /**
+ * Het model dat een message_end noemt (`manifest.model`, het id dat de server koos) naast het gevraagde: { gebruiktModel,
+ * fout }. De server valt stil terug op het standaardmodel als het gevraagde niet in het aanbod staat
+ * (`core.config.toegestaan_model`); een vergelijking die dan het gevraagde model noemt, meet het verkeerde. Een afwijking
+ * is een fout ("model X niet beschikbaar, Y gebruikt"), net als een gewoon antwoord zonder `manifest.model`. Een einde
+ * zonder model (afgebroken, gedeeltelijk of een tekst uit code, `vast`) draagt geen manifest en is geen fout: de
+ * poorten keuren de eerste twee al af, en een tekst uit code gebruikt geen model. Zonder gevraagd model (het
+ * standaardmodel) is er niets te vergelijken.
+ */
+export function modelVanEinde(gevraagd, event) {
+  const m = event?.manifest?.model
+  const gebruiktModel = typeof m === 'string' && m ? m : null
+  if (!gevraagd) return { gebruiktModel, fout: null }
+  if (!gebruiktModel) {
+    const zonderModel = event?.aborted || event?.partial || event?.vast === true
+    return { gebruiktModel, fout: zonderModel ? null : `model ${gevraagd}: message_end zonder manifest.model, het gebruikte model is onbekend` }
+  }
+  return { gebruiktModel, fout: gebruiktModel === gevraagd ? null : `model ${gevraagd} niet beschikbaar, ${gebruiktModel} gebruikt` }
+}
+
+/**
+ * De modellen uit `modellen` die niet in het aanbod van `/api/settings/config` staan (`models[].id`); een config zonder
+ * modellijst heeft geen aanbod, dus dan ontbreken ze allemaal.
+ */
+export function buitenAanbod(modellen, config) {
+  const aanbod = new Set((Array.isArray(config?.models) ? config.models : []).map(m => m?.id))
+  return modellen.filter(m => !aanbod.has(m))
+}
+
+/**
+ * Stop de run vóór de eerste vraag als een model uit `modellen` (TEST_MODELS) niet in het aanbod van de server staat: de
+ * server zou het stil vervangen door zijn standaardmodel. Geeft de server de config niet (geen login, 401/404), dan geen
+ * vooraf-controle; de controle per beurt (modelVanEinde) blijft.
+ */
+export async function controleerAanbod(token, modellen, base = BASE_URL) {
+  if (!modellen.length) return
+  const resp = await fetch(`${base}/api/settings/config`, { headers: { Authorization: `Bearer ${token}` } })
+  if (!resp.ok) {
+    console.log(`  AANBOD: /api/settings/config gaf HTTP ${resp.status}; geen vooraf-controle van de modellen`)
+    return
+  }
+  const config = await resp.json()
+  const ontbreekt = buitenAanbod(modellen, config)
+  if (ontbreekt.length) {
+    const aanbod = (config?.models || []).map(m => m.id).join(', ') || '(leeg)'
+    const standaard = config?.default_model ? ` (${config.default_model})` : ''
+    throw new Error(`model ${ontbreekt.join(', ')} niet in het aanbod van de server (${aanbod}); de server zou het standaardmodel${standaard} gebruiken`)
+  }
+}
+
+/**
  * Doe `verzoek` opnieuw zolang de berichtlimiet het weigert, na de wachttijd uit de melding. Alleen als er nog niets
  * gebeurde: de server weigert vóór de run, dus het gesprek kent het geweigerde verzoek niet.
  */
@@ -103,7 +153,7 @@ export function protocollen(token) {
 export function nieuwAntwoord() {
   return {
     toolCalls: [], aanroepen: [], bronnen: [], toolResults: [], delen: [], content: '', ingetrokken: 0, einde: null, error: null,
-    clarification: null,
+    clarification: null, gebruiktModel: null,
   }
 }
 

@@ -241,7 +241,7 @@ frontend:
     # De build schrijft het overzicht van de gebundelde npm-pakketten en hun licenties (dist/licenties.md).
     - node scripts/licentieOverzicht.js
     # De e2e-evals draaien niet in CI, hun poort en scores wel: zonder app en zonder LLM (CH-28, #36).
-    - cd .. && node --test tests/e2e/score-unit.mjs tests/e2e/refusal-unit.mjs tests/e2e/rapport-unit.mjs
+    - cd .. && node --test tests/e2e/score-unit.mjs tests/e2e/refusal-unit.mjs tests/e2e/rapport-unit.mjs tests/e2e/model-unit.mjs
 
 # Synthetische controle van de antwoordketen tegen de testomgeving (#169): de bronwaarheid-evals
 # (tests/e2e/real-questions.spec.js, ijkwaarden uit #190) als buitenstaander, los van /health en
