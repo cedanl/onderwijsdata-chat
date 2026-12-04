@@ -27,6 +27,7 @@ openEDUdata+ draait als één serverproces. Dat houdt de dienst eenvoudig, maar 
 - **Beschikbaarheid: best effort.** We streven ernaar dat de assistent bereikbaar is, maar er is geen afgesproken percentage en geen garantie. De assistent is in de demofase.
 - **Updates komen wanneer ze nodig zijn.** Er zijn geen vaste onderhoudsvensters. Tijdens een update is de assistent even niet bereikbaar. Wat je dan ziet:
     - Een antwoord dat op dat moment wordt geschreven, breekt af met "Verbinding verbroken — antwoord onvolledig". Je gesprek en je rapporten blijven bewaard.
+    - De getallen in zo'n afgebroken antwoord blijven "…": de getalcontrole heeft het antwoord nooit gezien. De melding zegt dan "Getallen niet getoond: dit antwoord is niet gecontroleerd." Met **Probeer opnieuw** krijg je een volledig, gecontroleerd antwoord. Dat geldt ook als je de pagina ververst terwijl een antwoord nog binnenkomt.
     - Onder het invoerveld staat "De app wordt bijgewerkt. De verbinding komt vanzelf terug." De assistent verbindt zelf opnieuw zodra de nieuwe versie draait; je hoeft de pagina niet te verversen.
     - Is de verbinding terug, dan stel je de afgebroken vraag opnieuw met **Probeer opnieuw**.
     - Duurt het langer dan 12 minuten, dan staat er "Geen verbinding." met de knop **Opnieuw verbinden**.

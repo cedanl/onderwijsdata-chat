@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { chatFigureLayout, figureHeight, figureHeightOfJson, legendBelow, legendRepeatsAxis } from '../figureLayout'
+import { LABEL_WIDTH, chatFigureData, chatFigureLayout, figureHeight, figureHeightOfJson, legendBelow, legendRepeatsAxis } from '../figureLayout'
+import { figuurTabel } from '../figuurTabel'
 import { figureCsvFilename } from '../figureCsv'
 
 // Horizontal bars grow with the number of categories; a fixed 340 px squashed 18 of them.
@@ -152,3 +153,59 @@ describe('chatFigureLayout op een kaart', () => {
   })
 })
 
+
+// #1382: de waardelabels van een lijn (78.000 tot 85.000, vijf punten) overlapten op 360 en 390 px. Onder LABEL_WIDTH
+// houdt één lijn alleen het eerste en het laatste label; meer lijnen geen. De figuur zelf blijft heel (CSV, tabel).
+describe('chatFigureData: waardelabels van een lijn op een telefoon', () => {
+  const tekst = ['78.000', '80.500', '82.000', '83.750', '85.000']
+  const lijn = (extra = {}) => ({
+    type: 'scatter', mode: 'lines+markers+text', x: ['2020', '2021', '2022', '2023', '2024'],
+    y: [78000, 80500, 82000, 83750, 85000], text: tekst, textposition: 'top center', name: 'Vacatures', ...extra,
+  })
+  const figuur = (...data) => ({ data, layout: { title: { text: 'Vacatures' } } })
+
+  it('houdt op 360 en 390 px alleen het label van het eerste en het laatste punt', () => {
+    for (const breedte of [360, 390, LABEL_WIDTH]) {
+      const [trace] = chatFigureData(figuur(lijn()), breedte)
+      expect(trace.texttemplate).toEqual(['%{text}', '', '', '', '%{text}'])
+      expect(trace.mode).toBe('lines+markers+text')
+    }
+  })
+
+  it('houdt de waarden in de tik/hover: text en y blijven per punt staan', () => {
+    const [trace] = chatFigureData(figuur(lijn()), 360)
+    expect(trace.text).toEqual(tekst)
+    expect(trace.y).toEqual([78000, 80500, 82000, 83750, 85000])
+    expect(trace.hoverinfo).toBeUndefined()
+  })
+
+  it('haalt bij meer lijnen de labels weg, de punten en de lijnen blijven', () => {
+    const data = chatFigureData(figuur(lijn(), lijn({ name: 'Ontstaan' })), 390)
+    expect(data.map(t => t.mode)).toEqual(['lines+markers', 'lines+markers'])
+    expect(data.map(t => t.text)).toEqual([tekst, tekst])
+  })
+
+  it('wijzigt de figuur niet: de CSV en "Toon de waarden" lezen alle waarden', () => {
+    const fig = figuur(lijn())
+    const voor = JSON.stringify(fig)
+    chatFigureData(fig, 360)
+    expect(JSON.stringify(fig)).toBe(voor)
+    expect(JSON.stringify(figuurTabel(fig))).toContain('83')
+  })
+
+  it('laat staven, lijnen zonder labels en een kaart staan', () => {
+    const staaf = { type: 'bar', x: ['a'], y: [1], text: ['1'] }
+    const kaal = { type: 'scatter', mode: 'lines+markers', x: [1, 2], y: [1, 2] }
+    const data = [staaf, kaal]
+    expect(chatFigureData({ data }, 360)).toBe(data)
+  })
+
+  it('verandert boven de drempel en bij een onbekende breedte niets: zelfde traces en zelfde layout', () => {
+    const fig = figuur(lijn())
+    expect(chatFigureData(fig, 1280)).toBe(fig.data)
+    expect(chatFigureData(fig, LABEL_WIDTH + 16)).toBe(fig.data)
+    expect(chatFigureData(fig, 0)).toBe(fig.data)
+    expect(chatFigureLayout(fig, false, 1280)).toEqual(chatFigureLayout(figuur(lijn()), false, 1280))
+    expect(chatFigureLayout(fig, false, 1280)).not.toHaveProperty('uniformtext')
+  })
+})

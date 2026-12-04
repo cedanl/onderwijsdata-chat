@@ -9,6 +9,7 @@ import { createRoot } from 'react-dom/client'
 vi.mock('react-plotly.js', () => ({ default: function PlotStub() { return null } }))
 
 import { Message } from '../pages/ChatPage'
+import { AFGEBROKEN_GETALLEN } from '../getalWacht'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -43,8 +44,9 @@ describe('een afgebroken antwoord', () => {
   it('zegt met de verbinding terug eerst dat het antwoord is afgebroken, als melding, en laat de knop oplichten', () => {
     render({ verbinding: false })
     const regel = render({ verbinding: true })
-    // #810: "Verbinding terug" vooraan las als goed nieuws; wat er met het antwoord gebeurde, komt eerst.
-    expect(regel.textContent).toBe('Antwoord afgebroken — de verbinding is terug Probeer opnieuw')
+    // #810: "Verbinding terug" vooraan las als goed nieuws; wat er met het antwoord gebeurde, komt eerst. De 475 staat
+    // als "…" (de controle zag dit antwoord nooit): de regel zegt dat vóór de knop (#1385).
+    expect(regel.textContent).toBe(`Antwoord afgebroken — de verbinding is terug ${AFGEBROKEN_GETALLEN} Probeer opnieuw`)
     expect(regel.getAttribute('aria-live')).toBe('polite')
     expect(regel.classList.contains('verbinding-terug')).toBe(true)
     expect(regel.querySelector('button.message-continue--licht').textContent).toBe('Probeer opnieuw')

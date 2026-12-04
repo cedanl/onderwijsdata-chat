@@ -2,7 +2,7 @@ import { memo, useMemo } from 'react'
 import Plot from './LazyPlot'
 import KaartTerugval from './KaartTerugval'
 import WaardenTabel from './WaardenTabel'
-import { chatFigureLayout, figureHeight, isMapFigure } from '../figureLayout'
+import { chatFigureData, chatFigureLayout, figureHeight, isMapFigure } from '../figureLayout'
 import { KAART_HOOGTE } from '../kaartBeeld'
 import { useDarkMode } from '../hooks/useDarkMode'
 import { useElementWidth } from '../hooks/useElementWidth'
@@ -40,6 +40,8 @@ export const PlotlyFigure = memo(function PlotlyFigure({ figureJson, label, voor
   // De afrondingsnoot als tekstregel onder de grafiek, niet in de figuur (#651).
   const { figure, noot } = useMemo(() => scheidNoot(leesFiguur(figureJson)), [figureJson])
   const layout = useMemo(() => figure && chatFigureLayout(figure, dark, width), [figure, dark, width])
+  // Minder waardelabels op een lijn op een telefoon (#1382); de figuur zelf (CSV, waardentabel) blijft heel.
+  const data = useMemo(() => figure && chatFigureData(figure, width), [figure, width])
   // Op de regels zelf, niet op de array: die is bij elke render van het bericht nieuw. Elke regel is één tekstregel.
   const voorbehoudSleutel = voorbehoud.join('\n')
   const csv = useMemo(
@@ -80,7 +82,7 @@ export const PlotlyFigure = memo(function PlotlyFigure({ figureJson, label, voor
           presentational, and the CSV button above must stay a button. */}
       <div hidden={kaartMislukt} {...(beschrijving && { role: 'img', 'aria-label': beschrijving })}>
         <Plot
-          data={figure.data || NO_TRACES}
+          data={data || NO_TRACES}
           layout={layout}
           config={PLOT_CONFIG}
           useResizeHandler
