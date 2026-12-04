@@ -4,7 +4,8 @@ Plaats, maat en de telvraagprofielen (agent/telprofielen) leveren elk hun open v
 (agent/formulier.py), in die volgorde. Een telvraag krijgt de vragen van het profiel dat haar herkent. Herkent een
 profiel de vraag, dan vervalt de maatkaart: de dimensies van het profiel leggen de maat al vast, en een catalogusrecord
 ernaast spreekt het profiel tegen (#1378); dat geldt ook als het profiel niets meer te vragen heeft. Een vraag die
-zelf een dataset noemt, krijgt niets (#1021): de gebruiker koos de data al. In een gesprek vraagt het profiel niet
+zelf een dataset noemt, krijgt niets (#1021): de gebruiker koos de data al. De maatkaart laat een record over een andere
+sector dan die van het profiel weg (#1352). In een gesprek vraagt het profiel niet
 opnieuw wat het vorige antwoord met data vastlegde (`vorige`, agent/gespreksafbakening.py, #1353).
 """
 
@@ -26,6 +27,6 @@ def vaste_vragen(vraag: str, settings: dict | None = None, vorige: Gespreksafbak
         return []
     profiel = profielvragen(vraag, settings, vorige)
     # Een lege lijst is een profiel zonder open vragen, geen vraag zonder profiel: ook dan geen maatkaart.
-    maat = maatvraag(vraag) if profiel is None else None
+    maat = maatvraag(vraag, settings) if profiel is None else None
     kaarten = [k for k in (plaatsvraag(vraag, settings), maat) if k is not None]
     return [*kaarten, *(profiel or [])]

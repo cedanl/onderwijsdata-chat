@@ -3,13 +3,18 @@
 De gevallen van de afbakeningsvraag (#932, #1021, #1049) staan in tests/test_afbakeningsvraag.py.
 """
 
+import re
+
 import pytest
 
+from agent.telprofielen import PROFIELEN, diplomas, instroom
 from agent.telprofielen import studenten as profielmodule
 from agent.telprofielen.bepaald import HO, MBO
+from agent.telprofielen.opties import PERIODE, TREND_JAREN
 from agent.telprofielen.studenten import LANDELIJK, PER_SECTOR, STUDENTEN
 from agent.vaste_vragen import vaste_vragen
 from tests.telprofiel_hulp import controleer_profiel, controleer_vaste_regels, profielnaam, sleutels, zet_register
+from tools import catalog
 
 
 @pytest.fixture(autouse=True)
@@ -164,3 +169,40 @@ def test_de_vraag_van_de_nepmodel_e2e_krijgt_geen_formulier():
     assert vaste_vragen("Hoeveel mbo-studenten waren er in 2023/24 landelijk in de bol?") == []
     # Zonder de afbakening wel: dat is het gedrag waarvoor de vraag is aangepast.
     assert vaste_vragen("Hoeveel mbo-studenten zijn er landelijk?") != []
+
+
+# ── #1352: de trendoptie noemt niet meer jaren dan de bronnen geven ───────────
+
+
+def _schooljaren(dataset_id: str) -> int | None:
+    """Hoeveel schooljaren de catalogus van een bron kent: CBS uit `_periode_waarden` (eerste en laatste), DUO uit de
+    periode van `_tijd` ("2021-2025") of het aantal waarden van de jaarkolom; None als de catalogus het niet zegt."""
+    record = catalog._ruw_record(dataset_id) or {}
+    if waarden := record.get("_periode_waarden"):
+        return int(str(waarden[-1])[:4]) - int(str(waarden[0])[:4]) + 1
+    periode = ((record.get("_tijd") or {}).get("periode") or {}).get("waarde") or ""
+    if m := re.fullmatch(r"(\d{4})-(\d{4})", str(periode)):
+        return int(m.group(2)) - int(m.group(1)) + 1
+    aantallen = [
+        int(m.group(1))
+        for kolommen in (record.get("_kolomtypes") or {}).values()
+        if isinstance(kolommen, dict)
+        for kolom, soort in kolommen.items()
+        if kolom in ("STUDIEJAAR", "JAAR", "DIPLOMAJAAR") and (m := re.search(r"\((\d+) waarden\)", str(soort)))
+    ]
+    return max(aantallen) if aantallen else None
+
+
+@pytest.mark.parametrize(
+    ("profiel", "bronnen"),
+    [("studenten", profielmodule.BRONNEN), ("instroom", instroom.BRONNEN), ("diplomas", diplomas.BRONNEN)],
+)
+def test_de_trendoptie_noemt_niet_meer_jaren_dan_de_kleinste_bron(profiel, bronnen):
+    gevonden = {bron: _schooljaren(bron) for bron in bronnen}
+    jaren = {bron: n for bron, n in gevonden.items() if n is not None}
+    assert jaren == gevonden, gevonden
+    trend = f"Laatste {TREND_JAREN} jaar als trend"
+    [dimensie] = [d for p in PROFIELEN if p.naam == profiel for d in p.dimensies if d.sleutel == "periode"]
+    # Faalt dit, dan geeft een bron minder jaren dan de trendoptie noemt: noem minder jaren of haal de optie weg.
+    assert min(jaren.values()) >= TREND_JAREN, jaren
+    assert trend in [o["label"] for o in dimensie.opties] and trend == PERIODE[1]["label"]

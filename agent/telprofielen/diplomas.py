@@ -76,6 +76,18 @@ _NIVEAU = re.compile(r"\b(niveau ?[1-4]|entree\w*|mbo ?[1-4])\b", re.IGNORECASE)
 # Een termijn die de vraag noemt: "na 5 jaar", "binnen vijf jaar".
 _TERMIJN = re.compile(r"\b(?:na|binnen) (\d+|een|twee|drie|vier|vijf|zes|zeven|acht|negen|tien) jaar\b", re.IGNORECASE)
 
+# De catalogusbronnen achter de opties, voor de bewaking dat de trendoptie er niet meer jaren noemt dan ze geven (#1352).
+# Het diplomaresultaat (`get_mbo_indicatoren`) staat niet in de catalogus en geeft drie schooljaren: dat zegt de
+# trendoptie hieronder zelf.
+BRONNEN = ("p04hogdipl", "85424NED", "85356NED", "gediplomeerde-mbo-studenten", "85702NED")
+_PERIODE = (
+    PERIODE[0],
+    {
+        **PERIODE[1],
+        "beschrijving": "Eén cijfer per studiejaar, de vijf nieuwste; het diplomaresultaat van het mbo heeft er drie.",
+    },
+)
+
 AANTAL = "Aantal diploma's in dat jaar"
 RENDEMENT_4 = "Rendement na 4 jaar"
 RENDEMENT_5 = "Rendement na 5 jaar"
@@ -303,7 +315,7 @@ DIPLOMAS = Profiel(
             _niveau,
             alleen_bij=("sector", MBO),
         ),
-        Dimensie("periode", "Periode", "Welk jaar?", PERIODE, periode),
+        Dimensie("periode", "Periode", "Welk jaar?", _PERIODE, periode),
         Dimensie(
             "regio",
             "Regio",

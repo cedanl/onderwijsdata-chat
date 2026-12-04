@@ -1503,6 +1503,25 @@ def sectoren(dataset_id: str) -> tuple[str, ...]:
     return tuple(sector for sector in _SECTOREN if sector in gevonden)
 
 
+def alleen_landelijk(dataset_id: str) -> bool:
+    """Geeft de dataset alleen een landelijk cijfer, niet per instelling of regio (#1352)?
+
+    Een CBS-tabel zonder geo-niveau of met alleen 'landelijk', als de catalogus haar structuur kent (`geodekking`): CBS
+    publiceert niet per instelling. Een DUO- of RIO-register, of een record zonder structuur, is niet zeker landelijk.
+    """
+    try:
+        kaal = bron_id(dataset_id)
+    except onderwijsbronnen.AmbigueBronId:
+        return False
+    record = _ruw_record(kaal) or {}
+    if str(record.get("leverancier", "")).upper() != "CBS":
+        return False
+    niveaus = record.get("_geo_niveau")
+    if niveaus is None or not (record.get("_dimensies") or record.get("_kolommen")):
+        return False
+    return set(niveaus) <= {"landelijk"}
+
+
 def bron_naam(dataset_id: str) -> str:
     """'85368NED (<titel>, alleen mbo)'; het kale ID als de catalogus de dataset niet kent."""
     titel = bron_titel(dataset_id)

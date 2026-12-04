@@ -46,6 +46,9 @@ _PERSONEN = re.compile(r"\b(studenten|leerlingen|deelnemers|ingeschreven\w*|insc
 _TELLING_VORM = re.compile(r"\b(inschrijving\w*|personen|unieke \w+)\b", re.IGNORECASE)
 _VORM = re.compile(r"\b(voltijd\w*|deeltijd\w*|duaal|duale|opleidingsvorm\w*)\b", re.IGNORECASE)
 
+# De bronnen achter de opties, voor de bewaking dat de trendoptie er niet meer jaren noemt dan ze geven (#1352).
+BRONNEN = ("85701NED", "p01hoinges", "p03hoinschr", "85423NED", "mbo-studenten-per-instelling", "85354NED")
+
 LANDELIJK = "Landelijk: mbo, hbo en wo samen"
 PER_SECTOR = "Per sector: mbo, hbo en wo naast elkaar"
 

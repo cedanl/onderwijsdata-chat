@@ -91,6 +91,10 @@ _MAX_INSTELLINGEN = 2
 _MAX_MATEN = 3
 _SECTOREN = ("wo", "hbo", "mbo")
 _MAX_BESCHRIJVING = 140
+# Zoveel records haalt de maatkaart op, zodat er na het weglaten van een andere sector nog `_MAX_MATEN` over kunnen zijn.
+_MAX_KANDIDATEN = 10
+# De zin achter de beschrijving van een record dat alleen landelijk antwoordt (#1352).
+ALLEEN_LANDELIJK = "Landelijk, niet per instelling."
 
 
 @dataclass(frozen=True)
@@ -144,6 +148,10 @@ _SECTORWOORDEN = {
     "hbo": re.compile(r"\b(hbo|hogescho(?:ol|len)|hbo-\w+)\b", re.IGNORECASE),
     "mbo": re.compile(r"\b(mbo|roc(?:'s)?|mbo-\w+)\b", re.IGNORECASE),
 }
+
+
+# "Hoger onderwijs" of "ho" in de vraag noemt hbo en wo samen.
+_HO_IN_VRAAG = re.compile(r"\b(ho|hoger onderwijs)\b", re.IGNORECASE)
 
 
 def _sector_in_vraag(vraag: str) -> str | None:
@@ -215,16 +223,46 @@ def plaatsvraag(vraag: str, settings: dict | None = None) -> Kaart | None:
 
 
 def _beschrijving(record: dict) -> str | None:
-    """De samenvatting uit de catalogus als ze kort is; anders niets (de kaart is geen catalogus)."""
+    """De samenvatting uit de catalogus als ze kort is; anders niets (de kaart is geen catalogus). Een record dat alleen
+    landelijk antwoordt, zegt dat erachter (#1352): `_MAX_BESCHRIJVING` geldt voor de catalogustekst, niet daarvoor."""
     tekst = " ".join(str(record.get("samenvatting") or "").split())
-    return tekst if tekst and len(tekst) <= _MAX_BESCHRIJVING else None
+    tekst = tekst if tekst and len(tekst) <= _MAX_BESCHRIJVING else ""
+    if catalog.alleen_landelijk(str(record.get("id") or "")):
+        tekst = f"{tekst} {ALLEEN_LANDELIJK}" if tekst else ALLEEN_LANDELIJK
+    return tekst or None
 
 
-def maatvraag(vraag: str) -> Kaart | None:
-    """De maatkaart voor een kort thema zonder maat; None als de catalogus er geen twee records bij vindt."""
+def _sectoren_van(vraag: str, settings: dict) -> set[str]:
+    """De sectoren (mbo, hbo, wo) die het profiel van de gebruiker vastlegt, plus die de vraag zelf noemt; leeg als het
+    profiel geen sector heeft: dan filtert de maatkaart niet (#1352)."""
+    from .telprofielen.bepaald import typen  # telprofielen importeert deze module
+    from .telprofielen.motor import Context
+
+    profiel = typen(Context("", settings))
+    if not profiel:
+        return set()
+    genoemd = {sector for sector, patroon in _SECTORWOORDEN.items() if patroon.search(vraag)}
+    if _HO_IN_VRAAG.search(vraag):
+        genoemd |= {"hbo", "wo"}
+    return profiel | genoemd | typen(Context(vraag, {}))
+
+
+def _past(record: dict, sectoren: set[str]) -> bool:
+    """Gaat het record over een van deze sectoren? Ja zonder sectoren, of als de catalogus het record geen sector geeft."""
+    eigen = set(catalog.sectoren(str(record.get("id") or ""))) if sectoren else set()
+    return not eigen or bool(eigen & sectoren)
+
+
+def maatvraag(vraag: str, settings: dict | None = None) -> Kaart | None:
+    """De maatkaart voor een kort thema zonder maat; None als de catalogus er geen twee records bij vindt.
+
+    Een record over een andere sector dan die van het profiel valt weg (#1352): een wo-profiel krijgt geen mbo-maat,
+    tenzij de vraag die sector zelf noemt. Een record zonder sector in de catalogus blijft; een profiel zonder sector
+    filtert niet."""
     if not is_vaag(vraag):
         return None
-    records = catalog.kandidaten(vraag, _MAX_MATEN)
+    sectoren = _sectoren_van(vraag, settings or {})
+    records = [r for r in catalog.kandidaten(vraag, _MAX_KANDIDATEN) if _past(r, sectoren)][:_MAX_MATEN]
     if len(records) < 2:
         return None
     opties = []
