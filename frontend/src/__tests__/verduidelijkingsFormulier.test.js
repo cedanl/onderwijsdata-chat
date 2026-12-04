@@ -93,7 +93,7 @@ describe('VerduidelijkingsFormulier', () => {
     const gekozen = [...blok.querySelectorAll('input:checked')].map(naamVan)
     expect(gekozen).toEqual(['Hogeschool Utrecht', 'Bachelor'])
     expect(document.activeElement).toBe(blok)
-    expect(document.getElementById(blok.getAttribute('aria-labelledby')).textContent).toBe('Wat bedoel je precies?')
+    expect(blok.querySelector('.formulier-kop').textContent).toBe('Wat bedoel je precies?')
   })
 
   it('zet met Tab eerst de vragen, dan "Antwoorden bevestigen" als laatste', async () => {
@@ -204,6 +204,51 @@ describe('VerduidelijkingsFormulier', () => {
       const anders = [...blok.querySelectorAll('input')].find(i => naamVan(i) === 'Anders')
       await act(async () => anders.click())
     }
+    const { violations } = await axe.run(container, { rules: { region: { enabled: false } } })
+    expect(violations.map(v => v.id)).toEqual([])
+  })
+})
+
+// #1384: twee formulieren in één gesprek heetten allebei "Wat bedoel je precies?" (axe: landmark-unique). De naam van
+// het blok noemt nu de vraag waar het bij hoort; de zichtbare kop blijft.
+describe('naam van het formulier (#1384)', () => {
+  it.each([['open'], ['beantwoord'], ['verlopen']])('noemt de vraag van de gebruiker (%s)', async status => {
+    const antwoord = { scope: { keuze: 'Hogeschool Utrecht' }, niveau: { keuzes: ['Bachelor'] } }
+    const blok = await render({ status, antwoord, onVerstuur: vi.fn(() => true), vraag: 'Hoeveel studenten in Utrecht?' })
+    expect(blok.getAttribute('aria-label')).toBe('Verduidelijking bij: Hoeveel studenten in Utrecht?')
+    expect(blok.hasAttribute('aria-labelledby')).toBe(false)
+    expect(blok.querySelector('.formulier-kop').textContent).toBe('Wat bedoel je precies?')
+  })
+
+  it('noemt zonder vraag de eerste vraag van het formulier', async () => {
+    const blok = await render({ status: 'open', onVerstuur: vi.fn(() => true) })
+    expect(blok.getAttribute('aria-label')).toBe("Verduidelijking bij: Over welke 'Utrecht' gaat je vraag?")
+  })
+
+  it('valt zonder enige vraag terug op de kop', async () => {
+    container = document.createElement('div')
+    document.body.appendChild(container)
+    root = createRoot(container)
+    const leeg = { ...FORMULIER, vragen: [] }
+    await act(async () => { root.render(createElement(VerduidelijkingsFormulier, { formulier: leeg, status: 'verlopen' })) })
+    expect(container.querySelector('.formulier').getAttribute('aria-label')).toBe('Wat bedoel je precies?')
+  })
+
+  it('geeft twee formulieren in één gesprek elk een eigen naam: geen landmark-unique', async () => {
+    container = document.createElement('div')
+    document.body.appendChild(container)
+    root = createRoot(container)
+    const tweede = formulierUit({
+      id: 'f2',
+      vragen: [{ sleutel: 'jaar', kop: 'Jaar', vraag: 'Welk jaar bedoel je?', opties: [{ label: '2024', aanbevolen: true }] }],
+    })
+    await act(async () => {
+      root.render(createElement('main', null, createElement('h1', null, 'Chat'),
+        createElement(VerduidelijkingsFormulier, { formulier: FORMULIER, status: 'verlopen', vraag: 'Studenten in Utrecht?' }),
+        createElement(VerduidelijkingsFormulier, { formulier: tweede, status: 'verlopen', vraag: 'En de uitval?' })))
+    })
+    const namen = [...container.querySelectorAll('.formulier')].map(b => b.getAttribute('aria-label'))
+    expect(new Set(namen).size).toBe(2)
     const { violations } = await axe.run(container, { rules: { region: { enabled: false } } })
     expect(violations.map(v => v.id)).toEqual([])
   })

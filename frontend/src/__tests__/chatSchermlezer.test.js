@@ -165,3 +165,49 @@ describe('aankondiging van het antwoord (#589, B7)', () => {
     expect(aankondiging()).toBe('')
   })
 })
+
+// #1386: "Genereren gestopt" stond alleen op het scherm; de aankondiging las het halve antwoord voor alsof het klaar was.
+describe('aankondiging van een gestopt, afgebroken of leeg antwoord (#1386)', () => {
+  const vraag = { id: 1, role: 'user', content: 'Hoeveel mbo-studenten?', done: true }
+  const aankondiging = () => container.querySelector('.sr-only[aria-live="polite"]').textContent
+
+  it('zegt na een stop tijdens het streamen "Genereren gestopt", na de gedeeltelijke tekst', async () => {
+    chat.messages = [vraag, { id: 2, role: 'assistant', content: 'Er zijn veel', tools: [], done: false }]
+    chat.busy = true
+    await render(createElement(ChatPage, { settings: {}, user: 'gast' }))
+    // De live-regio staat er al voordat de tekst komt: alleen zo leest een schermlezer de wijziging voor.
+    const regio = container.querySelector('.sr-only[aria-live="polite"]')
+    expect(regio.textContent).toBe('')
+
+    chat.messages = [vraag, { id: 2, role: 'assistant', content: 'Er zijn veel', tools: [], done: true, stopped: true }]
+    chat.busy = false
+    await act(async () => { root.render(createElement(ChatPage, { settings: {}, user: 'gast' })) })
+    expect(container.querySelector('.sr-only[aria-live="polite"]')).toBe(regio)
+    expect(aankondiging()).toBe('Er zijn veel Genereren gestopt')
+  })
+
+  it('zegt "Genereren gestopt" ook bij een stop zonder tekst (tijdens de stappen)', async () => {
+    chat.messages = [vraag, { id: 2, role: 'assistant', content: '', tools: [], done: true, stopped: true }]
+    await render(createElement(ChatPage, { settings: {}, user: 'gast' }))
+    expect(aankondiging()).toBe('Genereren gestopt')
+  })
+
+  it('kondigt een afgebroken en een leeg antwoord aan', async () => {
+    chat.messages = [vraag, { id: 2, role: 'assistant', content: 'Deel', tools: [], done: true, truncated: true }]
+    await render(createElement(ChatPage, { settings: {}, user: 'gast' }))
+    expect(aankondiging()).toBe('Deel Antwoord afgebroken: de maximale lengte is bereikt.')
+
+    act(() => root.unmount())
+    container.remove()
+    chat.messages = [vraag, { id: 2, role: 'assistant', content: '', tools: [], done: true, empty: true }]
+    await render(createElement(ChatPage, { settings: {}, user: 'gast' }))
+    expect(aankondiging()).toBe('Geen antwoord ontvangen — stuur je vraag opnieuw')
+  })
+
+  it('laat een stop door de tijdsgrens of door weggaan aan hun eigen statusregel', async () => {
+    chat.messages = [vraag, { id: 2, role: 'assistant', content: 'Deel', tools: [], done: true, stopped: true, timeout: true }]
+    await render(createElement(ChatPage, { settings: {}, user: 'gast' }))
+    expect(aankondiging()).toBe('Deel')
+  })
+})
+
