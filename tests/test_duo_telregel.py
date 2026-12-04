@@ -56,6 +56,12 @@ def _laad(dataset_id: str, df: pd.DataFrame) -> dict:
         return json.loads(get_duo_data(dataset_id))
 
 
+def _telregels(key: str) -> tuple[str, ...]:
+    meta = store.meta(key)
+    assert meta is not None, key
+    return meta.telregels
+
+
 def _regel() -> str:
     [regel] = duo_meta.telregels(_DATASET)
     return regel
@@ -72,7 +78,7 @@ def test_de_regel_noemt_de_eenheid():
 def test_telling_blok_en_dataset_details_geven_dezelfde_regel():
     result = _laad(_DATASET, _AANBOD)
 
-    assert store.meta(result["data_key"]).telregels == (_regel(),)
+    assert _telregels(result["data_key"]) == (_regel(),)
     assert result["telregels"] == [_regel()]
     blok = telling_blok([json.dumps({"data_key": result["data_key"]})])
     assert blok.count(_regel()) == 1
@@ -92,7 +98,7 @@ def test_de_regel_komt_niet_uit_de_teldefinitie(monkeypatch):
     details = json.loads(dataset_details(_DATASET))
 
     assert "teldefinitie" not in result and "teldefinitie" not in details
-    assert store.meta(result["data_key"]).telregels == (_regel(),)
+    assert _telregels(result["data_key"]) == (_regel(),)
     assert details["telregels"] == [_regel()]
 
 
@@ -124,6 +130,6 @@ def test_andere_duo_bestanden_krijgen_de_regel_niet(dataset):
     assert duo_meta.telregels(dataset) == ()
     result = _laad(dataset, pd.DataFrame({"AANTAL": [10, 5]}))
 
-    assert store.meta(result["data_key"]).telregels == ()
+    assert _telregels(result["data_key"]) == ()
     assert "telregels" not in result
     assert "telregels" not in json.loads(dataset_details(dataset))
