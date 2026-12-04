@@ -109,7 +109,7 @@ def test_exclude_docs_gelezen():
     assert _is_uitgesloten("databronnen.md", PATRONEN)
     assert not _is_uitgesloten("product/databronnen.md", PATRONEN)
     assert _is_uitgesloten("product/privacy.md", PATRONEN)
-    assert not (DOCS_DIR / "databronnen.md") in GEPUBLICEERD
+    assert (DOCS_DIR / "databronnen.md") not in GEPUBLICEERD
 
 
 @pytest.mark.parametrize("pad", GEPUBLICEERD, ids=lambda p: str(p.relative_to(ROOT)))
