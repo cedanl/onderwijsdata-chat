@@ -36,4 +36,4 @@ Een kopie van je gesprekken, rapporten en profiel, en het sessietoken. Uitloggen
 
 ## Wie is verantwoordelijk
 
-De deelnemende instelling is de verwerkingsverantwoordelijke. Met een privacyvraag ga je naar de privacycontactpersoon of de functionaris gegevensbescherming van die instelling. Het projectteam van CEDA beantwoordt alleen vragen over de demo zelf.
+De deelnemende instelling is de verwerkingsverantwoordelijke. Met een privacyvraag ga je naar de privacycontactpersoon of de functionaris gegevensbescherming van die instelling.

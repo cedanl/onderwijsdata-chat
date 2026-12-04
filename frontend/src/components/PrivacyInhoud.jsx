@@ -224,8 +224,7 @@ export default function PrivacyInhoud() {
       <p>
         openEDUdata+ is een project van CEDA (Npuls). De verwerkingsverantwoordelijke (wie bepaalt wat er met je
         gegevens gebeurt) is de deelnemende instelling. Met een privacyvraag kun je terecht bij die instelling: bij
-        de privacycontactpersoon of de functionaris gegevensbescherming (FG) van de instelling. Het projectteam van
-        CEDA is er alleen voor vragen over de demo zelf.
+        de privacycontactpersoon of de functionaris gegevensbescherming (FG) van de instelling.
       </p>
 
       <h2>{PRIVACY_KOPJES[6]}</h2>

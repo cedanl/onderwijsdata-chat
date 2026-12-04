@@ -240,6 +240,17 @@ describe('one privacy text', () => {
     }
   })
 
+  // The contact section sends a privacy question to the institution only; the project team is no contact point.
+  it('the contact section names the institution, not the project team', async () => {
+    await render(createElement(PrivacyPage))
+    const kop = [...container.querySelectorAll('h2')].find(h => h.textContent === PRIVACY_KOPJES[5])
+    let tekst = ''
+    for (let el = kop.nextElementSibling; el && el.tagName !== 'H2'; el = el.nextElementSibling) tekst += el.textContent
+    expect(tekst).toContain('functionaris gegevensbescherming (FG) van de instelling.')
+    expect(tekst).toContain('verwerkingsverantwoordelijke')
+    expect(tekst).not.toMatch(/projectteam|demo zelf/i)
+  })
+
   it('the text exists once in the source', () => {
     const src = join(__dirname, '..')
     const files = readdirSync(src, { recursive: true })
