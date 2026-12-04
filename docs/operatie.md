@@ -160,8 +160,9 @@ er niets.
   19-10 HTTP 410).
 - **Eindpunt:** `GET /api/bronstatus` (openbaar) geeft `{"niet_live": [...]}`, per bron `bron`, `naam`, `tekst` en
   `laatst_live`. Nooit een URL of foutklasse.
-- **Per pod en per omgeving:** elke pod meet zelf wat hij ziet. Test heeft een IP-blokkade op `data.overheid.nl`
-  (UWV) die playground niet heeft; daar staat UWV dan terecht als niet live.
+- **Per pod en per omgeving:** elke pod meet zelf wat hij ziet, dus een omgeving kan een andere uitkomst geven dan
+  een andere. Blokkeert het netwerk van een omgeving bijvoorbeeld de host van UWV (`data.overheid.nl`), dan staat UWV
+  daar terecht als niet live. Op 04-12-2026 mat test UWV als live.
 - **Niet hetzelfde als `bron:ping`:** de ping toetst ijkwaarden en draait in CI; deze meting kijkt alleen of een bron
   antwoordt, op het moment dat een gebruiker de app opent. Een bron die niet live is blokkeert geen run: de melding
   informeert alleen.
@@ -176,7 +177,7 @@ uitrollen: `Agents.md` (Secrets & Security) en de skill `sdp-secrets-management`
 
 De database is de Postgres van het platform (secret `onderwijsdata-chat-app`, key `uri`). Back-ups regelt SDP; met de
 kubeconfig van het team zijn ze **niet te zien** (`backups` en `scheduledbackups` geven *Forbidden*). Schema, retentie,
-hersteltest en RPO/RTO zijn nog niet vastgelegd: zie hierboven.
+hersteltest en RPO/RTO zijn nog niet vastgelegd.
 
 ## Incidenten
 
