@@ -840,6 +840,15 @@
       }
     },
     {
+      "label": "uitgangspunt-periode-laatste-jaar",
+      "message": "Wat is de instroom?",
+      "instelling": "Rijksuniversiteit Groningen",
+      "description": "#1442: met de profielinstelling RUG kiest de eval in het periodeformulier de aanbevolen optie 'Laatste beschikbare jaar'. Het antwoord noemt dan één studiejaar; de regel 'Uitgangspunt:' noemt de periode van die getallen en geen bereik 't/m' over alle jaren van de geladen data",
+      "expected": {
+        "must_not_mention": ["\\*\\*Uitgangspunt:\\*\\*[^\\n]*t/m"]
+      }
+    },
+    {
       "label": "studiekeuze-numerus-fixus-keren-meedoen",
       "message": "Welke opleidingen van de Hanzehogeschool hebben een numerus fixus?",
       "description": "#1392: het voorbehoud van numerus_fixus definieert keren_meedoen (het maximale aantal keren dat een kandidaat aan de selectie mag meedoen, landelijk hoogstens 3). Het antwoord leest het veld niet als 'doet drie keer mee' en zegt niet dat de bron het niet toelicht; alleen waar STUDIEKEUZEDATABASE_API_KEY staat (test, playground)",
