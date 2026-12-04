@@ -1564,9 +1564,8 @@ html.dark .db-momentopname--verouderd { background: rgba(180, 83, 9, 0.25); bord
   .dashboard-content .chart-card:has(.tabel-scroll) { break-inside: auto; }
   /* Een grafiek past op de pagina (#1412): afdrukUitklap.js schaalt elk Chart.js-canvas bij `beforeprint`; lukt dat
      niet, dan houdt dit vangnet het canvas binnen de kaart. De hoogte blijft die van het scherm (#1444): geen
-     `height: auto`, dat de grafiek met de breedte liet meekrimpen. Is de kaart op papier toch iets smaller (haar
-     padding schaalt niet mee), dan verkleint `object-fit` de tekening zonder haar te vervormen. */
-  .dashboard-content .chart-card canvas { max-width: 100% !important; object-fit: contain; }
+     `height: auto`, dat de grafiek met de breedte liet meekrimpen. */
+  .dashboard-content .chart-card canvas { max-width: 100% !important; }
 }
 .kaart-zonder-locatie { font-size: 12.5px; color: var(--muted-text); margin: 8px 0 0; }
 

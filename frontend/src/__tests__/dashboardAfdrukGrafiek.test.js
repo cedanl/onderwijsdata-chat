@@ -112,7 +112,7 @@ describe('grafieken op paginabreedte bij afdrukken (#1412)', () => {
   it('houdt een canvas in de print-CSS binnen zijn kaart als vangnet, zonder zijn hoogte te laten meekrimpen', () => {
     const css = readFileSync(join(import.meta.dirname, '..', 'styles.css'), 'utf8')
     const print = css.slice(css.indexOf('@media print'))
-    expect(print).toContain('.dashboard-content .chart-card canvas { max-width: 100% !important; object-fit: contain; }')
+    expect(print).toContain('.dashboard-content .chart-card canvas { max-width: 100% !important; }')
     expect(print).not.toMatch(/chart-card canvas \{[^}]*height: auto/)
   })
 })
