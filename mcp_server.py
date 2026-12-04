@@ -85,7 +85,7 @@ BEWIJS_SLEUTELS = ("bron", "dataset_id", "selectie", "maat", "waarde", "peildatu
 # vanzelf in als ze een bestand noemt dat de datatools laden (kernvragen.DATASETS); een regel voor een ander bestand
 # komt hier, of de test (tests/test_mcp_server.py) faalt: een nieuwe regel valt zo niet stil weg.
 _NIET_GELADEN = "kolom van een bestand dat de datatools niet laden; dataset_details geeft de gecorrigeerde definitie al bij de kolom"
-_TELREGEL_NIET_GELADEN = "telregel van een bestand dat de datatools niet laden; dataset_details geeft hem al als `telregels`"
+_TELREGEL_NIET_GELADEN = "telregel van een bestand dat de datatools niet laden; dataset_details geeft hem al"
 BRONREGELS_UITGEZONDERD = {
     "p04-diplomajaar": _NIET_GELADEN,
     "p04-soort-diploma": _NIET_GELADEN,
