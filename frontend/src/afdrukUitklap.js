@@ -19,8 +19,10 @@ function inhoudsbreedte(el, win) {
 }
 
 // Elke Chart.js-grafiek in een dashboard krijgt bij afdrukken de breedte die hij op papier heeft (de kaart, verkleind
-// met het dashboard naar paginabreedte; nooit breder dan de kaart) en behoudt zijn verhouding; daarna weer zijn
-// schermmaat. Een vangnet in de print-CSS (`max-width: 100%`) houdt het canvas binnen de kaart als dat niet lukt.
+// met het dashboard naar paginabreedte; nooit breder dan de kaart) en houdt zijn schermhoogte; daarna weer zijn
+// schermmaat. De hoogte krimpt niet mee (#1444): de letters blijven even groot, dus een lagere grafiek knipte de
+// astitel af, liet labels over elkaar lopen en liet de kaart (vaste hoogte) half leeg. Een vangnet in de print-CSS
+// (`max-width: 100%`) houdt het canvas binnen de kaart als dat niet lukt.
 export function schaalGrafiekenBijAfdrukken(win = window, grafieken = () => Object.values(Chart.instances)) {
   let geschaald = []
   const voor = () => {
@@ -34,8 +36,7 @@ export function schaalGrafiekenBijAfdrukken(win = window, grafieken = () => Obje
       const factor = breed > PRINT_BREEDTE ? PRINT_BREEDTE / breed : 1
       const w = Math.floor(Math.min(kaart, kaart * factor))
       if (!(w > 0) || !(chart.width > w)) continue
-      const h = Math.max(1, Math.round((chart.height * w) / chart.width))
-      chart.resize(w, h)
+      chart.resize(w, chart.height)
       geschaald.push(chart)
     }
   }

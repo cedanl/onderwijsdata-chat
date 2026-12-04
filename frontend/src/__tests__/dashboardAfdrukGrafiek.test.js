@@ -54,7 +54,9 @@ const afdrukken = () => window.dispatchEvent(new Event('beforeprint'))
 const klaar = () => window.dispatchEvent(new Event('afterprint'))
 
 describe('grafieken op paginabreedte bij afdrukken (#1412)', () => {
-  it('schaalt een brede grafiek naar de paginabreedte, binnen zijn kaart en in zijn eigen verhouding', () => {
+  // #1444: de hoogte kromp mee (240 px werd 124 px) terwijl de letters even groot bleven: de astitel viel weg en de
+  // labels liepen over elkaar. Alleen de breedte gaat naar de pagina, de hoogte blijft die van het scherm.
+  it('schaalt een brede grafiek naar de paginabreedte, binnen zijn kaart, met zijn schermhoogte', () => {
     const { chart, kaartInhoud } = dashboardMetGrafiek({ dashboardBreedte: 1382, kaartBreedte: 1382, w: 1350, h: 400 })
     const weg = openUitklappenBijAfdrukken()
     ruimOp.push(weg)
@@ -62,11 +64,23 @@ describe('grafieken op paginabreedte bij afdrukken (#1412)', () => {
     afdrukken()
     expect(chart.width).toBeLessThanOrEqual(kaartInhoud)
     expect(chart.width).toBeLessThanOrEqual(A4_TEKST)
-    expect(chart.height / chart.width).toBeCloseTo(400 / 1350, 2)
+    expect(chart.height).toBe(400)
 
     klaar()
     expect(chart.aanroepen.at(-1)).toEqual([undefined, undefined])
     expect([chart.width, chart.height]).toEqual([1350, 400])
+  })
+
+  it('houdt de schermhoogte van elke grafiek (240 blijft 240, 220 blijft 220)', () => {
+    const a = dashboardMetGrafiek({ dashboardBreedte: 1382, kaartBreedte: 680, w: 640, h: 240 })
+    const b = dashboardMetGrafiek({ dashboardBreedte: 1382, kaartBreedte: 1382, w: 1350, h: 220 })
+    ruimOp.push(openUitklappenBijAfdrukken())
+    afdrukken()
+    expect([a.chart.height, b.chart.height]).toEqual([240, 220])
+    expect(a.chart.width).toBeLessThan(640)
+    expect(b.chart.width).toBeLessThanOrEqual(A4_TEKST)
+    klaar()
+    expect([a.chart.width, a.chart.height, b.chart.width, b.chart.height]).toEqual([640, 240, 1350, 220])
   })
 
   it('maakt een grafiek nooit breder dan de inhoud van zijn kaart', () => {
@@ -95,9 +109,10 @@ describe('grafieken op paginabreedte bij afdrukken (#1412)', () => {
     expect(chart.aanroepen).toEqual([])
   })
 
-  it('houdt een canvas in de print-CSS binnen zijn kaart als vangnet', () => {
+  it('houdt een canvas in de print-CSS binnen zijn kaart als vangnet, zonder zijn hoogte te laten meekrimpen', () => {
     const css = readFileSync(join(import.meta.dirname, '..', 'styles.css'), 'utf8')
     const print = css.slice(css.indexOf('@media print'))
-    expect(print).toContain('.dashboard-content .chart-card canvas { max-width: 100% !important; height: auto !important; }')
+    expect(print).toContain('.dashboard-content .chart-card canvas { max-width: 100% !important; }')
+    expect(print).not.toMatch(/chart-card canvas \{[^}]*height: auto/)
   })
 })
