@@ -73,6 +73,7 @@ from tools.schemas import (
     TOOL_GET_MAAT,
     TOOL_GET_MBO_INDICATOREN,
     TOOL_GET_ONTSTANE_VACATURES,
+    TOOL_GET_RENDEMENT_MBO,
     TOOL_GET_RIO_DATA,
     TOOL_GET_RIO_INSTELLING,
     TOOL_GET_ROA_BENCHMARK,
@@ -121,6 +122,7 @@ _ZONDER_LAADSTAP = {
     TOOL_GET_ACCREDITATIE: "accreditatie uit DUO/NVAO, zonder laadaanroep in de store",
     TOOL_GET_COLLEGEGELD: "collegegeld uit DUO, zonder laadaanroep in de store",
     TOOL_VERGELIJKINGSGROEP: "de vergelijkingsgroep van het dashboard (#1267), zonder laadaanroep in de store",
+    TOOL_GET_RENDEMENT_MBO: "diploma's na 3 jaar per eerstejaars van het dashboard, zonder laadaanroep in de store",
 }
 
 # De bronladers: (bron, de echte functie). De opnemer vervangt elke verwijzing ernaar.

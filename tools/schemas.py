@@ -39,6 +39,7 @@ TOOL_GET_ROA_BENCHMARK = "get_roa_benchmark"
 TOOL_GET_INSPECTIEOORDEEL = "get_inspectieoordeel"
 TOOL_GET_INSPECTIEOORDEEL_VO = "get_inspectieoordeel_vo"
 TOOL_GET_MBO_INDICATOREN = "get_mbo_indicatoren"
+TOOL_GET_RENDEMENT_MBO = "get_rendement_mbo"
 TOOL_GET_ACCREDITATIE = "get_accreditatie"
 TOOL_GET_COLLEGEGELD = "get_collegegeld"
 TOOL_GET_WO_PERSONEEL = "get_wo_personeel"
@@ -484,9 +485,9 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
                 "Jaarresultaat, diplomaresultaat en het percentage nieuwe voortijdig schoolverlaters (vsv) van één "
                 "mbo-instelling, per schooljaar naast de waarde van haar vergelijkingsgroep (alle roc's of alle "
                 "beroepscolleges), uit DUO's indicatoren per instelling (geïntegreerd jaardocument, nieuwste editie). "
-                "Gebruik dit bij een vraag naar het jaar- of diplomaresultaat, het rendement of de vsv van een "
-                "mbo-instelling. De code rondt af en berekent het verschil in procentpunt: neem die getallen letterlijk "
-                "over. Cijfers per instelling, niet per opleiding of vestiging; vsv landelijk komt van CBS en is niet "
+                "Gebruik dit bij een vraag naar het jaar- of diplomaresultaat of de vsv van een mbo-instelling; het "
+                "rendement als diploma's na 3 jaar per eerstejaars is get_rendement_mbo. De code rondt af en berekent "
+                "het verschil in procentpunt: neem die getallen letterlijk over. Cijfers per instelling, niet per opleiding of vestiging; vsv landelijk komt van CBS en is niet "
                 "vergelijkbaar."
             ),
             "parameters": {
@@ -495,6 +496,32 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
                     "instelling": {
                         "type": "string",
                         "description": "Officiële naam of alias van de mbo-instelling uit het register.",
+                    },
+                },
+                "required": ["instelling"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": TOOL_GET_RENDEMENT_MBO,
+            "description": (
+                "Diploma's na 3 jaar per eerstejaars van één mbo-instelling, per cohort (het schooljaar van de "
+                "eerstejaars), naast het regiogemiddelde van haar vergelijkingsgroep: dezelfde cijfers en definitie als "
+                "op het dashboard Mijn instelling (DUO, instromende en gediplomeerde mbo-studenten), met het bronblok. "
+                "Gebruik dit bij een vraag naar het rendement of de diploma's na 3 jaar per eerstejaars van een "
+                "mbo-instelling, tenzij de gebruiker het diplomaresultaat koos (dat is get_mbo_indicatoren). Een ruwe "
+                "verhouding, geen cohortrendement: neem de getallen en de definitie letterlijk over en reken niet zelf. "
+                "Hbo en wo krijgen geen getal, alleen de reden."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "instelling": {
+                        "type": "string",
+                        "maxLength": MAX_NAAM_TEKENS,
+                        "description": "Officiële naam of alias van de mbo-instelling, bijvoorbeeld de profielinstelling.",
                     },
                 },
                 "required": ["instelling"],

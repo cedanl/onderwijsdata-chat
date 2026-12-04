@@ -20,6 +20,7 @@ from .plot import create_choropleth_map, create_plot
 from .profiel import dataset_profiel
 from .query import query_data
 from .relaties import relatie
+from .rendement_mbo import get_rendement_mbo
 from .rio import get_rio_data
 from .rio_instelling import get_rio_instelling
 from .schemas import (
@@ -41,6 +42,7 @@ from .schemas import (
     TOOL_GET_MAAT,
     TOOL_GET_MBO_INDICATOREN,
     TOOL_GET_ONTSTANE_VACATURES,
+    TOOL_GET_RENDEMENT_MBO,
     TOOL_GET_RIO_DATA,
     TOOL_GET_RIO_INSTELLING,
     TOOL_GET_ROA_BENCHMARK,
@@ -88,6 +90,7 @@ LABELS = {
     TOOL_GET_INSPECTIEOORDEEL: "Inspectie-oordeel opgehaald",
     TOOL_GET_INSPECTIEOORDEEL_VO: "Inspectie-oordelen vo-scholen opgehaald (vo-context)",
     TOOL_GET_MBO_INDICATOREN: "Mbo-indicatoren opgehaald",
+    TOOL_GET_RENDEMENT_MBO: "Diploma's na 3 jaar per eerstejaars opgehaald",
     TOOL_GET_ACCREDITATIE: "Accreditatie opgezocht",
     TOOL_GET_COLLEGEGELD: "Collegegeld opgezocht",
     TOOL_GET_WO_PERSONEEL: "Personeel universiteiten opgehaald",
@@ -121,6 +124,7 @@ _HANDLERS = {
     TOOL_GET_INSPECTIEOORDEEL: get_inspectieoordeel,
     TOOL_GET_INSPECTIEOORDEEL_VO: get_inspectieoordeel_vo,
     TOOL_GET_MBO_INDICATOREN: get_mbo_indicatoren,
+    TOOL_GET_RENDEMENT_MBO: get_rendement_mbo,
     TOOL_GET_ACCREDITATIE: get_accreditatie,
     TOOL_GET_COLLEGEGELD: get_collegegeld,
     TOOL_GET_BESTUURSFINANCIEN: get_bestuursfinancien,
