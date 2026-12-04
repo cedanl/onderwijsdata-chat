@@ -61,7 +61,7 @@ describe('licentie en referentie in de voet (#1094)', () => {
     await toon()
     const link = [...licentie().querySelectorAll('a')].find(a => a.getAttribute('href') === '/licenties.md')
     expect(link.textContent).toBe('licentieoverzicht')
-    expect(licentie().textContent).toContain('De meegeleverde open-sourcepakketten staan met hun licentie in het licentieoverzicht.')
+    expect(licentie().textContent).toContain('De meegeleverde softwarepakketten van derden staan met hun licentie in het licentieoverzicht.')
   })
 
   it('heeft de titel van CITATION.cff, het jaar, de versie en het adres in de referentie', async () => {

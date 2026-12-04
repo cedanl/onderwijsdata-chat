@@ -171,7 +171,7 @@ export default function HomePage({ dashboardsEnabled = false, feedbackEnabled = 
             <a href={EUPL_URL} target="_blank" rel="noopener noreferrer" style={LICENTIE_LINK}>EUPL-1.2</a>.
             {' '}De getoonde data en teksten volgen de licentie van hun bron, bijvoorbeeld{' '}
             <a href={CC_BY_URL} target="_blank" rel="noopener noreferrer" style={LICENTIE_LINK}>CC BY 4.0</a>
-            {' '}bij CBS en UWV. De meegeleverde open-sourcepakketten staan met hun licentie in het{' '}
+            {' '}bij CBS en UWV. De meegeleverde softwarepakketten van derden staan met hun licentie in het{' '}
             <a href={LICENTIES_URL} target="_blank" rel="noopener noreferrer" style={LICENTIE_LINK}>licentieoverzicht</a>.<br />Maak bij gebruik van dit werk vermelding van de volgende referentie:{' '}
             <em data-onderdeel="referentie">{citeerReferentie({ versie, url: window.location.origin })}</em>
           </p>
