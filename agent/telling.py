@@ -8,6 +8,7 @@ regex achteraf (#239): elke parafrase van de DUO-tekst gold als een fout.
 
 import json
 import re
+from dataclasses import dataclass
 
 from core.sentinels import BETEKENIS, CBS_BETEKENIS
 from tools import cbs_afronding, duo, duo_bestandskeuze, periode, regiolocaties, store
@@ -81,20 +82,29 @@ def _grenzen(keys: list[str]) -> tuple[set[_Bestand], set[_Bestand]]:
     return onder, boven
 
 
-def _antwoordgrenzen(tool_results: list[str], tekst: str) -> tuple[set[_Bestand], set[_Bestand]] | None:
-    """De grenzen van de selecties waarop de getallen in `tekst` rusten (#414).
+@dataclass(frozen=True)
+class Getalgrens:
+    """De grenzen van één getal in de tekst, uit zijn binding aan de toolstappen."""
+
+    positie: int
+    onder: set[_Bestand]
+    boven: set[_Bestand]
+    # De meetwaarde waaraan de binding het getal koppelt: één selectie of rij. None als de binding twijfelt, of als het
+    # getal in de gekozen stap niet als meetwaarde staat (een code, een stuk van een key).
+    waarde: Meetwaarde | None
+
+
+def getalgrenzen(tool_results: list[str], tekst: str) -> list[Getalgrens]:
+    """Per getal in `tekst` dat op een selectie rust, de grenzen van die selectie (#414).
 
     Een getal rust op de toolstappen waarin het staat, net als bij de citaties (#365).
     Wijst de zin één selectie aan (instelling, jaar, maat), dan gelden haar grenzen: een
-    exacte andere selectie met hetzelfde getal maakt de claim niet exact (CH-07). Wijst
-    de zin niets aan en staat het getal ook in een selectie zonder grens, dan is het daar
+    exacte andere selectie met hetzelfde getal maakt de claim niet exact (CH-07). Een groepstotaal zonder onderdrukte
+    cel is exact. Wijst de zin niets aan en staat het getal ook in een selectie zonder grens, dan is het daar
     exact: een bredere verkenning met onderdrukte cellen maakt het geen ondergrens.
-    None als geen getal in de tekst op een selectie rust.
     """
     stappen = [(keys, bewijs_getallen(r), meetwaarden(r)) for r in tool_results if (keys := stapkeys(r))]
-    onder: set[_Bestand] = set()
-    boven: set[_Bestand] = set()
-    gedragen = False
+    uit: list[Getalgrens] = []
     for _, cijfers, positie in getallen_met_positie(tekst):
         kandidaten = [
             (tuple(keys), w)
@@ -104,7 +114,6 @@ def _antwoordgrenzen(tool_results: list[str], tekst: str) -> tuple[set[_Bestand]
         ]
         if not kandidaten:
             continue
-        gedragen = True
         gekozen = kies(
             kandidaten,
             lambda k: (k[0], betekenis(k[1]) if k[1] else None),
@@ -113,15 +122,24 @@ def _antwoordgrenzen(tool_results: list[str], tekst: str) -> tuple[set[_Bestand]
         )
         if gekozen:
             o, b = _grenzen(list(gekozen[0]))
-            onder |= set() if _groepstotaal_exact(gekozen[1]) else o
-            boven |= b
+            uit.append(Getalgrens(positie, set() if _groepstotaal_exact(gekozen[1]) else o, b, gekozen[1]))
             continue
         dragers = [_grenzen(list(keys)) for keys in dict.fromkeys(k for k, _ in kandidaten)]
-        if all(o for o, _ in dragers):
-            onder.update(*(o for o, _ in dragers))
-        if all(b for _, b in dragers):
-            boven.update(*(b for _, b in dragers))
-    return (onder, boven) if gedragen else None
+        onder = set().union(*(o for o, _ in dragers)) if all(o for o, _ in dragers) else set()
+        boven = set().union(*(b for _, b in dragers)) if all(b for _, b in dragers) else set()
+        uit.append(Getalgrens(positie, onder, boven, None))
+    return uit
+
+
+def _antwoordgrenzen(tool_results: list[str], tekst: str) -> tuple[set[_Bestand], set[_Bestand]] | None:
+    """De grenzen van de selecties waarop de getallen in `tekst` rusten: die van elk getal samen (`getalgrenzen`).
+
+    None als geen getal in de tekst op een selectie rust.
+    """
+    per_getal = getalgrenzen(tool_results, tekst)
+    if not per_getal:
+        return None
+    return set().union(*(g.onder for g in per_getal)), set().union(*(g.boven for g in per_getal))
 
 
 def _jaarnoten(tool_results: list[str]) -> dict[str, list[str]]:

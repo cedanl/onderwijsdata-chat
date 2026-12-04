@@ -63,6 +63,7 @@ from .loop import LoopResult, ToolCall, tenzij_gestopt, tool_loop
 from .metatekst import zonder_toolnamen
 from .models import build_system
 from .niet_meegeteld import met_niet_meegeteld
+from .ondergrenstekst import met_ondergrens
 from .periodetekst import periodecode_als_label
 from .po_vraag import po_vraag
 from .premisse import met_premissezin, premisse_instructie
@@ -639,13 +640,15 @@ def _antwoordtekst(result: LoopResult, antwoord: str, earlier: list[str], bronne
     bronkeuze van een vaste maat (#667).
 
     Elk antwoord krijgt een CBS-periodecode als jaar (2023SJ00 wordt 2023/24, #989). Alleen een antwoord dat niet
-    Engels is, krijgt de Nederlandse getalnotatie (#326) en de je-vorm (#536); de taal komt van `geschreven_taal`,
-    net als in de controle. Een eigen Bronnen-sectie die blijft, citeert brontitels: daar blijven een u-vorm en een
-    periodecode staan, net als in de Telling die de app eronder zet."""
+    Engels is, krijgt de Nederlandse getalnotatie (#326), de je-vorm (#536) en "ten minste" of "≥" bij een getal dat
+    een ondergrens is (#1438); de taal komt van `geschreven_taal`, net als in de controle. Een eigen Bronnen-sectie
+    die blijft, citeert brontitels: daar blijven een u-vorm en een periodecode staan, net als in de Telling die de app
+    eronder zet."""
     tekst = zonder_citaatkop(zonder_toolnamen(zonder_eigen_bronnen(antwoord, bronnen)))
     tekst = buiten_bronnensectie(tekst, periodecode_als_label)
     if geschreven_taal(antwoord) != "en":
         tekst = buiten_bronnensectie(nl_notatie(tekst, result.steps, earlier, versienummers(bronnen)), in_je_vorm)
+        tekst = buiten_bronnensectie(tekst, partial(met_ondergrens, tool_results=result.tool_results))
     tekst = met_tabelnoot(met_telling(tekst, result.tool_results), result.tool_results)
     return met_bronregel(met_terugval(tekst, result.tool_results), result.steps)
 
