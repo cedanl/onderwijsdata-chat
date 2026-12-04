@@ -1463,7 +1463,7 @@ Op een waarom-vraag zet de app vooraan een verklarende stap, in code uit de afba
 landelijke verloop in haar onderwijs over dezelfde jaren, landelijk een uitsplitsing naar vooropleiding (als het
 antwoord al één studierichting is) of per studierichting. Zette het antwoord de instelling al naast landelijk (een
 tabelkolom "Landelijk", of "naast het landelijke beeld"), dan vervalt die stap bij één instelling en komen de gewone
-vervolgvragen vooraan (#1441). De afbakening geldt ook voor het formulier van de volgende vraag (zie de
+vervolgvragen vooraan. De afbakening geldt ook voor het formulier van de volgende vraag (zie de
 verduidelijking hierboven).
 
 Geen vervolgvragen na een verduidelijkingsvraag, een weigering, een ingehouden, leeg, afgekapt of afgebroken
