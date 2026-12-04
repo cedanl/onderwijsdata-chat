@@ -1011,6 +1011,52 @@ def test_een_waarom_vraag_krijgt_de_verklarende_stap_vooraan_een_telvraag_niet(v
     assert vervolgvragen.kies(steps, telvraag.vraag, [], afbakening=telvraag) == ["A1?", "A2?", "A3?"]
 
 
+_ALBEDA = Gespreksafbakening(
+    vraag="Waarom daalt de instroom bij Albeda?",
+    sectoren=frozenset({"mbo"}),
+    instellingen=("Albeda",),
+    perioden=(2021, 2022, 2023),
+)
+
+
+@pytest.mark.parametrize(
+    "tekst",
+    [
+        "De instroom daalde.\n\n| Schooljaar | Landelijk | Albeda |\n|---|---|---|\n| 2021/22 | 100 | 90 |\n",
+        "Ik heb Albeda naast het landelijke beeld gezet: beide dalen.",
+    ],
+    ids=["tabel", "zin"],
+)
+def test_bij_een_instelling_vervalt_de_verklarende_stap_als_het_antwoord_al_naast_landelijk_staat(vaste_lijst, tekst):
+    steps = [("get_duo_data", _laad("duo:duo-a:0", "duo-a"))]
+
+    gekozen = vervolgvragen.kies(steps, _ALBEDA.vraag, [], tekst=tekst, afbakening=_ALBEDA)
+
+    assert not any("landelijk" in v.lower() and "vergeleken met albeda" in v.lower() for v in gekozen)
+    assert gekozen[0] == "A1?"
+    assert vervolgvragen.verklarende_vraag(_ALBEDA, tekst) is None
+
+
+@pytest.mark.parametrize("tekst", ["", "Bij Albeda daalde de instroom van 5.000 naar 4.500 studenten."])
+def test_bij_een_instelling_zonder_landelijke_vergelijking_blijft_de_verklarende_stap_vooraan(vaste_lijst, tekst):
+    steps = [("get_duo_data", _laad("duo:duo-a:0", "duo-a"))]
+
+    gekozen = vervolgvragen.kies(steps, _ALBEDA.vraag, [], tekst=tekst, afbakening=_ALBEDA)
+
+    assert gekozen[0] == (
+        "Hoe ontwikkelde de instroom zich landelijk in het mbo van 2021/22 tot en met 2023/24, vergeleken met Albeda?"
+    )
+
+
+def test_de_landelijke_tak_negeert_een_landelijke_tabel_in_de_tekst():
+    landelijk = Gespreksafbakening(vraag=_WAAROM, sectoren=frozenset({"hbo"}))
+    tekst = "| Schooljaar | Landelijk |\n|---|---|\n| 2021/22 | 100 |\n"
+
+    assert vervolgvragen.verklarende_vraag(landelijk, tekst) == (
+        "Hoe verschilt het aantal eerstejaars in de techniek in het hbo naar vooropleiding?"
+    )
+
+
 # De voorbeeldvragen uit de catalogus zoals ze er nu staan (p02ho1ejrs, 85422NED); vast, zodat de test niet met de
 # catalogus meebeweegt.
 _P02 = (

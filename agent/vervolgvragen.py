@@ -31,7 +31,8 @@ vraag over de instellingen heen af ("per instelling", "welke instellingen", "all
 provincie, gemeente, regio of plaats van haar vestigingen. Een vervolgvraag die zelf een jaar of een reeks noemt, blijft:
 dat is de andere snede die de contextknoppen bieden. Op een waarom-vraag komt er een verklarende stap vooraan, uit
 code: bij één instelling het landelijke verloop in haar onderwijs, landelijk een uitsplitsing naar vooropleiding (bij
-een studierichting) of per studierichting.
+een studierichting) of per studierichting. Zette het antwoord de instelling al naast landelijk (een tabelkolom
+"Landelijk", "naast het landelijke beeld"), dan vervalt die stap bij één instelling (#1441).
 """
 
 import json
@@ -282,17 +283,35 @@ def _verklaaronderwerp(afbakening: Gespreksafbakening) -> str | None:
     return f"{onderwerp} {richting}" if richting else onderwerp
 
 
-def verklarende_vraag(afbakening: Gespreksafbakening) -> str | None:
+# Het antwoord zette de instelling al naast landelijk (#1441): een tabelkop met een kolom "Landelijk" (ook "Landelijk
+# gemiddelde/totaal") of de zin "naast het landelijke (beeld)" / "het landelijke beeld". Smal gehouden: een losse
+# vermelding van "landelijk" in de lopende tekst telt niet.
+_LANDELIJK_NAAST = re.compile(
+    r"^\s*\|(?:[^|\n]*\|)*\s*landelijk(?:e)?(?:\s+(?:gemiddelde|totaal|beeld))?\s*\|"
+    r"|\bnaast\s+het\s+landelijke?\b|\bhet\s+landelijke\s+beeld\b",
+    re.IGNORECASE | re.MULTILINE,
+)
+
+
+def toont_landelijke_vergelijking(tekst: str) -> bool:
+    """Of de antwoordtekst de instelling al naast landelijk zette (#1441)."""
+    return bool(tekst) and bool(_LANDELIJK_NAAST.search(tekst))
+
+
+def verklarende_vraag(afbakening: Gespreksafbakening, tekst: str = "") -> str | None:
     """Een verklarende vervolgstap bij een waarom-vraag, uit de afbakening (#1351); None als ze er niet genoeg voor
     vastlegt.
 
     Bij één instelling een vergelijking met het landelijke verloop in haar onderwijs, over dezelfde jaren; landelijk
     een uitsplitsing: naar vooropleiding als het antwoord al één studierichting is, anders per studierichting. De vraag
-    noemt het onderwerp en de afbakening, zodat ze op zichzelf staat."""
+    noemt het onderwerp en de afbakening, zodat ze op zichzelf staat. Bij één instelling vervalt de stap (None) als de
+    antwoordtekst `tekst` de instelling al naast landelijk zette (#1441); de gewone kandidaten komen dan vooraan."""
     if not (onderwerp := _verklaaronderwerp(afbakening)):
         return None
     sector = _SECTORTEKST.get(afbakening.sectoren, "")
     if len(afbakening.instellingen) == 1:
+        if toont_landelijke_vergelijking(tekst):
+            return None
         jaren = afbakening.perioden
         span = f" van {periode.label(jaren[0])} tot en met {periode.label(jaren[-1])}" if len(jaren) >= 2 else ""
         waar = f"landelijk in {sector}" if sector else "landelijk"
@@ -328,7 +347,7 @@ def kies(
         return []
     verklarend: list[str] = []
     if afbakening and (vraagt_verklaring(afbakening.vraag) or vraagt_verklaring(gevraagd)):
-        verklarend = [v] if (v := verklarende_vraag(afbakening)) else []
+        verklarend = [v] if (v := verklarende_vraag(afbakening, tekst)) else []
     kandidaten = chain(uit_vraagcontext(steps, tekst), chain.from_iterable(zip_longest(*per_dataset)))
     gekozen: list[str] = []
     for vraag in chain(verklarend, (v for v in kandidaten if v and not buiten_afbakening(v, afbakening))):
