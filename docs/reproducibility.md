@@ -271,8 +271,8 @@ data is.
 
 ## Een antwoord citeren
 
-Naast de kopieerknop van een dataantwoord staat de knop **Citeer**: hij kopieert een kant-en-klare
-bronvermelding in twee lagen naar het klembord. Hij staat alleen bij een afgerond antwoord met bronnen; een vast
+Onder de kopieerknop van een dataantwoord staat de knop **Citeer**, in de rand rechts van de tekst: hij kopieert een
+kant-en-klare bronvermelding in twee lagen naar het klembord. Hij staat alleen bij een afgerond antwoord met bronnen; een vast
 antwoord uit code zonder bronnen heeft hem niet. Zonder klembord (een pagina zonder https) zegt de knop "Kopiëren
 mislukt", zoals de kopieerknop.
 

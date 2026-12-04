@@ -184,13 +184,14 @@ describe('copy button on touch', () => {
 describe('copy button gutter in the answer (#623)', () => {
   // On touch the answer's own copy button is a 44px box in the top right, over the text column, while the copy
   // button of a code block under the first line sits in that column: the two then intersect (#623). The gutter
-  // moves the first box outside the column; on desktop the box stays 28px and the layout must not change (#623).
+  // moves the first box outside the column. On desktop the box stays 28px; since #1381 the desktop answer has a
+  // gutter of that 28px plus 8px, so the copy and cite buttons no longer cover the text on hover.
   const base = rules.find(r => !r.media && r.selectors.includes('.message-bubble-assistant'))
 
-  it('leaves the desktop answer untouched', () => {
+  it('gives the desktop answer a gutter of the 28px button plus 8px, and nothing else', () => {
     expect(base).toBeDefined()
     expect(base.body).toMatch(/padding:\s*0\s*;/)
-    expect(base.body).not.toMatch(/padding-right/)
+    expect(base.body).toMatch(/padding-right:\s*calc\(28px\s*\+\s*8px\)\s*;/)
   })
 
   it('gives the answer a gutter of the touch target plus 8px on touch screens', () => {

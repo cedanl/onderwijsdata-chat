@@ -845,9 +845,12 @@ p.prompt-library-tip { max-width: none; margin: 14px 0 0; padding: 0 8px; font-s
   position: relative;
   background: transparent; border: none; box-shadow: none;
   padding: 0; border-radius: 0;
+  /* Een goot rechts van de tekst (#1381): kopieer- en citeerknop (28px) staan erin, niet over de tekst als ze bij
+     hover of focus verschijnen. Op touch is de goot breder (#623, hieronder). */
+  padding-right: calc(28px + 8px);
 }
 .copy-btn-message { top: 8px; right: 8px; }
-/* Zonder bubbelpadding (#525) hangt de kopieerknop op de rand van de tekstkolom. */
+/* Zonder bubbelpadding (#525) hangt de kopieerknop in de goot rechts van de tekstkolom. */
 .message-bubble-assistant .copy-btn-message { top: 0; right: 0; }
 .message-bubble-assistant:hover .copy-btn-message,
 .message-bubble-assistant:focus-within .copy-btn-message { opacity: 1; }
@@ -2157,7 +2160,7 @@ html.dark .suggested-btn:hover {
   .copy-btn-code { top: 8px; right: 0; }
   /* #623: de goot rechts houdt het 44px-tikvlak van de kopieerknop van het bericht buiten de tekstkolom, zodat
      het tikvlak van een codeblok-knopje eronder (8px) en dat van de CSV-knop op een figuur (5,5px voorbij de
-     figuurrand) het niet raken. Alleen op touch; het desktopbeeld blijft ongewijzigd. */
+     figuurrand) het niet raken. Breder dan de desktopgoot (#1381): het tikvlak is 44px. */
   .message-bubble-assistant { padding-right: calc(var(--tap-min) + 8px); }
   /* History actions sit next to the history button instead of on top of it, so the targets do not overlap. */
   .history-item-row { align-items: center; }
