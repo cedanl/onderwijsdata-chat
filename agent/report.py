@@ -18,7 +18,7 @@ import json
 import logging
 import re
 from dataclasses import asdict, dataclass, field
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 from agent import manifest, rapportselectie
@@ -47,6 +47,7 @@ from agent.stream import Emit
 from core.config import MODEL
 from core.errors import Gebruikersfout
 from core.logging_util import tekst_kenmerk
+from core.tijd import vandaag_nl
 from tools import store
 from tools.schemas import TOOL_COMPUTE_KPI, TOOL_QUERY_DATA, TOOL_SCHEMAS
 
@@ -78,8 +79,9 @@ _DUTCH_MONTHS = [
 ]
 
 
-def _nl_datum(today: date | None = None) -> str:
-    today = today or date.today()
+def _nl_datum(today: date | None = None, *, nu: datetime | None = None) -> str:
+    """De rapportdatum, voluit; zonder `today` de dag van vandaag in Nederlandse tijd, niet die van de pod (UTC)."""
+    today = today or vandaag_nl(nu)
     return f"{today.day} {_DUTCH_MONTHS[today.month - 1]} {today.year}"
 
 
@@ -516,7 +518,8 @@ def _parse_spec_from_response(
         visualisaties.append(
             {
                 "titel": titel or f"Visualisatie {idx + 1}",
-                "toelichting": in_je_vorm((meta.get("toelichting") or "").strip()),
+                # Getallen als in de conclusie (11.337), onder dezelfde taalregel.
+                "toelichting": _in_vorm((meta.get("toelichting") or "").strip()),
                 "figure_json": figure_json,
                 "bron": figuurbronnen[idx] if figuurbronnen and idx < len(figuurbronnen) else None,
             }
@@ -580,6 +583,14 @@ def _conclusie(tekst: str) -> str:
     Dezelfde taalregel als het chatantwoord (`run._antwoordtekst`, #326): een Engelse conclusie houdt de
     notatie van het model. Zonder de stappen van de run: codes en jaren herkent `nl_notatie` aan hun vorm
     en het woord ervoor; de grondingscontrole leest 248930 en 248.930 als hetzelfde getal."""
+    return _in_vorm(tekst)
+
+
+def _in_vorm(tekst: str) -> str:
+    """Modeltekst in de je-vorm, en niet-Engelse tekst met de Nederlandse getalnotatie (3.303, 6,4).
+
+    Voor de conclusie, de toelichting bij een grafiek en de items van `beantwoordt` en `beantwoordt_niet`, zodat het
+    rapport niet 11337 naast 11.337 toont. Jaartallen (2023/24, in 2025) blijven zoals ze zijn."""
     return in_je_vorm(tekst if taal(tekst) == "en" else nl_notatie(tekst))
 
 
@@ -593,7 +604,8 @@ def _voorbehoud_vooraan(regels: list[str], items: list[str] | str) -> list[str]:
 
 
 def _lijst_in_je_vorm(items):
-    """Een lijst uit de JSON van het model met elke tekst in de je-vorm; wat geen tekst of lijst is, blijft."""
+    """Een lijst uit de JSON van het model met elke tekst in de je-vorm en de getalnotatie van `_in_vorm`; wat geen
+    tekst of lijst is, blijft."""
     if not isinstance(items, list):
         return items
-    return [in_je_vorm(item) if isinstance(item, str) else item for item in items]
+    return [_in_vorm(item) if isinstance(item, str) else item for item in items]
