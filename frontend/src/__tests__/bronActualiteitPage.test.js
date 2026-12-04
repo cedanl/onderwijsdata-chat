@@ -45,11 +45,14 @@ const OVERZICHT = {
           verwachte_volgende_editie_url: 'https://opendata.cbs.nl/#/CBS/nl/dataset/85423NED/table',
         }),
         // Een verwachte editie zonder bron telt niet, en een veld dat de server niet stuurt is "onbekend".
-        dataset({ id: '85424NED', verwachte_volgende_editie: '1 januari 2027', verwachte_volgende_editie_bron: 'onbekend', frequentie: null }),
+        dataset({
+          id: '85424NED', verwachte_volgende_editie: '1 januari 2027', verwachte_volgende_editie_bron: 'onbekend', frequentie: null,
+          gecontroleerd_op: '2026-09-30',
+        }),
       ],
     }),
     bron('duo', 'DUO', { bereikbaar: 'niet bereikbaar', melding: 'DUO is op dit moment niet bereikbaar. Wat hier staat is de laatst bekende stand uit de catalogus.' }),
-    bron('rio', 'RIO', { status: 'onbekend', laatste_wijziging: 'onbekend' }),
+    bron('rio', 'RIO', { status: 'onbekend', laatste_wijziging: 'onbekend', datasets: [dataset({ id: 'rio-1', gecontroleerd_op: undefined })] }),
     bron('uwv', 'UWV', { laatste_periode: '2023-05-16', ouderdom: { tekst: 'ruim 3 jaar', maanden: 42, verouderd: true } }),
     bron('roa', 'ROA', { bereikbaar: 'onbekend' }),
     bron('skdb', 'SKDB', { status: 'definitief' }),
@@ -100,7 +103,7 @@ describe('de pagina Actualiteit van de bronnen (#1266)', () => {
     expect(kern('RIO', 'Status')).toBe('onbekend')
     expect(kern('RIO', 'Laatste wijziging')).toBe('onbekend')
     expect(kern('ROA', 'Bereikbaar')).toBe('onbekend')
-    expect(rij('CBS', '85424NED').children[4].textContent).toBe('onbekend')
+    expect(rij('CBS', '85424NED').children[5].textContent).toBe('onbekend')
   })
 
   it('toont een datum zoals de server hem stuurt, niet omgerekend', async () => {
@@ -112,13 +115,45 @@ describe('de pagina Actualiteit van de bronnen (#1266)', () => {
 
   it('toont een verwachte editie alleen met haar bron', async () => {
     await renderPagina()
-    const met = rij('CBS', '85423NED').children[5]
+    const met = rij('CBS', '85423NED').children[6]
     expect(met.textContent).toContain(PLANNING)
     expect(met.textContent).toContain('(bron: CBS, tabelinformatie 85423NED')
     expect(met.querySelector('a').getAttribute('href')).toBe('https://opendata.cbs.nl/#/CBS/nl/dataset/85423NED/table')
-    const zonder = rij('CBS', '85424NED').children[5]
+    const zonder = rij('CBS', '85424NED').children[6]
     expect(zonder.textContent).toBe('onbekend')
     expect(container.textContent).not.toContain('1 januari 2027')
+  })
+
+  // #1420: de datums zijn de catalogusstand bij de laatste controle, niet live bij de bron opgevraagd.
+  it('toont per dataset de controledatum en per bron de oudste, "onbekend" zonder', async () => {
+    await renderPagina()
+    const koppen = [...sectie('CBS').querySelectorAll('thead th')].map(th => th.textContent)
+    expect(koppen[3]).toBe('Gecontroleerd op')
+    expect(rij('CBS', '85423NED').children[3].textContent).toBe('2026-10-21')
+    expect(rij('CBS', '85424NED').children[3].querySelector('time').getAttribute('dateTime')).toBe('2026-09-30')
+    expect(kern('CBS', 'Gecontroleerd op')).toBe('2026-09-30')
+    expect(kern('DUO', 'Gecontroleerd op')).toBe('2026-10-21')
+    expect(rij('RIO', 'rio-1').children[3].textContent).toBe('onbekend')
+    expect(kern('RIO', 'Gecontroleerd op')).toBe('onbekend')
+  })
+
+  it('toont de uitleg van de server, en een vaste terugvaltekst zonder', async () => {
+    await renderPagina()
+    expect(container.querySelector('.bronact-uitleg').textContent).toBe('Uit de catalogus.')
+    act(() => root.unmount())
+    container.remove()
+    await renderPagina(Promise.resolve({ bronnen: OVERZICHT.bronnen }))
+    const uitleg = container.querySelector('.bronact-uitleg').textContent
+    expect(uitleg).toContain('catalogus')
+    expect(uitleg).toContain('niet live')
+  })
+
+  it('belooft in de intro geen live wijzigingsdatum van de bron', async () => {
+    await renderPagina()
+    const intro = container.querySelector('.bronact-lead').textContent
+    expect(intro).not.toContain('wanneer de bron haar het laatst wijzigde')
+    expect(intro).toContain('catalogus')
+    expect(intro).toContain('laatste controle')
   })
 
   it('toont de UWV-ouderdom met de tekst van ouderdom_tekst (#1219)', async () => {
