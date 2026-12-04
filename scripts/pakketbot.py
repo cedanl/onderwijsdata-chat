@@ -171,10 +171,34 @@ def broncontrole_tekst(meldingen: str) -> str:
 Run = Callable[..., subprocess.CompletedProcess]
 
 
+# Een push die GitLab weigert: het token mist een rol of scope, of bot/* is voor het token niet pushbaar.
+PUSH_GEWEIGERD = (
+    f"{TOKEN_VAR} mag niet pushen (HTTP 403). Controleer dat het token een rol heeft die mag pushen en de scope "
+    "write_repository, en dat de protected-branchregel voor bot/* pushen door het token toestaat (docs/operatie.md)."
+)
+
+
+def _subcommando(args: tuple[str, ...]) -> str:
+    """Het git-subcommando na de `-c sleutel=waarde`-opties."""
+    i = 0
+    while i < len(args) - 1 and args[i] == "-c":
+        i += 2
+    return args[i] if i < len(args) else ""
+
+
+def _push_geweigerd(stderr: str) -> bool:
+    tekst = stderr.lower()
+    return "returned error: 403" in tekst or "not allowed to push" in tekst
+
+
 def _git(run: Run, *args: str, env: Mapping[str, str] | None = None) -> str:
     uit = run(["git", *args], capture_output=True, text=True, env=dict(env) if env is not None else None)
     if uit.returncode != 0:
-        raise BotFout(f"git {args[0]} faalde: {uit.stderr.strip()[:500]}")
+        cmd = _subcommando(args)
+        # De ruwe stderr van een push kan de URL met inloggegevens bevatten: bij een weigering alleen de oorzaak.
+        if cmd == "push" and _push_geweigerd(uit.stderr):
+            raise BotFout(PUSH_GEWEIGERD)
+        raise BotFout(f"git {cmd} faalde: {uit.stderr.strip()[:500]}")
     return uit.stdout
 
 
