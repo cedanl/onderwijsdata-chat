@@ -257,6 +257,11 @@ def test_de_spelling_van_de_gemeente_telt_niet(bronnen, gemeente):
     assert uit["gemeente"] == "'s-Gravenhage" and uit["vestigingen"][0]["plaats"] == "'s-Gravenhage"
 
 
+def test_de_plaatsnaam_met_apostrof_wordt_s_gravenhage():
+    assert inspectie_vo._plaatsnaam("'S-GRAVENHAGE") == "'s-Gravenhage"
+    assert inspectie_vo._plaatsnaam("S GRAVENHAGE") == "'s-Gravenhage"
+
+
 def test_een_onbekende_gemeente_geeft_een_suggestie_en_geen_oordeel(bronnen):
     uit = _tool(DOORSTROOMVRAAG, gemeente="Utrect")
     assert "Bedoel je Utrecht?" in uit and "noem geen oordeel" in uit and not uit.startswith("{")

@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { COLOR_EIGEN } from '../../../constants'
 import { openUitklappenBijAfdrukken } from '../../../afdrukUitklap'
+import { opsomming } from '../../../bronnenLijst.js'
 import { datumsInTekst, langeDatum } from './datum'
 import { GrafiekTitel } from './grafiek'
 
@@ -233,10 +234,9 @@ const roaRegel = bronnen => (bronnen || []).find(b => b.bron === 'ROA')
 export const roaEditie = bronnen => (roaRegel(bronnen)?.editie ? `editie ${roaRegel(bronnen).editie}` : null)
 export const roaSis = bronnen => roaRegel(bronnen)?.sis || null
 
-// "DUO, CBS & ROA": de bronnen in het bronblok, ieder één keer.
+// "DUO, CBS en ROA": de bronnen in het bronblok, ieder één keer, opgesomd zoals elders in de app.
 export function bronBadge(bronnen) {
-  const namen = [...new Set(bronnen.map(b => b.bron))]
-  return namen.length > 1 ? `${namen.slice(0, -1).join(', ')} & ${namen[namen.length - 1]}` : namen.join('')
+  return opsomming([...new Set(bronnen.map(b => b.bron))])
 }
 
 // De bestandskeuze van Mijn instelling (ho, #1340): per reeks en jaar de titel van het DUO-bestand waaruit het getal komt

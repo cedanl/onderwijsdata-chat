@@ -29,6 +29,8 @@ from functools import lru_cache
 import httpx
 from onderwijsbronnen import duo
 
+from core.plaatsnaam import plaatsnaam
+
 from . import fouten, ho_markers, inspectie, scopeprofiel
 from .schemas import TOOL_GET_INSPECTIEOORDEEL
 
@@ -205,8 +207,8 @@ def _telling(afdelingen: list[Afdeling]) -> dict[str, dict[str, int]]:
 
 
 def _plaatsnaam(naam: str) -> str:
-    """DUO schrijft hoofdletters zonder apostrof: S GRAVENHAGE wordt 's-Gravenhage."""
-    return re.sub(r"^S ", "'s-", naam.title())
+    """DUO schrijft hoofdletters, soms zonder apostrof: 'S-GRAVENHAGE en S GRAVENHAGE worden 's-Gravenhage."""
+    return plaatsnaam(naam)
 
 
 def _vestigingsregel(v: Vestiging, afdelingen: list[Afdeling]) -> dict:

@@ -22,7 +22,7 @@ export function waardeAsTitel(options) {
 
 const getal = v => (typeof v === 'number' && Number.isFinite(v) ? v : null)
 
-// Een reeks zonder één waarde (een lege concurrent) blijft weg: de tabel weigert anders de hele grafiek. Een reeks met
+// Een reeks zonder één waarde (een lege instelling in de vergelijking) blijft weg: de tabel weigert anders de hele grafiek. Een reeks met
 // `waarden` tekent een afgekapte staaf (`data`, #952): beschrijving en tabel noemen dan de echte waarde.
 export function alsFiguur(soort, data, { titel, categorie, waardeAs } = {}) {
   const labels = (data?.labels ?? []).map(String)

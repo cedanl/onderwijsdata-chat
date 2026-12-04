@@ -152,7 +152,7 @@ describe('een som over onderdrukte cellen is een ondergrens (#902)', () => {
     const jaren = { 2021: 1, 2022: 2, 2023: 1, 2024: 3, 2025: 1 }
     const el = render(createElement(OndergrensNoot, { reeksen: [
       { label: 'Landelijk Economie', onderdrukt: jaren },
-      { label: 'Landelijk Gedrag & Maatschappij', onderdrukt: jaren },
+      { label: 'Landelijk Gedrag en maatschappij', onderdrukt: jaren },
       { label: 'Eigen Onderwijs', onderdrukt: jaren },
       { label: 'Eigen Techniek', onderdrukt: jaren },
     ] }))
@@ -160,7 +160,7 @@ describe('een som over onderdrukte cellen is een ondergrens (#902)', () => {
     const tekst = el.textContent
     expect(tekst.split(/(?<=\.)\s/)).toHaveLength(2)
     expect(tekst.split(/\s+/).length).toBeLessThan(40)
-    expect(tekst).toContain('Het gaat om Landelijk Economie, Landelijk Gedrag & Maatschappij, Eigen Onderwijs en 1 andere.')
+    expect(tekst).toContain('Het gaat om Landelijk Economie, Landelijk Gedrag en maatschappij, Eigen Onderwijs en 1 andere.')
     expect(tekst).not.toMatch(/20\d\d/)
   })
 
@@ -235,7 +235,7 @@ describe('één groeiregel voor grafiek, ranking en tabel (#903)', () => {
 })
 
 describe('een peer zonder gegevens (#925)', () => {
-  it('staat in de concurrententabel met "geen gegevens", onderaan en zonder rang', () => {
+  it('staat in de vergelijkingstabel met "geen gegevens", onderaan en zonder rang', () => {
     const data = {
       laatste_jaar: 2025,
       ingeschrevenen: { 2024: 1000, 2025: 1100 },

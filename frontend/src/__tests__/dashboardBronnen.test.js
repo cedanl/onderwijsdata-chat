@@ -127,7 +127,7 @@ describe('bronregel (#904)', () => {
 
     expect(bronnenVan([regio, rendement], ['DUO']).map(b => b.dataset)).toEqual(['p01hoinges', 'p04hogdipl'])
     expect(bronnenVan([regio, null, {}]).map(b => b.bron)).toEqual(['DUO', 'CBS', 'ROA'])
-    expect(bronBadge([P01, P04, CBS, ROA])).toBe('DUO, CBS & ROA')
+    expect(bronBadge([P01, P04, CBS, ROA])).toBe('DUO, CBS en ROA')
   })
 })
 
@@ -154,7 +154,7 @@ describe('arbeidsmarkt: bronnen uit de payload (#904, #917)', () => {
     expect(links[2].href).toBe('https://doi.org/10.34894/DVQTOG')
     expect(details()[2]).toContain('editie 2026, SIS 2025')
     expect(details()[0]).toContain('cijfers 2025 voorlopig')
-    expect(badge()).toBe('Bron: DUO, CBS & ROA')
+    expect(badge()).toBe('Bron: DUO, CBS en ROA')
   })
 
   it('noemt een bron die niet laadde niet in footer en badge', async () => {
@@ -164,7 +164,7 @@ describe('arbeidsmarkt: bronnen uit de payload (#904, #917)', () => {
     })
 
     expect(footer().map(l => l.tekst)).not.toContain('CBS — Openstaande vacatures; SBI 2008, regio (83599NED)')
-    expect(badge()).toBe('Bron: DUO & ROA')
+    expect(badge()).toBe('Bron: DUO en ROA')
   })
 
   it('zet de ROA-editie uit het bronblok in de grafiekteksten', () => {

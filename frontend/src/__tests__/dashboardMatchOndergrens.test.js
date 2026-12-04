@@ -77,15 +77,15 @@ describe('het aanbod met onderdrukte diplomacellen is een ondergrens', () => {
 
     const grafiek = aanbodGrafiek()
     const labels = grafiek.data.labels
-    expect(tooltip(grafiek, labels.indexOf('Taal & Cultuur'))).toBe(' ten minste 64')
+    expect(tooltip(grafiek, labels.indexOf('Taal en cultuur'))).toBe(' ten minste 64')
     expect(tooltip(grafiek, labels.indexOf('Techniek'))).toBe(' 1.111')
 
-    expect(tabelRij('Taal & Cultuur').cells[1].textContent).toBe('ten minste 64')
+    expect(tabelRij('Taal en cultuur').cells[1].textContent).toBe('ten minste 64')
     expect(tabelRij('Techniek').cells[1].textContent).toBe('1.111')
-    expect(tabelRij('Taal & Cultuur').cells[2].textContent).toBe('1.875')  // de vacatures zijn geen ondergrens
+    expect(tabelRij('Taal en cultuur').cells[2].textContent).toBe('1.875')  // de vacatures zijn geen ondergrens
 
     const noot = [...kaart().querySelectorAll('[role="note"]')].map(n => n.textContent).find(t => t.includes(ONDERDRUKT_UITLEG))
-    expect(noot).toBe(`Ten minste bij Taal & Cultuur (${ONDERDRUKT_UITLEG}).`)
+    expect(noot).toBe(`Ten minste bij Taal en cultuur (${ONDERDRUKT_UITLEG}).`)
   })
 
   it('zonder lege cellen geen markering en geen noot', async () => {

@@ -28,7 +28,7 @@ const LIJN = {
   datasets: [
     { label: 'Hogeschool Utrecht', data: [0, 4, 9] },
     { label: 'Regio', data: [0, 2, null] },
-    { label: 'Lege concurrent', data: [null, null, null] },
+    { label: 'Lege instelling', data: [null, null, null] },
   ],
 }
 
@@ -128,7 +128,7 @@ describe('chart-opts (#905, #906)', () => {
   // Op 390 px viel de voorkant van een lang label weg: Chart.js geeft de as hoogstens de halve grafiek.
   it('breekt een lang label op de as van een liggende staaf af in regels', () => {
     expect(labelRegels('Techniek')).toBe('Techniek')
-    expect(labelRegels('Gedrag & Maatschappij')).toEqual(['Gedrag &', 'Maatschappij'])
+    expect(labelRegels('Gedrag en maatschappij')).toEqual(['Gedrag en', 'maatschappij'])
     expect(labelRegels('Hogeschool voor de Kunsten Utrecht')).toEqual(['Hogeschool voor de', 'Kunsten Utrecht'])
     const { callback } = horizontalBarOpts(false).scales.y.ticks
     expect(callback.call({ getLabelForValue: () => 'Protestantse Theologische Universiteit' }, 0))

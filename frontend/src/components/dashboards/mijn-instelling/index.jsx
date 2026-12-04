@@ -91,8 +91,8 @@ export function InlineDashboardMijnInstelling({ instelling, sector = null }) {
 
         <KaartSection figureJson={data?.kaart_figure_json} landelijk={c.landelijk} />
 
-        {/* ── Instroom & demografie ── */}
-        <SectionHeader title="Instroom & demografie" subtitle="Ingeschrevenen, eerstejaars en de vergelijking met andere instellingen" />
+        {/* ── Instroom en demografie ── */}
+        <SectionHeader title="Instroom en demografie" subtitle="Ingeschrevenen, eerstejaars en de vergelijking met andere instellingen" />
         <DemografieKpis
           {...c}
           instelling={instelling}
@@ -119,7 +119,7 @@ export function InlineDashboardMijnInstelling({ instelling, sector = null }) {
         <GroeiRankingChart data={groeiData} dark={c.dark} />
         <InstroomRatioChart data={ratioData} dark={c.dark} type={data?.type} />
 
-        {/* ── Diplomering & rendement ── */}
+        {/* ── Diplomering en rendement ── */}
         <SectionHeader title="Diplomering" subtitle={`Gediplomeerden per jaar, vergeleken met ${bm.populatie || 'de vergelijkingsgroep'}`} />
         <DiplomeringKpis {...c} ratio={ratio} noot={diplNoot} />
         <OndergrensNoot reeksen={noot('gediplomeerden', 'Gediplomeerden')} />
@@ -137,7 +137,7 @@ export function InlineDashboardMijnInstelling({ instelling, sector = null }) {
         <HoofdgroepenChart perHoofdgroep={data?.ingeschrevenen_per_hoofdgroep} jaar={data?.ingeschrevenen_per_hoofdgroep_jaar} soort={perioden.ingeschrevenen} onderdrukt={od.ingeschrevenen_per_hoofdgroep} dark={c.dark} />
         <OndergrensNoot reeksen={sectorNoot} />
 
-        {/* ── Gender & diversiteit ── */}
+        {/* ── Gender en diversiteit ── */}
         <GenderSection data={data} instelling={instelling} dark={dark} />
 
         {/* ── Bestuur en personeel ── */}

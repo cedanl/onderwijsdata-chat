@@ -21,7 +21,7 @@ const reeks = basis => Object.fromEntries([2019, 2020, 2021, 2022, 2023].map((j,
 
 const kaart = naam => JSON.stringify({
   data: [
-    { type: 'scattergeo', mode: 'markers', name: 'Concurrenten', lon: [4.9], lat: [52.37], text: ['Andere instelling'] },
+    { type: 'scattergeo', mode: 'markers', name: 'Vergelijkingsgroep', lon: [4.9], lat: [52.37], text: ['Andere instelling'] },
     { type: 'scattergeo', mode: 'markers+text', name: naam, lon: [5.11], lat: [52.09], text: [naam] },
   ],
   layout: {

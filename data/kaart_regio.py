@@ -113,7 +113,7 @@ def ondergrond(lat_range: list[float], lon_range: list[float]) -> go.Choropleth 
     )
 
 
-def concurrenten(groepen: list[Groep]) -> go.Scattergeo:
+def vergelijkingsgroep(groepen: list[Groep]) -> go.Scattergeo:
     """Eén punt per plaats. Een plaats met meer instellingen krijgt een grotere stip met het aantal ernaast, en haar
     tooltip noemt ze allemaal: anders liggen ze op elkaar en is er maar één te zien (#1079)."""
     teksten, tooltips, groottes = [], [], []
@@ -137,7 +137,7 @@ def concurrenten(groepen: list[Groep]) -> go.Scattergeo:
         # 3:1 tegen het land in beide thema's (#905); #94A3B8 haalde 2,5:1.
         marker={"size": groottes, "color": "#64748B", "line": {"width": 1, "color": "white"}},
         hovertemplate="%{hovertext}<extra></extra>",
-        name="Concurrenten",
+        name="Vergelijkingsgroep",
         meta="aantal",
     )
 
