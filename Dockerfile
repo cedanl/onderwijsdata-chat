@@ -56,6 +56,9 @@ RUN useradd --create-home --uid 1000 appuser && mkdir -p /app && chown appuser:a
 WORKDIR /app
 
 COPY --chown=appuser:appuser --from=python-builder /app/.venv ./.venv
+# Rapportdatum en RIO-peildatum rekenen in Europe/Amsterdam (core/tijd.py); de zonedata komt uit tzdata van het
+# base-image. Valt die weg, dan faalt de build hier en niet pas het eerste rapport.
+RUN .venv/bin/python -c "from zoneinfo import ZoneInfo; ZoneInfo('Europe/Amsterdam')"
 
 COPY --chown=appuser:appuser server.py ./
 COPY --chown=appuser:appuser config.py ./

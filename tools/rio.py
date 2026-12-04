@@ -5,6 +5,7 @@ import pandas as pd
 from onderwijsbronnen.rio import fetch, filtercontract, valideer_filters
 
 from core.config import RIO_PAGE_SIZE
+from core.tijd import vandaag_nl
 
 from . import bronretry, fouten, ho_markers, scopeprofiel, store
 from .catalog import bron_id, bron_titel, scope_blokkade
@@ -29,10 +30,10 @@ def _peil(resource: str, filters: dict) -> tuple[str | None, str]:
     `datumGeldigOp` van de gebruiker blijft staan. Een resource zonder dat filter heeft geen dag: alleen de laaddatum.
     """
     gevraagd = filters.get("datumGeldigOp") or (
-        date.today().isoformat() if "datumGeldigOp" in rio_filters(resource) else None
+        vandaag_nl().isoformat() if "datumGeldigOp" in rio_filters(resource) else None
     )
     if gevraagd is None:
-        return None, f"opgehaald op {date.today():%d-%m-%Y}"
+        return None, f"opgehaald op {vandaag_nl():%d-%m-%Y}"
     try:
         return str(gevraagd), f"stand van {date.fromisoformat(str(gevraagd)):%d-%m-%Y}"
     except ValueError:

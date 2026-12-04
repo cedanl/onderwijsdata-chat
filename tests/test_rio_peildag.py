@@ -1,7 +1,7 @@
 """RIO is een levend register: de aanroep legt de dag vast waarop hij bevroeg (#718)."""
 
 import json
-from datetime import date
+from datetime import UTC, date, datetime, time
 from unittest.mock import patch
 
 import pytest
@@ -16,19 +16,15 @@ _RECORDS = [{"code": "01XX", "volledigeNaam": "Instelling 1"}]
 _CATALOG = [{"_rio_resource": "erkenningen", "bron": "Erkenningen", "filters": ["type", "datumGeldigOp"]}]
 
 
-class _VasteDag(date):
-    """`date` waarvan `today()` de testdag is; `fromisoformat` en de opmaak blijven die van `date`."""
+class _VasteDag:
+    """De testdag; de klok van `core.tijd` staat om 12:00 UTC op die dag (Nederlandse tijd: dezelfde dag)."""
 
     dag = _DAG
-
-    @classmethod
-    def today(cls):
-        return cls.dag
 
 
 @pytest.fixture(autouse=True)
 def _vaste_dag(monkeypatch):
-    monkeypatch.setattr("tools.rio.date", _VasteDag)
+    monkeypatch.setattr("core.tijd._nu", lambda: datetime.combine(_VasteDag.dag, time(12), tzinfo=UTC))
     monkeypatch.setattr(_VasteDag, "dag", _DAG)
 
 

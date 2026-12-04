@@ -1,8 +1,9 @@
 import json
-from datetime import date
+from datetime import UTC, date, datetime
 from unittest.mock import patch
 
 from agent.report import ReportSpec, _build_system_prompt, _extract_json_object, _nl_datum, _parse_spec_from_response
+from core.tijd import vandaag_nl
 
 
 class TestNlDatum:
@@ -10,7 +11,18 @@ class TestNlDatum:
         assert _nl_datum(date(2026, 9, 1)) == "1 september 2026"
 
     def test_defaults_to_today(self):
-        assert _nl_datum() == _nl_datum(date.today())
+        assert _nl_datum() == _nl_datum(vandaag_nl())
+
+    def test_vandaag_in_nederlandse_tijd_niet_utc(self):
+        """Om 23:30 UTC op 3 december is het in Nederland al 4 december (#1416)."""
+        nu = datetime(2026, 12, 3, 23, 30, tzinfo=UTC)
+        assert _nl_datum(nu=nu) == "4 december 2026"
+
+    def test_vaste_klok_via_de_helper(self, monkeypatch):
+        monkeypatch.setattr("core.tijd._nu", lambda: datetime(2026, 12, 3, 23, 30, tzinfo=UTC))
+        assert _nl_datum() == "4 december 2026"
+        # Zomertijd: 22:30 UTC op 30 juni is 00:30 op 1 juli.
+        assert vandaag_nl(datetime(2026, 6, 30, 22, 30, tzinfo=UTC)) == date(2026, 7, 1)
 
 
 class TestParseSpecFromResponse:
