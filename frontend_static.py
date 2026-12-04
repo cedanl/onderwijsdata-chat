@@ -7,7 +7,8 @@ draait een browser na een deploy nog de oude app.
 
 Het manifest, de service worker en de iconen (frontend/public, #669, #670) maken de app installeerbaar. Ze
 hebben geen hash in hun naam: manifest en worker zijn altijd vers (een browser vergelijkt de worker bij elke
-start byte voor byte), de iconen blijven een week staan.
+start byte voor byte), de iconen blijven een week staan. licenties.md (het overzicht van de gebundelde npm-pakketten
+dat `vite build` schrijft) komt als tekst, ook vers.
 
 De gereserveerde paden (GERESERVEERDE_PADEN: /api, /docs, /redoc, /openapi.json, /status, /session, /user, /mcp en
 /.well-known, elk met alles eronder) krijgen een JSON-404 in plaats van index.html (#482, #1239, #1277, #1371): een client
@@ -35,6 +36,8 @@ _EEN_WEEK = "public, max-age=604800"
 _ROOT_BESTANDEN = {
     "manifest.webmanifest": "application/manifest+json",
     "sw.js": "text/javascript",
+    # De licenties van de gebundelde npm-pakketten (build.license in vite.config.js): tekst, geen app-shell.
+    "licenties.md": "text/markdown; charset=utf-8",
 }
 # Paden die nooit de app-shell geven, met alles eronder: zonder echte route een JSON-404 (#482, #1239, #1277). De frontend heeft
 # geen client-route met een van deze namen; docs/routing.md noemt ze. /.well-known (#1371): daar zoeken MCP-clients OAuth- en

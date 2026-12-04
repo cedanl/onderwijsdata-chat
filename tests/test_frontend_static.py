@@ -63,6 +63,26 @@ def test_service_worker_is_javascript_en_wordt_bij_elke_start_vergeleken(tmp_pat
     assert "addEventListener" in client.get("/sw.js").text
 
 
+def test_licentieoverzicht_is_tekst_en_geen_app_shell(tmp_path):
+    """Het overzicht van de gebundelde npm-pakketten uit `vite build` komt als markdown, niet als index.html."""
+    (tmp_path / "licenties.md").write_text("# Licenses\n\n## react - 19.3.1 (MIT)\n", encoding="utf-8")
+    client = _client(tmp_path)
+    for methode in (client.get, client.head):
+        resp = methode("/licenties.md")
+        assert resp.status_code == 200
+        assert resp.headers["content-type"].startswith("text/markdown")
+        assert resp.headers["cache-control"] == "no-cache"
+    tekst = client.get("/licenties.md").text
+    assert "react" in tekst
+    assert "<!doctype html" not in tekst.lower()
+
+
+def test_dist_zonder_licentieoverzicht_geeft_404_en_geen_html(tmp_path):
+    resp = _client(tmp_path).get("/licenties.md")
+    assert resp.status_code == 404
+    assert resp.json() == {"detail": NIET_GEVONDEN}
+
+
 def test_icoon_blijft_een_week_in_de_cache_maar_is_niet_immutable(tmp_path):
     resp = _client_met_pwa(tmp_path).get("/icons/icon-192.png")
     assert resp.status_code == 200

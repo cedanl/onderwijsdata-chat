@@ -53,8 +53,15 @@ describe('licentie en referentie in de voet (#1094)', () => {
     expect(tekst).toContain('De code van openEDUdata+ valt onder de EUPL-1.2.')
     expect(tekst).toContain('De getoonde data en teksten volgen de licentie van hun bron, bijvoorbeeld CC BY 4.0 bij CBS en UWV.')
     const links = [...licentie().querySelectorAll('a')].map(a => a.getAttribute('href'))
-    expect(links).toEqual(['https://eupl.eu/1.2/nl/', 'https://creativecommons.org/licenses/by/4.0/deed.nl'])
+    expect(links).toEqual(['https://eupl.eu/1.2/nl/', 'https://creativecommons.org/licenses/by/4.0/deed.nl', '/licenties.md'])
     expect(licentie().innerHTML).not.toMatch(/by-?sa|ShareAlike|GelijkDelen/i)
+  })
+
+  it('linkt naar het licentieoverzicht van de meegeleverde npm-pakketten', async () => {
+    await toon()
+    const link = [...licentie().querySelectorAll('a')].find(a => a.getAttribute('href') === '/licenties.md')
+    expect(link.textContent).toBe('licentieoverzicht')
+    expect(licentie().textContent).toContain('De meegeleverde softwarepakketten van derden staan met hun licentie in het licentieoverzicht.')
   })
 
   it('heeft de titel van CITATION.cff, het jaar, de versie en het adres in de referentie', async () => {

@@ -35,8 +35,11 @@ en "EDUdata+" is de herkenbare kern van de naam. De MCP-server heet technisch `o
 als titel.
 
 De code valt onder de EUPL-1.2 (`LICENSE`). De data en teksten die de app toont, volgen de licentie van hun bron,
-bijvoorbeeld CC BY 4.0 bij CBS en UWV. De voet van de homepage zegt hetzelfde en geeft de referentie om de app te
-citeren; een antwoord cite je met de knop **Citeer** ([Een antwoord citeren](../reproducibility.md#een-antwoord-citeren)).
+bijvoorbeeld CC BY 4.0 bij CBS en UWV; [Databronnen](../databronnen.md) noemt de licentie per bron. De app bundelt
+open-sourcepakketten van derden (React, Plotly, Chart.js en meer); hun namen, versies, licenties en licentieteksten
+staan in het licentieoverzicht dat de build maakt (`/licenties.md` in de app). De voet van de homepage zegt hetzelfde,
+linkt naar dat overzicht en geeft de referentie om de app te citeren; een antwoord cite je met de knop **Citeer**
+([Een antwoord citeren](../reproducibility.md#een-antwoord-citeren)).
 
 ## Wie zit erachter
 
