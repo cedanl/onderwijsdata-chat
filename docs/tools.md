@@ -89,7 +89,11 @@ Open slots herkent de app zelf, vóór het model de vraag ziet (`agent/vaste_vra
   rendement van starters is; "na 5 jaar" in de vraag legt de termijn vast, niet het jaar; slagen, studiesucces,
   "halen hun diploma" en "studeerden af" tellen mee),
   **uitval en vsv** (mbo: CBS landelijk of DUO per instelling, welk deel van het mbo; "uitval", "valt uit" en "stopt"
-  kiezen dit profiel, ook met "eerstejaars" of "studiesucces" in de vraag), **vacatures**
+  kiezen dit profiel, ook met "eerstejaars" of "studiesucces" in de vraag; de CBS-optie zegt dat OCW/DUO een andere
+  definitie en populatie telt; een uitvalvraag over hbo of wo krijgt geen formulier: de systeemprompt laat het model
+  zeggen dat de app geen uitvalcijfer voor hbo/wo heeft, geen eigen percentage uit de CBS-cohorten rekenen ("uit het hbo
+  op peilmoment" telt de overstap naar het wo mee) en verwijzen naar de Factsheet Studiesucces van de Vereniging
+  Hogescholen), **vacatures**
   (openstaand of ontstaan, met elk een eigen uitsplitsing) en **prognose** (ROA: prognose of wat schoolverlaters doen,
   per niveau of sector, regio). Een vraag die geen profiel herkent, krijgt geen vraag uit code. Een waarom-vraag, een
   vraag die een dataset noemt en een vraag die al alles vastlegt, ook niet.
@@ -459,6 +463,11 @@ een eigen `data_key` en `vo_context` in het herlaadrecept), en het resultaat dra
 de vo-context. De bronregel, de Bronnen, de bronregel onder een rapportgrafiek, de kop van een CSV-export en de
 snippet zeggen "…, alleen mbo en vo (vo-context voor vervolgonderwijs)"; een lading zonder vo-rijen houdt "…, alleen
 mbo", ook als een latere beurt dezelfde tabel met vo-rijen laadt.
+
+Een tabel waarvan het cijfer vaak voor een ander gepubliceerd cijfer wordt gehouden, draagt een vaste `definitienoot`
+(`tools/cbs.py::DEFINITIENOTEN`). Nu alleen `85368NED`: "Niet het cijfer nieuwe vsv'ers van OCW/DUO: andere definitie
+en populatie (bekostigd, DUO-registratie, leeftijdsgrens); dat ligt lager." De systeemprompt laat het model die noot
+noemen als de gebruiker het OCW-cijfer bedoelt.
 
 De parameter `filters` (ruwe OData, `{"$filter": …}`) bestaat nog voor bewaarde recepten
 en het herladen/verversen van oudere gesprekken, maar zit niet meer in de modelinterface.

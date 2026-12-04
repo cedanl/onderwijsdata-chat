@@ -9,7 +9,8 @@ gaan hierheen (#1369). "Schoolverlaters" op zich is geen uitval: dat zijn de sch
 Wat de opties betekenen, volgt uit wat de app kan laden:
 
 - **Landelijk (CBS 85368NED)**: leerlingen die in een jaar het onderwijs verlaten zonder startkwalificatie, de jaarlijkse
-  aanwas per schooljaar. De tabel gaat over mbo en vo; de chat laadt alleen de mbo-rijen (`CBS_SECTORFILTER`), want het
+  aanwas per schooljaar. Het is niet het cijfer nieuwe vsv'ers van OCW/DUO (andere definitie en populatie, #1405): de
+  beschrijving en de `definitienoot` van `get_cbs_data` zeggen dat. De tabel gaat over mbo en vo; de chat laadt alleen de mbo-rijen (`CBS_SECTORFILTER`), want het
   vo is geen onderdeel van het profiel.
 - **Per mbo-instelling (DUO)**: het percentage nieuwe vsv'ers uit het jaardocument mbo (`get_mbo_indicatoren`), met de
   vergelijkingsgroep (alle roc's of alle beroepscolleges), drie schooljaren; het laatste jaar is voorlopig. Het
@@ -23,7 +24,10 @@ Bewust niet als optie, uit de bijlage:
 - **Hbo en wo: wie na het eerste jaar stopt of van opleiding wisselt**: geen bron die de app laadt. De CBS-cohorten geven
   alleen diploma's en de onderwijspositie op een peilmoment, geen uitval, en de doorstroom naar jaar 2 per opleiding
   staat in de Studiekeuzedatabase achter een sleutel. Over een ho-vraag legt het profiel niets voor, zodat het model
-  zegt wat er niet is.
+  zegt wat er niet is. Besluit (#1406): een vaste verwijzing, geen eigen cijfer. De systeemprompt laat het model zeggen
+  dat de app geen uitvalcijfer voor hbo/wo heeft, dat "uit het hbo op peilmoment" in CBS 83286NED/83282NED iets anders
+  meet (de overstap naar het wo telt mee, alle hbo-starters, laatste cohort 2022) dan de uitval van de Vereniging
+  Hogescholen (uit het ho, voltijd bachelor), en naar de Factsheet Studiesucces van de VH verwijzen.
 - **Regio**: het cijfer per regio staat in CBS 84780NED, die de chat niet laadt (alle onderwijssoorten, zonder
   sectorselectie). Landelijk of per instelling volgt uit de definitie, dus de regio is geen eigen vraag.
 """
@@ -106,7 +110,8 @@ UITVAL = Profiel(
                 {
                     "label": CBS_VSV,
                     "beschrijving": "Jongeren die het onderwijs verlaten zonder startkwalificatie, landelijk per "
-                    "schooljaar. Alleen het mbo.",
+                    "schooljaar. Alleen het mbo. Niet het cijfer nieuwe vsv'ers van OCW/DUO: dat telt een andere "
+                    "definitie en populatie.",
                     "aanbevolen": True,
                 },
                 {

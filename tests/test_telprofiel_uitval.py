@@ -160,3 +160,24 @@ def test_uitval_in_het_ho_vraagt_niets():
 )
 def test_geen_uitval_zonder_uitvalwoord(vraag, profiel):
     assert profielnaam(vraag) == profiel
+
+
+# ── Definitie en ho-besluit (#1405, #1406) ────────────────────────────────────
+
+
+def test_de_cbs_optie_zegt_dat_ocw_duo_een_andere_definitie_en_populatie_telt():
+    [kaart] = [k for k in vaste_vragen("Hoeveel vsv'ers zijn er?") if k.slot == "uitval"]
+    beschrijving = kaart.opties[0]["beschrijving"]
+    assert kaart.opties[0]["label"] == CBS_VSV
+    assert "OCW/DUO" in beschrijving and "andere definitie en populatie" in beschrijving
+
+
+def test_besluit_ho_uitval_is_een_verwijzing_zonder_formulier():
+    # Besluit (b): een hbo/wo-uitvalvraag krijgt geen formulier; de systeemprompt verwijst naar de VH.
+    assert "Besluit (#1406)" in (profielmodule.__doc__ or "")
+    vraag = (
+        "Hoeveel procent van de eerstejaars in het hbo valt uit na het eerste jaar? Ik zie bij de Vereniging "
+        "Hogescholen een ander cijfer dan vorig jaar."
+    )
+    assert vaste_vragen(vraag) == []
+    assert profielvragen(vraag, {}) == []

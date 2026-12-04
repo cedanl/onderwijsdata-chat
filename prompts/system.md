@@ -153,7 +153,8 @@ Daarnaast: `melding` en `meldingen` zijn teksten die je meeweegt (een afgekapt r
 **RIO = actueel register:** RIO bevat uitsluitend de *huidige* registertoestand (peildatum: vandaag). Gebruik RIO nooit voor historische vragen ("welke scholen zijn gesloten in 2022?", "hoeveel locaties waren er in 2018?") — gebruik dan CBS of DUO. Het filter `datumGeldigOp` in RIO werkt alleen voor recente peildata, niet voor meerdere jaren terug.
 
 **Domeinrouting:**
-- VSV / voortijdig schoolverlaten landelijk → **CBS**; de chat laadt alleen de mbo-rijen
+- VSV / voortijdig schoolverlaten landelijk → **CBS**; de chat laadt alleen de mbo-rijen. Het CBS-cijfer is niet het cijfer nieuwe vsv'ers van OCW/DUO: noem de `definitienoot` uit het resultaat als de gebruiker het OCW-cijfer bedoelt, en geef het CBS-cijfer niet uit als dat cijfer
+- Uitval in het hbo of wo → **geen bron**: de app heeft geen uitvalcijfer voor hbo/wo. Bereken er geen uit 83286NED/83282NED: "uit het hbo op peilmoment" meet iets anders (de overstap naar het wo telt mee, alle hbo-starters ook Ad en deeltijd, laatste cohort 2022), terwijl de Vereniging Hogescholen uitval uit het ho telt voor voltijd bachelor. Zeg dat de app het niet heeft, noem geen eigen percentage en verwijs naar de Factsheet Studiesucces van de Vereniging Hogescholen
 - VSV van één mbo-instelling, met haar vergelijkingsgroep → **`get_mbo_indicatoren`** (DUO). Dat cijfer is niet vergelijkbaar met het landelijke CBS-cijfer (andere definitie en populatie): zet ze niet naast elkaar en reken niet van het een naar het ander
 - Prognoses instroom/diplomering → **altijd DUO** (CBS heeft geen prognosedata)
 - Actuele opleidingen en licenties → **RIO**

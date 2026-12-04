@@ -30,6 +30,11 @@ Een gearchiveerde CBS-tabel is een tabel die CBS niet meer bijwerkt. De assisten
 
 De chat werkt voor mbo, hbo en wo. Daarop is één uitzondering: negen CBS-tabellen en één DUO-dataset over het vo geven context bij een vraag over vervolgonderwijs, bijvoorbeeld wie vanuit het vo naar het mbo, hbo of wo doorstroomt. Die tabellen verschijnen alleen als vo-context.
 
+## Voortijdig schoolverlaten en uitval
+
+- **Landelijk vsv-cijfer (CBS 85368NED):** jongeren die het onderwijs verlaten zonder startkwalificatie, per schooljaar. Dat is niet het cijfer nieuwe vsv'ers dat OCW/DUO publiceert: OCW/DUO telt een andere definitie en populatie (bekostigd onderwijs, DUO-registratie, een leeftijdsgrens), en dat cijfer ligt lager. Het resultaat van de assistent zegt dat ook.
+- **Uitval in het hbo en wo:** de assistent heeft daar geen uitvalcijfer voor. De CBS-cohorttabellen tellen "uit het hbo op peilmoment": wie naar het wo overstapt telt mee, het gaat om alle hbo-starters (ook Ad en deeltijd) en het laatste cohort is 2022. De Vereniging Hogescholen telt uitval uit het hoger onderwijs bij voltijd bachelors. De assistent rekent dus geen eigen percentage uit en verwijst naar de Factsheet Studiesucces van de Vereniging Hogescholen.
+
 ## Hoe actueel zijn de cijfers?
 
 - Onder elk antwoord staat het blok **Bronnen**. Een CBS-regel noemt de dag waarop CBS de tabel het laatst bijwerkte en de dag waarop de assistent hem ophaalde.
