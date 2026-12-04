@@ -23,8 +23,7 @@ def _renovate_ci_regexen() -> list[re.Pattern[str]]:
         patronen = [p.strip("/") for p in manager.get("managerFilePatterns", [])]
         if not any(re.search(p, ".gitlab-ci.yml") for p in patronen):
             continue
-        for match in manager["matchStrings"]:
-            regexen.append(re.compile(match.replace("(?<", "(?P<")))
+        regexen.extend(re.compile(match.replace("(?<", "(?P<")) for match in manager["matchStrings"])
     return regexen
 
 
