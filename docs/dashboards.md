@@ -449,7 +449,10 @@ peers en hetzelfde peergemiddelde geven.
   provincie gaan.
 - **Afdrukken**: elk dashboard heeft een knop "Afdrukken of als pdf bewaren" (`AfdrukKnop` in de
   `DashboardShell`). De print-CSS in `styles.css` toont alleen het dashboard over zijn volle lengte, zonder knoppen, met
-  het bronblok onderaan en de links ervan uitgeschreven. Bovenaan staat dezelfde Npuls-printkop als in de rapport-PDF
+  het bronblok onderaan en de links ervan uitgeschreven. Grafieken worden bij afdrukken op paginabreedte geschaald:
+  `afdrukUitklap.js` verkleint elke Chart.js-grafiek bij `beforeprint` naar de breedte die zijn kaart op papier heeft
+  (in zijn eigen verhouding) en zet hem bij `afterprint` terug op zijn schermmaat; de print-CSS houdt een canvas als
+  vangnet binnen zijn kaart. Zo wordt een grafiek uit een breed venster op papier niet meer rechts afgekapt. Bovenaan staat dezelfde Npuls-printkop als in de rapport-PDF
   (`DashboardPrintkop`; logo, productnaam en kleuren uit `npulsHuisstijl.js`): de naam van het dashboard, de
   instelling en de datum van afdrukken. Op het scherm staat die kop uit. Er is geen CSV-export: wie verder wil rekenen,
   gebruikt chat of rapport.
