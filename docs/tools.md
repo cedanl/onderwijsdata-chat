@@ -71,17 +71,26 @@ Open slots herkent de app zelf, vóór het model de vraag ziet (`agent/vaste_vra
   Utrecht?"): een vraag met de instellingen uit het register en de woonplaats als opties;
 - een kort thema zonder maat ("arbeidsmarkt"): een vraag met de catalogusrecords die `search_catalog` bovenaan zet,
   mits elke term raakt. Herkent een telvraagprofiel het thema ("studiesucces"), dan vervalt deze maatvraag: het
-  profiel vraagt de maat zelf, en een catalogusrecord ernaast zou zijn vragen tegenspreken;
+  profiel vraagt de maat zelf, en een catalogusrecord ernaast zou zijn vragen tegenspreken. Heeft het profiel van de
+  gebruiker een sector (een instelling of domein), dan valt een record over een andere sector weg (`catalog.sectoren`):
+  een wo-profiel krijgt geen mbo-maat en een mbo-profiel geen ho-maat, tenzij de vraag die andere sector zelf noemt;
+  blijft er minder dan twee over, dan is er geen maatvraag. Een record dat alleen landelijk antwoordt (een CBS-tabel
+  zonder regio, `catalog.alleen_landelijk`), zegt dat in zijn beschrijving: "Landelijk, niet per instelling.";
 - een **telvraag** met een vast profiel (`agent/telprofielen/`): per maat een lijst dimensies (wat er geteld wordt, wie,
   wanneer, waar). De app laat weg wat de vraag of het profiel van de gebruiker al vastlegt (een sector, instelling,
   jaar, fase of gebied in de vraag, een sector of instelling in het profiel) en vraagt de rest, altijd in dezelfde
-  volgorde en met dezelfde woorden. Een dimensie die van een eerdere keuze afhangt (de fase bij "ook masters", de
-  mbo-instroom bij "mbo"), staat er alleen bij die keuze. Hoogstens vier vragen staan tegelijk in beeld; wat niet
+  volgorde en met dezelfde woorden. Een dimensie die van een eerdere keuze afhangt (de ho-definitie bij "hoger
+  onderwijs", de mbo-instroom bij "mbo"), staat er alleen bij die keuze. Hoogstens vier vragen staan tegelijk in beeld; wat niet
   past, is een aanname van het model onder "Uitgangspunt". Een optie staat er alleen als de app de bron kan laden die
   haar onderscheidt; per profiel zegt de moduledocstring waar de opties vandaan komen en wat is weggelaten.
-  Profielen: **instroom** (ho en mbo: onderwijs, definitie, fase alleen bij CBS, periode; in het mbo de instroom uit
-  het vmbo, CBS landelijk of DUO per instelling, of de hele instroom: alle nieuwe mbo-studenten met elke vooropleiding,
-  DUO per instelling en landelijk op te tellen), **studenten** (onderwijs, personen of inschrijvingen, opleidingsvorm,
+  Profielen: **instroom** (ho en mbo: onderwijs, definitie, periode en regio; de definitie kiest alleen wat er
+  geteld wordt, "Eerstejaars ho (bachelor)" (DUO, per instelling en landelijk op te tellen) of "Ook masters" (CBS,
+  bachelor en master naast elkaar, alleen landelijk), en landelijk of per instelling is de regiovraag, of volgt uit
+  de instelling in het profiel of de vraag; de beschrijving van elke definitie zegt vóór de keuze of ze per instelling
+  kan, en een fasevraag na "Ook masters" is er niet; in het mbo de instroom uit het vmbo, CBS alleen landelijk of DUO
+  per instelling, of altijd ook de hele instroom: alle nieuwe mbo-studenten met elke vooropleiding, DUO per
+  instelling en landelijk op te tellen, aanbevolen als het profiel of de vraag een mbo-instelling noemt; wat de vraag
+  zelf noemt, gaat voor het profiel: "Instroom hbo 2024" is hoger onderwijs, ook bij een mbo-profiel), **studenten** (onderwijs, personen of inschrijvingen, opleidingsvorm,
   leerweg, periode, regio), **diploma's en rendement** (ho of mbo, aantal of rendement, soort diploma of mbo-niveau;
   een rendementsvraag aan het ho vraagt de termijn, na 4, 5 of 7 jaar: het rendement landelijk uit een CBS-cohorttabel
   die bij de sector in de vraag past (hbo, wo, of hbo en wo samen), en de Uitgangspunt-regel noemt de populatie van
@@ -94,8 +103,14 @@ Open slots herkent de app zelf, vóór het model de vraag ziet (`agent/vaste_vra
   zeggen dat de app geen uitvalcijfer voor hbo/wo heeft, geen eigen percentage uit de CBS-cohorten rekenen ("uit het hbo
   op peilmoment" telt de overstap naar het wo mee) en verwijzen naar de Factsheet Studiesucces van de Vereniging
   Hogescholen), **vacatures**
-  (openstaand of ontstaan, met elk een eigen uitsplitsing) en **prognose** (ROA: prognose of wat schoolverlaters doen,
-  per niveau of sector, regio). Een vraag die geen profiel herkent, krijgt geen vraag uit code. Een waarom-vraag, een
+  (openstaand of ontstaan, met elk een eigen uitsplitsing), **prognose** (ROA: prognose of wat schoolverlaters doen,
+  per niveau of sector, regio) en **personeel** (medewerkers, personeel, fte of hoogleraren van een universiteit, alleen
+  met `ENABLE_WO_PERSONEEL`: met of zonder het HOOP-gebied Gezondheid, "Met Gezondheid (zoals het kopcijfer van UNL)"
+  aanbevolen; de keuze stuurt `gezo` van `get_wo_personeel`, waarvan de standaard voor een directe aanroep `excl`
+  blijft; vervalt als de vraag Gezondheid, de umc's of "zonder geneeskunde" noemt). Een periode-optie noemt niet meer
+  jaren dan de bronnen van het profiel geven: "Laatste 5 jaar als trend" staat er alleen omdat elke bron van studenten,
+  instroom en diploma's minstens vijf schooljaren heeft (een test bewaakt dat; het diplomaresultaat van het mbo heeft er
+  drie, en dat zegt de optie). Een vraag die geen profiel herkent, krijgt geen vraag uit code. Een waarom-vraag, een
   vraag die een dataset noemt en een vraag die al alles vastlegt, ook niet.
   Een vervolgvraag in hetzelfde gesprek houdt vast wat het vorige antwoord met data vastlegde
   (`agent/gespreksafbakening.py`): het onderwijs, de instelling, de schooljaren en de keuzes op het vorige formulier.
@@ -743,7 +758,11 @@ de toolset en geeft de dispatch "Onbekende tool".
   en `obp`; de functiecodes; `vast`, `tijdelijk` en `aandeel_tijdelijk_procent`; `vrouwen` en
   `aandeel_vrouwen_procent`; de leeftijdsklassen). Elk getal is een som over de records, uitgerekend in code. Verder
   `voorbehouden` (peildatum, fte is geen personen, wat niet meetelt, de GEZO-variant, jaarverslagen), `noot` bij een
-  breuk in de reeks en `bron` met de vaste bronregel.
+  breuk in de reeks en `bron` met de vaste bronregel. Bij `gezo='excl'` ook `met_gezo`: het totaal met GEZO van
+  hetzelfde jaar (het laatste van de keuze), dezelfde eenheid en instelling, met het `verschil` uitgerekend in code; of
+  `met_gezo: null` met `met_gezo_reden` als de bron die variant voor dat jaar niet heeft (vóór 2006). Het antwoord noemt
+  in de eerste alinea dat het totaal zonder GEZO is en hoeveel de variant met GEZO scheelt, en de Uitgangspunt-regel
+  bovenaan zegt "totaal zonder (of met) het HOOP-gebied Gezondheid (GEZO)".
 - **Geen cijfer:** voor een hogeschool of mbo-instelling (vaste melding: geen open bron), voor de vier wo-instellingen
   buiten UNL, voor een onbekende instelling, voor GEZO vóór 2006, voor vast/tijdelijk vóór 2003, en voor een
   combinatie die het bestand niet heeft (personen per functie, fte per leeftijd, HOOP-gebied, salarisgroep).
@@ -757,7 +776,7 @@ de toolset en geeft de dispatch "Onbekende tool".
 | `reeks` | boolean, optioneel | Alle beschikbare jaren |
 | `uitsplitsing` | enum, optioneel | `wp_obp` (standaard bij fte: WP en OBP naast het totaal), `geen` (alleen het totaal; standaard bij personen), `functie`, `vast_tijdelijk`, `geslacht`, `leeftijd` (alleen personen) |
 | `eenheid` | enum, optioneel | `fte` (standaard) of `personen` |
-| `gezo` | enum, optioneel | `excl` (standaard) of `incl`, nooit gemengd |
+| `gezo` | enum, optioneel | `excl` (standaard) of `incl`, nooit gemengd; `incl` ook als het formulier "Met Gezondheid" koos |
 
 ---
 
@@ -1353,7 +1372,12 @@ gebruiker al vastlegt, keurt code af: de sector (de vraag noemt mbo, hbo of wo, 
 profiel heeft een onderwijsdomein), de instelling (de vraag noemt er een, of het profiel heeft er een) en het schooljaar
 (de vraag noemt een jaar, of dit, vorig of afgelopen jaar). Die toets is bewust smal: alleen een vraag die duidelijk
 naar zo'n dimensie vraagt (in haar tekst, zoals "Welk schooljaar?", of met minstens twee opties die zelf een sector, een
-instelling of een schooljaar zijn) telt; "Per instelling of landelijk?" vraagt naar een indeling en mag.
+instelling of een schooljaar zijn) telt; "Per instelling of landelijk?" vraagt naar een indeling en mag. Een
+periode-optie die meer jaren noemt dan de bron geeft ("Laatste 10 schooljaren", "Afgelopen tien jaar", "Alle 12
+jaren" bij data met vijf schooljaren), keurt code af met het maximum in de melding; ook als die optie de aanbevolen is.
+Het maximum is het grootste aantal schooljaren van de data die bij deze vraag geladen is (de jaren achter
+`beschikbare_schooljaren`); zonder geladen data toetst code de periode niet. De systeemprompt zegt het model hetzelfde:
+geen langere periode dan `beschikbare_schooljaren`.
 
 **"Anders" komt van code.** Het model levert geen optie "Anders" (ook niet "Iets anders" of "Anders, namelijk"): zo'n
 optie keurt code af. Het formulier zet onder elke vraag zelf een vrij antwoord, net als bij de vragen uit code.

@@ -41,25 +41,45 @@ _REGIO = re.compile(
 _LEERWEG = re.compile(r"\b(bol|bbl|beroepsopleidende|beroepsbegeleidende|leerweg\w*)\b", re.IGNORECASE)
 
 
+def vraagtypen(ctx: Context, register: list[dict] | None = None) -> set[str]:
+    """De soorten onderwijs (hbo, wo, mbo) van de instellingen die de vraag noemt."""
+    register = _register() if register is None else register
+    namen = set(instelling.genoemde_namen(ctx.vraag))
+    return {t for i in register if i["naam"] in namen and (t := i.get("type")) in _SECTOREN}
+
+
+def instellingtypen(ctx: Context) -> set[str]:
+    """De soorten onderwijs (hbo, wo, mbo) van de instelling in de vraag of in het profiel van de gebruiker; zonder het
+    domein van het profiel."""
+    register = _register()
+    uit = vraagtypen(ctx, register)
+    if eigen := _profielinstelling(ctx.settings, register):
+        uit |= {t for i in register if i["naam"] == eigen and (t := i.get("type")) in _SECTOREN}
+    return uit
+
+
 def typen(ctx: Context) -> set[str]:
     """De soorten onderwijs (hbo, wo, mbo) die de genoemde instelling of het profiel van de gebruiker vastlegt."""
-    register = _register()
-    namen = set(instelling.genoemde_namen(ctx.vraag))
-    uit = {i.get("type") for i in register if i["naam"] in namen}
-    if eigen := _profielinstelling(ctx.settings, register):
-        uit |= {i.get("type") for i in register if i["naam"] == eigen}
+    uit = instellingtypen(ctx)
     domein = str(ctx.settings.get("domein") or "").strip().lower()
     if domein in _SECTOREN:
         uit.add(domein)
-    return {t for t in uit if t in _SECTOREN}
+    return uit
 
 
 def sector(ctx: Context) -> str | None:
     """HO of MBO als de vraag, een genoemde instelling of het profiel het onderwijs vastlegt; "" bij beide
-    (een vergelijking); None als het open staat."""
-    soorten = typen(ctx)
+    (een vergelijking); None als het open staat.
+
+    Wat de vraag zelf noemt (een sectorwoord of een instelling), gaat voor het profiel (#1355): "Instroom hbo 2024" is
+    hoger onderwijs, ook voor iemand met een mbo-instelling in het profiel, en geen vergelijking van ho en mbo. Pas als
+    de vraag niets noemt, beslist het profiel."""
+    soorten = vraagtypen(ctx)
     ho = bool(_WOORD_HO.search(ctx.vraag)) or bool(soorten & {"hbo", "wo"})
     mbo = bool(_WOORD_MBO.search(ctx.vraag)) or "mbo" in soorten
+    if not (ho or mbo):
+        soorten = typen(ctx)
+        ho, mbo = bool(soorten & {"hbo", "wo"}), "mbo" in soorten
     if ho and mbo:
         return ""
     if ho:

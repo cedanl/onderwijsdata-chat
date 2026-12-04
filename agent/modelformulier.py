@@ -10,7 +10,10 @@ het model af met `formulier_voorleggen`: het levert een lijst vragen in het form
   "Anders" is, keurt code af, zodat het formulier er nooit twee heeft;
 - geen vraag naar een dimensie die de vraag of het profiel van de gebruiker al vastlegt (de sector, de instelling, het
   schooljaar), of in een gesprek het vorige antwoord met data (agent/gespreksafbakening.py, #1353). Bewust smal (`_DIMENSIES`): alleen een duidelijke treffer keurt af, want een te strenge toets laat het
-  model nooit een formulier tonen.
+  model nooit een formulier tonen;
+- geen periode-optie die langer is dan de bron geeft (#1352): "Laatste 10 schooljaren" bij een bron met vijf jaar keurt
+  af, met het maximum in de melding. Het maximum is het grootste aantal schooljaren van de data die deze beurt laadde
+  (`beschikbare_jaren`, zoals `beschikbare_schooljaren` in het toolresultaat); zonder geladen data toetst code dit niet.
 
 Afgekeurd: geen formulier, het model krijgt de melding als toolresultaat en de beurt gaat door. Goedgekeurd: de beurt
 eindigt zoals bij een formulier uit code, zonder `vast` (agent/run.py, `_handle_modelformulier`). Het formulier komt er
@@ -24,12 +27,13 @@ import logging
 import re
 from typing import TYPE_CHECKING
 
-from tools import instelling
+from tools import instelling, store
 from tools.schemas import TOOL_FORMULIER_VOORLEGGEN
 
 from . import formulier
 from .aanspreekvorm import je_vorm
 from .loop import ToolCall
+from .session_data import gebruikersvragen
 from .telprofielen import bepaald
 from .telprofielen.motor import Context
 
@@ -144,6 +148,28 @@ _JAAROPTIE = re.compile(
 _PERIODE_IN_VRAAG = re.compile(
     rf"{_JAARTAL}|\b(?:dit|vorig|volgend|huidige?|afgelopen)\s+(?:school|studie|college)?jaar\b"
     r"|\b(?:laatste|afgelopen)\s+(?:\w+\s+)?jaar\b",
+    re.IGNORECASE,
+)
+
+# Een periode-optie met een aantal jaren: "Laatste 5 jaar als trend", "Afgelopen tien schooljaren", "Alle 12 jaren".
+_GETALWOORDEN = {
+    "twee": 2,
+    "drie": 3,
+    "vier": 4,
+    "vijf": 5,
+    "zes": 6,
+    "zeven": 7,
+    "acht": 8,
+    "negen": 9,
+    "tien": 10,
+    "elf": 11,
+    "twaalf": 12,
+    "vijftien": 15,
+    "twintig": 20,
+}
+_JAREN_IN_OPTIE = re.compile(
+    rf"\b(?:laatste|afgelopen|alle)\s+(\d+|{'|'.join(_GETALWOORDEN)})\s+"
+    r"(?:(?:school|studie|college|kalender)?jaren|jaar)\b",
     re.IGNORECASE,
 )
 
@@ -263,10 +289,42 @@ def _vraag(ruw: object, nr: int) -> dict | str:
     return {"vraag": tekst, "opties": schoon, "kop": kop, "meerdere": ruw.get("meerdere") is True}
 
 
-def toets(args: dict | None, vast: frozenset[str] = frozenset()) -> list[dict] | str:
+def _jaren_in_optie(label: str) -> int | None:
+    """Het aantal jaren dat een periode-optie vraagt ("Laatste 10 schooljaren" → 10); None als ze er geen noemt."""
+    if not (m := _JAREN_IN_OPTIE.search(label)):
+        return None
+    getal = m.group(1).lower()
+    return int(getal) if getal.isdigit() else _GETALWOORDEN[getal]
+
+
+def _te_lange_periode(vraag: dict, nr: int, max_jaren: int) -> str | None:
+    """De melding als een optie meer jaren vraagt dan de bron geeft (#1352); None als elke optie past."""
+    for optie in vraag["opties"]:
+        jaren = _jaren_in_optie(optie["label"])
+        if jaren is not None and jaren > max_jaren:
+            return (
+                f"vraag {nr}: de optie '{optie['label']}' vraagt {jaren} jaar, maar de bron geeft er hoogstens "
+                f"{max_jaren} (beschikbare_schooljaren); bied geen langere periode aan dan {max_jaren} jaar"
+            )
+    return None
+
+
+def beschikbare_jaren(session: dict) -> int | None:
+    """Het grootste aantal schooljaren van de data die bij de huidige vraag geladen is; None zonder zulke data.
+
+    Uit de store (`KeyMeta.schooljaren`, dezelfde jaren als `beschikbare_schooljaren` in het toolresultaat), alleen voor
+    de keys die bij deze vraag ontstonden (`data_vraag`)."""
+    nummer = len(gebruikersvragen(session))
+    keys = [k for k, n in (session.get("data_vraag") or {}).items() if n == nummer]
+    aantallen = [len(m.schooljaren) for k in keys if (m := store.meta(k)) is not None and m.schooljaren]
+    return max(aantallen) if aantallen else None
+
+
+def toets(args: dict | None, vast: frozenset[str] = frozenset(), max_jaren: int | None = None) -> list[dict] | str:
     """De vragen van een `formulier_voorleggen`-aanroep, of de melding voor het model als het geen formulier wordt.
 
-    `vast`: de dimensies die de vraag of het profiel al vastlegt (`vastgelegd`); een modelvraag ernaar keurt af."""
+    `vast`: de dimensies die de vraag of het profiel al vastlegt (`vastgelegd`); een modelvraag ernaar keurt af.
+    `max_jaren`: hoeveel schooljaren de bron geeft (`beschikbare_jaren`); een optie met meer jaren keurt af (#1352)."""
     ruw = args.get("vragen") if isinstance(args, dict) else None
     if not isinstance(ruw, list):
         return "`vragen` ontbreekt of is geen lijst"
@@ -280,6 +338,8 @@ def toets(args: dict | None, vast: frozenset[str] = frozenset()) -> list[dict] |
         if dubbel := sorted(dimensies(vraag) & vast):
             namen = " en ".join(_DIMENSIES[d] for d in dubbel)
             return f"vraag {nr} vraagt naar {namen}, maar de vraag of het profiel van de gebruiker legt dat al vast"
+        if max_jaren is not None and (te_lang := _te_lange_periode(vraag, nr, max_jaren)):
+            return te_lang
         uit.append(vraag)
     if len({v["vraag"].lower() for v in uit}) != len(uit):
         return "twee vragen zijn gelijk"
@@ -287,19 +347,26 @@ def toets(args: dict | None, vast: frozenset[str] = frozenset()) -> list[dict] |
 
 
 def afgekeurd(
-    call: ToolCall, session: dict, vraag: str, settings: dict | None, *, vast: frozenset[str] | None = None
+    call: ToolCall,
+    session: dict,
+    vraag: str,
+    settings: dict | None,
+    *,
+    vast: frozenset[str] | None = None,
+    max_jaren: int | None = None,
 ) -> str | None:
     """De melding als deze `formulier_voorleggen` geen formulier wordt; None als de beurt hier stopt voor het formulier.
 
     Geen formulier na een formulier voor deze vraag (`formulier.MAX_RONDES`), en geen formulier dat de toets niet
-    doorstaat. `vast` is `vastgelegd(vraag, settings)` als de aanroeper het al heeft (buiten de event loop berekend)."""
+    doorstaat. `vast` is `vastgelegd(vraag, settings)` als de aanroeper het al heeft (buiten de event loop berekend);
+    `max_jaren` is `beschikbare_jaren(session)` (#1352)."""
     if session.get("clarify_rondes", 0) >= formulier.MAX_RONDES:
         logger.info("MODELFORMULIER afgekeurd  er was al een formulier")
         return (
             f"Fout: `{TOOL_FORMULIER}` is er niet meer: deze vraag had al een formulier. Ga door met aannames en "
             "noem ze onder 'Uitgangspunt'."
         )
-    uitkomst = toets(call.args, vastgelegd(vraag, settings) if vast is None else vast)
+    uitkomst = toets(call.args, vastgelegd(vraag, settings) if vast is None else vast, max_jaren)
     if isinstance(uitkomst, str):
         logger.info("MODELFORMULIER afgekeurd  %s", uitkomst)
         return f"Fout: `{TOOL_FORMULIER}`: {uitkomst}. Lever opnieuw aan, of ga door zonder formulier."

@@ -22,6 +22,11 @@ Vraagt de vraag naar vestigingen of locaties en telt de beurt per instelling (de
 locatiedata uit RIO), dan zegt de regel "per instelling (plaats van de hoofdvestiging), niet per vestiging" (#1353): het
 antwoord beantwoordt dan een verschoven vraag, en dat staat erboven.
 
+Een antwoord met personeel van de universiteiten (`get_wo_personeel`) zegt in de regel of het totaal met of zonder het
+HOOP-gebied Gezondheid (GEZO) is (#1356): dat verschil is groot en een lezer ziet het anders alleen onderaan, als het
+model het daar zet. Dat deel staat er altijd bij zo'n stap, ook als het model geen aanname schreef of zelf een regel
+onderaan zette.
+
 Een antwoord in het Engels krijgt de kop "**Starting point:**" en de marker "assumption:" (#1376); de taal is die van
 het antwoord, en bij twijfel die van de vraag (agent/antwoordtaal.py). Het model schrijft daar "**Assumption:**" in
 plaats van "**Aanname:**"; beide gaan de regel in. De onderdelen uit code blijven Nederlands, zoals de rest van de app.
@@ -32,12 +37,12 @@ import re
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 
-from tools import instelling, store
+from tools import instelling, store, wo_personeel
 from tools.canoniek import parse_filter_key
 from tools.catalog import bron_naam
 from tools.herlaad import STAP_ANALYSE
 from tools.maten import ALLE
-from tools.schemas import TOOL_GET_MAAT, TOOL_GET_RIO_DATA, TOOL_GET_RIO_INSTELLING
+from tools.schemas import TOOL_GET_MAAT, TOOL_GET_RIO_DATA, TOOL_GET_RIO_INSTELLING, TOOL_GET_WO_PERSONEEL
 from tools.store import KeyMeta
 
 from .antwoordtaal import taal
@@ -323,8 +328,22 @@ def _zonder_aannames(tekst: str) -> tuple[str, list[str]]:
     return (uit.rstrip(), aannames) if aannames else (tekst, [])
 
 
+def _gezo_delen(steps: list[tuple[str, str]]) -> list[str]:
+    """ "totaal zonder het HOOP-gebied Gezondheid (GEZO)" of "met …" per GEZO-variant die een `get_wo_personeel`-stap
+    gaf (#1356), in de volgorde van de stappen; [] zonder zo'n stap."""
+    varianten = [_json(result).get("gezo") for tool, result in steps if tool == TOOL_GET_WO_PERSONEEL]
+    delen = [f"totaal {wo_personeel.GEZO_KORT[v]}" for v in varianten if v in wo_personeel.GEZO_KORT]
+    return list(dict.fromkeys(delen))
+
+
 def _code_delen(vraag: str, tekst: str, steps: list[tuple[str, str]]) -> list[str]:
-    """De onderdelen uit de toolstappen, of [] als de selectie niets vastlegt of de gebruiker alles al noemde."""
+    """De onderdelen uit de toolstappen, of [] als de selectie niets vastlegt of de gebruiker alles al noemde. De
+    GEZO-variant van personeel staat er altijd bij (#1356)."""
+    return [*_selectiedelen(vraag, tekst, steps), *_gezo_delen(steps)]
+
+
+def _selectiedelen(vraag: str, tekst: str, steps: list[tuple[str, str]]) -> list[str]:
+    """De onderdelen uit de selecties van de toolstappen, of [] als ze niets vastleggen of de gebruiker alles noemde."""
     afbakeningen = _afbakeningen(_dragende_stappen(tekst, steps))
     codes = {code for a in afbakeningen.values() for code in a.instellingen}
     met_instellingen = len(codes) <= _MAX_INSTELLINGEN

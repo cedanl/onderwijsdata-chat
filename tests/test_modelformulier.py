@@ -462,3 +462,70 @@ def test_na_een_afgekeurd_formulier_mag_het_model_een_goed_formulier_tonen(model
 
     [form] = _soort(events, "clarification")
     assert len(form["vragen"]) == 2 and "vast" not in form
+
+
+# ── #1352: geen periode-optie langer dan de bron ─────────────────────────────
+
+
+def _periodevraag(*labels: str) -> dict:
+    return {
+        "vragen": [
+            {
+                "vraag": "Welke periode wil je zien?",
+                "kop": "Periode",
+                "opties": [_optie(label, i == 0) for i, label in enumerate(labels)],
+            }
+        ]
+    }
+
+
+def test_laatste_10_schooljaren_bij_een_bron_van_5_jaar_wordt_afgekeurd():
+    args = _periodevraag("Laatste beschikbare jaar", "Laatste 10 schooljaren")
+    melding = modelformulier.toets(args, max_jaren=5)
+    assert isinstance(melding, str)
+    assert "Laatste 10 schooljaren" in melding and "hoogstens 5" in melding
+    melding = modelformulier.afgekeurd(_call(args), {}, VAAG, {}, vast=frozenset(), max_jaren=5)
+    assert melding is not None and "hoogstens 5" in melding
+
+
+@pytest.mark.parametrize(
+    "label", ["Laatste 5 jaar als trend", "Afgelopen vijf schooljaren", "Laatste 3 studiejaren", "Alle jaren"]
+)
+def test_een_periode_binnen_de_bron_mag(label):
+    assert not isinstance(modelformulier.toets(_periodevraag("Laatste beschikbare jaar", label), max_jaren=5), str)
+
+
+@pytest.mark.parametrize("label", ["Afgelopen tien jaar", "Alle 12 jaren", "Laatste 6 kalenderjaren"])
+def test_ook_in_woorden_of_met_alle_telt_het_aantal_jaren(label):
+    assert isinstance(modelformulier.toets(_periodevraag("Laatste beschikbare jaar", label), max_jaren=5), str)
+
+
+def test_de_aanbevolen_optie_is_nooit_een_te_lange_periode():
+    args = _periodevraag("Laatste 10 jaar als trend", "Laatste beschikbare jaar")
+    assert isinstance(modelformulier.toets(args, max_jaren=5), str)
+
+
+def test_zonder_bekende_jaren_toetst_code_de_periode_niet():
+    assert not isinstance(modelformulier.toets(_periodevraag("Laatste beschikbare jaar", "Laatste 10 jaar")), str)
+
+
+def test_beschikbare_jaren_komt_uit_de_data_van_deze_vraag():
+    import pandas as pd
+
+    from tools import store
+    from tools.store import KeyMeta
+
+    store.put(
+        "t1352:vijf",
+        pd.DataFrame(),
+        KeyMeta(bron="duo", dataset="p01hoinges", schooljaren=(2020, 2021, 2022, 2023, 2024)),
+    )
+    store.put(
+        "t1352:twaalf", pd.DataFrame(), KeyMeta(bron="cbs", dataset="85423NED", schooljaren=tuple(range(2013, 2025)))
+    )
+    session = {
+        "messages": [{"role": "user", "content": "Eerste vraag"}, {"role": "user", "content": "Tweede vraag"}],
+        "data_vraag": {"t1352:twaalf": 1, "t1352:vijf": 2},
+    }
+    assert modelformulier.beschikbare_jaren(session) == 5
+    assert modelformulier.beschikbare_jaren({"messages": session["messages"]}) is None

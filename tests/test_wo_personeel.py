@@ -389,3 +389,49 @@ def test_de_vlag_staat_alleen_op_test_aan():
     assert anderen >= {"playground", "production", "development"}
     assert {omgeving: vlag(omgeving) for omgeving in anderen} == dict.fromkeys(anderen)
     assert "ENABLE_WO_PERSONEEL" not in (ROOT / "manifests/base/values-base.yaml").read_text(encoding="utf-8")
+
+
+# --- #1356: het totaal met GEZO naast een totaal zonder ---------------------------------------------------------
+
+
+def test_zonder_gezo_geeft_het_totaal_met_gezo_en_het_verschil_uit_code():
+    uit = _uit()
+    assert uit["gezo"] == "excl"
+    assert uit["met_gezo"] == {"jaar": 2025, "totaal": 61371.30, "verschil": 2909.23}
+    assert "met_gezo_reden" not in uit
+    assert wo_personeel.MET_GEZO_INSTRUCTIE in uit["instructie"]
+
+
+def test_met_gezo_is_dezelfde_instelling_eenheid_en_jaar():
+    zonder, met = _uit(instelling="UU", jaar=2024), _uit(instelling="UU", jaar=2024, gezo="incl")
+    [rij] = met["cijfers"]
+    assert zonder["met_gezo"]["jaar"] == 2024 and zonder["met_gezo"]["totaal"] == rij["totaal"]
+    assert zonder["met_gezo"]["verschil"] == round(rij["totaal"] - zonder["cijfers"][0]["totaal"], 2)
+    personen = _uit(instelling="UU", eenheid="personen")
+    [rij_met] = _uit(instelling="UU", eenheid="personen", gezo="incl")["cijfers"]
+    assert personen["met_gezo"]["totaal"] == rij_met["totaal"] and isinstance(personen["met_gezo"]["verschil"], int)
+
+
+def test_voor_2006_is_met_gezo_null_met_reden():
+    uit = _uit(jaar=2005)
+    assert uit["met_gezo"] is None
+    assert "vóór 2006" in uit["met_gezo_reden"]
+
+
+def test_een_reeks_vergelijkt_het_laatste_jaar():
+    uit = _uit(reeks=True)
+    assert uit["met_gezo"]["jaar"] == uit["cijfers"][-1]["jaar"] == 2025
+
+
+def test_met_gezo_heeft_geen_vergelijkingsveld():
+    uit = _uit(gezo="incl")
+    assert "met_gezo" not in uit and "met_gezo_reden" not in uit
+    assert wo_personeel.MET_GEZO_INSTRUCTIE not in uit["instructie"]
+
+
+def test_het_schema_zegt_incl_ook_na_het_formulier():
+    beschrijving = SCHEMA_GET_WO_PERSONEEL["function"]["description"]
+    assert "ook als hij in het formulier 'Met Gezondheid' koos" in beschrijving
+    assert "met_gezo" in beschrijving
+    gezo = SCHEMA_GET_WO_PERSONEEL["function"]["parameters"]["properties"]["gezo"]["description"]
+    assert "ook als het formulier 'Met Gezondheid' koos" in gezo

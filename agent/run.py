@@ -950,7 +950,14 @@ async def run(
     def halt_afgekeurd(call: ToolCall) -> str | None:
         if call.name == plankaart.TOOL_PLAN:
             return plankaart.afgekeurd(call, session, stand)
-        return modelformulier.afgekeurd(call, session, formuliervraag, settings, vast=formulier_vast)
+        return modelformulier.afgekeurd(
+            call,
+            session,
+            formuliervraag,
+            settings,
+            vast=formulier_vast,
+            max_jaren=modelformulier.beschikbare_jaren(session),
+        )
 
     def weiger(call: ToolCall, ronde: list[ToolCall]) -> str | None:
         return plankaart.weigering(call, ronde, session, stand)

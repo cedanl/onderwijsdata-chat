@@ -417,13 +417,13 @@ def test_een_vacaturevraag_gaat_naar_het_model_met_de_actuele_vacaturetools(vraa
 
 
 def test_alle_open_slots_komen_samen_in_een_formulier():
-    """#1306: plaats en fase in één formulier, in de vaste volgorde, niet als twee kaarten na elkaar."""
+    """#1306: plaats en definitie in één formulier, in de vaste volgorde, niet als twee kaarten na elkaar."""
     session: dict = {"chat_settings": {}, "clarify_rondes": 0}
     tekst, events, messages = _beurt("Hoeveel instroom heeft Utrecht in het hbo?", session)
     assert tekst == ""
     [formulier] = events
     assert formulier["type"] == "clarification" and formulier["vast"] is True
-    assert [v["sleutel"] for v in formulier["vragen"]] == ["scope", "definitie", "fase", "periode"]
+    assert [v["sleutel"] for v in formulier["vragen"]] == ["scope", "definitie", "periode"]
     assert all(sum(o.get("aanbevolen", False) for o in v["opties"]) == 1 for v in formulier["vragen"])
     assert session["clarify_formulier"]["id"] == formulier["id"]
     assert all(v["vraag"] in messages[-1]["content"] for v in formulier["vragen"])
