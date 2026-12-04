@@ -189,6 +189,29 @@ def test_numerus_fixus_en_doorstroom():
     assert [r["master"] for r in bm["rijen"]] == ["Psychology", "Psychologie"]
 
 
+def test_het_voorbehoud_van_numerus_fixus_definieert_keren_meedoen():
+    """#1392: zonder uitleg las het model `keren_meedoen` als "doet drie keer mee" of "staat niet in de bron"."""
+    tekst = studiekeuze.NUMERUS_FIXUS
+    assert "keren_meedoen is het maximale aantal keren" in tekst
+    assert "dat een kandidaat over de jaren aan de selectie voor deze opleiding mag meedoen" in tekst
+    assert "landelijk hoogstens 3" in tekst and "de instelling kan minder kiezen" in tekst
+    assert "Studiekeuze123" in tekst and "https://www.studiekeuze123.nl/numerus-fixus/selectiepogingen" in tekst
+
+
+# De velden van een numerus-fixusrij die zeggen welke opleiding het is; de rest is een gegeven dat uitleg nodig heeft.
+_NF_SELECTIEVELDEN = {"instelling", "brin", "opleiding", "croho", "vorm", "url"}
+
+
+def test_elk_gegeven_van_een_numerus_fixusrij_staat_in_het_voorbehoud():
+    """#1392: een nieuw veld in de rij zonder uitleg in het voorbehoud laat deze test falen."""
+    uit = _uit(weergave="numerus_fixus", instelling="21PB")
+    velden = set().union(*(rij.keys() for rij in uit["rijen"])) - _NF_SELECTIEVELDEN
+    assert velden >= {"capaciteit", "studiejaar", "keren_meedoen"}
+    (voorbehoud,) = uit["voorbehouden"]
+    assert voorbehoud == studiekeuze.NUMERUS_FIXUS
+    assert [veld for veld in sorted(velden) if veld not in voorbehoud] == []
+
+
 def test_een_rangorde_krijgt_haar_voorbehoud():
     uit = _uit(opleiding="ICT", vorm="voltijd", sorteer="oordeel")
     assert [r["instelling"] for r in uit["rijen"]] == ["Proefhogeschool Particulier", "Hogeschool Utrecht"]
@@ -276,6 +299,29 @@ def test_de_bronregel_noemt_versie_en_de_verplichte_zin_van_lcsk():
     )
     assert bronnen_van([stap]) == [regel]
     assert bronlinks_van([stap]) == {regel: "https://lcsk.nl/over-ons/studiekeuzedata-raadplegen/"}
+
+
+def _bronregels_skdb(regels: list[str]) -> list[str]:
+    return [r for r in regels if skdb.VERPLICHTE_ZIN in r]
+
+
+def test_een_leeg_en_een_gevuld_resultaat_geven_een_bronregel_met_sha256():
+    """#1393: een lege zoekslag (0 rijen, geen data_key) gaf een tweede SKDB-regel, zonder sha256."""
+    leeg = studiekeuze.get_studiekeuze(weergave="numerus_fixus", instelling="HU")
+    assert json.loads(leeg)["aantal_rijen"] == 0 and "data_key" not in json.loads(leeg)
+    gevuld = studiekeuze.get_studiekeuze(weergave="numerus_fixus", instelling="21PB")
+    sha256 = _herkomst().sha256[:12]
+    for stappen in ([leeg, gevuld], [gevuld, leeg]):
+        (regel,) = _bronregels_skdb(bronnen_van([(TOOL_GET_STUDIEKEUZE, r) for r in stappen]))
+        assert f"sha256 {sha256}" in regel
+
+
+def test_alleen_een_leeg_resultaat_geeft_geen_bronregel_zonder_sha256():
+    """#1393: wat de beurt niet las, staat niet als bron onder het antwoord, en een SKDB-regel heeft altijd de hash."""
+    leeg = studiekeuze.get_studiekeuze(weergave="numerus_fixus", instelling="HU")
+    regels = _bronregels_skdb(bronnen_van([(TOOL_GET_STUDIEKEUZE, leeg)]))
+    assert all("sha256 " in r for r in regels)
+    assert bronlinks_van([(TOOL_GET_STUDIEKEUZE, leeg)]) == {}
 
 
 def test_het_toolresultaat_noemt_editie_en_laaddatum_maar_niet_de_hash():

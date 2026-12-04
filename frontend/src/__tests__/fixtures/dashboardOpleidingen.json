@@ -61,7 +61,7 @@
    "leeg": "Een leeg vak is leeg in de bron: geen cijfer, ook geen 0.",
    "volgorde": "De opleidingen staan op naam: het dashboard rangschikt geen opleidingen of instellingen en geeft geen oordeel boven of onder landelijk.",
    "arbeidsmarkt": "De arbeidsmarktcijfers (salaris, werkloosheid, baan op niveau) gaan over een SOI-rubriek: een bundel verwante studies, niet deze ene studie. Ze bestaan alleen voor voltijd hbo-bachelor, associate degree en wo-master; voor een wo-bachelor staan ze bij de master waar de meeste afgestudeerden naartoe gaan. Bron: CBS-microdata en de NAE/HBO-monitor, bewerkt door LCSK; geen reeks met CBS StatLine. roa_opleidingstype is de sleutel naar de ROA-cijfers (get_roa_benchmark); de aansluiting studie-baan komt uit ROA, niet hieruit. Het zijn landelijke cijfers per rubriek van voltijdafgestudeerden, niet over de eigen afgestudeerden van deze instelling.",
-   "numerus_fixus": "Numerus fixus: het aantal plaatsen (capaciteit) per taaltraject en studiejaar, met loting of decentrale selectie. Bij opleidingen staat het nieuwste studiejaar, opgeteld over de taaltrajecten."
+   "numerus_fixus": "Numerus fixus: het aantal plaatsen (capaciteit) per taaltraject (voertaal) en studiejaar, met loting of decentrale selectie en de uiterste aanmelddatum (aanmelden_uiterlijk). keren_meedoen is het maximale aantal keren dat een kandidaat over de jaren aan de selectie voor deze opleiding mag meedoen: landelijk hoogstens 3, de instelling kan minder kiezen (bron: Studiekeuze123, https://www.studiekeuze123.nl/numerus-fixus/selectiepogingen). Het is geen aantal deelnemers of pogingen. Bij opleidingen staat het nieuwste studiejaar, opgeteld over de taaltrajecten."
   },
   "opleidingen": [
    {
@@ -192,9 +192,9 @@
     "last_modified": null,
     "peilmoment": "versie 26.6, export van 2026-11-06, NSE 2026, 1cijferHO 2025/26",
     "peildatum": null,
-    "vermelding": "Studiekeuzedatabase 26.6 (NSE 2026; studieverloop uit 1cijferHO 2025; arbeidsmarkt uit CBS-microdata en de NAE/HBO-monitor; bewerkt door LCSK), Landelijk Centrum Studiekeuze, export van 2026-11-06, opgehaald op 2026-11-06, sha256 d24dba1f4eba. Er is gebruik gemaakt van de data van Landelijk Centrum Studiekeuze.",
     "voorlopig": false,
     "voorlopig_jaren": [],
+    "vermelding": "Studiekeuzedatabase 26.6 (NSE 2026; studieverloop uit 1cijferHO 2025; arbeidsmarkt uit CBS-microdata en de NAE/HBO-monitor; bewerkt door LCSK), Landelijk Centrum Studiekeuze, export van 2026-11-06, opgehaald op 2026-11-06, sha256 d24dba1f4eba. Er is gebruik gemaakt van de data van Landelijk Centrum Studiekeuze.",
     "opgehaald_op": "2026-11-06T06:00:00+00:00"
    }
   ]
@@ -261,7 +261,7 @@
    "leeg": "Een leeg vak is leeg in de bron: geen cijfer, ook geen 0.",
    "volgorde": "De opleidingen staan op naam: het dashboard rangschikt geen opleidingen of instellingen en geeft geen oordeel boven of onder landelijk.",
    "arbeidsmarkt": "De arbeidsmarktcijfers (salaris, werkloosheid, baan op niveau) gaan over een SOI-rubriek: een bundel verwante studies, niet deze ene studie. Ze bestaan alleen voor voltijd hbo-bachelor, associate degree en wo-master; voor een wo-bachelor staan ze bij de master waar de meeste afgestudeerden naartoe gaan. Bron: CBS-microdata en de NAE/HBO-monitor, bewerkt door LCSK; geen reeks met CBS StatLine. roa_opleidingstype is de sleutel naar de ROA-cijfers (get_roa_benchmark); de aansluiting studie-baan komt uit ROA, niet hieruit. Het zijn landelijke cijfers per rubriek van voltijdafgestudeerden, niet over de eigen afgestudeerden van deze instelling.",
-   "numerus_fixus": "Numerus fixus: het aantal plaatsen (capaciteit) per taaltraject en studiejaar, met loting of decentrale selectie. Bij opleidingen staat het nieuwste studiejaar, opgeteld over de taaltrajecten."
+   "numerus_fixus": "Numerus fixus: het aantal plaatsen (capaciteit) per taaltraject (voertaal) en studiejaar, met loting of decentrale selectie en de uiterste aanmelddatum (aanmelden_uiterlijk). keren_meedoen is het maximale aantal keren dat een kandidaat over de jaren aan de selectie voor deze opleiding mag meedoen: landelijk hoogstens 3, de instelling kan minder kiezen (bron: Studiekeuze123, https://www.studiekeuze123.nl/numerus-fixus/selectiepogingen). Het is geen aantal deelnemers of pogingen. Bij opleidingen staat het nieuwste studiejaar, opgeteld over de taaltrajecten."
   },
   "opleidingen": [
    {
@@ -383,9 +383,9 @@
     "last_modified": null,
     "peilmoment": "versie 26.6, export van 2026-11-06, NSE 2026, 1cijferHO 2025/26",
     "peildatum": null,
-    "vermelding": "Studiekeuzedatabase 26.6 (NSE 2026; studieverloop uit 1cijferHO 2025; arbeidsmarkt uit CBS-microdata en de NAE/HBO-monitor; bewerkt door LCSK), Landelijk Centrum Studiekeuze, export van 2026-11-06, opgehaald op 2026-11-06, sha256 d24dba1f4eba. Er is gebruik gemaakt van de data van Landelijk Centrum Studiekeuze.",
     "voorlopig": false,
     "voorlopig_jaren": [],
+    "vermelding": "Studiekeuzedatabase 26.6 (NSE 2026; studieverloop uit 1cijferHO 2025; arbeidsmarkt uit CBS-microdata en de NAE/HBO-monitor; bewerkt door LCSK), Landelijk Centrum Studiekeuze, export van 2026-11-06, opgehaald op 2026-11-06, sha256 d24dba1f4eba. Er is gebruik gemaakt van de data van Landelijk Centrum Studiekeuze.",
     "opgehaald_op": "2026-11-06T06:00:00+00:00"
    }
   ]
@@ -452,7 +452,7 @@
    "leeg": "Een leeg vak is leeg in de bron: geen cijfer, ook geen 0.",
    "volgorde": "De opleidingen staan op naam: het dashboard rangschikt geen opleidingen of instellingen en geeft geen oordeel boven of onder landelijk.",
    "arbeidsmarkt": "De arbeidsmarktcijfers (salaris, werkloosheid, baan op niveau) gaan over een SOI-rubriek: een bundel verwante studies, niet deze ene studie. Ze bestaan alleen voor voltijd hbo-bachelor, associate degree en wo-master; voor een wo-bachelor staan ze bij de master waar de meeste afgestudeerden naartoe gaan. Bron: CBS-microdata en de NAE/HBO-monitor, bewerkt door LCSK; geen reeks met CBS StatLine. roa_opleidingstype is de sleutel naar de ROA-cijfers (get_roa_benchmark); de aansluiting studie-baan komt uit ROA, niet hieruit. Het zijn landelijke cijfers per rubriek van voltijdafgestudeerden, niet over de eigen afgestudeerden van deze instelling.",
-   "numerus_fixus": "Numerus fixus: het aantal plaatsen (capaciteit) per taaltraject en studiejaar, met loting of decentrale selectie. Bij opleidingen staat het nieuwste studiejaar, opgeteld over de taaltrajecten."
+   "numerus_fixus": "Numerus fixus: het aantal plaatsen (capaciteit) per taaltraject (voertaal) en studiejaar, met loting of decentrale selectie en de uiterste aanmelddatum (aanmelden_uiterlijk). keren_meedoen is het maximale aantal keren dat een kandidaat over de jaren aan de selectie voor deze opleiding mag meedoen: landelijk hoogstens 3, de instelling kan minder kiezen (bron: Studiekeuze123, https://www.studiekeuze123.nl/numerus-fixus/selectiepogingen). Het is geen aantal deelnemers of pogingen. Bij opleidingen staat het nieuwste studiejaar, opgeteld over de taaltrajecten."
   },
   "opleidingen": [
    {
@@ -516,9 +516,9 @@
     "last_modified": null,
     "peilmoment": "versie 26.6, export van 2026-11-06, NSE 2026, 1cijferHO 2025/26",
     "peildatum": null,
-    "vermelding": "Studiekeuzedatabase 26.6 (NSE 2026; studieverloop uit 1cijferHO 2025; arbeidsmarkt uit CBS-microdata en de NAE/HBO-monitor; bewerkt door LCSK), Landelijk Centrum Studiekeuze, export van 2026-11-06, opgehaald op 2026-11-06, sha256 d24dba1f4eba. Er is gebruik gemaakt van de data van Landelijk Centrum Studiekeuze.",
     "voorlopig": false,
     "voorlopig_jaren": [],
+    "vermelding": "Studiekeuzedatabase 26.6 (NSE 2026; studieverloop uit 1cijferHO 2025; arbeidsmarkt uit CBS-microdata en de NAE/HBO-monitor; bewerkt door LCSK), Landelijk Centrum Studiekeuze, export van 2026-11-06, opgehaald op 2026-11-06, sha256 d24dba1f4eba. Er is gebruik gemaakt van de data van Landelijk Centrum Studiekeuze.",
     "opgehaald_op": "2026-11-06T06:00:00+00:00"
    }
   ]
@@ -549,9 +549,9 @@
     "last_modified": null,
     "peilmoment": "versie 26.6, export van 2026-11-06, NSE 2026, 1cijferHO 2025/26",
     "peildatum": null,
-    "vermelding": "Studiekeuzedatabase 26.6 (NSE 2026; studieverloop uit 1cijferHO 2025; arbeidsmarkt uit CBS-microdata en de NAE/HBO-monitor; bewerkt door LCSK), Landelijk Centrum Studiekeuze, export van 2026-11-06, opgehaald op 2026-11-06, sha256 d24dba1f4eba. Er is gebruik gemaakt van de data van Landelijk Centrum Studiekeuze.",
     "voorlopig": false,
     "voorlopig_jaren": [],
+    "vermelding": "Studiekeuzedatabase 26.6 (NSE 2026; studieverloop uit 1cijferHO 2025; arbeidsmarkt uit CBS-microdata en de NAE/HBO-monitor; bewerkt door LCSK), Landelijk Centrum Studiekeuze, export van 2026-11-06, opgehaald op 2026-11-06, sha256 d24dba1f4eba. Er is gebruik gemaakt van de data van Landelijk Centrum Studiekeuze.",
     "opgehaald_op": "2026-11-06T06:00:00+00:00"
    }
   ]
