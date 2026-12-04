@@ -8,6 +8,7 @@ docs-workflow van CI.
 """
 
 import re
+from fnmatch import fnmatchcase
 from pathlib import Path, PurePosixPath
 
 import pytest
@@ -42,15 +43,14 @@ def _exclude_patronen(tekst: str) -> list[str]:
 
 def _is_uitgesloten(rel: str, patronen: list[str]) -> bool:
     """`rel` is een pad relatief aan docs/ met schuine strepen."""
-    pad = PurePosixPath(rel)
     for patroon in patronen:
         if patroon.startswith("/"):
-            if pad.full_match(patroon[1:]):
+            if fnmatchcase(rel, patroon[1:]):
                 return True
         elif "/" in patroon.rstrip("/"):
-            if pad.full_match(patroon):
+            if fnmatchcase(rel, patroon):
                 return True
-        elif pad.full_match(patroon) or pad.full_match(f"**/{patroon}"):
+        elif fnmatchcase(PurePosixPath(rel).name, patroon):
             return True
     return False
 
