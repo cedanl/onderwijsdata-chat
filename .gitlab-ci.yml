@@ -230,6 +230,8 @@ frontend:
     - npx vitest run
     # De eerste load (/login) blijft klein: Plotly en co. horen in de lazy chunks (#110).
     - npm run budget
+    # De build schrijft het overzicht van de gebundelde npm-pakketten en hun licenties (dist/licenties.md).
+    - node scripts/licentieOverzicht.js
     # De e2e-evals draaien niet in CI, hun poort en scores wel: zonder app en zonder LLM (CH-28, #36).
     - cd .. && node --test tests/e2e/score-unit.mjs tests/e2e/refusal-unit.mjs tests/e2e/rapport-unit.mjs
 

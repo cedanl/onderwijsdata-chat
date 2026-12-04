@@ -16,6 +16,8 @@ import { NIEUW_TABBLAD, promptLibraryStart } from '../promptLibrary'
 
 const EUPL_URL = 'https://eupl.eu/1.2/nl/'
 const CC_BY_URL = 'https://creativecommons.org/licenses/by/4.0/deed.nl'
+// Het overzicht dat vite build schrijft (build.license) en frontend_static.py als tekst serveert.
+const LICENTIES_URL = '/licenties.md'
 const LICENTIE_LINK = { color: 'var(--muted-text)', textDecoration: 'underline' }
 
 const VOORDEEL_ICONEN = {
@@ -169,7 +171,8 @@ export default function HomePage({ dashboardsEnabled = false, feedbackEnabled = 
             <a href={EUPL_URL} target="_blank" rel="noopener noreferrer" style={LICENTIE_LINK}>EUPL-1.2</a>.
             {' '}De getoonde data en teksten volgen de licentie van hun bron, bijvoorbeeld{' '}
             <a href={CC_BY_URL} target="_blank" rel="noopener noreferrer" style={LICENTIE_LINK}>CC BY 4.0</a>
-            {' '}bij CBS en UWV.<br />Maak bij gebruik van dit werk vermelding van de volgende referentie:{' '}
+            {' '}bij CBS en UWV. De meegeleverde open-sourcepakketten staan met hun licentie in het{' '}
+            <a href={LICENTIES_URL} target="_blank" rel="noopener noreferrer" style={LICENTIE_LINK}>licentieoverzicht</a>.<br />Maak bij gebruik van dit werk vermelding van de volgende referentie:{' '}
             <em data-onderdeel="referentie">{citeerReferentie({ versie, url: window.location.origin })}</em>
           </p>
         </div>

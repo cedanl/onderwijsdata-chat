@@ -73,6 +73,11 @@ Gebruik de `Dockerfile` in de repo; die bouwt in drie stappen:
 3. het runtime-image (`python:3.14-slim`): alleen de `.venv`, de code en de gebouwde frontend, als non-root `appuser`,
    gestart met `.venv/bin/uvicorn server:app --no-server-header --timeout-graceful-shutdown 45`.
 
+`npm run build` schrijft naast de app `frontend/dist/licenties.md`: de gebundelde npm-pakketten met naam, versie,
+licentie en licentietekst (`build.license` in `frontend/vite.config.js`). De app serveert het op de vaste URL
+`/licenties.md` als `text/markdown`, nooit als de app-shell; de voet van de homepage linkt ernaar. CI faalt als het
+overzicht na de build ontbreekt of React, Plotly of Chart.js niet noemt (`frontend/scripts/licentieOverzicht.js`).
+
 ```bash
 docker build -t onderwijsdata-chat .
 ```

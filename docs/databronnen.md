@@ -19,6 +19,7 @@ De assistent haalt data op uit drie open bronnen: **CBS, DUO en RIO**. De juiste
 | Eigenschap | Details |
 |------------|---------|
 | Toegang | CBS Open Data OData API |
+| Licentie | CC BY 4.0, voor alle CBS-tabellen ([copyright van CBS](https://www.cbs.nl/nl-nl/over-ons/website/copyright)); de catalogus noemt de licentie per tabel |
 | Catalogus | [catalogus/cbs](https://cedanl.github.io/onderwijsdata-chat/catalogus/cbs/) |
 | Pakket | `onderwijsbronnen.cbs` (eerder het pakket `onderwijsdata`), in deze repo onder `packages/onderwijsbronnen`; de versie staat in `/version` onder `catalogus`, met de commit waaruit hij komt |
 | Granulariteit | Nationaal, regionaal, per onderwijstype |
@@ -39,6 +40,7 @@ De assistent haalt data op uit drie open bronnen: **CBS, DUO en RIO**. De juiste
 | Eigenschap | Details |
 |------------|---------|
 | Toegang | RIO LOD (Linked Open Data) API v3 (`https://lod.onderwijsregistratie.nl/api/rio/v3`; v2 is op 19-10-2026 verwijderd) |
+| Licentie | Onbekend: de LOD-API van DUO (`https://lod.onderwijsregistratie.nl/api/rio/v3`) heeft geen licentieverklaring die we hebben kunnen bevestigen; de CC0-verklaring van DUO geldt voor de open onderwijsdata op [onderwijsdata.duo.nl](https://onderwijsdata.duo.nl/) |
 | Catalogus | [catalogus/rio](https://cedanl.github.io/onderwijsdata-chat/catalogus/rio/) |
 | Pakket | `onderwijsbronnen.duo` en `onderwijsbronnen.rio` (eerder het pakket `riodata`), in deze repo onder `packages/onderwijsbronnen`; de versie staat in `/version` onder `catalogus`, met de commit waaruit hij komt |
 | Inhoud | Instellingen, locaties, opleidingen, besturen |
@@ -272,6 +274,7 @@ De chat werkt voor mbo, hbo en wo; po, so en vo vallen buiten het profiel. Daaro
 | Eigenschap | Details |
 |------------|---------|
 | Toegang | Via DataverseNL (`onderwijsbronnen.roa`, AIS 2030) |
+| Licentie | CC BY 4.0 (DataverseNL, doi:10.34894/DVQTOG) |
 | Inhoud | Schoolverlatersinformatie en arbeidsmarktprognoses per opleidingsniveau, -sector, -subsector en -type (ONR2019) |
 | Formaat | Landelijke referentiewaarden; de prognose per niveau, sector en subsector ook per arbeidsmarktregio (35) en provincie (12); het opleidingstype alleen landelijk |
 
@@ -608,6 +611,7 @@ de dag waarop ze zijn nagelezen. In de chat via `get_collegegeld`, één studiej
 | Eigenschap | Details |
 |------------|---------|
 | Toegang | wetten.overheid.nl, de wettekst; geen API, de tabel staat in de repo |
+| Licentie | Geen: op wetten en besluiten van de overheid rust geen auteursrecht ([artikel 11 Auteurswet](https://wetten.overheid.nl/BWBR0001886)); de bron is [BWBR0024005](https://wetten.overheid.nl/BWBR0024005) |
 | Inhoud | Wettelijk collegegeld per studiejaar: voltijd, en minimum en maximum voor deeltijd en duaal |
 | Formaat | Vaste tabel in `tools/collegegeld.py`, met BWBR-ID, versiedatum en ophaaldatum |
 | Koppeling | Studiejaar (startjaar) |
@@ -646,6 +650,7 @@ bestaat geen open personeelsbestand per instelling, en de tool zegt dat bij zo'n
 | Eigenschap | Details |
 |------------|---------|
 | Toegang | universiteitenvannederland.nl, downloadpagina; hergebruik nog niet bevestigd door UNL |
+| Licentie | Onbekend: de [downloadpagina](https://www.universiteitenvannederland.nl/downloadbare-gegevens-personeel) noemt geen licentie ("De universiteiten zijn eigenaar van deze gegevens"); daarom alleen op test |
 | Inhoud | fte per functiecategorie en vast/tijdelijk (Tabel 1), personen per leeftijdsklasse (Tabel 9), per universiteit |
 | Formaat | xlsx met draaitabellen, één editie per jaar (mei tot november); runtime-cache van 24 uur, geen opslag |
 | Koppeling | BRIN-code (`brincode` in de caches), via het register van de chat |
