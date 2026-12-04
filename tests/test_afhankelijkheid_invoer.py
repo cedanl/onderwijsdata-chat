@@ -21,7 +21,9 @@ def _oud(frame: object) -> set[Decimal]:
     """De oude `_uit_frame`, letterlijk: de JSON van de hele tabel."""
     if not isinstance(frame, pd.DataFrame):
         return set()
-    return _getallen(frame.to_json(orient="values", default_handler=str))
+    tekst = frame.to_json(orient="values", default_handler=str)
+    assert tekst is not None  # zonder pad geeft to_json de tekst
+    return _getallen(tekst)
 
 
 def _gemengd(rng: random.Random, rijen: int) -> pd.DataFrame:
