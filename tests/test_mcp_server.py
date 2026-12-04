@@ -383,6 +383,44 @@ def test_een_nieuwe_domeinregel_buiten_de_datatools_valt_op():
     assert "`nieuw-p01`" in mcp_server.bronregels_tekst(met("nieuw-p01", "p01hoinges"))
 
 
+def test_een_nieuwe_telregel_buiten_de_datatools_valt_op():
+    """Dezelfde bewaking voor een telregel: voor een bestand dat de datatools laden staat hij met zijn tekst in
+    `bronregels`, voor een ander bestand is hij een ontbrekende regel tot hij een uitzondering heeft."""
+    import dataclasses
+    from datetime import date
+
+    from core import domeinregels
+
+    regels = domeinregels.laad()
+
+    def met(regel_id: str, dataset: str) -> domeinregels.Domeinregels:
+        nieuw = domeinregels.Telregel(
+            id=regel_id,
+            bron="test",
+            gecontroleerd=date(2026, 12, 4),
+            datasets=(dataset,),
+            kolommen=("X",),
+            regel="Een eenheid is één X.",
+        )
+        return dataclasses.replace(regels, telregels=(*regels.telregels, nieuw))
+
+    assert mcp_server.ontbrekende_domeinregels(met("tel-p04", "p04hogdipl")) == ["tel-p04"]
+    assert mcp_server.ontbrekende_domeinregels(met("tel-p01", "p01hoinges")) == []
+    tekst = mcp_server.bronregels_tekst(met("tel-p01", "p01hoinges"))
+    assert "Een eenheid is één X. (domeinregel `tel-p01`)" in tekst
+
+
+def test_de_telregel_van_het_opleidingsaanbod_is_uitgezonderd_met_reden():
+    """mbo_opleidingsaanbod laden de datatools niet; dataset_details geeft de telregel al als `telregels`."""
+    from core import domeinregels
+    from tools import kernvragen
+
+    ids = {regel.id for regel in domeinregels.laad().telregels}
+    assert "mbo-opleidingsaanbod-opleiding" in ids
+    assert "mbo-opleidingsaanbod-opleiding" in mcp_server.BRONREGELS_UITGEZONDERD
+    assert "mbo_opleidingsaanbod" not in kernvragen.DATASETS
+
+
 def test_bronregels_hebben_geen_tekst_die_in_de_client_actief_wordt():
     tekst = mcp_server.bronregels_tekst()
     assert not any(teken in tekst.replace("\\[", "").replace("\\]", "") for teken in "<>[]")

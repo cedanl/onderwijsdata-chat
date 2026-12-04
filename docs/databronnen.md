@@ -187,7 +187,11 @@ telling gebruikt dezelfde dagcache als de vergelijking per instelling.
 
 - **Locaties:** `mbo_opleidingsaanbod`, DUO's dagelijkse export van het RIO-aanbod per onderwijslocatie (plaats en
   aanbieder, `ONDERWIJSAANBIEDERID`). RIO zelf filtert locaties niet op plaats: de lijst telt 13.655 locaties in pagina's
-  van 100. De plaatsnamen zijn die van RIO (nagegaan voor alle 570 mbo-locaties).
+  van 100. De plaatsnamen zijn die van RIO (nagegaan voor alle 570 mbo-locaties). Een opleiding in dit bestand is één
+  `ERKENDEOPLEIDINGSCODE` (crebo) met `OPLEIDINGSEENHEID_TYPE` = `MBOKWALIFICATIE`; het niveau komt uit `MBONIVEAU`, en
+  een rij is één aangeboden opleiding per locatie en leerweg (`AANGEBODEN_OPLEIDINGCODE`). Unieke namen of eigen namen
+  tellen geeft een ander getal. Die telregel staat in `data/domeinregels.toml`, want de DUO-metadata noemt geen
+  teleenheid; hij staat onder het antwoord in het Telling-blok en in `dataset_details`.
 - **Aanbieder → BRIN:** RIO, `/erkenningen/{brin}/organisatorische-eenheden` (`onderwijsbronnen.rio.onderwijsaanbieders`), voor
   alle instellingen in het bestand in één lading. De andere routes in RIO zijn niet bruikbaar (05-11-2026): de
   locatiegebruiken dragen bij 459 van de 570 mbo-locaties geen erkenning, `/organisatorische-eenheden/{aanbieder}/erkenningen`

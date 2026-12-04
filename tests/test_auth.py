@@ -285,6 +285,26 @@ def test_refresh_zonder_token_blijft_400(oidc_auth_client, body):
     assert resp.json() == {"detail": "Token ontbreekt"}
 
 
+def test_refresh_met_login_token_bij_wachtwoordlogin_naast_oidc(oidc_auth_client, auth_module, monkeypatch):
+    """Gemengde opzet: CHAT_USERS en OIDC aan. Een token uit /login vernieuwt via /refresh, net als een SRAM-token."""
+    import routes.auth
+
+    monkeypatch.setenv("CHAT_USERS", "alice:geheim")
+    monkeypatch.setattr(routes.auth, "USERS", auth_module.parse_users("alice:geheim"))
+
+    login = oidc_auth_client.post("/api/auth/login", json={"username": "alice", "password": "geheim"})
+    assert login.status_code == 200, login.text
+    login_token = login.json()["token"]
+
+    resp = oidc_auth_client.post("/api/auth/refresh", json={"token": login_token})
+    assert resp.status_code == 200, resp.text
+    nieuw = resp.json()["token"]
+    assert isinstance(nieuw, str) and nieuw
+    assert auth_module.verify_token(nieuw) == "alice"
+    assert auth_module.session_start(nieuw) == auth_module.session_start(login_token)
+    assert resp.json()["user"]["username"] == "alice"
+
+
 def test_refresh_met_geldig_token_geeft_een_nieuw(oidc_auth_client, auth_module):
     resp = oidc_auth_client.post("/api/auth/refresh", json={"token": auth_module.make_token("alice")})
     assert resp.status_code == 200

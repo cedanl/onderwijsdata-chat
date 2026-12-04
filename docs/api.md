@@ -81,8 +81,8 @@ of een gereserveerd pad als `/docs`, `/openapi.json` of `/status`, geeft 404 `{"
 | `GET` | `/api/auth/oidc/login` | Start SRAM-login: redirect naar de OIDC-provider, met PKCE (S256) en een nonce |
 | `GET` | `/api/auth/oidc/callback` | Callback van de provider; stuurt terug naar de app met het token in het fragment (`/#token=…`), nooit in de query. Controleert het `id_token` (handtekening, `iss`, `aud`, `exp`, `nonce`); bij een ongeldige login 400 zonder token (SECURITY.md S28) |
 | `GET` | `/api/auth/session` | Of het token in `Authorization: Bearer …` nog geldt: 204 ja, 401 nee (ontbreekt, ongeldig, verlopen of ingetrokken). Altijd zonder body en zonder gebruikersgegevens; met en zonder OIDC. Zonder authenticatie 204; bij een databasestoring 500 |
-| `GET` | `/api/auth/user` | Gebruikersinfo (naam, instelling) bij het token in `Authorization: Bearer …` — alleen als OIDC is ingesteld |
-| `POST` | `/api/auth/refresh` | Vernieuwt een token vóór het verloopt, nooit voorbij `SESSION_MAX_HOURS` na inloggen — alleen als OIDC is ingesteld |
+| `GET` | `/api/auth/user` | Gebruikersinfo (naam, instelling) bij het token in `Authorization: Bearer …` — alleen als OIDC is ingesteld; dan ook voor een token uit `/api/auth/login` (wachtwoordlogin naast SRAM) |
+| `POST` | `/api/auth/refresh` | Vernieuwt een token vóór het verloopt, nooit voorbij `SESSION_MAX_HOURS` na inloggen — alleen als OIDC is ingesteld; dan ook voor een token uit `/api/auth/login` |
 | `POST` | `/api/auth/logout` | Trekt het token in `Authorization: Bearer …` server-side in. Geeft 204, ook zonder of met een ongeldig token; bij een databasestoring 500 |
 
 Zie [Configuratie → SURF SRAM-login](configuratie/index.md#surf-sram-login-oidc) voor de benodigde variabelen.

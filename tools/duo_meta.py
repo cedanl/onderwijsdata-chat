@@ -28,6 +28,15 @@ def regels() -> domeinregels.Domeinregels:
     return domeinregels.laad()
 
 
+def telregels(dataset_id: str) -> tuple[str, ...]:
+    """Wat een eenheid in de dataset is, uit de domeinregels (telregel); leeg als er geen is.
+
+    Niet uit _teldefinitie: dat komt uit het CKAN-record, dat bij elke verversing wordt overschreven en voor
+    bestanden als mbo_opleidingsaanbod geen teleenheid heeft.
+    """
+    return tuple(r.regel for r in regels().telregels if dataset_id in r.datasets)
+
+
 @cache
 def _records() -> dict[str, dict]:
     return {r["_ckan_id"]: r for r in _duo_bron.catalogusrecords() if r.get("_ckan_id")}
@@ -111,8 +120,10 @@ def beschrijving_onvolledig(entry: dict) -> bool:
     return status is not None and status != "ok"
 
 
-def metadata(entry: dict, profiel: dict | None = None, geladen: bool = False) -> dict:
+def metadata(entry: dict, profiel: dict | None = None, geladen: bool = False, dataset_id: str | None = None) -> dict:
     """De velden die get_duo_data en dataset_details meegeven; alleen wat er is.
+
+    De telregels komen uit de domeinregels, voor `dataset_id` (standaard het _ckan_id van `entry`).
 
     De publicatieregel uit de beschrijving blijft altijd staan. Is de data geladen
     (`geladen`), dan komen ernaast het waargenomen `profiel` van het bestand en de
@@ -123,6 +134,8 @@ def metadata(entry: dict, profiel: dict | None = None, geladen: bool = False) ->
         velden["teldefinitie"] = definitie
     elif melding := ander_onderwijstype(entry):
         velden["teldefinitie_niet_gebruikt"] = melding
+    if eenheid := telregels(dataset_id or entry.get("_ckan_id") or ""):
+        velden["telregels"] = list(eenheid)
     if regels := publicatieregels(entry):
         velden["publicatieregels"] = regels
         if geladen:

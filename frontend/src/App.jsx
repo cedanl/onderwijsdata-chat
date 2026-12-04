@@ -144,8 +144,9 @@ function AppShell() {
           return  // Not authenticated
         }
 
-        // Fetch user info from server (SDP/OIDC only)
-        // Zonder OIDC (wachtwoordlogin of geen login) geeft het endpoint 404 en valt dit terug op localStorage
+        // Fetch user info from server (bestaat alleen met OIDC ingesteld)
+        // Zonder OIDC (alleen wachtwoordlogin of geen login) geeft het endpoint 404 en valt dit terug op localStorage.
+        // Met OIDC aan werkt het ook voor een token uit de wachtwoordlogin: dan start ook hier de verversing.
         try {
           const userInfo = await fetchUserInfo(token)
           if (!getToken()) return  // The server refused the token: the session has ended
@@ -155,7 +156,7 @@ function AppShell() {
             // Start token refresh timer (refresh 5 min before expiration)
             startTokenRefreshTimer(token)
           } else {
-            // Geen OIDC (het endpoint bestaat niet) of de server faalde
+            // Geen OIDC ingesteld (het endpoint bestaat niet) of de server faalde
             // Fallback to localStorage if available
             const stored = getStoredUserInfo()
             if (stored) {

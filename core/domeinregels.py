@@ -1,7 +1,8 @@
 """De domeinregels voor DUO-data, uit data/domeinregels.toml (#363).
 
 Regels die de tools afdwingen: de -1-sentinel, correcties op kolombeschrijvingen, bestanden
-waarvan de plaatskolommen de vestiging zijn en de OPLEIDINGSVORM-codes. Elke regel heeft een
+waarvan de plaatskolommen de vestiging zijn, de OPLEIDINGSVORM-codes en wat een bestand telt (telregel,
+voor bestanden zonder teleenheid in de DUO-metadata). Elke regel heeft een
 id, een bron en de datum waarop hij tegen die bron is nagegaan. Een databeheerder wijzigt het
 bestand, niet de code; tests/test_domeinregels.py loopt over elke regel (docs/domeinregels.md).
 
@@ -76,14 +77,33 @@ class HerkomstIsVestiging(Regel):
 
 
 @dataclass(frozen=True)
+class Telregel(Regel):
+    """Wat één eenheid in een bestand is, voor het Telling-blok; de DUO-metadata noemt geen teleenheid.
+
+    `kolommen` zijn de kolommen die de regel noemt: het contract controleert ze tegen de catalogus.
+    """
+
+    datasets: tuple[str, ...]
+    kolommen: tuple[str, ...]
+    regel: str
+
+
+@dataclass(frozen=True)
 class Domeinregels:
     sentinel: Sentinelregel
     opleidingsvorm: Opleidingsvormregel
     kolomcorrecties: tuple[Kolomcorrectie, ...]
     herkomst_is_vestiging: tuple[HerkomstIsVestiging, ...]
+    telregels: tuple[Telregel, ...] = ()
 
     def alle(self) -> tuple[Regel, ...]:
-        return (self.sentinel, self.opleidingsvorm, *self.kolomcorrecties, *self.herkomst_is_vestiging)
+        return (
+            self.sentinel,
+            self.opleidingsvorm,
+            *self.kolomcorrecties,
+            *self.herkomst_is_vestiging,
+            *self.telregels,
+        )
 
 
 # Per regelsoort de klasse, en of het bestand er precies één ([soort]) of een lijst ([[soort]]) van heeft.
@@ -93,6 +113,7 @@ _SOORTEN: dict[str, tuple[type[Regel], bool]] = {
     "opleidingsvorm": (Opleidingsvormregel, False),
     "kolomcorrectie": (Kolomcorrectie, True),
     "herkomst_is_vestiging": (HerkomstIsVestiging, True),
+    "telregel": (Telregel, True),
 }
 _SOORTNAAM = {klasse: soort for soort, (klasse, _) in _SOORTEN.items()}
 
@@ -248,6 +269,7 @@ def _valideer(ruw: dict) -> Domeinregels:
         opleidingsvorm=_van(per_soort["opleidingsvorm"], Opleidingsvormregel)[0],
         kolomcorrecties=_van(per_soort["kolomcorrectie"], Kolomcorrectie),
         herkomst_is_vestiging=_van(per_soort["herkomst_is_vestiging"], HerkomstIsVestiging),
+        telregels=_van(per_soort["telregel"], Telregel),
     )
     _uniek(regels.alle(), lambda r: [r.id], "id '{sleutel}' staat ook bij een andere regel ({soort})")
     _uniek(
@@ -256,6 +278,7 @@ def _valideer(ruw: dict) -> Domeinregels:
         "kolom {sleutel[1]} van {sleutel[0]} heeft al een correctie in regel '{ander}'",
     )
     _uniek(regels.herkomst_is_vestiging, lambda r: r.datasets, "dataset {sleutel} staat al in regel '{ander}'")
+    _uniek(regels.telregels, lambda r: r.datasets, "dataset {sleutel} heeft al een telregel in regel '{ander}'")
     return regels
 
 
