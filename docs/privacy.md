@@ -187,8 +187,7 @@ plaats in de code en de versie, zonder fouttekst en niet gekoppeld aan een accou
 
 openEDUdata+ is een project van CEDA (Npuls). De verwerkingsverantwoordelijke is de deelnemende instelling
 (besluit 19-10-2026). Met een privacyvraag kan een gebruiker terecht bij die instelling: bij de
-privacycontactpersoon of de functionaris gegevensbescherming (FG) van de instelling. Het projectteam van CEDA is er
-alleen voor vragen over de demo zelf.
+privacycontactpersoon of de functionaris gegevensbescherming (FG) van de instelling.
 
 ## Open punten
 
