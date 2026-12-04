@@ -127,6 +127,10 @@ Let op:
 
 Procedure: `docs/promoten.md`. CI-poort `env:promotion-ladder` bewaakt de pin.
 
+**CI-tools gepind op versie; Renovate volgt ze; uv in CI = uv in de Dockerfile.** De versies staan als variabelen
+bovenin `.gitlab-ci.yml`, elk onder een `# renovate:`-regel (customManager in `renovate.json`); `tests/test_ci_pins.py`
+controleert het.
+
 See `manifests/README.md` and `docs/test-environment.md` for details.
 
 **When you're done:**
