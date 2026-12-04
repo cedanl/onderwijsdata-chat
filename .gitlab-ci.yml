@@ -224,7 +224,7 @@ frontend:
     - if: $CI_COMMIT_TAG
   needs: []
   image:
-    name: node:26-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f
+    name: node:26-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb
   cache:
     key:
       files:
@@ -258,7 +258,7 @@ eval:bronwaarheid:
   needs: []
   allow_failure: true
   image:
-    name: node:26-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f
+    name: node:26-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb
   variables:
     TEST_MODELS: azure_ai/claude-sonnet-5-5
     TEST_REPEATS: "3"
@@ -525,7 +525,7 @@ audit:npm:
   needs: []
   allow_failure: true
   image:
-    name: node:26-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f
+    name: node:26-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb
   script:
     # Leest alleen package-lock.json en de npm-advisorydatabase; geen npm ci nodig.
     - cd frontend
