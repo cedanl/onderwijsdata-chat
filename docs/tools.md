@@ -1271,6 +1271,12 @@ of `concat` die tabellen van twee of meer keys samenvoegt (`df` plus `store_get`
 tussenliggende namen). Die melding noemt de keys, `relatie` en `koppel_data`. Het is een patroonwacht: `map`,
 `isin` of een opzoeking in een dict over twee keys ziet ze niet. Het script draait daarna in een eigen proces zonder geheimen, netwerk of schrijfrechten, met limieten op CPU-tijd en geheugen en een time-out van 10 seconden. Beschikbare namen: `pd`, `np`, `math`, `px`, `go`, `df` en `store_get`. De afscherming is geen beveiligingsgrens: het model kan willekeurige Python laten uitvoeren binnen de sandbox.
 
+De 10 seconden gelden per script, niet voor de hele aanroep. Na het script volgen de afhankelijkheidstoets (het script
+nog twee keer, op verstoorde invoer, elk met dezelfde time-out) en de terugrekencontrole. De hele aanroep heeft geen
+eigen time-out: de terugrekencontrole stopt pas bij een stop van de gebruiker of bij de tijdsgrens van de run
+(`RUN_TIMEOUT_S`, standaard 300 seconden). Een test bewaakt dat `run_analysis` en `compute_kpi` op vijf DUO-jaarbestanden met hun
+totaalbestanden, terugrekencontrole inbegrepen, binnen 10 seconden klaar zijn.
+
 ---
 
 ## create_plot
