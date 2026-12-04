@@ -183,7 +183,9 @@ def test_de_uwv_teksten_zeggen_momentopname_niet_snapshot():
     from onderwijsbronnen import uwv
 
     [record] = uwv.catalogusrecords()
-    n = int(re.search(r"(\d+) wekelijkse", record["frequentie"])[1])  # het aantal uit de catalogus
+    aantal = re.search(r"(\d+) wekelijkse", record["frequentie"])  # het aantal uit de catalogus
+    assert aantal is not None
+    n = int(aantal[1])
     assert n == 181
     assert _bron(data, "uwv")["frequentie"] == f"Historisch — {n} wekelijkse momentopnamen, gestopt mei 2023"
 
