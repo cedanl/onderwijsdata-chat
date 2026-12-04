@@ -7,7 +7,9 @@ de app die zin zelf onder het antwoord, één keer, en noemt de bronregel per on
 
 import asyncio
 import importlib
+import itertools
 import json
+import re
 from unittest.mock import patch
 
 import pandas as pd
@@ -228,3 +230,86 @@ def test_een_beurt_met_get_roa_benchmark_toont_de_regel_in_het_antwoord(monkeypa
     assert einde["content"].count(terugval) == 1
     assert f"{KOP} {terugval}" in einde["content"]
     assert any("prognose tot 2030: Midden-Utrecht" in b for b in einde["bronnen"])
+
+
+# Een ho-resultaat (#1391): elk blok (niveau, gekoppelde subsector, opleidingstype) heeft zijn eigen `herkomst`. Los
+# zeiden hun zinnen over de prognose eerst "voor de regio" en dan "landelijk"; de regel noemt nu per laag wat landelijk is.
+_ONDERDELEN = {"schoolverlaters": "schoolverlaters (SIS 2025)", "prognose_tot_2030": "prognose tot 2030"}
+_LAGEN = ["niveau", "subsector", "opleidingstype"]
+
+
+def _ho_resultaat(herkomsten: dict[str, dict[str, str]], regio: str = "Groningen") -> str:
+    def blok(laag):
+        herkomst = herkomsten[laag]
+        uit = {"regio": regio, "herkomst": herkomst}
+        if terug := [k for k, r in herkomst.items() if r == "Nederland"]:
+            namen = " en ".join(_ONDERDELEN[k] for k in terug)
+            uit["terugval"] = f"ROA heeft voor {regio} geen cijfers voor {namen}; daar staan de landelijke cijfers."
+        return uit
+
+    ho = {
+        "onderdeel": "GEDRAG_EN_MAATSCHAPPIJ",
+        "koppeling": {"Bachelor": {"ongekoppeld": "-"}, "Master, doctor": {"subsector": "Master - gm"}},
+        "categorie": blok("subsector"),
+        "opleidingstype": blok("opleidingstype"),
+    }
+    return json.dumps({"dataset": ROA_ID, "sis": "SIS 2025", **blok("niveau"), "ho_opleiding": ho})
+
+
+def _paren(deel: str, tussen: str) -> set[tuple[str, str]]:
+    """De (onderdeel, laag)-paren uit "schoolverlaters (SIS 2025) en prognose tot 2030 per niveau en subsector"."""
+    paren = set()
+    for groep in deel.split(tussen):
+        namen, lagen = groep.split(" per ")
+        for naam in _ONDERDELEN.values():
+            if naam in namen:
+                paren |= {(naam, laag) for laag in re.split(r", | en ", lagen)}
+    return paren
+
+
+_COMBINATIES = [
+    {laag: dict(zip(_ONDERDELEN, regios, strict=True)) for laag, regios in zip(_LAGEN, combinatie, strict=True)}
+    for combinatie in itertools.product(itertools.product(["Groningen", "Nederland"], repeat=2), repeat=3)
+]
+
+
+@pytest.mark.parametrize("herkomsten", _COMBINATIES)
+def test_de_regio_regel_noemt_een_laag_alleen_landelijk_als_zijn_blok_dat_is(herkomsten):
+    tekst = met_terugval(_ANTWOORD, [_ho_resultaat(herkomsten)])
+
+    landelijk = {(_ONDERDELEN[k], laag) for laag, h in herkomsten.items() for k, r in h.items() if r == "Nederland"}
+    regionaal = {(_ONDERDELEN[k], laag) for laag, h in herkomsten.items() for k, r in h.items() if r != "Nederland"}
+    if not landelijk:
+        assert tekst == _ANTWOORD
+        return
+    [_, regel] = tekst.split(f"\n\n{KOP} ")
+    assert regel.startswith("ROA heeft voor Groningen geen cijfers voor ")
+    landelijk_deel, rest = regel.removeprefix("ROA heeft voor Groningen geen cijfers voor ").split(
+        "; daar staan de landelijke cijfers."
+    )
+    assert _paren(landelijk_deel, ", en voor ") == landelijk
+    if regionaal:
+        assert _paren(rest.split(" Wel voor Groningen: ")[1].removesuffix("."), "; ") == regionaal
+    else:
+        assert "Wel voor" not in rest
+    assert ("niet per regio" in rest) == any(laag == "opleidingstype" for _, laag in landelijk)
+    # Eén zin over het landelijke deel: de losse zinnen per blok staan er niet naast.
+    assert regel.count("geen cijfers voor") == 1
+
+
+def test_een_overgeschreven_blokzin_van_een_ho_resultaat_vervalt():
+    """Schreef het model de losse zin van het typeblok over ("geen cijfers voor ... prognose tot 2030"), dan blijft
+    alleen de laag-bewuste regel staan: die zin zei zonder laag dat de prognose voor Groningen landelijk is."""
+    herkomsten = {
+        "niveau": {"schoolverlaters": "Nederland", "prognose_tot_2030": "Groningen"},
+        "subsector": {"schoolverlaters": "Nederland", "prognose_tot_2030": "Groningen"},
+        "opleidingstype": {"schoolverlaters": "Nederland", "prognose_tot_2030": "Nederland"},
+    }
+    result = _ho_resultaat(herkomsten)
+    blokzin = json.loads(result)["ho_opleiding"]["opleidingstype"]["terugval"]
+
+    tekst = met_terugval(f"{_ANTWOORD} {blokzin}", [result])
+
+    assert blokzin not in tekst
+    assert tekst.startswith(_ANTWOORD)
+    assert tekst.count(KOP) == 1
