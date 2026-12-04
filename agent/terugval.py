@@ -62,7 +62,9 @@ def _ho_zin(parsed: dict) -> str | None:
     landelijk: dict[str, list[str]] = {}
     regionaal: dict[str, list[str]] = {}
     for laag, blok in _ho_lagen(parsed):
-        herkomst = blok.get("herkomst") if isinstance(blok.get("herkomst"), dict) else {}
+        herkomst = blok.get("herkomst")
+        if not isinstance(herkomst, dict):
+            continue
         for sleutel, plek in herkomst.items():
             if sleutel == ROA_SCHOOLVERLATERS_OUD:
                 naam = "schoolverlaters (SIS 2024)"
