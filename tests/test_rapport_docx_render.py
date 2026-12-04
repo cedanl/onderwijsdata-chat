@@ -235,7 +235,6 @@ def test_tekens_die_xml_niet_toestaat_gaan_eruit():
     assert _alineas(_document(html, {})[0])[1:] == [("Heading 2", "Onderzoeksvraag"), ("Onderzoeksvraag", "abc d")]
 
 
-
 # ── Alternatieve tekst voor grafiek en logo (#1410) ─────────────────────────────────────────────────────────────
 
 _WP = "{http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing}"
