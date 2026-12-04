@@ -1,7 +1,7 @@
 """Rapportdatum, manifest en RIO-peildatum volgen de Nederlandse kalender, niet de UTC-klok van de pod (#1416)."""
 
 import re
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
@@ -28,7 +28,7 @@ def test_helper_rekent_om_naar_europe_amsterdam():
 
 
 def test_tijdzonedata_is_er():
-    assert ZoneInfo("Europe/Amsterdam").utcoffset(datetime(2026, 1, 1)).total_seconds() == 3600
+    assert datetime(2026, 1, 1, tzinfo=ZoneInfo("Europe/Amsterdam")).utcoffset() == timedelta(hours=1)
 
 
 def test_rapportdatum(vaste_klok):
