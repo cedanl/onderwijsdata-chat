@@ -229,3 +229,25 @@ def test_landelijk_vsv_verwijst_naar_de_definitienoot():
     # #1405: het CBS-cijfer is niet het OCW/DUO-cijfer.
     [regel] = [r for r in _PROMPT.splitlines() if r.startswith("- VSV / voortijdig schoolverlaten landelijk")]
     assert "definitienoot" in regel and "OCW/DUO" in regel
+
+
+_OUDE_INSTROOMZIN = "voor het eerst staan ingeschreven in een opleiding of instelling"
+
+
+def test_het_definitievoorbeeld_noemt_de_onjuiste_instroomdefinitie_niet():
+    # Eerstejaars zijn personen die voor het eerst in het hoger onderwijs staan ingeschreven, niet
+    # "inschrijvingen in een opleiding of instelling": het model nam die zin letterlijk over.
+    assert _OUDE_INSTROOMZIN not in _PROMPT
+    assert "Eerstejaars inschrijvingen" not in _PROMPT
+    start = _PROMPT.index("**Vermeld kolomdefinities**")
+    blok = _PROMPT[start : _PROMPT.index("Vermeld alleen definities", start)]
+    assert "- **Gediplomeerden**:" in blok
+    assert "`definitie`-veld" in blok
+    assert "**Instroom**" not in blok
+
+
+def test_de_duo_glossary_heeft_geen_instroomdefinitie():
+    from onderwijsbronnen.duo import DUO_COLUMN_GLOSSARY
+
+    assert "INSTROOM" not in DUO_COLUMN_GLOSSARY
+    assert not any(_OUDE_INSTROOMZIN in tekst for tekst in DUO_COLUMN_GLOSSARY.values())

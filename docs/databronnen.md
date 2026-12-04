@@ -123,7 +123,7 @@ in de repo (en dus op de publieke spiegel) valt onder dezelfde regel, met de URL
 |-----------|------------|
 | Prognoses | Studentprognoses MBO, HO |
 | Diplomering | Geslaagden per opleiding, sector |
-| Instroom | Eerstejaars inschrijvingen |
+| Instroom | Eerstejaars (voor het eerst in het hoger onderwijs) |
 | Adressen | Vestigingsadressen instellingen: `adressen_ho` en `adressen_mbo` hebben de besturen in bestand 0 en de instellingen (met BRIN) in bestand 1, de standaard zonder bestandskeuze |
 
 **Bestandskeuze per instelling en jaar (ho):** de ho-datasets `p01hoinges`, `p02ho1ejrs`, `p03hoinschr` en
