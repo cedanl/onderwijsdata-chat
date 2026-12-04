@@ -1,5 +1,5 @@
 {
-  "catalogus_digest": "66441a996b27",
+  "catalogus_digest": "86385a4a6214",
   "catalogusversie": [
     {
       "pakket": "onderwijsbronnen",
@@ -188,7 +188,7 @@
     "uwv-open-match-data",
     "voprognoses"
   ],
-  "gemeten_op": "2026-11-26",
+  "gemeten_op": "2026-12-04",
   "metingen": {
     "mbo/ontwikkel": {
       "n": 22,
