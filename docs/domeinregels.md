@@ -33,7 +33,10 @@ totalen die precies bij die groep horen, uit dezelfde tabel of uit een andere ge
 "Deze cel is door de bron onderdrukt; terugrekenen geven we niet." in plaats van het getal, en de antwoordcontrole
 houdt een antwoord in dat het getal zelf uitrekent. Een verschil van twee totalen die allebei de cel bevatten, blijft
 mogelijk: de cel valt daarin weg. De regel dekt één onderdrukte cel per groep; secundaire onderdrukking bij de bron
-(meer cellen leeg maken zodat geen enkele terug te rekenen is) valt erbuiten.
+(meer cellen leeg maken zodat geen enkele terug te rekenen is) valt erbuiten. De zoektocht rekent per tabel één keer en
+per unieke waarde, niet per cel, en draait in de antwoordcontrole in een thread: ook vijf grote DUO-jaarbestanden houden
+de chat niet stil. Stopt de vraag of haalt ze haar tijdsgrens voordat de controle klaar is, dan geldt het antwoord als
+niet gecontroleerd, met een melding; nooit als geslaagd.
 
 ## Velden
 

@@ -71,6 +71,18 @@ def niet_gecontroleerd(fout_id: str) -> Probleem:
     return probleem
 
 
+def niet_op_tijd() -> Probleem:
+    """De controle is afgebroken omdat de run stopte of zijn tijdsgrens haalde: zacht, net als een controle die niet
+    kon draaien, want er is niets fout bevonden maar ook niets getoetst."""
+    probleem = Probleem(
+        "Niet gecontroleerd: de controle van dit antwoord is afgebroken omdat de vraag stopte of te lang duurde, "
+        "dus de tekst is niet aan de data getoetst."
+    )
+    probleem.niet_gecontroleerd = True
+    probleem.controle = "afgebroken"
+    return probleem
+
+
 def _van(probleem, controle: str) -> Probleem:
     """Het probleem als Probleem, met de naam van de controle die het vond."""
     if not isinstance(probleem, Probleem):

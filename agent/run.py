@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from functools import partial
 
@@ -17,7 +18,7 @@ from core.config import (
 from core.errors import log_interne_fout
 from core.logging_util import tekst_kenmerk
 from core.metrics import meet_herkansing, meet_ingehouden
-from tools import LABELS, SCHEMAS, cbs_standaard, herlaad, ho_markers
+from tools import LABELS, SCHEMAS, afbreken, cbs_standaard, herlaad, ho_markers
 from tools.csv_export import export_key, geen_export_reden
 from tools.verklaring_markers import vraagt_verklaring
 
@@ -65,7 +66,7 @@ from .niet_meegeteld import met_niet_meegeteld
 from .periodetekst import periodecode_als_label
 from .po_vraag import po_vraag
 from .premisse import met_premissezin, premisse_instructie
-from .probleem import INGEHOUDEN, controlenamen, harde, meldingen
+from .probleem import INGEHOUDEN, controlenamen, harde, meldingen, niet_op_tijd
 from .publicatie import ANTWOORD, FIGUUR, log_publicatie
 from .schrappen import zonder_ongedekte_zinnen
 from .scopevraag import Kaart
@@ -577,6 +578,30 @@ async def _bewaar_stap(session: dict, emit: Emit, call: ToolCall, result: str, f
     await _handle_figure(call.name, figure, session, emit)
 
 
+async def _geschrapt_op_tijd(
+    result: LoopResult,
+    check: Callable[[str, list[str]], list[str]],
+    getalcontrole: Callable[[str, list[str]], Sequence[str]],
+    rest_s: float,
+) -> LoopResult:
+    """`zonder_ongedekte_zinnen` in een thread, binnen wat er van de tijdsgrens van de beurt over is.
+
+    Het schrappen draait de getalcontrole per zin en de hele controle op de rest: synchroon hield dat de event loop
+    stil (geen ping, geen /health). Is de tijd op, dan blijft het resultaat zoals het was (met een hard probleem houdt
+    de app het antwoord dan in) en zegt een melding dat het niet gecontroleerd is.
+    """
+    if not harde(result.problems):
+        return result  # dan schrapt zonder_ongedekte_zinnen niets
+    try:
+        async with asyncio.timeout(max(rest_s, 0)):
+            return await afbreken.in_thread(zonder_ongedekte_zinnen, result, check, getalcontrole)
+    except TimeoutError:
+        logger.warning(
+            "SCHRAPPEN AFGEBROKEN na de tijdsgrens van %ss: het antwoord blijft zoals het was", RUN_TIMEOUT_S
+        )
+        return replace(result, problems=[*result.problems, niet_op_tijd()])
+
+
 async def _vroeg_einde(
     result: LoopResult, nieuw: list[dict], messages: list[dict], session: dict, emit: Emit, gestopt: dict
 ) -> str | None:
@@ -930,6 +955,8 @@ async def run(
     def weiger(call: ToolCall, ronde: list[ToolCall]) -> str | None:
         return plankaart.weigering(call, ronde, session, stand)
 
+    # De tijdsgrens van de beurt geldt ook voor het schrappen na de loop: dat draait een controle opnieuw.
+    deadline = asyncio.get_running_loop().time() + RUN_TIMEOUT_S
     with ho_markers.beurtvraag(_poortvraag(messages, session)), cbs_standaard.gesprek(_vragen(messages)):
         async with timebox(emit, stop, RUN_SLOW_S, RUN_TIMEOUT_S) as box:
             try:
@@ -988,7 +1015,7 @@ async def run(
         return einde
 
     # Blijven alleen zinnen met een ongedekt getal over, dan vervalt alleen die zin, niet het antwoord (#619).
-    geschrapt = zonder_ongedekte_zinnen(result, check, getalcontrole)
+    geschrapt = await _geschrapt_op_tijd(result, check, getalcontrole, deadline - asyncio.get_running_loop().time())
     if geschrapt.text != result.text:
         verslag.gecorrigeerd += 1
     result = geschrapt
