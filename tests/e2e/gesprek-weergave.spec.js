@@ -8,7 +8,7 @@ import { handleLoginIfNeeded } from './helpers.js'
 const TIK = 44
 
 const VRAAG_DATA = 'Hoeveel studenten telde het mbo?'
-const VRAAG_LIJN = 'Toon de vacatures per jaar in een lijngrafiek.'
+const VRAAG_LIJN = 'Toon de instroom per jaar in een lijngrafiek.'
 const VRAAG_AFGEBROKEN = 'Hoeveel studenten zijn er in het hbo?'
 
 // Een data-antwoord met een Uitgangspuntregel bovenaan: de eerste regel loopt tot de rechterrand van de kolom, waar
@@ -20,29 +20,47 @@ const DATA_TEKST = [
   'De regionale spreiding is vrijwel hetzelfde als in eerdere jaren, met de meeste studenten in de Randstad.',
 ].join('\n\n')
 
-// Een lijn van vijf punten van 78.000 tot 85.000, zoals tools/plot.py hem tekent: labels boven elk punt.
-const LIJN_Y = [78000, 80500, 82000, 83750, 85000]
+// Een lijn van vijf punten tussen 78.000 en 85.000, zoals tools/plot.py hem tekent (create_plot, chart_type "line",
+// zonder het Plotly-template): labels boven elk punt en een waardeas vanaf nul, dus de labels liggen dicht bij elkaar.
+// De waarden van de audit.
+const LIJN_Y = [84090, 79860, 78040, 84430, 83020]
 const LIJN = {
   data: [{
-    type: 'scatter', mode: 'lines+markers+text', x: ['2020', '2021', '2022', '2023', '2024'], y: LIJN_Y,
-    text: LIJN_Y.map(y => y.toLocaleString('nl-NL')), textposition: 'top center', cliponaxis: false,
-    line: { color: '#2563eb', width: 2 }, name: 'Vacatures',
+    cliponaxis: false, line: { color: '#3D68EC', width: 2 }, marker: { size: 5 }, mode: 'lines+markers+text',
+    text: ['84.090', '79.860', '78.040', '84.430', '83.020'], textposition: 'top center',
+    x: [2020, 2021, 2022, 2023, 2024], y: LIJN_Y, type: 'scatter',
   }],
-  layout: { title: { text: 'Vacatures per jaar' }, xaxis: { type: 'category' } },
+  layout: {
+    font: { family: 'Inter, Arial, sans-serif', size: 13 }, margin: { t: 60, b: 50, l: 70, r: 20 },
+    title: { font: { size: 16, color: '#222' }, text: 'Instroom Albeda per jaar' },
+    xaxis: {
+      title: { text: 'jaar', standoff: 15 }, automargin: true, showgrid: true, gridcolor: '#f0f0f0', linecolor: '#ccc',
+      zeroline: false, type: 'category', categoryorder: 'category ascending',
+    },
+    yaxis: {
+      title: { text: 'instroom', standoff: 15 }, autorangeoptions: { include: [85388.5] }, tickformat: ',', automargin: true,
+      showgrid: true, gridcolor: '#f0f0f0', linecolor: '#ccc', zeroline: false, rangemode: 'tozero',
+    },
+    plot_bgcolor: 'white', paper_bgcolor: 'white', separators: ',.', showlegend: false,
+    meta: {
+      data: [2020, 2021, 2022, 2023, 2024].map((jaar, i) => ({ jaar, instroom: LIJN_Y[i] })),
+      x: 'jaar', y: 'instroom', chart_type: 'line', color_by: null, herkomst: [],
+    },
+  },
 }
 
 const BRONNEN = ['CBS StatLine 85423NED, Studenten; onderwijssoort']
 
 function antwoord(content, { figuur = null } = {}) {
   const events = [{ type: 'message_start' }]
-  if (figuur) events.push({ type: 'figure', label: 'Vacatures per jaar', figure_json: JSON.stringify(figuur) })
+  if (figuur) events.push({ type: 'figure', label: 'Instroom per jaar', figure_json: JSON.stringify(figuur) })
   events.push({ type: 'text_delta', content }, { type: 'message_end', content, bronnen: BRONNEN })
   return events
 }
 
 const ANTWOORDEN = {
   [VRAAG_DATA]: antwoord(DATA_TEKST),
-  [VRAAG_LIJN]: antwoord('De vacatures stegen elk jaar, van 78.000 in 2020 tot 85.000 in 2024.', { figuur: LIJN }),
+  [VRAAG_LIJN]: antwoord('De instroom schommelde tussen 78.040 en 84.430 per jaar.', { figuur: LIJN }),
   // Geen message_end: de pagina wordt midden in de tekststroom ververst.
   [VRAAG_AFGEBROKEN]: [{ type: 'message_start' }, { type: 'text_delta', content: 'Het hbo telde 498.765 studenten, en ' }],
 }
@@ -172,7 +190,7 @@ for (const [naam, apparaat] of [
     }
     // De waarden blijven te lezen: in "Toon de waarden".
     await page.getByText('Toon de waarden').last().click()
-    for (const y of LIJN_Y) await expect(page.locator('.plotly-figure-wrap').last()).toContainText(y.toLocaleString('nl-NL'))
+    for (const tekst of LIJN.data[0].text) await expect(page.locator('.plotly-figure-wrap').last()).toContainText(tekst)
     await context.close()
   })
 }
@@ -186,7 +204,7 @@ test.describe('waardelabels van een lijngrafiek op desktop (#1382)', () => {
     await handleLoginIfNeeded(page)
     await stuur(page, VRAAG_LIJN)
     const labels = await lijnLabels(page)
-    expect(labels.map(l => l.tekst)).toEqual(LIJN_Y.map(y => y.toLocaleString('nl-NL')))
+    expect(labels.map(l => l.tekst)).toEqual(LIJN.data[0].text)
   })
 })
 
