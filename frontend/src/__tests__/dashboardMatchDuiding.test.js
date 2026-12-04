@@ -125,7 +125,7 @@ describe('de arbeidsmarktmatch noemt bron, kwartalen, drempel en definitie (#900
     await arbeidsmarkt({ ...DUIDING, vacatures }, { ...dashboards.regio, vacatureaanbod: {} })
 
     for (const regel of bronregels()) expect(regel).toContain('periode onbekend')
-    expect(duidingTekst()).toContain('(CBS 83599NED)')
+    expect(duidingTekst()).toContain('De vacatures komen uit CBS 83599NED.')
   })
 })
 
