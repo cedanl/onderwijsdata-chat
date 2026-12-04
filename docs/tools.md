@@ -811,14 +811,14 @@ playground); zonder sleutel staat de tool niet in de toolset en geeft de dispatc
 
 ## get_vacatures
 
-De actuele openstaande vacatures per provincie en bedrijfstak uit CBS 83599NED (`tools/vacatures.py`; de lader `data/vacatures_cbs.py` is die van de dashboards). De eerste keus bij elke vacaturevraag.
+De actuele openstaande vacatures landelijk of per provincie, en per bedrijfstak, uit CBS 83599NED (`tools/vacatures.py`; de lader `data/vacatures_cbs.py` is die van de dashboards). De eerste keus bij elke vacaturevraag.
 Een stand: wat op de laatste dag van het kwartaal openstond, bij de bedrijfstak van de werkgever. Niet per gemeente of
 arbeidsmarktregio, niet per beroep (daarvoor [get_ontstane_vacatures](#get_ontstane_vacatures)), niet per instelling
 en zonder opleidingsniveau.
 
 | Parameter | Type | Beschrijving |
 |-----------|------|-------------|
-| `provincie` | string | Provincienaam, bijv. `"Gelderland"`; ook `"Friesland"` voor Fryslân |
+| `provincie` | string | Provincienaam, bijv. `"Gelderland"`; ook `"Friesland"` voor Fryslân. `"Nederland"`, `"landelijk"` of `"NL"`, of weglaten: het landelijke cijfer |
 | `sectie` | string | Optioneel: één SBI-sectie als letter of naam, bijv. `"Q"` of `"Gezondheids- en welzijnszorg"`. Zonder sectie: alle secties A t/m S |
 | `gemeente` | string | Optioneel: een gemeente of woonplaats; de tool geeft de provincie waarin die ligt |
 | `regio` | string | Optioneel: een arbeidsmarktregio, bijv. `"Rijk van Nijmegen"`; de tool geeft de provincie |
@@ -831,11 +831,17 @@ en zonder opleidingsniveau.
   gemiddelde (`PROVINCIE`, `SECTIE`, `MAAT`, `Perioden`, `Periodestatus`, `VACATURES`); dezelfde tabel staat in de
   store, voor `query_data`, `create_plot`, de citaties, de snippet, herlaad en de CSV-export.
 - **Geen gegevens:** een lege cel is `null`, nooit 0; een gemiddelde over een kwartaal zonder cijfer ook.
+- **Landelijk:** zonder `provincie`, `gemeente` en `regio`, of met `provincie` `"Nederland"`, `"landelijk"` of
+  `"NL"` (hoofdletters maken niet uit), geeft de tool de CBS-rij Nederland (NL01) in één aanroep, met dezelfde velden
+  als een provincie; `provincie` is dan `"Nederland"` en de `data_key` bijv. `cbs:83599NED:vacatures:nederland:q`.
+  "Nederland" is daarbij altijd het land, nooit de woonplaats Nederland (gemeente Steenwijkerland, Overijssel). Een
+  `gemeente` of `regio` ernaast gaat voor: dan geldt de provincie daarvan.
 - **Alleen provincie** (afspraak bij de bouw): met `gemeente` of `regio`, of een plaatsnaam als `provincie`
   (`"Arnhem"`), geeft de tool de provincie waarin die ligt en zegt in `plaatsniveau` dat de actuele bron tot provincie
   gaat. De ligging komt uit de CBS-indelingen van de app (`data/woonplaatsen.py`, `data/arbeidsmarktregio.py`): een
   regio over meer provincies krijgt die met de meeste van haar gemeenten (de andere staan erbij), een plaats die even
-  vaak in twee provincies ligt (Velp) de vraag welke. Een onbekende plaats geeft een melding met de 12 provincies.
+  vaak in twee provincies ligt (Velp) de vraag welke. Een onbekende plaats geeft een melding met de 12 provincies en
+  de keuze landelijk.
 - **Bronregel:** "CBS · Openstaande vacatures; SBI 2008, regio, laatste kwartaal 2026 3e kwartaal (83599NED), cijfers
   … voorlopig, opgehaald op …".
 

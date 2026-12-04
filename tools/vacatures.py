@@ -1,7 +1,7 @@
 """Actuele vacatures in de chat uit CBS (#1226, #1227; besluit #1221): de opvolger van UWV Open Match.
 
-- `get_vacatures`: de openstaande vacatures per provincie en SBI-sectie uit CBS 83599NED (data/vacatures_cbs.py, de
-  lader van de dashboards): het laatste kwartaal en het gemiddelde van de laatste vier kwartalen, elk met periode en
+- `get_vacatures`: de openstaande vacatures per provincie, of landelijk, en SBI-sectie uit CBS 83599NED
+  (data/vacatures_cbs.py, de lader van de dashboards): het laatste kwartaal en het gemiddelde van de laatste vier kwartalen, elk met periode en
   status (voorlopig of definitief). Een stand op de laatste dag van het kwartaal, bij de bedrijfstak van de werkgever.
 - `get_ontstane_vacatures`: de ontstane vacatures per jaar en beroep (BRC 2014) uit CBS 85081NED
   (data/vacatures_ontstaan.py), alleen landelijk. Een stroom over het jaar, geen stand.
@@ -11,7 +11,9 @@ laadaanroep en het peilmoment in haar KeyMeta. Zo lopen bronnenlijst, citaties, 
 Een lege cel is "geen gegevens" (None), nooit 0. Elke aanroep loopt langs de scopepoort (`scope_blokkade`): beide
 tabellen zijn de arbeidsmarktkant van het chatprofiel (tools/scopeprofiel.py).
 
-CBS heeft 83599NED tot provincie, niet per gemeente of arbeidsmarktregio. Een gemeente, plaats of regio krijgt de
+CBS heeft 83599NED landelijk (NL01) en per provincie, niet per gemeente of arbeidsmarktregio. Zonder provincie, gemeente
+of regio, of met provincie "Nederland", "landelijk" of "NL", geeft get_vacatures het landelijke cijfer (#1390); zo valt
+"Nederland" nooit terug op de woonplaats Nederland in Overijssel. Een gemeente, plaats of regio krijgt de
 provincie waarin ze ligt, met die melding erbij (`plaatsniveau`); de ligging komt uit de CBS-indelingen van de app
 (data/woonplaatsen.py voor gemeente en woonplaats, data/arbeidsmarktregio.py voor de regio), niet uit het model.
 """
@@ -167,8 +169,13 @@ def _provincie_bij_plaats(naam: str, soort_gevraagd: str | None) -> tuple[str | 
 
 
 def _plaats(provincie: str | None, gemeente: str | None, regio: str | None) -> tuple[str | None, str | None]:
-    """De provincie voor de tool en de melding over het plaatsniveau; (None, melding) als er geen provincie is."""
+    """De provincie voor de tool (of `vacatures_cbs.LANDELIJK`) en de melding over het plaatsniveau; (None, melding)
+    als er geen provincie is."""
     fijner = [(n, s) for n, s in ((gemeente, "gemeente"), (regio, "arbeidsmarktregio")) if n]
+    if vacatures_cbs.is_landelijk(provincie):
+        provincie = None  # "Nederland" is het land, nooit de woonplaats in Overijssel (#1390)
+    if not provincie and not fijner:
+        return vacatures_cbs.LANDELIJK, None
     if provincie and (stand := vacatures_cbs.stand(provincie)) is not None:
         if not fijner:
             return provincie, None
@@ -182,9 +189,7 @@ def _plaats(provincie: str | None, gemeente: str | None, regio: str | None) -> t
         gevonden, melding = _provincie_bij_plaats(naam, soort)
         if gevonden or soort:
             return gevonden, melding
-    if provincie:
-        return None, f"Provincie '{provincie}' is onbekend. {_TOT_PROVINCIE}"
-    return None, f"Noem een provincie. {_TOT_PROVINCIE}"
+    return None, f"Provincie '{provincie}' is onbekend. {_TOT_PROVINCIE}"
 
 
 def _sectie(stand: vacatures_cbs.Provinciestand, sectie: str) -> vacatures_cbs.Sectie | None:
@@ -224,7 +229,7 @@ def vacaturetabel(rijen: list[dict]) -> pd.DataFrame:
 def get_vacatures(
     provincie: str | None = None, sectie: str | None = None, gemeente: str | None = None, regio: str | None = None
 ) -> str:
-    """De tool van het model: de openstaande vacatures per provincie en SBI-sectie (CBS 83599NED)."""
+    """De tool van het model: de openstaande vacatures per provincie of landelijk, en per SBI-sectie (CBS 83599NED)."""
     return laad_vacatures(provincie, sectie, gemeente, regio)
 
 
@@ -241,10 +246,13 @@ def laad_vacatures(
     try:
         gekozen, plaatsniveau = _plaats(provincie, gemeente, regio)
         if gekozen is None:
-            return f"{plaatsniveau} Kies een provincie: {vacatures_cbs.provincies()}."
-        stand = vacatures_cbs.stand(gekozen)
+            return f"{plaatsniveau} Kies een provincie: {vacatures_cbs.provincies()}, of landelijk (Nederland)."
+        landelijk = gekozen == vacatures_cbs.LANDELIJK
+        stand = vacatures_cbs.stand_landelijk() if landelijk else vacatures_cbs.stand(gekozen)
     except Exception as e:
         return fouten.bronfout("CBS", e)
+    if stand is None and landelijk:
+        return fouten.bronfout("CBS", ValueError(f"{vacatures_cbs.DATASET}: geen landelijke rij NL01"))
     if stand is None:  # de plaatsindeling noemde een provincie die 83599NED niet kent
         return f"{_TOT_PROVINCIE} Provincie '{gekozen}' staat niet in de tabel. Kies een van: {vacatures_cbs.provincies()}."
     gevonden = _sectie(stand, sectie) if sectie else None
