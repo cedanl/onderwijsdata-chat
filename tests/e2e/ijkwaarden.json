@@ -189,7 +189,7 @@
       "schooljaar": "2024/25",
       "waarde": 7418,
       "onderdrukte_cellen": 0,
-      "url": "https://onderwijsdata.duo.nl/dataset/p01hoinges"
+      "url": "https://onderwijsdata.duo.nl/datasets/p01hoinges"
     },
     "duo-hu-deeltijd-2025": {
       "bron": "duo",
@@ -206,7 +206,7 @@
       "schooljaar": "2025/26",
       "waarde": 7408,
       "onderdrukte_cellen": 0,
-      "url": "https://onderwijsdata.duo.nl/dataset/p01hoinges"
+      "url": "https://onderwijsdata.duo.nl/datasets/p01hoinges"
     },
     "duo-hu-eerstejaars-voltijd-2021": {
       "bron": "duo",
@@ -223,7 +223,7 @@
       "schooljaar": "2021/22",
       "waarde": 5943,
       "onderdrukte_cellen": 1,
-      "url": "https://onderwijsdata.duo.nl/dataset/p02ho1ejrs"
+      "url": "https://onderwijsdata.duo.nl/datasets/p02ho1ejrs"
     },
     "duo-hu-eerstejaars-voltijd-2025": {
       "bron": "duo",
@@ -240,7 +240,7 @@
       "schooljaar": "2025/26",
       "waarde": 5408,
       "onderdrukte_cellen": 0,
-      "url": "https://onderwijsdata.duo.nl/dataset/p02ho1ejrs"
+      "url": "https://onderwijsdata.duo.nl/datasets/p02ho1ejrs"
     },
     "duo-hu-inschrijvingen-voltijd-2021": {
       "bron": "duo",
@@ -257,7 +257,7 @@
       "schooljaar": "2021/22",
       "waarde": 30284,
       "onderdrukte_cellen": 0,
-      "url": "https://onderwijsdata.duo.nl/dataset/p03hoinschr"
+      "url": "https://onderwijsdata.duo.nl/datasets/p03hoinschr"
     },
     "duo-hu-inschrijvingen-voltijd-2022": {
       "bron": "duo",
@@ -274,7 +274,7 @@
       "schooljaar": "2022/23",
       "waarde": 30280,
       "onderdrukte_cellen": 0,
-      "url": "https://onderwijsdata.duo.nl/dataset/p03hoinschr"
+      "url": "https://onderwijsdata.duo.nl/datasets/p03hoinschr"
     },
     "duo-hu-inschrijvingen-voltijd-2023": {
       "bron": "duo",
@@ -291,7 +291,7 @@
       "schooljaar": "2023/24",
       "waarde": 29941,
       "onderdrukte_cellen": 0,
-      "url": "https://onderwijsdata.duo.nl/dataset/p03hoinschr"
+      "url": "https://onderwijsdata.duo.nl/datasets/p03hoinschr"
     },
     "duo-hu-inschrijvingen-voltijd-2024": {
       "bron": "duo",
@@ -308,7 +308,7 @@
       "schooljaar": "2024/25",
       "waarde": 29620,
       "onderdrukte_cellen": 0,
-      "url": "https://onderwijsdata.duo.nl/dataset/p03hoinschr"
+      "url": "https://onderwijsdata.duo.nl/datasets/p03hoinschr"
     },
     "duo-hu-inschrijvingen-voltijd-2025": {
       "bron": "duo",
@@ -325,7 +325,7 @@
       "schooljaar": "2025/26",
       "waarde": 28889,
       "onderdrukte_cellen": 0,
-      "url": "https://onderwijsdata.duo.nl/dataset/p03hoinschr"
+      "url": "https://onderwijsdata.duo.nl/datasets/p03hoinschr"
     },
     "duo-hu-voltijd-2021": {
       "bron": "duo",
@@ -342,7 +342,7 @@
       "schooljaar": "2021/22",
       "waarde": 28355,
       "onderdrukte_cellen": 0,
-      "url": "https://onderwijsdata.duo.nl/dataset/p01hoinges"
+      "url": "https://onderwijsdata.duo.nl/datasets/p01hoinges"
     },
     "duo-hu-voltijd-2022": {
       "bron": "duo",
@@ -359,7 +359,7 @@
       "schooljaar": "2022/23",
       "waarde": 27904,
       "onderdrukte_cellen": 0,
-      "url": "https://onderwijsdata.duo.nl/dataset/p01hoinges"
+      "url": "https://onderwijsdata.duo.nl/datasets/p01hoinges"
     },
     "duo-hu-voltijd-2023": {
       "bron": "duo",
@@ -376,7 +376,7 @@
       "schooljaar": "2023/24",
       "waarde": 27441,
       "onderdrukte_cellen": 0,
-      "url": "https://onderwijsdata.duo.nl/dataset/p01hoinges"
+      "url": "https://onderwijsdata.duo.nl/datasets/p01hoinges"
     },
     "duo-hu-voltijd-2024": {
       "bron": "duo",
@@ -393,7 +393,7 @@
       "schooljaar": "2024/25",
       "waarde": 27135,
       "onderdrukte_cellen": 0,
-      "url": "https://onderwijsdata.duo.nl/dataset/p01hoinges"
+      "url": "https://onderwijsdata.duo.nl/datasets/p01hoinges"
     },
     "duo-hu-voltijd-2025": {
       "bron": "duo",
@@ -410,7 +410,7 @@
       "schooljaar": "2025/26",
       "waarde": 26370,
       "onderdrukte_cellen": 0,
-      "url": "https://onderwijsdata.duo.nl/dataset/p01hoinges"
+      "url": "https://onderwijsdata.duo.nl/datasets/p01hoinges"
     },
     "rio-aeres-hogeschool": {
       "bron": "rio",

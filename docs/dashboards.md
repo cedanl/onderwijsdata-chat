@@ -73,6 +73,8 @@ de instelling niet in het bestand staat, niet dat de naam fout is. Een bron die 
 
 Een gevonden instelling krijgt in elke payload `bronnen`: per gebruikte bron één regel (`data/bronblok.py`).
 De footer, de bronbadge en de ROA-teksten bij de grafieken tonen dit blok; de frontend heeft geen vaste bronlijst.
+De `url` is dezelfde bronlink als onder een antwoord in de chat (`catalog.documentatie_url`): de StatLine-tabel voor CBS,
+de datasetpagina in de DUO-portal voor DUO.
 
 ```json
 {
