@@ -58,12 +58,25 @@ def code(result: str) -> str | None:
     return m.group(1) if m else None
 
 
+# Bij uitval helpen andere argumenten, bestanden of dimensies niet (#1421): de herstel-uitleg van de tool zou het
+# model alleen laten zoeken. Deze zin vervangt haar bij bron_onbereikbaar.
+NIET_BEREIKBAAR = " Andere argumenten of bestanden van deze bron helpen nu niet; meld dat de bron niet bereikbaar is."
+
+
+def onbereikbaar(e: Exception) -> bool:
+    """Of de bron uitviel (5xx, time-out, netwerk) in plaats van de aanvraag te weigeren."""
+    if isinstance(e, httpx.HTTPStatusError):
+        return e.response.status_code >= 500
+    return isinstance(e, httpx.TransportError)
+
+
 def bronfout(bron: str, e: Exception, uitleg: str = "") -> str:
     """Een providerfout als code en vaste tekst; de ruwe tekst gaat naar het log.
 
     Een ValueError komt uit het eigen pakket (onderwijsbronnen), dat een aanvraag
     lokaal toetsen ("Geen resource met 'mbo'", de geldige resources): die tekst helpt
-    het model verder en blijft staan.
+    het model verder en blijft staan. De `uitleg` (de herstelhint van de tool) volgt
+    alleen bij een weigering of een andere fout; bij uitval volgt NIET_BEREIKBAAR.
     """
     logger.warning("%s-fout: %s", bron, foutkenmerk(e))
     logger.debug("%s-fout: %r", bron, e)
@@ -75,9 +88,9 @@ def bronfout(bron: str, e: Exception, uitleg: str = "") -> str:
             return melding(Fout.BRON_WEIGERT, f"{bron} weigerde de aanvraag: te veel verzoeken (HTTP 429).{uitleg}")
         if status < 500:
             return melding(Fout.BRON_WEIGERT, f"{bron} weigerde de aanvraag (HTTP {status}).{uitleg}")
-        return melding(Fout.BRON_ONBEREIKBAAR, f"{bron} gaf een serverfout (HTTP {status}).{uitleg}")
+        return melding(Fout.BRON_ONBEREIKBAAR, f"{bron} gaf een serverfout (HTTP {status}).{NIET_BEREIKBAAR}")
     if isinstance(e, httpx.TransportError):
-        return melding(Fout.BRON_ONBEREIKBAAR, f"{bron} is nu niet bereikbaar ({_omschrijving(e)}).{uitleg}")
+        return melding(Fout.BRON_ONBEREIKBAAR, f"{bron} is nu niet bereikbaar ({_omschrijving(e)}).{NIET_BEREIKBAAR}")
     return melding(Fout.BRON_FOUT, f"Laden uit {bron} mislukte ({_omschrijving(e)}).{uitleg}")
 
 
@@ -121,8 +134,14 @@ _DATA_KEY = "Gebruik een data_key letterlijk uit een eerder toolresultaat."
 
 
 def op_slot(naam: str, foutcode: str) -> str:
-    """Wat het model hoort als het een tool op slot opnieuw aanroept."""
-    alternatief = _ALTERNATIEVEN.get(naam, _DATA_KEY if foutcode == Fout.ONBEKENDE_DATA_KEY else "")
+    """Wat het model hoort als het een tool op slot opnieuw aanroept.
+
+    Bij uitval geen alternatief van dezelfde bron (#1421): die is even onbereikbaar.
+    """
+    if foutcode == Fout.BRON_ONBEREIKBAAR:
+        alternatief = ""
+    else:
+        alternatief = _ALTERNATIEVEN.get(naam, _DATA_KEY if foutcode == Fout.ONBEKENDE_DATA_KEY else "")
     delen = [
         f"OP SLOT: {naam} gaf twee keer dezelfde fout ({foutcode}) en wordt deze beurt niet meer uitgevoerd.",
         alternatief,

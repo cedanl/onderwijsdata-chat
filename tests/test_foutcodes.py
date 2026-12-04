@@ -91,7 +91,9 @@ def test_bronfout_noemt_een_omschrijving_en_geen_klassenaam(fout, code, omschrij
         tekst = fouten.bronfout("DUO", fout)
 
     assert fouten.code(tekst) == code
-    assert tekst == fouten.melding(fouten.Fout(code), omschrijving)
+    # Bij uitval volgt de vaste zin dat andere argumenten nu niet helpen (#1421).
+    staart = fouten.NIET_BEREIKBAAR if code == fouten.Fout.BRON_ONBEREIKBAAR else ""
+    assert tekst == fouten.melding(fouten.Fout(code), omschrijving + staart)
     assert type(fout).__name__ not in tekst and "Error" not in tekst and "Timeout" not in tekst
     assert "secret-host" not in tekst
     assert any(r.levelname == "DEBUG" and type(fout).__name__ in r.getMessage() for r in caplog.records)
@@ -271,3 +273,91 @@ def test_de_foutstatussen_van_de_zoekenvelop_hebben_een_foutcode():
     assert fouten.code('{"status":"source_unavailable"}') == fouten.Fout.BRON_ONBEREIKBAAR
     assert fouten.code('{"status":"no_match","kandidaten":[]}') is None
     assert fouten.code('{"status":"candidates","kandidaten":[]}') is None
+
+
+# ── Een onbereikbare bron krijgt geen herstelhint (#1421) ─────────────────────
+# Bij uitval helpen andere argumenten, bestanden of dimensies niet: de melding zegt dat en stuurt het model niet verder.
+
+_UITVAL = (httpx.ConnectError(_GEHEIM, request=_VERZOEK), httpx.ReadTimeout(_GEHEIM, request=_VERZOEK))
+_UITVAL_IDS = ["connect", "read-timeout"]
+
+
+def _cbs(fout) -> str:
+    with patch("tools.cbs.data", side_effect=fout):
+        return get_cbs_data("85423NED")
+
+
+def _duo(fout) -> str:
+    with (
+        patch("tools.duo.duo_laden.laad", side_effect=fout),
+        patch("tools.duo._resource_index", return_value=0),
+        patch("tools.duo.tabelbestanden", return_value=[(0, "a.csv"), (1, "b.csv")]),
+    ):
+        return get_duo_data("p01hoinges")
+
+
+def _rio(fout) -> str:
+    with patch("tools.rio.fetch", side_effect=fout):
+        return get_rio_data("erkenningen")
+
+
+# Per bron de tool en een stuk van zijn herstelhint (de hint die bij een weigering wel hoort).
+_BRONNEN = {"cbs": (_cbs, "get_cbs_dimension"), "duo": (_duo, "Andere bestanden"), "rio": (_rio, "Resource 'erkenningen'")}
+
+
+@pytest.mark.parametrize("bron", list(_BRONNEN))
+@pytest.mark.parametrize("fout", _UITVAL, ids=_UITVAL_IDS)
+def test_een_onbereikbare_bron_noemt_geen_andere_argumenten(bron, fout, zonder_scopegrens):
+    tool, hint = _BRONNEN[bron]
+    result = tool(fout)
+    assert fouten.code(result) == "bron_onbereikbaar"
+    assert result.endswith(fouten.NIET_BEREIKBAAR), result
+    assert hint not in result
+
+
+@pytest.mark.parametrize("bron", list(_BRONNEN))
+def test_een_weigering_houdt_haar_herstelhint(bron, zonder_scopegrens):
+    tool, hint = _BRONNEN[bron]
+    result = tool(_http(400))
+    assert fouten.code(result) == "bron_weigert"
+    assert hint in result
+    assert fouten.NIET_BEREIKBAAR not in result
+
+
+@pytest.mark.parametrize(
+    ("fout", "met_uitleg"),
+    [(_http(400), True), (_http(429), True), (ValueError("x"), True), (_http(503), False), (*_UITVAL[:1], False)],
+    ids=["400", "429", "valueerror", "503", "connect"],
+)
+def test_bronfout_voegt_de_uitleg_alleen_bij_een_weigering_toe(fout, met_uitleg):
+    tekst = fouten.bronfout("CBS", fout, " Kies iets anders.")
+    assert ("Kies iets anders." in tekst) is met_uitleg
+    assert (fouten.NIET_BEREIKBAAR in tekst) is not met_uitleg
+
+
+@pytest.mark.parametrize("fout", [*_UITVAL, _http(503)], ids=[*_UITVAL_IDS, "503"])
+def test_cbs_dimensie_zegt_bij_uitval_niet_niet_gevonden(fout):
+    with patch("tools.cbs.get", side_effect=fout), patch("tools.cbs.definitions", return_value={}):
+        result = get_cbs_dimension("85423NED", "Status")
+    assert fouten.code(result) == "bron_onbereikbaar"
+    assert "niet gevonden" not in result and "Beschikbare dimensies" not in result
+    assert result.endswith(fouten.NIET_BEREIKBAAR)
+
+
+def test_cbs_dimensie_noemt_bij_een_weigering_de_dimensies():
+    with patch("tools.cbs.get", side_effect=_http(404)), patch("tools.cbs.definitions", return_value={}):
+        result = get_cbs_dimension("85423NED", "Status")
+    assert "niet gevonden" in result and "Beschikbare dimensies" in result
+
+
+@pytest.mark.parametrize("naam", ["get_cbs_data", "get_duo_data"])
+def test_op_slot_noemt_bij_uitval_geen_andere_tool(naam):
+    melding = fouten.op_slot(naam, fouten.Fout.BRON_ONBEREIKBAAR)
+    assert "OP SLOT" in melding and "niet beschikbaar" in melding
+    assert "search_catalog" not in melding and "dataset_details" not in melding and "get_cbs_dimension" not in melding
+
+
+@pytest.mark.parametrize("naam", ["get_cbs_data", "get_duo_data"])
+@pytest.mark.parametrize("foutcode", [fouten.Fout.BRON_WEIGERT, fouten.Fout.BRON_FOUT, fouten.Fout.TOOLFOUT])
+def test_op_slot_houdt_het_alternatief_bij_andere_fouten(naam, foutcode):
+    assert "search_catalog" in fouten.op_slot(naam, foutcode)

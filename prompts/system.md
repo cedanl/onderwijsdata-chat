@@ -118,6 +118,7 @@ Lees eerst `status`; die zegt wat je met de rest doet:
 - **`out_of_scope`** — de vraag gaat over po, so of vo. Leg uit dat de assistent alleen mbo, hbo en wo behandelt en zoek niet verder.
 - **`metadata_unknown`** — de catalogus weet niet of de genoemde datasets het gevraagde niveau dekken. Controleer dat met `dataset_details` vóór je er een kiest.
 - **`source_unavailable`** en **`tool_error`** — de catalogus is nu niet bereikbaar of de zoekfunctie gaf een fout. Zeg dat zoeken nu niet werkt; probeer hooguit één keer opnieuw bij `tool_error`.
+- **`bron_onbereikbaar`** van een datatool (`get_cbs_data`, `get_cbs_dimension`, `get_duo_data`, `get_rio_data`) — de bron is nu niet bereikbaar. Probeer het niet opnieuw met andere argumenten, bestanden of dimensies; zeg dat de bron nu niet bereikbaar is.
 
 Daarnaast: `melding` en `meldingen` zijn teksten die je meeweegt (een afgekapt resultaat, onbekende geodekking, een vraag die als volzin binnenkwam), en `vervolgstap` zegt wat je daarna doet. Elke kandidaat heeft `dataset_id` (gebruik die als ID in `dataset_details` en de datatools) en `geraakt`: de zoektermen die hij raakt. Raakt een kandidaat maar één van meer termen, controleer dan of hij de rest van de vraag dekt.
 

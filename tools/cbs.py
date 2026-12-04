@@ -667,6 +667,9 @@ def get_cbs_dimension(dataset_id: str, dimension_name: str) -> str:
     try:
         rows = _dimensierijen(dataset_id, dimension_name)
     except Exception as e:
+        if fouten.onbereikbaar(e):
+            # Bij uitval is de dimensielijst leeg: "niet gevonden" zou het model laten zoeken (#1421).
+            return fouten.bronfout("CBS", e)
         return fouten.bronfout(
             "CBS",
             e,
