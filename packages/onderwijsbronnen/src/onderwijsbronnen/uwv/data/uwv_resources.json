@@ -2,14 +2,14 @@
   {
     "leverancier": "UWV",
     "bron": "UWV Open Match Data",
-    "beschrijving": "Wekelijkse snapshots van vacatures (REC_TYPE Vacature) en werkzoekenden naar ervarings- en wensberoep (ErvaringsBeroep, WensBeroep) per beroep, postcodegebied, gemeente en provincie. Uitsplitsing naar opleidingsniveau, leeftijd, geslacht en werkervaring alleen voor werkzoekenden.",
+    "beschrijving": "Wekelijkse momentopnamen van vacatures (REC_TYPE Vacature) en werkzoekenden naar ervarings- en wensberoep (ErvaringsBeroep, WensBeroep) per beroep, postcodegebied, gemeente en provincie. Uitsplitsing naar opleidingsniveau, leeftijd, geslacht en werkervaring alleen voor werkzoekenden.",
     "samenvatting": "Historisch archief (2019-11-26 t/m 2023-05-16, laatste peildatum 2023-05-16) van UWV-vacatures en werkzoekenden per beroep(scluster) en regio. Vacature-records hebben alleen een aantal; opleidingsniveau (AANT_OPLNIV_1..6, OPLNIV_GEM) staat alleen bij ErvaringsBeroep en WensBeroep.",
-    "periode": "2019-11-26 t/m 2023-05-16 (wekelijkse snapshots)",
+    "periode": "2019-11-26 t/m 2023-05-16 (wekelijkse momentopnamen)",
     "onderwijstype": [
       "Allen"
     ],
     "doel": "Koppeling arbeidsmarkt aan opleidingsniveau per regio. Geschikt voor analyse van vraag/aanbod per beroep en postcode.",
-    "frequentie": "Historisch — 181 wekelijkse snapshots, gestopt mei 2023",
+    "frequentie": "Historisch — 181 wekelijkse momentopnamen, gestopt mei 2023",
     "categorie": "Arbeidsmarkt",
     "sectie": "UWV / data.overheid.nl",
     "documentatie": {
@@ -44,7 +44,7 @@
     ],
     "niet_geschikt_voor": "Actuele vacatures: de reeks stopt op 2023-05-16 en wordt niet bijgewerkt. Opleidingsniveau van vacatures: bij REC_TYPE 'Vacature' zijn alle persoonskolommen leeg. Werkzoekenden staan als 'ErvaringsBeroep' of 'WensBeroep' (een rec_type 'Werkzoekende' bestaat niet); tel die twee niet op, het zijn twee beroepsperspectieven op dezelfde groep. POSTCODEGEBIED is bij werkzoekenden grotendeels leeg (18% resp. 8% gevuld).",
     "kolomtoelichting": {
-      "PEILDATUM": "Peildatum van de snapshot (in het bestand DD-MM-YYYY; uwv.load geeft ISO in df.attrs['snapshot']).",
+      "PEILDATUM": "Peildatum van de momentopname (in het bestand DD-MM-YYYY; uwv.load geeft ISO in df.attrs['snapshot']).",
       "BEROEP_CD": "UWV-beroepscode.",
       "REFERENTIEBEROEP": "Naam van het referentieberoep.",
       "BEROEPENCLUSTER_CD": "Code van het beroepencluster.",

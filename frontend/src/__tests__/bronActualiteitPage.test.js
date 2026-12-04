@@ -55,7 +55,8 @@ const OVERZICHT = {
     bron('rio', 'RIO', { status: 'onbekend', laatste_wijziging: 'onbekend', datasets: [dataset({ id: 'rio-1', gecontroleerd_op: undefined })] }),
     bron('uwv', 'UWV', { laatste_periode: '2023-05-16', ouderdom: { tekst: 'ruim 3 jaar', maanden: 42, verouderd: true } }),
     bron('roa', 'ROA', { bereikbaar: 'onbekend' }),
-    bron('skdb', 'SKDB', { status: 'definitief' }),
+    // Zoals de server haar noemt: dezelfde naam als in bronnenLijst.js, de volledige titel eronder.
+    bron('skdb', 'Studiekeuzedatabase (LCSK)', { status: 'definitief', titel: 'Studiekeuzedatabase (Landelijk Centrum Studiekeuze)' }),
   ],
   uitleg: 'Uit de catalogus.',
 }
@@ -92,7 +93,15 @@ describe('de pagina Actualiteit van de bronnen (#1266)', () => {
     expect(document.title).toBe(`${TITEL} — openEDUdata+`)
     expect(container.querySelector('h1').textContent).toBe(TITEL)
     expect([...container.querySelectorAll('section.bronact-bron h2')].map(h => h.firstChild.textContent.trim()))
-      .toEqual(['CBS', 'DUO', 'RIO', 'UWV', 'ROA', 'SKDB'])
+      .toEqual(['CBS', 'DUO', 'RIO', 'UWV', 'ROA', 'Studiekeuzedatabase (LCSK)'])
+  })
+
+  it('noemt de Studiekeuzedatabase bij haar naam met de volledige titel, nergens "SKDB"', async () => {
+    await renderPagina()
+    const kop = sectie('Studiekeuzedatabase (LCSK)').querySelector('h2')
+    expect(kop.firstChild.textContent.trim()).toBe('Studiekeuzedatabase (LCSK)')
+    expect(kop.querySelector('.bronact-bron-titel').textContent).toBe('Studiekeuzedatabase (Landelijk Centrum Studiekeuze)')
+    expect(container.textContent).not.toContain('SKDB')
   })
 
   it('toont per bron de kerngegevens, en "onbekend" waar de server niets weet', async () => {

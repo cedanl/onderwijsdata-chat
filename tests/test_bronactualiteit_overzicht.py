@@ -11,6 +11,7 @@ import importlib
 import json
 import re
 from datetime import UTC, datetime
+from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -19,7 +20,7 @@ import mcp_server
 import server
 from agent.bronvermelding import VOORLOPIG_REGEL, actualiteitsregels
 from agent.loop import LoopResult
-from core import actualiteit, bronstatus
+from core import actualiteit, bronstatus, config
 from core import bronactualiteit_overzicht as bao
 from data.arbeidsmarkt import ouderdom_tekst, peildatum_ouderdom_maanden
 from tests.lokaal import LokaleTestClient
@@ -30,6 +31,7 @@ run_module = importlib.import_module("agent.run")
 
 NU = datetime(2026, 11, 26, 12, tzinfo=UTC)
 BRONNEN = ["cbs", "duo", "rio", "uwv", "roa", "skdb"]
+ZONDER_SKDB = ["cbs", "duo", "rio", "uwv", "roa"]
 VELDEN = ("laatste_periode", "laatste_wijziging", "status", "frequentie", "verwachte_volgende_editie")
 PLANNING = "Op 14 december 2026 verschijnen de definitieve cijfers over het studiejaar 2025/'26."
 # Elke vorm van een dag die een bron of de app zou kunnen schrijven: 2026-12-14, 14-12-2026, 14 december 2026.
@@ -41,7 +43,9 @@ DATUM = re.compile(
 
 @pytest.fixture(autouse=True)
 def schoon(monkeypatch):
-    """Een stilstaande klok, geen stand van de bronbewaking en geen bewaarde datasets van een vorige test."""
+    """Een stilstaande klok, geen stand van de bronbewaking en geen bewaarde datasets van een vorige test. De
+    Studiekeuzedatabase staat aan (een sleutel), zodat alle zes bronnen er staan; `zonder_sleutel` zet haar uit."""
+    monkeypatch.setattr(config, "STUDIEKEUZEDATABASE_API_KEY", "proefsleutel")
     monkeypatch.setattr(bronstatus, "_stand", {})
     monkeypatch.setattr(actualiteit, "nu", lambda: NU)
     bao.vergeet()
@@ -126,6 +130,64 @@ def test_de_route_geeft_elke_bron_met_elk_veld_en_nooit_null_of_leeg():
     for waarde in _teksten(data):
         assert waarde is not None
         assert waarde != ""
+
+
+@pytest.fixture
+def zonder_sleutel(monkeypatch):
+    """Een omgeving zonder sleutel voor de Studiekeuzedatabase (development, productie)."""
+    monkeypatch.setattr(config, "STUDIEKEUZEDATABASE_API_KEY", "")
+
+
+def test_zonder_sleutel_staat_de_studiekeuzedatabase_er_niet(zonder_sleutel):
+    assert [b["bron"] for b in bao.overzicht()["bronnen"]] == ZONDER_SKDB
+    resp = LokaleTestClient(server.app).get("/api/bronactualiteit")
+    assert resp.status_code == 200
+    assert [b["bron"] for b in resp.json()["bronnen"]] == ZONDER_SKDB
+    assert "Studiekeuze" not in json.dumps(resp.json(), ensure_ascii=False)
+
+
+def test_met_sleutel_staat_de_studiekeuzedatabase_er_als_laatste():
+    assert [b["bron"] for b in bao.overzicht()["bronnen"]] == BRONNEN
+    resp = LokaleTestClient(server.app).get("/api/bronactualiteit")
+    assert [b["bron"] for b in resp.json()["bronnen"]] == BRONNEN
+
+
+def test_de_mcp_resource_volgt_dezelfde_omgevingsregel(zonder_sleutel):
+    gelezen = json.loads(mcp_server.lees_resource(mcp_server.BRONACTUALITEIT_URI))
+    assert [b["bron"] for b in gelezen["bronnen"]] == ZONDER_SKDB
+    assert gelezen == mcp_server.ontsmet(bao.overzicht())
+
+
+def test_de_studiekeuzedatabase_heet_zoals_in_de_bronnenlijst():
+    skdb = _bron(bao.overzicht(), "skdb")
+    assert skdb["naam"] == "Studiekeuzedatabase (LCSK)"
+    assert skdb["titel"] == "Studiekeuzedatabase (Landelijk Centrum Studiekeuze)"
+    lijst = (Path(__file__).parents[1] / "frontend/src/bronnenLijst.js").read_text(encoding="utf-8")
+    assert "Studiekeuzedatabase (LCSK)" in lijst
+    assert "SKDB" not in [b["naam"] for b in bao.overzicht()["bronnen"]]
+
+
+def test_de_melding_van_een_onleesbare_studiekeuzedatabase_gebruikt_haar_naam(monkeypatch):
+    @functools.cache
+    def kapot() -> list[dict]:
+        raise OSError("catalogus onleesbaar")
+
+    monkeypatch.setitem(bao.LEZERS, "skdb", kapot)
+    melding = _bron(bao.overzicht(), "skdb")["melding"]
+    assert melding == "De actualiteit van Studiekeuzedatabase (LCSK) kon niet worden gelezen."
+
+
+def test_de_uwv_teksten_zeggen_momentopname_niet_snapshot():
+    data = LokaleTestClient(server.app).get("/api/bronactualiteit").json()
+    assert "snapshot" not in json.dumps(data, ensure_ascii=False).lower()
+    from onderwijsbronnen import uwv
+
+    [record] = uwv.catalogusrecords()
+    aantal = re.search(r"(\d+) wekelijkse", record["frequentie"])  # het aantal uit de catalogus
+    assert aantal is not None
+    n = int(aantal[1])
+    assert n == 181
+    assert _bron(data, "uwv")["frequentie"] == f"Historisch — {n} wekelijkse momentopnamen, gestopt mei 2023"
 
 
 def test_de_route_vraagt_geen_inlog_en_wordt_niet_bewaard():
@@ -352,6 +414,8 @@ def test_uwv_toont_de_ouderdom_met_de_tekst_van_de_dashboards():
 def test_de_mcp_resource_geeft_hetzelfde_overzicht():
     [resource] = mcp_server.resources()
     assert resource["uri"] == mcp_server.BRONACTUALITEIT_URI
+    assert "SKDB" not in resource["description"]
+    assert "Studiekeuzedatabase" in resource["description"]
 
     gelezen = json.loads(mcp_server.lees_resource(mcp_server.BRONACTUALITEIT_URI))
     assert gelezen == mcp_server.ontsmet(bao.overzicht())

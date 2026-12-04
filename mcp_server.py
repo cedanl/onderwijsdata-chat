@@ -357,9 +357,10 @@ def resources() -> list[dict[str, Any]]:
             "name": "bronactualiteit",
             "title": "Actualiteit van de bronnen",
             "description": (
-                "Per bron (CBS, DUO, RIO, UWV, ROA, SKDB) en dataset de laatste periode of editie, de laatste wijziging, "
-                "de status (voorlopig of definitief), de frequentie en een verwachte volgende editie alleen als de bron "
-                "die zelf noemt, met die bron erbij. Een onbekend veld is 'onbekend'."
+                "Per bron (CBS, DUO, RIO, UWV, ROA en de Studiekeuzedatabase (LCSK) alleen waar die aanstaat) en dataset "
+                "de laatste periode of editie, de laatste wijziging, de status (voorlopig of definitief), de frequentie "
+                "en een verwachte volgende editie alleen als de bron die zelf noemt, met die bron erbij. Een onbekend "
+                "veld is 'onbekend'."
             ),
             "mime_type": "application/json",
         }

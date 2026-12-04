@@ -49,14 +49,14 @@ def catalog(live: bool = False) -> list[dict]:
         periode = f"{dates[-1]} t/m {dates[0]}" if dates else "onbekend"
         n = len(snaps)
     else:
-        periode = "2019-11-26 t/m 2023-05-16 (wekelijkse snapshots)"
+        periode = "2019-11-26 t/m 2023-05-16 (wekelijkse momentopnamen)"
         n = 181
 
     return [{
         "leverancier": "UWV",
         "bron": "UWV Open Match Data",
         "beschrijving": (
-            "Wekelijkse snapshots van vacatures en werkzoekenden per beroep, "
+            "Wekelijkse momentopnamen van vacatures en werkzoekenden per beroep, "
             "4-cijferig postcodegebied en provincie. Inclusief uitsplitsing naar "
             "opleidingsniveau (AANT_OPLNIV_1 t/m 6), leeftijd, geslacht en werkloosheidsduur."
         ),
@@ -66,7 +66,7 @@ def catalog(live: bool = False) -> list[dict]:
             "Koppeling arbeidsmarkt aan opleidingsniveau per regio. "
             "Geschikt voor analyse van vraag/aanbod per beroep en postcode."
         ),
-        "frequentie": f"Historisch — {n} wekelijkse snapshots, gestopt mei 2023",
+        "frequentie": f"Historisch — {n} wekelijkse momentopnamen, gestopt mei 2023",
         "categorie": "Arbeidsmarkt",
         "sectie": "UWV / data.overheid.nl",
         "documentatie": {
@@ -155,7 +155,7 @@ def load(
         "peildata_in_bestand": peildata,
         "created": snap["created"],
         "status": "historisch_archief",
-        "opmerking": "Gearchiveerde UWV-snapshot (publicatie liep t/m mei 2023); geen actuele vacatures.",
+        "opmerking": "Gearchiveerde UWV-momentopname (publicatie liep t/m mei 2023); geen actuele vacatures.",
         **herkomst(r.content, snap["url"]),
         "encoding": enc,
         "bestand": csvs[0].filename,
@@ -203,7 +203,7 @@ def _get_snapshots() -> list[dict]:
 
 def _pick_snapshot(snapshots: list[dict], date: str) -> dict:
     if not snapshots:
-        raise RuntimeError("Geen UWV snapshots gevonden.")
+        raise RuntimeError("Geen UWV-momentopnamen gevonden.")
     if date == "latest":
         return snapshots[0]
     # Normaliseer naar YYYYMMDD voor vergelijking met URL-patroon
@@ -218,7 +218,7 @@ def _pick_snapshot(snapshots: list[dict], date: str) -> dict:
     if not matches:
         beschikbaar = [s["created"][:10] for s in snapshots[:5]]
         raise ValueError(
-            f"Geen snapshot voor '{date}'. Meest recent beschikbaar: {beschikbaar}"
+            f"Geen momentopname voor '{date}'. Meest recent beschikbaar: {beschikbaar}"
         )
     return matches[0]
 
