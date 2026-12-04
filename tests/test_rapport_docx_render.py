@@ -8,9 +8,9 @@ from io import BytesIO
 
 import pytest
 from docx import Document
+from docx.oxml import parse_xml
 from docx.oxml.ns import qn
 from docxtpl import DocxTemplate
-from lxml import etree
 
 from core.productnaam import PRODUCTNAAM
 from tests.rapport_docx_hulp import FIXTURES, RAPPORT_HTML, png
@@ -242,7 +242,7 @@ _DECORATIEF = "{http://schemas.microsoft.com/office/drawing/2017/decorative}deco
 
 
 def _docprs(data: bytes, deel: str) -> list:
-    return list(etree.fromstring(zipfile.ZipFile(BytesIO(data)).read(deel)).iter(f"{_WP}docPr"))
+    return list(parse_xml(zipfile.ZipFile(BytesIO(data)).read(deel)).iter(f"{_WP}docPr"))
 
 
 def _koppen_met_logo(data: bytes) -> list:

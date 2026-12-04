@@ -143,10 +143,13 @@ class Grafiekbeeld(InlineImage):
 
     def __init__(self, tpl: DocxTemplate, grafiek: Grafiek, breedte: float, hoogte: float, naam: str, titel: str):
         super().__init__(tpl, BytesIO(grafiek.png), width=Mm(breedte), height=Mm(hoogte))
-        self.naam, self.titel = naam, titel
+        self.sjabloon, self.naam, self.titel = tpl, naam, titel
 
     def _insert_image(self) -> str:
-        inline = self.tpl.current_rendering_part.new_pic_inline(self.image_descriptor, self.width, self.height)
+        # docxtpl zet het deel dat het rendert (document, kop of voet) vlak voor het renderen.
+        if (deel := self.sjabloon.current_rendering_part) is None:
+            raise RuntimeError("een grafiek kan alleen tijdens het renderen in het document komen")
+        inline = deel.new_pic_inline(self.image_descriptor, self.width, self.height)
         inline.docPr.set("name", self.naam)
         return f'</w:t></w:r><w:r><w:drawing>{inline.xml}</w:drawing></w:r><w:r><w:t xml:space="preserve">'
 
