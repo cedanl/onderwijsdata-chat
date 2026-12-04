@@ -8,6 +8,8 @@ referentie (`tests/terugrekenen_referentie.py`) is die oude vorm, letterlijk: de
 import random
 import threading
 import time
+from collections.abc import Callable
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -340,3 +342,88 @@ def test_een_vervangen_tabel_rekent_opnieuw():
     )
     assert {r.waarde for r in terugrekenen.reconstructies(keys)} == {2.0, 4.0}
     assert terugrekenen.reconstructies(keys) == referentie.reconstructies(keys)
+
+
+# --- de hele aanroep: run_analysis en compute_kpi op de vijf jaren ---
+
+
+def _gemeten(aanroep: Callable[[], Any]) -> tuple[float, Any]:
+    """De duur van aanroep tot uitkomst, zonder cache van de controle: de snelste van twee metingen."""
+    metingen = []
+    for _ in range(2):
+        _vergeet()
+        start = time.perf_counter()
+        uit = aanroep()
+        metingen.append((time.perf_counter() - start, uit))
+    return min(metingen, key=lambda meting: meting[0])
+
+
+def _som_per_jaar(keys: list[str]) -> str:
+    """De uitkomst van een eerdere stap die alle keys las: de zichtbare som per jaar, met de keys als bron."""
+    jaren = [store.get(k) for k in keys[::3]]
+    som = pd.DataFrame(
+        {"JAAR": [int(df["JAAR"].iloc[0]) for df in jaren], "AANTAL": [int(df["AANTAL"].sum()) for df in jaren]}
+    )
+    key = "analysis:som-per-jaar"
+    store.put(
+        key,
+        som,
+        store.KeyMeta(
+            bron="duo", dataset="ingeschrevenen", periodekolom="JAAR", afgeleid_van=keys[0], gelezen=tuple(keys)
+        ),
+    )
+    return key
+
+
+def _teruggerekende_cel(key: str, tkey: str) -> tuple[dict, float]:
+    """Een onderdrukte cel in het jaarbestand met haar totaal in het totaalbestand: de groep en de echte waarde.
+
+    De store maskeert de -1 van DUO als leeg (`mask_sentinels`): een onderdrukte cel is daar NaN."""
+    df, totaal = store.get(key), store.get(tkey)
+    groep = ["OPLEIDINGSCODE", "OPLEIDINGSVORM", "OPLEIDINGSFASE"]
+    onderdrukt = df["AANTAL"].isna().groupby([df[k] for k in groep]).sum()
+    waarden = onderdrukt[onderdrukt == 1].index[0]
+    filter_ = dict(zip(groep, waarden, strict=True))
+    masker = pd.concat([df[k] == v for k, v in filter_.items()], axis=1).all(axis=1)
+    tmasker = pd.concat([totaal[k] == v for k, v in filter_.items()], axis=1).all(axis=1)
+    cel = float(totaal.loc[tmasker, "AANTAL"].sum() - df.loc[masker, "AANTAL"].sum())
+    return filter_, cel
+
+
+def test_run_analysis_en_compute_kpi_op_vijf_jaren_binnen_tien_seconden(monkeypatch):
+    """Elke aanroep van run_analysis en compute_kpi op de 15 keys van vijf jaren duurt hoogstens 10 s, de
+    terugrekencontrole inbegrepen. Een aanroep die een onderdrukte cel teruggeeft, levert de melding: de controle
+    rekent echt."""
+    keys = _laad_jaren(5)
+    som = _som_per_jaar(keys)
+    scope = [k for k in keys if (meta := store.meta(k)) is not None and not meta.afgeleid_van]
+    aanroepen = _tel_van_key(monkeypatch)
+
+    t_analyse, analyse = _gemeten(
+        lambda: run_analysis(code="result = df.sort_values('JAAR').reset_index(drop=True)", data_key=som)
+    )
+    assert set(scope) <= set(aanroepen)  # de controle rekende elke geladen tabel van de vijf jaren
+    aanroepen.clear()
+    t_kpi, kpi = _gemeten(lambda: compute_kpi(data_key=som, value_column="AANTAL", metric="delta", sort_column="JAAR"))
+    assert set(scope) <= set(aanroepen)
+
+    key, tkey = keys[0], keys[1]
+    filter_, cel = _teruggerekende_cel(key, tkey)
+    # Vooraf: de cel is een reconstructie van de controle, dus de melding hoort te komen.
+    assert cel in {r.waarde for r in terugrekenen.reconstructies([key, tkey]) if r.key == key}
+    voorwaarde = " & ".join(f"(t[{k!r}] == {v!r})" for k, v in filter_.items())
+    dvoorwaarde = voorwaarde.replace("t[", "df[")
+    code = (
+        f"t = store_get({tkey!r})\n"
+        f"totaal = t.loc[{voorwaarde}, 'AANTAL'].sum()\n"
+        f"zichtbaar = df.loc[{dvoorwaarde}, 'AANTAL'].sum()\n"
+        "result = float(totaal - zichtbaar)"
+    )
+    t_cel, melding = _gemeten(lambda: run_analysis(code=code, data_key=key))
+
+    assert analyse != terugrekenen.MELDING and "data_key" in str(analyse)
+    assert "fout" not in kpi and terugrekenen.MELDING not in kpi
+    assert melding == terugrekenen.MELDING
+    assert t_analyse <= 10, f"run_analysis: {t_analyse:.2f} s"
+    assert t_kpi <= 10, f"compute_kpi: {t_kpi:.2f} s"
+    assert t_cel <= 10, f"run_analysis met een teruggerekende cel: {t_cel:.2f} s"

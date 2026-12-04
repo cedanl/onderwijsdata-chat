@@ -73,6 +73,31 @@ def test_de_chat_kapt_details_met_zes_geladen_bestanden_niet_af():
     assert _truncate(tekst, TOOL_RESULT_MAX_CHARS, tool="dataset_details") == tekst
 
 
+# Elke DUO-dataset in de catalogus, afgeleid uit de catalogus zelf: een nieuwe dataset valt er vanzelf onder.
+_DUO_IDS = sorted(e["_ckan_id"] for e in catalog._rio_duo() if e.get("_ckan_id"))
+
+
+@pytest.mark.parametrize("dataset_id", _DUO_IDS)
+def test_elke_duo_dataset_met_alle_bestanden_geladen_past_in_chat_en_mcp(dataset_id):
+    """Met elk bestand van de dataset geladen (een id zonder bestanden laadt niets) kapt de chat de details niet af,
+    en past de MCP-envelop zonder inkorten."""
+    _laad(dataset_id)
+
+    tekst = dataset_details(dataset_id)
+    envelop = mcp_server._envelop("dataset_details", {"dataset_id": dataset_id}, tekst)
+
+    assert len(tekst) <= TOOL_RESULT_MAX_CHARS
+    assert _truncate(tekst, TOOL_RESULT_MAX_CHARS, tool="dataset_details") == tekst
+    assert len(envelop) <= TOOL_RESULT_MAX_CHARS
+    assert mcp_server.begrens(envelop, TOOL_RESULT_MAX_CHARS) == envelop
+    assert "begin" not in json.loads(envelop)
+
+
+def test_de_lijst_van_duo_datasets_komt_uit_de_catalogus():
+    assert len(_DUO_IDS) >= 17
+    assert set(_DATASETS) <= set(_DUO_IDS)
+
+
 def test_met_een_geladen_bestand_dat_past_blijft_het_kolomprofiel_staan():
     entry = {
         "leverancier": "DUO",
