@@ -7,17 +7,22 @@ import TabelScroll from '../components/TabelScroll'
 // Hoe actueel elke bron is (#1266), uit /api/bronactualiteit (core/bronactualiteit_overzicht.py). De pagina rekent niets
 // zelf uit: geen datum uit de frequentie, geen omgerekende datum. Wat de server niet weet, staat er als "onbekend". Een
 // verwachte volgende editie staat er alleen met de bron die haar noemt; zonder die bron is ze "onbekend".
+// De datums zijn de stand van de catalogus bij de laatste controle, niet live bij de bron opgevraagd (#1420): de pagina
+// toont daarom per dataset de controledatum (gecontroleerd_op) en per bron de oudste daarvan.
 export const TITEL = 'Actualiteit van de bronnen'
 export const ONBEKEND = 'onbekend'
 const PER_DATASET = 'verschilt per dataset'
+// Als de server geen uitleg stuurt: dezelfde strekking als de uitleg van /api/bronactualiteit.
+export const UITLEG_TERUGVAL = 'Uit de catalogus van de app, niet live bij de bron opgevraagd: de stand bij de laatste controle.'
 
 const tekst = waarde => (typeof waarde === 'string' && waarde.trim() ? waarde : ONBEKEND)
+const isDag = waarde => typeof waarde === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(waarde)
 const isLink = url => typeof url === 'string' && /^https:\/\//i.test(url)
 
 // Een datum zoals de bron hem geeft (jjjj-mm-dd), niet omgerekend: zo staat er nooit een andere dag dan in de bron.
 function Datum({ waarde }) {
   const dag = tekst(waarde)
-  return /^\d{4}-\d{2}-\d{2}$/.test(dag) ? <time dateTime={dag}>{dag}</time> : dag
+  return isDag(dag) ? <time dateTime={dag}>{dag}</time> : dag
 }
 
 function Status({ waarde }) {
@@ -55,10 +60,17 @@ function Ouderdom({ ouderdom }) {
   return <>{leeftijd} oud{ouderdom.verouderd && <span className="bronact-verouderd"> (verouderd)</span>}</>
 }
 
+// De oudste controledatum van de datasets van een bron (jjjj-mm-dd sorteert als tekst); zonder datum undefined.
+function oudsteControle(bron) {
+  const dagen = (Array.isArray(bron.datasets) ? bron.datasets : []).map(d => d?.gecontroleerd_op).filter(isDag)
+  return dagen.length ? dagen.reduce((a, b) => (b < a ? b : a)) : undefined
+}
+
 function Kern({ bron }) {
   const rijen = [
     ['Laatste periode of editie', tekst(bron.laatste_periode)],
     ['Laatste wijziging', <Datum key="d" waarde={bron.laatste_wijziging} />],
+    ['Gecontroleerd op', <Datum key="g" waarde={oudsteControle(bron)} />],
     ['Status', <Status key="s" waarde={bron.status} />],
     ['Frequentie', tekst(bron.frequentie)],
     ['Verwachte volgende editie', <Verwacht key="v" item={bron} />],
@@ -86,6 +98,7 @@ function Datasets({ bron }) {
             <th scope="col">Dataset</th>
             <th scope="col">Laatste periode of editie</th>
             <th scope="col">Laatste wijziging</th>
+            <th scope="col">Gecontroleerd op</th>
             <th scope="col">Status</th>
             <th scope="col">Frequentie</th>
             <th scope="col">Verwachte volgende editie</th>
@@ -100,6 +113,7 @@ function Datasets({ bron }) {
               </th>
               <td>{tekst(d.laatste_periode)}</td>
               <td><Datum waarde={d.laatste_wijziging} /></td>
+              <td><Datum waarde={d.gecontroleerd_op} /></td>
               <td><Status waarde={d.status} /></td>
               <td>{tekst(d.frequentie)}</td>
               <td><Verwacht item={d} /></td>
@@ -125,12 +139,16 @@ function Bron({ bron }) {
 
 export default function BronActualiteitPage() {
   useDocumentTitle(pageTitle(TITEL))
-  const [stand, setStand] = useState({ bronnen: null, fout: false })
+  const [stand, setStand] = useState({ bronnen: null, uitleg: null, fout: false })
   const laad = useCallback(() => {
-    setStand({ bronnen: null, fout: false })
+    setStand({ bronnen: null, uitleg: null, fout: false })
     fetchBronActualiteit()
-      .then(data => setStand({ bronnen: Array.isArray(data?.bronnen) ? data.bronnen : [], fout: false }))
-      .catch(() => setStand({ bronnen: null, fout: true }))
+      .then(data => setStand({
+        bronnen: Array.isArray(data?.bronnen) ? data.bronnen : [],
+        uitleg: typeof data?.uitleg === 'string' && data.uitleg.trim() ? data.uitleg : null,
+        fout: false,
+      }))
+      .catch(() => setStand({ bronnen: null, uitleg: null, fout: true }))
   }, [])
   useEffect(() => { laad() }, [laad])
 
@@ -138,8 +156,9 @@ export default function BronActualiteitPage() {
     <article className="bronact-page">
       <h1>{TITEL}</h1>
       <p className="bronact-lead">
-        Per bron en dataset: de laatste periode of editie, wanneer de bron haar het laatst wijzigde, of de cijfers
-        voorlopig of definitief zijn en hoe vaak er nieuwe komen. Een verwachte volgende editie staat er alleen als de
+        Per bron en dataset: de laatste periode of editie, de laatste wijziging, of de cijfers voorlopig of definitief
+        zijn en hoe vaak er nieuwe komen. Dat is de stand van de catalogus van de app bij de laatste controle, niet live
+        bij de bron opgevraagd; de kolom &ldquo;Gecontroleerd op&rdquo; noemt die controle. Een verwachte volgende editie staat er alleen als de
         bron die zelf noemt, met die bron erbij. De app raadt geen datum. Wat niet bekend is, staat er als
         &ldquo;onbekend&rdquo;.
       </p>
@@ -150,6 +169,7 @@ export default function BronActualiteitPage() {
         </div>
       )}
       {!stand.fout && stand.bronnen === null && <p role="status">De actualiteit wordt geladen…</p>}
+      {stand.bronnen && <p className="bronact-uitleg">{stand.uitleg || UITLEG_TERUGVAL}</p>}
       {stand.bronnen?.map(bron => <Bron key={bron.bron} bron={bron} />)}
       <p className="bronact-voet">
         <Link to="/" className="notfound-link">Terug naar de startpagina</Link>

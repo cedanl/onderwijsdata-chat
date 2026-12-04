@@ -467,7 +467,8 @@ def get_duo_data(dataset_id: str, resource: int | str | None = None) -> str:
             geladen = duo_laden.laad(dataset_id, resource)
             df = instellingsprovincie.met_regio(periode.met_studiejaarlabel(geladen), dataset_id)
         except Exception as e:
-            hint = _andere_bestanden(dataset_id, bestanden, resource)
+            # Andere bestanden alleen bij een weigering; bij uitval zijn die even onbereikbaar (#1421).
+            hint = "" if fouten.onbereikbaar(e) else _andere_bestanden(dataset_id, bestanden, resource)
             return fouten.bronfout("DUO", e, f" Dataset '{dataset_id}', resource {resource}.{hint}")
         drift = duo_laden.controleer(dataset_id, geladen)
         kolom = periode.duo_periodekolom(df.columns)
