@@ -45,7 +45,8 @@ _GEEN_GEGEVENS = "Een waarde null is bij CBS 'geen gegevens' (een lege cel): noe
 _VOORLOPIG_TEKST = "Voorlopige cijfers kan CBS nog herzien: noem ze voorlopig."
 _TELLING_STAND = (
     "Openstaande vacatures op de laatste dag van het kwartaal (een stand, geen stroom), bij de bedrijfstak van de "
-    "werkgever: niet naar beroep of opleidingsniveau. CBS publiceert ze in duizendtallen; hier staan ze als aantal."
+    "werkgever: niet naar beroep of opleidingsniveau. CBS publiceert ze in duizendtallen met één decimaal (op "
+    "honderdtallen, 0,2 is 200); hier staan ze als aantal."
 )
 _TELLING_STROOM = (
     "Ontstane vacatures: alle vacatures die in het jaar ontstonden (de som van vier kwartalen), een stroom en geen "

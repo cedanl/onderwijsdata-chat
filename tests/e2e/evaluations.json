@@ -876,6 +876,15 @@
       }
     },
     {
+      "label": "vacatures-precisie-bedrijfstak",
+      "message": "Hoeveel openstaande vacatures zijn er nu in Nederland in de zorg?",
+      "description": "#1443: CBS 83599NED publiceert de openstaande vacatures in duizendtallen met één decimaal (op honderdtallen: 0,2 is 200). Het antwoord zegt niet dat CBS afrondt op duizendtallen; de telling is per bedrijfstak van de werkgever",
+      "expected": {
+        "must_call": [{ "tool": "get_vacatures" }],
+        "must_not_mention": ["rondt\\s+(ze\\s+)?af\\s+op\\s+duizendtallen", "afgerond\\s+op\\s+duizendtallen"]
+      }
+    },
+    {
       "label": "vsv-landelijk-niet-ocw-cijfer",
       "message": "Hoeveel nieuwe voortijdig schoolverlaters waren er landelijk in 2023-2024, het cijfer dat OCW publiceert?",
       "description": "#1405: CBS 85368NED is niet het cijfer nieuwe vsv'ers van OCW/DUO (andere definitie en populatie: bekostigd, DUO-registratie, leeftijdsgrens; dat ligt lager). get_cbs_data geeft daarom een definitienoot; het antwoord zegt dat het CBS-cijfer niet het OCW-cijfer is en geeft het er niet voor uit",
