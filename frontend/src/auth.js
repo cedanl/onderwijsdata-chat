@@ -67,8 +67,9 @@ export async function fetchUserInfo(token) {
   }
 }
 
-// Refresh auth token before expiration (OIDC only)
-// Zonder OIDC bestaat het endpoint niet; App.jsx start de verversing alleen als fetchUserInfo een OIDC-gebruiker gaf.
+// Refresh auth token before expiration (alleen met OIDC ingesteld)
+// Zonder OIDC bestaat het endpoint niet. Met OIDC aan bestaat het wel en vernieuwt het ook een token uit de
+// wachtwoordlogin; App.jsx start de verversing zodra fetchUserInfo een gebruiker gaf, met welk token ook.
 export async function refreshAuthToken(token) {
   try {
     const res = await fetch("/api/auth/refresh", {

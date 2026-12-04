@@ -177,7 +177,8 @@ uitrollen: `Agents.md` (Secrets & Security) en de skill `sdp-secrets-management`
 
 De database is de Postgres van het platform (secret `onderwijsdata-chat-app`, key `uri`). Back-ups regelt SDP; met de
 kubeconfig van het team zijn ze **niet te zien** (`backups` en `scheduledbackups` geven *Forbidden*). Schema, retentie,
-hersteltest en RPO/RTO zijn nog niet vastgelegd.
+hersteltest en RPO/RTO zijn nog niet vastgelegd. Een eigen dump maken of terugzetten: zie
+[Backup PostgreSQL](deployment.md#backup-postgresql).
 
 ## Incidenten
 
