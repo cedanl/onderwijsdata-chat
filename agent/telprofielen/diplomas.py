@@ -79,6 +79,11 @@ _RENDEMENT = re.compile(
     r"(?:be)?ha(?:len|alt) (?:\w+ ){0,2}diploma\w*)\b",
     re.IGNORECASE,
 )
+# De mbo-maat van het dashboard, door de vraag zelf genoemd (#1465): "diploma's na 3 jaar per eerstejaars", "rendement
+# per eerstejaars". Dat is een rendement, geen aantal en geen instroom: de definitie ligt vast op `RENDEMENT_MBO`.
+MBO_MAAT = re.compile(
+    r"\b(?:diploma(?:['’]?s)?(?: na (?:3|drie) jaar)?|(?:diploma)?rendement) per eerstejaars\b", re.IGNORECASE
+)
 _DIPLOMARESULTAAT = re.compile(r"\b(diplomaresultaat|jaarresultaat)\b", re.IGNORECASE)
 _SOORT = re.compile(r"\b(bachelor\w*|master\w*|associate degree|ad-\w+|doctoraal)\b", re.IGNORECASE)
 _NIVEAU = re.compile(r"\b(niveau ?[1-4]|entree\w*|mbo ?[1-4])\b", re.IGNORECASE)
@@ -131,11 +136,11 @@ _WO = re.compile(r"\b(wo|wo-\w+|universiteit\w*)\b", re.IGNORECASE)
 
 
 def _herkent(ctx: Context) -> bool:
-    return bool(_RENDEMENT.search(ctx.vraag) or (_TELLING.search(ctx.vraag) and _DIPLOMA.search(ctx.vraag)))
+    return bool(_rendement_gevraagd(ctx) or (_TELLING.search(ctx.vraag) and _DIPLOMA.search(ctx.vraag)))
 
 
 def _rendement_gevraagd(ctx: Context) -> bool:
-    return bool(_RENDEMENT.search(ctx.vraag))
+    return bool(_RENDEMENT.search(ctx.vraag) or MBO_MAAT.search(ctx.vraag))
 
 
 def _aantal_gevraagd(ctx: Context) -> bool:
@@ -158,12 +163,22 @@ def _termijn(ctx: Context) -> str | None:
 
 def _definitie_mbo(ctx: Context) -> str | None:
     """Een rendement blijft open: het mbo kent de diploma's na 3 jaar per eerstejaars (aanbevolen) en het
-    diplomaresultaat. Noemt de vraag het diplomaresultaat of een aantal, dan ligt de keuze vast."""
+    diplomaresultaat. Noemt de vraag het diplomaresultaat of een aantal, dan ligt de keuze vast; noemt ze de maat zelf
+    (#1465), dan ligt die vast."""
+    if MBO_MAAT.search(ctx.vraag):
+        return RENDEMENT_MBO
     return "" if _DIPLOMARESULTAAT.search(ctx.vraag) or _aantal_gevraagd(ctx) else None
 
 
 def _aanbeveling_mbo(ctx: Context) -> str | None:
     return RENDEMENT_MBO if _rendement_gevraagd(ctx) else None
+
+
+def _sector(ctx: Context) -> str | None:
+    """De mbo-maat in de vraag bestaat alleen voor het mbo: zonder sectorwoord, instelling of profiel ligt het onderwijs
+    daarop vast (#1465)."""
+    gelezen = sector(ctx)
+    return MBO if gelezen is None and MBO_MAAT.search(ctx.vraag) else gelezen
 
 
 def _regio(ctx: Context) -> str | None:
@@ -240,16 +255,17 @@ def uitgangspunt_delen(vraag: str, steps: list[tuple[str, str]]) -> list[str]:
     Een termijn bij een rendement is het ho-rendement, landelijk, met de populatie van de cohorttabel die de beurt
     laadde (#1368); laadde ze er geen (DUO, de Studiekeuzedatabase), dan zegt de regel er niets over. Het
     diplomaresultaat van het mbo is geen rendement van starters. De diploma's na 3 jaar per eerstejaars (#1336) zijn per
-    instelling en geen cohortrendement, als de beurt `get_rendement_mbo` laadde; "na 3 jaar" in dat label is geen
-    termijn van het ho. Een aantal diploma's krijgt niets."""
+    instelling en geen cohortrendement, als de beurt `get_rendement_mbo` laadde, ook als de vraag de maat zelf noemt
+    in een andere vorm of hoofdletter (#1465); "na 3 jaar" in dat label is geen termijn van het ho. Een aantal diploma's
+    krijgt niets."""
     ctx = Context(vraag)
-    zonder_mbo_maat = vraag.replace(RENDEMENT_MBO, "")
+    zonder_mbo_maat = MBO_MAAT.sub("", vraag)
     uit = []
     if steps and _rendement_gevraagd(ctx) and _TERMIJN.search(zonder_mbo_maat):
         uit += [f"{UITGANGSPUNT_HO}, {COHORTEN[t][0]} (CBS {t})" for t in _geladen_cohorten(steps)]
     if steps and re.search(r"\bdiplomaresultaat\b", vraag, re.IGNORECASE):
         uit.append(UITGANGSPUNT_MBO)
-    if RENDEMENT_MBO in vraag and any(naam == TOOL_GET_RENDEMENT_MBO for naam, _ in steps):
+    if MBO_MAAT.search(vraag) and any(naam == TOOL_GET_RENDEMENT_MBO for naam, _ in steps):
         uit.append(UITGANGSPUNT_RENDEMENT_MBO)
     return uit
 
@@ -266,7 +282,7 @@ DIPLOMAS = Profiel(
                 {"label": HO, "beschrijving": "Hogescholen en universiteiten.", "aanbevolen": True},
                 {"label": MBO, "beschrijving": "Roc's en andere mbo-instellingen."},
             ),
-            sector,
+            _sector,
         ),
         Dimensie(
             "diploma_ho",

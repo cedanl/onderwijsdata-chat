@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from agent import formulier
-from agent.telprofielen import profielvragen
+from agent import formulier, scopevraag
+from agent.telprofielen import diplomas, profielvragen
 from agent.telprofielen.bepaald import HO, MBO, periode
 from agent.telprofielen.diplomas import (
     AANTAL,
@@ -21,11 +21,13 @@ from agent.telprofielen.diplomas import (
     RENDEMENT_5,
     RENDEMENT_7,
     RENDEMENT_MBO,
+    uitgangspunt_delen,
 )
 from agent.telprofielen.motor import Context
 from agent.uitgangspunt import KOP, uitgangspunt
 from agent.vaste_vragen import vaste_vragen
-from tests.telprofiel_hulp import controleer_vaste_regels, profielnaam, sleutels, zet_register
+from tests.telprofiel_hulp import REGISTER, controleer_vaste_regels, profielnaam, sleutels, zet_register
+from tools import instelling
 
 _VRAAG = "Wat is het rendement van onze instelling?"
 
@@ -226,3 +228,68 @@ def test_een_vraag_zonder_profiel_gaat_naar_het_model():
     assert profielnaam(vraag) is None
     assert profielvragen(vraag) is None
     assert vaste_vragen(vraag) == []
+
+
+# ── #1465: een vraag die de mbo-maat zelf noemt ───────────────────────────────
+
+_MAAT_VRAGEN = [
+    "Hoeveel diploma's na 3 jaar per eerstejaars heeft Albeda?",
+    "Wat is het rendement per eerstejaars bij Albeda?",
+]
+_ALBEDA = {"instelling": "Albeda"}
+
+
+@pytest.fixture
+def albeda(monkeypatch):
+    register = [*REGISTER, {"naam": "Albeda", "type": "mbo", "aliassen": []}]
+    monkeypatch.setattr(scopevraag, "get_all", lambda: register)
+    monkeypatch.setattr(instelling, "get_all", lambda: register)
+
+
+@pytest.mark.parametrize("vraag", _MAAT_VRAGEN)
+def test_de_mbo_maat_in_de_vraag_is_het_diplomaprofiel(vraag):
+    assert profielnaam(vraag) == "diplomas"
+
+
+@pytest.mark.parametrize(
+    ("vraag", "profiel"),
+    [
+        ("Hoeveel eerstejaars had Albeda?", "instroom"),
+        ("Hoeveel eerstejaars in het hbo?", "instroom"),
+        ("Hoeveel eerstejaars vallen uit?", "uitval"),
+        ("Hoeveel eerstejaars halen hun diploma?", "instroom"),
+    ],
+)
+def test_eerstejaars_zonder_de_mbo_maat_blijft_instroom_of_uitval(vraag, profiel):
+    assert profielnaam(vraag) == profiel
+
+
+@pytest.mark.parametrize("vraag", _MAAT_VRAGEN)
+def test_de_mbo_maat_in_de_vraag_legt_de_mbo_definitie_vast(vraag, albeda):
+    kaarten = profielvragen(vraag, _ALBEDA)
+    assert kaarten is not None
+    assert "diploma_mbo" not in [k.slot for k in kaarten]
+    assert "termijn" not in [k.slot for k in kaarten]
+    assert diplomas._definitie_mbo(Context(vraag, _ALBEDA)) == RENDEMENT_MBO
+    assert diplomas._definitie_mbo(Context(vraag, _ALBEDA)) != AANTAL
+
+
+def test_de_mbo_maat_zonder_profiel_vraagt_geen_onderwijs():
+    """De maat bestaat alleen voor het mbo: zonder profiel of sectorwoord ligt het onderwijs op mbo."""
+    vraag = "Hoeveel diploma's na 3 jaar per eerstejaars?"
+    assert profielnaam(vraag) == "diplomas"
+    assert sleutels(vraag)[:1] != ["sector"]
+    assert "diploma_mbo" not in sleutels(vraag)
+    assert "diploma_ho" not in sleutels(vraag) and "termijn" not in sleutels(vraag)
+
+
+@pytest.mark.parametrize("vraag", _MAAT_VRAGEN)
+def test_het_uitgangspunt_volgt_ook_als_de_vraag_de_mbo_maat_zelf_noemt(vraag):
+    delen = uitgangspunt_delen(vraag, _RENDEMENT_MBO_STAP)
+    assert any("per instelling, geen cohortrendement" in deel for deel in delen)
+    assert not any("ho-rendement" in deel for deel in delen)
+
+
+def test_een_aantal_diplomas_krijgt_de_regel_van_de_mbo_maat_niet():
+    delen = uitgangspunt_delen("Hoeveel diploma's heeft Albeda?", _RENDEMENT_MBO_STAP)
+    assert not any("geen cohortrendement" in deel for deel in delen)

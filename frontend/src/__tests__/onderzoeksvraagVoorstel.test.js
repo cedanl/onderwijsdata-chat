@@ -74,6 +74,15 @@ describe('onderzoeksvraagVoorstel (#751)', () => {
     expect(onderzoeksvraagVoorstel(berichten)).toBe(BREED)
   })
 
+  // #1466: een Engels antwoord schrijft de kop in het Engels.
+  it.each([
+    ['Engelse kop', `**Research question:** ${WO}`],
+    ['Engelse kop in hoofdletters, buiten het vet', `**Research Question**: ${WO}`],
+    ['Engelse kop na de kern', `Intake is falling.\n\n**Research question:** ${WO}\n\nNotes.`],
+  ])('%s', (_naam, content) => {
+    expect(onderzoeksvraagVoorstel([vraag(EERSTE), antwoord(content)])).toBe(WO)
+  })
+
   it('zonder vraag en zonder regel: leeg', () => {
     expect(onderzoeksvraagVoorstel([])).toBe('')
     expect(onderzoeksvraagVoorstel([antwoord('Welkom'), { role: 'assistant', figures: [{}] }])).toBe('')

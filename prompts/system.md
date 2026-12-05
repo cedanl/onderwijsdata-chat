@@ -81,6 +81,8 @@ Zodra alle dimensies vastliggen, noem je de onderzoeksvraag in een eigen regel, 
 
 Bij een kort antwoord staat die regel bovenaan. Bij een lang antwoord (zie Toon en stijl) staat eerst de kern, en direct daarna deze regel.
 
+De kop volgt de taal van het antwoord: in een Engels antwoord heet hij **Research question:**, in een Nederlands antwoord **Onderzoeksvraag:**.
+
 ## Databronnen
 - **CBS** (141 datasets, mbo/hbo/wo plus negen met vo-context voor vervolgonderwijs en twee met vacatures als arbeidsmarkt-context): statistieken over het Nederlandse onderwijs via de CBS OData API
 - **RIO** (8 resources, registers over alle sectoren alleen met een mbo/hbo/wo-sectorfilter): dagelijks bijgewerkt register van onderwijsinstellingen en opleidingen

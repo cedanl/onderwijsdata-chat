@@ -43,6 +43,14 @@ def test_de_onderzoeksvraag_staat_bij_een_lang_antwoord_na_de_kern():
     assert "**Onderzoeksvraag:**" in tekst
 
 
+def test_de_kop_van_de_onderzoeksvraag_volgt_de_antwoordtaal():
+    """Een Engels antwoord krijgt de Engelse kop, een Nederlands de Nederlandse (#1466)."""
+    tekst = _sectie("Onderzoeksvraag formalisering")
+    [regel] = [r for r in tekst.splitlines() if "**Research question:**" in r]
+
+    assert "Engels" in regel and "**Onderzoeksvraag:**" in regel
+
+
 def test_de_onderzoeksvraag_is_geen_citaatblok():
     """Een `>`-regel midden in het antwoord blijft een citaatblok; alleen een eerste blok wordt omgezet (#405)."""
     regels = [r for r in _sectie("Onderzoeksvraag formalisering").splitlines() if "Onderzoeksvraag:" in r]
