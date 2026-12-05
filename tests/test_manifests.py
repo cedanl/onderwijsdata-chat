@@ -368,3 +368,12 @@ def test_secret_sjabloon_noemt_de_sleutels_die_values_lezen(omgeving):
     assert sjabloon["metadata"]["name"] == _SECRET
     assert set(sjabloon["stringData"]) == _secretsleutels(omgeving)
     assert set(sjabloon["stringData"].values()) == {"..."}
+
+
+def test_playground_heeft_hetzelfde_geheugen_als_test():
+    playground = _values(_ROOT / "manifests" / "playground")
+    test = _values(_ROOT / "manifests" / "test")
+    assert playground["resources"]["limits"]["memory"] == "3Gi"
+    assert playground["resources"]["limits"]["memory"] == test["resources"]["limits"]["memory"]
+    assert playground["resources"]["requests"]["memory"] == "512Mi"
+    assert playground["strategy"]["type"] == "Recreate"
