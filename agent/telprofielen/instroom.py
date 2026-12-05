@@ -1,13 +1,15 @@
 """Het profiel instroom, ho en mbo (#1307, profielen 1 en 2 uit de bijlage van #1304; #1355).
 
-Herkenning: instroom, instromers, nieuwe studenten of deelnemers, eerstejaars. Wat de opties betekenen, volgt uit wat de
-app erover kan laden (tools/maten.py); een optie die geen bron onderscheidt, staat er niet:
+Herkenning: instroom, instromers, ingestroomd, nieuwe studenten of deelnemers, eerstejaars. "Hoeveel studenten zijn er
+ingestroomd?" is instroom: dit profiel staat in `PROFIELEN` voor studenten (#1450). Wat de opties betekenen, volgt uit
+wat de app erover kan laden (tools/maten.py); een optie die geen bron onderscheidt, staat er niet:
 
-- **Hoger onderwijs, definitie**: alleen wat er geteld wordt, niet waar (#1355). "Eerstejaars ho (bachelor)" is DUO
-  p02ho1ejrs: wie voor het eerst in het ho staat, zonder doorstroom naar een master; per instelling en opleiding, en
-  landelijk op te tellen. "Ook masters" is CBS 85422NED: eerstejaars per opleidingsfase, bachelor en master naast
-  elkaar, alleen landelijk. Beide beschrijvingen zeggen vóór de keuze of de optie per instelling kan. Eén instroom is
-  het niet: #743. Een aparte fasevraag ("Alleen master") is er niet meer: de definitie legt de fase al vast.
+- **Hoger onderwijs, definitie**: alleen wat er geteld wordt, niet waar (#1355). "Eerstejaars ho" is DUO p02ho1ejrs: wie
+  voor het eerst in het ho staat, in het wo alleen bachelor, in het hbo bachelor en associate degree (geen hbo-masters),
+  zonder doorstroom naar een master; per instelling en opleiding, en landelijk op te tellen. Het label belooft daarom
+  geen "alleen bachelor" (#1448). "Ook masters" is CBS 85422NED: eerstejaars per opleidingsfase, bachelor en master
+  naast elkaar, alleen landelijk. Beide beschrijvingen zeggen vóór de keuze of de optie per instelling kan. Eén instroom
+  is het niet: #743. Een aparte fasevraag ("Alleen master") is er niet meer: de definitie legt de fase al vast.
 - **Mbo, definitie**: de app kent drie tellingen van mbo-instroom. Twee uit het vmbo: CBS 85569NED, alleen landelijk
   (`doorstroom_vmbo_mbo`), en DUO "Instromende mbo-studenten" per instelling met een vmbo-diploma. De derde is de hele
   instroom (#1353): alle nieuwe mbo-studenten, met elke vooropleiding (havo, entree, een ander mbo-niveau, onbekend),
@@ -31,7 +33,8 @@ from .motor import Context, Dimensie, Profiel
 from .opties import PERIODE
 
 _INSTROOM = re.compile(
-    r"\b(instroom\w*|instromers?|instromen|nieuwe (?:studenten|deelnemers)|eerstejaars\w*|eerste jaars)\b",
+    r"\b(instroom\w*|instromers?|instromen|ingestroomd\w*|nieuwe (?:studenten|deelnemers)|eerstejaars\w*|"
+    r"eerste jaars)\b",
     re.IGNORECASE,
 )
 # Een fase die de vraag al noemt: bachelor, master, eerstejaars, Ad, of een opleidingsnaam als "B Informatica".
@@ -42,7 +45,7 @@ _FASE = re.compile(
 )
 _OPLEIDINGSNAAM = re.compile(r"(?<!\w)(?:B|M|Ad) [A-Z]")
 
-DUO_ERSTEJAARS = "Eerstejaars ho (bachelor)"
+DUO_ERSTEJAARS = "Eerstejaars ho"
 CBS_PER_FASE = "Ook masters"
 VMBO_CBS = "Uit het vmbo, landelijk (CBS 85569NED)"
 VMBO_DUO = "Uit het vmbo, per instelling (DUO)"
@@ -92,8 +95,9 @@ INSTROOM = Profiel(
             (
                 {
                     "label": DUO_ERSTEJAARS,
-                    "beschrijving": "Wie voor het eerst in het hoger onderwijs staat; doorstroom naar een master telt "
-                    "niet mee. Telt per instelling en opleiding, en landelijk op te tellen (DUO).",
+                    "beschrijving": "Wie voor het eerst in het hoger onderwijs staat: in het wo alleen bachelor, in het "
+                    "hbo bachelor en associate degree; doorstroom naar een master telt niet mee. Telt per instelling en "
+                    "opleiding, en landelijk op te tellen (DUO).",
                     "aanbevolen": True,
                 },
                 {

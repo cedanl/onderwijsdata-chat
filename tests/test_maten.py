@@ -134,6 +134,14 @@ def test_het_plan_kiest_het_opleidingsvormbestand_per_sector_en_vertaalt_vorm_en
     assert maten.filters(wo) == {"INSTELLINGSCODE_ACTUEEL": "21PD"}
 
 
+def test_eerstejaars_ho_noemt_de_soorten_opleiding_die_meetellen():
+    """Het model zag niet welke graden p02ho1ejrs telt en zei dat de telling niet naar bachelor splitst."""
+    tekst = MATEN["eerstejaars_ho"].teldefinitie
+    assert "wo: alleen bachelor" in tekst
+    assert "hbo: bachelor en associate degree" in tekst and "geen hbo-masters" in tekst
+    assert _uit(get_maat("eerstejaars_ho", "Hogeschool Utrecht"))["teldefinitie"] == tekst
+
+
 def test_het_cbs_plan_pint_elke_dimensie_op_een_vaste_code():
     p = plan("deelnemers_ho_landelijk", sector="wo", vorm="deeltijd", schooljaren=["2024/25"])
     assert isinstance(p, maten.Plan)
