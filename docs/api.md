@@ -96,7 +96,7 @@ Zie [Configuratie → SURF SRAM-login](configuratie/index.md#surf-sram-login-oid
 | `WebSocket` | `/api/chat` (token als subprotocol: `["bearer", <token>]`) | WebSocket-sessie voor chat. Ondersteunt actions: `message`, `stop`, `ping`, `reset`, `settings`, `history`, `clarification_choice`, `clarification_form`, `plan_bevestigen`, `plan_aanpassen`, `generate_report`, `report_checklist`, `eigen_getal`. Een onbekende action of misvormd frame krijgt een `error`-event; de verbinding blijft open. `generate_dashboard` en `refresh_dashboard` zijn weg met de dashboardbouwer, net als `POST /api/dashboard/refresh` |
 
 - `reset` ("Nieuw gesprek") laat de server het lopende gesprek vergeten, inclusief geladen data; de server bevestigt met `reset_done`.
-- `ping` is de hartslag van de frontend; de server antwoordt met `pong`.
+- `ping` is de hartslag van de frontend; de server antwoordt met `pong`. Die actie is optioneel, een hartslag op applicatieniveau. De verbinding zelf houdt de server levend met een ping op protocolniveau: elke 20 s, met een timeout van 20 s (`--ws-ping-interval 20 --ws-ping-timeout 20` in de `Dockerfile`, vastgelegd in plaats van de stille uvicorn-standaard die een upgrade kan veranderen). Een client moet die protocol-pings beantwoorden; elke gangbare WebSocket-client (de browser, Python `websockets`) doet dat zelf. Blijft het antwoord binnen de timeout uit, dan sluit de server de verbinding.
 - `settings` (`settings`: `model`, `functie`, `domein`, `instelling`) zet het profiel van de verbinding. Het `model` telt
   alleen binnen het aanbod van de gebruiker en, met login, alleen als het account "Geavanceerd" aan heeft
   (`/api/mijn-gegevens/geavanceerd`, bij elke vraag en elk rapport opnieuw gelezen); anders gebruikt de server `MODEL`
@@ -165,6 +165,8 @@ beurt niets meer, tot de client een nieuwe action stuurt.
 **Een geweigerde handshake** sluit de server vóór het accepteren, dus de client krijgt geen sluitcode: een `Origin` die niet is toegestaan (`SECURITY.md`, S24) of bij het verbinden een token dat ontbreekt, ongeldig, verlopen of ingetrokken is, geeft een HTTP 403 op de handshake (een Python-client: `InvalidStatus`; een browser: een kale `1006`). Lokaal (`APP_ENV=local`) geeft een `Host` buiten `localhost`, IP-adressen en de hosts van `SERVER_URL` en `CORS_ORIGINS` een HTTP 400, op de handshake en op elk ander verzoek (DNS-rebinding, `SECURITY.md`, S24). Wacht in een eigen client dus niet op een sluitcode, maar lees de statuscode van de handshake.
 
 **Sluitcodes van de verbinding** (ná het verbinden): `4001` het token is verlopen of ingetrokken, of ontbreekt, vóór een actie die een run start (`message`, `clarification_choice`, `clarification_form`, `plan_bevestigen`, `generate_report`), dan zonder run. De andere acties, ook `ping`, toetsen het token niet opnieuw; `1013` er zijn te veel verbindingen open (de server stuurt eerst een `error`-event met de reden). Andere codes zijn gewone sluitingen of netwerkverlies.
+
+**Na een gesloten verbinding** verbindt de client opnieuw, bij `4001` met een nieuw token, en vraagt daarna het gesprek op met `history`. Een lopende run gaat niet door in de nieuwe verbinding: bij het sluiten stopt de server de run van die verbinding (`routes/chat.py`, de `finally` van de WebSocket-lus). Stel de vraag dus opnieuw.
 
 ---
 
