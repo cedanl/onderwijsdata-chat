@@ -24,7 +24,7 @@ import threading
 from collections import Counter
 from collections.abc import AsyncGenerator, Generator
 
-DRUK = "Het is nu erg druk. Probeer het over een minuut opnieuw."
+DRUK = "Het is nu erg druk. Probeer het over een paar minuten opnieuw."
 
 
 class Druk(Exception):

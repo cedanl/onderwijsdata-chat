@@ -109,6 +109,21 @@ env:
         optional: true
   - name: LOG_LEVEL
     value: "INFO"
+  # Tokenbudget per gebruiker (#1458, core/tokenbudget.py): op playground twee keer de standaard (3 mln per dag, 30 mln
+  # per maand), omdat gebruikers met zware vragen en rapporten aan de 1,5 mln per dag zaten. Maand = tien keer de dag,
+  # zoals de standaard. Geen account is hier vrijgesteld van het budget of de berichtlimiet; dat
+  # gebeurt alleen op test.
+  - name: TOKENBUDGET_DAG
+    value: "3000000"
+  - name: TOKENBUDGET_MAAND
+    value: "30000000"
+  # Wachttijd op een runplaats en een sandboxplaats (#1460, core/gelijktijdig.py, tools/sandbox.py): langer dan de
+  # standaard (60 s en 20 s), zodat een vraag bij een korte piek wacht in plaats van meteen de melding "druk" of
+  # "bezet" te geven. Het aantal plaatsen (MAX_CONCURRENT_RUNS, MAX_SANDBOX_RUNS) blijft de standaard.
+  - name: RUN_QUEUE_TIMEOUT_S
+    value: "120"
+  - name: SANDBOX_QUEUE_TIMEOUT_S
+    value: "45"
   - name: CORS_ORIGINS
     value: "https://onderwijsdata-chat.playground.sdp.surf.nl"
   # Dashboards staan op playground weer aan (vlag uit 47e7727f), net als op test; production houdt ze uit.

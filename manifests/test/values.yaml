@@ -118,8 +118,8 @@ env:
     value: "INFO"
   # Tokenbudget per gebruiker (#678, #1066, core/tokenbudget.py): op test ruimer dan de standaard (1,5 mln per dag, 15 mln per
   # maand), omdat het team en de demo's samen op het account `demo` werken en live audits daar veel vragen stellen.
-  # Geldt voor elk account op test behalve `demo` (zie TOKENBUDGET_VRIJGESTELD); playground en productie houden de
-  # standaard. Maand = tien keer de dag, zoals de standaard.
+  # Geldt voor elk account op test behalve `demo` (zie TOKENBUDGET_VRIJGESTELD); playground heeft 3 mln per dag en
+  # 30 mln per maand, productie houdt de standaard. Maand = tien keer de dag, zoals de standaard.
   - name: TOKENBUDGET_DAG
     value: "6000000"
   - name: TOKENBUDGET_MAAND
