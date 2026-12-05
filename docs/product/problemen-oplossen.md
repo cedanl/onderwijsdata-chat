@@ -9,6 +9,9 @@ icon: lucide/life-buoy
 | "Je sessie is verlopen. Log opnieuw in." | Een sessie duurt 8 uur en wordt bij gebruik verlengd tot 24 uur na het inloggen. | Log opnieuw in. |
 | "Te veel inlogpogingen. Probeer het over N seconden opnieuw." | Een limiet op inlogpogingen. | Wacht het aantal seconden dat de melding noemt. |
 | "Te veel verzoeken in korte tijd. Probeer het over N seconden opnieuw." | Een limiet op het aantal vragen per tijd. | Wacht het aantal seconden dat de melding noemt. |
+| "Je hebt het budget voor vandaag bereikt." of "… voor deze maand bereikt." | Je hebt je vragen voor vandaag of deze maand opgebruikt. | Wacht tot het budget vernieuwt. Zie [Hoeveel vragen je kunt stellen](#hoeveel-vragen-je-kunt-stellen). |
+| "Chat is vol (20 vragen). Begin een nieuw gesprek om door te gaan." | Een gesprek heeft hoogstens 20 vragen. | Begin een nieuw gesprek. |
+| "Het is nu erg druk. Probeer het over een paar minuten opnieuw." | Er stellen nu veel mensen tegelijk een vraag, en je vraag kreeg niet op tijd een plaats. | Probeer het over een paar minuten opnieuw. |
 | Een foutmelding in het antwoord, of een antwoord dat afbreekt | De vraag mislukte, bijvoorbeeld door het maximale aantal stappen of een limiet van het model. | Kies **Opnieuw**. Met **Geavanceerd** staat er ook "Opnieuw met" een ander model, en dat lukt vaak wel. |
 | Een melding boven de pagina over een bron | Een bron antwoordt niet. De assistent meet dat standaard elke 120 seconden. | Wacht en probeer het later opnieuw. Zie [Actualiteit van de bronnen](databronnen.md#hoe-actueel-zijn-de-cijfers). |
 | "Eerste versie van dit antwoord is aangepast na controle" | De controle vond een fout in het eerste antwoord. | Lees het aangepaste antwoord en de regel "Let op". |
@@ -19,6 +22,20 @@ icon: lucide/life-buoy
 | Een gesprek of rapport staat na het verwijderen weer in de lijst | De server kon de verwijdering niet verwerken. | Kies "Opnieuw proberen" in de melding. |
 | De knoppen "Exporteer al mijn gegevens" en "Verwijder al mijn gegevens" ontbreken | Zonder eigen login ben je de gedeelde gebruiker `gast`. | Log in met een eigen account. |
 | Het antwoord wijkt af van je eigen cijfers | DUO en CBS tellen hetzelfde met een andere definitie of peildatum, en een bestand telt soms personen en soms inschrijvingen. | Lees de regels onder het antwoord, en bij een vaste maat de regel "Ter controle". |
+
+## Hoeveel vragen je kunt stellen
+
+Elke vraag kost rekenwerk van het AI-model. Daarom heeft elk account een budget per dag en een budget per maand.
+
+- **Per dag: ongeveer 75 vragen.** Dat is een gemiddelde over gewone en zware vragen samen. Een korte vraag over één cijfer kost weinig. Een zware vraag kost meer: veel bronnen, een analyse of een lange uitleg. Een rapport kost het meest. Hoeveel vragen je echt kunt stellen, hangt dus af van wat je vraagt.
+- **Per maand: ongeveer 750 vragen.** Ook dit is een gemiddelde, met hetzelfde voorbehoud.
+- **Wanneer het vernieuwt.** Het dagbudget is morgen weer vol (de dag wisselt om middernacht UTC, dat is 01:00 of 02:00 Nederlandse tijd). Het maandbudget is weer vol op de 1e van de volgende maand. De melding noemt die datum.
+- **Je werk blijft staan.** Is je budget op, dan kun je even geen nieuwe vragen stellen. Je gesprekken en rapporten blijven gewoon staan en je kunt ze blijven lezen.
+- **Berichtlimiet: 30 per 10 minuten.** Los van het budget kun je hoogstens 30 vragen in 10 minuten stellen. Een verduidelijking, een dashboard en een rapport tellen ook mee. Daarboven zegt de melding hoeveel seconden je moet wachten.
+- **20 vragen per gesprek.** Een gesprek heeft hoogstens 20 vragen. Bij 20 staat er "Chat is vol". Begin dan een nieuw gesprek; het oude gesprek blijft staan.
+- **Wachten op een plaats.** Stellen veel mensen tegelijk een vraag, dan wacht je vraag eerst op een plaats. Duurt dat te lang, dan staat er "Het is nu erg druk." Probeer het dan over een paar minuten opnieuw. Dit telt niet mee voor je budget.
+
+Deze aantallen gelden voor de demo-omgeving (playground) en zijn afgerond. Ze kunnen veranderen.
 
 ## Als de assistent wordt bijgewerkt of even niet bereikbaar is
 
