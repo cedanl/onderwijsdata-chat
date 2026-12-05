@@ -1,7 +1,8 @@
 """Het profiel instroom, ho en mbo (#1307, profielen 1 en 2 uit de bijlage van #1304; #1355).
 
 Herkenning: instroom, instromers, ingestroomd, nieuwe studenten of deelnemers, eerstejaars. "Hoeveel studenten zijn er
-ingestroomd?" is instroom: dit profiel staat in `PROFIELEN` voor studenten (#1450). Wat de opties betekenen, volgt uit
+ingestroomd?" is instroom: dit profiel staat in `PROFIELEN` voor studenten (#1450). De eerstejaars in de mbo-maat
+"diploma's na 3 jaar per eerstejaars" tellen niet: die vraag is het diplomaprofiel (#1465). Wat de opties betekenen, volgt uit
 wat de app erover kan laden (tools/maten.py); een optie die geen bron onderscheidt, staat er niet:
 
 - **Hoger onderwijs, definitie**: alleen wat er geteld wordt, niet waar (#1355). "Eerstejaars ho" is DUO p02ho1ejrs: wie
@@ -29,6 +30,7 @@ from __future__ import annotations
 import re
 
 from .bepaald import HO, MBO, instellingtypen, nooit_bepaald, periode, regio, sector
+from .diplomas import MBO_MAAT
 from .motor import Context, Dimensie, Profiel
 from .opties import PERIODE
 
@@ -56,6 +58,12 @@ ALLE_MBO = "Alle nieuwe mbo-studenten, per instelling (DUO)"
 BRONNEN = ("p02ho1ejrs", "85422NED", "85569NED", "instromende-mbo-studenten")
 
 
+def _herkent(ctx: Context) -> bool:
+    """De eerstejaars in de mbo-maat "diploma's na 3 jaar per eerstejaars" zijn de noemer van een rendement, geen
+    instroom (#1465): zonder die maat leest dit profiel de rest van de vraag."""
+    return bool(_INSTROOM.search(MBO_MAAT.sub(" ", ctx.vraag)))
+
+
 def _fase_genoemd(ctx: Context) -> str | None:
     return "" if _FASE.search(ctx.vraag) or _OPLEIDINGSNAAM.search(ctx.vraag) else None
 
@@ -76,7 +84,7 @@ _REGIO = (
 
 INSTROOM = Profiel(
     "instroom",
-    lambda ctx: bool(_INSTROOM.search(ctx.vraag)),
+    _herkent,
     (
         Dimensie(
             "sector",
