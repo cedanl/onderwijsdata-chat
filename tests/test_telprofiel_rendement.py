@@ -10,8 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from agent import formulier
-from agent import scopevraag
+from agent import formulier, scopevraag
 from agent.telprofielen import diplomas, profielvragen
 from agent.telprofielen.bepaald import HO, MBO, periode
 from agent.telprofielen.diplomas import (
