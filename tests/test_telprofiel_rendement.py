@@ -2,16 +2,26 @@
 
 Op "Wat is het rendement van onze instelling?" met een hbo-profiel gaf het formulier alleen de periode: niveau,
 definitie en termijn legde code stil vast, en "na 5 jaar" telde als periode. Nu vraagt het formulier de termijn
-(na 4, 5 of 7 jaar; landelijk, hbo en wo samen), bij het mbo het diplomaresultaat, en de Uitgangspunt-regel noemt na
-de keuze wat het cijfer is.
+(na 4, 5 of 7 jaar; landelijk, hbo en wo samen), bij het mbo de diploma's na 3 jaar per eerstejaars (#1336), en de
+Uitgangspunt-regel noemt na de keuze wat het cijfer is.
 """
+
+from pathlib import Path
 
 import pytest
 
 from agent import formulier
 from agent.telprofielen import profielvragen
 from agent.telprofielen.bepaald import HO, MBO, periode
-from agent.telprofielen.diplomas import AANTAL, DIPLOMARESULTAAT, DIPLOMAS, RENDEMENT_4, RENDEMENT_5, RENDEMENT_7
+from agent.telprofielen.diplomas import (
+    AANTAL,
+    DIPLOMARESULTAAT,
+    DIPLOMAS,
+    RENDEMENT_4,
+    RENDEMENT_5,
+    RENDEMENT_7,
+    RENDEMENT_MBO,
+)
 from agent.telprofielen.motor import Context
 from agent.uitgangspunt import KOP, uitgangspunt
 from agent.vaste_vragen import vaste_vragen
@@ -58,13 +68,31 @@ def test_de_termijn_kent_alleen_4_5_en_7_jaar():
     assert "nominaal" not in teksten
 
 
-def test_een_mbo_profiel_vraagt_het_diplomaresultaat_aanbevolen_en_de_periode():
+def test_een_mbo_profiel_vraagt_de_diplomas_na_3_jaar_per_eerstejaars_aanbevolen_en_de_periode():
+    """#1336: de rendementsvraag aan het mbo beveelt de maat van het dashboard aan, niet meer het diplomaresultaat."""
     kaarten = profielvragen(_VRAAG, {"domein": "MBO"})
     assert kaarten is not None
     assert [k.slot for k in kaarten] == ["diploma_mbo", "periode"]
     mbo = _kaart(kaarten, "diploma_mbo")
-    assert _aanbevolen(mbo) == DIPLOMARESULTAAT
-    assert [o["label"] for o in mbo.opties] == [AANTAL, DIPLOMARESULTAAT]
+    assert _aanbevolen(mbo) == RENDEMENT_MBO
+    assert [o["label"] for o in mbo.opties] == [AANTAL, DIPLOMARESULTAAT, RENDEMENT_MBO]
+
+
+@pytest.mark.parametrize(
+    "vraag",
+    [
+        "Hoeveel studenten halen hun diploma in het mbo, als diplomaresultaat?",
+        "Wat is het rendement van het mbo, als diplomaresultaat?",
+        "Hoeveel diploma's in het mbo?",
+    ],
+)
+def test_een_vraag_die_de_mbo_definitie_noemt_vraagt_haar_niet(vraag):
+    assert profielnaam(vraag) == "diplomas"
+    assert "diploma_mbo" not in sleutels(vraag), vraag
+
+
+def test_een_rendementsvraag_aan_het_mbo_laat_de_definitie_open():
+    assert "diploma_mbo" in sleutels("Wat is het rendement van het mbo?")
 
 
 def test_een_aantal_aan_het_mbo_houdt_het_aantal_aanbevolen():
@@ -127,6 +155,36 @@ def test_het_uitgangspunt_noemt_bij_mbo_dat_het_diplomaresultaat_geen_rendement_
     assert regel is not None
     assert "diplomaresultaat" in regel.lower() and "geen rendement van starters" in regel
     assert "bachelorstarters" not in regel
+
+
+_RENDEMENT_MBO_STAP = [("get_rendement_mbo", '{"instelling": "Curio", "rendement_per_jaar": []}')]
+
+
+def test_het_uitgangspunt_noemt_bij_de_mbo_maat_de_diplomas_na_3_jaar_per_eerstejaars():
+    """#1336: na de keuze en de stap van get_rendement_mbo zegt de regel wat het cijfer is, niet dat het het
+    diplomaresultaat is."""
+    vraag = f"{_VRAAG} Diploma's: {RENDEMENT_MBO} Periode: Laatste beschikbare jaar"
+    regel = uitgangspunt(vraag, "Bij Curio is het 0,62.", _RENDEMENT_MBO_STAP)
+    assert regel is not None and regel.startswith(KOP)
+    assert "diploma's na 3 jaar per eerstejaars" in regel and "geen cohortrendement" in regel
+    assert "diplomaresultaat" not in regel.lower() and "geen rendement van starters" not in regel
+    # "na 3 jaar" in het label is geen termijn van het ho-rendement.
+    assert "ho-rendement" not in regel
+
+
+def test_zonder_stap_van_get_rendement_mbo_noemt_het_uitgangspunt_de_mbo_maat_niet():
+    vraag = f"{_VRAAG} Diploma's: {RENDEMENT_MBO}"
+    regel = uitgangspunt(vraag, "Het diplomaresultaat is 70%.", _STAPPEN)
+    assert regel is None or "per eerstejaars" not in regel
+
+
+def test_de_systeemprompt_laadt_bij_de_mbo_maat_get_rendement_mbo():
+    """#1336: de keuze komt als "Diploma's: <label>" in het gesprek; de prompt zegt bij dat label welke tool laadt."""
+    prompt = (Path(__file__).parents[1] / "prompts" / "system.md").read_text(encoding="utf-8")
+    [regel] = [r for r in prompt.splitlines() if r.startswith("**Rendement van een mbo-instelling:**")]
+    assert f'"{RENDEMENT_MBO}"' in regel and "`get_rendement_mbo(instelling)`" in regel
+    assert regel.index(RENDEMENT_MBO) < regel.index("`get_rendement_mbo(instelling)`")
+    assert "diplomaresultaat, dan `get_mbo_indicatoren`" in regel
 
 
 def test_een_aantal_diplomas_krijgt_geen_rendementsuitgangspunt():

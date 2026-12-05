@@ -47,6 +47,10 @@ _HTTP_GRENZEN = (0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, 60, 120)
 # Een modelaanroep: de eerste chunk in seconden, het geheel tot minuten (RUN_TIMEOUT_S, GENEREER_TIMEOUT_S).
 _EERSTE_CHUNK_GRENZEN = (0.25, 0.5, 1, 2, 3, 5, 10, 20, 30, 60, 120)
 _MODEL_GRENZEN = (0.5, 1, 2, 5, 10, 20, 30, 60, 120, 300, 600)
+# Een chatbeurt (#1453): de eerste antwoordtekst in seconden tot de tijdsgrens van de run, en het aantal modelrondes tot
+# het stappenbudget (MAX_TOOL_ITERATIONS, standaard 25).
+_EERSTE_TEKST_GRENZEN = (1, 2, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 300)
+_RONDE_GRENZEN = (0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25)
 
 HTTP_VERZOEKEN = Counter(
     f"{PREFIX}_http_requests",
@@ -86,6 +90,18 @@ MODEL_EERSTE_CHUNK = Histogram(
     "Seconden tot de eerste chunk van het model (time to first token), per aanroep die er een kreeg.",
     ("model",),
     buckets=_EERSTE_CHUNK_GRENZEN,
+)
+BEURT_EERSTE_TEKST = Histogram(
+    f"{PREFIX}_beurt_eerste_tekst_seconden",
+    "Seconden van het begin van een chatbeurt tot de eerste antwoordtekst naar de client, per beurt met tekst (BEURT).",
+    ("model",),
+    buckets=_EERSTE_TEKST_GRENZEN,
+)
+BEURT_MODELRONDES = Histogram(
+    f"{PREFIX}_beurt_modelrondes",
+    "Modelrondes met tools per chatbeurt, de eerste ronde en de herkansing samen (BEURT).",
+    ("model",),
+    buckets=_RONDE_GRENZEN,
 )
 MODEL_TOKENS = Counter(
     f"{PREFIX}_model_tokens",
@@ -223,6 +239,14 @@ def meet_modelaanroep(model: str, uitkomst: str, duur_s: float, eerste_chunk_s: 
     MODEL_DUUR.labels(model).observe(duur_s)
     if eerste_chunk_s is not None:
         MODEL_EERSTE_CHUNK.labels(model).observe(eerste_chunk_s)
+
+
+@_veilig
+def meet_beurt(model: str, rondes: int, eerste_tekst_s: float | None) -> None:
+    """Eén chatbeurt, zoals de BEURT-regel (agent/loop.py): de modelrondes, en de tijd tot de eerste tekst als die kwam."""
+    BEURT_MODELRONDES.labels(model).observe(rondes)
+    if eerste_tekst_s is not None:
+        BEURT_EERSTE_TEKST.labels(model).observe(eerste_tekst_s)
 
 
 @_veilig

@@ -238,7 +238,9 @@ beantwoord, dan blijft de melding als geschiedenis in het gesprek staan, maar zo
 
 Tokengebruik: elke run logt `TOKENS  model=…  aanroepen=…  invoer=…  uitvoer=…  cache_gelezen=…  cache_geschreven=…`
 . Per gebruiker optellen gaat via het verbindings-ID: `VERBINDING open verbinding=<id> gebruiker=<pseudoniem>`.
-Het pseudoniem staat er alleen met `LOG_HASH_SECRET`.
+Het pseudoniem staat er alleen met `LOG_HASH_SECRET`. De wachttijd per chatbeurt staat in
+`BEURT  model=…  rondes=…  eerste_tekst=…` (seconden tot de eerste antwoordtekst, `-` zonder tekst) en in de
+metrics `edudata_beurt_eerste_tekst_seconden` en `edudata_beurt_modelrondes`.
 
 ```bash
 kubectl --context testing logs -n services-onderwijsdata-chat deploy/fn-onderwijsdata-chat --since=24h | grep TOKENS

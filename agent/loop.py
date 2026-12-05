@@ -24,7 +24,7 @@ from core.config import MAX_TOKENS
 from core.errors import log_interne_fout
 from core.geheugen import rss_mb
 from core.logging_util import tekst_kenmerk
-from core.metrics import meet_modelaanroep, meet_stappenbudget_op, meet_tokens, meet_toolweigering
+from core.metrics import meet_beurt, meet_modelaanroep, meet_stappenbudget_op, meet_tokens, meet_toolweigering
 from tools import LABELS, afbreken, dispatch, fouten, outcome, store
 from tools.canoniek import aanroep as _canonieke_aanroep
 from tools.csv_export import export_key
@@ -272,6 +272,9 @@ class _Loop:
     trace: SearchTrace = field(default_factory=SearchTrace)
     # Modelrondes met tools tot nu toe, over de eerste ronde en de herkansing samen: het budget geldt per vraag (#1090).
     rondes: int = 0
+    # time.monotonic() bij het begin van de beurt en bij het eerste tekstevent naar de client (#1453); None: nog geen tekst.
+    begin: float = 0.0
+    eerste_tekst: float | None = None
 
     def _stopped(self) -> bool:
         return bool(self.stop_event and self.stop_event.is_set())
@@ -315,7 +318,7 @@ class _Loop:
         sr = await accumulate_stream(
             stream,
             stop_event=self.stop_event,
-            emit=self.emit if self.stream_text else None,
+            emit=self._stuur_tekst if self.stream_text else None,
         )
         self.result.text, self.result.finish_reason = sr.text, sr.finish_reason
         self.result.model_versie = sr.model_versie or self.result.model_versie
@@ -326,6 +329,12 @@ class _Loop:
             self.result.aborted = "stream"
             return None
         return sr
+
+    async def _stuur_tekst(self, event: dict) -> None:
+        """Een tekstevent naar de client; het eerste van de beurt legt de tijd tot de eerste tekst vast (#1453)."""
+        if self.eerste_tekst is None and event.get("type") == "text_delta" and event.get("content"):
+            self.eerste_tekst = time.monotonic()
+        await self.emit(event)
 
     async def rounds(self) -> None:
         """Call the model until it answers, a tool halts the turn, or a stop lands.
@@ -578,6 +587,8 @@ async def tool_loop(
         halt_check=halt_check,
         recept_van=recept_van,
         weiger=weiger,
+        # Alleen een chatbeurt (stream_text) krijgt de BEURT-meting (#1453); een rapport leest de klok hier niet.
+        begin=time.monotonic() if stream_text else 0.0,
     )
     result = run.result
     try:
@@ -608,6 +619,8 @@ async def tool_loop(
         result.partial_error = str(exc)
     finally:
         _log_tokens(model, result)
+        if stream_text:
+            _log_beurt(model, run)
         # Dezelfde tokens tellen mee voor het budget van de gebruiker (#678); een databasefout breekt de run niet.
         with contextlib.suppress(Exception):
             await asyncio.to_thread(tokenbudget.boek, result.tokens)
@@ -642,6 +655,21 @@ def _log_tokens(model: str, result: LoopResult) -> None:
         t.cache_geschreven,
     )
     meet_tokens(model, t.invoer, t.uitvoer)
+
+
+def _log_beurt(model: str, run: _Loop) -> None:
+    """Eén regel per chatbeurt, zonder vraagtekst of gebruiker, om de wachttijd te volgen (#1453, onderzoek #1218).
+
+    Alleen een beurt die tekst naar de client streamt (`stream_text`, de chat); een rapport streamt niet en telt niet.
+    eerste_tekst: van het begin van tool_loop (ook een bevestigd plan, `vooraf`) tot het eerste text_delta-event naar de
+    client, ook tekst vóór een toolaanroep; één keer per beurt, ook als een herkansing de tekst later vervangt. Een beurt
+    zonder tekst (een formulier, een stop, een fout vóór de tekst) heeft geen waarde: "-" in het log, niets in de
+    histogram. rondes: `_Loop.rondes`, de modelrondes met tools van de eerste ronde en de herkansing samen, zoals het
+    stappenbudget ze telt; de afrondronde en de herkansing zonder tools tellen niet mee (die staan in `aanroepen` van
+    TOKENS).
+    """
+    logger.info("BEURT  model=%s  rondes=%d  eerste_tekst=%s", model, run.rondes, _sec(run.eerste_tekst, run.begin))
+    meet_beurt(model, run.rondes, None if run.eerste_tekst is None else run.eerste_tekst - run.begin)
 
 
 @dataclass

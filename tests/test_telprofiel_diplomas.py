@@ -5,7 +5,15 @@ import pytest
 from agent.telprofielen import diplomas as profielmodule
 from agent.telprofielen import profielvragen
 from agent.telprofielen.bepaald import HO, MBO
-from agent.telprofielen.diplomas import AANTAL, DIPLOMARESULTAAT, DIPLOMAS, RENDEMENT_4, RENDEMENT_5, RENDEMENT_7
+from agent.telprofielen.diplomas import (
+    AANTAL,
+    DIPLOMARESULTAAT,
+    DIPLOMAS,
+    RENDEMENT_4,
+    RENDEMENT_5,
+    RENDEMENT_7,
+    RENDEMENT_MBO,
+)
 from agent.vaste_vragen import vaste_vragen
 from tests.telprofiel_hulp import controleer_profiel, controleer_vaste_regels, profielnaam, sleutels, zet_register
 
@@ -48,9 +56,15 @@ def test_de_ho_definitie_kent_het_aantal_en_drie_termijnen_voor_het_rendement():
     assert kaart.opties[0]["aanbevolen"] is True
 
 
-def test_de_mbo_definitie_kent_het_diplomaresultaat_en_geen_rendement_van_starters():
+def test_de_mbo_definitie_kent_het_diplomaresultaat_en_de_diplomas_na_3_jaar_per_eerstejaars():
+    """#1336: de maat van het dashboard Mijn instelling is een derde optie, naast het diplomaresultaat van verlaters."""
     [kaart] = [k for k in vaste_vragen(_KAAL) if k.slot == "diploma_mbo"]
-    assert [o["label"] for o in kaart.opties] == [AANTAL, DIPLOMARESULTAAT]
+    assert [o["label"] for o in kaart.opties] == [AANTAL, DIPLOMARESULTAAT, RENDEMENT_MBO]
+    assert RENDEMENT_MBO == "Diploma's na 3 jaar per eerstejaars"
+    [optie] = [o for o in kaart.opties if o["label"] == RENDEMENT_MBO]
+    beschrijving = optie["beschrijving"]
+    assert "per mbo-instelling" in beschrijving.lower() and "eerstejaars" in beschrijving and "DUO" in beschrijving
+    assert "niet het diplomaresultaat" in beschrijving.lower()
 
 
 # ── Half gevuld ───────────────────────────────────────────────────────────────
@@ -141,6 +155,15 @@ def test_een_andere_vraag_krijgt_het_diplomaprofiel_niet(vraag):
 
 def test_de_moduledocstring_noemt_wat_bewust_ontbreekt():
     assert "Bewust niet als optie" in (profielmodule.__doc__ or "")
+
+
+def test_de_moduledocstring_noemt_de_mbo_optie_en_haar_tool():
+    """#1336: de CBS-cohorten van het mbo blijven gearchiveerd, maar de maat van het dashboard is nu een optie."""
+    doc = profielmodule.__doc__ or ""
+    assert "`get_rendement_mbo`" in doc and RENDEMENT_MBO.lower() in doc.lower()
+    bewust_niet = doc.split("Bewust niet als optie")[1]
+    assert "gearchiveerd" in bewust_niet and "wel een optie" in bewust_niet
+    assert "diplomaresultaat is wat de app kent" not in " ".join(doc.split())
 
 
 # ── #1368: de rendementsoptie volgt de sector; #1369: "studeerden af" is een telling van diploma's ──

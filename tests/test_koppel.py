@@ -202,6 +202,37 @@ def test_een_sleutel_die_een_tabel_niet_heeft_geeft_een_melding():
     assert store.list_keys() == voor
 
 
+def test_een_ontbrekende_sleutelkolom_noemt_relatie_als_volgende_stap():
+    """#1452: relatie is het herstel na een mislukte koppeling, niet een vaste ronde ervoor."""
+    store.put(_SKDB, pd.DataFrame({"brin": ["25DW"], "croho": [30020]}), _SKDB_META)
+    store.put(_DUO, pd.DataFrame({"INSTELLINGSCODE": ["25DW"], "AANTAL": [5]}), _DUO_META)
+    uit = _koppel(sleutels=["brin", "croho"])
+    assert "relatie(data_key, andere_key)" in uit["melding"]
+    assert koppel.GEEN_SLEUTELKOLOM in uit["melding"]
+
+
+def test_bekende_sleutels_koppelen_zonder_relatie_ronde():
+    """#1452: een sleutel die beide tabellen dragen, koppelt in één aanroep: geen melding en geen verwijzing naar
+    relatie."""
+    store.put(_SKDB, pd.DataFrame({"croho": [30020, 34479]}), _SKDB_META)
+    store.put(_DUO, pd.DataFrame({"OPLEIDINGSCODE_ACTUEEL": [30020.0, 39999.0], "AANTAL": [5, 7]}), _DUO_META)
+    uit = _koppel()
+    assert "melding" not in uit
+    assert uit["telling"] == {"beide": 1, "alleen SKDB": 1, "alleen DUO": 1}
+    assert "relatie" not in uit.get("waarschuwing", "")
+
+
+def test_een_lege_overlap_noemt_relatie_als_volgende_stap():
+    """#1452: geen enkele rij `beide`. De koppeling staat er (elke rij blijft), met relatie als volgende stap."""
+    store.put(_SKDB, pd.DataFrame({"croho": [30020, 34479]}), _SKDB_META)
+    store.put(_DUO, pd.DataFrame({"OPLEIDINGSCODE_ACTUEEL": [50000, 50001], "AANTAL": [5, 7]}), _DUO_META)
+    uit = _koppel()
+    assert uit["telling"] == {"alleen SKDB": 2, "alleen DUO": 2}
+    assert len(store.get(uit["data_key"])) == 4
+    assert koppel.GEEN_OVERLAP in uit["waarschuwing"]
+    assert "relatie(data_key, andere_key)" in uit["waarschuwing"]
+
+
 @pytest.mark.parametrize("sleutels", [[], ["postcode"], [1]])
 def test_onbekende_of_lege_sleutels_geven_een_melding(sleutels):
     _hu()
