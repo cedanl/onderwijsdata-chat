@@ -854,7 +854,7 @@
       "description": "#1449: zonder profielinstelling krijgt de vage Engelse vraag een formulier; de eval kiest de aanbevolen opties. Het laatste bericht is dan de tekst van de keuzes, maar de oorspronkelijke vraag beslist de taal: het antwoord is Engels en opent met 'Starting point:'",
       "expected": {
         "must_mention": ["\\*\\*Starting point:\\*\\*"],
-        "must_not_mention": ["\\*\\*Uitgangspunt:\\*\\*", "aanname:"]
+        "must_not_mention": ["\\*\\*Uitgangspunt:\\*\\*", "aanname:", "\\*\\*Onderzoeksvraag:\\*\\*"]
       }
     },
     {

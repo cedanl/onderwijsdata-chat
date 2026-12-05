@@ -142,7 +142,7 @@ Besluit van de product owner (14 oktober 2026): het antwoord is in de taal van d
 
 | Regel | Hoe de code het doet |
 |-------|----------------------|
-| **Taal van de vraag** | `agent/antwoordtaal.py` bepaalt de taal van de vraag met een woordenlijst (nl/en; bij een korte of gemengde vraag beslist de code niets) en zegt het model per beurt in welke taal het antwoordt. Na een verduidelijkingsformulier beslist de oorspronkelijke vraag met de gekozen opties, niet alleen de tekst van de keuzes ("Sector: mbo"). Een antwoord dat duidelijk in de andere taal is, krijgt één herkansing. |
+| **Taal van de vraag** | `agent/antwoordtaal.py` bepaalt de taal van de vraag met een woordenlijst (nl/en; bij een korte of gemengde vraag beslist de code niets) en zegt het model per beurt in welke taal het antwoordt. Na een verduidelijkingsformulier beslist de oorspronkelijke vraag met de gekozen opties, niet alleen de tekst van de keuzes ("Sector: mbo"). Een antwoord dat duidelijk in de andere taal is, krijgt één herkansing. Ook de kop van de onderzoeksvraag staat in de antwoordtaal: "Research question:" in een Engels antwoord, "Onderzoeksvraag:" in een Nederlands; het rapportvoorstel herkent beide. |
 | **Decimale komma** | `agent/getalnotatie.py` zet in een antwoord dat niet Engels is 3303 om naar 3.303 en 56.4% naar 56,4%. Een Engels antwoord houdt de notatie van het model. De getalcontrole leest beide spellingen als hetzelfde getal. |
 | **Je/jij** | `agent/aanspreekvorm.py` zet in het eindantwoord, de modeltekst van het rapport, de verduidelijkingsvraag en de meldingen een u-vorm om ("het getal dat u noemt" wordt "het getal dat je noemt", "jullie instelling" wordt "je instelling"). `agent/aanspreekcontrole.py` meldt wat daarna nog over is. |
 

@@ -1,10 +1,11 @@
 // The research question a report starts from (#751), filled in for the user to confirm or change (#732). The chat
-// writes a line "**Onderzoeksvraag:** …" with every answer with data (prompts/system.md), with the scope the
-// conversation gave it so far: the one in the latest answer wins. Without such a line, the first question of the
+// writes a line "**Onderzoeksvraag:** …" with every answer with data (prompts/system.md), "**Research question:** …"
+// in an English answer (#1466), with the scope the conversation gave it so far: the one in the latest answer wins. Without such a line, the first question of the
 // conversation, which is also what the server takes when the field stays empty.
 
-// The label at the start of a line, in or after a quote or list item, with the bold before or after the colon.
-const REGEL = /^[\s>-]*(?:\*\*|__)?\s*onderzoeksvraag\s*(?:\*\*|__)?\s*:\s*(?:\*\*|__)?(.*)$/gim
+// The label (Dutch or English) at the start of a line, in or after a quote or list item, with the bold before or
+// after the colon.
+const REGEL = /^[\s>-]*(?:\*\*|__)?\s*(?:onderzoeksvraag|research question)\s*(?:\*\*|__)?\s*:\s*(?:\*\*|__)?(.*)$/gim
 // Emphasis around the question itself ("*Hoe …?*"); the text stays one line.
 const NADRUK = /^[*_\s]+|[*_\s]+$/g
 
