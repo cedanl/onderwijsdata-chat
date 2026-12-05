@@ -78,7 +78,9 @@ def test_de_toolbeschrijvingen_vragen_geen_relatie_vooraf():
     relatie = _beschrijving(TOOL_RELATIE)
     assert "vraag dit vóór je twee bronnen combineert" not in relatie
     assert "mislukt" in relatie
-    plan = plankaart.SCHEMA["function"]["description"]
+    functie = plankaart.SCHEMA["function"]
+    assert isinstance(functie, dict)
+    plan = functie["description"]
     assert "ga je verder met relatie en koppel_data" not in plan
     assert "ga je verder met koppel_data" in plan
 
