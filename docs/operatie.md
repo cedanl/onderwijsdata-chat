@@ -30,7 +30,7 @@ Waarden uit `manifests/<omgeving>/values.yaml`, met de chart (`charts/onderwijsd
 | Autoscaling (HPA) | uit | uit | uit | uit |
 | Strategie | `Recreate` | `Recreate` | RollingUpdate | RollingUpdate |
 | CPU limit / request | 900m / 500m | 900m / 500m | 500m / 200m | 2000m / 1000m |
-| Geheugen limit / request | 3Gi / 512Mi | 2Gi / 512Mi | 1Gi / 256Mi | 4Gi / 1Gi |
+| Geheugen limit / request | 3Gi / 512Mi | 3Gi / 512Mi | 1Gi / 256Mi | 4Gi / 1Gi |
 | Ingress | `traefik-external` | `traefik-external` | `traefik-external` | `traefik-external` |
 | Toegang | allowlist `0.0.0.0/0` (publiek) | publiek, geen middleware | allowlist `0.0.0.0/0` | allowlist `0.0.0.0/0` |
 | Opschonen (CronJob) | aan | aan | uit | uit |

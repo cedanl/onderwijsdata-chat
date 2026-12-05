@@ -9,10 +9,14 @@ replicaCount: 1
 strategy:
   type: Recreate
 
+# Geheugen gelijk aan test (3 GiB). Playground stond sinds de oorsprong op 2 GiB, een besluit dat open bleef. Op test
+# werd de pod op 2 GiB tijdens de testronde van 14-10-2026 vier keer OOMKilled (#546, MR !505); het kindproces van
+# run_analysis (1 GiB), de server en de datastore passen niet binnen 2 GiB. Bewust zonder voorafgaande meting verhoogd
+# (#1459).
 resources:
   limits:
     cpu: 900m
-    memory: 2Gi
+    memory: 3Gi
   requests:
     cpu: 500m
     memory: 512Mi
