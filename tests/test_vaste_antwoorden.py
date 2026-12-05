@@ -2,13 +2,21 @@
 
 import asyncio
 import importlib
+import re
 
 import pytest
 
 from agent.loop import LoopResult
 from agent.probleem import INGEHOUDEN
 from agent.stream import StreamResult
-from agent.vaste_antwoorden import SCOPE_UITLEG, SENTINEL_ANTWOORD, WEIGER_ANTWOORD, sentinelvraag, weigering
+from agent.vaste_antwoorden import (
+    HO_UITVAL_ANTWOORD,
+    SCOPE_UITLEG,
+    SENTINEL_ANTWOORD,
+    WEIGER_ANTWOORD,
+    sentinelvraag,
+    weigering,
+)
 
 run_module = importlib.import_module("agent.run")
 loop_module = importlib.import_module("agent.loop")
@@ -131,6 +139,71 @@ def test_run_vervangt_een_verzonnen_feit_zonder_tools(monkeypatch):
         [StreamResult(text="Ajax speelt thuis tegen PSV op 30 september 2023.", tool_calls=[])] * 3,
     )
     assert text == WEIGER_ANTWOORD
+
+
+# --- ho-uitval: de verwijzing naar de VH bereikt de gebruiker --------------------------------
+
+_VERWIJZING_MET_JAARTAL = (
+    "De app heeft geen uitvalcijfer voor het hbo. De CBS-cohorttabellen tellen iets anders, en het laatste "
+    "beschikbare cohort is 2022. Kijk voor de uitval na jaar 2 in de Factsheet Studiesucces van de "
+    "Vereniging Hogescholen."
+)
+_VERWIJZING_ZONDER_JAARTAL = (
+    "Voor het wo heeft deze app geen uitvalcijfer. Hoeveel studenten na jaar 1 doorstromen naar jaar 2, "
+    "staat in de Factsheet Studiesucces van de Vereniging Hogescholen."
+)
+
+
+def _vast(tekst: str, vraag: str = "Wat is de uitval?") -> str | None:
+    """Het pad van run.py: een eerste beurt zonder tools en zonder eerder gesprek."""
+    return run_module._vast_antwoord(LoopResult(text=tekst), tekst, vraag, [], {})
+
+
+@pytest.mark.parametrize("tekst", [_VERWIJZING_MET_JAARTAL, _VERWIJZING_ZONDER_JAARTAL])
+def test_verwijzing_naar_de_factsheet_studiesucces_blijft_staan(tekst):
+    assert weigering(tekst, []) is None
+    assert _vast(tekst) is None
+
+
+def test_verwijzing_met_een_eigen_percentage_wordt_het_vaste_ho_uitvalantwoord():
+    tekst = "Volgens de Factsheet Studiesucces van de Vereniging Hogescholen valt 19,7% uit na jaar 1."
+    assert _vast(tekst) == HO_UITVAL_ANTWOORD
+    assert "19,7" not in HO_UITVAL_ANTWOORD
+
+
+def test_verwijzing_met_een_weigerzin_wordt_het_vaste_ho_uitvalantwoord():
+    tekst = "Dat valt buiten wat ik kan beantwoorden; zie de Factsheet Studiesucces van de Vereniging Hogescholen."
+    assert _vast(tekst) == HO_UITVAL_ANTWOORD
+
+
+def test_het_vaste_ho_uitvalantwoord_verwijst_en_noemt_geen_cijfer():
+    assert "Vereniging Hogescholen" in HO_UITVAL_ANTWOORD and "Factsheet Studiesucces" in HO_UITVAL_ANTWOORD
+    assert "geen uitvalcijfer" in HO_UITVAL_ANTWOORD
+    assert "valt buiten" not in HO_UITVAL_ANTWOORD
+    assert not re.search(r"\d", HO_UITVAL_ANTWOORD)
+
+
+@pytest.mark.parametrize(
+    "tekst",
+    [
+        "In 2022 waren er 5.000 studenten.",
+        "Deze vraag valt buiten wat ik kan beantwoorden.",
+        # half genoemd is geen verwijzing: een los getal blijft zonder bron
+        "De Vereniging Hogescholen meldt 5.000 uitvallers in 2022.",
+    ],
+)
+def test_zonder_de_verwijzing_blijft_de_weigering(tekst):
+    assert weigering(tekst, []) == WEIGER_ANTWOORD
+    assert _vast(tekst) == WEIGER_ANTWOORD
+
+
+def test_run_laat_de_verwijzing_met_een_cohortjaar_door(monkeypatch):
+    text, events = _run(
+        monkeypatch, "Wat is de uitval?", [StreamResult(text=_VERWIJZING_MET_JAARTAL, tool_calls=[])] * 3
+    )
+    assert "Factsheet Studiesucces" in text and "Vereniging Hogescholen" in text
+    assert WEIGER_ANTWOORD not in text
+    assert not events[-1].get("vast")
 
 
 # --- vast: geen model als afzender (#565) ---------------------------------------------------

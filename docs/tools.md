@@ -83,14 +83,17 @@ Open slots herkent de app zelf, vóór het model de vraag ziet (`agent/vaste_vra
   onderwijs", de mbo-instroom bij "mbo"), staat er alleen bij die keuze. Hoogstens vier vragen staan tegelijk in beeld; wat niet
   past, is een aanname van het model onder "Uitgangspunt". Een optie staat er alleen als de app de bron kan laden die
   haar onderscheidt; per profiel zegt de moduledocstring waar de opties vandaan komen en wat is weggelaten.
-  Profielen: **instroom** (ho en mbo: onderwijs, definitie, periode en regio; de definitie kiest alleen wat er
-  geteld wordt, "Eerstejaars ho (bachelor)" (DUO, per instelling en landelijk op te tellen) of "Ook masters" (CBS,
+  Profielen: **instroom** (herkent instroom, instromers, instromen, ingestroomd, nieuwe studenten of deelnemers en
+  eerstejaars; ho en mbo: onderwijs, definitie, periode en regio; de definitie kiest alleen wat er
+  geteld wordt, "Eerstejaars ho" (DUO, per instelling en landelijk op te tellen; in het wo alleen bachelor, in het hbo
+  bachelor en associate degree, geen hbo-masters) of "Ook masters" (CBS,
   bachelor en master naast elkaar, alleen landelijk), en landelijk of per instelling is de regiovraag, of volgt uit
   de instelling in het profiel of de vraag; de beschrijving van elke definitie zegt vóór de keuze of ze per instelling
   kan, en een fasevraag na "Ook masters" is er niet; in het mbo de instroom uit het vmbo, CBS alleen landelijk of DUO
   per instelling, of altijd ook de hele instroom: alle nieuwe mbo-studenten met elke vooropleiding, DUO per
   instelling en landelijk op te tellen, aanbevolen als het profiel of de vraag een mbo-instelling noemt; wat de vraag
-  zelf noemt, gaat voor het profiel: "Instroom hbo 2024" is hoger onderwijs, ook bij een mbo-profiel), **studenten** (onderwijs, personen of inschrijvingen, opleidingsvorm,
+  zelf noemt, gaat voor het profiel: "Instroom hbo 2024" is hoger onderwijs, ook bij een mbo-profiel), **studenten** (herkent hoeveel of aantal met studenten, lerenden, leerlingen, deelnemers, ingeschrevenen of
+  inschrijvingen; een vraag met ingestroomd of eerstejaars is instroom; onderwijs, personen of inschrijvingen, opleidingsvorm,
   leerweg, periode, regio), **diploma's en rendement** (ho of mbo, aantal of rendement, soort diploma of mbo-niveau;
   een rendementsvraag aan het ho vraagt de termijn, na 4, 5 of 7 jaar: het rendement landelijk uit een CBS-cohorttabel
   die bij de sector in de vraag past (hbo, wo, of hbo en wo samen), en de Uitgangspunt-regel noemt de populatie van
@@ -102,7 +105,9 @@ Open slots herkent de app zelf, vóór het model de vraag ziet (`agent/vaste_vra
   definitie en populatie telt; een uitvalvraag over hbo of wo krijgt geen formulier: de systeemprompt laat het model
   zeggen dat de app geen uitvalcijfer voor hbo/wo heeft, geen eigen percentage uit de CBS-cohorten rekenen ("uit het hbo
   op peilmoment" telt de overstap naar het wo mee) en verwijzen naar de Factsheet Studiesucces van de Vereniging
-  Hogescholen), **vacatures**
+  Hogescholen; die verwijzing komt ook bij een vage vraag ("Wat is de uitval?") met een hbo- of wo-profiel, en een
+  jaartal ernaast maakt haar geen weigering; noemt het model er een eigen percentage of een weigerzin bij, dan komt
+  een vast antwoord uit code met dezelfde verwijzing), **vacatures**
   (openstaand of ontstaan, met elk een eigen uitsplitsing), **prognose** (ROA: prognose of wat schoolverlaters doen,
   per niveau of sector, regio) en **personeel** (medewerkers, personeel, fte of hoogleraren van een universiteit, alleen
   met `ENABLE_WO_PERSONEEL`: met of zonder het HOOP-gebied Gezondheid, "Met Gezondheid (zoals het kopcijfer van UNL)"
@@ -228,7 +233,7 @@ per sessie anders, verkeerd schooljaar) is zo een beslissing van code.
 
 | Parameter | Type | Beschrijving |
 |-----------|------|-------------|
-| `maat` | string | `ingeschreven_personen_ho` (p01hoinges), `inschrijvingen_ho` (p03hoinschr), `eerstejaars_ho` (p02ho1ejrs), `deelnemers_ho_landelijk` (CBS 85423NED), `mbo_studenten_instelling` (mbo-studenten-per-instelling), `mbo_studenten_landelijk` (CBS 85354NED), `doorstroom_vmbo_mbo` (CBS 85569NED, landelijk) |
+| `maat` | string | `ingeschreven_personen_ho` (p01hoinges), `inschrijvingen_ho` (p03hoinschr), `eerstejaars_ho` (p02ho1ejrs; wo alleen bachelor, hbo bachelor en associate degree, geen hbo-masters), `deelnemers_ho_landelijk` (CBS 85423NED), `mbo_studenten_instelling` (mbo-studenten-per-instelling), `mbo_studenten_landelijk` (CBS 85354NED), `doorstroom_vmbo_mbo` (CBS 85569NED, landelijk) |
 | `instelling` | string | Officiële naam of alias; het register (`data/instellingen.py`) geeft code en sector. Onbekend is een fout, geen gok; bij een landelijke maat ook een fout |
 | `sector` | string | Alleen bij `deelnemers_ho_landelijk`: `hbo` of `wo` |
 | `vorm` | string | `alle` (standaard), `voltijd`, `deeltijd`, `duaal` (ho) of `bol`, `bbl` (mbo) |

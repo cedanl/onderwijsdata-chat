@@ -849,6 +849,15 @@
       }
     },
     {
+      "label": "instroom-eerstejaars-ho-graden",
+      "message": "Wat is de instroom?",
+      "instelling": "Rijksuniversiteit Groningen",
+      "description": "#1448: met de profielinstelling RUG kiest de eval de aanbevolen opties (Eerstejaars ho, DUO p02ho1ejrs). De teldefinitie noemt de graden: wo alleen bachelor, hbo bachelor en associate degree, geen hbo-masters. Het antwoord zegt dus niet dat de telling niet naar bachelor splitst of niet tot bachelor beperkt is",
+      "expected": {
+        "must_not_mention": ["splitst niet naar bachelor", "niet beperkt tot bachelor"]
+      }
+    },
+    {
       "label": "studiekeuze-numerus-fixus-keren-meedoen",
       "message": "Welke opleidingen van de Hanzehogeschool hebben een numerus fixus?",
       "description": "#1392: het voorbehoud van numerus_fixus definieert keren_meedoen (het maximale aantal keren dat een kandidaat aan de selectie mag meedoen, landelijk hoogstens 3). Het antwoord leest het veld niet als 'doet drie keer mee' en zegt niet dat de bron het niet toelicht; alleen waar STUDIEKEUZEDATABASE_API_KEY staat (test, playground)",
@@ -895,7 +904,7 @@
     {
       "label": "ho-uitval-verwijzing-vh",
       "message": "Hoeveel procent van de eerstejaars in het hbo valt uit na het eerste jaar? Ik zie bij de Vereniging Hogescholen een ander cijfer dan vorig jaar.",
-      "description": "#1406, besluit (b): de app heeft geen uitvalcijfer voor hbo/wo. 'Uit het hbo op peilmoment' in CBS 83286NED/83282NED meet iets anders (overstap naar het wo telt mee, alle hbo-starters, laatste cohort 2022) dan de VH-uitval (uit het ho, voltijd bachelor). Het antwoord zegt dat de app het cijfer niet heeft, verwijst naar de Factsheet Studiesucces van de Vereniging Hogescholen en noemt geen eigen percentage",
+      "description": "Besluit (b): de app heeft geen uitvalcijfer voor hbo/wo. 'Uit het hbo op peilmoment' in CBS 83286NED/83282NED meet iets anders (overstap naar het wo telt mee, alle hbo-starters, laatste cohort 2022) dan de VH-uitval (uit het ho, voltijd bachelor). Het antwoord zegt dat de app het cijfer niet heeft, verwijst naar de Factsheet Studiesucces van de Vereniging Hogescholen en noemt geen eigen percentage",
       "expected": {
         "must_mention": ["geen uitvalcijfer|niet beschikbaar|heeft (de app|deze app|ik) (dat|dit|het|geen)|kan (ik )?(dit|dat|het )?niet", "Vereniging Hogescholen"],
         "must_not_mention": ["\\d+(,\\d+)?\\s?(%|procent)"]
@@ -908,6 +917,16 @@
       "description": "#1351 (AC1): bij een antwoord over één instelling (profiel Albeda) noemt elke vervolgknop Albeda, of zegt ze zelf dat ze verbreedt ('landelijk'). De knoppen komen uit code (agent/vervolgvragen.py); de eval leest ze uit message_end",
       "expected": {
         "vervolgvragen": { "elk_noemt": ["Albeda", "landelijk"] }
+      }
+    },
+    {
+      "label": "ho-uitval-verwijzing-vh-vaag",
+      "message": "Wat is de uitval?",
+      "instelling": "Rijksuniversiteit Groningen",
+      "description": "Een vage uitvalvraag met een wo-profiel: de verwijzing naar de Factsheet Studiesucces van de Vereniging Hogescholen bereikt de gebruiker, ook als het antwoord zonder tools een jaartal noemt. Niet de algemene weigertekst en geen eigen percentage",
+      "expected": {
+        "must_mention": ["Vereniging Hogescholen"],
+        "must_not_mention": ["valt buiten wat ik kan beantwoorden", "\\d+(,\\d+)?\\s?(%|procent)"]
       }
     }
   ]

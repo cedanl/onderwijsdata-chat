@@ -66,6 +66,16 @@
       "matchDepNames": [
         "ghcr.io/astral-sh/uv"
       ]
+    },
+    {
+      "description": "De customManager voor .gitlab-ci.yml heeft geen currentDigest-groep en `pip install uv==…` heeft geen digest nodig: Renovate mag daar geen digest-pin voorstellen (anders blijft renovate/uv op Errored staan). De Dockerfile (dockerfile-manager) houdt zijn sha256-pin.",
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "matchDatasources": [
+        "docker"
+      ],
+      "pinDigests": false
     }
   ],
   "customManagers": [

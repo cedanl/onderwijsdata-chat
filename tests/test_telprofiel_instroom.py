@@ -1,6 +1,6 @@
 """Het profiel instroom, ho en mbo (#1307): acceptatie uit het issue, in de drie vormen kaal, half gevuld en volledig.
 
-#1355: de definitievraag kiest alleen de definitie ("Eerstejaars ho (bachelor)" of "Ook masters"); landelijk of per
+#1355: de definitievraag kiest alleen de definitie ("Eerstejaars ho" of "Ook masters"); landelijk of per
 instelling is de regio, of volgt uit het profiel, en de beschrijving van elke definitie zegt vóór de keuze of ze per
 instelling kan. Er is geen aparte fasevraag meer.
 """
@@ -209,7 +209,7 @@ def test_elke_optie_heeft_een_uniek_label_en_een_beschrijving_waar_ze_iets_te_ki
 
 
 def test_de_labels_van_de_definitie_zijn_de_vaste_namen_van_de_bronnen():
-    assert (DUO_ERSTEJAARS, CBS_PER_FASE) == ("Eerstejaars ho (bachelor)", "Ook masters")
+    assert (DUO_ERSTEJAARS, CBS_PER_FASE) == ("Eerstejaars ho", "Ook masters")
     assert "85569NED" in VMBO_CBS and "DUO" in VMBO_DUO
 
 
@@ -331,3 +331,29 @@ def test_instroom_hbo_2024_is_voor_beide_profielen_woordelijk_gelijk():
 
 def test_een_vraag_die_de_definitie_noemt_krijgt_geen_definitievraag():
     assert vaste_vragen("Hoeveel eerstejaars bachelor hbo in 2024?", _ALBEDA) == []
+
+
+# ── #1448: eerstejaars ho is niet alleen bachelor in het hbo ──────────────────
+
+
+@pytest.mark.parametrize(
+    ("vraag", "settings"),
+    [("Wat is de instroom?", _RUG), ("Wat is de instroom in het hbo?", None)],
+    ids=["wo", "hbo"],
+)
+def test_de_duo_optie_belooft_geen_alleen_bachelor_en_noemt_de_associate_degree(vraag, settings):
+    optie = next(o for o in _kaart(vraag, "definitie", settings).opties if o["label"] == DUO_ERSTEJAARS)
+    assert "bachelor" not in optie["label"].lower()
+    beschrijving = optie["beschrijving"]
+    assert "in het wo alleen bachelor" in beschrijving
+    assert "hbo bachelor en associate degree" in beschrijving
+    assert "alleen bachelor" not in beschrijving.replace("in het wo alleen bachelor", "")
+
+
+# ── #1450: "ingestroomd" en "lerenden" ───────────────────────────────────────
+
+
+def test_lerenden_ingestroomd_geeft_dezelfde_vragen_als_wat_is_de_instroom():
+    ingestroomd = vaste_vragen("Hoeveel lerenden zijn er ingestroomd?", _ALBEDA)
+    assert [k.slot for k in ingestroomd] == ["definitie_mbo", "periode"]
+    assert ingestroomd == vaste_vragen("Wat is de instroom?", _ALBEDA)

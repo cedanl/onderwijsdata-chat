@@ -75,3 +75,36 @@ def test_helm_package_komt_uit_dezelfde_component_als_lint_en_publish():
             versies.setdefault(m.group(1), set()).add(m.group(2))
     assert set(versies) == {"helm-lint", "helm-package", "helm-publish"}
     assert len(set().union(*versies.values())) == 1, versies
+
+
+def _renovate_pakketregels(pad: Path = ROOT / "renovate.json") -> list[dict]:
+    return json.loads(pad.read_text()).get("packageRules", [])
+
+
+def _docker_deps_in_ci() -> list[str]:
+    return re.findall(r"# renovate: datasource=docker depName=(\S+)", CI_TEKST)
+
+
+def _digest_pin_uit_voor_custom_regex(regels: list[dict]) -> bool:
+    return any(
+        "custom.regex" in r.get("matchManagers", [])
+        and r.get("pinDigests") is False
+        and "docker" in r.get("matchDatasources", ["docker"])
+        for r in regels
+    )
+
+
+def test_docker_datasource_in_ci_krijgt_geen_digest_pin_van_renovate():
+    """De customManager kan geen digest schrijven: zonder pinDigests=false blijft de dependency op Errored staan."""
+    if not _docker_deps_in_ci():
+        return
+    assert _digest_pin_uit_voor_custom_regex(_renovate_pakketregels()), (
+        "datasource=docker in .gitlab-ci.yml, maar renovate.json mist een packageRule met "
+        "matchManagers custom.regex en pinDigests false"
+    )
+
+
+def test_zonder_de_regel_faalt_de_digestcontrole():
+    zonder = [r for r in _renovate_pakketregels() if r.get("pinDigests") is not False]
+    assert not _digest_pin_uit_voor_custom_regex(zonder)
+    assert _docker_deps_in_ci(), "geen datasource=docker meer in CI: de test hierboven controleert niets"
