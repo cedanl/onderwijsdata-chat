@@ -129,7 +129,8 @@ Procedure: `docs/promoten.md`. CI-poort `env:promotion-ladder` bewaakt de pin.
 
 **CI-tools gepind op versie; Renovate volgt ze; uv in CI = uv in de Dockerfile.** De versies staan als variabelen
 bovenin `.gitlab-ci.yml`, elk onder een `# renovate:`-regel (customManager in `renovate.json`); `tests/test_ci_pins.py`
-controleert het.
+controleert het. CI pint uv zonder digest (een digest zegt niets voor `pip install`; een packageRule met
+`pinDigests: false` voor `custom.regex` houdt Renovate daarvan af), de Dockerfile pint uv wel met sha256.
 
 See `manifests/README.md` and `docs/test-environment.md` for details.
 
