@@ -127,6 +127,7 @@ def test_een_onbekend_domein_in_het_profiel_bepaalt_niets():
         "Wat is het aantal ingeschrevenen?",
         "Hoeveel leerlingen volgen informatica?",
         "Hoeveel inschrijvingen zijn er?",
+        "Hoeveel lerenden?",
     ],
 )
 def test_het_profiel_herkent_een_telling_van_personen(vraag):
@@ -137,6 +138,8 @@ def test_het_profiel_herkent_een_telling_van_personen(vraag):
     ("vraag", "profiel"),
     [
         ("Hoeveel eerstejaars studenten zijn er?", "instroom"),
+        ("Hoeveel studenten zijn er ingestroomd?", "instroom"),
+        ("Hoeveel lerenden zijn er ingestroomd?", "instroom"),
         ("Hoeveel studenten stoppen na het eerste jaar?", "uitval"),
         ("Hoeveel studenten behalen een diploma?", "diplomas"),
         ("Hoeveel vacatures zijn er voor studenten?", "vacatures"),
@@ -158,6 +161,12 @@ def test_een_telling_met_een_eigen_woord_gaat_naar_het_eigenprofielnaam(vraag, p
 )
 def test_een_andere_vraag_krijgt_het_studentenprofiel_niet(vraag):
     assert profielnaam(vraag) != "studenten"
+
+
+def test_lerenden_geeft_dezelfde_vragen_als_studenten():
+    """#1450: "Hoeveel lerenden?" kreeg geen formulier en "Hoeveel studenten?" wel; nu dezelfde code-vorm."""
+    lerenden = vaste_vragen("Hoeveel lerenden?", {})
+    assert lerenden and lerenden == vaste_vragen("Hoeveel studenten?", {})
 
 
 def test_de_moduledocstring_noemt_wat_bewust_ontbreekt():

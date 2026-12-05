@@ -1,8 +1,8 @@
 """Het profiel studenten: het aantal studenten of ingeschrevenen (#1308, profiel 3 uit de bijlage van #1304).
 
-Herkenning: hoeveel of aantal, met studenten, leerlingen, deelnemers, ingeschrevenen of inschrijvingen. "Eerstejaars" is
-instroom, "gediplomeerden" zijn diploma's en "uitval" is uitval: die profielen staan voor dit profiel, dat daarom het
-laatste is. Het profiel nam de afbakeningsvraag van "Hoeveel studenten?" over (#932, #1021, #1049): geen formulier bij
+Herkenning: hoeveel of aantal, met studenten, lerenden, leerlingen, deelnemers, ingeschrevenen of inschrijvingen.
+"Eerstejaars" en "ingestroomd" zijn instroom, "gediplomeerden" zijn diploma's en "uitval" is uitval: die profielen staan
+voor dit profiel, dat daarom het laatste is. Het profiel nam de afbakeningsvraag van "Hoeveel studenten?" over (#932, #1021, #1049): geen formulier bij
 een waarom-vraag of een genoemde dataset, en de onderwijsvraag valt weg bij een sector, studierichting, gebied,
 eigennaam of instelling in de vraag, of een instelling of sector in het profiel van de gebruiker (`afbakening.py`).
 
@@ -42,7 +42,7 @@ from .motor import Context, Dimensie, Profiel
 from .opties import PERIODE, regio_van_studenten
 
 _TELLING = re.compile(r"\b(hoeveel|aantal(?:len)?)\b", re.IGNORECASE)
-_PERSONEN = re.compile(r"\b(studenten|leerlingen|deelnemers|ingeschreven\w*|inschrijving\w*)\b", re.IGNORECASE)
+_PERSONEN = re.compile(r"\b(studenten|lerenden|leerlingen|deelnemers|ingeschreven\w*|inschrijving\w*)\b", re.IGNORECASE)
 _TELLING_VORM = re.compile(r"\b(inschrijving\w*|personen|unieke \w+)\b", re.IGNORECASE)
 _VORM = re.compile(r"\b(voltijd\w*|deeltijd\w*|duaal|duale|opleidingsvorm\w*)\b", re.IGNORECASE)
 

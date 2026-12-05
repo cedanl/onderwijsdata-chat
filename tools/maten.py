@@ -252,7 +252,8 @@ MATEN: dict[str, Recept] = {
         EERSTEJAARS_HO,
         "eerstejaars personen per hbo- of wo-instelling, per studiejaar",
         "p02ho1ejrs",
-        "eerstejaars personen: eerste hoofdinschrijving in het ho op 1 oktober (DUO p02ho1ejrs)",
+        "eerstejaars personen: eerste hoofdinschrijving in het ho op 1 oktober (DUO p02ho1ejrs); wo: alleen bachelor; "
+        "hbo: bachelor en associate degree, geen hbo-masters",
         "AANTAL_EERSTEJAARS_INGESCHREVENEN",
         vastgelegd_in="#188",
         vastgelegd_op="2026-10-14",
