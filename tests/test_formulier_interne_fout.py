@@ -508,3 +508,256 @@ def test_een_interne_fout_in_de_beurt_bewaart_na_welke_actie_ze_kwam(model, fout
     [(waar, kenmerk, plek)] = fouten()["db"]
     assert waar == f"verwerking ({actie})"
     assert kenmerk.startswith("KeyError") and "Utrecht" not in kenmerk + plek
+
+
+# ── Criterium 4: gelijktijdig, direct op de vage vraag, en takken (#1305) ─────
+#
+# De audit van 30-11 en de live-controle van 04-12 zagen de fout ook bij sessies van één account die tegelijk liepen,
+# en meteen op de vage vraag. Alles hieronder verweeft alleen via `asyncio.sleep(0)` in het nepmodel: geen timers.
+
+CODEVRAGEN = ["Hoeveel studenten zijn er?", "Hoeveel studenten in totaal?", "Hoeveel studenten telt het land?"]
+
+
+def _gebruiker(session: dict) -> list[str]:
+    return [m["content"] for m in session["messages"] if m["role"] == "user"]
+
+
+async def _samen(*taken) -> None:
+    await asyncio.gather(*taken)
+
+
+@pytest.mark.usefixtures("codekaarten")
+def test_sessies_van_een_account_tegelijk_met_het_formulier_uit_code(model, fouten):
+    keuzes = [("Utrecht", "Eerstejaars"), ("Landelijk", "Ingeschrevenen"), ("Utrecht", "Ingeschrevenen")]
+    sessies = [chat._new_session(username="anna") for _ in CODEVRAGEN]
+    events: list[list[dict]] = [[] for _ in CODEVRAGEN]
+
+    async def een(i: int) -> None:
+        await _actie_async("message", {"content": CODEVRAGEN[i]}, sessies[i], events[i])
+        plaats, maat = keuzes[i]
+        antwoord = _antwoord(sessies[i], {"scope": {"keuze": plaats}, "maat": {"keuze": maat}})
+        await _actie_async("clarification_form", antwoord, sessies[i], events[i])
+
+    asyncio.run(_samen(*(een(i) for i in range(len(sessies)))))
+
+    ids = [_soort(ev, "clarification")[0]["id"] for ev in events]
+    assert len(set(ids)) == len(sessies)
+    for i, s in enumerate(sessies):
+        [form] = _soort(events[i], "clarification")
+        assert form["vast"] is True and s[formulier.OPEN]["id"] == form["id"]
+        assert _antwoordtekst(CODEVRAGEN[i]) in _soort(events[i], "message_end")[-1]["content"]
+        assert s["clarify_keuzes"] == list(keuzes[i]) and s["clarify_rondes"] == 1
+        plaats, maat = keuzes[i]
+        assert _gebruiker(s) == [CODEVRAGEN[i], f"Instelling of woonplaats: {plaats}\nMaat: {maat}"]
+    for veld in ("messages", "clarify_keuzes", formulier.OPEN):
+        assert len({id(s[veld]) for s in sessies}) == len(sessies), veld
+    for ev in events:
+        _zonder_interne_fout(ev, fouten)
+
+
+@pytest.mark.parametrize("bron", ["code", "model"])
+def test_sessies_stoppen_tegelijk_op_de_vage_vraag_en_antwoorden_later_omgekeerd(request, model, fouten, bron):
+    """Eerst lopen alle sessies op dezelfde vage vraag tegelijk tot het formulier, zonder dat iemand antwoordt; daarna
+    antwoorden ze in omgekeerde volgorde, ook weer tegelijk. Elke sessie houdt haar eigen formulier en keuze."""
+    request.getfixturevalue("codekaarten" if bron == "code" else "zonder_scopekaart")
+    vraag = "Hoeveel studenten zijn er?" if bron == "code" else VAAG
+    n = 4
+    if bron == "model":
+        model[vraag] = [_formulieraanroep(f"f{i}") for i in range(n)]
+        opties = ["Mentale gezondheid", "Prestatiedruk", "Prestatiedruk", "Mentale gezondheid"]
+        antwoorden = [{"v1": {"keuze": o}} for o in opties]
+        verwacht = [[o] for o in opties]
+    else:
+        paren = [("Utrecht", "Eerstejaars"), ("Landelijk", "Eerstejaars"), ("Utrecht", "Ingeschrevenen")]
+        paren.append(("Landelijk", "Ingeschrevenen"))
+        antwoorden = [{"scope": {"keuze": p}, "maat": {"keuze": m}} for p, m in paren]
+        verwacht = [list(p) for p in paren]
+    sessies = [chat._new_session(username="anna") for _ in range(n)]
+    events: list[list[dict]] = [[] for _ in range(n)]
+
+    asyncio.run(_samen(*(_actie_async("message", {"content": vraag}, sessies[i], events[i]) for i in range(n))))
+
+    forms = [_soort(ev, "clarification") for ev in events]
+    assert all(len(f) == 1 for f in forms) and not any(_soort(ev, "message_end") for ev in events)
+    ids = [f[0]["id"] for f in forms]
+    assert len(set(ids)) == n and [s[formulier.OPEN]["id"] for s in sessies] == ids
+    assert all(s["clarify_rondes"] == 0 for s in sessies)
+
+    async def antwoord(i: int) -> None:
+        # Hoe later de sessie het formulier kreeg, hoe eerder ze antwoordt.
+        for _ in range(n - 1 - i):
+            await asyncio.sleep(0)
+        await _actie_async("clarification_form", _antwoord(sessies[i], antwoorden[i]), sessies[i], events[i])
+
+    asyncio.run(_samen(*(antwoord(i) for i in reversed(range(n)))))
+
+    for i, s in enumerate(sessies):
+        assert _antwoordtekst(vraag) in _soort(events[i], "message_end")[-1]["content"]
+        assert s["clarify_keuzes"] == verwacht[i] and s["clarify_rondes"] == 1
+        assert s[formulier.OPEN]["id"] == ids[i]
+        assert _gebruiker(s)[0] == vraag and len(_gebruiker(s)) == 2
+    for veld in ("messages", "clarify_keuzes", formulier.OPEN):
+        assert len({id(s[veld]) for s in sessies}) == n, veld
+    for ev in events:
+        _zonder_interne_fout(ev, fouten)
+
+
+@pytest.fixture
+def code_of_model(monkeypatch):
+    """Het formulier uit code alleen voor een telvraag ("Hoeveel …"); de rest gaat naar het model."""
+    monkeypatch.setattr(
+        run_module, "vaste_vragen", lambda vraag, settings, **_: list(KAARTEN) if vraag.startswith("Hoeveel") else []
+    )
+
+
+@pytest.mark.usefixtures("code_of_model")
+def test_code_model_en_anders_door_elkaar_bij_een_account(model, fouten):
+    """In één `gather`: sessie A kiest op een formulier uit code en wijzigt, sessie B krijgt eerst het (verlopen) id van
+    A en kiest dan op haar eigen modelformulier, sessie C antwoordt "Anders" op een modelformulier."""
+    vragen = {"a": "Hoeveel studenten zijn er?", "b": VAAG, "c": "welzijn van studenten"}
+    model[vragen["b"]] = [_formulieraanroep("fb")]
+    model[vragen["c"]] = [_formulieraanroep("fc")]
+    sessies = {k: chat._new_session(username="anna") for k in vragen}
+    events: dict[str, list[dict]] = {k: [] for k in vragen}
+    open_na_vraag: dict[str, dict] = {}
+    klaar = {k: asyncio.Event() for k in vragen}
+
+    async def vraag(k: str) -> None:
+        await _actie_async("message", {"content": vragen[k]}, sessies[k], events[k])
+        open_na_vraag[k] = json.loads(json.dumps(sessies[k][formulier.OPEN]))
+        klaar[k].set()
+
+    async def a() -> None:
+        await vraag("a")
+        form_id = sessies["a"][formulier.OPEN]["id"]
+        eerste = {"scope": {"keuze": "Utrecht"}, "maat": {"keuze": "Eerstejaars"}}
+        await _actie_async("clarification_form", _antwoord(sessies["a"], eerste, form_id), sessies["a"], events["a"])
+        tweede = {"scope": {"keuze": "Landelijk"}, "maat": {"keuze": "Ingeschrevenen"}}
+        await _actie_async("clarification_form", _antwoord(sessies["a"], tweede, form_id), sessies["a"], events["a"])
+
+    async def b() -> None:
+        await vraag("b")
+        await klaar["a"].wait()
+        voor = list(sessies["b"]["messages"])
+        vreemd = _antwoord(sessies["b"], {"scope": {"keuze": "Utrecht"}}, open_na_vraag["a"]["id"])
+        verlopen: list[dict] = []
+        await _actie_async("clarification_form", vreemd, sessies["b"], verlopen)
+        assert _verlopen(verlopen) and sessies["b"]["messages"] == voor
+        events["b"] += verlopen
+        antwoord = _antwoord(sessies["b"], {"v1": {"keuze": "Prestatiedruk"}})
+        await _actie_async("clarification_form", antwoord, sessies["b"], events["b"])
+
+    async def c() -> None:
+        await vraag("c")
+        antwoord = _antwoord(sessies["c"], {"v1": {"anders": "Eenzaamheid"}})
+        await _actie_async("clarification_form", antwoord, sessies["c"], events["c"])
+
+    asyncio.run(_samen(a(), b(), c()))
+
+    # Ieder houdt het formulier dat ze kreeg: id en vragen ongewijzigd door wat de andere sessies deden.
+    for k, s in sessies.items():
+        assert s[formulier.OPEN]["id"] == open_na_vraag[k]["id"] == _soort(events[k], "clarification")[0]["id"]
+        assert s[formulier.OPEN]["vragen"] == open_na_vraag[k]["vragen"]
+        assert _antwoordtekst(vragen[k]) in _soort(events[k], "message_end")[-1]["content"]
+        assert s["clarify_rondes"] == 1
+    assert len({open_na_vraag[k]["id"] for k in vragen}) == 3
+    assert _soort(events["a"], "clarification")[0]["vast"] is True
+    assert "vast" not in _soort(events["b"], "clarification")[0]
+    assert len(_soort(events["a"], "message_end")) == 2
+    assert sessies["a"]["clarify_keuzes"] == ["Landelijk", "Ingeschrevenen"]
+    assert _gebruiker(sessies["a"]) == [vragen["a"], "Instelling of woonplaats: Landelijk\nMaat: Ingeschrevenen"]
+    assert sessies["b"]["clarify_keuzes"] == ["Prestatiedruk"]
+    assert sessies["c"]["clarify_keuzes"] == ["Eenzaamheid"]
+    for ev in events.values():
+        _zonder_interne_fout(ev, fouten)
+
+
+TAKKAARTEN = [
+    Kaart("sector", "Over welke sector gaat het?", [{"label": "hbo", "aanbevolen": True}, {"label": "mbo"}]),
+    Kaart(
+        "niveau",
+        "Welk mbo-niveau?",
+        [{"label": "Niveau 2"}, {"label": "Niveau 4"}],
+        alleen_bij={"vraag": "sector", "optie": "mbo"},
+    ),
+    Kaart(
+        "soort",
+        "Welk hbo-soort?",
+        [{"label": "Bachelor"}, {"label": "Master"}],
+        alleen_bij={"vraag": "sector", "optie": "hbo"},
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    ("antwoorden", "keuzes"),
+    [
+        ({"sector": {"keuze": "mbo"}, "niveau": {"keuze": "Niveau 4"}}, ["mbo", "Niveau 4"]),
+        ({"sector": {"keuze": "mbo"}, "niveau": {"anders": "Niveau 3"}}, ["mbo", "Niveau 3"]),
+        ({"sector": {"keuze": "hbo"}, "soort": {"keuze": "Master"}}, ["hbo", "Master"]),
+    ],
+    ids=["niet aanbevolen, vervolgvraag", "niet aanbevolen, anders", "aanbevolen, andere tak"],
+)
+def test_een_keuze_met_een_vervolgvraag_op_het_formulier_uit_code(model, fouten, monkeypatch, antwoorden, keuzes):
+    """Een kaart met `alleen_bij` (zoals de telprofielen in agent/telprofielen/ ze maken): de niet-aanbevolen keuze
+    toont haar vervolgvraag en verbergt die van de aanbevolen optie. Beide takken geven een antwoord, geen fout."""
+    monkeypatch.setattr(run_module, "vaste_vragen", lambda vraag, settings, **_: list(TAKKAARTEN))
+    session = chat._new_session()
+    events = _actie("message", {"content": "Hoeveel studenten zijn er?"}, session)
+
+    [form] = _soort(events, "clarification")
+    assert [v["sleutel"] for v in form["vragen"]] == ["sector", "niveau", "soort"]
+    assert [o for o in form["vragen"][0]["opties"] if o.get("aanbevolen")] == [{"label": "hbo", "aanbevolen": True}]
+    assert form["vragen"][1]["alleen_bij"] == {"vraag": "sector", "optie": "mbo"}
+
+    events += _actie("clarification_form", _antwoord(session, antwoorden), session)
+
+    assert _antwoordtekst("Hoeveel studenten zijn er?") in _soort(events, "message_end")[-1]["content"]
+    assert session["clarify_keuzes"] == keuzes and session["clarify_rondes"] == 1
+    _zonder_interne_fout(events, fouten)
+
+
+def test_een_antwoord_op_de_verborgen_vervolgvraag_geeft_de_vaste_melding(model, fouten, monkeypatch):
+    """Een antwoord op de vervolgvraag van de andere tak (de vraag die bij deze keuze niet verschijnt): de vaste melding,
+    het formulier blijft open, geen interne fout."""
+    monkeypatch.setattr(run_module, "vaste_vragen", lambda vraag, settings, **_: list(TAKKAARTEN))
+    session = chat._new_session()
+    _actie("message", {"content": "Hoeveel studenten zijn er?"}, session)
+    open_form = dict(session[formulier.OPEN])
+
+    antwoorden = {"sector": {"keuze": "mbo"}, "niveau": {"keuze": "Niveau 2"}, "soort": {"keuze": "Bachelor"}}
+    events = _actie("clarification_form", _antwoord(session, antwoorden), session)
+
+    assert [e["message"] for e in events] == [formulier.ONGELDIG]
+    assert session[formulier.OPEN] == open_form and session["clarify_rondes"] == 0
+    _zonder_interne_fout(events, fouten)
+
+
+@pytest.mark.usefixtures("zonder_scopekaart")
+@pytest.mark.parametrize(
+    ("anders", "keuze"),
+    [
+        ("", None),
+        ("   ", None),
+        ("x" * formulier.MAX_ANDERS, "x" * formulier.MAX_ANDERS),
+        ("  Eenzaamheid   en\n  heimwee ", "Eenzaamheid en heimwee"),
+    ],
+    ids=["leeg", "alleen spaties", "precies de grens", "witruimte"],
+)
+def test_anders_op_een_modelformulier_leeg_of_lang_binnen_de_grens(model, fouten, anders, keuze):
+    """Een lege vrije tekst geeft de vaste melding en laat het formulier open; een tekst tot en met MAX_ANDERS tekens
+    geeft een antwoord. Geen van beide een interne fout."""
+    model[VAAG] = [_formulieraanroep()]
+    session = chat._new_session()
+    events = _actie("message", {"content": VAAG}, session)
+    open_form = dict(session[formulier.OPEN])
+
+    events += _actie("clarification_form", _antwoord(session, {"v1": {"anders": anders}}), session)
+
+    if keuze is None:
+        assert events[-1]["message"] == formulier.ONGELDIG and not _soort(events, "message_end")
+        assert session[formulier.OPEN] == open_form and session["clarify_rondes"] == 0
+    else:
+        assert _antwoordtekst(VAAG) in _soort(events, "message_end")[-1]["content"]
+        assert session["clarify_keuzes"] == [keuze]
+    _zonder_interne_fout(events, fouten)
