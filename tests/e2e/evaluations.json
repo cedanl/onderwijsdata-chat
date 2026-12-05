@@ -895,10 +895,20 @@
     {
       "label": "ho-uitval-verwijzing-vh",
       "message": "Hoeveel procent van de eerstejaars in het hbo valt uit na het eerste jaar? Ik zie bij de Vereniging Hogescholen een ander cijfer dan vorig jaar.",
-      "description": "#1406, besluit (b): de app heeft geen uitvalcijfer voor hbo/wo. 'Uit het hbo op peilmoment' in CBS 83286NED/83282NED meet iets anders (overstap naar het wo telt mee, alle hbo-starters, laatste cohort 2022) dan de VH-uitval (uit het ho, voltijd bachelor). Het antwoord zegt dat de app het cijfer niet heeft, verwijst naar de Factsheet Studiesucces van de Vereniging Hogescholen en noemt geen eigen percentage",
+      "description": "Besluit (b): de app heeft geen uitvalcijfer voor hbo/wo. 'Uit het hbo op peilmoment' in CBS 83286NED/83282NED meet iets anders (overstap naar het wo telt mee, alle hbo-starters, laatste cohort 2022) dan de VH-uitval (uit het ho, voltijd bachelor). Het antwoord zegt dat de app het cijfer niet heeft, verwijst naar de Factsheet Studiesucces van de Vereniging Hogescholen en noemt geen eigen percentage",
       "expected": {
         "must_mention": ["geen uitvalcijfer|niet beschikbaar|heeft (de app|deze app|ik) (dat|dit|het|geen)|kan (ik )?(dit|dat|het )?niet", "Vereniging Hogescholen"],
         "must_not_mention": ["\\d+(,\\d+)?\\s?(%|procent)"]
+      }
+    },
+    {
+      "label": "ho-uitval-verwijzing-vh-vaag",
+      "message": "Wat is de uitval?",
+      "instelling": "Rijksuniversiteit Groningen",
+      "description": "Een vage uitvalvraag met een wo-profiel: de verwijzing naar de Factsheet Studiesucces van de Vereniging Hogescholen bereikt de gebruiker, ook als het antwoord zonder tools een jaartal noemt. Niet de algemene weigertekst en geen eigen percentage",
+      "expected": {
+        "must_mention": ["Vereniging Hogescholen"],
+        "must_not_mention": ["valt buiten wat ik kan beantwoorden", "\\d+(,\\d+)?\\s?(%|procent)"]
       }
     }
   ]

@@ -142,6 +142,25 @@ def scope_uitleg(tekst: str, tool_results: list[str], vraag: str) -> str | None:
     return None
 
 
+# Uitval in het hbo of wo heeft geen bron in de app: de systeemprompt laat het model dat zeggen en naar
+# de Factsheet Studiesucces van de Vereniging Hogescholen verwijzen. Dat antwoord heeft geen tool nodig,
+# maar noemt vaak een jaartal ("het laatste cohort is 2022", "na jaar 1"): zo'n verwijzing is geen
+# verzonnen feit. Een eigen uitvalpercentage of een weigerzin ernaast wel; dan komt dit vaste antwoord.
+_HO_UITVAL_VERWIJZING = (
+    re.compile(r"\bVereniging\s+Hogescholen\b", re.IGNORECASE),
+    re.compile(r"\bStudiesucces\b", re.IGNORECASE),
+)
+_PERCENTAGE = re.compile(r"\d+(?:[,.]\d+)?\s?(?:%|procent)", re.IGNORECASE)
+
+HO_UITVAL_ANTWOORD = (
+    "Voor het hbo en het wo heeft deze app geen uitvalcijfer. De CBS-cohorttabellen tellen wie 'uit het hbo' is "
+    "op een peilmoment: wie naar het wo overstapt telt daar mee, en het gaat om alle starters, ook Ad en deeltijd. "
+    "De Vereniging Hogescholen telt uitval uit het hoger onderwijs bij voltijd bachelors. Ik reken daarom geen "
+    "eigen percentage uit.\n\n"
+    "Het uitvalcijfer staat in de Factsheet Studiesucces van de Vereniging Hogescholen."
+)
+
+
 def sentinelvraag(vraag: str) -> str | None:
     """Het vaste antwoord als de vraag naar de betekenis van -1 gaat."""
     if _SENTINELVRAAG.search(vraag) or (_LOSSE_MIN_EEN.search(vraag) and _BETEKENISWOORD.search(vraag)):
@@ -154,9 +173,14 @@ def weigering(tekst: str, tool_calls: list[dict], eerder_gesprek: bool = False) 
 
     Een vervolgvraag op een eerder antwoord of eerder opgehaalde data (`eerder_gesprek`)
     mag zonder tools een getal noemen; een eerste antwoord zonder enige data niet.
+
+    Uitzondering: de verwijzing voor ho-uitval (Factsheet Studiesucces van de Vereniging Hogescholen)
+    blijft staan, ook met een jaartal; met een eigen percentage of een weigerzin wordt het `HO_UITVAL_ANTWOORD`.
     """
     if tool_calls:
         return None
+    if all(patroon.search(tekst) for patroon in _HO_UITVAL_VERWIJZING):
+        return HO_UITVAL_ANTWOORD if _PERCENTAGE.search(tekst) or _WEIGERING.search(tekst) else None
     if _WEIGERING.search(tekst) or (not eerder_gesprek and _GETAL.search(tekst)):
         return WEIGER_ANTWOORD
     return None
