@@ -38,6 +38,13 @@ RIO_BASE = "https://lod.onderwijsregistratie.nl/api/rio/v3"
 MANIFEST = Path(__file__).resolve().parent / "bronmanifest.json"
 CKAN = "https://onderwijsdata.duo.nl/api/3/action/package_search"
 SCHEMA_VERSIE = 1
+# CKAN-datasets die een broncontrole-issue al beoordeeld en afgewezen heeft: {naam: reden met issue}. De controle meldt
+# ze niet meer als nieuw, zodat het issue niet elke week dezelfde dataset meldt (net als BEOORDEELDE_TABEL_IDS bij
+# cbs:discovery). Een dataset die toch in de catalogus komt, haal je hier weg.
+BEOORDEELDE_DUO_IDS: dict[str, str] = {
+    "mbo-erkende-opleidingscodes": "codelijst van erkende mbo-opleidingen zonder meetwaarden; de opleidingen staan al "
+                                   "in mbo_opleidingsaanbod (#1193)",
+}
 
 
 def _sha(tekst: str) -> str:
@@ -86,7 +93,7 @@ def vergelijk_items(oud: dict, nieuw: dict) -> dict:
 def meldingen_duo(oud: dict | None, nieuw: dict, catalogus_ids: set[str]) -> list[str]:
     out = []
     bron_ids = set(nieuw["items"])
-    for i in sorted(bron_ids - catalogus_ids):
+    for i in sorted(bron_ids - catalogus_ids - set(BEOORDEELDE_DUO_IDS)):
         out.append(f"DUO: nieuwe dataset in CKAN die niet in de catalogus staat: {i}")
     for i in sorted(catalogus_ids - bron_ids):
         out.append(f"DUO: catalogusdataset niet meer in CKAN (verwijderd of verplaatst): {i}")
