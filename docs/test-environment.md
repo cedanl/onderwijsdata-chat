@@ -37,8 +37,8 @@ Afspraken voor de gedeelde testomgeving (privacy H2):
 - **Tokenbudget op test.** Elk account heeft op test een ruimer budget dan de standaard: 6 mln per dag en 60 mln per
   maand in plaats van 1,5 en 15 mln (`TOKENBUDGET_DAG`, `TOKENBUDGET_MAAND` in `manifests/test/values.yaml`).
   Het account `demo` is vrijgesteld (`TOKENBUDGET_VRIJGESTELD`): team, demo's en live audits delen het, en het
-  zat tijdens audits aan zijn dagbudget. Zijn gebruik telt nog wel mee. Playground en productie houden de standaard,
-  zonder vrijstelling.
+  zat tijdens audits aan zijn dagbudget. Zijn gebruik telt nog wel mee. Playground heeft 3 mln per dag en 30 mln per
+  maand (twee keer de standaard), productie houdt de standaard; beide zonder vrijstelling.
 - **Berichtlimiet op test.** Het account `demo` is ook vrijgesteld van de berichtlimiet van de chat
   (`CHAT_RATE_LIMIT_VRIJGESTELD`), zodat live audits meer dan 30 vragen per tien minuten kunnen stellen. Zijn gebruik
   telt nog wel mee; de login-limiet blijft gelden. Playground en productie zetten deze vrijstelling niet.

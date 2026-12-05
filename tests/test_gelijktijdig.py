@@ -208,3 +208,11 @@ def test_de_tellers_geven_hun_bezetting_zonder_iets_te_veranderen():
         with processen.plaats() as tweede:
             assert not tweede and processen.bezet == 1
     assert processen.bezet == 0 and processen.max_tegelijk == 1
+
+
+@pytest.mark.parametrize("melding", [DRUK, sandbox.BEZET])
+def test_wachtmelding_noemt_geen_vaste_wachttijd(melding):
+    """De wachttijd verschilt per omgeving (`RUN_QUEUE_TIMEOUT_S`, `SANDBOX_QUEUE_TIMEOUT_S`): de melding belooft
+    daarom geen minuut maar "een paar minuten"."""
+    assert "minuut" not in melding
+    assert "over een paar minuten opnieuw" in melding

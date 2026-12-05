@@ -39,7 +39,7 @@ volg_plaatsen("sandbox", _PROCESSEN)  # `edudata_sandbox_running`, per pod (core
 GESTOPT = "Het script is afgebroken omdat de gebruiker stopte."
 # Zo vaak kijkt de wachtlus of het kindproces klaar is of de beurt is gestopt.
 _POLL_S = 0.1
-BEZET = "De analyseomgeving is nu bezet door andere gebruikers. Probeer het over een minuut opnieuw."
+BEZET = "De analyseomgeving is nu bezet door andere gebruikers. Probeer het over een paar minuten opnieuw."
 TIJDSLIMIET = "Script duurde langer dan {s} seconden en is afgebroken."
 
 
