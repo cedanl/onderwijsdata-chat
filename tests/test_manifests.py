@@ -81,7 +81,6 @@ def test_alleen_test_stelt_demo_vrij_van_de_berichtlimiet(omgeving):
         assert "CHAT_RATE_LIMIT_VRIJGESTELD" not in (omgeving / "values.yaml").read_text()
 
 
-
 def test_playground_heeft_een_ruimer_budget_en_langere_wachttijden_zonder_vrijstelling():
     """Playground: 3 mln per dag en 30 mln per maand, 120 s op een runplaats en 45 s op een sandboxplaats (#1458,
     #1460); geen account is er vrijgesteld van budget of berichtlimiet."""
@@ -92,6 +91,7 @@ def test_playground_heeft_een_ruimer_budget_en_langere_wachttijden_zonder_vrijst
     assert env["RUN_QUEUE_TIMEOUT_S"] == "120"
     assert env["SANDBOX_QUEUE_TIMEOUT_S"] == "45"
     assert "VRIJGESTELD" not in (omgeving / "values.yaml").read_text()
+
 
 # ── Opschoning na de bewaartermijn (#485): CronJob in de chart, per omgeving aan of uit ──
 
