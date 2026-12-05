@@ -53,6 +53,30 @@ BEOORDEELDE_TABEL_IDS: dict[str, str] = {
                 "84312NED (cbs-onderwijsdata#35, #1056)",
     **{tid: "SES-scores van huishoudens per wijk en buurt, geen onderwijsdata (cbs-onderwijsdata#35, #1056)"
        for tid in ("85163NED", "85539NED", "85900NED", "86092NED", "86296NED")},
+    # Triage van 19-11-2026 op #1056: de 41 historische tabellen die niet in de catalogus komen.
+    **{tid: f"ho-tabel vervangen door een lopende catalogustabel ({opvolger}) (#1056)" for tid, opvolger in (
+        ("83538NED", "85421NED"), ("83811NED", "85776NED"), ("83812NED", "85777NED"), ("83813NED", "85778NED"),
+        ("83814NED", "85779NED"), ("83090NED", "85776NED"), ("83091NED", "85778NED"))},
+    **{tid: "vsv naar verdacht van een misdrijf: gevoelige uitsplitsing, en gemengd vo/mbo (#1056)"
+       for tid in ("71303ned", "71304ned", "71305ned", "71306ned", "71307ned", "71308ned")},
+    **{tid: "vsv 2004-2009 naar huishouden of verblijfsduur: gemengd vo/mbo, zonder opvolger; elke tabel zou een "
+            "eigen sectorfilter in code vragen (#1056)"
+       for tid in ("71295ned", "71296ned", "71297ned", "71298ned", "71299ned")},
+    **{tid: f"vsv-tabel vervangen door een lopende catalogustabel ({opvolger}) (#1056)" for tid, opvolger in (
+        ("84781NED", "85367NED"), ("84782NED", "85368NED"), ("84555NED", "85948NED"), ("83729NED", "85948NED"))},
+    **{tid: "studieterugkeer van vsv'ers 2004-2007: vo of mbo staat alleen in de meetkolommen, geen sectorfilter "
+            "mogelijk; gearchiveerde vo-context komt er niet bij (#877, #1056)"
+       for tid in ("80604ned", "80605ned")},
+    **{tid: "bedrijfsopleidingen, geen selectie op mbo/hbo/wo; vervangen door 81848NED/81850NED (#1056)"
+       for tid in ("03736ned", "37931NED", "37945gld", "71254ned", "71514ned")},
+    **{tid: "bevolkingsenquête over post-initieel of niet-bekostigd onderwijs, geen selectie op mbo/hbo/wo (#1056)"
+       for tid in ("70676ned", "70987ned", "70988ned")},
+    **{tid: f"leven lang leren, geen selectie op mbo/hbo/wo; opvolger {opvolger} staat in de catalogus (#1056)"
+       for tid, opvolger in (("84277NED", "85315NED"), ("84279NED", "85624NED"))},
+    **{tid: "cursusdeelnemers (niet-formeel leren), geen selectie op mbo/hbo/wo (#1056)"
+       for tid in ("80463ned", "82107NED", "82108NED", "82116NED", "83143NED", "83144NED")},
+    "81869NED": "Caribisch Nederland, basisonderwijs en mbo samen, onderwijs alleen in de meetkolommen; mbo in CN "
+                "staat als 84312NED (#1056)",
 }
 
 
