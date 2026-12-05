@@ -100,13 +100,14 @@ def _koppelweigering(script: scriptcontrole.Script, data_key: str | None) -> str
 
 
 def _koppelmelding(aanroep: str, keys: list[str]) -> str:
-    """Wat er niet mag, waarom, en de route die wel werkt: relatie, per bron aggregeren, dan koppel_data."""
+    """Wat er niet mag, waarom, en de route die wel werkt: per bron aggregeren, dan koppel_data; relatie alleen als de
+    sleutel niet bekend is of de koppeling mislukt (#1452)."""
     eerste, tweede = keys[0], keys[1]
     tekst = (
         f"Niet toegestaan in run_analysis: '{aanroep}' voegt tabellen van verschillende keys samen "
         f"({', '.join(keys)}). Een eigen koppeling in een script verliest rijen zonder match; twee keys koppel je in "
-        f"code. Vraag eerst met relatie('{eerste}', '{tweede}') op welke sleutel ze koppelen en koppel dan met "
-        f"koppel_data(data_key='{eerste}', andere_key='{tweede}', sleutels=[...])."
+        f"code: koppel met koppel_data(data_key='{eerste}', andere_key='{tweede}', sleutels=[...]). Weet je de "
+        f"gedeelde sleutel niet, of mislukt die koppeling, vraag dan relatie('{eerste}', '{tweede}')."
     )
     if sleutels := _gedeelde_sleutels(eerste, tweede):
         tekst += f" Beide tabellen hebben een kolom met sleutel {', '.join(sleutels)}."

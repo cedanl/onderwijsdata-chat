@@ -124,11 +124,12 @@ DOORSTROOM_MASTER = (
 # Review 08-C1/C4 (#962): een inner join en dropna lieten opleidingen zonder match verdwijnen (161 rijen werden 68).
 KOPPELEN = (
     "brin en croho zijn de codes van RIO en DUO: met BRIN-code en opleidingscode vind je dezelfde opleiding in de "
-    "DUO-bestanden (inschrijvingen, diploma's) en in RIO. Koppel zo: eerst relatie(data_key, andere_key) voor de "
-    "koppelkolommen en de overlap; dan koppel_data(data_key, andere_key, sleutels), zodat elke rij blijft, en geen "
-    'eigen merge of how="left" in run_analysis. Filter vóór de koppeling niet op een lege score. Een rij zonder match '
-    "houdt een leeg veld: zeg welke en waarom (andere bron, andere afbakening), vul nooit 0 in, en gooi geen rijen weg "
-    "met dropna of een inner join. studiecode is een code van LCSK en niet altijd een CROHO-code."
+    "DUO-bestanden (inschrijvingen, diploma's) en in RIO. Koppel zo: direct koppel_data(data_key, andere_key, "
+    'sleutels) op brin en croho, zodat elke rij blijft, en geen eigen merge of how="left" in run_analysis; '
+    "relatie(data_key, andere_key) alleen als die koppeling mislukt (geen sleutelkolom, geen rij beide). Filter "
+    "vóór de koppeling niet op een lege score. Een rij zonder match houdt een leeg veld: zeg welke en waarom (andere "
+    "bron, andere afbakening), vul nooit 0 in, en gooi geen rijen weg met dropna of een inner join. studiecode is een "
+    "code van LCSK en niet altijd een CROHO-code."
 )
 # Review 08-B5 (#961): na "Meer studies passen …" haalde het model zelf drie studies op en beantwoordde ze allemaal.
 # Na een formulier voor de vraag is formulier_voorleggen niet meer in de toolset (agent/run.py, #1306); dan stelt het

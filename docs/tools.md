@@ -184,13 +184,16 @@ Past geen maat, of weigert `get_maat` (bijvoorbeeld een onbekende instelling), d
 ### Route 3: twee bronnen naast elkaar
 
 1. Laad elke bron via route 1 of 2. Met Geavanceerd eerst de plankaart (zie "Vóór de route").
-2. `relatie(data_key, andere_key)` — welke kolommen dezelfde sleutel dragen, hoe de waarden vertalen
-   (GM0344 ↔ 344, 2021SJ00 ↔ 2021) en hoe groot de overlap is.
-3. Alleen met een gedeelde sleutel: `koppel_data(data_key, andere_key, sleutels)` koppelt in code. Zonder gedeelde
-   sleutel koppelt het model niet en antwoordt het per bron apart. Een eigen `merge`, `join` of `concat` van twee keys
+2. Alleen met een gedeelde sleutel (`koppelbaar_via` van beide datasets): `koppel_data(data_key, andere_key,
+   sleutels)` koppelt direct in code, zonder `relatie`-ronde ervoor (#1452). Zonder gedeelde sleutel koppelt het model
+   niet en antwoordt het per bron apart. Een eigen `merge`, `join` of `concat` van twee keys
    in `run_analysis` wordt vooraf geweigerd: die verloor rijen zonder match. Moet een bron eerst per instelling
    opgeteld worden, dan doet elke bron dat in een eigen `run_analysis`-stap (één key, een eigen `analysis:`-key) en
    koppelt `koppel_data` daarna die keys.
+3. Alleen als de koppeling mislukt: `relatie(data_key, andere_key)` — welke kolommen dezelfde sleutel dragen, hoe de
+   waarden vertalen (GM0344 ↔ 344, 2021SJ00 ↔ 2021) en hoe groot de overlap is. Dat is het herstel als `koppel_data`
+   geen sleutelkolom vindt (de melding noemt `relatie`), als geen enkele rij `beide` is (de `waarschuwing` noemt
+   `relatie`) of als de melding over veel-op-veel erom vraagt; daarna koppelt het model opnieuw.
 4. `create_plot` op de `data_key` van het resultaat; één y-as, `color_by` voor groepen.
 
 Arbeidsmarkt-context (`get_vacatures`, `get_ontstane_vacatures`, `get_roa_benchmark`; `get_uwv_vacatures` alleen als
@@ -1113,7 +1116,9 @@ instellingsregister, de arbeidsmarktregio-indeling of de provinciecodes kennen).
 genormaliseerde waarden, en bij minstens één kandidaat de vaste `koppelregel`: koppel met `koppel_data`,
 niet met een eigen `merge` of `how="left"` in `run_analysis`; een rij zonder match houdt een leeg veld met uitleg,
 nooit 0, en geen `dropna` of inner join. De tool koppelt niets; de kandidaten staan in het log
-(`RELATIE kandidaten=…`, zonder waarden) en de koppeling zelf is de volgende stap, `koppel_data`.
+(`RELATIE kandidaten=…`, zonder waarden) en de koppeling zelf is de volgende stap, `koppel_data`. Het model vraagt
+`relatie` niet vóór elke koppeling: met een gedeelde sleutel uit `koppelbaar_via` koppelt het direct, en `relatie` is
+het herstel na een mislukte koppeling of om te zien hoe sleutelwaarden vertalen (#1452).
 
 ---
 
@@ -1127,13 +1132,14 @@ een filter op een lege score vóór de koppeling, `how="left"` vanuit de verkeer
 |-----------|------|-------------|
 | `data_key` | string | De eerste tabel |
 | `andere_key` | string | De tweede tabel |
-| `sleutels` | array | Sleutelnamen uit `relatie` die beide tabellen dragen, bijv. `["brin", "croho"]` |
+| `sleutels` | array | Sleutelnamen die beide tabellen dragen (`koppelbaar_via` of `relatie`), bijv. `["brin", "croho"]` |
 | `kolommen_links` | object | Optioneel: sleutel → kolom, als een sleutel in de eerste tabel in meer kolommen staat |
 | `kolommen_rechts` | object | Optioneel: hetzelfde voor de tweede tabel |
 
 De kolommen per sleutel komen uit dezelfde herkenning als bij `relatie` (`relaties.sleutelkolommen`). Heeft een tabel
 de sleutel niet, of staat hij in meer kolommen zonder opgave, dan is de uitkomst een `melding` met de `kandidaten` en
-komt er niets in de store. Eén uitzondering: staat de sleutel in een bronkolom en haar labelkolom
+komt er niets in de store; ontbreekt de sleutel, dan noemt de melding `relatie(data_key, andere_key)` als volgende
+stap. Eén uitzondering: staat de sleutel in een bronkolom en haar labelkolom
 (`STUDIEJAAR` en `STUDIEJAAR_LABEL` bij DUO-ho) en geven ze na normalisatie in elke rij dezelfde waarde (leeg is gelijk
 aan leeg, 2021 = 2021/2022), dan kiest de code zelf de bronkolom. Twee bronkolommen (`INSTELLINGSCODE` en
 `INSTELLINGSCODE_ACTUEEL`) blijven een keuze, ook als hun waarden nu gelijk zijn. De koppeling is een outer join over de vereniging van de genormaliseerde sleutelwaarden
@@ -1174,7 +1180,9 @@ kolommen) met `rijen` (begrensd zoals bij `run_analysis`),
 `telling` per status, `uniek` (unieke sleutelwaarden per kant en samen), `kolommen` (de gebruikte kolom per kant),
 `toelichting` per status (wat een rij zonder match betekent: andere bron of andere afbakening), `kardinaliteit`
 (`1:1`, `n:1` of `1:n`, links eerst, op de gedeelde sleutelwaarden: een per-instellingtabel tegen het register is
-`n:1`) en `korrel`: per kant `one` of `many` over alle rijen en de koppeling (`one_to_many` …). Bij `many` staat er een `waarschuwing`: een
+`n:1`) en `korrel`: per kant `one` of `many` over alle rijen en de koppeling (`one_to_many` …). Is geen enkele rij
+`beide` (lege overlap), dan noemt de `waarschuwing` `relatie(data_key, andere_key)` als volgende stap; de rijen blijven
+staan. Bij `many` staat er een `waarschuwing`: een
 waarde van de andere kant staat dan per rij herhaald en telt niet zonder meer op (zie `dataset_profiel`). Een
 naamsleutel draagt de naamwaarschuwing van `relatie`.
 

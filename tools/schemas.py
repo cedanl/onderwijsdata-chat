@@ -296,9 +296,10 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
                 "search_catalog en dataset_details) wat eraan hangt en hoeveel "
                 "waarden het register of de gebiedsindeling kent. Met andere_key: de kolommen die beide tabellen "
                 "als dezelfde sleutel dragen, hoe hun waarden vertalen (GM0344 is gemeente 344, 2021SJ00 is "
-                "schooljaar 2021), de kardinaliteit en de overlap. Koppelt zelf niets: vraag dit vóór je twee bronnen "
-                f'combineert en koppel daarna met {TOOL_KOPPEL_DATA}, niet met een eigen merge of how="left" in '
-                "run_analysis."
+                "schooljaar 2021), de kardinaliteit en de overlap. Koppelt zelf niets, en is niet nodig vóór elke "
+                f"koppeling: delen twee datasets een sleutel uit koppelbaar_via, koppel dan direct met {TOOL_KOPPEL_DATA}. "
+                "Vraag dit als die koppeling mislukt (geen sleutelkolom, geen rij beide, veel-op-veel) of om te zien hoe "
+                'sleutelwaarden vertalen. Koppel nooit met een eigen merge of how="left" in run_analysis.'
             ),
             "parameters": {
                 "type": "object",
@@ -315,7 +316,8 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
         "function": {
             "name": TOOL_KOPPEL_DATA,
             "description": (
-                "Koppel twee geladen tabellen in code, na relatie(data_key, andere_key): een outer join op de "
+                "Koppel twee geladen tabellen in code, direct op een sleutel die beide in koppelbaar_via noemen (mislukt "
+                "het, geen sleutelkolom of geen rij beide, vraag dan relatie(data_key, andere_key)): een outer join op de "
                 "sleutels, met de waarden in één vorm (30020.0 is 30020, 2021SJ00 is 2021). Elke rij van beide tabellen "
                 "blijft; een rij zonder match houdt lege cellen voor de andere kant (nooit 0). De kolom koppelstatus zegt "
                 "per rij 'beide' of 'alleen <bron>', met toelichting per status: noem rijen zonder match en waarom. "
@@ -345,7 +347,9 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
                     "sleutels": {
                         "type": "array",
                         "items": {"type": "string"},
-                        "description": 'Sleutelnamen uit relatie die beide tabellen dragen, bijv. ["brin", "croho"]',
+                        "description": (
+                            'Sleutelnamen die beide tabellen dragen (koppelbaar_via of relatie), bijv. ["brin", "croho"]'
+                        ),
                     },
                     "kolommen_links": {
                         "type": "object",

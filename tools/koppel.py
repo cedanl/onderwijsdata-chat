@@ -64,6 +64,17 @@ MAX_CELLEN = 5_000_000
 # lineair in de rijen.
 _MAX_PAREN = 200
 _MAX_KORREL = 8
+# Mislukt de koppeling op een sleutel die een tabel niet draagt, of matcht geen enkele rij, dan is relatie de volgende
+# stap (#1452): de prompt vraagt hem niet meer vóór elke koppeling, alleen als herstel.
+GEEN_SLEUTELKOLOM = (
+    "Vraag relatie(data_key, andere_key) welke kolommen in beide tabellen dezelfde sleutel dragen, en koppel daarna op "
+    "die sleutel."
+)
+GEEN_OVERLAP = (
+    "Geen enkele rij matcht (geen rij beide): controleer met relatie(data_key, andere_key) of de sleutels hetzelfde "
+    "betekenen en hoe hun waarden vertalen, en koppel dan op de juiste sleutel of kolom. Elke rij blijft staan; vul "
+    "niets in."
+)
 
 
 class _Melding(Exception):
@@ -215,6 +226,8 @@ def _kanten(data_key: str, andere_key: str, opgegeven: object, links_opgave, rec
         (andere_key, rechts_label), rechts_df, k_rechts, sleutels, rechts_opgave, "kolommen_rechts"
     )
     if problemen := [*p_links, *p_rechts]:
+        if any(s not in k for k in (k_links, k_rechts) for s in sleutels):
+            problemen.append(GEEN_SLEUTELKOLOM)
         raise _Melding(_melding(" ".join(problemen), kandidaten={links_label: k_links, rechts_label: k_rechts}))
     return (
         _Kant(data_key, links_label, links_df, links, k_links),
@@ -876,6 +889,8 @@ def _waarschuwingen(links: _Kant, rechts: _Kant, sleutels: list[str], uitkomst: 
             )
     for kant, n in uitkomst.zonder_sleutel.items():
         uit.append(f"{n} rijen van {kant} hebben een lege of onleesbare sleutel: ze staan erin zonder match.")
+    if not (uitkomst.df[KOPPELSTATUS] == BEIDE).any():
+        uit.append(GEEN_OVERLAP)
     if any(kern.SLEUTELS[s].op_naam for s in sleutels):
         uit.append(relaties.NAAMWAARSCHUWING)
     return uit

@@ -154,9 +154,9 @@ SCHEMA = {
             "koppel_data): leg vóór je iets laadt het plan voor aan de gebruiker. Zoek en controleer eerst "
             "(search_catalog, dataset_details, get_cbs_dimension), en noem dan per bron de laadaanroep precies zoals "
             "je haar zou doen: de tool en haar argumenten. Na deze tool is de beurt klaar; de app toont het plan als "
-            "kaart. Bevestigt de gebruiker, dan laadt de app precies deze stappen en ga je verder met relatie en "
-            "koppel_data; een andere laadaanroep wordt dan geweigerd. Niet bij één bron of een vaste maat (get_maat "
-            "alleen): laad die direct."
+            "kaart. Bevestigt de gebruiker, dan laadt de app precies deze stappen en ga je verder met koppel_data "
+            "(relatie alleen als de koppeling mislukt); een andere laadaanroep wordt dan geweigerd. Niet bij één bron "
+            "of een vaste maat (get_maat alleen): laad die direct."
         ),
         "parameters": {
             "type": "object",

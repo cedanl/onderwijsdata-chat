@@ -236,9 +236,11 @@ def test_de_systeemprompt_zegt_eerst_kiezen_bij_meer_studies():
 # --- #962: koppelen zonder rijen te verliezen ---------------------------------------------------------------------
 
 
-def test_de_koppelzin_zegt_eerst_relatie_dan_koppel_data_zonder_nul_of_dropna():
+def test_de_koppelzin_zegt_koppel_data_en_relatie_alleen_als_herstel_zonder_nul_of_dropna():
+    # Sinds #1452 geen vaste relatie-ronde vooraf: direct koppel_data, relatie alleen als de koppeling mislukt.
     zin = studiekeuze.KOPPELEN
-    assert zin.index("relatie") < zin.index("koppel_data")
+    assert zin.index("koppel_data") < zin.index("relatie")
+    assert "relatie(data_key, andere_key) alleen als die koppeling mislukt" in zin
     assert 'geen eigen merge of how="left"' in zin and "lege score" in zin
     assert "leeg" in zin and "nooit 0" in zin and "dropna" in zin
 
@@ -267,7 +269,9 @@ def test_relatie_zonder_tweede_tabel_of_zonder_kandidaat_geeft_geen_koppelregel(
 def test_de_systeemprompt_zegt_hoe_te_koppelen():
     regel = next(r for r in SYSTEM.splitlines() if r.startswith("- **Koppelen**"))
     assert "nooit 0" in regel and "dropna" in regel
-    assert regel.index("`relatie`") < regel.index("`koppel_data(") < regel.index('geen eigen `merge` of `how="left"`')
+    # Sinds #1452: eerst `koppel_data`, `relatie` alleen als herstel na een mislukte koppeling.
+    assert regel.index("`koppel_data(") < regel.index("`relatie(data_key, andere_key)`")
+    assert regel.index("`koppel_data(") < regel.index('geen eigen `merge` of `how="left"`')
     assert "`pivot_table`" in regel and "`dropna=False`" in regel
     assert "vóór de koppeling niet op een lege score" in regel
 
