@@ -60,7 +60,7 @@ class Dimensie:
     # staat vóór deze in het profiel.
     alleen_bij: tuple[str, str] | None = None
     # Het label dat bij deze vraag aanbevolen is, als dat van de vraag afhangt (een rendementsvraag aan het mbo beveelt
-    # het diplomaresultaat aan, een telling het aantal); None laat de optie met `aanbevolen` staan.
+    # de diploma's na 3 jaar per eerstejaars aan, een telling het aantal); None laat de optie met `aanbevolen` staan.
     aanbeveling: Callable[[Context], str | None] | None = None
     # De opties zoals deze vraag ze toont, als hun beschrijving van de vraag afhangt (het ho-rendement van het hbo is een
     # andere tabel dan dat van hbo en wo samen); dezelfde labels als `opties`. None toont `opties`.

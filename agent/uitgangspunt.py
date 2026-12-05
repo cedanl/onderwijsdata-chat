@@ -16,7 +16,9 @@ een gecontroleerd getal blijft in de tekst, waar dat getal zijn citatie krijgt.
 
 Na de keuze van een rendement in het formulier noemt de regel wat het cijfer is, uit het profiel diploma's (#1333,
 agent/telprofielen/diplomas.py): bij het ho landelijk en de populatie van de CBS-cohorttabel die de beurt laadde (#1368;
-geen cohorttabel, dan niets), bij het mbo dat het diplomaresultaat geen rendement van starters is.
+geen cohorttabel, dan niets), bij het mbo dat het diplomaresultaat geen rendement van starters is, en bij de keuze
+"Diploma's na 3 jaar per eerstejaars" (#1336, `get_rendement_mbo`) dat dat cijfer per instelling is en geen
+cohortrendement.
 
 Vraagt de vraag naar vestigingen of locaties en telt de beurt per instelling (de plaats van de instelling, geen
 locatiedata uit RIO), dan zegt de regel "per instelling (plaats van de hoofdvestiging), niet per vestiging" (#1353): het

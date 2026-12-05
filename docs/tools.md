@@ -97,8 +97,10 @@ Open slots herkent de app zelf, vóór het model de vraag ziet (`agent/vaste_vra
   leerweg, periode, regio), **diploma's en rendement** (ho of mbo, aantal of rendement, soort diploma of mbo-niveau;
   een rendementsvraag aan het ho vraagt de termijn, na 4, 5 of 7 jaar: het rendement landelijk uit een CBS-cohorttabel
   die bij de sector in de vraag past (hbo, wo, of hbo en wo samen), en de Uitgangspunt-regel noemt de populatie van
-  de tabel die geladen is, alleen als er een geladen is; aan het mbo is het diplomaresultaat aanbevolen, dat geen
-  rendement van starters is; "na 5 jaar" in de vraag legt de termijn vast, niet het jaar; slagen, studiesucces,
+  de tabel die geladen is, alleen als er een geladen is; aan het mbo zijn de diploma's na 3 jaar per eerstejaars
+  aanbevolen, de maat van het dashboard Mijn instelling per instelling (`get_rendement_mbo`, een ruwe verhouding,
+  geen cohortrendement), met het diplomaresultaat van verlaters (`get_mbo_indicatoren`, geen rendement van starters)
+  als andere optie; "na 5 jaar" in de vraag legt de termijn vast, niet het jaar; slagen, studiesucces,
   "halen hun diploma" en "studeerden af" tellen mee),
   **uitval en vsv** (mbo: CBS landelijk of DUO per instelling, welk deel van het mbo; "uitval", "valt uit" en "stopt"
   kiezen dit profiel, ook met "eerstejaars" of "studiesucces" in de vraag; de CBS-optie zegt dat OCW/DUO een andere

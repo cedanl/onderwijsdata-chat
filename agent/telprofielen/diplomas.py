@@ -1,4 +1,5 @@
-"""Het profiel diploma's en rendement, ho en mbo (#1308, profiel 4 uit de bijlage van #1304; termijn #1333, #1334).
+"""Het profiel diploma's en rendement, ho en mbo (#1308, profiel 4 uit de bijlage van #1304; termijn #1333, #1334;
+de mbo-maat van het dashboard #1336).
 
 Herkenning: rendement, diplomarendement, slagingspercentage, slagen, studiesucces, "halen hun diploma", of een telling
 (hoeveel, aantal, percentage, aandeel) van diploma's, gediplomeerden of afgestudeerden. "Hoeveel diploma's" vraagt een
@@ -22,7 +23,11 @@ komen uit de bronnen zelf, en elke optie hieronder is aan een dimensie van die b
   gediplomeerde-mbo-studenten per instelling.
 - **Mbo, diplomaresultaat**: DUO's indicator per instelling (`get_mbo_indicatoren`): het aandeel met een diploma onder
   de deelnemers die de instelling in het jaar verlieten, naast de vergelijkingsgroep, drie schooljaren; entree telt
-  niet mee. Het is geen rendement van starters: de verlaters van het jaar zijn andere deelnemers. Bij een
+  niet mee. Het is geen rendement van starters: de verlaters van het jaar zijn andere deelnemers.
+- **Mbo, diploma's na 3 jaar per eerstejaars**: de maat van het dashboard Mijn instelling, per instelling
+  (`get_rendement_mbo`): per cohort eerstejaars de mbo-diploma's die de instelling drie jaar later uitreikte, gedeeld
+  door de eerstejaars van dat cohort, naast het regiogemiddelde (DUO, instromende en gediplomeerde mbo-studenten). Een
+  ruwe verhouding, geen cohortrendement (DUO volgt geen studenten), en niet het diplomaresultaat van verlaters. Bij een
   rendementsvraag aan het mbo is dit de aanbevolen optie.
 - **Soort diploma, ho**: de dimensie `Diplomasoort` van CBS 85424NED (associate degree, bachelor, master) en
   `SOORT_DIPLOMA` in DUO.
@@ -32,15 +37,17 @@ komen uit de bronnen zelf, en elke optie hieronder is aan een dimensie van die b
 
 Na de keuze noemt de Uitgangspunt-regel wat het cijfer is (`uitgangspunt_delen`, agent/uitgangspunt.py): bij het ho
 landelijk en de populatie van de cohorttabel die de beurt laadde (alleen als ze er een laadde), bij het mbo dat het
-diplomaresultaat geen rendement van starters is.
+diplomaresultaat geen rendement van starters is, of dat de diploma's na 3 jaar per eerstejaars per instelling zijn en
+geen cohortrendement (alleen als de beurt `get_rendement_mbo` laadde).
 
 Bewust niet als optie, uit de bijlage:
 
 - **Diploma binnen nominale tijd**: alleen per opleiding in de Studiekeuzedatabase (diplomarendement binnen de
   nominale duur plus een jaar), en die staat achter een sleutel (`get_studiekeuze`); geen cijfer per instelling of
   landelijk.
-- **Een mbo-rendement van starters**: de CBS-cohorttabellen voor het mbo zijn gearchiveerd (84319NED en andere); het
-  diplomaresultaat is wat de app kent.
+- **Een mbo-rendement van starters uit CBS**: de CBS-cohorttabellen voor het mbo zijn gearchiveerd (84319NED en
+  andere). De maat van het dashboard (diploma's na 3 jaar per eerstejaars, DUO) is wel een optie, zie hierboven; ze
+  volgt geen studenten en is dus geen cohortrendement.
 - **De termijn als aparte vraag bij een vraag zonder rendement**: vraagt de gebruiker niet naar een rendement ("het
   aandeel gediplomeerden"), dan zit na hoeveel jaar in de opties van `diploma_ho`, zodat er geen vraag bijkomt die
   afhangt van een vraag die zelf voorwaardelijk is (`alleen_bij` kent één niveau).
@@ -49,6 +56,8 @@ Bewust niet als optie, uit de bijlage:
 from __future__ import annotations
 
 import re
+
+from tools.schemas import TOOL_GET_RENDEMENT_MBO
 
 from ..selectie import laadkey, stapkeys
 from .bepaald import HO, MBO, periode, regio, sector, typen
@@ -93,6 +102,7 @@ RENDEMENT_4 = "Rendement na 4 jaar"
 RENDEMENT_5 = "Rendement na 5 jaar"
 RENDEMENT_7 = "Rendement na 7 jaar"
 DIPLOMARESULTAAT = "Diplomaresultaat: het deel van de verlaters met een diploma"
+RENDEMENT_MBO = "Diploma's na 3 jaar per eerstejaars"
 _TERMIJNEN = {
     "4": RENDEMENT_4,
     "vier": RENDEMENT_4,
@@ -106,6 +116,7 @@ _TERMIJNEN = {
 # populatie van de geladen cohorttabel (#1368).
 UITGANGSPUNT_HO = "ho-rendement: landelijk"
 UITGANGSPUNT_MBO = "diplomaresultaat: geen rendement van starters"
+UITGANGSPUNT_RENDEMENT_MBO = "diploma's na 3 jaar per eerstejaars: per instelling, geen cohortrendement"
 
 
 # Per CBS-cohorttabel: wie er starten en welk diploma telt (#1368). 83282NED telt hbo en wo samen, 83286NED het hbo
@@ -146,12 +157,13 @@ def _termijn(ctx: Context) -> str | None:
 
 
 def _definitie_mbo(ctx: Context) -> str | None:
-    """Een rendement blijft open: het mbo kent geen rendement van starters, wel het diplomaresultaat (aanbevolen)."""
+    """Een rendement blijft open: het mbo kent de diploma's na 3 jaar per eerstejaars (aanbevolen) en het
+    diplomaresultaat. Noemt de vraag het diplomaresultaat of een aantal, dan ligt de keuze vast."""
     return "" if _DIPLOMARESULTAAT.search(ctx.vraag) or _aantal_gevraagd(ctx) else None
 
 
 def _aanbeveling_mbo(ctx: Context) -> str | None:
-    return DIPLOMARESULTAAT if _rendement_gevraagd(ctx) else None
+    return RENDEMENT_MBO if _rendement_gevraagd(ctx) else None
 
 
 def _regio(ctx: Context) -> str | None:
@@ -227,13 +239,18 @@ def uitgangspunt_delen(vraag: str, steps: list[tuple[str, str]]) -> list[str]:
 
     Een termijn bij een rendement is het ho-rendement, landelijk, met de populatie van de cohorttabel die de beurt
     laadde (#1368); laadde ze er geen (DUO, de Studiekeuzedatabase), dan zegt de regel er niets over. Het
-    diplomaresultaat van het mbo is geen rendement van starters. Een aantal diploma's krijgt niets."""
+    diplomaresultaat van het mbo is geen rendement van starters. De diploma's na 3 jaar per eerstejaars (#1336) zijn per
+    instelling en geen cohortrendement, als de beurt `get_rendement_mbo` laadde; "na 3 jaar" in dat label is geen
+    termijn van het ho. Een aantal diploma's krijgt niets."""
     ctx = Context(vraag)
+    zonder_mbo_maat = vraag.replace(RENDEMENT_MBO, "")
     uit = []
-    if steps and _rendement_gevraagd(ctx) and _TERMIJN.search(vraag):
+    if steps and _rendement_gevraagd(ctx) and _TERMIJN.search(zonder_mbo_maat):
         uit += [f"{UITGANGSPUNT_HO}, {COHORTEN[t][0]} (CBS {t})" for t in _geladen_cohorten(steps)]
     if steps and re.search(r"\bdiplomaresultaat\b", vraag, re.IGNORECASE):
         uit.append(UITGANGSPUNT_MBO)
+    if RENDEMENT_MBO in vraag and any(naam == TOOL_GET_RENDEMENT_MBO for naam, _ in steps):
+        uit.append(UITGANGSPUNT_RENDEMENT_MBO)
     return uit
 
 
@@ -283,6 +300,11 @@ DIPLOMAS = Profiel(
                     "label": DIPLOMARESULTAAT,
                     "beschrijving": "Per mbo-instelling, naast de vergelijkingsgroep (DUO). Geen rendement van starters; "
                     "entree telt niet mee.",
+                },
+                {
+                    "label": RENDEMENT_MBO,
+                    "beschrijving": "Per mbo-instelling, per cohort eerstejaars, naast het regiogemiddelde (DUO), zoals "
+                    "op Mijn instelling. Niet het diplomaresultaat van verlaters.",
                 },
             ),
             _definitie_mbo,
