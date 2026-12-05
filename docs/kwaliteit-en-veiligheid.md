@@ -313,6 +313,26 @@ formulieren van de beurt. Een lege of ongeldige lijst met vragen eindigt de beur
 krijgt de beurt de fout "model X niet beschikbaar, Y gebruikt" (`modelVanEinde` in `tests/e2e/chatstream.js`, getoetst
 in `model-unit.mjs`).
 
+### De vervolgvragen (`expected.vervolgvragen`)
+
+`expected.vervolgvragen` leest de vervolgknoppen uit `message_end` (`vervolgvragen`, uit code in
+`agent/vervolgvragen.py`; `chatstream.js` bewaart ze, `tests/e2e/vervolgasserties.js` toetst ze):
+
+```json
+"vervolgvragen": { "elk_noemt": ["Albeda", "landelijk"] }
+```
+
+- `elk_noemt`: hoofdletterongevoelige regexen, zoals `must_mention`. Elke vervolgvraag moet op minstens één ervan
+  passen. Een misser: `vervolgvragen: noemt geen van de verwachte termen: <vraag>`.
+- Een beurt zonder vervolgvragen slaagt: een knop die de afbakening zou loslaten, mag ook afvallen. Een ongeldige
+  assertie (geen object, een onbekende sleutel, een lege of geen lijst, een kapotte regex) laat de run falen
+  (`vervolgvragen ongeldig: …`). Haalt de beurt de poorten, dan staan de missers in `fouten`, ook naast een aanvaarde
+  beperking; de uitslag staat in de log (`Vervolgvragen: …`).
+
+De case `vervolgvragen-houden-instelling-vast` (profiel Albeda, "Hoe komt het dat het aantal eerstejaars in de techniek
+daalt?") eist dat elke knop Albeda noemt of zegt dat hij landelijk is. `score-unit.mjs` toetst de vorm en de uitslag
+zonder app en zonder LLM.
+
 ### Gedragstests (Playwright E2E)
 
 - **Scope-discipline:** vage vraag moet een verduidelijkingsformulier activeren (niet direct data ophalen); de prompt

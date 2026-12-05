@@ -10,6 +10,7 @@
  * - Een formulier (`clarification` met `vragen`) telt als aanroep van `formulier_voorleggen` in `aanroepen`, voor
  *   must_call; niet in `toolCalls`. Een beurt die op het formulier eindigt, is een geldig einde als de eval het formulier
  *   verwacht (zie poorten).
+ * - De vervolgvragen van message_end staan in `vervolgvragen`, voor expected.vervolgvragen (vervolgasserties.js).
  * - De omgeving komt uit EVAL_BASE_URL (standaard de lokale app) en de inloggegevens uit
  *   EVAL_USERNAME/EVAL_PASSWORD (standaard admin/admin): zo draait dezelfde runner tegen de
  *   testomgeving als synthetische controle, los van de modelantwoordketen (#169).
@@ -153,7 +154,7 @@ export function protocollen(token) {
 export function nieuwAntwoord() {
   return {
     toolCalls: [], aanroepen: [], bronnen: [], toolResults: [], delen: [], content: '', ingetrokken: 0, einde: null, error: null,
-    clarification: null, gebruiktModel: null,
+    clarification: null, gebruiktModel: null, vervolgvragen: [],
   }
 }
 
@@ -192,6 +193,8 @@ export function verwerk(a, event) {
     case 'message_end':
       a.content = typeof event.content === 'string' ? event.content : a.delen.join('')
       a.einde = event.aborted ? 'afgebroken' : event.partial ? 'gedeeltelijk' : 'geldig'
+      // De vervolgknoppen uit code, voor expected.vervolgvragen (vervolgasserties.js); zonder knoppen een lege lijst.
+      a.vervolgvragen = Array.isArray(event.vervolgvragen) ? event.vervolgvragen : []
       break
     case 'clarification':
       // Het formulier, uit code of van het model, voor expected.formulier (#1331). Eén formulier per vraag

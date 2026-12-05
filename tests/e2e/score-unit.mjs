@@ -9,6 +9,7 @@ import { scoreResult, scoreWeigering } from './score.js'
 import { controleerMustCall, mustCallFouten, toetsMustCall } from './toolasserties.js'
 import { antwoordFrame, formulierAntwoord, isFormulier } from './formulierantwoord.js'
 import { controleerFormulier, formulierFouten, toetsFormulier } from './formulierasserties.js'
+import { controleerVervolgvragen, toetsVervolgvragen, vervolgvraagFouten } from './vervolgasserties.js'
 import { getallen, waardeInAntwoord, waardeInBron } from './antwoord.js'
 import { drempel, foutenVan, isKritiek, kritiekVerslag, nieuweStand, samenvatting, voegRunToe } from './kritiek.js'
 import { verslagen } from './runlog.js'
@@ -785,6 +786,66 @@ test('een ongeldige formulierassertie laat de run falen, nooit een stille pass (
   const met = EVALS.filter(e => e.expected.formulier !== undefined)
   assert.ok(met.length >= 1)
   for (const e of met) assert.deepEqual(controleerFormulier(e.expected.formulier), [], e.label)
+})
+
+// De vervolgknoppen bij een antwoord over één instelling (#1351, AC1): uit message_end, elk met Albeda of 'landelijk'.
+const ALBEDA_EVAL = 'vervolgvragen-houden-instelling-vast'
+const metVervolg = vervolgvragen => antwoord([{ type: 'message_end', content: 'Bij Albeda daalde het aantal.', vervolgvragen }])
+const vervolgRegels = s => s.fouten.filter(f => f.startsWith('vervolgvragen'))
+
+test('chatstream bewaart de vervolgvragen van message_end; zonder knoppen een lege lijst (#1351)', () => {
+  assert.deepEqual(nieuwAntwoord().vervolgvragen, [])
+  assert.deepEqual(metVervolg(['A?', 'B?']).vervolgvragen, ['A?', 'B?'])
+  assert.deepEqual(antwoord([{ type: 'message_end', content: 'x' }]).vervolgvragen, [])
+})
+
+test('vervolgvragen-houden-instelling-vast: profiel Albeda, de techniekvraag, elke knop noemt Albeda of landelijk (#1351)', () => {
+  const ev = EVALS.find(e => e.label === ALBEDA_EVAL)
+  assert.ok(ev, `de case ${ALBEDA_EVAL} ontbreekt`)
+  assert.equal(ev.instelling, 'Albeda')
+  assert.equal(ev.message, 'Hoe komt het dat het aantal eerstejaars in de techniek daalt?')
+  assert.deepEqual(ev.expected.vervolgvragen, { elk_noemt: ['Albeda', 'landelijk'] })
+  assert.ok(!isKritiek(ev), 'de kritieke set verandert niet')
+})
+
+test('een vervolgknop die Albeda stil loslaat, faalt; met Albeda of landelijk slaagt hij (#1351)', () => {
+  const ev = EVALS.find(e => e.label === ALBEDA_EVAL)
+  // De knoppen uit de regressie-audit van 2026-12-05: de tweede noemt Albeda niet en zegt niet dat hij verbreedt.
+  const los = scoreResult(metVervolg([
+    'Hoe ontwikkelde het aantal eerstejaars in de techniek zich landelijk in het mbo, vergeleken met Albeda?',
+    'Wat is de meest voorkomende vooropleiding bij mbo-instromers?',
+  ]), ev)
+  assert.deepEqual(vervolgRegels(los), [
+    'vervolgvragen: noemt geen van de verwachte termen: Wat is de meest voorkomende vooropleiding bij mbo-instromers?',
+  ])
+  assert.ok(foutenVan(ev, los).some(f => f.startsWith('vervolgvragen')))
+  assert.equal(los.vervolgvragen.geslaagd, false)
+  const vast = scoreResult(metVervolg([
+    'Wat is de meest voorkomende vooropleiding bij mbo-instromers bij ALBEDA?',
+    'Hoeveel mbo-studenten zijn er landelijk?',
+  ]), ev)
+  assert.deepEqual(vervolgRegels(vast), [])
+  assert.equal(vast.vervolgvragen.geslaagd, true)
+  // Geen knoppen (afgevallen) is geen misser; een case zonder expected.vervolgvragen krijgt geen score.
+  assert.equal(scoreResult(metVervolg(undefined), ev).vervolgvragen.geslaagd, true)
+  assert.ok(!('vervolgvragen' in scoreResult(metVervolg(['x?']), TREND)))
+})
+
+test('een ongeldige vervolgvraagassertie laat de run falen, nooit een stille pass (#1351)', () => {
+  assert.deepEqual(controleerVervolgvragen({ elk_noemt: ['Albeda'] }), [])
+  assert.deepEqual(controleerVervolgvragen([]), ['vervolgvragen moet een object zijn'])
+  assert.deepEqual(controleerVervolgvragen({}), ['vervolgvragen.elk_noemt moet een lijst van regexen zijn'])
+  assert.deepEqual(controleerVervolgvragen({ elk_noemt: [] }), ['vervolgvragen.elk_noemt moet een lijst van regexen zijn'])
+  assert.deepEqual(controleerVervolgvragen({ elk_noemt: 'Albeda' }), ['vervolgvragen.elk_noemt moet een lijst van regexen zijn'])
+  assert.deepEqual(controleerVervolgvragen({ elk_noemt: ['('] }), ['vervolgvragen.elk_noemt: geen geldige regex: ('])
+  assert.deepEqual(controleerVervolgvragen({ elk_noemt: ['x'], noemt: ['y'] }), ['vervolgvragen: onbekende sleutel: noemt'])
+  const u = toetsVervolgvragen(['Albeda?'], { elk_noemt: ['('] })
+  assert.equal(u.geslaagd, false)
+  assert.deepEqual(vervolgvraagFouten(u), ['vervolgvragen ongeldig: vervolgvragen.elk_noemt: geen geldige regex: ('])
+  // Elke case met expected.vervolgvragen in evaluations.json is geldig.
+  const met = EVALS.filter(e => e.expected.vervolgvragen !== undefined)
+  assert.ok(met.length >= 1)
+  for (const e of met) assert.deepEqual(controleerVervolgvragen(e.expected.vervolgvragen), [], e.label)
 })
 
 // Het antwoord van het harnas op een formulier (action clarification_form, #1335): zonder netwerk op een nagebootst event.

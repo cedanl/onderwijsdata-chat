@@ -33,6 +33,11 @@ dat is de andere snede die de contextknoppen bieden. Op een waarom-vraag komt er
 code: bij één instelling het landelijke verloop in haar onderwijs, landelijk een uitsplitsing naar vooropleiding (bij
 een studierichting) of per studierichting. Zette het antwoord de instelling al naast landelijk (een tabelkolom
 "Landelijk", "naast het landelijke beeld"), dan vervalt die stap bij één instelling (#1441).
+
+Bij één instelling noemt elke andere vervolgvraag die instelling, of zegt ze zelf dat ze verbreedt ("landelijk", "alle
+instellingen", "in Nederland"; #1351, AC1). Een kandidaat zonder een van beide krijgt de instelling erin ("… bij
+Albeda?"); noemt ze een andere instelling, dan valt ze af (`houd_instelling_vast`). De verklarende stap noemt de
+instelling al en blijft zoals ze is.
 """
 
 import json
@@ -40,7 +45,8 @@ import re
 from functools import cache
 from itertools import chain, zip_longest
 
-from tools import catalog, periode, scopeprofiel, store
+from data.instellingen import ALIASSEN
+from tools import catalog, instelling, periode, scopeprofiel, store
 from tools.ho_markers import opent_vo_context
 from tools.verklaring_markers import vraagt_verklaring
 
@@ -242,6 +248,50 @@ def buiten_afbakening(vraag: str, afbakening: Gespreksafbakening | None) -> bool
     return len(afbakening.instellingen) == 1 and bool(_OVER_INSTELLINGEN.search(vraag) or _GEOGRAFIE.search(vraag))
 
 
+# Een vraag die zelf zegt dat ze verbreedt: bij één instelling mag ze haar dan weglaten (#1351, AC1).
+_VERBREEDT = re.compile(r"\blandelijk\w*|\balle\s+instellingen\b|\bin\s+nederland\b", re.IGNORECASE)
+# Een lidwoord vooraan of een rechtsvorm hoort niet bij de naam zoals een vraag haar noemt ("Stichting …", "… B.V.").
+_LIDWOORD_RECHTSVORM = re.compile(
+    r"^(?:de|het|stichting|vereniging)\s+|\s+(?:b\.?v\.?|n\.?v\.?)$|,\s*(?:b\.?v\.?|n\.?v\.?)$", re.IGNORECASE
+)
+
+
+def _namen_van(naam: str) -> set[str]:
+    """De vormen waarin een vraag de instelling noemt: haar naam, die zonder lidwoord of rechtsvorm (als er genoeg van
+    overblijft) en haar aliassen uit het register (`data.instellingen.ALIASSEN`)."""
+    kaal = naam
+    while (zonder := _LIDWOORD_RECHTSVORM.sub("", kaal).strip()) != kaal:
+        kaal = zonder
+    return {naam, *([kaal] if len(kaal) >= 4 else []), *ALIASSEN.get(naam, [])}
+
+
+def _noemt(vraag: str, naam: str) -> bool:
+    """Een vorm van 4+ tekens telt ongeacht hoofdletters als los woord; een korte afkorting ("HU") alleen letterlijk."""
+    return any(
+        re.search(rf"(?<!\w){re.escape(v)}(?!\w)", vraag, 0 if len(v) < 4 else re.IGNORECASE) for v in _namen_van(naam)
+    )
+
+
+def houd_instelling_vast(vraag: str, afbakening: Gespreksafbakening | None) -> str | None:
+    """Bij een antwoord over één instelling: de vervolgvraag zoals ze getoond wordt (#1351, AC1).
+
+    Noemt de vraag de instelling al, of zegt ze dat ze verbreedt ("landelijk", "alle instellingen", "in Nederland"),
+    dan blijft ze zoals ze is. Noemt ze een andere instelling, dan valt ze af (None): "bij Albeda" erachter zou er twee
+    naast elkaar zetten. Anders komt de instelling erin, vóór het vraagteken ("… bij Albeda?"). Zonder afbakening, zonder
+    instelling of bij meer instellingen: ongewijzigd."""
+    if afbakening is None or len(afbakening.instellingen) != 1:
+        return vraag
+    naam = afbakening.instellingen[0]
+    if _noemt(vraag, naam) or _VERBREEDT.search(vraag):
+        return vraag
+    eigen = {v.casefold() for v in _namen_van(naam)}
+    if any(n.casefold() not in eigen for n in instelling.genoemde_namen(vraag)):
+        return None
+    kern = vraag.rstrip()
+    slot = kern[-1] if kern and kern[-1] in "?.!" else ""
+    return f"{kern[: len(kern) - len(slot)].rstrip()} bij {naam}{slot}"
+
+
 # Het onderwerp van een waarom-vraag: een telling ("het aantal eerstejaars") of een maat ("het rendement").
 _TELWOORD = re.compile(
     r"\b(eerstejaars(?:studenten)?|instromers|ingeschrevenen|inschrijvingen|studenten|gediplomeerden|afgestudeerden|"
@@ -338,8 +388,9 @@ def kies(
 
     Niet de vraag die de gebruiker net stelde en niets wat dit gesprek al eerder aanbood (`getoond`);
     hoofdletters en spaties tellen daarbij niet. Zonder geladen dataset: geen vragen. Met de `afbakening` van het
-    antwoord (#1351) valt een kandidaat die haar verlaat af (`buiten_afbakening`), en krijgt een waarom-vraag eerst
-    een verklarende stap (`verklarende_vraag`).
+    antwoord (#1351) valt een kandidaat die haar verlaat af (`buiten_afbakening`), noemt bij één instelling elke
+    gewone kandidaat die instelling of zegt ze dat ze verbreedt (`houd_instelling_vast`), en krijgt een waarom-vraag
+    eerst een verklarende stap (`verklarende_vraag`).
     """
     bekend = {_vorm(gevraagd), *map(_vorm, getoond)}
     per_dataset = [_beantwoordbaar(dataset_id) for dataset_id in datasets_van(steps)]
@@ -349,8 +400,15 @@ def kies(
     if afbakening and (vraagt_verklaring(afbakening.vraag) or vraagt_verklaring(gevraagd)):
         verklarend = [v] if (v := verklarende_vraag(afbakening, tekst)) else []
     kandidaten = chain(uit_vraagcontext(steps, tekst), chain.from_iterable(zip_longest(*per_dataset)))
+    # Een gewone kandidaat noemt bij één instelling die instelling (#1351, AC1); wat al getoond is in de oude vorm, komt
+    # ook met de instelling erin niet terug. De verklarende stap noemt de instelling al en blijft zoals ze is.
+    binnen = (
+        houd_instelling_vast(v, afbakening)
+        for v in kandidaten
+        if v and not buiten_afbakening(v, afbakening) and _vorm(v) not in bekend
+    )
     gekozen: list[str] = []
-    for vraag in chain(verklarend, (v for v in kandidaten if v and not buiten_afbakening(v, afbakening))):
+    for vraag in chain(verklarend, binnen):
         if len(gekozen) == n:
             break
         if vraag and _vorm(vraag) not in bekend:

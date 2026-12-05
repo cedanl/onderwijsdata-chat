@@ -18,12 +18,17 @@
  * vóór het antwoord). De punten veranderen er niet door. Het formulier van het model telt voor must_call als aanroep van
  * `formulier_voorleggen`, en een beurt die op het formulier eindigt, haalt de poorten "geldig einde" en "tekst" als de
  * case het formulier verwacht (#1332, chatstream.js).
+ *
+ * `expected.vervolgvragen` toetst de vervolgknoppen van message_end (vervolgasserties.js): elke vervolgvraag past op
+ * minstens één regex van `elk_noemt`. De uitslag staat in `scores.vervolgvragen`, elke misser in `fouten` (ook bij een
+ * aanvaarde beperking); de punten veranderen er niet door.
  */
 import { poorten } from './chatstream.js'
 import { tegenspreekt, waardeInAntwoord, waardeInBron } from './antwoord.js'
 import { scoreRefusal } from './refusal.js'
 import { altijdFout, mustCallFouten, toetsMustCall } from './toolasserties.js'
 import { formulierFouten, toetsFormulier } from './formulierasserties.js'
+import { toetsVervolgvragen, vervolgvraagFouten } from './vervolgasserties.js'
 
 export function scoreResult(r, ev) {
   const ex = ev.expected
@@ -48,6 +53,8 @@ export function scoreResult(r, ev) {
   if (ex.must_call !== undefined) scores.must_call = toetsMustCall(r.aanroepen, ex.must_call)
   // Welk formulier (#1331): de vragen van het clarification-event; alleen als de case formulier heeft.
   if (ex.formulier !== undefined) scores.formulier = toetsFormulier(r.clarification, ex.formulier)
+  // Welke vervolgknoppen: alleen als de case vervolgvragen heeft.
+  if (ex.vervolgvragen !== undefined) scores.vervolgvragen = toetsVervolgvragen(r.vervolgvragen, ex.vervolgvragen)
 
   // 3. Dataset-match: worden verwachte datasets genoemd in antwoord of tool output?
   const allText = r.content + ' ' + r.toolResults.map(t => t.output).join(' ')
@@ -175,7 +182,9 @@ function fouten(scores, dataFouten) {
   if (uit.length) return [...uit, ...formulier]
   if (scores.hallucination_risk) uit.push('getallen zonder datatool')
   // Een verboden toolaanroep en een ongeldige assertie (#1243) vervangt geen beperking: die blijven altijd staan.
-  const altijd = [...mustCallFouten((scores.must_call || []).filter(altijdFout)), ...formulier]
+  const altijd = [
+    ...mustCallFouten((scores.must_call || []).filter(altijdFout)), ...formulier, ...vervolgvraagFouten(scores.vervolgvragen),
+  ]
   // Een vooraf vastgelegde andere uitkomst ("niet per instelling beschikbaar") vervangt de data-eisen.
   if (scores.uitkomst === 'beperking') return [...uit, ...altijd]
   return [...uit, ...dataFouten, ...altijd]
