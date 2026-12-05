@@ -11,7 +11,7 @@ een nieuwe analyse maakt van A tot Z.
 ```
 src/onderwijsbronnen/cbs/client.py  CBS OData client (data, dimension, properties)
 data/02-prepared/
-  cbs_datasets_ai.json          Catalogus: 268 datasets met AI-samenvatting, tags, voorbeeldvragen
+  cbs_datasets_ai.json          Catalogus: 279 datasets met AI-samenvatting, tags, voorbeeldvragen
   cbs_datasets.json             Catalogus: zelfde datasets, zonder AI-verrijking
 voorbeelden/cbs/
   manifest.json                 Bron voor alle voorbeelden op de site

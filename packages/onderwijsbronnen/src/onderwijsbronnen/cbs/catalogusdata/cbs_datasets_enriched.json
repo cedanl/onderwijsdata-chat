@@ -83059,5 +83059,3548 @@
       "inputhash": "a6886dfe8a6d7907",
       "bronrevisie": "0941e8e913dc015d"
     }
+  },
+  {
+    "leverancier": "CBS",
+    "bron": "Hoger onderwijs; ingeschrevenen 1990-2015",
+    "periode": "1990/'91 - 2015/'16",
+    "onderwijstype": [
+      "HBO",
+      "WO"
+    ],
+    "doel": "Archiefdataset over ingeschrevenen in hbo en wo per studierichting (oude SOI-indeling), leeftijd, geslacht en opleidingsvorm (1990/91–2015/16). Relevant voor lange reeksen van inschrijvingen in het hoger onderwijs vóór 2011/12, waar de lopende tabellen beginnen.",
+    "frequentie": "Stopgezet",
+    "categorie": "Inschrijvingen en Studievoortgang",
+    "sectie": "Studentgegevens & Onderwijs",
+    "documentatie": {
+      "tekst": "CBS Open Data 70943ned",
+      "url": "https://opendata.cbs.nl/ODataApi/OData/70943ned"
+    },
+    "repositories": [],
+    "publieke_producten": [],
+    "_cbs_id": "70943ned",
+    "_thema": "Hoger onderwijs",
+    "_archief": true,
+    "_laatste_update": "2016-08-26",
+    "_meetwaarden": [
+      "Ingeschrevenen_1"
+    ],
+    "_perioden_formaat": [
+      "SJ"
+    ],
+    "_geo_niveau": [],
+    "_dimensies": [
+      "Geslacht",
+      "Leeftijd",
+      "Onderwijssoort",
+      "Opleidingsvorm",
+      "Studierichting",
+      "Perioden"
+    ],
+    "_meetwaarden_details": {
+      "Ingeschrevenen_1": {
+        "title": "Ingeschrevenen",
+        "unit": "aantal",
+        "description": "Ingeschrevenen in het hoger onderwijs, bestaande uit hoger beroepsonderwijs (hbo) en wetenschappelijk onderwijs (wo).\r\n\r\nIngeschrevenen zijn mensen die hun college- of examengeld hebben betaald en van wie de inschrijvingsprocedure is voltooid.\r\n\r\nIngeschrevenen die in één opleidingsjaar zowel een hbo- als wo-studie volgen, worden bij beide vormen van hoger onderwijs meegeteld. Binnen het hoger onderwijs als geheel worden zij echter slechts één maal meegeteld. Het aantal ingeschrevenen in het hoger onderwijs is daardoor iets lager dan de som van het aantal ingeschrevenen in het hbo en wo afzonderlijk.",
+        "datatype": "Long",
+        "decimals": 0
+      }
+    },
+    "samenvatting": "Archiefdataset over ingeschrevenen in hbo en wo per studierichting (oude SOI-indeling), leeftijd, geslacht en opleidingsvorm (1990/91–2015/16). Relevant voor lange reeksen van inschrijvingen in het hoger onderwijs vóór 2011/12, waar de lopende tabellen beginnen.",
+    "tags": [
+      "ho",
+      "hbo",
+      "wo",
+      "ingeschrevenen",
+      "studierichting",
+      "leeftijd",
+      "geslacht",
+      "archief"
+    ],
+    "voorbeeldvragen": [
+      "Hoeveel studenten stonden in 1995 ingeschreven in het hbo en het wo?",
+      "Hoe ontwikkelde het aantal ingeschreven wo-studenten zich tussen 1990 en 2010?",
+      "Hoe verschilt de leeftijd van ingeschrevenen in hbo en wo per studierichting?"
+    ],
+    "_kolommen": {
+      "Geslacht": [
+        "Totaal mannen en vrouwen",
+        "Mannen",
+        "Vrouwen"
+      ],
+      "Leeftijd": [
+        "Totaal leeftijden",
+        "Jonger dan 18 jaar",
+        "18 jaar",
+        "19 jaar",
+        "20 jaar",
+        "21 jaar",
+        "22 jaar",
+        "23 jaar",
+        "24 jaar",
+        "25 jaar",
+        "26 jaar",
+        "27 jaar",
+        "28 jaar",
+        "29 jaar",
+        "30 tot 35 jaar",
+        "35 tot 40 jaar",
+        "40 tot 45 jaar",
+        "45 tot 50 jaar",
+        "50 jaar of ouder",
+        "Leeftijd onbekend"
+      ],
+      "Onderwijssoort": [
+        "Hoger onderwijs",
+        "Wetenschappelijk onderwijs",
+        "Hoger beroepsonderwijs"
+      ],
+      "Opleidingsvorm": [
+        "Totaal opleidingsvormen",
+        "Voltijd",
+        "Deeltijd",
+        "Duaal"
+      ],
+      "Studierichting": [
+        "Totaal studierichtingen",
+        "1 Onderwijs",
+        "14 Lerarenopleidingen",
+        "140 Lerarenopleidingen algemeen",
+        "14003 Pedagogisch-didactische studie",
+        "14006 Leraar speciaal onderwijs",
+        "142 Pedagogische studies, onderwijskunde",
+        "14203 Pedagogiek",
+        "14206 Onderwijskunde",
+        "14209 Overige pedagogische studies",
+        "144 Lerarenopleiding basisonderwijs",
+        "14403 Leraar basisonderwijs",
+        "145 Lerarenopleiding voortgezet onderw",
+        "14503 Leraar vo 2e graads Nederlands",
+        "14506 Leraar vo 2e graads Engels",
+        "14509 Leraar vo 2e graads Frans",
+        "14512 Leraar vo 2e graads Duits",
+        "14515 Leraar vo 2e graads Spaans",
+        "14518 Leraar vo 2e graads godsdienst",
+        "14521 Leraar vo 2e grds maatschappijleer",
+        "14524 Leraar vo 2e graads geschiedenis",
+        "14527 Leraar vo 2e graads aardrijkskunde",
+        "14530 Leraar vo 2e grds wis- en natuurk.",
+        "14533 Leraar vo 2e graads scheikunde",
+        "14536 Leraar vo 2e graads biologie"
+      ],
+      "Ingeschrevenen_1": "Ingeschrevenen (aantal)"
+    },
+    "_kolomtypes": {
+      "Geslacht": "dimensie",
+      "Leeftijd": "dimensie",
+      "Onderwijssoort": "dimensie",
+      "Opleidingsvorm": "dimensie",
+      "Studierichting": "dimensie",
+      "Perioden": "tijd-dimensie",
+      "Ingeschrevenen_1": "meetwaarde (aantal)"
+    },
+    "_dimensie_sleutels": {
+      "Geslacht": "Geslacht",
+      "Leeftijd": "Leeftijd",
+      "Onderwijssoort": "Onderwijssoort",
+      "Opleidingsvorm": "Opleidingsvorm",
+      "Studierichting": "Studierichting",
+      "Perioden": "Perioden"
+    },
+    "_periode_waarden": [
+      "1990/'91",
+      "2015/'16"
+    ],
+    "_verrijking": {
+      "versie": 2,
+      "inputhash": "1432e20fcefacbc0",
+      "bronrevisie": "af1f30ecdc77970d"
+    }
+  },
+  {
+    "leverancier": "CBS",
+    "bron": "Hoger onderwijs; eerstejaarsstudenten, studierichting 1990-2015",
+    "periode": "1990/'91 - 2015/'16",
+    "onderwijstype": [
+      "HBO",
+      "WO"
+    ],
+    "doel": "Archiefdataset over eerstejaarsstudenten in hbo en wo per studierichting (oude SOI-indeling), vooropleiding, leeftijd en opleidingsfase (1990/91–2015/16). Relevant voor de instroom in het hoger onderwijs vóór 2011/12.",
+    "frequentie": "Stopgezet",
+    "categorie": "Inschrijvingen en Studievoortgang",
+    "sectie": "Studentgegevens & Onderwijs",
+    "documentatie": {
+      "tekst": "CBS Open Data 70961ned",
+      "url": "https://opendata.cbs.nl/ODataApi/OData/70961ned"
+    },
+    "repositories": [],
+    "publieke_producten": [],
+    "_cbs_id": "70961ned",
+    "_thema": "Hoger onderwijs",
+    "_archief": true,
+    "_laatste_update": "2016-08-26",
+    "_meetwaarden": [
+      "Eerstejaarsstudenten_1"
+    ],
+    "_perioden_formaat": [
+      "SJ"
+    ],
+    "_geo_niveau": [],
+    "_dimensies": [
+      "Geslacht",
+      "Leeftijd",
+      "Onderwijssoort",
+      "Vooropleiding",
+      "Studierichting",
+      "Opleidingsfase",
+      "Perioden"
+    ],
+    "_meetwaarden_details": {
+      "Eerstejaarsstudenten_1": {
+        "title": "Eerstejaarsstudenten",
+        "unit": "aantal",
+        "description": "Een eerstejaarsstudent in het hoger beroepsonderwijs (hbo) is iemand die voor eerst een inschrijving heeft binnen het hbo. Een eerstejaarsstudent binnen het wetenschappelijk onderwijs (wo) is iemand die voor het eerst een inschrijving heeft binnen het wo. Bij het hoger onderwijs (ho) is een eerstejaarsstudent iemand die voor het eerst ingeschreven is in het ho. Voor alle drie de categorieën eerstejaars geldt dat voor de bepaling van de eerste inschrijving in de tijd is teruggekeken tot 1986. Als peildatum voor de bepaling van het aantal eerstejaars is 1 oktober gekozen. Inschrijvingen na die datum worden pas in het daaropvolgende opleidingsjaar als eerstejaars meegenomen. Bij meerdere inschrijvingen in een jaar telt alleen de hoofdinschrijving.\r\nEen ingeschrevene die de overstap maakt van het hbo naar het wo (of omgekeerd van het wo naar het hbo) is twee maal eerstejaarsstudent: één maal in het hbo en één maal in het wo. Deze persoon is echter maar één maal eerstejaarsstudent hoger onderwijs.",
+        "datatype": "Long",
+        "decimals": 0
+      }
+    },
+    "samenvatting": "Archiefdataset over eerstejaarsstudenten in hbo en wo per studierichting (oude SOI-indeling), vooropleiding, leeftijd en opleidingsfase (1990/91–2015/16). Relevant voor de instroom in het hoger onderwijs vóór 2011/12.",
+    "tags": [
+      "ho",
+      "hbo",
+      "wo",
+      "eerstejaars",
+      "instroom",
+      "vooropleiding",
+      "studierichting",
+      "archief"
+    ],
+    "voorbeeldvragen": [
+      "Hoeveel eerstejaars begonnen in 2000 aan een hbo-opleiding?",
+      "Uit welke vooropleiding kwamen eerstejaars in het wo vóór 2011?",
+      "Hoe veranderde de instroom per studierichting in het hoger onderwijs tussen 1990 en 2010?"
+    ],
+    "_kolommen": {
+      "Geslacht": [
+        "Totaal mannen en vrouwen",
+        "Mannen",
+        "Vrouwen"
+      ],
+      "Leeftijd": [
+        "Totaal leeftijden",
+        "Jonger dan 18 jaar",
+        "18 jaar",
+        "19 jaar",
+        "20 jaar",
+        "21 jaar",
+        "22 jaar",
+        "23 jaar",
+        "24 jaar",
+        "25 jaar",
+        "26 jaar",
+        "27 jaar",
+        "28 jaar",
+        "29 jaar",
+        "30 tot 35 jaar",
+        "35 tot 40 jaar",
+        "40 tot 45 jaar",
+        "45 tot 50 jaar",
+        "50 jaar of ouder",
+        "Leeftijd onbekend"
+      ],
+      "Onderwijssoort": [
+        "Hoger onderwijs",
+        "Wetenschappelijk onderwijs",
+        "Hoger beroepsonderwijs"
+      ],
+      "Vooropleiding": [
+        "Vooropleidingen totaal",
+        "Havo-diploma",
+        "Havo-diploma zonder profiel",
+        "Havo-diploma cultuur & maatschappij",
+        "Havo-diploma economie & maatschappij",
+        "Havo-diploma natuur & gezondheid",
+        "Havo-diploma natuur & techniek",
+        "Havo-diploma met profielcombinaties",
+        "Vwo-diploma",
+        "Vwo-diploma zonder profiel",
+        "Vwo-diploma cultuur & maatschappij",
+        "Vwo-diploma economie & maatschappij",
+        "Vwo-diploma natuur & gezondheid",
+        "Vwo-diploma natuur & techniek",
+        "Vwo-diploma combinatie maatschappij",
+        "Vwo-diploma combinatie natuur",
+        "Vwo-diploma overige profielcombinaties",
+        "Mbo/Bol-diploma",
+        "Hbo-propedeuse",
+        "Hbo-diploma",
+        "Wo-diploma",
+        "Wo zonder diploma",
+        "Overige vooropleidingen",
+        "Vooropleiding onbekend"
+      ],
+      "Studierichting": [
+        "Totaal studierichtingen",
+        "1 Onderwijs",
+        "14 Lerarenopleidingen",
+        "140 Lerarenopleidingen algemeen",
+        "14003 Pedagogisch-didactische studie",
+        "14006 Leraar speciaal onderwijs",
+        "142 Pedagogische studies, onderwijskunde",
+        "14203 Pedagogiek",
+        "14206 Onderwijskunde",
+        "14209 Overige pedagogische studies",
+        "144 Lerarenopleiding basisonderwijs",
+        "14403 Leraar basisonderwijs",
+        "145 Lerarenopleiding voortgezet onderw",
+        "14503 Leraar vo 2e graads Nederlands",
+        "14506 Leraar vo 2e graads Engels",
+        "14509 Leraar vo 2e graads Frans",
+        "14512 Leraar vo 2e graads Duits",
+        "14515 Leraar vo 2e graads Spaans",
+        "14518 Leraar vo 2e graads godsdienst",
+        "14521 Leraar vo 2e grds maatschappijleer",
+        "14524 Leraar vo 2e graads geschiedenis",
+        "14527 Leraar vo 2e graads aardrijkskunde",
+        "14530 Leraar vo 2e grds wis- en natuurk.",
+        "14533 Leraar vo 2e graads scheikunde",
+        "14536 Leraar vo 2e graads biologie"
+      ],
+      "Opleidingsfase": [
+        "Totaal opleidingsfase",
+        "Bachelor- en doctoraalopleidingen",
+        "Master- en vervolgopleidingen"
+      ],
+      "Eerstejaarsstudenten_1": "Eerstejaarsstudenten (aantal)"
+    },
+    "_kolomtypes": {
+      "Geslacht": "dimensie",
+      "Leeftijd": "dimensie",
+      "Onderwijssoort": "dimensie",
+      "Vooropleiding": "dimensie",
+      "Studierichting": "dimensie",
+      "Opleidingsfase": "dimensie",
+      "Perioden": "tijd-dimensie",
+      "Eerstejaarsstudenten_1": "meetwaarde (aantal)"
+    },
+    "_dimensie_sleutels": {
+      "Geslacht": "Geslacht",
+      "Leeftijd": "Leeftijd",
+      "Onderwijssoort": "Onderwijssoort",
+      "Vooropleiding": "Vooropleiding",
+      "Studierichting": "Studierichting",
+      "Opleidingsfase": "Opleidingsfase",
+      "Perioden": "Perioden"
+    },
+    "_periode_waarden": [
+      "1990/'91",
+      "2015/'16"
+    ],
+    "_verrijking": {
+      "versie": 2,
+      "inputhash": "fe2b5f3262b9efa3",
+      "bronrevisie": "af1f30ecdc77970d"
+    }
+  },
+  {
+    "leverancier": "CBS",
+    "bron": "Hoger onderwijs; ingeschrevenen, herkomst 1995-2015",
+    "periode": "1995/'96 - 2015/'16",
+    "onderwijstype": [
+      "HBO",
+      "WO"
+    ],
+    "doel": "Archiefdataset over ingeschrevenen in hbo en wo per studierichting en herkomst (oude herkomstindeling), geslacht en opleidingsvorm (1995/96–2015/16). Relevant voor de samenstelling van de studentenpopulatie in het hoger onderwijs vóór 2011/12.",
+    "frequentie": "Stopgezet",
+    "categorie": "Inschrijvingen en Studievoortgang",
+    "sectie": "Studentgegevens & Onderwijs",
+    "documentatie": {
+      "tekst": "CBS Open Data 71037ned",
+      "url": "https://opendata.cbs.nl/ODataApi/OData/71037ned"
+    },
+    "repositories": [],
+    "publieke_producten": [],
+    "_cbs_id": "71037ned",
+    "_thema": "Hoger onderwijs",
+    "_archief": true,
+    "_laatste_update": "2016-08-26",
+    "_meetwaarden": [
+      "Ingeschrevenen_1"
+    ],
+    "_perioden_formaat": [
+      "SJ"
+    ],
+    "_geo_niveau": [],
+    "_dimensies": [
+      "Geslacht",
+      "Onderwijssoort",
+      "Opleidingsvorm",
+      "Studierichting",
+      "Herkomstgroepering",
+      "Perioden"
+    ],
+    "_meetwaarden_details": {
+      "Ingeschrevenen_1": {
+        "title": "Ingeschrevenen",
+        "unit": "aantal",
+        "description": "Ingeschrevenen zijn mensen die hun college- of examengeld hebben betaald en van wie de inschrijvingsprocedure is voltooid.\r\nIngeschrevenen die in één opleidingsjaar zowel een hbo- als een wo-studie volgen, worden bij beide vormen van hoger onderwijs meegeteld. Binnen het hoger onderwijs als geheel worden zij echter slechts één maal meegeteld.\r\nHet aantal ingeschrevenen in het hoger onderwijs is daardoor iets lager dan de som van het aantal ingeschrevenen in het hoger beroepsonderwijs en het wetenschappelijk onderwijs afzonderlijk.",
+        "datatype": "Long",
+        "decimals": 0
+      }
+    },
+    "samenvatting": "Archiefdataset over ingeschrevenen in hbo en wo per studierichting en herkomst (oude herkomstindeling), geslacht en opleidingsvorm (1995/96–2015/16). Relevant voor de samenstelling van de studentenpopulatie in het hoger onderwijs vóór 2011/12.",
+    "tags": [
+      "ho",
+      "hbo",
+      "wo",
+      "ingeschrevenen",
+      "herkomst",
+      "studierichting",
+      "archief"
+    ],
+    "voorbeeldvragen": [
+      "Hoeveel studenten met een niet-westerse herkomst stonden in 2005 ingeschreven in het hbo?",
+      "Hoe verschilt de studiekeuze in het wo naar herkomst?",
+      "Hoe ontwikkelde het aantal ingeschrevenen per herkomstgroep in het hoger onderwijs zich sinds 1995?"
+    ],
+    "_kolommen": {
+      "Geslacht": [
+        "Totaal mannen en vrouwen",
+        "Mannen",
+        "Vrouwen"
+      ],
+      "Onderwijssoort": [
+        "Hoger onderwijs",
+        "Wetenschappelijk onderwijs",
+        "Hoger beroepsonderwijs"
+      ],
+      "Opleidingsvorm": [
+        "Totaal opleidingsvormen",
+        "Voltijd",
+        "Deeltijd",
+        "Duaal"
+      ],
+      "Studierichting": [
+        "Studierichtingen totaal",
+        "1 Onderwijs",
+        "14 Lerarenopleidingen",
+        "140 Lerarenopleidingen algemeen",
+        "142 Pedagogische studies, onderwijskunde",
+        "144 Lerarenopleidingen basisonderwijs",
+        "145 Lerarenopleidingen voortgezet onderw",
+        "146 Lerarenopleidingen beroepsonderwijs",
+        "2 Taalwetenschappen, geschiedenis, kunst",
+        "20 Vrije kunsten en wetenschappen",
+        "200 Vrije kunsten en wetenschappen",
+        "21 Kunstonderwijs",
+        "210 Kunstonderwijs algemeen",
+        "211 Beeldende kunst",
+        "212 Uitvoerende kunst",
+        "213 Audiovisuele techniek",
+        "214 Vormgeving",
+        "215 Kunstnijverheid",
+        "22 Talen, theologie, geschiedenis",
+        "220 Humaniora algemeen",
+        "221 Godsdienst algemeen",
+        "222 Vreemde talen",
+        "223 Nederlands algemeen",
+        "225 Geschiedenis, taalwetenschappen",
+        "226 Filosofie algemeen"
+      ],
+      "Herkomstgroepering": [
+        "Totaal herkomstgroepering",
+        "Autochtoon",
+        "Westerse allochtoon",
+        "Westerse allochtoon, 1e generatie",
+        "Westerse allochtoon, 2e generatie",
+        "Niet-westerse allochtoon",
+        "Niet-westerse allochtoon, 1e generatie",
+        "Niet-westerse allochtoon, 2e generatie",
+        "Turkije",
+        "Turkije, 1e generatie",
+        "Turkije, 2e generatie",
+        "Marokko",
+        "Marokko, 1e generatie",
+        "Marokko, 2e generatie",
+        "Suriname",
+        "Suriname, 1e generatie",
+        "Suriname, 2e generatie",
+        "(voormalige) Nederlandse Antillen, Aruba",
+        "(vm) Ned Antillen, Aruba, 1e generatie",
+        "(vm) Ned Antillen, Aruba, 2e generatie",
+        "Overige niet-westerse allochtoon",
+        "Ov niet-westerse allochtoon,1e generatie",
+        "Ov niet-westerse allochtoon,2e generatie",
+        "Herkomst onbekend"
+      ],
+      "Ingeschrevenen_1": "Ingeschrevenen (aantal)"
+    },
+    "_kolomtypes": {
+      "Geslacht": "dimensie",
+      "Onderwijssoort": "dimensie",
+      "Opleidingsvorm": "dimensie",
+      "Studierichting": "dimensie",
+      "Herkomstgroepering": "dimensie",
+      "Perioden": "tijd-dimensie",
+      "Ingeschrevenen_1": "meetwaarde (aantal)"
+    },
+    "_dimensie_sleutels": {
+      "Geslacht": "Geslacht",
+      "Onderwijssoort": "Onderwijssoort",
+      "Opleidingsvorm": "Opleidingsvorm",
+      "Studierichting": "Studierichting",
+      "Herkomstgroepering": "Herkomstgroepering",
+      "Perioden": "Perioden"
+    },
+    "_periode_waarden": [
+      "1995/'96",
+      "2015/'16"
+    ],
+    "_verrijking": {
+      "versie": 2,
+      "inputhash": "799692b8ae696936",
+      "bronrevisie": "ad9ebeaf6c290fb1"
+    }
+  },
+  {
+    "leverancier": "CBS",
+    "bron": "HO; eerstejaarsstudenten, studierichting, herkomst 1995-2015",
+    "periode": "1995/'96 - 2015/'16",
+    "onderwijstype": [
+      "HBO",
+      "WO"
+    ],
+    "doel": "Archiefdataset over eerstejaarsstudenten in hbo en wo per studierichting en herkomst (oude herkomstindeling) en geslacht (1995/96–2015/16). Relevant voor de instroom per herkomstgroep in het hoger onderwijs vóór 2011/12.",
+    "frequentie": "Stopgezet",
+    "categorie": "Inschrijvingen en Studievoortgang",
+    "sectie": "Studentgegevens & Onderwijs",
+    "documentatie": {
+      "tekst": "CBS Open Data 71055ned",
+      "url": "https://opendata.cbs.nl/ODataApi/OData/71055ned"
+    },
+    "repositories": [],
+    "publieke_producten": [],
+    "_cbs_id": "71055ned",
+    "_thema": "Hoger onderwijs",
+    "_archief": true,
+    "_laatste_update": "2016-08-26",
+    "_meetwaarden": [
+      "Eerstejaarsstudenten_1"
+    ],
+    "_perioden_formaat": [
+      "SJ"
+    ],
+    "_geo_niveau": [],
+    "_dimensies": [
+      "Geslacht",
+      "Onderwijssoort",
+      "Herkomstgroepering",
+      "Studierichting",
+      "Perioden"
+    ],
+    "_meetwaarden_details": {
+      "Eerstejaarsstudenten_1": {
+        "title": "Eerstejaarsstudenten",
+        "unit": "aantal",
+        "description": "Een eerstejaarsstudent in het hoger beroepsonderwijs (hbo) is iemand die voor eerst een inschrijving heeft binnen het hbo. Een eerstejaarsstudent binnen het wetenschappelijk onderwijs (wo) is iemand die voor het eerst een inschrijving heeft binnen het wo. Bij het hoger onderwijs (ho) is een eerstejaarsstudent iemand die voor het eerst ingeschreven is in het ho. Voor alle drie de categorieën eerstejaars geldt dat voor de bepaling van de eerste inschrijving in de tijd is teruggekeken tot 1986. Als peildatum voor de bepaling van het aantal eerstejaars is 1 oktober gekozen. Inschrijvingen na die datum worden pas in het daaropvolgende opleidingsjaar als eerstejaars meegenomen. Bij meerdere inschrijvingen in een jaar telt alleen de hoofdinschrijving.\r\nEen ingeschrevene die de overstap maakt van het hbo naar het wo (of omgekeerd van het wo naar het hbo) is twee maal eerstejaarsstudent: één maal in het hbo en één maal in het wo. Deze persoon is echter maar één maal eerstejaarsstudent hoger onderwijs.",
+        "datatype": "Long",
+        "decimals": 0
+      }
+    },
+    "samenvatting": "Archiefdataset over eerstejaarsstudenten in hbo en wo per studierichting en herkomst (oude herkomstindeling) en geslacht (1995/96–2015/16). Relevant voor de instroom per herkomstgroep in het hoger onderwijs vóór 2011/12.",
+    "tags": [
+      "ho",
+      "hbo",
+      "wo",
+      "eerstejaars",
+      "instroom",
+      "herkomst",
+      "studierichting",
+      "archief"
+    ],
+    "voorbeeldvragen": [
+      "Hoeveel eerstejaars met een migratieachtergrond begonnen in 2005 aan het wo?",
+      "Hoe verschilt de studiekeuze van eerstejaars in het hbo naar herkomst?",
+      "Hoe ontwikkelde de instroom per herkomstgroep in het hoger onderwijs zich sinds 1995?"
+    ],
+    "_kolommen": {
+      "Geslacht": [
+        "Totaal mannen en vrouwen",
+        "Mannen",
+        "Vrouwen"
+      ],
+      "Onderwijssoort": [
+        "Hoger onderwijs",
+        "Wetenschappelijk onderwijs",
+        "Hoger beroepsonderwijs"
+      ],
+      "Herkomstgroepering": [
+        "Totaal herkomstgroepering",
+        "Autochtoon",
+        "Westerse allochtoon",
+        "Westerse allochtoon, 1e generatie",
+        "Westerse allochtoon, 2e generatie",
+        "Niet-westerse allochtoon",
+        "Niet-westerse allochtoon, 1e generatie",
+        "Niet-westerse allochtoon, 2e generatie",
+        "Turkije",
+        "Turkije, 1e generatie",
+        "Turkije, 2e generatie",
+        "Marokko",
+        "Marokko, 1e generatie",
+        "Marokko, 2e generatie",
+        "Suriname",
+        "Suriname, 1e generatie",
+        "Suriname, 2e generatie",
+        "(voormalige) Nederlandse Antillen, Aruba",
+        "(vm) Ned Antillen, Aruba, 1e generatie",
+        "(vm) Ned Antillen, Aruba, 2e generatie",
+        "Overige niet-westerse allochtoon",
+        "Ov niet-westerse allochtoon,1e generatie",
+        "Ov niet-westerse allochtoon,2e generatie",
+        "Herkomst onbekend"
+      ],
+      "Studierichting": [
+        "Studierichtingen totaal",
+        "1 Onderwijs",
+        "14 Lerarenopleidingen",
+        "140 Lerarenopleidingen algemeen",
+        "142 Pedagogische studies, onderwijskunde",
+        "144 Lerarenopleidingen basisonderwijs",
+        "145 Lerarenopleidingen voortgezet onderw",
+        "146 Lerarenopleidingen beroepsonderwijs",
+        "2 Taalwetenschappen, geschiedenis, kunst",
+        "20 Vrije kunsten en wetenschappen",
+        "200 Vrije kunsten en wetenschappen",
+        "21 Kunstonderwijs",
+        "210 Kunstonderwijs algemeen",
+        "211 Beeldende kunst",
+        "212 Uitvoerende kunst",
+        "213 Audiovisuele techniek",
+        "214 Vormgeving",
+        "215 Kunstnijverheid",
+        "22 Talen, theologie, geschiedenis",
+        "220 Humaniora algemeen",
+        "221 Godsdienst algemeen",
+        "222 Vreemde talen",
+        "223 Nederlands algemeen",
+        "225 Geschiedenis, taalwetenschappen",
+        "226 Filosofie algemeen"
+      ],
+      "Eerstejaarsstudenten_1": "Eerstejaarsstudenten (aantal)"
+    },
+    "_kolomtypes": {
+      "Geslacht": "dimensie",
+      "Onderwijssoort": "dimensie",
+      "Herkomstgroepering": "dimensie",
+      "Studierichting": "dimensie",
+      "Perioden": "tijd-dimensie",
+      "Eerstejaarsstudenten_1": "meetwaarde (aantal)"
+    },
+    "_dimensie_sleutels": {
+      "Geslacht": "Geslacht",
+      "Onderwijssoort": "Onderwijssoort",
+      "Herkomstgroepering": "Herkomstgroepering",
+      "Studierichting": "Studierichting",
+      "Perioden": "Perioden"
+    },
+    "_periode_waarden": [
+      "1995/'96",
+      "2015/'16"
+    ],
+    "_verrijking": {
+      "versie": 2,
+      "inputhash": "d34f9a04725e8067",
+      "bronrevisie": "ad9ebeaf6c290fb1"
+    }
+  },
+  {
+    "leverancier": "CBS",
+    "bron": "Hoger onderwijs; eerstejaars, onderwijssrt, opleidingsfase 2000/'01-2021/22",
+    "periode": "2000/'01 - 2021/'22",
+    "onderwijstype": [
+      "HBO",
+      "WO"
+    ],
+    "doel": "Archiefdataset over eerstejaarsstudenten in hbo en wo per onderwijssoort, vooropleiding, opleidingsfase, geslacht en migratieachtergrond (2000/01–2021/22). Directe voorganger van 85422NED, met dezelfde codes; relevant voor de instroom in het hoger onderwijs vanaf 2000/01. 2021/22 is voorlopig.",
+    "frequentie": "Stopgezet",
+    "categorie": "Inschrijvingen en Studievoortgang",
+    "sectie": "Studentgegevens & Onderwijs",
+    "documentatie": {
+      "tekst": "CBS Open Data 83539NED",
+      "url": "https://opendata.cbs.nl/ODataApi/OData/83539NED"
+    },
+    "repositories": [],
+    "publieke_producten": [],
+    "_cbs_id": "83539NED",
+    "_thema": "Hoger onderwijs",
+    "_archief": true,
+    "_laatste_update": "2022-04-22",
+    "_meetwaarden": [
+      "Eerstejaarsstudenten_1"
+    ],
+    "_perioden_formaat": [
+      "SJ"
+    ],
+    "_geo_niveau": [],
+    "_dimensies": [
+      "Geslacht",
+      "Migratieachtergrond",
+      "Onderwijssoort",
+      "Vooropleiding",
+      "Opleidingsfase",
+      "Perioden"
+    ],
+    "_meetwaarden_details": {
+      "Eerstejaarsstudenten_1": {
+        "title": "Eerstejaarsstudenten",
+        "unit": "aantal",
+        "description": "",
+        "datatype": "Long",
+        "decimals": 0
+      }
+    },
+    "samenvatting": "Archiefdataset over eerstejaarsstudenten in hbo en wo per onderwijssoort, vooropleiding, opleidingsfase, geslacht en migratieachtergrond (2000/01–2021/22). Directe voorganger van 85422NED, met dezelfde codes; relevant voor de instroom in het hoger onderwijs vanaf 2000/01. 2021/22 is voorlopig.",
+    "tags": [
+      "ho",
+      "hbo",
+      "wo",
+      "eerstejaars",
+      "instroom",
+      "vooropleiding",
+      "migratieachtergrond",
+      "archief"
+    ],
+    "voorbeeldvragen": [
+      "Hoeveel eerstejaars stroomden in 2005 vanuit het mbo in het hbo in?",
+      "Hoe ontwikkelde de instroom in het wo zich tussen 2000 en 2010?",
+      "Hoe verschilt de vooropleiding van eerstejaars in hbo en wo naar migratieachtergrond?"
+    ],
+    "_kolommen": {
+      "Geslacht": [
+        "Totaal mannen en vrouwen",
+        "Mannen",
+        "Vrouwen"
+      ],
+      "Migratieachtergrond": [
+        "Totaal",
+        "Nederlandse achtergrond",
+        "Met migratieachtergrond",
+        "Westerse migratieachtergrond",
+        "Niet-westerse migratieachtergrond",
+        "Turkije",
+        "Marokko",
+        "Suriname",
+        "(voormalige) Nederlandse Antillen, Aruba",
+        "Overige niet-westerse migratieachterg...",
+        "Onbekende migratieachtergrond"
+      ],
+      "Onderwijssoort": [
+        "Hoger onderwijs",
+        "Hoger beroepsonderwijs",
+        "Wetenschappelijk onderwijs"
+      ],
+      "Vooropleiding": [
+        "Totaal vooropleiding",
+        "Havo-diploma",
+        "Havo-diploma zonder profiel",
+        "Havo-diploma cultuur en maatschappij",
+        "Havo-diploma economie en maatschappij",
+        "Havo-diploma natuur en gezondheid",
+        "Havo-diploma natuur en techniek",
+        "Havo-diploma met profielcombinaties",
+        "Vwo-diploma",
+        "Vwo-diploma zonder profiel",
+        "Vwo-diploma cultuur en maatschappij",
+        "Vwo-diploma economie en maatschappij",
+        "Vwo-diploma natuur en gezondheid",
+        "Vwo-diploma natuur en techniek",
+        "Vwo-diploma combinatie maatschappij",
+        "Vwo-diploma combinatie natuur",
+        "Vwo-diploma overige profielcombinaties",
+        "Mbo/Bol-diploma",
+        "Hbo-propedeuse",
+        "Hbo-diploma",
+        "Wo-diploma",
+        "Wo zonder diploma",
+        "Overige vooropleidingen"
+      ],
+      "Opleidingsfase": [
+        "Opleidingsfase totaal",
+        "Bachelor- en doctoraalopleidingen",
+        "Master- en vervolgopleidingen"
+      ],
+      "Eerstejaarsstudenten_1": "Eerstejaarsstudenten (aantal)"
+    },
+    "_kolomtypes": {
+      "Geslacht": "dimensie",
+      "Migratieachtergrond": "dimensie",
+      "Onderwijssoort": "dimensie",
+      "Vooropleiding": "dimensie",
+      "Opleidingsfase": "dimensie",
+      "Perioden": "tijd-dimensie",
+      "Eerstejaarsstudenten_1": "meetwaarde (aantal)"
+    },
+    "_dimensie_sleutels": {
+      "Geslacht": "Geslacht",
+      "Migratieachtergrond": "Migratieachtergrond",
+      "Onderwijssoort": "Onderwijssoort",
+      "Vooropleiding": "Vooropleiding",
+      "Opleidingsfase": "Opleidingsfase",
+      "Perioden": "Perioden"
+    },
+    "_periode_waarden": [
+      "2000/'01",
+      "2021/'22"
+    ],
+    "_verrijking": {
+      "versie": 2,
+      "inputhash": "4a930f7b1839c4e3",
+      "bronrevisie": "cae8e553249bf177"
+    }
+  },
+  {
+    "leverancier": "CBS",
+    "bron": "Hoger onderwijs; ingeschrevenen, opleidingsfase en -vorm 2000/'01-2021/'22",
+    "periode": "2000/'01 - 2021/'22",
+    "onderwijstype": [
+      "HBO",
+      "WO"
+    ],
+    "doel": "Archiefdataset over ingeschrevenen in hbo en wo per onderwijssoort, opleidingsfase, opleidingsvorm, geslacht en migratieachtergrond (2000/01–2021/22). Directe voorganger van 85423NED, met dezelfde codes; relevant voor inschrijvingen in het hoger onderwijs vanaf 2000/01.",
+    "frequentie": "Stopgezet",
+    "categorie": "Inschrijvingen en Studievoortgang",
+    "sectie": "Studentgegevens & Onderwijs",
+    "documentatie": {
+      "tekst": "CBS Open Data 83540NED",
+      "url": "https://opendata.cbs.nl/ODataApi/OData/83540NED"
+    },
+    "repositories": [],
+    "publieke_producten": [],
+    "_cbs_id": "83540NED",
+    "_thema": "Hoger onderwijs",
+    "_archief": true,
+    "_laatste_update": "2022-04-22",
+    "_meetwaarden": [
+      "TotaalIngeschrevenen_1"
+    ],
+    "_perioden_formaat": [
+      "SJ"
+    ],
+    "_geo_niveau": [],
+    "_dimensies": [
+      "Geslacht",
+      "Migratieachtergrond",
+      "Onderwijssoort",
+      "Opleidingsfase",
+      "Opleidingsvorm",
+      "Perioden"
+    ],
+    "_meetwaarden_details": {
+      "TotaalIngeschrevenen_1": {
+        "title": "Totaal ingeschrevenen",
+        "unit": "aantal",
+        "description": "Ingeschrevenen in het hoger onderwijs, bestaande uit hoger beroepsonderwijs (hbo) en wetenschappelijk onderwijs (wo).\r\n\r\nIngeschrevenen zijn mensen die hun college- of examengeld hebben betaald en van wie de inschrijvingsprocedure is voltooid.\r\n\r\nIngeschrevenen die in één opleidingsjaar zowel een hbo- als wo-studie volgen, worden bij beide vormen van hoger onderwijs meegeteld. Binnen het hoger onderwijs als geheel worden zij echter slechts één maal meegeteld. Het aantal ingeschrevenen in het hoger onderwijs is daardoor iets lager dan de som van het aantal ingeschrevenen in het hbo en wo afzonderlijk.",
+        "datatype": "Long",
+        "decimals": 0
+      }
+    },
+    "samenvatting": "Archiefdataset over ingeschrevenen in hbo en wo per onderwijssoort, opleidingsfase, opleidingsvorm, geslacht en migratieachtergrond (2000/01–2021/22). Directe voorganger van 85423NED, met dezelfde codes; relevant voor inschrijvingen in het hoger onderwijs vanaf 2000/01.",
+    "tags": [
+      "ho",
+      "hbo",
+      "wo",
+      "ingeschrevenen",
+      "opleidingsfase",
+      "opleidingsvorm",
+      "migratieachtergrond",
+      "archief"
+    ],
+    "voorbeeldvragen": [
+      "Hoeveel deeltijdstudenten stonden in 2005 ingeschreven in het hbo?",
+      "Hoe ontwikkelde het aantal masterstudenten in het wo zich sinds 2000?",
+      "Hoe verschilt de verdeling over bachelor en master naar migratieachtergrond?"
+    ],
+    "_kolommen": {
+      "Geslacht": [
+        "Totaal mannen en vrouwen",
+        "Mannen",
+        "Vrouwen"
+      ],
+      "Migratieachtergrond": [
+        "Totaal",
+        "Nederlandse achtergrond",
+        "Met migratieachtergrond",
+        "Westerse migratieachtergrond",
+        "Niet-westerse migratieachtergrond",
+        "Turkije",
+        "Marokko",
+        "Suriname",
+        "(voormalige) Nederlandse Antillen, Aruba",
+        "Overige niet-westerse migratieachterg...",
+        "Onbekende migratieachtergrond"
+      ],
+      "Onderwijssoort": [
+        "Hoger onderwijs",
+        "Hoger beroepsonderwijs",
+        "Wetenschappelijk onderwijs"
+      ],
+      "Opleidingsfase": [
+        "Opleidingsfase totaal",
+        "Bachelor- en doctoraalopleidingen",
+        "Master- en vervolgopleidingen"
+      ],
+      "Opleidingsvorm": [
+        "Totaal opleidingsvorm",
+        "Voltijd",
+        "Deeltijd",
+        "Duaal"
+      ],
+      "TotaalIngeschrevenen_1": "Totaal ingeschrevenen (aantal)"
+    },
+    "_kolomtypes": {
+      "Geslacht": "dimensie",
+      "Migratieachtergrond": "dimensie",
+      "Onderwijssoort": "dimensie",
+      "Opleidingsfase": "dimensie",
+      "Opleidingsvorm": "dimensie",
+      "Perioden": "tijd-dimensie",
+      "TotaalIngeschrevenen_1": "meetwaarde (aantal)"
+    },
+    "_dimensie_sleutels": {
+      "Geslacht": "Geslacht",
+      "Migratieachtergrond": "Migratieachtergrond",
+      "Onderwijssoort": "Onderwijssoort",
+      "Opleidingsfase": "Opleidingsfase",
+      "Opleidingsvorm": "Opleidingsvorm",
+      "Perioden": "Perioden"
+    },
+    "_periode_waarden": [
+      "2000/'01",
+      "2021/'22"
+    ],
+    "_verrijking": {
+      "versie": 2,
+      "inputhash": "fc0f2db1769c54c1",
+      "bronrevisie": "cae8e553249bf177"
+    }
+  },
+  {
+    "leverancier": "CBS",
+    "bron": "Doorstroom van VO naar MBO naar persoonskenmerken 2004-2011",
+    "periode": "2004/'05-2005/'06 t/m 2010/'11-2011/'12",
+    "onderwijstype": [
+      "MBO"
+    ],
+    "doel": "Archiefdataset over de instroom in het mbo vanuit het voortgezet onderwijs per mbo-leerweg, niveau en sector, naar persoonskenmerken (2004/05–2010/11). Alleen leerlingen die naar het mbo doorstromen; de vooropleiding staat in de meetwaarden. Relevant voor de mbo-instroom naar achtergrond.",
+    "frequentie": "Stopgezet",
+    "categorie": "Inschrijvingen en Studievoortgang",
+    "sectie": "Studentgegevens & Onderwijs",
+    "documentatie": {
+      "tekst": "CBS Open Data 71892ned",
+      "url": "https://opendata.cbs.nl/ODataApi/OData/71892ned"
+    },
+    "repositories": [],
+    "publieke_producten": [],
+    "_cbs_id": "71892ned",
+    "_thema": "MBO stromen",
+    "_archief": true,
+    "_laatste_update": "2017-02-03",
+    "_meetwaarden": [
+      "TotaalDoorstroomLeerlingen_1",
+      "Leerjaar12_2",
+      "Vmbo3Totaal_3",
+      "Totaal_4",
+      "LandbouwBKG_5",
+      "ZorgEnWelzijnBKG_6",
+      "EconomieBKG_7",
+      "TechniekBKG_8",
+      "CombinatieBKG_9",
+      "GeenSectorT_10",
+      "Totaal_11",
+      "LandbouwBKG_12",
+      "ZorgEnWelzijnBKG_13",
+      "EconomieBKG_14",
+      "TechniekBKG_15",
+      "CombinatieBKG_16",
+      "GeenSectorT_17",
+      "Totaal_18",
+      "LandbouwBKG_19",
+      "ZorgEnWelzijnBKG_20",
+      "EconomieBKG_21",
+      "TechniekBKG_22",
+      "CombinatieBKG_23",
+      "GeenSectorT_24",
+      "Totaal_25",
+      "Totaal_26",
+      "BasisberoepsgerichteLeerweg_27",
+      "KaderberoepsgerichteLeerweg_28",
+      "Totaal_29",
+      "GemengdeLeerweg_30",
+      "TheoretischeLeerweg_31",
+      "Totaal_32",
+      "Totaal_33",
+      "BasisberoepsgerichteLeerweg_34",
+      "KaderberoepsgerichteLeerweg_35",
+      "Totaal_36",
+      "GemengdeLeerweg_37",
+      "TheoretischeLeerweg_38",
+      "Totaal_39",
+      "Landbouw_40",
+      "ZorgEnWelzijn_41",
+      "Economie_42",
+      "Techniek_43",
+      "Combinatie_44",
+      "Totaal_45",
+      "Landbouw_46",
+      "ZorgEnWelzijn_47",
+      "Economie_48",
+      "Techniek_49",
+      "Combinatie_50",
+      "Totaal_51",
+      "Landbouw_52",
+      "ZorgEnWelzijn_53",
+      "Economie_54",
+      "Techniek_55",
+      "Combinatie_56",
+      "Totaal_57",
+      "Totaal_58",
+      "Landbouw_59",
+      "ZorgEnWelzijn_60",
+      "Economie_61",
+      "Techniek_62",
+      "Combinatie_63",
+      "TheoretischeLeerweg_64",
+      "HavoVwo3InclAlgLeerjr_65",
+      "Havo4Totaal_66",
+      "Havo5Totaal_67",
+      "Havo5MetDiploma_68",
+      "Havo5ZonderDiploma_69",
+      "Vwo46Totaal_70",
+      "Vwo6MetDiploma_71",
+      "Vwo46ZonderDiploma_72",
+      "Praktijkonderwijs_73"
+    ],
+    "_perioden_formaat": [],
+    "_geo_niveau": [],
+    "_dimensies": [
+      "Geslacht",
+      "Mbo leerweg en niveau",
+      "Mbo richting en sector",
+      "Persoonskenmerken",
+      "Perioden"
+    ],
+    "_meetwaarden_details": {
+      "TotaalDoorstroomLeerlingen_1": {
+        "title": "Totaal doorstroom leerlingen",
+        "unit": "aantal",
+        "description": "Alle leerlingen die op 1 oktober ingeschreven staan binnen het\r\nvoortgezet onderwijs (vo) en op 1 oktober van het volgend schooljaar\r\ningeschreven staan binnen het middelbaar beroepsonderwijs (mbo).\r\n---\r\nOnder het voortgezet onderwijs (vo) vallen het voorbereidend\r\nwetenschappelijk onderwijs (vwo), het hoger algemeen voortgezet\r\nonderwijs (havo) en het voorbereidend middelbaar beroepsonderwijs\r\n(vmbo), inclusief het leerweg ondersteunend onderwijs (lwoo).\r\n---\r\nHet praktijkonderwijs wordt vanaf schooljaar 2007/'08 meegenomen in de\r\ntabel. In de jaren daarvoor was de registratie van het praktijkonderwijs\r\nnog niet volledig.\r\n---\r\nHet voorgezet onderwijs aan speciale scholen wordt in deze tabel buiten\r\nbeschouwing gelaten.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Leerjaar12_2": {
+        "title": "Leerjaar 1-2",
+        "unit": "aantal",
+        "description": "Alle leerlingen die op 1 oktober ingeschreven staan in leerjaar 1 of 2 van\r\nhet voortgezet onderwijs (vo) en op 1 oktober van het volgend\r\nschooljaar ingeschreven staan binnen het middelbaar beroepsonderwijs\r\n(mbo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Vmbo3Totaal_3": {
+        "title": "Vmbo 3 totaal",
+        "unit": "aantal",
+        "description": "Alle leerlingen die op 1 oktober ingeschreven staan binnen\r\nhet vmbo 3 (inclusief het lwoo) en op 1 oktober van het volgend\r\nschooljaar ingeschreven staan binnen het middelbaar beroepsonderwijs\r\n(mbo).\r\n---\r\nLwoo = leerwegondersteunend onderwijs.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Totaal_4": {
+        "title": "Totaal",
+        "unit": "aantal",
+        "description": "",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "LandbouwBKG_5": {
+        "title": "Landbouw (b-k-g)",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Landbouw in de basisberoepsgerichte (b),\r\nde kaderberoepsgerichte (k) of de gemengde leerweg (g) van het vmbo 4.\r\n---\r\nVanaf schooljaar 2005/'06 zijn bij deze sector ook de leerlingen van de\r\nvan de Agrarische Opleidingscentra (AOC's) opgenomen.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "ZorgEnWelzijnBKG_6": {
+        "title": "Zorg en welzijn (b-k-g)",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Zorg en welzijn in de basisberoepsgerichte\r\n(b), de kaderberoepsgerichte (k) of de gemengde leerweg (g) van het\r\nvmbo 4.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "EconomieBKG_7": {
+        "title": "Economie (b-k-g)",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Economie in de basisberoepsgerichte (b),\r\nde kaderberoepsgerichte (k) of de gemengde leerweg (g) van het vmbo 4.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "TechniekBKG_8": {
+        "title": "Techniek (b-k-g)",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Techniek in de basisberoepsgerichte (b),\r\nde kaderberoepsgerichte (k) of de gemengde leerweg (g) van het vmbo 4.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "CombinatieBKG_9": {
+        "title": "Combinatie (b-k-g)",
+        "unit": "aantal",
+        "description": "Leerlingen die onderwijs volgen binnen meerdere sectoren (vanaf 2007/'08)\r\nin de basisberoepsgerichte (b), de kaderberoepsgerichte (k) of de\r\ngemengde leerweg (g) van het vmbo 4.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "GeenSectorT_10": {
+        "title": "Geen sector (t)",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de theoretische leerweg (t) van het vmbo 4.\r\n---\r\nDeze leerweg is voortgekomen uit wat voorheen het mavo was.\r\nHet onderwijs binnen de theoretische leerweg is slechts voor een zeer\r\nbeperkt deel sectorgerelateerd. Het CBS beschikt niet over deze\r\nsectorgegevens.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Totaal_11": {
+        "title": "Totaal",
+        "unit": "aantal",
+        "description": "",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "LandbouwBKG_12": {
+        "title": "Landbouw (b-k-g)",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Landbouw in de basisberoepsgerichte (b), de\r\nkaderberoepsgerichte (k) of de gemengde leerweg (g) van het vmbo 4.\r\n---\r\nVanaf schooljaar 2005/'06 zijn bij deze sector ook de leerlingen van de\r\nvan de Agrarische Opleidingscentra (AOC's) opgenomen.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "ZorgEnWelzijnBKG_13": {
+        "title": "Zorg en welzijn (b-k-g)",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Zorg en welzijn in de basisberoepsgerichte\r\n(b), de kaderberoepsgerichte (k) of de gemengde leerweg (g) , van het\r\nvmbo 4.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "EconomieBKG_14": {
+        "title": "Economie (b-k-g)",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Economie in de basisberoepsgerichte (b),\r\nde kaderberoepsgerichte (k) of de gemengde leerweg (g) van het vmbo 4.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "TechniekBKG_15": {
+        "title": "Techniek (b-k-g)",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Techniek in de basisberoepsgerichte (b),\r\nde kaderberoepsgerichte (k) of de gemengde leerweg (g) van het vmbo 4.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "CombinatieBKG_16": {
+        "title": "Combinatie (b-k-g)",
+        "unit": "aantal",
+        "description": "Leerlingen die onderwijs volgen binnen meerdere sectoren (vanaf 2007/'08)\r\nin de basisberoepsgerichte (b), de kaderberoepsgerichte (k) of de\r\ngemengde leerweg (g) van het vmbo 4.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "GeenSectorT_17": {
+        "title": "Geen sector (t)",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de theoretische leerweg (t) van het vmbo 4.\r\n---\r\nDeze leerweg is voortgekomen uit wat voorheen het mavo was.\r\nHet onderwijs binnen de theoretische leerweg is slechts voor een zeer\r\nbeperkt deel sectorgerelateerd. Het CBS beschikt niet over deze\r\nsectorgegevens.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Totaal_18": {
+        "title": "Totaal",
+        "unit": "aantal",
+        "description": "",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "LandbouwBKG_19": {
+        "title": "Landbouw (b-k-g)",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Landbouw in de basisberoepsgerichte (b),\r\nde kaderberoepsgerichte (k) of de gemengde leerweg (g) van het vmbo 4.\r\n---\r\nVanaf schooljaar 2005/'06 zijn bij deze sector ook de leerlingen van de\r\nvan de Agrarische Opleidingscentra (AOC's) opgenomen.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "ZorgEnWelzijnBKG_20": {
+        "title": "Zorg en welzijn (b-k-g)",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Zorg en welzijn in de basisberoepsgerichte\r\n(b), de kaderberoepsgerichte (k) of de gemengde leerweg (g) van het\r\nvmbo 4.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "EconomieBKG_21": {
+        "title": "Economie (b-k-g)",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Economie in de basisberoepsgerichte (b),\r\nde kaderberoepsgerichte (k) of de gemengde leerweg (g) van het vmbo 4.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "TechniekBKG_22": {
+        "title": "Techniek (b-k-g)",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Techniek in de basisberoepsgerichte (b),\r\nde kaderberoepsgerichte (k) of de gemengde leerweg (g) van het vmbo 4.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "CombinatieBKG_23": {
+        "title": "Combinatie (b-k-g)",
+        "unit": "aantal",
+        "description": "Leerlingen die onderwijs volgen binnen meerdere sectoren (vanaf 2007/'08)\r\nin de basisberoepsgerichte (b), de kaderberoepsgerichte (k) of de\r\ngemengde leerweg (g) van het vmbo 4.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "GeenSectorT_24": {
+        "title": "Geen sector (t)",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de theoretische leerweg (t) van het vmbo 4.\r\n---\r\nDeze leerweg is voortgekomen uit wat voorheen het mavo was.\r\nHet onderwijs binnen de theoretische leerweg is slechts voor een zeer\r\nbeperkt deel sectorgerelateerd. Het CBS beschikt niet over deze\r\nsectorgegevens.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Totaal_25": {
+        "title": "Totaal",
+        "unit": "aantal",
+        "description": "",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Totaal_26": {
+        "title": "Totaal",
+        "unit": "aantal",
+        "description": "",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "BasisberoepsgerichteLeerweg_27": {
+        "title": "Basisberoepsgerichte leerweg",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de basisberoepsgerichte leerweg van het vmbo 4\r\n(inclusief het lwoo).\r\n---\r\nLwoo = leerwegondersteunend onderwijs.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "KaderberoepsgerichteLeerweg_28": {
+        "title": "Kaderberoepsgerichte leerweg",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de kaderberoepsgerichte leerweg van het vmbo 4\r\n(inclusief het lwoo).\r\n---\r\nLwoo = leerwegondersteunend onderwijs.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Totaal_29": {
+        "title": "Totaal",
+        "unit": "aantal",
+        "description": "",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "GemengdeLeerweg_30": {
+        "title": "Gemengde leerweg",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de gemengde leerweg van het vmbo 4 (inclusief het\r\nlwoo).\r\n---\r\nLwoo = leerwegondersteunend onderwijs.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "TheoretischeLeerweg_31": {
+        "title": "Theoretische leerweg",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de theoretische leerweg van het vmbo 4 (inclusief het\r\nlwoo).\r\n---\r\nDeze leerweg is voortgekomen uit wat voorheen het mavo was.\r\n---\r\nLwoo = leerwegondersteunend onderwijs.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Totaal_32": {
+        "title": "Totaal",
+        "unit": "aantal",
+        "description": "",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Totaal_33": {
+        "title": "Totaal",
+        "unit": "aantal",
+        "description": "",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "BasisberoepsgerichteLeerweg_34": {
+        "title": "Basisberoepsgerichte leerweg",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de basisberoepsgerichte leerweg van het vmbo 4\r\n(inclusief het lwoo).\r\n---\r\nLwoo = leerwegondersteunend onderwijs.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "KaderberoepsgerichteLeerweg_35": {
+        "title": "Kaderberoepsgerichte leerweg",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de kaderberoepsgerichte leerweg van het vmbo 4\r\n(inclusief het lwoo).\r\n---\r\nLwoo = leerwegondersteunend onderwijs.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Totaal_36": {
+        "title": "Totaal",
+        "unit": "aantal",
+        "description": "",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "GemengdeLeerweg_37": {
+        "title": "Gemengde leerweg",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de gemengde leerweg van het vmbo 4 (inclusief het\r\nlwoo).\r\n---\r\nLwoo = leerwegondersteunend onderwijs.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "TheoretischeLeerweg_38": {
+        "title": "Theoretische leerweg",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de theoretische leerweg van het vmbo 4\r\n(inclusief het lwoo).\r\n---\r\nDeze leerweg is voortgekomen uit wat voorheen het mavo was.\r\n---\r\nLwoo = leerwegondersteunend onderwijs.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Totaal_39": {
+        "title": "Totaal",
+        "unit": "aantal",
+        "description": "",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Landbouw_40": {
+        "title": "Landbouw",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Landbouw van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).\r\n---\r\nVanaf schooljaar 2005/'06 zijn bij deze sector ook de leerlingen van de\r\nvan de Agrarische Opleidingscentra (AOC's) opgenomen.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "ZorgEnWelzijn_41": {
+        "title": "Zorg en welzijn",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Zorg en welzijn van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Economie_42": {
+        "title": "Economie",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Economie van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Techniek_43": {
+        "title": "Techniek",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Techniek van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Combinatie_44": {
+        "title": "Combinatie",
+        "unit": "aantal",
+        "description": "Leerlingen die onderwijs volgen binnen meerdere sectoren (vanaf 2007/'08)\r\nvan het vmbo 4, inclusief het leerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Totaal_45": {
+        "title": "Totaal",
+        "unit": "aantal",
+        "description": "",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Landbouw_46": {
+        "title": "Landbouw",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Landbouw van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).\r\n---\r\nVanaf schooljaar 2005/'06 zijn bij deze sector ook de leerlingen van de\r\nvan de Agrarische Opleidingscentra (AOC's) opgenomen.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "ZorgEnWelzijn_47": {
+        "title": "Zorg en welzijn",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Zorg en welzijn van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Economie_48": {
+        "title": "Economie",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Economie van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Techniek_49": {
+        "title": "Techniek",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Techniek van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Combinatie_50": {
+        "title": "Combinatie",
+        "unit": "aantal",
+        "description": "Leerlingen die onderwijs volgen binnen meerdere sectoren (vanaf 2007/'08)\r\nvan het vmbo 4, inclusief het leerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Totaal_51": {
+        "title": "Totaal",
+        "unit": "aantal",
+        "description": "",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Landbouw_52": {
+        "title": "Landbouw",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Landbouw van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).\r\n---\r\nVanaf schooljaar 2005/'06 zijn bij deze sector ook de leerlingen van de\r\nvan de Agrarische Opleidingscentra (AOC's) opgenomen.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "ZorgEnWelzijn_53": {
+        "title": "Zorg en welzijn",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Zorg en welzijn van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Economie_54": {
+        "title": "Economie",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Economie van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Techniek_55": {
+        "title": "Techniek",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Techniek van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Combinatie_56": {
+        "title": "Combinatie",
+        "unit": "aantal",
+        "description": "Leerlingen die onderwijs volgen binnen meerdere sectoren (vanaf 2007/'08)\r\nvan het vmbo 4, inclusief het leerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Totaal_57": {
+        "title": "Totaal",
+        "unit": "aantal",
+        "description": "",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Totaal_58": {
+        "title": "Totaal",
+        "unit": "aantal",
+        "description": "",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Landbouw_59": {
+        "title": "Landbouw",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Landbouw van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).\r\n---\r\nVanaf schooljaar 2005/'06 zijn bij deze sector ook de leerlingen van de\r\nvan de Agrarische Opleidingscentra (AOC's) opgenomen.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "ZorgEnWelzijn_60": {
+        "title": "Zorg en welzijn",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Zorg en welzijn van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Economie_61": {
+        "title": "Economie",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Economie van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Techniek_62": {
+        "title": "Techniek",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Techniek van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Combinatie_63": {
+        "title": "Combinatie",
+        "unit": "aantal",
+        "description": "Leerlingen die onderwijs volgen binnen meerdere sectoren (vanaf 2007/'08)\r\nvan het vmbo 4, inclusief het leerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "TheoretischeLeerweg_64": {
+        "title": "Theoretische leerweg",
+        "unit": "aantal",
+        "description": "Leerlingen die op 1 oktober ingeschreven staan binnen de theoretische\r\nleerweg van het vmbo 4 (inclusief het lwoo) en op 1 oktober van het\r\nvolgend schooljaar ingeschreven staan binnen het middelbaar\r\nberoepsonderwijs (mbo).\r\n---\r\nLwoo = leerwegondersteunend onderwijs.\r\n---\r\nDeze leerweg is voortgekomen uit wat voorheen het mavo was.\r\nHet onderwijs binnen de theoretische leerweg is slechts voor een zeer\r\nbeperkt deel sectorgerelateerd. Het CBS beschikt niet over deze\r\nsectorgegevens.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "HavoVwo3InclAlgLeerjr_65": {
+        "title": "Havo/vwo 3 (incl. alg. leerjr.)",
+        "unit": "aantal",
+        "description": "Alle leerlingen die op 1 oktober ingeschreven staan in leerjaar 3 van\r\nhet hoger algemeen voortgezet onderwijs (havo) of het voorbereidend\r\nwetenschappelijk onderwijs (vwo) en op 1 oktober van het volgend\r\nschooljaar ingeschreven staan binnen het middelbaar beroepsonderwijs\r\n(mbo).\r\n---\r\nInclusief leerlingen in een gemeenschappelijk leerjaar 3 voor havo en\r\nvwo en leerlingen binnen de Engelse stroom.\r\n---\r\nDe Engelse stroom is Engels- en Nederlandstalig internationaal voortgezet\r\nonderwijs op het niveau van het Nederlandse havo voor leerlingen met een\r\nbuitenlandse of Nederlandse nationaliteit van wie de ouders voor een\r\nbepaalde tijd in Nederland of in het buitenland werken.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Havo4Totaal_66": {
+        "title": "Havo 4 totaal",
+        "unit": "aantal",
+        "description": "Alle leerlingen die op 1 oktober ingeschreven staan in leerjaar 4 van het\r\nhoger algemeen voortgezet onderwijs (havo) en op 1 oktober van het\r\nvolgend schooljaar ingeschreven staan binnen het middelbaar\r\nberoepsonderwijs (mbo).\r\n---\r\nInclusief leerlingen binnen de Engelse stroom; dit is Engels- en\r\nNederlandstalig internationaal voortgezet onderwijs op het niveau van het\r\nNederlandse havo voor leerlingen met een buitenlandse of Nederlandse\r\nnationaliteit van wie de ouders voor een bepaalde tijd in Nederland of in\r\nhet buitenland werken.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Havo5Totaal_67": {
+        "title": "Havo 5 totaal",
+        "unit": "aantal",
+        "description": "Alle leerlingen die op 1 oktober ingeschreven staan in leerjaar 5 van het\r\nhavo en op 1 oktober van het volgend schooljaar ingeschreven staan\r\nbinnen het mbo.\r\n---\r\nInclusief leerlingen binnen de Engelse stroom.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Havo5MetDiploma_68": {
+        "title": "Havo 5 met diploma",
+        "unit": "aantal",
+        "description": "Leerlingen in leerjaar 5 van het havo, die aan het eind van het\r\nschooljaar een diploma behaald hebben.\r\n--\r\nLeerlingen binnen de Engelse stroom, die doorstromen naar het mbo,\r\nvallen onder de categorie 'Havo 5 zonder diploma'.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Havo5ZonderDiploma_69": {
+        "title": "Havo 5 zonder diploma",
+        "unit": "aantal",
+        "description": "Leerlingen in leerjaar 5 van het havo, die aan het eind van het\r\nschooljaar geen diploma behaald hebben.\r\n---\r\nInclusief leerlingen binnen de Engelse stroom.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Vwo46Totaal_70": {
+        "title": "Vwo 4-6 totaal",
+        "unit": "aantal",
+        "description": "Alle leerlingen die op 1 oktober ingeschreven staan in leerjaar 4, 5 of 6\r\nvan het vwo en op 1 oktober van het volgend schooljaar ingeschreven\r\nstaan binnen het mbo.\r\n---\r\nInclusief leerlingen ingeschreven voor het internationaal baccalaureaat.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Vwo6MetDiploma_71": {
+        "title": "Vwo 6 met diploma",
+        "unit": "aantal",
+        "description": "Leerlingen in leerjaar 6 van het vwo, die aan het eind van het\r\nschooljaar een diploma behaald hebben.\r\n---\r\nLeerlingen ingeschreven voor het internationaal baccalaureaat vallen\r\nonder de categorie 'Vwo 4-6 zonder diploma'.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Vwo46ZonderDiploma_72": {
+        "title": "Vwo 4-6 zonder diploma",
+        "unit": "aantal",
+        "description": "Leerlingen in leerjaar 4 of 5 en leerlingen in leerjaar 6 van het vwo,\r\ndie aan het eind van het schooljaar geen diploma behaald hebben.\r\n---\r\nInclusief leerlingen ingeschreven voor het internationaal baccalaureaat.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Praktijkonderwijs_73": {
+        "title": "Praktijkonderwijs",
+        "unit": "aantal",
+        "description": "Praktisch onderwijs, aansluitend op het basisonderwijs, dat bestemd is\r\nvoor leerlingen die niet in staat zijn om een diploma te behalen in het\r\nvmbo.\r\n---\r\nHet praktijkonderwijs wordt vanaf schooljaar 2007/'08 meegenomen in de\r\ntabel. In de jaren daarvoor was de registratie van het praktijkonderwijs\r\nnog niet volledig.",
+        "datatype": "Long",
+        "decimals": 0
+      }
+    },
+    "samenvatting": "Archiefdataset over de instroom in het mbo vanuit het voortgezet onderwijs per mbo-leerweg, niveau en sector, naar persoonskenmerken (2004/05–2010/11). Alleen leerlingen die naar het mbo doorstromen; de vooropleiding staat in de meetwaarden. Relevant voor de mbo-instroom naar achtergrond.",
+    "tags": [
+      "mbo",
+      "doorstroom",
+      "instroom",
+      "vooropleiding",
+      "niveau",
+      "archief"
+    ],
+    "voorbeeldvragen": [
+      "Uit welke vooropleiding komen nieuwe mbo-studenten per niveau?",
+      "Hoe verschilt de mbo-instroom per leerweg naar leeftijd en herkomst?",
+      "Hoeveel leerlingen stroomden in 2008 door naar een bol-opleiding op niveau 4?"
+    ],
+    "_kolommen": {
+      "Geslacht": [
+        "Mannen en vrouwen",
+        "Mannen",
+        "Vrouwen"
+      ],
+      "Mbo leerweg en niveau": [
+        "Totaal Mbo leerweg en niveau",
+        "Mbo, niveau 1",
+        "Mbo, niveau 2",
+        "Mbo, niveau 3",
+        "Mbo, niveau 4",
+        "Bol",
+        "Bol, niveau 1",
+        "Bol, niveau 2",
+        "Bol, niveau 3",
+        "Bol, niveau 4",
+        "Bol voltijd",
+        "Bol voltijd, niveau 1",
+        "Bol voltijd, niveau 2",
+        "Bol voltijd, niveau 3",
+        "Bol voltijd, niveau 4",
+        "Bol deeltijd",
+        "Bol deeltijd, niveau 1 en 2",
+        "Bol deeltijd, niveau 3 en 4",
+        "Bbl",
+        "Bbl, niveau 1",
+        "Bbl, niveau 2",
+        "Bbl, niveau 3",
+        "Bbl, niveau 4"
+      ],
+      "Mbo richting en sector": [
+        "Totaal Mbo richting/sector",
+        "Sector landbouw",
+        "Sector zorg en welzijn",
+        "Sector economie",
+        "Sector techniek",
+        "Combinatie van sectoren",
+        "1 Onderwijs",
+        "2 Vormgeving en audiovisuele productie",
+        "3 Handel, administratie en juridische..",
+        "4 ICT",
+        "5 Techniek, industrie en bouw",
+        "6 Landbouw en dieren",
+        "7 Gezondheidszorg en welzijn",
+        "8 Persoonlijke dienstverlening, vervo..",
+        "9 Algemeen"
+      ],
+      "Persoonskenmerken": [
+        "Totaal persoonskenmerken",
+        "15 jaar of jonger",
+        "16 tot 19 jaar",
+        "19 jaar of ouder",
+        "Autochtonen",
+        "Allochtonen",
+        "Westerse allochtonen",
+        "Niet-westerse allochtonen",
+        "Turkije",
+        "Marokko",
+        "Suriname",
+        "Nederlandse Antillen en Aruba",
+        "Overige niet-westerse allochtonen"
+      ],
+      "TotaalDoorstroomLeerlingen_1": "Totaal doorstroom leerlingen (aantal)",
+      "Leerjaar12_2": "Leerjaar 1-2 (aantal)",
+      "Vmbo3Totaal_3": "Vmbo 3 totaal (aantal)",
+      "Totaal_4": "Totaal (aantal)",
+      "LandbouwBKG_5": "Landbouw (b-k-g) (aantal)",
+      "ZorgEnWelzijnBKG_6": "Zorg en welzijn (b-k-g) (aantal)",
+      "EconomieBKG_7": "Economie (b-k-g) (aantal)",
+      "TechniekBKG_8": "Techniek (b-k-g) (aantal)",
+      "CombinatieBKG_9": "Combinatie (b-k-g) (aantal)",
+      "GeenSectorT_10": "Geen sector (t) (aantal)",
+      "Totaal_11": "Totaal (aantal)",
+      "LandbouwBKG_12": "Landbouw (b-k-g) (aantal)",
+      "ZorgEnWelzijnBKG_13": "Zorg en welzijn (b-k-g) (aantal)",
+      "EconomieBKG_14": "Economie (b-k-g) (aantal)",
+      "TechniekBKG_15": "Techniek (b-k-g) (aantal)",
+      "CombinatieBKG_16": "Combinatie (b-k-g) (aantal)",
+      "GeenSectorT_17": "Geen sector (t) (aantal)",
+      "Totaal_18": "Totaal (aantal)",
+      "LandbouwBKG_19": "Landbouw (b-k-g) (aantal)",
+      "ZorgEnWelzijnBKG_20": "Zorg en welzijn (b-k-g) (aantal)",
+      "EconomieBKG_21": "Economie (b-k-g) (aantal)",
+      "TechniekBKG_22": "Techniek (b-k-g) (aantal)",
+      "CombinatieBKG_23": "Combinatie (b-k-g) (aantal)",
+      "GeenSectorT_24": "Geen sector (t) (aantal)",
+      "Totaal_25": "Totaal (aantal)",
+      "Totaal_26": "Totaal (aantal)",
+      "BasisberoepsgerichteLeerweg_27": "Basisberoepsgerichte leerweg (aantal)",
+      "KaderberoepsgerichteLeerweg_28": "Kaderberoepsgerichte leerweg (aantal)",
+      "Totaal_29": "Totaal (aantal)",
+      "GemengdeLeerweg_30": "Gemengde leerweg (aantal)",
+      "TheoretischeLeerweg_31": "Theoretische leerweg (aantal)",
+      "Totaal_32": "Totaal (aantal)",
+      "Totaal_33": "Totaal (aantal)",
+      "BasisberoepsgerichteLeerweg_34": "Basisberoepsgerichte leerweg (aantal)",
+      "KaderberoepsgerichteLeerweg_35": "Kaderberoepsgerichte leerweg (aantal)",
+      "Totaal_36": "Totaal (aantal)",
+      "GemengdeLeerweg_37": "Gemengde leerweg (aantal)",
+      "TheoretischeLeerweg_38": "Theoretische leerweg (aantal)",
+      "Totaal_39": "Totaal (aantal)",
+      "Landbouw_40": "Landbouw (aantal)",
+      "ZorgEnWelzijn_41": "Zorg en welzijn (aantal)",
+      "Economie_42": "Economie (aantal)",
+      "Techniek_43": "Techniek (aantal)",
+      "Combinatie_44": "Combinatie (aantal)",
+      "Totaal_45": "Totaal (aantal)",
+      "Landbouw_46": "Landbouw (aantal)",
+      "ZorgEnWelzijn_47": "Zorg en welzijn (aantal)",
+      "Economie_48": "Economie (aantal)",
+      "Techniek_49": "Techniek (aantal)",
+      "Combinatie_50": "Combinatie (aantal)",
+      "Totaal_51": "Totaal (aantal)",
+      "Landbouw_52": "Landbouw (aantal)",
+      "ZorgEnWelzijn_53": "Zorg en welzijn (aantal)",
+      "Economie_54": "Economie (aantal)",
+      "Techniek_55": "Techniek (aantal)",
+      "Combinatie_56": "Combinatie (aantal)",
+      "Totaal_57": "Totaal (aantal)",
+      "Totaal_58": "Totaal (aantal)",
+      "Landbouw_59": "Landbouw (aantal)",
+      "ZorgEnWelzijn_60": "Zorg en welzijn (aantal)",
+      "Economie_61": "Economie (aantal)",
+      "Techniek_62": "Techniek (aantal)",
+      "Combinatie_63": "Combinatie (aantal)",
+      "TheoretischeLeerweg_64": "Theoretische leerweg (aantal)",
+      "HavoVwo3InclAlgLeerjr_65": "Havo/vwo 3 (incl. alg. leerjr.) (aantal)",
+      "Havo4Totaal_66": "Havo 4 totaal (aantal)",
+      "Havo5Totaal_67": "Havo 5 totaal (aantal)",
+      "Havo5MetDiploma_68": "Havo 5 met diploma (aantal)",
+      "Havo5ZonderDiploma_69": "Havo 5 zonder diploma (aantal)",
+      "Vwo46Totaal_70": "Vwo 4-6 totaal (aantal)",
+      "Vwo6MetDiploma_71": "Vwo 6 met diploma (aantal)",
+      "Vwo46ZonderDiploma_72": "Vwo 4-6 zonder diploma (aantal)",
+      "Praktijkonderwijs_73": "Praktijkonderwijs (aantal)"
+    },
+    "_kolomtypes": {
+      "Geslacht": "dimensie",
+      "Mbo leerweg en niveau": "dimensie",
+      "Mbo richting en sector": "dimensie",
+      "Persoonskenmerken": "dimensie",
+      "Perioden": "tijd-dimensie",
+      "TotaalDoorstroomLeerlingen_1": "meetwaarde (aantal)",
+      "Leerjaar12_2": "meetwaarde (aantal)",
+      "Vmbo3Totaal_3": "meetwaarde (aantal)",
+      "Totaal_4": "meetwaarde (aantal)",
+      "LandbouwBKG_5": "meetwaarde (aantal)",
+      "ZorgEnWelzijnBKG_6": "meetwaarde (aantal)",
+      "EconomieBKG_7": "meetwaarde (aantal)",
+      "TechniekBKG_8": "meetwaarde (aantal)",
+      "CombinatieBKG_9": "meetwaarde (aantal)",
+      "GeenSectorT_10": "meetwaarde (aantal)",
+      "Totaal_11": "meetwaarde (aantal)",
+      "LandbouwBKG_12": "meetwaarde (aantal)",
+      "ZorgEnWelzijnBKG_13": "meetwaarde (aantal)",
+      "EconomieBKG_14": "meetwaarde (aantal)",
+      "TechniekBKG_15": "meetwaarde (aantal)",
+      "CombinatieBKG_16": "meetwaarde (aantal)",
+      "GeenSectorT_17": "meetwaarde (aantal)",
+      "Totaal_18": "meetwaarde (aantal)",
+      "LandbouwBKG_19": "meetwaarde (aantal)",
+      "ZorgEnWelzijnBKG_20": "meetwaarde (aantal)",
+      "EconomieBKG_21": "meetwaarde (aantal)",
+      "TechniekBKG_22": "meetwaarde (aantal)",
+      "CombinatieBKG_23": "meetwaarde (aantal)",
+      "GeenSectorT_24": "meetwaarde (aantal)",
+      "Totaal_25": "meetwaarde (aantal)",
+      "Totaal_26": "meetwaarde (aantal)",
+      "BasisberoepsgerichteLeerweg_27": "meetwaarde (aantal)",
+      "KaderberoepsgerichteLeerweg_28": "meetwaarde (aantal)",
+      "Totaal_29": "meetwaarde (aantal)",
+      "GemengdeLeerweg_30": "meetwaarde (aantal)",
+      "TheoretischeLeerweg_31": "meetwaarde (aantal)",
+      "Totaal_32": "meetwaarde (aantal)",
+      "Totaal_33": "meetwaarde (aantal)",
+      "BasisberoepsgerichteLeerweg_34": "meetwaarde (aantal)",
+      "KaderberoepsgerichteLeerweg_35": "meetwaarde (aantal)",
+      "Totaal_36": "meetwaarde (aantal)",
+      "GemengdeLeerweg_37": "meetwaarde (aantal)",
+      "TheoretischeLeerweg_38": "meetwaarde (aantal)",
+      "Totaal_39": "meetwaarde (aantal)",
+      "Landbouw_40": "meetwaarde (aantal)",
+      "ZorgEnWelzijn_41": "meetwaarde (aantal)",
+      "Economie_42": "meetwaarde (aantal)",
+      "Techniek_43": "meetwaarde (aantal)",
+      "Combinatie_44": "meetwaarde (aantal)",
+      "Totaal_45": "meetwaarde (aantal)",
+      "Landbouw_46": "meetwaarde (aantal)",
+      "ZorgEnWelzijn_47": "meetwaarde (aantal)",
+      "Economie_48": "meetwaarde (aantal)",
+      "Techniek_49": "meetwaarde (aantal)",
+      "Combinatie_50": "meetwaarde (aantal)",
+      "Totaal_51": "meetwaarde (aantal)",
+      "Landbouw_52": "meetwaarde (aantal)",
+      "ZorgEnWelzijn_53": "meetwaarde (aantal)",
+      "Economie_54": "meetwaarde (aantal)",
+      "Techniek_55": "meetwaarde (aantal)",
+      "Combinatie_56": "meetwaarde (aantal)",
+      "Totaal_57": "meetwaarde (aantal)",
+      "Totaal_58": "meetwaarde (aantal)",
+      "Landbouw_59": "meetwaarde (aantal)",
+      "ZorgEnWelzijn_60": "meetwaarde (aantal)",
+      "Economie_61": "meetwaarde (aantal)",
+      "Techniek_62": "meetwaarde (aantal)",
+      "Combinatie_63": "meetwaarde (aantal)",
+      "TheoretischeLeerweg_64": "meetwaarde (aantal)",
+      "HavoVwo3InclAlgLeerjr_65": "meetwaarde (aantal)",
+      "Havo4Totaal_66": "meetwaarde (aantal)",
+      "Havo5Totaal_67": "meetwaarde (aantal)",
+      "Havo5MetDiploma_68": "meetwaarde (aantal)",
+      "Havo5ZonderDiploma_69": "meetwaarde (aantal)",
+      "Vwo46Totaal_70": "meetwaarde (aantal)",
+      "Vwo6MetDiploma_71": "meetwaarde (aantal)",
+      "Vwo46ZonderDiploma_72": "meetwaarde (aantal)",
+      "Praktijkonderwijs_73": "meetwaarde (aantal)"
+    },
+    "_dimensie_sleutels": {
+      "Geslacht": "Geslacht",
+      "Mbo leerweg en niveau": "MboLeerwegEnNiveau",
+      "Mbo richting en sector": "MboRichtingEnSector",
+      "Persoonskenmerken": "Persoonskenmerken",
+      "Perioden": "Perioden"
+    },
+    "_periode_waarden": [
+      "2004/'05 naar 2005/'06",
+      "2010/'11 naar 2011/'12"
+    ],
+    "_verrijking": {
+      "versie": 2,
+      "inputhash": "b3fa9eba23d571aa",
+      "bronrevisie": "a3bf0f35217a6450"
+    }
+  },
+  {
+    "leverancier": "CBS",
+    "bron": "Doorstroom van VO naar MBO naar huishoudkenmerken 2004-2011",
+    "periode": "2004/'05-2005/'06 - 2010/'11-2011/'12",
+    "onderwijstype": [
+      "MBO"
+    ],
+    "doel": "Archiefdataset over de instroom in het mbo vanuit het voortgezet onderwijs per mbo-leerweg, niveau en sector, naar huishoudkenmerken (2004/05–2010/11). Alleen leerlingen die naar het mbo doorstromen; de vooropleiding staat in de meetwaarden. Relevant voor de mbo-instroom naar thuissituatie.",
+    "frequentie": "Stopgezet",
+    "categorie": "Inschrijvingen en Studievoortgang",
+    "sectie": "Studentgegevens & Onderwijs",
+    "documentatie": {
+      "tekst": "CBS Open Data 71893ned",
+      "url": "https://opendata.cbs.nl/ODataApi/OData/71893ned"
+    },
+    "repositories": [],
+    "publieke_producten": [],
+    "_cbs_id": "71893ned",
+    "_thema": "MBO stromen",
+    "_archief": true,
+    "_laatste_update": "2013-03-15",
+    "_meetwaarden": [
+      "TotaalDoorstroomLeerlingen_1",
+      "Leerjaar12_2",
+      "Vmbo3Totaal_3",
+      "Totaal_4",
+      "LandbouwBKG_5",
+      "ZorgEnWelzijnBKG_6",
+      "EconomieBKG_7",
+      "TechniekBKG_8",
+      "CombinatieBKG_9",
+      "GeenSectorT_10",
+      "Totaal_11",
+      "LandbouwBKG_12",
+      "ZorgEnWelzijnBKG_13",
+      "EconomieBKG_14",
+      "TechniekBKG_15",
+      "CombinatieBKG_16",
+      "GeenSectorT_17",
+      "Totaal_18",
+      "LandbouwBKG_19",
+      "ZorgEnWelzijnBKG_20",
+      "EconomieBKG_21",
+      "TechniekBKG_22",
+      "CombinatieBKG_23",
+      "GeenSectorT_24",
+      "Totaal_25",
+      "Totaal_26",
+      "BasisberoepsgerichteLeerweg_27",
+      "KaderberoepsgerichteLeerweg_28",
+      "Totaal_29",
+      "GemengdeLeerweg_30",
+      "TheoretischeLeerweg_31",
+      "Totaal_32",
+      "Totaal_33",
+      "BasisberoepsgerichteLeerweg_34",
+      "KaderberoepsgerichteLeerweg_35",
+      "Totaal_36",
+      "GemengdeLeerweg_37",
+      "TheoretischeLeerweg_38",
+      "Totaal_39",
+      "Landbouw_40",
+      "ZorgEnWelzijn_41",
+      "Economie_42",
+      "Techniek_43",
+      "Combinatie_44",
+      "Totaal_45",
+      "Landbouw_46",
+      "ZorgEnWelzijn_47",
+      "Economie_48",
+      "Techniek_49",
+      "Combinatie_50",
+      "Totaal_51",
+      "Landbouw_52",
+      "ZorgEnWelzijn_53",
+      "Economie_54",
+      "Techniek_55",
+      "Combinatie_56",
+      "Totaal_57",
+      "Totaal_58",
+      "Landbouw_59",
+      "ZorgEnWelzijn_60",
+      "Economie_61",
+      "Techniek_62",
+      "Combinatie_63",
+      "TheoretischeLeerweg_64",
+      "HavoVwo3InclAlgLeerjr_65",
+      "Havo4Totaal_66",
+      "Havo5Totaal_67",
+      "Havo5MetDiploma_68",
+      "Havo5ZonderDiploma_69",
+      "Vwo46Totaal_70",
+      "Vwo6MetDiploma_71",
+      "Vwo46ZonderDiploma_72",
+      "Praktijkonderwijs_73"
+    ],
+    "_perioden_formaat": [],
+    "_geo_niveau": [],
+    "_dimensies": [
+      "Geslacht",
+      "Mbo leerweg en niveau",
+      "Mbo richting en sector",
+      "Huishoudkenmerken",
+      "Perioden"
+    ],
+    "_meetwaarden_details": {
+      "TotaalDoorstroomLeerlingen_1": {
+        "title": "Totaal doorstroom leerlingen",
+        "unit": "aantal",
+        "description": "Alle leerlingen die op 1 oktober ingeschreven staan binnen het\r\nvoortgezet onderwijs (vo) en op 1 oktober van het volgend schooljaar\r\ningeschreven staan binnen het middelbaar beroepsonderwijs (mbo).\r\n---\r\nOnder het voortgezet onderwijs (vo) vallen het voorbereidend\r\nwetenschappelijk onderwijs (vwo), het hoger algemeen voortgezet\r\nonderwijs (havo) en het voorbereidend middelbaar beroepsonderwijs\r\n(vmbo), inclusief het leerweg ondersteunend onderwijs (lwoo).\r\n---\r\nHet praktijkonderwijs wordt vanaf schooljaar 2007/'08 meegenomen in de\r\ntabel. In de jaren daarvoor was de registratie van het praktijkonderwijs\r\nnog niet volledig.\r\n---\r\nHet voorgezet onderwijs aan speciale scholen wordt in deze tabel buiten\r\nbeschouwing gelaten.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Leerjaar12_2": {
+        "title": "Leerjaar 1-2",
+        "unit": "aantal",
+        "description": "Alle leerlingen die op 1 oktober ingeschreven staan in leerjaar 1 of 2 van\r\nhet voortgezet onderwijs (vo) en op 1 oktober van het volgend\r\nschooljaar ingeschreven staan binnen het middelbaar beroepsonderwijs\r\n(mbo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Vmbo3Totaal_3": {
+        "title": "Vmbo 3 totaal",
+        "unit": "aantal",
+        "description": "Alle leerlingen die op 1 oktober ingeschreven staan binnen het vmbo 3 (inclusief het lwoo) en op 1 oktober van het volgend schooljaar ingeschreven staan binnen het middelbaar beroepsonderwijs (mbo).\r\n---\r\nLwoo = leerwegondersteunend onderwijs.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Totaal_4": {
+        "title": "Totaal",
+        "unit": "aantal",
+        "description": "",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "LandbouwBKG_5": {
+        "title": "Landbouw (b-k-g)",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Landbouw in de basisberoepsgerichte (b),\r\nde kaderberoepsgerichte (k) of de gemengde leerweg (g) van het vmbo 4.\r\n---\r\nVanaf schooljaar 2005/'06 zijn bij deze sector ook de leerlingen van de\r\nvan de Agrarische Opleidingscentra (AOC's) opgenomen.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "ZorgEnWelzijnBKG_6": {
+        "title": "Zorg en welzijn (b-k-g)",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Zorg en welzijn in de basisberoepsgerichte\r\n(b), de kaderberoepsgerichte (k) of de gemengde leerweg (g) van het\r\nvmbo 4.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "EconomieBKG_7": {
+        "title": "Economie (b-k-g)",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Economie in de basisberoepsgerichte (b),\r\nde kaderberoepsgerichte (k) of de gemengde leerweg (g) van het vmbo 4.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "TechniekBKG_8": {
+        "title": "Techniek (b-k-g)",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Techniek in de basisberoepsgerichte (b),\r\nde kaderberoepsgerichte (k) of de gemengde leerweg (g) van het vmbo 4.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "CombinatieBKG_9": {
+        "title": "Combinatie (b-k-g)",
+        "unit": "aantal",
+        "description": "Leerlingen die onderwijs volgen binnen meerdere sectoren (vanaf 2007/'08) in de basisberoepsgerichte (b), de kaderberoepsgerichte (k) of de gemengde leerweg (g) van het vmbo 4.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "GeenSectorT_10": {
+        "title": "Geen sector (t)",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de theoretische leerweg (t) van het vmbo 4.\r\n---\r\nDeze leerweg is voortgekomen uit wat voorheen het mavo was.\r\nHet onderwijs binnen de theoretische leerweg is slechts voor een zeer\r\nbeperkt deel sectorgerelateerd. Het CBS beschikt niet over deze\r\nsectorgegevens.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Totaal_11": {
+        "title": "Totaal",
+        "unit": "aantal",
+        "description": "",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "LandbouwBKG_12": {
+        "title": "Landbouw (b-k-g)",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Landbouw in de basisberoepsgerichte (b),\r\nde kaderberoepsgerichte (k) of de gemengde leerweg (g) van het vmbo 4.\r\n---\r\nVanaf schooljaar 2005/'06 zijn bij deze sector ook de leerlingen van de\r\nvan de Agrarische Opleidingscentra (AOC's) opgenomen.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "ZorgEnWelzijnBKG_13": {
+        "title": "Zorg en welzijn (b-k-g)",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Zorg en welzijn in de basisberoepsgerichte\r\n(b), de kaderberoepsgerichte (k) of de gemengde leerweg (g) van het\r\nvmbo 4.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "EconomieBKG_14": {
+        "title": "Economie (b-k-g)",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Economie in de basisberoepsgerichte (b),\r\nde kaderberoepsgerichte (k) of de gemengde leerweg (g) van het vmbo 4.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "TechniekBKG_15": {
+        "title": "Techniek (b-k-g)",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Techniek in de basisberoepsgerichte (b),\r\nde kaderberoepsgerichte (k) of de gemengde leerweg (g) van het vmbo 4.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "CombinatieBKG_16": {
+        "title": "Combinatie (b-k-g)",
+        "unit": "aantal",
+        "description": "Leerlingen die onderwijs volgen binnen meerder sectoren (vanaf 2007/'08)\r\nin de basisberoepsgerichte (b), de kaderberoepsgerichte (k) of de\r\ngemengde leerweg (g) van het vmbo 4.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "GeenSectorT_17": {
+        "title": "Geen sector (t)",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de theoretische leerweg (t) van het vmbo 4.\r\n---\r\nDeze leerweg is voortgekomen uit wat voorheen het mavo was.\r\nHet onderwijs binnen de theoretische leerweg is slechts voor een zeer\r\nbeperkt deel sectorgerelateerd. Het CBS beschikt niet over deze\r\nsectorgegevens.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Totaal_18": {
+        "title": "Totaal",
+        "unit": "aantal",
+        "description": "",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "LandbouwBKG_19": {
+        "title": "Landbouw (b-k-g)",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Landbouw in de basisberoepsgerichte (b),\r\nde kaderberoepsgerichte (k) of de gemengde leerweg (g) van het vmbo 4.\r\n---\r\nVanaf schooljaar 2005/'06 zijn bij deze sector ook de leerlingen van de\r\nvan de Agrarische Opleidingscentra (AOC's) opgenomen.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "ZorgEnWelzijnBKG_20": {
+        "title": "Zorg en welzijn (b-k-g)",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Zorg en welzijn in de basisberoepsgerichte\r\n(b), de kaderberoepsgerichte (k) of de gemengde leerweg (g) van het\r\nvmbo 4.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "EconomieBKG_21": {
+        "title": "Economie (b-k-g)",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Economie in de basisberoepsgerichte (b),\r\nde kaderberoepsgerichte (k) of de gemengde leerweg (g) van het vmbo.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "TechniekBKG_22": {
+        "title": "Techniek (b-k-g)",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Techniek in de basisberoepsgerichte (b),\r\nde kaderberoepsgerichte (k) of de gemengde leerweg (g) van het vmbo 4.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "CombinatieBKG_23": {
+        "title": "Combinatie (b-k-g)",
+        "unit": "aantal",
+        "description": "Leerlingen die onderwijs volgen binnen meerdere sectoren (vanaf 2007/'08) in de basisberoepsgerichte (b), de kaderberoepsgerichte (k) of de gemengde leerweg (g) van het vmbo 4.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "GeenSectorT_24": {
+        "title": "Geen sector (t)",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de theoretische leerweg (t) van het vmbo 4.\r\n---\r\nDeze leerweg is voortgekomen uit wat voorheen het mavo was.\r\nHet onderwijs binnen de theoretische leerweg is slechts voor een zeer\r\nbeperkt deel sectorgerelateerd. Het CBS beschikt niet over deze\r\nsectorgegevens.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Totaal_25": {
+        "title": "Totaal",
+        "unit": "aantal",
+        "description": "",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Totaal_26": {
+        "title": "Totaal",
+        "unit": "aantal",
+        "description": "",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "BasisberoepsgerichteLeerweg_27": {
+        "title": "Basisberoepsgerichte leerweg",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de basisberoepsgerichte leerweg van het vmbo 4\r\n(inclusief het lwoo).\r\n---\r\nLwoo = leerwegondersteunend onderwijs.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "KaderberoepsgerichteLeerweg_28": {
+        "title": "Kaderberoepsgerichte leerweg",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de kaderberoepsgerichte leerweg van het vmbo 4\r\n(inclusief het lwoo).\r\n---\r\nLwoo = leerwegondersteunend onderwijs.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Totaal_29": {
+        "title": "Totaal",
+        "unit": "aantal",
+        "description": "",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "GemengdeLeerweg_30": {
+        "title": "Gemengde leerweg",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de gemengde leerweg van het vmbo 4 (inclusief het\r\nlwoo).\r\n---\r\nLwoo = leerwegondersteunend onderwijs.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "TheoretischeLeerweg_31": {
+        "title": "Theoretische leerweg",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de theoretische leerweg van het vmbo 4 (inclusief het\r\nlwoo).\r\n---\r\nDeze leerweg is voortgekomen uit wat voorheen het mavo was.\r\n---\r\nLwoo = leerwegondersteunend onderwijs.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Totaal_32": {
+        "title": "Totaal",
+        "unit": "aantal",
+        "description": "",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Totaal_33": {
+        "title": "Totaal",
+        "unit": "aantal",
+        "description": "",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "BasisberoepsgerichteLeerweg_34": {
+        "title": "Basisberoepsgerichte leerweg",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de basisberoepsgerichte leerweg van het vmbo 4\r\n(inclusief het lwoo).\r\n---\r\nLwoo = leerwegondersteunend onderwijs.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "KaderberoepsgerichteLeerweg_35": {
+        "title": "Kaderberoepsgerichte leerweg",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de kaderberoepsgerichte leerweg van het vmbo 4\r\n(inclusief het lwoo).\r\n---\r\nLwoo = leerwegondersteunend onderwijs.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Totaal_36": {
+        "title": "Totaal",
+        "unit": "aantal",
+        "description": "",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "GemengdeLeerweg_37": {
+        "title": "Gemengde leerweg",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de gemengde leerweg van het vmbo 4 (inclusief het\r\nlwoo).\r\n---\r\nLwoo = leerwegondersteunend onderwijs.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "TheoretischeLeerweg_38": {
+        "title": "Theoretische leerweg",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de theoretische leerweg van het vmbo 4\r\n(inclusief het lwoo).\r\n---\r\nDeze leerweg is voortgekomen uit wat voorheen het mavo was.\r\n---\r\nLwoo = leerwegondersteunend onderwijs.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Totaal_39": {
+        "title": "Totaal",
+        "unit": "aantal",
+        "description": "",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Landbouw_40": {
+        "title": "Landbouw",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Landbouw van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).\r\n---\r\nVanaf schooljaar 2005/'06 zijn bij deze sector ook de leerlingen van de\r\nvan de Agrarische Opleidingscentra (AOC's) opgenomen.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "ZorgEnWelzijn_41": {
+        "title": "Zorg en welzijn",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Zorg en welzijn van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Economie_42": {
+        "title": "Economie",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Economie van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Techniek_43": {
+        "title": "Techniek",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Techniek van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Combinatie_44": {
+        "title": "Combinatie",
+        "unit": "aantal",
+        "description": "Leerlingen die onderwijs volgen binnen meerdere sectoren (vanaf 2007/'08) van het vmbo 4, inclusief het leerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Totaal_45": {
+        "title": "Totaal",
+        "unit": "aantal",
+        "description": "",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Landbouw_46": {
+        "title": "Landbouw",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Landbouw van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).\r\n---\r\nVanaf schooljaar 2005/'06 zijn bij deze sector ook de leerlingen van de\r\nvan de Agrarische Opleidingscentra (AOC's) opgenomen.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "ZorgEnWelzijn_47": {
+        "title": "Zorg en welzijn",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Zorg en welzijn van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Economie_48": {
+        "title": "Economie",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Economie van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Techniek_49": {
+        "title": "Techniek",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Techniek van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Combinatie_50": {
+        "title": "Combinatie",
+        "unit": "aantal",
+        "description": "Leerlingen die onderwijs volgen binnen meerdere sectoren (vanaf 2007/'08)\r\nvan het vmbo 4, inclusief het leerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Totaal_51": {
+        "title": "Totaal",
+        "unit": "aantal",
+        "description": "",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Landbouw_52": {
+        "title": "Landbouw",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Landbouw van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).\r\n---\r\nVanaf schooljaar 2005/'06 zijn bij deze sector ook de leerlingen van de\r\nvan de Agrarische Opleidingscentra (AOC's) opgenomen.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "ZorgEnWelzijn_53": {
+        "title": "Zorg en welzijn",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Zorg en welzijn van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Economie_54": {
+        "title": "Economie",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Economie van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Techniek_55": {
+        "title": "Techniek",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Techniek van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Combinatie_56": {
+        "title": "Combinatie",
+        "unit": "aantal",
+        "description": "Leerlingen die onderwijs volgen binnen meerdere sectoren (vanaf 2007/'08)\r\nvan het vmbo 4, inclusief het leerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Totaal_57": {
+        "title": "Totaal",
+        "unit": "aantal",
+        "description": "",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Totaal_58": {
+        "title": "Totaal",
+        "unit": "aantal",
+        "description": "",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Landbouw_59": {
+        "title": "Landbouw",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Landbouw van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).\r\n---\r\nVanaf schooljaar 2005/'06 zijn bij deze sector ook de leerlingen van de\r\nvan de Agrarische Opleidingscentra (AOC's) opgenomen.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "ZorgEnWelzijn_60": {
+        "title": "Zorg en welzijn",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Zorg en welzijn van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Economie_61": {
+        "title": "Economie",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Economie van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Techniek_62": {
+        "title": "Techniek",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Techniek van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Combinatie_63": {
+        "title": "Combinatie",
+        "unit": "aantal",
+        "description": "Leerlingen die onderwijs volgen binnen meerdere sectoren (vanaf 2007/'08)\r\nvan het vmbo 4, inclusief het leerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "TheoretischeLeerweg_64": {
+        "title": "Theoretische leerweg",
+        "unit": "aantal",
+        "description": "Leerlingen die op 1 oktober ingeschreven staan binnen de theoretische\r\nleerweg van het vmbo 4 (inclusief het lwoo) en op 1 oktober van het\r\nvolgend schooljaar ingeschreven staan binnen het middelbaar\r\nberoepsonderwijs (mbo).\r\n---\r\nLwoo = leerwegondersteunend onderwijs.\r\n---\r\nDeze leerweg is voortgekomen uit wat voorheen het mavo was.\r\nHet onderwijs binnen de theoretische leerweg is slechts voor een zeer\r\nbeperkt deel sectorgerelateerd. Het CBS beschikt niet over deze\r\nsectorgegevens.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "HavoVwo3InclAlgLeerjr_65": {
+        "title": "Havo/vwo 3 (incl. alg. leerjr.)",
+        "unit": "aantal",
+        "description": "Alle leerlingen die op 1 oktober ingeschreven staan in leerjaar 3 van\r\nhet hoger algemeen voortgezet onderwijs (havo) of het voorbereidend\r\nwetenschappelijk onderwijs (vwo) en op 1 oktober van het volgend\r\nschooljaar ingeschreven staan binnen het middelbaar beroepsonderwijs\r\n(mbo).\r\n---\r\nInclusief leerlingen in een gemeenschappelijk leerjaar 3 voor havo en\r\nvwo en leerlingen binnen de Engelse stroom.\r\n---\r\nDe Engelse stroom is Engels- en Nederlandstalig internationaal voortgezet\r\nonderwijs op het niveau van het Nederlandse havo voor leerlingen met een\r\nbuitenlandse of Nederlandse nationaliteit van wie de ouders voor een\r\nbepaalde tijd in Nederland of in het buitenland werken.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Havo4Totaal_66": {
+        "title": "Havo 4 totaal",
+        "unit": "aantal",
+        "description": "Alle leerlingen die op 1 oktober ingeschreven staan in leerjaar 4 van het\r\nhoger algemeen voortgezet onderwijs (havo) en op 1 oktober van het\r\nvolgend schooljaar ingeschreven staan binnen het middelbaar\r\nberoepsonderwijs (mbo).\r\n---\r\nInclusief leerlingen binnen de Engelse stroom; dit is Engels- en\r\nNederlandstalig internationaal voortgezet onderwijs op het niveau van het\r\nNederlandse havo voor leerlingen met een buitenlandse of Nederlandse\r\nnationaliteit van wie de ouders voor een bepaalde tijd in Nederland of in\r\nhet buitenland werken.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Havo5Totaal_67": {
+        "title": "Havo 5 totaal",
+        "unit": "aantal",
+        "description": "Alle leerlingen die op 1 oktober ingeschreven staan in leerjaar 5 van het\r\nhavo en op 1 oktober van het volgend schooljaar ingeschreven staan\r\nbinnen het mbo.\r\n---\r\nInclusief leerlingen binnen de Engelse stroom.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Havo5MetDiploma_68": {
+        "title": "Havo 5 met diploma",
+        "unit": "aantal",
+        "description": "Leerlingen in leerjaar 5 van het havo, die aan het eind van het\r\nschooljaar een diploma behaald hebben.\r\n--\r\nLeerlingen binnen de Engelse stroom, die doorstromen naar het mbo,\r\nvallen onder de categorie 'Havo 5 zonder diploma'.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Havo5ZonderDiploma_69": {
+        "title": "Havo 5 zonder diploma",
+        "unit": "aantal",
+        "description": "Leerlingen in leerjaar 5 van het havo, die aan het eind van het\r\nschooljaar geen diploma behaald hebben.\r\n---\r\nInclusief leerlingen binnen de Engelse stroom.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Vwo46Totaal_70": {
+        "title": "Vwo 4-6 totaal",
+        "unit": "aantal",
+        "description": "Alle leerlingen die op 1 oktober ingeschreven staan in leerjaar 4, 5 of 6\r\nvan het vwo en op 1 oktober van het volgend schooljaar ingeschreven\r\nstaan binnen het mbo.\r\n---\r\nInclusief leerlingen ingeschreven voor het internationaal baccalaureaat.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Vwo6MetDiploma_71": {
+        "title": "Vwo 6 met diploma",
+        "unit": "aantal",
+        "description": "Leerlingen in leerjaar 6 van het vwo, die aan het eind van het\r\nschooljaar een diploma behaald hebben.\r\n---\r\nLeerlingen ingeschreven voor het internationaal baccalaureaat vallen\r\nonder de categorie 'Vwo 4-6 zonder diploma'.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Vwo46ZonderDiploma_72": {
+        "title": "Vwo 4-6 zonder diploma",
+        "unit": "aantal",
+        "description": "Leerlingen in leerjaar 4 of 5 en leerlingen in leerjaar 6 van het vwo,\r\ndie aan het eind van het schooljaar geen diploma behaald hebben.\r\n---\r\nInclusief leerlingen ingeschreven voor het internationaal baccalaureaat.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Praktijkonderwijs_73": {
+        "title": "Praktijkonderwijs",
+        "unit": "aantal",
+        "description": "Praktisch onderwijs, aansluitend op het basisonderwijs, dat bestemd is\r\nvoor leerlingen die niet in staat zijn om een diploma te behalen in het\r\nvmbo.\r\n--\r\nHet praktijkonderwijs wordt vanaf schooljaar 2007/'08 meegenomen in de\r\ntabel. In de jaren daarvoor was de registratie van het praktijkonderwijs\r\nnog niet volledig.",
+        "datatype": "Long",
+        "decimals": 0
+      }
+    },
+    "samenvatting": "Archiefdataset over de instroom in het mbo vanuit het voortgezet onderwijs per mbo-leerweg, niveau en sector, naar huishoudkenmerken (2004/05–2010/11). Alleen leerlingen die naar het mbo doorstromen; de vooropleiding staat in de meetwaarden. Relevant voor de mbo-instroom naar thuissituatie.",
+    "tags": [
+      "mbo",
+      "doorstroom",
+      "instroom",
+      "vooropleiding",
+      "huishouden",
+      "archief"
+    ],
+    "voorbeeldvragen": [
+      "Hoe verschilt de mbo-instroom per niveau naar het inkomen van het huishouden?",
+      "Kiezen studenten uit eenoudergezinnen vaker voor de bbl?",
+      "Welke mbo-sectoren kiezen nieuwe studenten per huishoudtype?"
+    ],
+    "_kolommen": {
+      "Geslacht": [
+        "Mannen en vrouwen",
+        "Mannen",
+        "Vrouwen"
+      ],
+      "Mbo leerweg en niveau": [
+        "Totaal Mbo leerweg en niveau",
+        "Mbo, niveau 1",
+        "Mbo, niveau 2",
+        "Mbo, niveau 3",
+        "Mbo, niveau 4",
+        "Bol",
+        "Bol, niveau 1",
+        "Bol, niveau 2",
+        "Bol, niveau 3",
+        "Bol, niveau 4",
+        "Bol voltijd",
+        "Bol voltijd, niveau 1",
+        "Bol voltijd, niveau 2",
+        "Bol voltijd, niveau 3",
+        "Bol voltijd, niveau 4",
+        "Bol deeltijd",
+        "Bol deeltijd, niveau 1 en 2",
+        "Bol deeltijd, niveau 3 en 4",
+        "Bbl",
+        "Bbl, niveau 1",
+        "Bbl, niveau 2",
+        "Bbl, niveau 3",
+        "Bbl, niveau 4"
+      ],
+      "Mbo richting en sector": [
+        "Totaal Mbo richting/sector",
+        "Sector landbouw",
+        "Sector zorg en welzijn",
+        "Sector economie",
+        "Sector techniek",
+        "Combinatie van sectoren",
+        "1 Onderwijs",
+        "2 Vormgeving en audiovisuele productie",
+        "3 Handel, administratie en juridische..",
+        "4 ICT",
+        "5 Techniek, industrie en bouw",
+        "6 Landbouw en dieren",
+        "7 Gezondheidszorg en welzijn",
+        "8 Persoonlijke dienstverlening, vervo..",
+        "9 Algemeen"
+      ],
+      "Huishoudkenmerken": [
+        "Totaal huishoudkenmerken",
+        "Totaal thuiswonend",
+        "Thuiswonend, 2 ouders/verzorgers",
+        "Thuiswonend, 1 ouder/verzorger",
+        "Eigen huishouden",
+        "Overig huishouden of huishouden onbekend",
+        "Inkomsten: < 2 keer minimumloon",
+        "Inkomsten: 2 tot 4 keer minimumloon",
+        "Inkomsten: >= 4 keer minimumloon",
+        "Inkomsten: onbekend",
+        "Aantal verdieners: geen",
+        "Aantal verdieners: één of twee",
+        "Aantal verdieners: één",
+        "Aantal verdieners: twee",
+        "Aantal verdieners: onbekend"
+      ],
+      "TotaalDoorstroomLeerlingen_1": "Totaal doorstroom leerlingen (aantal)",
+      "Leerjaar12_2": "Leerjaar 1-2 (aantal)",
+      "Vmbo3Totaal_3": "Vmbo 3 totaal (aantal)",
+      "Totaal_4": "Totaal (aantal)",
+      "LandbouwBKG_5": "Landbouw (b-k-g) (aantal)",
+      "ZorgEnWelzijnBKG_6": "Zorg en welzijn (b-k-g) (aantal)",
+      "EconomieBKG_7": "Economie (b-k-g) (aantal)",
+      "TechniekBKG_8": "Techniek (b-k-g) (aantal)",
+      "CombinatieBKG_9": "Combinatie (b-k-g) (aantal)",
+      "GeenSectorT_10": "Geen sector (t) (aantal)",
+      "Totaal_11": "Totaal (aantal)",
+      "LandbouwBKG_12": "Landbouw (b-k-g) (aantal)",
+      "ZorgEnWelzijnBKG_13": "Zorg en welzijn (b-k-g) (aantal)",
+      "EconomieBKG_14": "Economie (b-k-g) (aantal)",
+      "TechniekBKG_15": "Techniek (b-k-g) (aantal)",
+      "CombinatieBKG_16": "Combinatie (b-k-g) (aantal)",
+      "GeenSectorT_17": "Geen sector (t) (aantal)",
+      "Totaal_18": "Totaal (aantal)",
+      "LandbouwBKG_19": "Landbouw (b-k-g) (aantal)",
+      "ZorgEnWelzijnBKG_20": "Zorg en welzijn (b-k-g) (aantal)",
+      "EconomieBKG_21": "Economie (b-k-g) (aantal)",
+      "TechniekBKG_22": "Techniek (b-k-g) (aantal)",
+      "CombinatieBKG_23": "Combinatie (b-k-g) (aantal)",
+      "GeenSectorT_24": "Geen sector (t) (aantal)",
+      "Totaal_25": "Totaal (aantal)",
+      "Totaal_26": "Totaal (aantal)",
+      "BasisberoepsgerichteLeerweg_27": "Basisberoepsgerichte leerweg (aantal)",
+      "KaderberoepsgerichteLeerweg_28": "Kaderberoepsgerichte leerweg (aantal)",
+      "Totaal_29": "Totaal (aantal)",
+      "GemengdeLeerweg_30": "Gemengde leerweg (aantal)",
+      "TheoretischeLeerweg_31": "Theoretische leerweg (aantal)",
+      "Totaal_32": "Totaal (aantal)",
+      "Totaal_33": "Totaal (aantal)",
+      "BasisberoepsgerichteLeerweg_34": "Basisberoepsgerichte leerweg (aantal)",
+      "KaderberoepsgerichteLeerweg_35": "Kaderberoepsgerichte leerweg (aantal)",
+      "Totaal_36": "Totaal (aantal)",
+      "GemengdeLeerweg_37": "Gemengde leerweg (aantal)",
+      "TheoretischeLeerweg_38": "Theoretische leerweg (aantal)",
+      "Totaal_39": "Totaal (aantal)",
+      "Landbouw_40": "Landbouw (aantal)",
+      "ZorgEnWelzijn_41": "Zorg en welzijn (aantal)",
+      "Economie_42": "Economie (aantal)",
+      "Techniek_43": "Techniek (aantal)",
+      "Combinatie_44": "Combinatie (aantal)",
+      "Totaal_45": "Totaal (aantal)",
+      "Landbouw_46": "Landbouw (aantal)",
+      "ZorgEnWelzijn_47": "Zorg en welzijn (aantal)",
+      "Economie_48": "Economie (aantal)",
+      "Techniek_49": "Techniek (aantal)",
+      "Combinatie_50": "Combinatie (aantal)",
+      "Totaal_51": "Totaal (aantal)",
+      "Landbouw_52": "Landbouw (aantal)",
+      "ZorgEnWelzijn_53": "Zorg en welzijn (aantal)",
+      "Economie_54": "Economie (aantal)",
+      "Techniek_55": "Techniek (aantal)",
+      "Combinatie_56": "Combinatie (aantal)",
+      "Totaal_57": "Totaal (aantal)",
+      "Totaal_58": "Totaal (aantal)",
+      "Landbouw_59": "Landbouw (aantal)",
+      "ZorgEnWelzijn_60": "Zorg en welzijn (aantal)",
+      "Economie_61": "Economie (aantal)",
+      "Techniek_62": "Techniek (aantal)",
+      "Combinatie_63": "Combinatie (aantal)",
+      "TheoretischeLeerweg_64": "Theoretische leerweg (aantal)",
+      "HavoVwo3InclAlgLeerjr_65": "Havo/vwo 3 (incl. alg. leerjr.) (aantal)",
+      "Havo4Totaal_66": "Havo 4 totaal (aantal)",
+      "Havo5Totaal_67": "Havo 5 totaal (aantal)",
+      "Havo5MetDiploma_68": "Havo 5 met diploma (aantal)",
+      "Havo5ZonderDiploma_69": "Havo 5 zonder diploma (aantal)",
+      "Vwo46Totaal_70": "Vwo 4-6 totaal (aantal)",
+      "Vwo6MetDiploma_71": "Vwo 6 met diploma (aantal)",
+      "Vwo46ZonderDiploma_72": "Vwo 4-6 zonder diploma (aantal)",
+      "Praktijkonderwijs_73": "Praktijkonderwijs (aantal)"
+    },
+    "_kolomtypes": {
+      "Geslacht": "dimensie",
+      "Mbo leerweg en niveau": "dimensie",
+      "Mbo richting en sector": "dimensie",
+      "Huishoudkenmerken": "dimensie",
+      "Perioden": "tijd-dimensie",
+      "TotaalDoorstroomLeerlingen_1": "meetwaarde (aantal)",
+      "Leerjaar12_2": "meetwaarde (aantal)",
+      "Vmbo3Totaal_3": "meetwaarde (aantal)",
+      "Totaal_4": "meetwaarde (aantal)",
+      "LandbouwBKG_5": "meetwaarde (aantal)",
+      "ZorgEnWelzijnBKG_6": "meetwaarde (aantal)",
+      "EconomieBKG_7": "meetwaarde (aantal)",
+      "TechniekBKG_8": "meetwaarde (aantal)",
+      "CombinatieBKG_9": "meetwaarde (aantal)",
+      "GeenSectorT_10": "meetwaarde (aantal)",
+      "Totaal_11": "meetwaarde (aantal)",
+      "LandbouwBKG_12": "meetwaarde (aantal)",
+      "ZorgEnWelzijnBKG_13": "meetwaarde (aantal)",
+      "EconomieBKG_14": "meetwaarde (aantal)",
+      "TechniekBKG_15": "meetwaarde (aantal)",
+      "CombinatieBKG_16": "meetwaarde (aantal)",
+      "GeenSectorT_17": "meetwaarde (aantal)",
+      "Totaal_18": "meetwaarde (aantal)",
+      "LandbouwBKG_19": "meetwaarde (aantal)",
+      "ZorgEnWelzijnBKG_20": "meetwaarde (aantal)",
+      "EconomieBKG_21": "meetwaarde (aantal)",
+      "TechniekBKG_22": "meetwaarde (aantal)",
+      "CombinatieBKG_23": "meetwaarde (aantal)",
+      "GeenSectorT_24": "meetwaarde (aantal)",
+      "Totaal_25": "meetwaarde (aantal)",
+      "Totaal_26": "meetwaarde (aantal)",
+      "BasisberoepsgerichteLeerweg_27": "meetwaarde (aantal)",
+      "KaderberoepsgerichteLeerweg_28": "meetwaarde (aantal)",
+      "Totaal_29": "meetwaarde (aantal)",
+      "GemengdeLeerweg_30": "meetwaarde (aantal)",
+      "TheoretischeLeerweg_31": "meetwaarde (aantal)",
+      "Totaal_32": "meetwaarde (aantal)",
+      "Totaal_33": "meetwaarde (aantal)",
+      "BasisberoepsgerichteLeerweg_34": "meetwaarde (aantal)",
+      "KaderberoepsgerichteLeerweg_35": "meetwaarde (aantal)",
+      "Totaal_36": "meetwaarde (aantal)",
+      "GemengdeLeerweg_37": "meetwaarde (aantal)",
+      "TheoretischeLeerweg_38": "meetwaarde (aantal)",
+      "Totaal_39": "meetwaarde (aantal)",
+      "Landbouw_40": "meetwaarde (aantal)",
+      "ZorgEnWelzijn_41": "meetwaarde (aantal)",
+      "Economie_42": "meetwaarde (aantal)",
+      "Techniek_43": "meetwaarde (aantal)",
+      "Combinatie_44": "meetwaarde (aantal)",
+      "Totaal_45": "meetwaarde (aantal)",
+      "Landbouw_46": "meetwaarde (aantal)",
+      "ZorgEnWelzijn_47": "meetwaarde (aantal)",
+      "Economie_48": "meetwaarde (aantal)",
+      "Techniek_49": "meetwaarde (aantal)",
+      "Combinatie_50": "meetwaarde (aantal)",
+      "Totaal_51": "meetwaarde (aantal)",
+      "Landbouw_52": "meetwaarde (aantal)",
+      "ZorgEnWelzijn_53": "meetwaarde (aantal)",
+      "Economie_54": "meetwaarde (aantal)",
+      "Techniek_55": "meetwaarde (aantal)",
+      "Combinatie_56": "meetwaarde (aantal)",
+      "Totaal_57": "meetwaarde (aantal)",
+      "Totaal_58": "meetwaarde (aantal)",
+      "Landbouw_59": "meetwaarde (aantal)",
+      "ZorgEnWelzijn_60": "meetwaarde (aantal)",
+      "Economie_61": "meetwaarde (aantal)",
+      "Techniek_62": "meetwaarde (aantal)",
+      "Combinatie_63": "meetwaarde (aantal)",
+      "TheoretischeLeerweg_64": "meetwaarde (aantal)",
+      "HavoVwo3InclAlgLeerjr_65": "meetwaarde (aantal)",
+      "Havo4Totaal_66": "meetwaarde (aantal)",
+      "Havo5Totaal_67": "meetwaarde (aantal)",
+      "Havo5MetDiploma_68": "meetwaarde (aantal)",
+      "Havo5ZonderDiploma_69": "meetwaarde (aantal)",
+      "Vwo46Totaal_70": "meetwaarde (aantal)",
+      "Vwo6MetDiploma_71": "meetwaarde (aantal)",
+      "Vwo46ZonderDiploma_72": "meetwaarde (aantal)",
+      "Praktijkonderwijs_73": "meetwaarde (aantal)"
+    },
+    "_dimensie_sleutels": {
+      "Geslacht": "Geslacht",
+      "Mbo leerweg en niveau": "MboLeerwegEnNiveau",
+      "Mbo richting en sector": "MboRichtingEnSector",
+      "Huishoudkenmerken": "Huishoudkenmerken",
+      "Perioden": "Perioden"
+    },
+    "_periode_waarden": [
+      "2004/'05 naar 2005/'06",
+      "2010/\"11 naar 2011/'12"
+    ],
+    "_verrijking": {
+      "versie": 2,
+      "inputhash": "96b588ff6a9656d5",
+      "bronrevisie": "9bb396b8705c3e6b"
+    }
+  },
+  {
+    "leverancier": "CBS",
+    "bron": "Doorstroom VO naar MBO naar regiokenmerken 2004-2011",
+    "periode": "2004/'05-2005/'06 t/m 2010/'11-2011/'12",
+    "onderwijstype": [
+      "MBO"
+    ],
+    "doel": "Archiefdataset over de instroom in het mbo vanuit het voortgezet onderwijs per mbo-leerweg, niveau en sector, naar regio (landsdeel, provincie, regio en gemeentegrootte; 2004/05–2010/11). Alleen leerlingen die naar het mbo doorstromen; de vooropleiding staat in de meetwaarden. Relevant voor regionale verschillen in mbo-instroom.",
+    "frequentie": "Stopgezet",
+    "categorie": "Inschrijvingen en Studievoortgang",
+    "sectie": "Studentgegevens & Onderwijs",
+    "documentatie": {
+      "tekst": "CBS Open Data 71894ned",
+      "url": "https://opendata.cbs.nl/ODataApi/OData/71894ned"
+    },
+    "repositories": [],
+    "publieke_producten": [],
+    "_cbs_id": "71894ned",
+    "_thema": "MBO stromen",
+    "_archief": true,
+    "_laatste_update": "2017-03-24",
+    "_meetwaarden": [
+      "TotaalDoorstroomLeerlingen_1",
+      "Leerjaar12_2",
+      "Vmbo3Totaal_3",
+      "Totaal_4",
+      "LandbouwBKG_5",
+      "ZorgEnWelzijnBKG_6",
+      "EconomieBKG_7",
+      "TechniekBKG_8",
+      "CombinatieBKG_9",
+      "GeenSectorT_10",
+      "Totaal_11",
+      "LandbouwBKG_12",
+      "ZorgEnWelzijnBKG_13",
+      "EconomieBKG_14",
+      "TechniekBKG_15",
+      "CombinatieBKG_16",
+      "GeenSectorT_17",
+      "Totaal_18",
+      "LandbouwBKG_19",
+      "ZorgEnWelzijnBKG_20",
+      "EconomieBKG_21",
+      "TechniekBKG_22",
+      "CombinatieBKG_23",
+      "GeenSectorT_24",
+      "Totaal_25",
+      "Totaal_26",
+      "BasisberoepsgerichteLeerweg_27",
+      "KaderberoepsgerichteLeerweg_28",
+      "Totaal_29",
+      "GemengdeLeerweg_30",
+      "TheoretischeLeerweg_31",
+      "Totaal_32",
+      "Totaal_33",
+      "BasisberoepsgerichteLeerweg_34",
+      "KaderberoepsgerichteLeerweg_35",
+      "Totaal_36",
+      "GemengdeLeerweg_37",
+      "TheoretischeLeerweg_38",
+      "Totaal_39",
+      "Landbouw_40",
+      "ZorgEnWelzijn_41",
+      "Economie_42",
+      "Techniek_43",
+      "Combinatie_44",
+      "Totaal_45",
+      "Landbouw_46",
+      "ZorgEnWelzijn_47",
+      "Economie_48",
+      "Techniek_49",
+      "Combinatie_50",
+      "Totaal_51",
+      "Landbouw_52",
+      "ZorgEnWelzijn_53",
+      "Economie_54",
+      "Techniek_55",
+      "Combinatie_56",
+      "Totaal_57",
+      "Totaal_58",
+      "Landbouw_59",
+      "ZorgEnWelzijn_60",
+      "Economie_61",
+      "Techniek_62",
+      "Combinatie_63",
+      "TheoretischeLeerweg_64",
+      "HavoVwo3InclAlgLeerjr_65",
+      "Havo4Totaal_66",
+      "Havo5Totaal_67",
+      "Havo5MetDiploma_68",
+      "Havo5ZonderDiploma_69",
+      "Vwo46Totaal_70",
+      "Vwo6MetDiploma_71",
+      "Vwo46ZonderDiploma_72",
+      "Praktijkonderwijs_73"
+    ],
+    "_perioden_formaat": [],
+    "_geo_niveau": [
+      "provincie",
+      "gemeente",
+      "landsdeel"
+    ],
+    "_dimensies": [
+      "Geslacht",
+      "Mbo leerweg en niveau",
+      "Mbo richting en sector",
+      "Regio's",
+      "Perioden"
+    ],
+    "_meetwaarden_details": {
+      "TotaalDoorstroomLeerlingen_1": {
+        "title": "Totaal doorstroom leerlingen",
+        "unit": "aantal",
+        "description": "Alle leerlingen die op 1 oktober ingeschreven staan binnen het\r\nvoortgezet onderwijs (vo) en op 1 oktober van het volgend schooljaar\r\ningeschreven staan binnen het middelbaar beroepsonderwijs (mbo).\r\n---\r\nOnder het voortgezet onderwijs (vo) vallen het voorbereidend\r\nwetenschappelijk onderwijs (vwo), het hoger algemeen voortgezet\r\nonderwijs (havo) en het voorbereidend middelbaar beroepsonderwijs\r\n(vmbo), inclusief het leerweg ondersteunend onderwijs (lwoo).\r\n---\r\nHet praktijkonderwijs wordt vanaf schooljaar 2007/'08 meegenomen in de\r\ntabel. In de jaren daarvoor was de registratie van het praktijkonderwijs\r\nnog niet volledig.\r\n---\r\nHet voorgezet onderwijs aan speciale scholen wordt in deze tabel buiten\r\nbeschouwing gelaten.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Leerjaar12_2": {
+        "title": "Leerjaar 1-2",
+        "unit": "aantal",
+        "description": "Alle leerlingen die op 1 oktober ingeschreven staan in leerjaar 1 of 2 van\r\nhet voortgezet onderwijs (vo) en op 1 oktober van het volgend\r\nschooljaar ingeschreven staan binnen het middelbaar beroepsonderwijs\r\n(mbo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Vmbo3Totaal_3": {
+        "title": "Vmbo 3 totaal",
+        "unit": "aantal",
+        "description": "Alle leerlingen die op 1 oktober ingeschreven staan binnen\r\nhet vmbo 3 (inclusief het lwoo) en op 1 oktober van het volgend\r\nschooljaar ingeschreven staan binnen het middelbaar beroepsonderwijs\r\n(mbo).\r\n---\r\nLwoo = leerwegondersteunend onderwijs.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Totaal_4": {
+        "title": "Totaal",
+        "unit": "aantal",
+        "description": "",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "LandbouwBKG_5": {
+        "title": "Landbouw (b-k-g)",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Landbouw in de basisberoepsgerichte (b),\r\nde kaderberoepsgerichte (k) of de gemengde leerweg (g) van het vmbo 4.\r\n---\r\nVanaf schooljaar 2005/'06 zijn bij deze sector ook de leerlingen van de\r\nvan de Agrarische Opleidingscentra (AOC's) opgenomen.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "ZorgEnWelzijnBKG_6": {
+        "title": "Zorg en welzijn (b-k-g)",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Zorg en welzijn in de basisberoepsgerichte\r\n(b), de kaderberoepsgerichte (k) of de gemengde leerweg (g) van het\r\nvmbo 4.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "EconomieBKG_7": {
+        "title": "Economie (b-k-g)",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Economie in de basisberoepsgerichte (b),\r\nde kaderberoepsgerichte (k) of de gemengde leerweg (g) van het vmbo 4.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "TechniekBKG_8": {
+        "title": "Techniek (b-k-g)",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Techniek in de basisberoepsgerichte (b),\r\nde kaderberoepsgerichte (k) of de gemengde leerweg (g) van het vmbo 4.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "CombinatieBKG_9": {
+        "title": "Combinatie (b-k-g)",
+        "unit": "aantal",
+        "description": "Leerlingen die onderwijs volgen binnen meerdere sectoren (vanaf 2007/'08)\r\nin de basisberoepsgerichte (b), de kaderberoepsgerichte (k) of de\r\ngemengde leerweg (g) van het vmbo 4.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "GeenSectorT_10": {
+        "title": "Geen sector (t)",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de theoretische leerweg (t) van het vmbo 4.\r\n---\r\nDeze leerweg is voortgekomen uit wat voorheen het mavo was.\r\nHet onderwijs binnen de theoretische leerweg is slechts voor een zeer\r\nbeperkt deel sectorgerelateerd. Het CBS beschikt niet over deze\r\nsectorgegevens.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Totaal_11": {
+        "title": "Totaal",
+        "unit": "aantal",
+        "description": "",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "LandbouwBKG_12": {
+        "title": "Landbouw (b-k-g)",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Landbouw in de basisberoepsgerichte (b), de\r\nkaderberoepsgerichte (k) of de gemengde leerweg (g) van het vmbo 4.\r\n---\r\nVanaf schooljaar 2005/'06 zijn bij deze sector ook de leerlingen van de\r\nvan de Agrarische Opleidingscentra (AOC's) opgenomen.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "ZorgEnWelzijnBKG_13": {
+        "title": "Zorg en welzijn (b-k-g)",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Zorg en welzijn in de basisberoepsgerichte\r\n(b), de kaderberoepsgerichte (k) of de gemengde leerweg (g) , van het\r\nvmbo 4.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "EconomieBKG_14": {
+        "title": "Economie (b-k-g)",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Economie in de basisberoepsgerichte (b),\r\nde kaderberoepsgerichte (k) of de gemengde leerweg (g) van het vmbo 4.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "TechniekBKG_15": {
+        "title": "Techniek (b-k-g)",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Techniek in de basisberoepsgerichte (b),\r\nde kaderberoepsgerichte (k) of de gemengde leerweg (g) van het vmbo 4.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "CombinatieBKG_16": {
+        "title": "Combinatie (b-k-g)",
+        "unit": "aantal",
+        "description": "Leerlingen die onderwijs volgen binnen meerdere sectoren (vanaf 2007/'08)\r\nin de basisberoepsgerichte (b), de kaderberoepsgerichte (k) of de\r\ngemengde leerweg (g) van het vmbo 4.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "GeenSectorT_17": {
+        "title": "Geen sector (t)",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de theoretische leerweg (t) van het vmbo 4.\r\n---\r\nDeze leerweg is voortgekomen uit wat voorheen het mavo was.\r\nHet onderwijs binnen de theoretische leerweg is slechts voor een zeer\r\nbeperkt deel sectorgerelateerd. Het CBS beschikt niet over deze\r\nsectorgegevens.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Totaal_18": {
+        "title": "Totaal",
+        "unit": "aantal",
+        "description": "",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "LandbouwBKG_19": {
+        "title": "Landbouw (b-k-g)",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Landbouw in de basisberoepsgerichte (b),\r\nde kaderberoepsgerichte (k) of de gemengde leerweg (g) van het vmbo 4.\r\n---\r\nVanaf schooljaar 2005/'06 zijn bij deze sector ook de leerlingen van de\r\nvan de Agrarische Opleidingscentra (AOC's) opgenomen.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "ZorgEnWelzijnBKG_20": {
+        "title": "Zorg en welzijn (b-k-g)",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Zorg en welzijn in de basisberoepsgerichte\r\n(b), de kaderberoepsgerichte (k) of de gemengde leerweg (g) van het\r\nvmbo 4.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "EconomieBKG_21": {
+        "title": "Economie (b-k-g)",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Economie in de basisberoepsgerichte (b),\r\nde kaderberoepsgerichte (k) of de gemengde leerweg (g) van het vmbo 4.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "TechniekBKG_22": {
+        "title": "Techniek (b-k-g)",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Techniek in de basisberoepsgerichte (b),\r\nde kaderberoepsgerichte (k) of de gemengde leerweg (g) van het vmbo 4.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "CombinatieBKG_23": {
+        "title": "Combinatie (b-k-g)",
+        "unit": "aantal",
+        "description": "Leerlingen die onderwijs volgen binnen meerdere sectoren (vanaf 2007/'08)\r\nin de basisberoepsgerichte (b), de kaderberoepsgerichte (k) of de\r\ngemengde leerweg (g) van het vmbo 4.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "GeenSectorT_24": {
+        "title": "Geen sector (t)",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de theoretische leerweg (t) van het vmbo 4.\r\n---\r\nDeze leerweg is voortgekomen uit wat voorheen het mavo was.\r\nHet onderwijs binnen de theoretische leerweg is slechts voor een zeer\r\nbeperkt deel sectorgerelateerd. Het CBS beschikt niet over deze\r\nsectorgegevens.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Totaal_25": {
+        "title": "Totaal",
+        "unit": "aantal",
+        "description": "",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Totaal_26": {
+        "title": "Totaal",
+        "unit": "aantal",
+        "description": "",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "BasisberoepsgerichteLeerweg_27": {
+        "title": "Basisberoepsgerichte leerweg",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de basisberoepsgerichte leerweg van het vmbo 4\r\n(inclusief het lwoo).\r\n---\r\nLwoo = leerwegondersteunend onderwijs.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "KaderberoepsgerichteLeerweg_28": {
+        "title": "Kaderberoepsgerichte leerweg",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de kaderberoepsgerichte leerweg van het vmbo 4\r\n(inclusief het lwoo).\r\n---\r\nLwoo = leerwegondersteunend onderwijs.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Totaal_29": {
+        "title": "Totaal",
+        "unit": "aantal",
+        "description": "",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "GemengdeLeerweg_30": {
+        "title": "Gemengde leerweg",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de gemengde leerweg van het vmbo 4 (inclusief het\r\nlwoo).\r\n---\r\nLwoo = leerwegondersteunend onderwijs.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "TheoretischeLeerweg_31": {
+        "title": "Theoretische leerweg",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de theoretische leerweg van het vmbo 4 (inclusief het\r\nlwoo).\r\n---\r\nDeze leerweg is voortgekomen uit wat voorheen het mavo was.\r\n---\r\nLwoo = leerwegondersteunend onderwijs.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Totaal_32": {
+        "title": "Totaal",
+        "unit": "aantal",
+        "description": "",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Totaal_33": {
+        "title": "Totaal",
+        "unit": "aantal",
+        "description": "",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "BasisberoepsgerichteLeerweg_34": {
+        "title": "Basisberoepsgerichte leerweg",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de basisberoepsgerichte leerweg van het vmbo 4\r\n(inclusief het lwoo).\r\n---\r\nLwoo = leerwegondersteunend onderwijs.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "KaderberoepsgerichteLeerweg_35": {
+        "title": "Kaderberoepsgerichte leerweg",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de kaderberoepsgerichte leerweg van het vmbo 4\r\n(inclusief het lwoo).\r\n---\r\nLwoo = leerwegondersteunend onderwijs.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Totaal_36": {
+        "title": "Totaal",
+        "unit": "aantal",
+        "description": "",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "GemengdeLeerweg_37": {
+        "title": "Gemengde leerweg",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de gemengde leerweg van het vmbo 4 (inclusief het\r\nlwoo).\r\n---\r\nLwoo = leerwegondersteunend onderwijs.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "TheoretischeLeerweg_38": {
+        "title": "Theoretische leerweg",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de theoretische leerweg van het vmbo 4\r\n(inclusief het lwoo).\r\n---\r\nDeze leerweg is voortgekomen uit wat voorheen het mavo was.\r\n---\r\nLwoo = leerwegondersteunend onderwijs.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Totaal_39": {
+        "title": "Totaal",
+        "unit": "aantal",
+        "description": "",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Landbouw_40": {
+        "title": "Landbouw",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Landbouw van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).\r\n---\r\nVanaf schooljaar 2005/'06 zijn bij deze sector ook de leerlingen van de\r\nvan de Agrarische Opleidingscentra (AOC's) opgenomen.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "ZorgEnWelzijn_41": {
+        "title": "Zorg en welzijn",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Zorg en welzijn van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Economie_42": {
+        "title": "Economie",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Economie van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Techniek_43": {
+        "title": "Techniek",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Techniek van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Combinatie_44": {
+        "title": "Combinatie",
+        "unit": "aantal",
+        "description": "Leerlingen die onderwijs volgen binnen meerdere sectoren (vanaf 2007/'08)\r\nvan het vmbo 4, inclusief het leerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Totaal_45": {
+        "title": "Totaal",
+        "unit": "aantal",
+        "description": "",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Landbouw_46": {
+        "title": "Landbouw",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Landbouw van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).\r\n---\r\nVanaf schooljaar 2005/'06 zijn bij deze sector ook de leerlingen van de\r\nvan de Agrarische Opleidingscentra (AOC's) opgenomen.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "ZorgEnWelzijn_47": {
+        "title": "Zorg en welzijn",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Zorg en welzijn van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Economie_48": {
+        "title": "Economie",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Economie van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Techniek_49": {
+        "title": "Techniek",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Techniek van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Combinatie_50": {
+        "title": "Combinatie",
+        "unit": "aantal",
+        "description": "Leerlingen die onderwijs volgen binnen meerdere sectoren (vanaf 2007/'08)\r\nvan het vmbo 4, inclusief het leerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Totaal_51": {
+        "title": "Totaal",
+        "unit": "aantal",
+        "description": "",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Landbouw_52": {
+        "title": "Landbouw",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Landbouw van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).\r\n---\r\nVanaf schooljaar 2005/'06 zijn bij deze sector ook de leerlingen van de\r\nvan de Agrarische Opleidingscentra (AOC's) opgenomen.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "ZorgEnWelzijn_53": {
+        "title": "Zorg en welzijn",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Zorg en welzijn van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Economie_54": {
+        "title": "Economie",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Economie van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Techniek_55": {
+        "title": "Techniek",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Techniek van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Combinatie_56": {
+        "title": "Combinatie",
+        "unit": "aantal",
+        "description": "Leerlingen die onderwijs volgen binnen meerdere sectoren (vanaf 2007/'08)\r\nvan het vmbo 4, inclusief het leerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Totaal_57": {
+        "title": "Totaal",
+        "unit": "aantal",
+        "description": "",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Totaal_58": {
+        "title": "Totaal",
+        "unit": "aantal",
+        "description": "",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Landbouw_59": {
+        "title": "Landbouw",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Landbouw van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).\r\n---\r\nVanaf schooljaar 2005/'06 zijn bij deze sector ook de leerlingen van de\r\nvan de Agrarische Opleidingscentra (AOC's) opgenomen.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "ZorgEnWelzijn_60": {
+        "title": "Zorg en welzijn",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Zorg en welzijn van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Economie_61": {
+        "title": "Economie",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Economie van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Techniek_62": {
+        "title": "Techniek",
+        "unit": "aantal",
+        "description": "Leerlingen binnen de sector Techniek van het vmbo 4, inclusief het\r\nleerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Combinatie_63": {
+        "title": "Combinatie",
+        "unit": "aantal",
+        "description": "Leerlingen die onderwijs volgen binnen meerdere sectoren (vanaf 2007/'08)\r\nvan het vmbo 4, inclusief het leerwegondersteunend onderwijs (lwoo).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "TheoretischeLeerweg_64": {
+        "title": "Theoretische leerweg",
+        "unit": "aantal",
+        "description": "Leerlingen die op 1 oktober ingeschreven staan binnen de theoretische\r\nleerweg van het vmbo 4 (inclusief het lwoo) en op 1 oktober van het\r\nvolgend schooljaar ingeschreven staan binnen het middelbaar\r\nberoepsonderwijs (mbo).\r\n---\r\nLwoo = leerwegondersteunend onderwijs.\r\n---\r\nDeze leerweg is voortgekomen uit wat voorheen het mavo was.\r\nHet onderwijs binnen de theoretische leerweg is slechts voor een zeer\r\nbeperkt deel sectorgerelateerd. Het CBS beschikt niet over deze\r\nsectorgegevens.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "HavoVwo3InclAlgLeerjr_65": {
+        "title": "Havo/vwo 3 (incl. alg. leerjr.)",
+        "unit": "aantal",
+        "description": "Alle leerlingen die op 1 oktober ingeschreven staan in leerjaar 3 van\r\nhet hoger algemeen voortgezet onderwijs (havo) of het voorbereidend\r\nwetenschappelijk onderwijs (vwo) en op 1 oktober van het volgend\r\nschooljaar ingeschreven staan binnen het middelbaar beroepsonderwijs\r\n(mbo).\r\n---\r\nInclusief leerlingen in een gemeenschappelijk leerjaar 3 voor havo en vwo\r\nen leerlingen binnen de Engelse stroom.\r\n---\r\nDe Engelse stroom is Engels- en Nederlandstalig internationaal voortgezet\r\nonderwijs op het niveau van het Nederlandse havo voor leerlingen met een\r\nbuitenlandse of Nederlandse nationaliteit van wie de ouders voor een\r\nbepaalde tijd in Nederland of in het buitenland werken.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Havo4Totaal_66": {
+        "title": "Havo 4 totaal",
+        "unit": "aantal",
+        "description": "Alle leerlingen die op 1 oktober ingeschreven staan in leerjaar 4 van het\r\nhoger algemeen voortgezet onderwijs (havo) en op 1 oktober van het\r\nvolgend schooljaar ingeschreven staan binnen het middelbaar\r\nberoepsonderwijs (mbo).\r\n---\r\nInclusief leerlingen binnen de Engelse stroom; dit is Engels- en\r\nNederlandstalig internationaal voortgezet onderwijs op het niveau van het\r\nNederlandse havo voor leerlingen met een buitenlandse of Nederlandse\r\nnationaliteit van wie de ouders voor een bepaalde tijd in Nederland of in\r\nhet buitenland werken.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Havo5Totaal_67": {
+        "title": "Havo 5 totaal",
+        "unit": "aantal",
+        "description": "Alle leerlingen die op 1 oktober ingeschreven staan in leerjaar 5 van het\r\nhet havo en op 1 oktober van het volgend schooljaar ingeschreven staan\r\nbinnen het mbo.\r\n---\r\nInclusief leerlingen binnen de Engelse stroom.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Havo5MetDiploma_68": {
+        "title": "Havo 5 met diploma",
+        "unit": "aantal",
+        "description": "Leerlingen in leerjaar 5 van het havo, die aan het eind van het\r\nschooljaar een diploma behaald hebben.\r\n--\r\nLeerlingen binnen de Engelse stroom, die doorstromen naar het mbo,\r\nvallen onder de categorie 'Havo 5 zonder diploma'.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Havo5ZonderDiploma_69": {
+        "title": "Havo 5 zonder diploma",
+        "unit": "aantal",
+        "description": "Leerlingen in leerjaar 5 van het havo, die aan het eind van het\r\nschooljaar geen diploma behaald hebben.\r\n---\r\nInclusief leerlingen binnen de Engelse stroom.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Vwo46Totaal_70": {
+        "title": "Vwo 4-6 totaal",
+        "unit": "aantal",
+        "description": "Alle leerlingen die op 1 oktober ingeschreven staan in leerjaar 4, 5 of 6\r\nvan het vwo en op 1 oktober van het volgend schooljaar ingeschreven\r\nstaan binnen het mbo.\r\n---\r\nInclusief leerlingen ingeschreven voor het internationaal baccalaureaat.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Vwo6MetDiploma_71": {
+        "title": "Vwo 6 met diploma",
+        "unit": "aantal",
+        "description": "Leerlingen in leerjaar 6 van het vwo, die aan het eind van het\r\nschooljaar een diploma behaald hebben.\r\n---\r\nLeerlingen ingeschreven voor het internationaal baccalaureaat vallen\r\nonder de categorie 'Vwo 4-6 zonder diploma'.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Vwo46ZonderDiploma_72": {
+        "title": "Vwo 4-6 zonder diploma",
+        "unit": "aantal",
+        "description": "Leerlingen in leerjaar 4 of 5 en leerlingen in leerjaar 6 van het vwo,\r\ndie aan het eind van het schooljaar geen diploma behaald hebben.\r\n---\r\nInclusief leerlingen ingeschreven voor het internationaal baccalaureaat.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "Praktijkonderwijs_73": {
+        "title": "Praktijkonderwijs",
+        "unit": "aantal",
+        "description": "Praktisch onderwijs, aansluitend op het basisonderwijs, dat bestemd is\r\nvoor leerlingen die niet in staat zijn om een diploma te behalen in het\r\nvmbo.",
+        "datatype": "Long",
+        "decimals": 0
+      }
+    },
+    "samenvatting": "Archiefdataset over de instroom in het mbo vanuit het voortgezet onderwijs per mbo-leerweg, niveau en sector, naar regio (landsdeel, provincie, regio en gemeentegrootte; 2004/05–2010/11). Alleen leerlingen die naar het mbo doorstromen; de vooropleiding staat in de meetwaarden. Relevant voor regionale verschillen in mbo-instroom.",
+    "tags": [
+      "mbo",
+      "doorstroom",
+      "instroom",
+      "vooropleiding",
+      "regio",
+      "archief",
+      "provincie",
+      "gemeente"
+    ],
+    "voorbeeldvragen": [
+      "Hoe verschilt de mbo-instroom per niveau tussen provincies?",
+      "In welke regio kiezen nieuwe mbo-studenten het vaakst voor de bbl?",
+      "Hoeveel leerlingen stroomden in 2009 in Noord-Brabant door naar het mbo?"
+    ],
+    "_kolommen": {
+      "Geslacht": [
+        "Mannen en vrouwen",
+        "Mannen",
+        "Vrouwen"
+      ],
+      "Mbo leerweg en niveau": [
+        "Totaal Mbo leerweg en niveau",
+        "Mbo, niveau 1",
+        "Mbo, niveau 2",
+        "Mbo, niveau 3",
+        "Mbo, niveau 4",
+        "Bol",
+        "Bol, niveau 1",
+        "Bol, niveau 2",
+        "Bol, niveau 3",
+        "Bol, niveau 4",
+        "Bol voltijd",
+        "Bol voltijd, niveau 1",
+        "Bol voltijd, niveau 2",
+        "Bol voltijd, niveau 3",
+        "Bol voltijd, niveau 4",
+        "Bol deeltijd",
+        "Bol deeltijd, niveau 1 en 2",
+        "Bol deeltijd, niveau 3 en 4",
+        "Bbl",
+        "Bbl, niveau 1",
+        "Bbl, niveau 2",
+        "Bbl, niveau 3",
+        "Bbl, niveau 4"
+      ],
+      "Mbo richting en sector": [
+        "Totaal Mbo richting/sector",
+        "Sector landbouw",
+        "Sector zorg en welzijn",
+        "Sector economie",
+        "Sector techniek",
+        "Combinatie van sectoren",
+        "1 Onderwijs",
+        "2 Vormgeving en audiovisuele productie",
+        "3 Handel, administratie en juridische..",
+        "4 ICT",
+        "5 Techniek, industrie en bouw",
+        "6 Landbouw en dieren",
+        "7 Gezondheidszorg en welzijn",
+        "8 Persoonlijke dienstverlening, vervo..",
+        "9 Algemeen"
+      ],
+      "Regio's": [
+        "Nederland",
+        "Noord-Nederland (LD)",
+        "Oost-Nederland (LD)",
+        "West-Nederland (LD)",
+        "Zuid-Nederland (LD)",
+        "Regiokenmerken onbekend",
+        "Vier grootste gemeenten (G4)",
+        "Gemeenten >= 100 000 inwoners (excl. G4)",
+        "Gemeenten < 100 000 inwoners",
+        "Amsterdam",
+        "'s-Gravenhage",
+        "Rotterdam",
+        "Utrecht (gemeente)",
+        "Groningen (PV)",
+        "Friesland (PV)",
+        "Drenthe (PV)",
+        "Overijssel (PV)",
+        "Flevoland (PV)",
+        "Gelderland (PV)",
+        "Utrecht (PV)",
+        "Noord-Holland (PV)",
+        "Zuid-Holland (PV)",
+        "Zeeland (PV)",
+        "Noord-Brabant (PV)",
+        "Limburg (PV)"
+      ],
+      "TotaalDoorstroomLeerlingen_1": "Totaal doorstroom leerlingen (aantal)",
+      "Leerjaar12_2": "Leerjaar 1-2 (aantal)",
+      "Vmbo3Totaal_3": "Vmbo 3 totaal (aantal)",
+      "Totaal_4": "Totaal (aantal)",
+      "LandbouwBKG_5": "Landbouw (b-k-g) (aantal)",
+      "ZorgEnWelzijnBKG_6": "Zorg en welzijn (b-k-g) (aantal)",
+      "EconomieBKG_7": "Economie (b-k-g) (aantal)",
+      "TechniekBKG_8": "Techniek (b-k-g) (aantal)",
+      "CombinatieBKG_9": "Combinatie (b-k-g) (aantal)",
+      "GeenSectorT_10": "Geen sector (t) (aantal)",
+      "Totaal_11": "Totaal (aantal)",
+      "LandbouwBKG_12": "Landbouw (b-k-g) (aantal)",
+      "ZorgEnWelzijnBKG_13": "Zorg en welzijn (b-k-g) (aantal)",
+      "EconomieBKG_14": "Economie (b-k-g) (aantal)",
+      "TechniekBKG_15": "Techniek (b-k-g) (aantal)",
+      "CombinatieBKG_16": "Combinatie (b-k-g) (aantal)",
+      "GeenSectorT_17": "Geen sector (t) (aantal)",
+      "Totaal_18": "Totaal (aantal)",
+      "LandbouwBKG_19": "Landbouw (b-k-g) (aantal)",
+      "ZorgEnWelzijnBKG_20": "Zorg en welzijn (b-k-g) (aantal)",
+      "EconomieBKG_21": "Economie (b-k-g) (aantal)",
+      "TechniekBKG_22": "Techniek (b-k-g) (aantal)",
+      "CombinatieBKG_23": "Combinatie (b-k-g) (aantal)",
+      "GeenSectorT_24": "Geen sector (t) (aantal)",
+      "Totaal_25": "Totaal (aantal)",
+      "Totaal_26": "Totaal (aantal)",
+      "BasisberoepsgerichteLeerweg_27": "Basisberoepsgerichte leerweg (aantal)",
+      "KaderberoepsgerichteLeerweg_28": "Kaderberoepsgerichte leerweg (aantal)",
+      "Totaal_29": "Totaal (aantal)",
+      "GemengdeLeerweg_30": "Gemengde leerweg (aantal)",
+      "TheoretischeLeerweg_31": "Theoretische leerweg (aantal)",
+      "Totaal_32": "Totaal (aantal)",
+      "Totaal_33": "Totaal (aantal)",
+      "BasisberoepsgerichteLeerweg_34": "Basisberoepsgerichte leerweg (aantal)",
+      "KaderberoepsgerichteLeerweg_35": "Kaderberoepsgerichte leerweg (aantal)",
+      "Totaal_36": "Totaal (aantal)",
+      "GemengdeLeerweg_37": "Gemengde leerweg (aantal)",
+      "TheoretischeLeerweg_38": "Theoretische leerweg (aantal)",
+      "Totaal_39": "Totaal (aantal)",
+      "Landbouw_40": "Landbouw (aantal)",
+      "ZorgEnWelzijn_41": "Zorg en welzijn (aantal)",
+      "Economie_42": "Economie (aantal)",
+      "Techniek_43": "Techniek (aantal)",
+      "Combinatie_44": "Combinatie (aantal)",
+      "Totaal_45": "Totaal (aantal)",
+      "Landbouw_46": "Landbouw (aantal)",
+      "ZorgEnWelzijn_47": "Zorg en welzijn (aantal)",
+      "Economie_48": "Economie (aantal)",
+      "Techniek_49": "Techniek (aantal)",
+      "Combinatie_50": "Combinatie (aantal)",
+      "Totaal_51": "Totaal (aantal)",
+      "Landbouw_52": "Landbouw (aantal)",
+      "ZorgEnWelzijn_53": "Zorg en welzijn (aantal)",
+      "Economie_54": "Economie (aantal)",
+      "Techniek_55": "Techniek (aantal)",
+      "Combinatie_56": "Combinatie (aantal)",
+      "Totaal_57": "Totaal (aantal)",
+      "Totaal_58": "Totaal (aantal)",
+      "Landbouw_59": "Landbouw (aantal)",
+      "ZorgEnWelzijn_60": "Zorg en welzijn (aantal)",
+      "Economie_61": "Economie (aantal)",
+      "Techniek_62": "Techniek (aantal)",
+      "Combinatie_63": "Combinatie (aantal)",
+      "TheoretischeLeerweg_64": "Theoretische leerweg (aantal)",
+      "HavoVwo3InclAlgLeerjr_65": "Havo/vwo 3 (incl. alg. leerjr.) (aantal)",
+      "Havo4Totaal_66": "Havo 4 totaal (aantal)",
+      "Havo5Totaal_67": "Havo 5 totaal (aantal)",
+      "Havo5MetDiploma_68": "Havo 5 met diploma (aantal)",
+      "Havo5ZonderDiploma_69": "Havo 5 zonder diploma (aantal)",
+      "Vwo46Totaal_70": "Vwo 4-6 totaal (aantal)",
+      "Vwo6MetDiploma_71": "Vwo 6 met diploma (aantal)",
+      "Vwo46ZonderDiploma_72": "Vwo 4-6 zonder diploma (aantal)",
+      "Praktijkonderwijs_73": "Praktijkonderwijs (aantal)"
+    },
+    "_kolomtypes": {
+      "Geslacht": "dimensie",
+      "Mbo leerweg en niveau": "dimensie",
+      "Mbo richting en sector": "dimensie",
+      "Regio's": "geo-dimensie",
+      "Perioden": "tijd-dimensie",
+      "TotaalDoorstroomLeerlingen_1": "meetwaarde (aantal)",
+      "Leerjaar12_2": "meetwaarde (aantal)",
+      "Vmbo3Totaal_3": "meetwaarde (aantal)",
+      "Totaal_4": "meetwaarde (aantal)",
+      "LandbouwBKG_5": "meetwaarde (aantal)",
+      "ZorgEnWelzijnBKG_6": "meetwaarde (aantal)",
+      "EconomieBKG_7": "meetwaarde (aantal)",
+      "TechniekBKG_8": "meetwaarde (aantal)",
+      "CombinatieBKG_9": "meetwaarde (aantal)",
+      "GeenSectorT_10": "meetwaarde (aantal)",
+      "Totaal_11": "meetwaarde (aantal)",
+      "LandbouwBKG_12": "meetwaarde (aantal)",
+      "ZorgEnWelzijnBKG_13": "meetwaarde (aantal)",
+      "EconomieBKG_14": "meetwaarde (aantal)",
+      "TechniekBKG_15": "meetwaarde (aantal)",
+      "CombinatieBKG_16": "meetwaarde (aantal)",
+      "GeenSectorT_17": "meetwaarde (aantal)",
+      "Totaal_18": "meetwaarde (aantal)",
+      "LandbouwBKG_19": "meetwaarde (aantal)",
+      "ZorgEnWelzijnBKG_20": "meetwaarde (aantal)",
+      "EconomieBKG_21": "meetwaarde (aantal)",
+      "TechniekBKG_22": "meetwaarde (aantal)",
+      "CombinatieBKG_23": "meetwaarde (aantal)",
+      "GeenSectorT_24": "meetwaarde (aantal)",
+      "Totaal_25": "meetwaarde (aantal)",
+      "Totaal_26": "meetwaarde (aantal)",
+      "BasisberoepsgerichteLeerweg_27": "meetwaarde (aantal)",
+      "KaderberoepsgerichteLeerweg_28": "meetwaarde (aantal)",
+      "Totaal_29": "meetwaarde (aantal)",
+      "GemengdeLeerweg_30": "meetwaarde (aantal)",
+      "TheoretischeLeerweg_31": "meetwaarde (aantal)",
+      "Totaal_32": "meetwaarde (aantal)",
+      "Totaal_33": "meetwaarde (aantal)",
+      "BasisberoepsgerichteLeerweg_34": "meetwaarde (aantal)",
+      "KaderberoepsgerichteLeerweg_35": "meetwaarde (aantal)",
+      "Totaal_36": "meetwaarde (aantal)",
+      "GemengdeLeerweg_37": "meetwaarde (aantal)",
+      "TheoretischeLeerweg_38": "meetwaarde (aantal)",
+      "Totaal_39": "meetwaarde (aantal)",
+      "Landbouw_40": "meetwaarde (aantal)",
+      "ZorgEnWelzijn_41": "meetwaarde (aantal)",
+      "Economie_42": "meetwaarde (aantal)",
+      "Techniek_43": "meetwaarde (aantal)",
+      "Combinatie_44": "meetwaarde (aantal)",
+      "Totaal_45": "meetwaarde (aantal)",
+      "Landbouw_46": "meetwaarde (aantal)",
+      "ZorgEnWelzijn_47": "meetwaarde (aantal)",
+      "Economie_48": "meetwaarde (aantal)",
+      "Techniek_49": "meetwaarde (aantal)",
+      "Combinatie_50": "meetwaarde (aantal)",
+      "Totaal_51": "meetwaarde (aantal)",
+      "Landbouw_52": "meetwaarde (aantal)",
+      "ZorgEnWelzijn_53": "meetwaarde (aantal)",
+      "Economie_54": "meetwaarde (aantal)",
+      "Techniek_55": "meetwaarde (aantal)",
+      "Combinatie_56": "meetwaarde (aantal)",
+      "Totaal_57": "meetwaarde (aantal)",
+      "Totaal_58": "meetwaarde (aantal)",
+      "Landbouw_59": "meetwaarde (aantal)",
+      "ZorgEnWelzijn_60": "meetwaarde (aantal)",
+      "Economie_61": "meetwaarde (aantal)",
+      "Techniek_62": "meetwaarde (aantal)",
+      "Combinatie_63": "meetwaarde (aantal)",
+      "TheoretischeLeerweg_64": "meetwaarde (aantal)",
+      "HavoVwo3InclAlgLeerjr_65": "meetwaarde (aantal)",
+      "Havo4Totaal_66": "meetwaarde (aantal)",
+      "Havo5Totaal_67": "meetwaarde (aantal)",
+      "Havo5MetDiploma_68": "meetwaarde (aantal)",
+      "Havo5ZonderDiploma_69": "meetwaarde (aantal)",
+      "Vwo46Totaal_70": "meetwaarde (aantal)",
+      "Vwo6MetDiploma_71": "meetwaarde (aantal)",
+      "Vwo46ZonderDiploma_72": "meetwaarde (aantal)",
+      "Praktijkonderwijs_73": "meetwaarde (aantal)"
+    },
+    "_dimensie_sleutels": {
+      "Geslacht": "Geslacht",
+      "Mbo leerweg en niveau": "MboLeerwegEnNiveau",
+      "Mbo richting en sector": "MboRichtingEnSector",
+      "Regio's": "RegioS",
+      "Perioden": "Perioden"
+    },
+    "_periode_waarden": [
+      "2004/'05 naar 2005/'06",
+      "2010/'11 naar 2011/'12"
+    ],
+    "_verrijking": {
+      "versie": 2,
+      "inputhash": "6ffd278270e3c003",
+      "bronrevisie": "50c26717ac7b0c8a"
+    }
   }
 ]

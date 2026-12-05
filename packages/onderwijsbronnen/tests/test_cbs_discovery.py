@@ -10,6 +10,27 @@ import pytest
 from sector import classificeer_sector, is_toegelaten
 import discovery_diff as dd
 
+# Triage van 19-11-2026 op #1056: 9 toevoegen, 12 besluit nodig, 47 niet toevoegen.
+TOEGEVOEGD_1056 = {"70943ned", "70961ned", "71037ned", "71055ned", "83539NED", "83540NED",
+                   "71892ned", "71893ned", "71894ned"}
+BESLUIT_NODIG_1056 = {"70784ned", "70790ned", "80450ned", "80451ned", "80452ned", "80459ned", "80460ned",
+                      "80461ned", "71291ned", "71292ned", "71293ned", "71294ned"}
+AFGEWEZEN_1056 = {
+    # actief
+    "83861NED", "85163NED", "85539NED", "85900NED", "86092NED", "86296NED",
+    # ho, vervangen door een catalogustabel
+    "83538NED", "83811NED", "83812NED", "83813NED", "83814NED", "83090NED", "83091NED",
+    # vsv
+    "71303ned", "71304ned", "71305ned", "71306ned", "71307ned", "71308ned",
+    "71295ned", "71296ned", "71297ned", "71298ned", "71299ned",
+    "84781NED", "84782NED", "84555NED", "83729NED", "80604ned", "80605ned",
+    # leven lang leren, bedrijfsopleidingen en cursussen
+    "03736ned", "37931NED", "37945gld", "71254ned", "71514ned", "70676ned", "70987ned", "70988ned",
+    "84277NED", "84279NED", "80463ned", "82107NED", "82108NED", "82116NED", "83143NED", "83144NED",
+    # Caribisch Nederland
+    "81869NED",
+}
+
 
 class TestClassificatie:
     @pytest.mark.parametrize("titel, klasse", [
@@ -134,6 +155,24 @@ class TestDiff:
         ids = {k.upper() for k in dd.BEOORDEELDE_TABEL_IDS}
         assert {"83861NED", "85163NED", "85539NED", "85900NED", "86092NED", "86296NED"} <= ids
         assert all(dd.BEOORDEELDE_TABEL_IDS.values()), "elke afwijzing heeft een reden"
+
+    def test_de_47_afgewezen_tabellen_van_de_triage_staan_in_de_lijst(self):
+        """De triage van 19-11 (#1056) wees 47 tabellen af: de zes actieve en 41 historische, elk met een reden."""
+        ids = {k.upper() for k in dd.BEOORDEELDE_TABEL_IDS}
+        assert {t.upper() for t in AFGEWEZEN_1056} <= ids
+        assert len(AFGEWEZEN_1056) == 47 and len(ids) == 47
+        assert all(reden.strip() for reden in dd.BEOORDEELDE_TABEL_IDS.values())
+
+    def test_besluit_nodig_en_toegevoegd_staan_niet_in_de_lijst(self):
+        """De 12 tabellen die op een besluit wachten blijven gemeld; de 9 toegevoegde staan in de catalogus."""
+        ids = {k.upper() for k in dd.BEOORDEELDE_TABEL_IDS}
+        assert not ids & {t.upper() for t in BESLUIT_NODIG_1056 | TOEGEVOEGD_1056}
+
+    def test_besluit_nodig_staat_niet_in_de_catalogus(self):
+        from onderwijsbronnen import cbs
+        catalogus = {r["_cbs_id"].upper() for r in cbs.catalog()}
+        assert not catalogus & {t.upper() for t in BESLUIT_NODIG_1056}
+        assert {t.upper() for t in TOEGEVOEGD_1056} <= catalogus
 
     def test_afwijking_van_curatie_gemeld(self):
         rec = _rec("A1NED", "Primair onderwijs; leerlingen", onderwijstype=("MBO",), thema="")

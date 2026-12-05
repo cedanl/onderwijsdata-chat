@@ -1,15 +1,15 @@
 {
-  "catalogus_digest": "86385a4a6214",
+  "catalogus_digest": "6737cb6173f5",
   "catalogusversie": [
     {
       "pakket": "onderwijsbronnen",
       "versie": "0.11.2",
       "commit": null,
       "manifest": {
-        "catalogusrevisie": "ed98731161f26d72",
+        "catalogusrevisie": "96b19f68134b2de9",
         "consistent": true,
-        "aantal": 270,
-        "laatste_succesvolle_controle": "2026-11-26",
+        "aantal": 279,
+        "laatste_succesvolle_controle": "2026-12-05",
         "versheid": {
           "oudste_controle": "2026-10-21",
           "zonder_controle": 0,
@@ -22,7 +22,7 @@
     }
   ],
   "dataset_counts": {
-    "CBS": 132,
+    "CBS": 141,
     "DUO": 15,
     "RIO": 8
   },
@@ -32,8 +32,12 @@
     "37742CHV",
     "70006NED",
     "70007NED",
+    "70943ned",
+    "70961ned",
     "70962ned",
+    "71037ned",
     "71054ned",
+    "71055ned",
     "71063ned",
     "71064ned",
     "71065ned",
@@ -61,6 +65,9 @@
     "71825ned",
     "71826ned",
     "71827ned",
+    "71892ned",
+    "71893ned",
+    "71894ned",
     "71895ned",
     "71896ned",
     "71897ned",
@@ -92,6 +99,8 @@
     "83285NED",
     "83286NED",
     "83305NED",
+    "83539NED",
+    "83540NED",
     "83599NED",
     "83815NED",
     "83828NED",
@@ -188,7 +197,7 @@
     "uwv-open-match-data",
     "voprognoses"
   ],
-  "gemeten_op": "2026-12-04",
+  "gemeten_op": "2026-12-05",
   "metingen": {
     "mbo/ontwikkel": {
       "n": 22,

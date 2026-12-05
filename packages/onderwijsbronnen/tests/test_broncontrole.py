@@ -204,3 +204,16 @@ def test_ping_rio_vraagt_alleen_lijstresources(tmp_path):
     client = Client()
     assert bc.ping_rio(client, pad) == {"erkenningen": 200, "opleidingen": 0}
     assert all("/api/rio/v3/" in u for u in client.urls) and not any("contactadressen" in u for u in client.urls)
+
+
+def test_beoordeelde_duo_dataset_wordt_niet_meer_als_nieuw_gemeld():
+    """Een al afgewezen CKAN-dataset (#1193) komt niet elke week terug; een echt nieuwe valt nog op."""
+    assert bc.BEOORDEELDE_DUO_IDS["mbo-erkende-opleidingscodes"].strip()
+    _, meld = run(None, [pkg("a"), pkg("mbo-erkende-opleidingscodes"), pkg("echt-nieuw")], ["a"])
+    assert not any("mbo-erkende-opleidingscodes" in m for m in meld)
+    assert any("nieuwe dataset" in m and "echt-nieuw" in m for m in meld)
+
+
+def test_beoordeelde_duo_ids_staan_niet_in_de_catalogus():
+    """Een afgewezen dataset is geen catalogusdataset: anders zou de lijst een echte verwijdering verbergen."""
+    assert not set(bc.BEOORDEELDE_DUO_IDS) & bc._catalogus_ids()
