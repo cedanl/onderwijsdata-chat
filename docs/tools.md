@@ -105,7 +105,9 @@ Open slots herkent de app zelf, vóór het model de vraag ziet (`agent/vaste_vra
   definitie en populatie telt; een uitvalvraag over hbo of wo krijgt geen formulier: de systeemprompt laat het model
   zeggen dat de app geen uitvalcijfer voor hbo/wo heeft, geen eigen percentage uit de CBS-cohorten rekenen ("uit het hbo
   op peilmoment" telt de overstap naar het wo mee) en verwijzen naar de Factsheet Studiesucces van de Vereniging
-  Hogescholen), **vacatures**
+  Hogescholen; die verwijzing komt ook bij een vage vraag ("Wat is de uitval?") met een hbo- of wo-profiel, en een
+  jaartal ernaast maakt haar geen weigering; noemt het model er een eigen percentage of een weigerzin bij, dan komt
+  een vast antwoord uit code met dezelfde verwijzing), **vacatures**
   (openstaand of ontstaan, met elk een eigen uitsplitsing), **prognose** (ROA: prognose of wat schoolverlaters doen,
   per niveau of sector, regio) en **personeel** (medewerkers, personeel, fte of hoogleraren van een universiteit, alleen
   met `ENABLE_WO_PERSONEEL`: met of zonder het HOOP-gebied Gezondheid, "Met Gezondheid (zoals het kopcijfer van UNL)"
