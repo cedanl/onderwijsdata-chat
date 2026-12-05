@@ -1473,6 +1473,12 @@ Een kandidaat valt af als ze
 - bij een antwoord over één instelling over de instellingen heen vraagt ("per instelling", "welke instellingen",
   "alle instellingen"), of naar de provincie, gemeente, regio of plaats van haar vestigingen.
 
+Bij een antwoord over één instelling noemt elke vervolgvraag die instelling, of zegt ze zelf dat ze verbreedt
+("landelijk", "alle instellingen", "in Nederland"). Een kandidaat zonder een van beide laat de instelling niet stil los:
+de app zet haar erin ("Wat is de meest voorkomende vooropleiding bij mbo-instromers bij Albeda?"), of laat de vraag
+afvallen als ze een andere instelling noemt. De naam telt ook zonder lidwoord of rechtsvorm en bij een bekende afkorting
+("TU Delft"). De verklarende stap hieronder noemt de instelling al en blijft zoals ze is.
+
 Een vervolgvraag die zelf een jaar of een reeks noemt ("… in 2024/25", "… van 2019/20 tot en met 2024/25"), blijft.
 Op een waarom-vraag zet de app vooraan een verklarende stap, in code uit de afbakening: bij één instelling het
 landelijke verloop in haar onderwijs over dezelfde jaren, landelijk een uitsplitsing naar vooropleiding (als het

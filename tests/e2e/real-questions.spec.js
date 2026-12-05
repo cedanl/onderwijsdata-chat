@@ -15,7 +15,8 @@
  * ("kritiek …: 14 van 15 gehaald; rood: …"); eval-teardown.js schrijft ze uit de runs van alle workers (runlog.js).
  * Een case met expected.must_call toetst ook de toolaanroepen met hun argumenten (#1243); de uitslag per assertie staat
  * in de log ("Toolasserties: …") en in eval_results/must_call-<datum>.json. Een case met expected.formulier toetst de
- * vragen van het formulier (#1331); de uitslag staat in de log ("Formulier: …"), elke misser in de fouten.
+ * vragen van het formulier (#1331); de uitslag staat in de log ("Formulier: …"), elke misser in de fouten. Een case met
+ * expected.vervolgvragen toetst de vervolgknoppen van message_end (vervolgasserties.js); de log zegt "Vervolgvragen: …".
  */
 import { test, expect } from 'playwright/test'
 import { readFileSync } from 'node:fs'
@@ -73,6 +74,7 @@ test.describe('Productie-vragen (evaluatie)', () => {
         if (ev.expected.foutcategorie) console.log(`Foutcategorie bij falen: ${ev.expected.foutcategorie} (bron: ${ev.expected.bron_versie})`)
         if (scores.must_call) console.log(`Toolasserties: ${JSON.stringify(scores.must_call)}`)
         if (scores.formulier) console.log(`Formulier: ${JSON.stringify(scores.formulier)}`)
+        if (scores.vervolgvragen) console.log(`Vervolgvragen: ${JSON.stringify(r.vervolgvragen)} → ${JSON.stringify(scores.vervolgvragen)}`)
         if (ev.expected.must_refuse) {
           console.log(`Weigert: ${scores.refused}; verzonnen getallen: ${scores.fabricated.join(', ') || 'geen'}`)
           console.log(`ANTWOORD (400 chars):\n${r.content.slice(0, 400)}`)

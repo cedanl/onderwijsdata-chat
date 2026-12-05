@@ -1033,7 +1033,8 @@ def test_bij_een_instelling_vervalt_de_verklarende_stap_als_het_antwoord_al_naas
     gekozen = vervolgvragen.kies(steps, _ALBEDA.vraag, [], tekst=tekst, afbakening=_ALBEDA)
 
     assert not any("landelijk" in v.lower() and "vergeleken met albeda" in v.lower() for v in gekozen)
-    assert gekozen[0] == "A1?"
+    # De gewone kandidaat noemt Albeda (#1351, AC1).
+    assert gekozen[0] == "A1 bij Albeda?"
     assert vervolgvragen.verklarende_vraag(_ALBEDA, tekst) is None
 
 
@@ -1174,3 +1175,117 @@ def test_onder_rendement_na_5_jaar_geen_andere_termijn_en_wel_de_contextknoppen(
 
     assert gekozen == [*context, "Hoe verschilt rendement per studierichting en startjaar?"]
     assert not any(gespreksafbakening.termijnen(v) - {5} for v in gekozen)
+
+
+# --- bij één instelling noemt elke vervolgvraag haar, of zegt ze dat ze verbreedt (#1351, AC1) ---
+
+_ALBEDA_TECHNIEK = Gespreksafbakening(vraag=_WAAROM, sectoren=frozenset({"mbo"}), instellingen=("Albeda",))
+# De vragen uit de regressie-audit van 2026-12-05: de eerste twee lieten Albeda stil los.
+_ZONDER_ALBEDA = (
+    "Hoe verschilt het aantal eerstejaars in de techniek in het mbo naar vooropleiding?",
+    "Wat is de meest voorkomende vooropleiding bij mbo-instromers?",
+)
+_LANDELIJK = "Hoeveel mbo-studenten zijn er landelijk?"
+
+
+def _noemt_of_verbreedt(vraag: str, naam: str) -> bool:
+    return naam.casefold() in vraag.casefold() or bool(
+        re.search(r"landelijk|alle instellingen|in nederland", vraag, re.IGNORECASE)
+    )
+
+
+def test_bij_een_instelling_noemt_elke_vervolgvraag_haar_of_verbreedt(monkeypatch):
+    lijst = {"duo-a": (*_ZONDER_ALBEDA, _LANDELIJK)}
+    monkeypatch.setattr(vervolgvragen, "_beantwoordbaar", lambda dataset_id: lijst.get(dataset_id, ()))
+    steps = [("get_duo_data", _laad("duo:duo-a:0", "duo-a"))]
+    telvraag = Gespreksafbakening(
+        vraag="Hoeveel eerstejaars in de techniek?", sectoren=frozenset({"mbo"}), instellingen=("Albeda",)
+    )
+
+    gekozen = vervolgvragen.kies(steps, telvraag.vraag, [], afbakening=telvraag)
+
+    assert gekozen == [
+        "Hoe verschilt het aantal eerstejaars in de techniek in het mbo naar vooropleiding bij Albeda?",
+        "Wat is de meest voorkomende vooropleiding bij mbo-instromers bij Albeda?",
+        _LANDELIJK,
+    ]
+    assert all(_noemt_of_verbreedt(v, "Albeda") for v in gekozen)
+
+
+def test_de_waarom_vraag_bij_albeda_houdt_albeda_vast_en_de_verklarende_stap_blijft(monkeypatch):
+    lijst = {"duo-a": (*_ZONDER_ALBEDA, _LANDELIJK)}
+    monkeypatch.setattr(vervolgvragen, "_beantwoordbaar", lambda dataset_id: lijst.get(dataset_id, ()))
+    steps = [("get_duo_data", _laad("duo:duo-a:0", "duo-a"))]
+
+    gekozen = vervolgvragen.kies(steps, _WAAROM, [], afbakening=_ALBEDA_TECHNIEK)
+
+    assert gekozen == [
+        "Hoe ontwikkelde het aantal eerstejaars in de techniek zich landelijk in het mbo, vergeleken met Albeda?",
+        "Hoe verschilt het aantal eerstejaars in de techniek in het mbo naar vooropleiding bij Albeda?",
+        "Wat is de meest voorkomende vooropleiding bij mbo-instromers bij Albeda?",
+    ]
+    assert all(_noemt_of_verbreedt(v, "Albeda") for v in gekozen)
+
+
+@pytest.mark.parametrize(
+    ("vraag", "verwacht"),
+    [
+        (
+            _ZONDER_ALBEDA[0],
+            "Hoe verschilt het aantal eerstejaars in de techniek in het mbo naar vooropleiding bij Albeda?",
+        ),
+        (_ZONDER_ALBEDA[1], "Wat is de meest voorkomende vooropleiding bij mbo-instromers bij Albeda?"),
+        (_LANDELIJK, _LANDELIJK),
+        ("Hoeveel studenten telt het mbo in Nederland?", "Hoeveel studenten telt het mbo in Nederland?"),
+        ("Hoeveel eerstejaars had ALBEDA in 2024/25?", "Hoeveel eerstejaars had ALBEDA in 2024/25?"),
+        ("Rendement binnen 7 jaar vergeleken met 5 jaar", "Rendement binnen 7 jaar vergeleken met 5 jaar bij Albeda"),
+    ],
+)
+def test_houd_instelling_vast_zet_de_instelling_erin_tenzij_ze_er_al_staat_of_de_vraag_verbreedt(vraag, verwacht):
+    assert vervolgvragen.houd_instelling_vast(vraag, _ALBEDA_TECHNIEK) == verwacht
+
+
+def test_houd_instelling_vast_herkent_de_naam_zonder_rechtsvorm_of_lidwoord_en_een_alias():
+    tud = Gespreksafbakening(instellingen=("Technische Universiteit Delft",))
+    assert vervolgvragen.houd_instelling_vast("Hoeveel eerstejaars had de TU Delft?", tud) == (
+        "Hoeveel eerstejaars had de TU Delft?"
+    )
+    stichting = Gespreksafbakening(instellingen=("Stichting Hogeschool Utrecht",))
+    assert vervolgvragen.houd_instelling_vast("Hoeveel studenten telt Hogeschool Utrecht?", stichting) == (
+        "Hoeveel studenten telt Hogeschool Utrecht?"
+    )
+
+
+def test_een_vraag_die_een_andere_instelling_noemt_valt_af(monkeypatch):
+    monkeypatch.setattr("tools.instelling.genoemde_namen", lambda vraag: {"Zadkine"} if "Zadkine" in vraag else set())
+
+    assert vervolgvragen.houd_instelling_vast("Hoeveel eerstejaars had Zadkine?", _ALBEDA_TECHNIEK) is None
+    # Landelijk naast een andere instelling verbreedt, en blijft.
+    assert vervolgvragen.houd_instelling_vast("Hoe verhoudt Zadkine zich landelijk?", _ALBEDA_TECHNIEK) == (
+        "Hoe verhoudt Zadkine zich landelijk?"
+    )
+
+
+@pytest.mark.parametrize(
+    "afbakening",
+    [
+        None,
+        Gespreksafbakening(vraag=_WAAROM, sectoren=frozenset({"mbo"})),
+        Gespreksafbakening(vraag=_WAAROM, sectoren=frozenset({"mbo"}), instellingen=("Albeda", "Zadkine")),
+    ],
+    ids=["zonder-afbakening", "zonder-instelling", "twee-instellingen"],
+)
+def test_zonder_een_enkele_instelling_blijft_de_vraag_ongewijzigd(afbakening):
+    for vraag in (*_ZONDER_ALBEDA, _LANDELIJK):
+        assert vervolgvragen.houd_instelling_vast(vraag, afbakening) == vraag
+
+
+def test_een_eerder_getoonde_vraag_komt_ook_met_de_instelling_erin_niet_terug(monkeypatch):
+    lijst = {"duo-a": _ZONDER_ALBEDA}
+    monkeypatch.setattr(vervolgvragen, "_beantwoordbaar", lambda dataset_id: lijst.get(dataset_id, ()))
+    steps = [("get_duo_data", _laad("duo:duo-a:0", "duo-a"))]
+    telvraag = Gespreksafbakening(vraag="Hoeveel eerstejaars?", sectoren=frozenset({"mbo"}), instellingen=("Albeda",))
+
+    gekozen = vervolgvragen.kies(steps, telvraag.vraag, [_ZONDER_ALBEDA[0]], afbakening=telvraag)
+
+    assert gekozen == ["Wat is de meest voorkomende vooropleiding bij mbo-instromers bij Albeda?"]
