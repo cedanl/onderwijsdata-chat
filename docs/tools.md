@@ -185,7 +185,8 @@ Past geen maat, of weigert `get_maat` (bijvoorbeeld een onbekende instelling), d
 
 1. Laad elke bron via route 1 of 2. Met Geavanceerd eerst de plankaart (zie "Vóór de route").
 2. Alleen met een gedeelde sleutel (`koppelbaar_via` van beide datasets): `koppel_data(data_key, andere_key,
-   sleutels)` koppelt direct in code, zonder `relatie`-ronde ervoor (#1452). Zonder gedeelde sleutel koppelt het model
+   sleutels)` koppelt direct in code, zonder `relatie`-ronde ervoor: die ronde kost een modelaanroep en voegt bij een
+   bekende sleutel niets toe. Zonder gedeelde sleutel koppelt het model
    niet en antwoordt het per bron apart. Een eigen `merge`, `join` of `concat` van twee keys
    in `run_analysis` wordt vooraf geweigerd: die verloor rijen zonder match. Moet een bron eerst per instelling
    opgeteld worden, dan doet elke bron dat in een eigen `run_analysis`-stap (één key, een eigen `analysis:`-key) en
@@ -1118,7 +1119,8 @@ niet met een eigen `merge` of `how="left"` in `run_analysis`; een rij zonder mat
 nooit 0, en geen `dropna` of inner join. De tool koppelt niets; de kandidaten staan in het log
 (`RELATIE kandidaten=…`, zonder waarden) en de koppeling zelf is de volgende stap, `koppel_data`. Het model vraagt
 `relatie` niet vóór elke koppeling: met een gedeelde sleutel uit `koppelbaar_via` koppelt het direct, en `relatie` is
-het herstel na een mislukte koppeling of om te zien hoe sleutelwaarden vertalen (#1452).
+het herstel na een mislukte koppeling of om te zien hoe sleutelwaarden vertalen. Zo kost een koppeling met bekende
+sleutels geen extra modelronde.
 
 ---
 
