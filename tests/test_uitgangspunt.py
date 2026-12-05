@@ -730,3 +730,67 @@ def test_geen_bachelorstarters_in_de_constanten_en_de_module():
     assert "bachelorstarters" not in diplomas.UITGANGSPUNT_HO
     assert "bachelorstarters" not in (diplomas.__doc__ or "")
     assert diplomas.UITGANGSPUNT_MBO == "diplomaresultaat: geen rendement van starters"
+
+
+# --- #1451: een sector van get_maat staat er niet nog een keer als CBS-label ---
+
+
+def _sector_85423(sector: str, code: str, label: str, fase: tuple[str, str] = ("A045745", "Opleidingsfase totaal")):
+    """Een get_maat-stap op 85423NED met haar selectie: Onderwijssoort ligt vast op het label van de sector."""
+    key = f"cbs:85423NED:{sector}"
+    df = pd.DataFrame(
+        {
+            "Onderwijssoort": [code],
+            "Onderwijssoort_label": [label],
+            "Opleidingsfase": [fase[0]],
+            "Opleidingsfase_label": [fase[1]],
+            "Perioden": ["2024SJ00"],
+            "Perioden_label": ["2024/'25"],
+            "TotaalIngeschrevenen_1": [500000],
+        }
+    )
+    cbs.register_dimensions("85423NED", ["Onderwijssoort", "Opleidingsfase", "Perioden"])
+    store.put(key, df, KeyMeta(bron="cbs", dataset="85423NED", periodekolom="Perioden", schooljaren=(2024,)))
+    recept = {"bron": "cbs", "dataset": "85423NED"}
+    return _maat(data_key=key, sector=sector, maat="deelnemers_ho_landelijk", recept=recept)
+
+
+def test_een_sector_van_get_maat_staat_er_niet_nog_een_keer_als_cbs_label():
+    steps = [
+        _sector_85423("hbo", "A025294", "Hoger beroepsonderwijs"),
+        _sector_85423("wo", "A025297", "Wetenschappelijk onderwijs"),
+    ]
+    regel = uitgangspunt("Hoeveel studenten zijn er?", "Antwoord.", steps) or ""
+
+    assert regel.startswith("**Uitgangspunt:** hbo · wo"), regel
+    assert "Hoger beroepsonderwijs" not in regel and "Wetenschappelijk onderwijs" not in regel
+
+
+def test_een_cbs_label_dat_geen_sector_herhaalt_blijft():
+    steps = [
+        _sector_85423("hbo", "A025294", "Hoger beroepsonderwijs", ("A045741", "Bachelor")),
+        _sector_85423("wo", "A025297", "Wetenschappelijk onderwijs", ("A045741", "Bachelor")),
+    ]
+    regel = uitgangspunt("Hoeveel studenten zijn er?", "Antwoord.", steps) or ""
+
+    assert "hbo · wo" in regel and "Bachelor" in regel, regel
+    assert "Hoger beroepsonderwijs" not in regel
+
+
+def test_een_cbs_sectorlabel_zonder_sector_van_get_maat_blijft():
+    """Zonder get_maat legt het label de sector vast: dan is het geen herhaling."""
+    key = "cbs:85423NED:eigen"
+    df = pd.DataFrame(
+        {
+            "Onderwijssoort": ["A025294"],
+            "Onderwijssoort_label": ["Hoger beroepsonderwijs"],
+            "Perioden": ["2024SJ00"],
+            "Perioden_label": ["2024/'25"],
+            "TotaalIngeschrevenen_1": [500000],
+        }
+    )
+    cbs.register_dimensions("85423NED", ["Onderwijssoort", "Perioden"])
+    store.put(key, df, KeyMeta(bron="cbs", dataset="85423NED", periodekolom="Perioden", schooljaren=(2024,)))
+
+    regel = uitgangspunt("Hoeveel studenten zijn er?", "Antwoord.", [_stap(key, "get_cbs_data")]) or ""
+    assert "Hoger beroepsonderwijs" in regel, regel

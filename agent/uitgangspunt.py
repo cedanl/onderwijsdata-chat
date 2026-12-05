@@ -29,7 +29,8 @@ onderaan zette.
 
 Een antwoord in het Engels krijgt de kop "**Starting point:**" en de marker "assumption:" (#1376); de taal is die van
 het antwoord, en bij twijfel die van de vraag (agent/antwoordtaal.py). De Nederlandse regel "Niet meegeteld:" die de
-app erboven zet, telt daarbij niet mee (#1389): anders las een kort Engels antwoord als Nederlands. Het model schrijft
+app erboven zet, het Telling-blok met de teldefinitie van de bron en de regels eronder tellen daarbij niet mee (#1389):
+anders las een Engels antwoord als Nederlands. Het model schrijft
 daar "**Assumption:**" in plaats van "**Aanname:**"; beide gaan de regel in. De onderdelen uit code blijven Nederlands, zoals de rest van de app.
 
 Op "Wat is de instroom?" met "Laatste beschikbare jaar" noemde het antwoord alleen 2025/26, maar de regel de jaren van
@@ -52,10 +53,12 @@ from tools.schemas import TOOL_GET_MAAT, TOOL_GET_RIO_DATA, TOOL_GET_RIO_INSTELL
 from tools.store import KeyMeta
 
 from .antwoordtaal import taal
-from .dimensielabels import vaste_waarden
+from .dimensielabels import herhaalt_sector, vaste_waarden
 from .grounding import bewijs_getallen, checked_numbers, getallen_met_positie
 from .niet_meegeteld import zonder_regel as zonder_niet_meegeteld
+from .onder_antwoord import zonder_regels as zonder_onder_antwoord
 from .selectie import SCHEIDING, bladeren, keten, laadkey, periode_in_woorden, stapkeys
+from .telling import zonder_telling
 from .telprofielen.diplomas import uitgangspunt_delen as rendement_delen
 
 KOP = "**Uitgangspunt:**"
@@ -330,7 +333,13 @@ def _delen(afbakening: _Afbakening, vraag: str, tekst: str, met_instellingen: bo
         _Deel(f"{naam} ({code})" if naam else code, _woord_in(tekst, naam) or _woord_in(tekst, code))
         for code, naam in (afbakening.instellingen.items() if met_instellingen else ())
     ]
-    delen += [_Deel(waarde, _woord_in(vraag, waarde)) for waarde in afbakening.waarden]
+    # Een CBS-label dat een sector van get_maat voluit herhaalt, valt weg: "hbo · wo", niet ook "Hoger
+    # beroepsonderwijs · Wetenschappelijk onderwijs" (#1451).
+    delen += [
+        _Deel(waarde, _woord_in(vraag, waarde))
+        for waarde in afbakening.waarden
+        if not herhaalt_sector(waarde, afbakening.waarden)
+    ]
     # Een niveau dat de gebruiker zelf noemde, is geen aanname: het komt er niet in, ook niet naast iets ongenoemds.
     delen += [_Deel(niveau, False) for niveau in afbakening.niveaus if not _niveau_genoemd(vraag, niveau)]
     delen += [
@@ -455,6 +464,15 @@ def _vestigingsdeel(vraag: str, tekst: str, steps: list[tuple[str, str]]) -> str
     return VESTIGING_MET_PLAATS if plaats else VESTIGING
 
 
+def _modeltekst(tekst: str) -> str:
+    """Wat het model schreef, voor de taal van de regel: zonder de Nederlandse blokken uit code (#1389).
+
+    De regel "Niet meegeteld:" erboven, het Telling-blok eronder (met de lange Nederlandse teldefinitie van DUO) en de
+    regels onder het antwoord. Een Engels antwoord met zo'n blok las anders als Nederlands.
+    """
+    return zonder_onder_antwoord(zonder_telling(zonder_niet_meegeteld(tekst)))
+
+
 def uitgangspunt(vraag: str, tekst: str, steps: list[tuple[str, str]]) -> str | None:
     """De Uitgangspunt-regel, of None als de selectie niets vastlegt, de gebruiker alles al noemde en het model geen
     aanname schreef.
@@ -465,8 +483,7 @@ def uitgangspunt(vraag: str, tekst: str, steps: list[tuple[str, str]]) -> str | 
     en bij een antwoord met data wat een gekozen rendement is (#1333), en dat het per instelling telt als de vraag
     naar vestigingen vraagt (#1353). Een Engels antwoord krijgt de Engelse kop en marker (#1376).
     """
-    # De taal van wat het model schreef: de Nederlandse regel "Niet meegeteld:" uit code telt niet mee (#1389).
-    engels = (taal(zonder_niet_meegeteld(tekst)) or taal(vraag)) == "en"
+    engels = (taal(_modeltekst(tekst)) or taal(vraag)) == "en"
     tekst, aannames = _zonder_aannames(tekst) if steps else (tekst, [])
     marker = AANNAME_EN if engels else AANNAME
     vestiging = _vestigingsdeel(vraag, tekst, steps) if steps else None

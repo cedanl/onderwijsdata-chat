@@ -158,13 +158,16 @@ def antwoordcontrole(
     getalcontrole: Callable[[str, list[str]], list[Probleem]] | None = None,
     verklaring_gevraagd: bool = True,
     verslag: dict[str, str] | None = None,
+    taalvraag: str | None = None,
 ) -> Callable[[str, list[str]], list[str]]:
     """De controle van een antwoord tegen de data van dit gesprek, voor tool_loop.
 
     `verklaring_gevraagd`: vroeg de gebruiker om een verklaring (#1036); zonder verzoek is elk vermoeden een probleem,
     met verzoek alleen een vermoeden buiten het blok "Niet uit de data". `run` geeft het altijd mee.
     `verslag`: krijgt na elke controle per controle wat ze gaf (ok, zacht, hard, niet gecontroleerd), dus na de laatste
-    die van het antwoord dat de gebruiker ziet; daaruit komt de regel "Wat is gecontroleerd" (#1260)."""
+    die van het antwoord dat de gebruiker ziet; daaruit komt de regel "Wat is gecontroleerd" (#1260).
+    `taalvraag`: de tekst waarop de taalcontrole de taal van de vraag leest, na een formulier de vraag met haar keuzes
+    (#1449); zonder is dat `vraag`."""
     getalcontrole = getalcontrole or maak_getalcontrole(earlier, said_by_user)
 
     def ongedekte_getallen(text: str, tool_results: list[str]) -> list[str]:
@@ -210,7 +213,7 @@ def antwoordcontrole(
             (ongedekte_oorzaak, (text, tool_results, verklaring_gevraagd, True), False),
             (ontbrekende_grafiek, (vraag, text, tool_results, data_keys), False),
             (metatekst, (text,), False),
-            (verkeerde_antwoordtaal, (vraag, gelezen), False),
+            (verkeerde_antwoordtaal, (vraag if taalvraag is None else taalvraag, gelezen), False),
             # Op de tekst na de omzetting naar de je-vorm, zoals in _antwoordtekst (#536).
             (overgebleven_u_vorm, (gelezen, taal(gelezen)), False),
         ]

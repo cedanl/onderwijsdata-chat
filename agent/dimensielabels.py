@@ -37,6 +37,20 @@ _STUDENTEN = re.compile(r"\bstudenten\b", re.IGNORECASE)
 _LEERLINGWOORD = re.compile(r"\bleerlingen\b", re.IGNORECASE)
 
 
+# Het CBS-label van een sector die get_maat ook kort noemt (85423NED Onderwijssoort, #1451): naast "hbo" is
+# "Hoger beroepsonderwijs" een herhaling.
+_SECTORLABELS = {
+    "hbo": "hoger beroepsonderwijs",
+    "wo": "wetenschappelijk onderwijs",
+    "mbo": "middelbaar beroepsonderwijs",
+}
+
+
+def herhaalt_sector(label: str, sectoren: list[str]) -> bool:
+    """Is `label` het voluit geschreven CBS-label van een van deze sectoren ("hbo", "wo", "mbo")?"""
+    return label.strip().casefold() in {_SECTORLABELS.get(s.strip().casefold()) for s in sectoren}
+
+
 def _bladeren(tool_results: list[str]) -> list[str]:
     """De CBS-keys van de beurt waar geen andere key van de beurt van is afgeleid: de selectie."""
     return bladeren([k for k in data_keys(tool_results) if k.startswith("cbs:")])

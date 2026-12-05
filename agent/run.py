@@ -512,13 +512,17 @@ def _veilige_werkwijze(session: dict) -> str:
         return ""
 
 
-def _beurtcontext(vraag: str, session: dict, verklaring_gevraagd: bool) -> str:
+def _beurtcontext(vraag: str, session: dict, verklaring_gevraagd: bool, taalvraag: str | None = None) -> str:
     """Systeemtekst voor deze vraag: de taal van het antwoord (#326), de dataset-ID's die ze noemt (#334), een
     instellingswissel in dit gesprek (#543), de werkwijze van de vorige databeurt (#992) en of de gebruiker om een
-    verklaring vroeg (#1036)."""
+    verklaring vroeg (#1036).
+
+    `taalvraag` beslist de taal, als die er is: na een verduidelijkingsformulier de vraag met haar keuzes
+    (`_vraag_met_keuzes`). De keuzes alleen ("Sector: mbo") hebben geen taal; dan kreeg een Engelse vraag een
+    Nederlands antwoord (#1449)."""
     settings: dict = session.get("chat_settings") or {}
     delen = (
-        taalinstructie(vraag),
+        taalinstructie(vraag if taalvraag is None else taalvraag),
         genoemde_bronnen(vraag),
         wisselcontext(settings.get("instelling"), eerdere_instellingen(session.get("turns") or [])),
         _veilige_werkwijze(session),
@@ -906,7 +910,10 @@ async def run(
     # Of de gebruiker om een verklaring vroeg, beslist code één keer per beurt: voor het model en de controle (#1036).
     verklaring = _verklaring_gevraagd(messages, session)
     # Het profiel kan de instellingenlijst laden (DUO, #448): niet op de event loop.
-    beurt = _beurtcontext(last_user_msg, session, verklaring)
+    # De taal beslist de vraag met haar keuzes, voor het model en de controle: na een formulier is het laatste
+    # bericht alleen de keuzes (#1449).
+    taalvraag = _vraag_met_keuzes(messages, session)
+    beurt = _beurtcontext(last_user_msg, session, verklaring, taalvraag)
     system = await asyncio.to_thread(build_system, settings, beurt=beurt)
     stop = stop_event or asyncio.Event()
     # De tools van deze beurt zien de vraag van de gebruiker: de zoekpoort voor vo-context beslist erop (#597). En
@@ -924,6 +931,7 @@ async def run(
         getalcontrole,
         verklaring,
         verslag.per_controle,
+        taalvraag,
     )
 
     async def ingetrokken(problems: list[str]) -> None:

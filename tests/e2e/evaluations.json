@@ -840,6 +840,24 @@
       }
     },
     {
+      "label": "engels-antwoord-uitgangspunt-met-telling",
+      "message": "How many students did the University of Amsterdam have in 2024?",
+      "description": "#1389: een Engels antwoord met het Nederlandse Telling-blok uit code (de teldefinitie van DUO p01hoinges) en de regel 'Niet meegeteld:' opent toch met de Engelse regel 'Starting point:' met de UvA en haar code; die blokken uit code beslissen de taal van de regel niet",
+      "expected": {
+        "must_mention": ["\\*\\*Starting point:\\*\\*", "21PK"],
+        "must_not_mention": ["\\*\\*Uitgangspunt:\\*\\*", "aanname:"]
+      }
+    },
+    {
+      "label": "engels-antwoord-na-formulier",
+      "message": "What is the dropout rate?",
+      "description": "#1449: zonder profielinstelling krijgt de vage Engelse vraag een formulier; de eval kiest de aanbevolen opties. Het laatste bericht is dan de tekst van de keuzes, maar de oorspronkelijke vraag beslist de taal: het antwoord is Engels en opent met 'Starting point:'",
+      "expected": {
+        "must_mention": ["\\*\\*Starting point:\\*\\*"],
+        "must_not_mention": ["\\*\\*Uitgangspunt:\\*\\*", "aanname:"]
+      }
+    },
+    {
       "label": "uitgangspunt-periode-laatste-jaar",
       "message": "Wat is de instroom?",
       "instelling": "Rijksuniversiteit Groningen",
