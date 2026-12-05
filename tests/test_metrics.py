@@ -8,6 +8,7 @@ De metrics zijn van het proces en tellen over tests heen: elke test kijkt naar h
 """
 
 import asyncio
+import json
 import urllib.parse
 from typing import Any
 
@@ -563,3 +564,128 @@ def test_een_stappenbudget_dat_op_is_telt(monkeypatch):
     result, _, _ = _beurt(monkeypatch, stappen, max_iterations=2, wrap_up="Rond af.")
     assert result.wrapped_up
     assert _waarde("edudata_stappenbudget_op_total") == voor + 1
+
+
+# ── Per chatbeurt: tijd tot de eerste tekst en modelrondes (#1453) ──────────
+
+
+def _eerste_tekst(model: str) -> tuple[float, float]:
+    return (
+        _waarde("edudata_beurt_eerste_tekst_seconden_count", model=model),
+        _waarde("edudata_beurt_eerste_tekst_seconden_sum", model=model),
+    )
+
+
+def _rondes(model: str) -> tuple[float, float]:
+    return (
+        _waarde("edudata_beurt_modelrondes_count", model=model),
+        _waarde("edudata_beurt_modelrondes_sum", model=model),
+    )
+
+
+def _getimede_beurt(monkeypatch, caplog, stappen: list, model: str, **kwargs) -> tuple[loop.LoopResult, list[str]]:
+    """Een beurt door tool_loop met een nagebootst model en een eigen klok: elke modelronde duurt 2 s, elke toolstap 1 s.
+    Het model streamt zijn tekst als text_delta, zoals accumulate_stream. Geeft het resultaat en de BEURT-regels."""
+    import logging
+    import types
+
+    klok = [100.0]
+    monkeypatch.setattr(loop, "time", types.SimpleNamespace(monotonic=lambda: klok[0]))
+
+    async def fake_completion(*args, **kw):
+        return object()
+
+    async def fake_accumulate(stream, stop_event=None, emit=None):
+        klok[0] += 2.0
+        sr = stappen.pop(0)
+        if emit is not None and sr.text:
+            await emit({"type": "text_delta", "content": sr.text})
+        return sr
+
+    async def fake_execute_tool(call, emit, recept_van=None):
+        klok[0] += 1.0
+        return f"resultaat {call.id}", None
+
+    monkeypatch.setattr(loop, "acompletion_with_backoff", fake_completion)
+    monkeypatch.setattr(loop, "accumulate_stream", fake_accumulate)
+    monkeypatch.setattr(loop, "_execute_tool", fake_execute_tool)
+
+    async def emit(event):
+        pass
+
+    with caplog.at_level(logging.INFO, logger="agent.loop"):
+        result = asyncio.run(
+            loop.tool_loop(
+                [{"role": "user", "content": VRAAG}],
+                model=model,
+                tools=[{"type": "function", "function": {"name": "query_data"}}],
+                emit=emit,
+                max_iterations=5,
+                max_result_chars=1000,
+                **kwargs,
+            )
+        )
+    return result, [r.getMessage() for r in caplog.records if r.getMessage().startswith("BEURT")]
+
+
+def _query(call_id: str) -> dict:
+    return {"id": call_id, "name": "query_data", "arguments": json.dumps({"data_key": f"duo:p01hoinges:{call_id}"})}
+
+
+def test_de_eerste_tekst_na_toolrondes_telt_vanaf_het_begin_van_de_beurt(monkeypatch, caplog):
+    from agent.stream import StreamResult
+
+    model = "mock/eerste-tekst"
+    tekst_voor, rondes_voor = _eerste_tekst(model), _rondes(model)
+    stappen = [
+        StreamResult(text="", tool_calls=[_query("a")]),  # 100 → 102, de toolstap → 103
+        StreamResult(text="", tool_calls=[_query("b")]),  # 103 → 105, de toolstap → 106
+        StreamResult(text="Het antwoord.", tool_calls=[]),  # 106 → 108: de eerste tekst
+    ]
+    result, regels = _getimede_beurt(monkeypatch, caplog, stappen, model, stream_text=True)
+
+    assert result.text == "Het antwoord."
+    assert _eerste_tekst(model) == (tekst_voor[0] + 1, pytest.approx(tekst_voor[1] + 8.0))
+    assert _rondes(model) == (rondes_voor[0] + 1, rondes_voor[1] + 3)
+    assert regels == [f"BEURT  model={model}  rondes=3  eerste_tekst=8.0s"]
+
+
+def test_de_eerste_tekst_is_die_van_de_eerste_ronde_met_tekst_ook_voor_een_toolaanroep(monkeypatch, caplog):
+    """Tekst vóór een toolaanroep gaat al naar de client: die telt, één keer per beurt."""
+    from agent.stream import StreamResult
+
+    model = "mock/tekst-voor-tool"
+    tekst_voor = _eerste_tekst(model)
+    stappen = [
+        StreamResult(text="Ik zoek het op.", tool_calls=[_query("a")]),  # 100 → 102: de eerste tekst
+        StreamResult(text="Het antwoord.", tool_calls=[]),  # 103 → 105
+    ]
+    _, regels = _getimede_beurt(monkeypatch, caplog, stappen, model, stream_text=True)
+
+    assert _eerste_tekst(model) == (tekst_voor[0] + 1, pytest.approx(tekst_voor[1] + 2.0))
+    assert regels == [f"BEURT  model={model}  rondes=2  eerste_tekst=2.0s"]
+
+
+def test_een_beurt_zonder_tekst_telt_rondes_maar_geen_eerste_tekst(monkeypatch, caplog):
+    from agent.stream import StreamResult
+
+    model = "mock/zonder-tekst"
+    tekst_voor, rondes_voor = _eerste_tekst(model), _rondes(model)
+    stappen = [StreamResult(text="", tool_calls=[_query("a")]), StreamResult(text="", tool_calls=[])]
+    _, regels = _getimede_beurt(monkeypatch, caplog, stappen, model, stream_text=True)
+
+    assert _eerste_tekst(model) == tekst_voor
+    assert _rondes(model) == (rondes_voor[0] + 1, rondes_voor[1] + 2)
+    assert regels == [f"BEURT  model={model}  rondes=2  eerste_tekst=-"]
+
+
+def test_een_run_zonder_gestreamde_tekst_is_geen_chatbeurt(monkeypatch, caplog):
+    """Een rapport streamt geen tekst naar de client (stream_text uit): geen BEURT-regel en geen meting."""
+    from agent.stream import StreamResult
+
+    model = "mock/rapport"
+    tekst_voor, rondes_voor = _eerste_tekst(model), _rondes(model)
+    _, regels = _getimede_beurt(monkeypatch, caplog, [StreamResult(text="Rapport.", tool_calls=[])], model)
+
+    assert regels == []
+    assert _eerste_tekst(model) == tekst_voor and _rondes(model) == rondes_voor

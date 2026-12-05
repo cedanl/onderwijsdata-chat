@@ -375,7 +375,7 @@ Transparantie over wat nog niet getest is:
   "Geavanceerd"), niet in het log op INFO
 - **Eval resultaten:** uitvoer van evalruns komt lokaal in `eval_results/` (niet in git, zie `.gitignore`); de CI-job `eval:bronwaarheid` bewaart ze 90 dagen als artifact
 - **Bron-ping:** de geplande CI-job `bron:ping` (schema op `main` met `BRON_PING=1`, ook met de hand via "Run pipeline") roept elke bron één keer aan door de toollaag; een rode geplande pipeline is het signaal
-- **Tokengebruik:** per run (vraag, rapport) één regel `TOKENS` (INFO) met model, aantal modelaanroepen, invoer, uitvoer en gelezen en geschreven cache. De regel draagt het verbindings-ID; `VERBINDING open` noemt bij dat ID het pseudoniem `gebruiker=` (een HMAC met `LOG_HASH_SECRET`; zonder dat geheim `-`, want een kale hash van een e-mailadres is terug te rekenen). Per modelaanroep precies één regel `MODELAANROEP` (INFO), zonder gebruikerstekst: model, uitkomst (`ok`, `gestopt` na de stopknop of het stopsignaal van de grens, `afgebroken_runlimiet` als de harde grens van de run (`RUN_TIMEOUT_S` plus de uitloop) of van het rapport (`GENEREER_TIMEOUT_S`) een vastzittende aanroep afbrak, `geannuleerd` bij een annulering van buitenaf zoals een gesloten WebSocket, reset of ander gesprek, of anders het fouttype), de seconden tot de provider antwoordde (`open`, inclusief wachten na een rate limit of time-out), tot de eerste chunk en tot het einde (`totaal`, bij een afbraak de duur tot de afbraak), en de uitvoertokens. Een veld dat niet bereikt werd, staat op `-`. Daarop kiest de app `LITELLM_REQUEST_TIMEOUT`
+- **Tokengebruik:** per run (vraag, rapport) één regel `TOKENS` (INFO) met model, aantal modelaanroepen, invoer, uitvoer en gelezen en geschreven cache. De regel draagt het verbindings-ID; `VERBINDING open` noemt bij dat ID het pseudoniem `gebruiker=` (een HMAC met `LOG_HASH_SECRET`; zonder dat geheim `-`, want een kale hash van een e-mailadres is terug te rekenen). Per modelaanroep precies één regel `MODELAANROEP` (INFO), zonder gebruikerstekst: model, uitkomst (`ok`, `gestopt` na de stopknop of het stopsignaal van de grens, `afgebroken_runlimiet` als de harde grens van de run (`RUN_TIMEOUT_S` plus de uitloop) of van het rapport (`GENEREER_TIMEOUT_S`) een vastzittende aanroep afbrak, `geannuleerd` bij een annulering van buitenaf zoals een gesloten WebSocket, reset of ander gesprek, of anders het fouttype), de seconden tot de provider antwoordde (`open`, inclusief wachten na een rate limit of time-out), tot de eerste chunk en tot het einde (`totaal`, bij een afbraak de duur tot de afbraak), en de uitvoertokens. Een veld dat niet bereikt werd, staat op `-`. Per chatbeurt één regel `BEURT` (INFO, #1453), zonder vraagtekst: model, `rondes` (de modelrondes met tools van de eerste ronde en de herkansing samen, zoals het stappenbudget telt; de afrondronde en de herkansing zonder tools niet) en `eerste_tekst` (seconden van het begin van de beurt tot de eerste antwoordtekst naar de client, ook tekst vóór een toolaanroep; `-` bij een beurt zonder tekst). Een rapport streamt geen tekst en krijgt geen `BEURT`. Daarop kiest de app `LITELLM_REQUEST_TIMEOUT`
 - **Herkomstlog:** per gepubliceerd resultaat één regel `GEPUBLICEERD` (INFO) met soort, data-keys en versies; de selectiestappen op DEBUG
 - **Metrics:** `GET /metrics` in het tekstformaat van Prometheus, per pod; zie hieronder
 
@@ -412,6 +412,8 @@ Het eindpunt is niet openbaar en staat niet in het OpenAPI-schema.
 | `edudata_model_call_duration_seconds` | histogram | `model` | Duur van een modelaanroep (`totaal` in `MODELAANROEP`) |
 | `edudata_model_first_chunk_seconds` | histogram | `model` | Tijd tot de eerste chunk (`eerste_chunk`), per aanroep die er een kreeg |
 | `edudata_model_tokens_total` | counter | `model`, `direction` (`input`, `output`) | Tokens per run, zoals `TOKENS` |
+| `edudata_beurt_eerste_tekst_seconden` | histogram | `model` | Per chatbeurt de tijd tot de eerste antwoordtekst naar de client (`eerste_tekst` in `BEURT`); een beurt zonder tekst telt niet |
+| `edudata_beurt_modelrondes` | histogram | `model` | Per chatbeurt het aantal modelrondes met tools (`rondes` in `BEURT`) |
 | `edudata_sandbox_runs_total` | counter | `outcome` (`ok`, `fout`, `timeout`, `gestopt`, `bezet`) | Scripts van `run_analysis` |
 | `edudata_sandbox_timeouts_total` | counter | | Scripts die na de tijdslimiet (10 s) zijn afgebroken |
 | `edudata_limiter_refusals_total` | counter | `limiter` | Geweigerd door een limiet: de rate limits (`login`, `bericht`, `feedback`, `feedback_algemeen`, `rapport_docx`, `mcp_ip`, `mcp_sleutel`) en de volle plaatsen (`runplaatsen_chat`, `runplaatsen_dashboard`, `mcp_plaatsen`, `sandbox`, `verbindingen`) |
@@ -434,7 +436,9 @@ Interne doelen om de metrics op te lezen, geen afspraak met gebruikers: publiek 
 | Foutpercentage model | onder 2% van de modelaanroepen, over een uur | `sum(rate(edudata_model_call_errors_total[1h])) / sum(rate(edudata_model_calls_total[1h]))` |
 
 De tijd tot het eerste token geldt per modelaanroep, niet per vraag: een vraag met tools doet er meerdere, en de
-gebruiker ziet eerder de stappen van de tools. Een pod die niet antwoordt, schrijft zelf geen 5xx; dan zegt `up == 0`
+gebruiker ziet eerder de stappen van de tools. De wachttijd per vraag staat in `edudata_beurt_eerste_tekst_seconden`
+(p95: `histogram_quantile(0.95, sum by (le) (rate(edudata_beurt_eerste_tekst_seconden_bucket[1h])))`), het aantal
+rondes dat haar bepaalt in `edudata_beurt_modelrondes`. Een pod die niet antwoordt, schrijft zelf geen 5xx; dan zegt `up == 0`
 het, of de 502/503 van de ingress.
 
 ### Alertvoorstellen
