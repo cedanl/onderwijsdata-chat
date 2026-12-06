@@ -43,6 +43,13 @@
       ]
     },
     {
+      "description": "De chartpins in manifests/**/helmrelease.yaml veranderen alleen via een promotie-MR (docs/promoten.md): Renovate werkt ze niet bij (#1472, zie !1224).",
+      "enabled": false,
+      "matchFileNames": [
+        "manifests/**/helmrelease.yaml"
+      ]
+    },
+    {
       "description": "ESLint major versions blocked: v10 incompatible with eslint-plugin-jsx-a11y@6 (waits for v7). See 9bf3db6 + #28.",
       "enabled": false,
       "matchUpdateTypes": [
