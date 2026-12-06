@@ -193,7 +193,7 @@ script weigert een verslag waarin `gebruikt` bij een model een ander model noemt
 Per run staat in `eval_results/runs.jsonl` naast de uitslag ook het volle antwoord (`content`) en de volle tooluitvoer
 (`toolResults`: per tool de naam en de uitvoer zoals de server die stuurt, hoogstens 2000 tekens per tool), zonder
 inkorting door de runner. Zo rust een oordeel achteraf niet op de eerste 400 tekens uit de log. De scorer leest dezelfde
-volle tooluitvoer: een waarde na teken 500 telt als bron (#1471).
+volle tooluitvoer: ook een waarde na teken 500 telt als bron.
 
 **Betrouwbaarheid per release terugzetten.** De pagina `docs/betrouwbaarheid.md` staat niet in de navigatie en niet op de
 site (`exclude_docs` in `mkdocs.yml`), zolang er geen gemeten rij is; het script en de data blijven staan. Terugzetten
