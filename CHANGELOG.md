@@ -13,6 +13,30 @@ release zet `scripts/changelog.py` ze onder een eigen versiekop, samen met de it
 
 ## 3.0.0 — 2026-12-06
 
+### Rapport: de checklist toont de vraag van de gebruiker, niet het formulierantwoord (#1470)
+- Na een verduidelijkingsformulier stond bij de data in de rapportchecklist de tekst van het formulierantwoord
+  ("Telling: Personen Opleidingsvorm: ..."), niet de vraag waarop het formulier volgde. Een formulierantwoord is nu geen
+  eigen beurt: de checklist toont de oorspronkelijke vraag, ook in een heropend gesprek en in gesprekken van voor deze
+  wijziging.
+- Een nieuwe vraag die de gebruiker typt terwijl een formulier openstaat, blijft een eigen beurt en kan los uit.
+- Zet de gebruiker die beurt uit, dan gaan de vraag, het formulier en het antwoord samen uit het rapport, met hun
+  bronnen en dataversie. De nummering van de beurten in het gesprek zelf verandert niet.
+
+### Chat: een weigering om een onderdrukte cel terug te rekenen blijft een eigen antwoord (#1469)
+- Weigert het model zonder tools om een onderdrukte cel uit het totaal en de zichtbare delen terug te rekenen, dan ziet de
+  gebruiker nu dat een onderdrukte cel niet wordt teruggerekend. Eerder verving de code die weigering door "valt buiten
+  wat ik kan beantwoorden", terwijl de vraag wel over open onderwijsdata ging.
+- De tekst komt uit code: geen bronnen en geen "Antwoord van <model>" eronder. Een weigering van een vraag buiten het
+  domein, zoals over het weer, houdt de vaste weigering.
+
+### RIO: `get_rio_instelling` geeft per vestiging ook de plaats (#1468)
+- Per instelling staat naast `vestigingscodes` nu `vestigingen_met_plaats`: per vestiging de code en de plaats, gesorteerd
+  op code. Bij Aeres Hogeschool (30TX): 30TX00 Ede, 30TX01 Dronten, 30TX02 Almere, 30TX03 Wageningen, 30TX04 Nijmegen. Het
+  model kan zo de vraag "in welke plaatsen heeft zij vestigingen?" beantwoorden, zonder naar `get_rio_data` uit te wijken.
+- De plaats is het deel achter de laatste puntkomma in de naam van de vestiging in RIO ("Aeres Hogeschool; Ede"), uit
+  dezelfde erkenningen op de peildatum: geen extra RIO-aanroep. Heeft de naam geen puntkomma, dan staat er geen plaats
+  (niet de hele naam). `vestigingscodes`, `vestigingen` en `aantallen` zijn ongewijzigd.
+
 ### Chat: Engelse kop "Research question:" in een Engels antwoord (#1466)
 - Een Engels antwoord, ook na een verduidelijkingsformulier, noemt de onderzoeksvraag onder de kop "**Research
   question:**" in plaats van "**Onderzoeksvraag:**" (systeemprompt; eval-case `engels-antwoord-na-formulier`).

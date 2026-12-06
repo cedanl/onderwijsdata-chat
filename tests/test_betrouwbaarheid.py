@@ -4,7 +4,6 @@ eval:bronwaarheid-run (slagingspercentage- en kritiek-JSON) om in een rij en een
 
 import json
 import re
-import shutil
 from pathlib import Path
 
 import pytest
@@ -30,12 +29,27 @@ def _overzicht(tekst: str) -> list[str]:
     return [r for r in blok.splitlines() if r.startswith("| ") and not r.startswith("| Datum")]
 
 
+def _lege_pagina() -> str:
+    """De pagina zonder gepubliceerde releases: de vaste tekst van docs/betrouwbaarheid.md met lege blokken."""
+    tekst = PAGINA.read_text(encoding="utf-8")
+    voor, _, rest = tekst.partition(betrouwbaarheid.OVERZICHT_BEGIN)
+    _, _, rest = rest.partition(betrouwbaarheid.OVERZICHT_EINDE)
+    midden, _, rest = rest.partition(betrouwbaarheid.RELEASES_BEGIN)
+    _, _, na = rest.partition(betrouwbaarheid.RELEASES_EINDE)
+    leeg_overzicht = (
+        f"{betrouwbaarheid.OVERZICHT_BEGIN}\n\n_Nog geen run gepubliceerd._ De eerste rij komt met de eerstvolgende "
+        f"release.\n\n{betrouwbaarheid.KOP}\n\n{betrouwbaarheid.OVERZICHT_EINDE}"
+    )
+    leeg_releases = f"{betrouwbaarheid.RELEASES_BEGIN}\n\n{betrouwbaarheid.RELEASES_EINDE}"
+    return f"{voor}{leeg_overzicht}{midden}{leeg_releases}{na}"
+
+
 def _regel(pad: Path, patroon: str) -> int:
     return next(i for i, r in enumerate(pad.read_text(encoding="utf-8").splitlines(), 1) if patroon in r)
 
 
 def test_de_rij_noemt_datum_versie_commit_modellen_herhalingen_en_percentages():
-    tekst = betrouwbaarheid.werk_bij(PAGINA.read_text(encoding="utf-8"), _release())
+    tekst = betrouwbaarheid.werk_bij(_lege_pagina(), _release())
     (rij,) = _overzicht(tekst)
     cellen = [c.strip() for c in rij.strip("|").split("|")]
     assert cellen[0] == "2026-11-25"
@@ -50,7 +64,7 @@ def test_de_rij_noemt_datum_versie_commit_modellen_herhalingen_en_percentages():
 
 
 def test_de_detailsectie_per_vraag_met_een_link_naar_de_vraag_en_de_ijkwaarde():
-    tekst = betrouwbaarheid.werk_bij(PAGINA.read_text(encoding="utf-8"), _release())
+    tekst = betrouwbaarheid.werk_bij(_lege_pagina(), _release())
     assert "### 2.9.0 (2026-11-25) {#release-2-9-0}" in tekst
     assert "`azure_ai/claude-haiku-4-5`" in tekst and "`openai/gpt-oss-120b`" in tekst
     spiegel = f"https://github.com/cedanl/onderwijsdata-chat/blob/{COMMIT}"
@@ -71,7 +85,7 @@ def test_de_detailsectie_per_vraag_met_een_link_naar_de_vraag_en_de_ijkwaarde():
 
 
 def test_een_tweede_run_van_dezelfde_release_vervangt_haar_rij_oude_releases_blijven(tmp_path):
-    leeg = PAGINA.read_text(encoding="utf-8")
+    leeg = _lege_pagina()
     een = betrouwbaarheid.werk_bij(leeg, _release("2.9.0"))
     assert betrouwbaarheid.werk_bij(een, _release("2.9.0")) == een  # idempotent
 
@@ -94,7 +108,7 @@ def test_een_tweede_run_van_dezelfde_release_vervangt_haar_rij_oude_releases_bli
 
 
 def test_de_lege_pagina_zegt_dat_er_nog_geen_run_is_en_wat_de_score_meet():
-    leeg = PAGINA.read_text(encoding="utf-8")
+    leeg = _lege_pagina()
     assert "Nog geen run gepubliceerd" in leeg
     assert _overzicht(leeg) == []
     for woord in ("vragenset", "testomgeving", "modellen", "slechte score"):
@@ -107,7 +121,7 @@ def test_de_lege_pagina_zegt_dat_er_nog_geen_run_is_en_wat_de_score_meet():
 
 def test_het_script_schrijft_de_pagina_en_leidt_het_kritieke_rapport_af(tmp_path):
     pagina = tmp_path / "betrouwbaarheid.md"
-    shutil.copyfile(PAGINA, pagina)
+    pagina.write_text(_lege_pagina(), encoding="utf-8")
     args = ["--slagingspercentage", str(SLAGING), "--versie", "2.9.0", "--commit", COMMIT, "--pagina", str(pagina)]
     assert betrouwbaarheid.main(args) == 0
     eerst = pagina.read_text(encoding="utf-8")
