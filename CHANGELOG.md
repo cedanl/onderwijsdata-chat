@@ -2,7 +2,7 @@
 
 Alle wijzigingen die voor gebruikers of beheerders van belang zijn. Formaat naar
 [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/). Versienummers volgen de git-tags;
-de laatste tag is 2.8.0. Tot en met 1.8.6 staat elke versie hieronder apart. De releases 2.0.1–2.8.0 beschrijven de
+de laatste tag is 3.0.0. Tot en met 1.8.6 staat elke versie hieronder apart. De releases 2.0.1–2.8.0 beschrijven de
 GitHub-releases; 2.5.1 (een tag zonder release) en 2.5.2 (een herstelrelease) staan niet apart: wat erin zat, staat
 onder 2.5.3.
 
@@ -10,6 +10,2717 @@ onder 2.5.3.
 
 Nieuwe items komen niet hier, maar als fragment in `changelog.d/`: één bestand per MR (`CONTRIBUTING.md`). Bij een
 release zet `scripts/changelog.py` ze onder een eigen versiekop, samen met de items die hier nog staan.
+
+## 3.0.0 — 2026-12-06
+
+### Rapport: de checklist toont de vraag van de gebruiker, niet het formulierantwoord (#1470)
+- Na een verduidelijkingsformulier stond bij de data in de rapportchecklist de tekst van het formulierantwoord
+  ("Telling: Personen Opleidingsvorm: ..."), niet de vraag waarop het formulier volgde. Een formulierantwoord is nu geen
+  eigen beurt: de checklist toont de oorspronkelijke vraag, ook in een heropend gesprek en in gesprekken van voor deze
+  wijziging.
+- Een nieuwe vraag die de gebruiker typt terwijl een formulier openstaat, blijft een eigen beurt en kan los uit.
+- Zet de gebruiker die beurt uit, dan gaan de vraag, het formulier en het antwoord samen uit het rapport, met hun
+  bronnen en dataversie. De nummering van de beurten in het gesprek zelf verandert niet.
+
+### Chat: een weigering om een onderdrukte cel terug te rekenen blijft een eigen antwoord (#1469)
+- Weigert het model zonder tools om een onderdrukte cel uit het totaal en de zichtbare delen terug te rekenen, dan ziet de
+  gebruiker nu dat een onderdrukte cel niet wordt teruggerekend. Eerder verving de code die weigering door "valt buiten
+  wat ik kan beantwoorden", terwijl de vraag wel over open onderwijsdata ging.
+- De tekst komt uit code: geen bronnen en geen "Antwoord van <model>" eronder. Een weigering van een vraag buiten het
+  domein, zoals over het weer, houdt de vaste weigering.
+
+### RIO: `get_rio_instelling` geeft per vestiging ook de plaats (#1468)
+- Per instelling staat naast `vestigingscodes` nu `vestigingen_met_plaats`: per vestiging de code en de plaats, gesorteerd
+  op code. Bij Aeres Hogeschool (30TX): 30TX00 Ede, 30TX01 Dronten, 30TX02 Almere, 30TX03 Wageningen, 30TX04 Nijmegen. Het
+  model kan zo de vraag "in welke plaatsen heeft zij vestigingen?" beantwoorden, zonder naar `get_rio_data` uit te wijken.
+- De plaats is het deel achter de laatste puntkomma in de naam van de vestiging in RIO ("Aeres Hogeschool; Ede"), uit
+  dezelfde erkenningen op de peildatum: geen extra RIO-aanroep. Heeft de naam geen puntkomma, dan staat er geen plaats
+  (niet de hele naam). `vestigingscodes`, `vestigingen` en `aantallen` zijn ongewijzigd.
+
+### Chat: Engelse kop "Research question:" in een Engels antwoord (#1466)
+- Een Engels antwoord, ook na een verduidelijkingsformulier, noemt de onderzoeksvraag onder de kop "**Research
+  question:**" in plaats van "**Onderzoeksvraag:**" (systeemprompt; eval-case `engels-antwoord-na-formulier`).
+- Het veld bij "Genereer rapport" neemt de vraag ook uit een regel "Research question:".
+
+### Chat: "diploma's na 3 jaar per eerstejaars" is het diplomaprofiel, niet instroom (#1465)
+- Een vraag die de mbo-maat zelf noemt ("Hoeveel diploma's na 3 jaar per eerstejaars heeft Albeda?", "rendement per
+  eerstejaars") krijgt het diplomaprofiel met die maat vastgelegd, geen instroomformulier en geen vraag naar de
+  definitie; zonder sectorwoord of profiel ligt het onderwijs op mbo. "Hoeveel eerstejaars had Albeda?" blijft instroom.
+- De Uitgangspunt-regel "per instelling, geen cohortrendement" komt ook als de vraag de maat in een andere vorm of
+  hoofdletter noemt (na een stap van `get_rendement_mbo`).
+
+### Ruimer budget en langere wachttijden op playground, en uitleg over de limieten (#1464, #1458, #1460, #1461)
+- Op playground is het budget per gebruiker twee keer de standaard: 3 mln per dag en 30 mln per maand, ongeveer
+  75 vragen per dag en 750 per maand. Geen account is er vrijgesteld (#1458).
+- Op playground wacht een vraag tot 120 seconden op een plaats en een analyse tot 45 seconden op een vrij proces,
+  voordat de melding "druk" of "bezet" komt. Die meldingen zeggen nu "Probeer het over een paar minuten opnieuw."
+  in plaats van "over een minuut", zodat ze bij elke wachttijd kloppen (#1460).
+- Problemen oplossen legt in gewone taal uit hoeveel vragen je per dag, per maand, per 10 minuten en per gesprek kunt
+  stellen, wanneer het budget vernieuwt en dat je gesprekken en rapporten blijven staan (#1461).
+
+### Playground-pod krijgt 3 GiB geheugen, gelijk aan test (#1459)
+- `manifests/playground/values.yaml`: geheugenlimiet van 2Gi naar 3Gi (de OOMKills van test op 2 GiB, #546). Bewust zonder voorafgaande meting.
+
+### Negen oudere CBS-tabellen over hbo/wo en mbo-instroom in de catalogus (#1457, #1456, #1056, #1193)
+- De CBS-catalogus heeft negen gearchiveerde tabellen erbij (triage van #1056): ingeschrevenen en eerstejaars in hbo
+  en wo vóór 2011/'12, waar de lopende tabellen beginnen (`70943ned`, `70961ned`, `71037ned`, `71055ned`, `83539NED`,
+  `83540NED`), en de mbo-instroom vanuit het vo 2004/'05-2010/'11 naar persoons-, huishoud- en regiokenmerken
+  (`71892ned`, `71893ned`, `71894ned`). De chat kan nu 141 CBS-tabellen opvragen (was 132); als archief toont de
+  zoekfunctie ze pas als geen lopende tabel past.
+- `cbs:discovery` meldt de 47 tabellen die de triage afwees niet meer elke week: ze staan met hun reden in
+  `BEOORDEELDE_TABEL_IDS`. De 12 tabellen die nog op een besluit wachten, blijven gemeld.
+- `rio:broncontrole` meldt de DUO-dataset `mbo-erkende-opleidingscodes` niet meer als nieuw (#1193): afgewezen, want
+  het is een codelijst van erkende mbo-opleidingen zonder meetwaarden en de opleidingen staan al in
+  `mbo_opleidingsaanbod`. Afgewezen DUO-datasets staan voortaan met reden in `BEOORDEELDE_DUO_IDS`.
+
+### Rendement per mbo-instelling als keuze, een kortere koppelroute en een meting van de wachttijd (#1336, #1452, #1453)
+- Een rendementsvraag aan het mbo ("Wat is het rendement van onze instelling?" met een mbo-profiel) krijgt in het
+  formulier nu drie keuzes: het aantal diploma's, het diplomaresultaat van verlaters en "Diploma's na 3 jaar per
+  eerstejaars", de maat van het dashboard Mijn instelling. Die laatste is aanbevolen; de chat laadt dan
+  `get_rendement_mbo`, en het Uitgangspunt zegt dat het cijfer per instelling is en geen cohortrendement (#1336).
+- Bij een vraag over twee bronnen met een gedeelde sleutel koppelt de assistent direct met `koppel_data`, zonder eerst
+  `relatie` te vragen: dat scheelt een modelronde per koppelvraag. `relatie` blijft de volgende stap als de koppeling
+  mislukt (geen sleutelkolom, geen enkele rij die matcht, veel-op-veel); de melding van `koppel_data` noemt hem dan.
+  Elke rij blijft staan, met `koppelstatus`, zonder 0 en zonder inner join (#1452).
+- Per chatbeurt staan de tijd tot de eerste antwoordtekst en het aantal modelrondes in het log (`BEURT`) en in de
+  metrics (`edudata_beurt_eerste_tekst_seconden`, `edudata_beurt_modelrondes`), zonder vraagtekst of gebruiker (#1453).
+
+### Sectorale ontwikkelpaden heeft weer eigen voorbeeldvragen (#1454)
+- De DUO-dataset `sectorale_ontwikkelpaden` toonde drie voorbeeldvragen over de functiemix (LB/LC/LD-functies,
+  landelijke norm per bestuur), die bij de dataset `functiemix` horen. Ze stonden er met de hand in sinds de eerste
+  DUO-catalogus; geen generator zette ze er. Nu vraagt de dataset naar ontwikkelpaden per branche, de opleidingen bij
+  een ontwikkelpad en de SLIM-subsidie. Alleen dit record verandert, in `duo_resources.json`, de verrijking en de
+  catalogussite.
+- Een nieuwe catalogustest faalt als een voorbeeldvraag een andere dataset bij naam noemt, of als een vraag of een hele
+  vragenlijst in meer datasets staat dan de bekende algemene sjabloonvragen.
+
+### Chat: eerstejaars ho noemt de graden, en "lerenden" en "ingestroomd" krijgen hun vaste formulier (#1448, #1450)
+- De teldefinitie van `eerstejaars_ho` (DUO p02ho1ejrs) noemt nu wat er telt: in het wo alleen bachelor, in het hbo
+  bachelor en associate degree, geen hbo-masters. De optie in het instroomformulier heet "Eerstejaars ho" en belooft
+  niet langer "alleen bachelor"; de beschrijving noemt de associate degree (#1448).
+- "Hoeveel lerenden?" krijgt hetzelfde formulier als "Hoeveel studenten?", en een vraag met "ingestroomd" ("Hoeveel
+  studenten zijn er ingestroomd?") krijgt het instroomformulier in plaats van dat van studenten (#1450).
+
+### Chat: `run_analysis` met een script dat vijf jaarbestanden leest blijft binnen 10 seconden (#1446)
+- Een script dat alle vijf DUO-jaarbestanden met hun totaal- en selectiebestanden las (±450.000 rijen) kostte zo'n
+  18 seconden, vooral in de afhankelijkheidstoets: die zette elke invoertabel om naar JSON en zocht daar de getallen in.
+  Ze leest de getallen nu per unieke waarde per kolom, een tabel die als `df` en via `store_get` meegaat één keer, en
+  draait tegelijk met de terugrekencontrole: de hele aanroep duurt een seconde of negen, met dezelfde uitkomst.
+
+### Vacatures: het antwoord zegt niet meer dat CBS afrondt op duizendtallen (#1443)
+- `get_vacatures` vertelde het model dat CBS de openstaande vacatures "in duizendtallen" publiceert, waarna het
+  antwoord soms zei dat CBS afrondt op duizendtallen. CBS 83599NED geeft duizendtallen met één decimaal (op
+  honderdtallen: 0,2 is 200); de tooltekst en `docs/tools.md` noemen die precisie nu.
+
+### Chat: Uitgangspunt noemt de periode van de getallen in het antwoord (#1442)
+- De regel "Uitgangspunt:" noemt als periode de schooljaren waarop de getallen in het antwoord rusten, niet alle
+  jaren van de geladen data. Na "Laatste beschikbare jaar" staat er dus één schooljaar, geen "2021/22 t/m 2025/26".
+- Dragen meer stappen hetzelfde getal, dan staat er één periode. Noemt het antwoord getallen uit meer jaren, dan
+  blijft het bereik; is het jaar van een getal niet aan te wijzen, dan blijft de periode van de selectie.
+
+### Geen dubbele landelijke vergelijking als vervolgvraag (#1441)
+- Op een waarom-vraag over één instelling stelt de app niet langer "Hoe ontwikkelde … zich landelijk …, vergeleken met
+  <instelling>?" voor als het antwoord de instelling al naast landelijk zette (een kolom "Landelijk" in de tabel of
+  "naast het landelijke beeld"); de gewone vervolgvragen komen dan vooraan.
+
+### Docs: de docs-site bouwt weer met `--strict`
+- `product/over.md` linkte naar de niet-gepubliceerde ontwikkelaarspagina `databronnen.md`; de link gaat nu naar
+  de gebruikerspagina "Databronnen begrijpen".
+- Nieuwe test `tests/test_docs_site_links.py`: een gepubliceerde pagina linkt niet naar een pagina uit
+  `exclude_docs` of naar een bestand dat niet bestaat.
+
+### "ten minste" en "≥" bij een ondergrens in het antwoord zelf (#1438)
+- Een totaal met een onderdrukte cel (DUO -1, CBS '.') krijgt het voorbehoud nu bij het getal in de antwoordtekst:
+  "ten minste 152.510" in een zin, "≥ 152.510" in een tabelcel. Wie de kernzin of tabel kopieert, houdt het voorbehoud.
+  Een exact groepstotaal, een losse broncel en een getal dat al "ten minste", "minstens", "ruim" of "≥" heeft, krijgen
+  geen teken. Engelse antwoorden blijven ongewijzigd. De Ondergrens-regel onder het antwoord blijft zoals hij was.
+
+### Wat "een opleiding" is in het mbo-opleidingsaanbod (#1437)
+- Na `get_duo_data("mbo_opleidingsaanbod")` staat in het Telling-blok een vaste regel: een opleiding is één
+  `ERKENDEOPLEIDINGSCODE` (crebo) met `OPLEIDINGSEENHEID_TYPE` = `MBOKWALIFICATIE`, het niveau komt uit `MBONIVEAU`, en
+  een rij is één aangeboden opleiding per locatie en leerweg. `dataset_details` geeft dezelfde regel als `telregels`.
+- De regel staat in `data/domeinregels.toml` als nieuwe regelsoort `[[telregel]]`, niet in het CKAN-record dat bij elke
+  verversing wordt overschreven. `tests/test_domeinregels.py` toetst hem tegen de catalogus.
+
+### Eval: een modelvergelijking meet alleen het model dat de server gebruikte (#1436)
+- `real-questions`, `deep-comparison` en `model-comparison` stoppen vóór de eerste vraag als een model uit `TEST_MODELS`
+  niet in het aanbod van de server staat (`/api/settings/config`); de server zou het stil vervangen door zijn
+  standaardmodel. De standaard `TEST_MODELS` is nu `azure_ai/claude-sonnet-5-5`.
+- Elke beurt vergelijkt het gevraagde model met `manifest.model` uit `message_end`: wijkt het af, dan faalt de beurt
+  ("model X niet beschikbaar, Y gebruikt"). Het slagingsverslag noemt per model de gebruikte modellen (`gebruikt`).
+- `scripts/betrouwbaarheid.py` weigert een verslag met een afwijkend gebruikt model, en ook een oud verslag zonder
+  `gebruikt` (bewuste breuk: draai die eval opnieuw).
+
+### Details van een DUO-dataset worden niet meer afgekapt na het laden van bestanden (#1433)
+- `dataset_details` van een DUO-dataset zoals p01hoinges, p02ho1ejrs of p03hoinschr bleef groeien met elk geladen
+  bestand (het `kolomprofiel`, ongeveer 1.500 tekens per bestand) en kwam vanaf vier of vijf geladen bestanden
+  afgekapt terug, in de chat en via `/mcp`. Past het niet meer, dan valt het kolomprofiel nu weg vóór de
+  voorbeeldwaarden en kolomtypes, en `kolomdetail_weggelaten` zegt dat en verwijst naar `get_duo_data` met de index
+  van het bestand. Het detailbudget laat ook ruimte voor de MCP-envelop.
+
+### Bronlinks van dashboards en MCP openen de dataset (#1432)
+- Het bronblok van een dashboard en `bewijs.verwijzing` in de MCP-server (`dataset_details`, `aantallen_per_jaar`,
+  `vergelijk_instellingen`) gaven de ruwe link uit de catalogus: bij DUO het datasetsoverzicht, bij CBS de OData-JSON.
+  Ze geven nu dezelfde link als de bronregel in de chat en het rapport: de DUO-datasetpagina
+  (`onderwijsdata.duo.nl/datasets/<id>`) en de StatLine-tabelpagina van CBS.
+
+### De pagina Actualiteit van de bronnen volgt de omgeving en spreekt Nederlands (#1431, #1429)
+- `/bronnen`, `GET /api/bronactualiteit` en de MCP-resource `onderwijscatalogus://bronactualiteit` tonen de
+  Studiekeuzedatabase alleen waar haar sleutel staat, dezelfde regel als de chat en `/api/config` (#1431).
+- Die bron heet er nu "Studiekeuzedatabase (LCSK)", zoals in het databronnenvenster, met de volledige titel eronder; de
+  afkorting "SKDB" staat niet meer op de pagina (#1431).
+- De UWV-teksten uit de catalogus zeggen "momentopname(n)" in plaats van "snapshot(s)", ook de frequentie op de pagina:
+  "Historisch — 181 wekelijkse momentopnamen, gestopt mei 2023" (#1429).
+
+### Chat: geen onjuiste instroomdefinitie meer in prompt en DUO-glossary (#1427)
+- Het **Definities**-voorbeeld in de systeemprompt noemde instroom "eerstejaars inschrijvingen: studenten die voor het
+  eerst staan ingeschreven in een opleiding of instelling". Dat spreekt DUO en CBS tegen: eerstejaars zijn personen
+  die voor het eerst in het hoger onderwijs staan ingeschreven. Het voorbeeld houdt alleen de regel over
+  gediplomeerden; het model neemt de `definitie` uit het schema over.
+- `DUO_COLUMN_GLOSSARY` heeft geen `INSTROOM` meer: geen DUO-bestand heeft die kolom.
+- De bronnenpagina noemt bij de categorie Instroom "Eerstejaars (voor het eerst in het hoger onderwijs)".
+
+### Kortere zinnen in vaste teksten (#1426)
+- De vaste teksten die elke gebruiker ziet, hebben geen zin meer boven 25 woorden (B1, #1139). Het gaat om de regel
+  "Niet gecontroleerd" onder een gecontroleerd antwoord, de voorbehouden en de variantmelding bij de financiën, de
+  noten bij de aansluiting op de arbeidsmarkt, de ondertitel van "Gediplomeerden en vacatures per sector" en de uitleg
+  in "Mijn gegevens verwijderen". De betekenis is gelijk gebleven.
+- De herkomst van de koppeltabel staat nu in de bedrijvende vorm: "Het team stelde de koppeltabel met de hand op,
+  zonder taalmodel."
+- Een pytest en een vitest tellen de woorden per zin van deze teksten.
+
+### Dashboardteksten in één spelling (#1425, #1428, #1430)
+- Sectornamen en koppen gebruiken "en" in plaats van "&" en geen hoofdletter midden in een naam: "Gedrag en
+  maatschappij", "Taal en cultuur", "Instroom en demografie", "Gender en diversiteit". De bronregel onder een
+  dashboard zegt "DUO, CBS en ROA" (#1430).
+- De vergelijking met andere instellingen heet overal hetzelfde: de tabel heet "Instellingen in de vergelijking" en
+  de kaartlegenda "Vergelijkingsgroep", in plaats van "concurrenten" (#1428).
+- Plaatsnamen op de kaart en in de tabel staan in de gewone spelling: 's-Gravenhage in plaats van 'S-Gravenhage, en
+  Velp en Hengelo zonder provinciecode ("Velp Gld"). De inspectieoordelen van het vo spellen 's-Gravenhage ook zo
+  (#1425).
+
+### Docs: `MAX_TOOL_ITERATIONS` telt modelrondes, geen tool-aanroepen (#1424)
+- README, de configuratiepagina en de toolpagina beschrijven `MAX_TOOL_ITERATIONS` (25) nu gelijk: het maximum aantal
+  modelrondes met tools per vraag, herkansing inbegrepen. Eén ronde kan meer tools tegelijk aanroepen.
+
+### Chat: de terugrekencontrole is snel en houdt de chat niet meer stil (#1423)
+- De controle die weigert een onderdrukte cel terug te rekenen (totaal min de zichtbare delen) was kwadratisch: vijf
+  DUO-jaarbestanden kostten zo'n drie minuten, synchroon in de chat, zodat de liveness-probe de pod herstartte en alle
+  open gesprekken wegvielen. Ze rekent nu per tabel en per unieke waarde één keer: vijf jaarbestanden met hun totaal- en
+  selectiebestanden (±450.000 rijen) duren een paar seconden, met exact dezelfde uitkomst.
+- De antwoordcontrole en het schrappen van zinnen met een ongedekt getal draaien in een thread: pings en `/health`
+  blijven antwoorden. Stopt de vraag of haalt ze haar tijdsgrens tijdens de controle, dan eindigt de beurt gewoon en zegt
+  het antwoord dat het niet gecontroleerd is.
+- Een tweede `run_analysis` of `compute_kpi` op dezelfde tabellen rekent niet opnieuw, ook niet met andere getypte
+  getallen in het script; twee controles tegelijk op dezelfde tabellen rekenen één keer.
+
+### CI: geen genegeerde CVE's meer, helm:package op de SDP-component, CI-tools gepind (#1417, #1418, #1419)
+- `audit:python` negeert geen filelock-CVE's meer: filelock staat sinds 09-11 op 4.x en `pip-audit` vindt zonder
+  uitzonderingen niets. SECURITY.md S12 zegt dat, met datum en commit van de controle (#1417).
+- `helm:package` komt uit de SDP-component `helm-package@0.9.16`, net als `helm:lint` en `helm:publish`: dezelfde
+  chart-testing-image via de SURF-proxy, gevolgd door Renovate. De verouderde lokale kopie
+  `.gitlab/helm-package.yaml` (chart-testing v3.11.0 rechtstreeks van quay.io) is weg (#1418).
+- uv, PyYAML en coverage in CI staan op een vaste versie (`UV_VERSIE`, `PYYAML_VERSIE`, `COVERAGE_VERSIE`) die Renovate
+  volgt via een customManager in `renovate.json`; uv in CI is dezelfde als in de Dockerfile en gaat in één Renovate-MR
+  mee omhoog. `tests/test_ci_pins.py` bewaakt dit (#1419).
+
+### Export en Citeer: grafiek bij naam, md5 per eigen bestand (#1414, #1415)
+- De gespreksexport (Markdown en de markdowncel van het notebook) noemt een grafiek bij haar titel met daaronder de
+  beschrijving uit de chat, niet meer "Grafiek aangemaakt"; zonder titel alleen de beschrijving (#1414).
+- Het manifest legt per DUO-md5 het bestand vast (`bronbestanden`: md5, resource, bestand; `bronhash` blijft). De knop
+  Citeer noemt per bronregel alleen de md5 van haar eigen bestand; een ouder manifest met meer md5's zonder bestand
+  noemt ze alleen in laag 2 (#1415).
+
+### Rapport: Nederlandse getalnotatie overal, en de datum in Nederlandse tijd (#1413, #1416)
+- De toelichting bij een grafiek en de lijsten "beantwoordt" en "beantwoordt niet" krijgen dezelfde getalnotatie als de
+  conclusie (11.337, niet 11337); een Engelse tekst houdt de notatie van het model, jaartallen blijven staan (#1413).
+- De rapportdatum, `gemaakt_op` in het manifest en de RIO-peildatum ("stand van", "opgehaald op") volgen de kalender
+  van Europe/Amsterdam in plaats van UTC: tussen middernacht en 01:00/02:00 stond er de datum van gisteren (#1416).
+
+### Rapport: grafiek en logo in het Word-rapport hebben een alternatieve tekst (#1410)
+- In "Download als Word" krijgt elke grafiek de titel van haar visualisatie als alternatieve tekst, zodat een
+  schermlezer en de toegankelijkheidscontrole van Word haar kunnen noemen (WCAG 1.1.1).
+- Het Npuls-logo in de kop is als decoratief gemarkeerd en heeft de korte beschrijving "Npuls-logo".
+
+### Rapport: grafieken hebben een tekstalternatief en de tekst haalt genoeg contrast (#1409, #1411)
+- Een grafiek in het HTML-rapport is voor een schermlezer nu één afbeelding met een beschrijving in gewone taal (soort,
+  titel, assen, eerste en laatste waarde per reeks), dezelfde als in de chat. Ook een afgedrukte PDF met tags geeft de
+  grafiek die beschrijving, in plaats van losse naamloze figuren.
+- In het donkere thema zijn het label "Rapport" in de kop en de koppen "Wat dit rapport wel/niet beantwoordt" lichter,
+  en in het lichte thema zijn de verantwoording en de voettekst donkerder: allemaal halen ze nu minstens 4,5:1. De
+  afdrukstijl blijft gelijk.
+
+### Configuratiedocs: wachtwoordsessie met SRAM (#1408)
+- `docs/configuratie/index.md` zei dat wachtwoordlogin nooit ververst. Dat hangt af van `OIDC_PROVIDER`: met SRAM
+  wordt ook een wachtwoordsessie verlengd tot `SESSION_MAX_HOURS`. Alleen zonder `OIDC_PROVIDER` moet een
+  wachtwoordgebruiker na `SESSION_TTL_HOURS` opnieuw inloggen.
+
+### Chat: de verwijzing voor ho-uitval bereikt de gebruiker weer (#1406)
+- Op een uitvalvraag over hbo of wo ("Wat is de uitval?" met een wo-profiel) verving de chat de verwijzing naar de
+  Factsheet Studiesucces van de Vereniging Hogescholen door de algemene weigertekst, zodra het antwoord een jaartal
+  noemde ("laatste cohort 2022", "na jaar 1"). Die verwijzing blijft nu staan. Noemt het model er een eigen
+  uitvalpercentage of een weigerzin bij, dan komt een vast antwoord uit code met dezelfde verwijzing.
+
+### Chat: de knop "Wijkt af van je eigen cijfer?" verklaart preciezer (#1402, #1403, #1404, #1407)
+- Bij eerstejaars in het hoger onderwijs (DUO p02ho1ejrs) en diploma's (p04hogdipl) noemt de knop nu ook wat DUO niet
+  meetelt, met dezelfde tekst als de regel "Niet meegeteld": een telling van nieuw in het wo of nieuw bij de instelling
+  komt hoger uit (#1402).
+- De knop kent de groottes van extranei, personen of inschrijvingen en opleidingsvorm nu ook als het antwoord naast de
+  vaste maat een andere datastap had. Code rekent ze dan stil uit: de regel "Andere definities" blijft weg (#1403).
+- Een reden die ongeveer meer dan twee keer het hele verschil scheelt, "verklaart" niets meer: "scheelt ongeveer
+  1.753; dat is veel meer dan het verschil", en ze telt niet mee in de slotzin. Een bovengrens zoals "ten hoogste 4" bij een
+  verschil van 2 blijft verklaren (#1404).
+- De regel "Niet meegeteld" noemt de DUO-dataset nu ook als de beurt naast DUO een andere bron heeft, zoals CBS
+  (#1407).
+
+### Licenties kloppen en staan erbij (#1399, #1400, #1401)
+- Het pakket `onderwijsbronnen` heeft in zijn metadata nu EUPL-1.2, zoals de meegeleverde LICENSE en `CITATION.cff`,
+  in plaats van MIT; het wiel levert de licentietekst mee (#1399).
+- De build maakt een overzicht van de meegeleverde npm-pakketten met hun licentie en licentietekst. De app toont het op
+  `/licenties.md` en de voet van de homepage linkt ernaar (#1400).
+- Databronnen noemt per bron de licentie, of zegt dat die onbekend is: ROA (CC BY 4.0), CBS, RIO, het wettelijk
+  collegegeld en UNL kregen een regel (#1401).
+
+### Privacy: de contacttekst noemt alleen nog de instelling (#1398)
+- De privacytekst in de app, `docs/privacy.md` en `docs/product/privacy.md` zeiden dat het projectteam van CEDA er
+  alleen is voor vragen over de demo zelf. Die zin is weg. Met een privacyvraag ga je naar de privacycontactpersoon
+  of de functionaris gegevensbescherming (FG) van de instelling.
+
+### Privacy: de instellingen-dialoog en de open punten kloppen weer (#1396, #1397)
+- De dialoog Instellingen zegt niet meer dat je instelling alleen in deze browser staat. Ze komt ook op de server bij
+  je feedback en in een opgeslagen rapport of dashboard; uitloggen wist alleen de kopie in de browser.
+- De privacy-informatie noemt dat de gekozen instelling bij een rapport of dashboard wordt bewaard.
+- Onder "Open punten" staat nu ook dat het doel en de grondslag per verwerking en de rechten van de betrokkene nog
+  vastgesteld moeten worden door de deelnemende instelling.
+
+### Chat: eigen uitleg voor een tabel over alle onderwijsniveaus (#1394)
+- Weigert de chat een tabel over alle onderwijsniveaus zonder sectorselectie (CBS of DUO labelt hem 'Allen', zoals
+  85525NED), dan zegt de vaste uitleg nu dat de tabel alle niveaus samen bevat en de chat hem daarom niet laadt, met
+  een verwijzing naar een mbo-, hbo- of wo-variant. Eerder kwam de tekst over primair, speciaal en voortgezet
+  onderwijs, die voor zo'n tabel niet klopt.
+- Het toolresultaat draagt daarvoor `reden: "alle_niveaus"` en een eigen melding voor het model.
+
+### Numerus fixus: `keren_meedoen` uitgelegd (#1392)
+- Het voorbehoud van de weergave `numerus_fixus` van `get_studiekeuze` zegt nu wat `keren_meedoen` is: het maximale
+  aantal keren dat een kandidaat over de jaren aan de selectie voor een opleiding mag meedoen (landelijk hoogstens 3, de
+  instelling kan minder kiezen; bron: Studiekeuze123). Ook `voertaal` en `aanmelden_uiterlijk` staan erin. Een test
+  faalt als de rij een nieuw veld krijgt zonder uitleg, en een eval-case toetst de vraag over de Hanzehogeschool.
+
+### Studiekeuzedatabase één keer als bron, met sha256 (#1393)
+- Een lege zoekslag in de Studiekeuzedatabase (0 rijen, geen tabel geladen) gaf een tweede bronregel zonder sha256 naast
+  die van het gevulde resultaat. Zo'n lege stap geeft nu geen bronregel meer: de Studiekeuzedatabase staat één keer onder
+  het antwoord, altijd met de sha256 van de geladen export.
+
+### De Regio-regel onder een ROA-antwoord per laag, en de ROA-docs volgen editie 2026 (#1391, #1395)
+- Vraag je naar een hbo/wo-onderdeel in een regio (bijv. gedrag en maatschappij in Groningen), dan zegt de regel
+  "**Regio:**" onder het antwoord nu per laag wat landelijk is en wat voor de regio: de schoolverlaters landelijk, de
+  prognose per opleidingstype landelijk, de prognose per niveau en subsector voor de regio. Eerder stonden er twee
+  zinnen die elkaar tegenspraken over de prognose (#1391).
+- De documentatie van `get_roa_benchmark` noemt het SIS-jaar van het geladen bestand (nu SIS 2025) en de parameter
+  `onderdeel`; Databronnen noemt editie 2026 en de prognose per regio en per ho-subsector (#1395).
+
+### Chat: vacatures voor heel Nederland (#1390)
+- Een vraag naar de openstaande vacatures "in Nederland" of "landelijk" geeft nu het landelijke cijfer van CBS
+  (83599NED), per bedrijfstak, met het laatste kwartaal en het gemiddelde van vier kwartalen, in één stap.
+- "Nederland" wordt niet meer gelezen als de woonplaats Nederland in Overijssel; de assistent zegt niet meer dat CBS
+  geen landelijk totaal heeft.
+
+### Chat: Engelse antwoorden houden hun taal, ook met de Telling en na een formulier (#1389, #1449, #1451)
+- Een Engels antwoord met het Nederlandse Telling-blok eronder (de teldefinitie van DUO) krijgt nu "**Starting
+  point:**" en "assumption:" in plaats van "**Uitgangspunt:**" en "aanname:". De taal van de regel komt van de tekst
+  van het model, zonder de Nederlandse blokken die de app erboven en eronder zet (#1389).
+- Na een verduidelijkingsformulier beslist de oorspronkelijke vraag met de gekozen opties de taal van het antwoord,
+  voor de taalinstructie aan het model en voor de taalcontrole. "What is the dropout rate?" met de keuzes "Sector:
+  mbo" en "Definitie: National vsv (CBS)" kreeg eerder een Nederlands antwoord (#1449).
+- De regel "Uitgangspunt:" noemt een sector die de maat kort noemt niet nog een keer voluit als CBS-label: "hbo · wo",
+  niet ook "Hoger beroepsonderwijs · Wetenschappelijk onderwijs". Een ander vast CBS-label, zoals een opleidingsfase,
+  blijft staan (#1451).
+
+### Chat: weergave van het gesprek (#1381, #1382, #1385)
+- De knoppen Kopieer en Citeer staan op desktop in een goot rechts van de antwoordtekst en dekken bij hover of focus
+  geen tekst meer af; op touch blijft de bredere goot van 44 px (#1381).
+- Een lijngrafiek op een smal scherm (tot 480 px) houdt bij één lijn alleen de waardelabels van het eerste en het
+  laatste punt, bij meer lijnen geen: de labels overlapten. De waarden blijven in de tik en in "Toon de waarden";
+  CSV-export en rapport zijn ongewijzigd (#1382).
+- De getallen van een afgebroken antwoord heten "getal niet gecontroleerd" (niet meer "wordt gecontroleerd", geen
+  `aria-busy`), en de melding eronder zegt "Getallen niet getoond: dit antwoord is niet gecontroleerd." vóór
+  **Probeer opnieuw** (#1385).
+
+### Toegankelijker gesprek: lade, namen van regio's en statusregels (#1383, #1384, #1386)
+- Escape sluit de gesprekkenlade op een telefoon en zet de focus terug op de knop "Gesprekken en suggesties", als die
+  in de lade of op de knop stond. De knop wijst met `aria-controls` naar de lade.
+- Een verduidelijkingsformulier heet nu "Verduidelijking bij: <vraag>", en een tabel in een antwoord "Tabel: <eerste
+  kolomkop>" (een dubbele naam in één antwoord krijgt een volgnummer). Twee formulieren of tabellen in een gesprek
+  hebben zo elk een eigen naam in de lijst met regio's van een schermlezer.
+- "Genereren gestopt", een afgebroken en een leeg antwoord zijn een statusregel, en de schermlezer leest ze voor: na
+  een stop klinkt niet meer alleen de halve tekst alsof het antwoord klaar is.
+
+### Rapport: een landelijk rapport krijgt de instelling niet in de titel (#1380)
+- Een rapport over een landelijke vraag ("landelijk", "Nederland", "alle instellingen") kreeg de ingestelde instelling
+  achter de titel ("… – Albeda"), alsof het over die instelling ging. Die titel noemt de instelling nu niet meer.
+- Hetzelfde geldt als de scope van het rapport ("Wat dit rapport niet beantwoordt") de instelling noemt. Een vraag die
+  de instelling niet noemt en niet landelijk is, houdt de instelling achter de titel.
+
+### Het verduidelijkingsformulier biedt alleen opties die de data en het profiel waarmaken (#1352, #1355, #1356)
+- De maatvraag bij een kort thema laat datasets over een andere sector dan die van je profiel weg: met een
+  universiteit in je profiel geen "MBO Opleidingsaanbod", met een mbo-instelling geen ho-tabellen, tenzij je vraag die
+  sector zelf noemt. Een dataset die alleen een landelijk cijfer geeft, zegt dat erbij: "Landelijk, niet per
+  instelling." (#1352).
+- Een periode-optie noemt niet meer jaren dan de bron heeft: een formulier van het model met "Laatste 10 schooljaren"
+  bij data van vijf schooljaren wordt afgekeurd, en "Laatste 5 jaar als trend" in de vaste formulieren wordt bewaakt
+  tegen de bronnen (#1352).
+- Bij instroom kies je eerst wat er geteld wordt, "Eerstejaars ho (bachelor)" of "Ook masters", en apart of je het
+  landelijk of per instelling wilt. Elke optie zegt vooraf of ze per instelling kan; na "Ook masters" komt er geen
+  vraag "Alleen master" meer. Met een mbo-instelling in je profiel is "Alle nieuwe mbo-studenten, per instelling
+  (DUO)" aanbevolen. "Instroom hbo 2024" krijgt nu dezelfde vraag, of je profiel nu een universiteit of een
+  mbo-instelling is (#1355).
+- "Hoeveel medewerkers?" bij een universiteit vraagt of het personeel met of zonder het HOOP-gebied Gezondheid telt
+  ("Met Gezondheid" is aanbevolen, zoals het kopcijfer van UNL). Bovenaan het antwoord staat welke variant het is, en
+  bij een totaal zonder Gezondheid ook hoeveel de variant met Gezondheid scheelt (#1356).
+
+### Geen maatkaart meer naast de vragen van een telprofiel (#1378)
+- "Studiesucces" gaf in het formulier een maatkaart met catalogusrecords (zoals een CBS-tabel zonder rendement) naast
+  de vragen van het profiel diploma's en rendement, die elkaar tegenspraken. Herkent een telprofiel de vraag, dan
+  staan nu alleen de plaatsvraag en de vragen van dat profiel in het formulier. Een kort thema zonder profiel, zoals
+  "studentenwelzijn", houdt de maatkaart.
+
+### Harbor-onderhoud faalt niet meer op een onleesbaar quotum (#1377)
+- `python scripts/harbor_onderhoud.py status` stopte met `KeyError: 'quota'` als de robot het projectquotum niet mag
+  lezen, waardoor de CI-job `harbor:onderhoud` rood werd na een goede dry-run. Nu meldt `status` "quotum niet leesbaar
+  voor deze robot" en drukt het de omgevingen, het plan en de immutability-controle gewoon af; een onleesbaar quotum
+  alleen geeft exit 0. `opruimen --uitvoeren` meldt het na het verwijderen in plaats van te crashen.
+
+### Harbor-onderhoud: juiste SHA-256 voor harbor-cli (#1375)
+- Job `harbor:onderhoud` faalde bij `sha256sum -c`: `HARBOR_CLI_SHA256` hoorde niet bij
+  `harbor-cli_0.0.27_linux_amd64.tar.gz`. De pin is nu de waarde uit `checksums.txt` van release v0.0.27, met een
+  bronregel erboven. Een test controleert dat die bronregel het archief van `HARBOR_CLI_VERSIE` noemt, en Agents.md
+  beschrijft hoe je de pin controleert en dat versie en pin samen veranderen.
+
+### Snippets van eigen berekeningen en CBS-tabellen draaien buiten de app (#1372, #1373, #1374)
+- De code bij een eigen berekening die een tweede tabel leest (`store_get`), of die geen `data_key` heeft, faalde buiten
+  de app met een `NameError`. De snippet laadt nu elke tabel die het script leest, met zijn eigen laadstap; een tabel
+  zonder bekende laadstap stopt het script met een melding die de key noemt. Dat geldt ook voor een KPI, grafiek of
+  selectie op de uitkomst van zo'n berekening (#1372).
+- CBS-snippets voegen `<dimensie>_label` en `Periodestatus` toe, zoals de app: een filter of berekening op
+  `Geslacht_label` of `Periodestatus` draait nu ook buiten de app. App en snippet gebruiken dezelfde nieuwe functie
+  `onderwijsbronnen.cbs.met_labels` (#1373).
+- De code bij een eigen berekening print zijn uitkomst (`print(result)`), zoals de code van een selectie of KPI (#1374).
+
+### `/.well-known/…` geeft een JSON-404 in plaats van de app (#1371)
+- `/.well-known` (en alles eronder, zoals `/.well-known/oauth-protected-resource` en
+  `/.well-known/openid-configuration`) gaf met een gebouwde frontend `index.html` met 200. Een MCP-client die daar
+  OAuth-metadata zoekt, kreeg HTML en een parse-fout. Het pad staat nu in `GERESERVEERDE_PADEN` en geeft 404
+  `{"detail": "Niet gevonden"}`, voor elke methode. De app heeft geen OAuth-metadata; een echte route op zo'n pad wint.
+
+### Privacytekst: het model staat onder het antwoord, niet onder het invoerveld (#1370)
+- De privacy-informatie, `docs/privacy.md` en de productdocs zeiden dat onder het invoerveld staat welke dienst en
+  welk model je gebruikt. Dat klopt alleen met "Geavanceerd" aan. De tekst noemt nu de regel "Antwoord van ..."
+  onder elk antwoord van het model, en dat de dienst op de omgevingen van SURF Microsoft Azure AI Foundry is.
+
+### Chat: Uitgangspunt noemt de juiste populatie, uitval wint van instroom, Engelse antwoorden krijgen de regel (#1368, #1369, #1376)
+- Het ho-rendement in de Uitgangspunt-regel noemt niet meer "bachelorstarters", maar de populatie van de CBS-cohorttabel
+  die het antwoord laadde: 83286NED starters in het hbo (ook associate degree), 83285NED starters in het wo, 83282NED
+  hbo en wo samen. Laadde de beurt geen cohorttabel (alleen DUO of de Studiekeuzedatabase), dan zegt de regel niets
+  over een ho-rendement. De rendementsopties in het formulier volgen de sector in de vraag (#1368).
+- "Hoeveel studenten studeerden af" krijgt het formulier van diploma's, niet dat van studenten. "Valt uit", "vallen
+  uit" en "stopt" kiezen het profiel uitval, ook met "eerstejaars" of "studiesucces" in de vraag; uitval staat nu voor
+  instroom (#1369).
+- Een Engels antwoord opent met de vaste regel "**Starting point:**", en een aanname van het model ("**Assumption:**")
+  staat daarin als "assumption:", zoals "**Aanname:**" in een Nederlands antwoord. De historie naar het model en de
+  exports herkennen de Engelse kop ook (#1376).
+
+### Een leeg recent cohort heet nog niet gepubliceerd, niet onderdrukt (#1367)
+- In de cohorttabellen van CBS (zoals de hbo- en wo-cohorten 83282NED, 83285NED en 83286NED) is een recent startjaar
+  op een later peilmoment leeg, omdat startjaar plus peilmoment na de laatste publicatie valt. De app noemde die cellen
+  "onderdrukt" ("Samen 18 onderdrukte cellen") en maakte een totaal erover een ondergrens. Nu zegt de selectie
+  "Startjaar 2020, 2022: nog niet gepubliceerd door CBS", ook bij een lege groep in een som, en is er geen ondergrens.
+- Een lege cel midden in de reeks, of een reeks zonder één cijfer, blijft onderdrukt: bij twijfel blijft de ondergrens.
+
+### "Andere definities" alleen onder het get_maat-totaal (#1366)
+- De regel "**Andere definities:** … telt dit antwoord N" staat alleen nog onder een antwoord dat op de vaste maat rust,
+  onder dezelfde voorwaarde als het label "Vaste maat". Zet het model naast `get_maat` een andere datastap, zoals
+  `query_data` met alleen de masters, dan valt de regel weg: N was dan het totaal van bachelor en master, niet het
+  getal van het antwoord. De regel "Ter controle" en de zin bij een vergelijkingsgroep blijven zoals ze waren.
+
+### Geen berichtlimiet voor `demo` op test
+- Het gedeelde account `demo` heeft op de testomgeving geen berichtlimiet op de chat meer (30 vragen per tien minuten),
+  omdat live audits daar meer vragen stellen en zo werden tegengehouden. Elk ander account houdt de limiet; het
+  gebruik van `demo` telt nog wel mee en de login-limiet blijft. Een nieuwe instelling `CHAT_RATE_LIMIT_VRIJGESTELD`
+  noemt de vrijgestelde accounts; playground en productie zetten haar niet (#1365).
+
+### Dashboards: astitel op twee regels en een eigen naam per waardentabel (#1362, #1363)
+- De astitel "% verandering ten opzichte van het startjaar" van de drie indexgrafieken op Mijn instelling staat op
+  twee regels en wordt niet meer aan beide kanten afgekapt. De tabel en de beschrijving lezen hem als één zin.
+- Elke waardentabel onder een grafiek (dashboards, kaart, chat) heet voor een schermlezer "Waarden: <titel van de
+  grafiek>", zonder titel "Waarden", in plaats van "Tabel": met alle tabellen open zijn de regio's nu uniek. Een
+  tabel in een antwoord heet nog steeds "Tabel".
+
+### Focus terug op de menuknop na een dialoog uit het menu (#1361)
+- Op een telefoon openen "Instellingen" en "Gebaseerd op open onderwijsdata" een dialoog vanuit het menu. Na het
+  sluiten (Escape, Sluiten of Opslaan) stond de focus op de pagina zelf, zodat een toetsenbord- of
+  schermlezergebruiker opnieuw bovenaan moest beginnen. Nu keert de focus terug naar de knop "Menu" (WCAG 2.4.3).
+
+### Instellingen: de instellingskiezer werkt met toetsenbord en schermlezer (#1358, #1359, #1360)
+- Het zoekveld voor je onderwijsinstelling is een combobox: een schermlezer hoort of de lijst open is en welke
+  instelling met de pijltjestoetsen gemarkeerd staat. Een instelling kiezen kan ook met alleen een klik, zoals
+  schermlezers en spraakbediening die sturen.
+- Escape sluit eerst alleen de open lijst; je getypte tekst en de focus in het veld blijven staan. Een tweede Escape
+  sluit Instellingen.
+- Een exacte treffer op naam of afkorting staat bovenaan de lijst, daarna namen die met je zoekterm beginnen. "HAN"
+  geeft eerst de Hogeschool van Arnhem en Nijmegen, "Universiteit Utrecht" eerst de Universiteit Utrecht.
+- Het label "mbo" in de lijst heeft nu genoeg contrast (5,3:1).
+
+### Harbor-onderhoud kan als dry-run draaien (#1357)
+- Job `harbor:onderhoud` kent `HARBOR_DRYRUN=1` (schema- of pipelinevariabele): dan draait alleen `opruimen` zonder
+  `--uitvoeren` en daarna `status`, en wordt er niets verwijderd. `scripts/harbor_onderhoud.py` dwingt de dry-run
+  zelf ook af, ook met `--uitvoeren`. De eerste run na het aanzetten van het nachtelijke schema hoort een dry-run te zijn.
+- Agents.md noemde twee robots die niet bestaan. De tekst verwijst nu naar
+  `HARBOR_ROBOT_USER`/`HARBOR_ROBOT_PASSWORD` (de robot `+server`) en heeft een tabel met de benodigde Harbor-rechten.
+
+### Chat: een leeg afgebroken antwoord blijft staan, met "Probeer opnieuw" (#1354)
+- Viel de verbinding weg voordat een antwoord iets liet zien, bijvoorbeeld bij een herhaalde vraag om een
+  visualisatie, dan stond er live wel "Verbinding verbroken — antwoord onvolledig", maar na herladen of heropenen was
+  het antwoord weg, met de knop "Probeer opnieuw". Nu komt zo'n leeg afgebroken antwoord terug met de regel en de knop,
+  die de vraag ervoor opnieuw stuurt. Ook een afgerond antwoord zonder tekst blijft staan, met "Geen antwoord
+  ontvangen — stuur je vraag opnieuw".
+- Aan de serverkant sluit een beurt zonder tekst, grafiek of formulier altijd af met een Nederlandse melding, ook bij
+  een tweede gelijke grafiekvraag waarop het model leeg of zonder grafiek antwoordt; de regel eronder zegt dan dat de
+  grafiek ontbreekt. Een beurt die de gebruiker zelf stopte, houdt haar eigen regel.
+
+### Vervolgvragen en vervolgformulieren houden de afbakening van het antwoord (#1351, #1353)
+- De vervolgknoppen onder een antwoord met data blijven binnen de afbakening ervan: geen vraag over ander onderwijs
+  (een wo-master onder een hbo-antwoord), een andere termijn ("binnen 4 jaar" onder "Rendement na 5 jaar", behalve als
+  vergelijking) of een andere fase. Een herkomst als "vanuit het mbo" telt als vooropleiding. Bij een antwoord over één
+  instelling geen knop "per instelling" of naar de provincie van haar vestigingen.
+- Op een waarom-vraag is een van de knoppen een verklarende stap uit code: bij één instelling het landelijke verloop in
+  haar onderwijs, landelijk een uitsplitsing naar vooropleiding of per studierichting.
+- Een vervolgvraag in hetzelfde gesprek vraagt het onderwijs, de instelling, de schooljaren en de keuzes van het vorige
+  antwoord niet opnieuw; noemt de vraag zelf iets anders, dan geldt dat. Een nieuw gesprek begint zonder.
+- De mbo-instroom kent naast de twee tellingen uit het vmbo de hele instroom: alle nieuwe mbo-studenten met elke
+  vooropleiding (DUO per instelling, landelijk op te tellen).
+- Vraagt iemand naar vestigingen en telt het antwoord per instelling, dan zegt de Uitgangspunt-regel "per instelling,
+  niet per vestiging", met "(plaats van de hoofdvestiging)" als de telling de plaats van de instelling gebruikt.
+
+### Vervolgvragen laten de instelling van het antwoord niet meer stil los (#1351)
+- Bij een antwoord over één instelling noemt elke vervolgknop die instelling, of zegt hij zelf dat hij verbreedt
+  ("landelijk", "alle instellingen", "in Nederland"). Een knop zonder een van beide krijgt de instelling erin ("Wat is
+  de meest voorkomende vooropleiding bij mbo-instromers bij Albeda?"); noemt hij een andere instelling, dan valt hij af.
+- De LLM-eval kent een assertie op de vervolgknoppen (`expected.vervolgvragen`), met een case voor profiel Albeda.
+
+### Na "verwijder al mijn gegevens" blijft een pseudoniem staan, geen kale hash (#1350)
+- De rij in `revoked_users` die na het verwijderen alle sessies van het account intrekt, staat nu onder een pseudoniem
+  van de accountnaam (een HMAC met een geheim van de server, `core/pseudoniem.py`), net als in `tokengebruik`. Een kale
+  SHA-256 van een e-mailadres was met één gok terug te rekenen.
+- Een rij in de oude vorm blijft gelden tot hij verloopt (hoogstens een dag): sessies die al waren ingetrokken, blijven
+  ingetrokken.
+- De privacypagina, `docs/privacy.md`, `SECURITY.md`, het incidentdraaiboek en de uitleg bij `CHAT_SECRET` noemen het
+  pseudoniem in plaats van een hash of controlecode.
+
+### De logregel per chatverbinding noemt geen client-adres en geen query meer (#1349)
+- Uvicorn schreef per WebSocket-verbinding een regel met het client-adres en het pad met de query
+  (`198.51.100.41:0 - "WebSocket /api/chat?..." [accepted]`). Achter een vertrouwde proxy (`FORWARDED_ALLOW_IPS`)
+  is dat het adres van de bezoeker. Een logfilter in `logging_config.py` maakt er `- - "WebSocket /api/chat"
+  [accepted]` (of `403`) van; de regel zelf blijft, net als de start-, stop- en foutregels.
+
+### Lokaal weigert de app een vreemde Host-header (#1348)
+- Met `APP_ENV=local` (geen login) krijgt elk HTTP-verzoek en elke WebSocket-upgrade met een `Host` buiten
+  `localhost`, IP-adressen en de hosts van `SERVER_URL` en `CORS_ORIGINS` een HTTP 400, voordat er code van de app
+  draait. Zo kan een pagina via DNS-rebinding de lokale app niet meer lezen of de API-sleutel van de ontwikkelaar
+  gebruiken, ook niet via `/mcp`.
+- `make dev`, de Vite-devserver, `localhost`, `127.0.0.1`, `[::1]` en het IP van een devcontainer werken zoals eerder.
+  Andere omgevingen veranderen niet.
+
+### /mcp noemt bij drukte dezelfde wachttijd als Retry-After (#1346, #1347)
+- De 503 van `/mcp` bij een volle gelijktijdigheidsgrens zegt nu "Probeer het over 5 seconden opnieuw.", gelijk aan de
+  kop `Retry-After`; eerder stond er "een minuut". De chat en de dashboards houden hun eigen melding.
+- De waarschuwing bij een lege `MCP_API_KEYS` met `APP_URL` verwijst naar `docs/configuratie/index.md` in plaats van een
+  verwijderde pagina; een test bewaakt dat de docs-paden in de code bestaan.
+
+### Geen diplomanoot meer bij tellingen van ingeschrevenen en eerstejaars (#1345)
+- De noot "som van diploma's" en "(som van …)" in de grafiektitel horen alleen bij een som over de diplomasoort
+  (`Diplomasoort` van CBS, `SOORT_DIPLOMA` van DUO). Een som over het type hoger onderwijs (bachelor, master,
+  associate degree) van ingeschrevenen, eerstejaars of inschrijvingen telt personen en krijgt die noot niet meer.
+
+### Dashboards: een vast dashboard volgt je gekozen instelling (#1344)
+- Open je zonder gekozen instelling een vast dashboard uit de galerij, dan blijft de melding staan dat het een
+  voorbeeld is, ook na herladen. De voorbeeldinstelling komt niet meer in de link.
+- Kies je in Instellingen een andere instelling terwijl een dashboard open is, dan toont het dashboard die
+  instelling. Een gedeelde link met een instelling blijft gelden zolang je je keuze niet wijzigt.
+
+### Mijn instelling: het bronblok noemt de DUO-bestanden, de geslachtskaart de onbekenden (#1340, #1341)
+- Het bronblok van Mijn instelling (ho) noemt onder p01hoinges, p02ho1ejrs en p04hogdipl de titel van elk DUO-bestand
+  waaruit de getallen komen (`bestandskeuze`), elke titel één keer. Wisselt het bestand binnen een reeks, dan per jaar:
+  "2021: <titel>; 2022–2025: <titel>". Mbo en de andere dashboards noemen, als voorheen, alleen de dataset.
+- De kaart Geslachtsverhouding noemt het aantal studenten met geslacht onbekend en dat het percentage over vrouwen en
+  mannen gaat (RUG 2025/26: 172). Tellen vrouw, man en onbekend samen anders dan de ingeschrevenen van dat jaar (RUG 9,
+  Avans 2), dan zegt een noot dat de verdeling uit het geslacht-bestand van DUO komt en hoeveel het afwijkt. Zonder
+  onbekenden en zonder verschil staat er niets extra.
+
+### Mijn instelling: het totaal telt elke instelling, de legenda werkt met het toetsenbord (#1339, #1364)
+- "Regiototaal" en "Landelijk totaal" tellen nu elke instelling van hetzelfde type in de regio of het land, ook de
+  kleine instellingen onder de omvangsdrempel van de vergelijking. Het landelijk totaal van Mijn instelling is zo
+  hetzelfde getal als op het Landelijk dashboard; eerder ontbraken daar de instellingen onder de drempel.
+- De tegel noemt het aantal andere instellingen in dat totaal, niet het aantal in de vergelijking, en zegt "ten
+  minste" als een van die instellingen een onderdrukte cel heeft.
+- "Marktaandeel over tijd" deelt door dat totaal; het aandeel wordt daardoor iets kleiner. Gemiddelde, peers, ranking
+  en het label van de vergelijkingsgroep blijven zoals ze waren.
+- De legenda van elke dashboardgrafiek is een rij knoppen boven de grafiek: met Tab en Enter of spatie zet je een reeks
+  aan of uit, en een schermlezer hoort of de reeks zichtbaar is. Eerder kon dat alleen met de muis, op de grafiek zelf.
+
+### Arbeidsmarktmatch: beide aandelen over dezelfde sectoren (#1338)
+- Het diploma-aandeel en het vacature-aandeel delen nu door dezelfde sectoren: die van de instelling met
+  vacaturegegevens per bedrijfstak. Een sector zonder koppeling (Entree) of zonder CBS-cijfer telde eerder wel mee in
+  de diploma-noemer en niet in de vacature-noemer; dat schoof elke andere sector richting schaarste. Bij gelijke
+  verdelingen is de verhouding nu 1,00 en het label evenwicht. Een sector onder de minimumgrens telt in beide noemers
+  mee. De noot onder de aansluiting zegt welke sectoren meetellen.
+
+### Arbeidsmarktmatch: onderdrukte diplomacellen als ondergrens (#1342)
+- DUO publiceert aantallen van 1 tot en met 4 niet; zo'n diplomacel telde stil als 0 in het aanbod per sector. De
+  payload geeft nu per sector het aantal lege cellen in de diplomajaren (`onderdrukt.gediplomeerden_per_sector`), en
+  de grafiek "Gediplomeerden en vacatures per sector" zegt bij die sectoren "ten minste" in de tooltip en de
+  waardentabel, met een noot eronder.
+
+### Arbeidsmarktmatch: geen label dat van onderdrukte diplomacellen afhangt (#1343)
+- Het label per sector wordt ook berekend met elke onderdrukte diplomacel als 1 (voor alle sectoren tegelijk, ook in
+  de noemer). Kantelt het label daardoor, dan krijgt de sector geen label en geen verhouding; `match_weggelaten` en
+  het dashboard noemen de reden: "label hangt af van onderdrukte diplomacellen: DUO publiceert aantallen van 1 tot en
+  met 4 niet". Een sector met in beide berekeningen hetzelfde label houdt label en verhouding. De uitleg onder de
+  aansluiting noemt de toets.
+
+### Instroom binnen het vo zonder voorzetsel opent de vo-context niet meer (#1337)
+- "instroom vmbo per gemeente" en "instroom leerlingen vwo 2024" openden de vo-context (vo-tabellen met het label
+  "vo-context voor vervolgonderwijs"), terwijl "instroom in het vmbo" dicht bleef. Instroom direct gevolgd door een
+  vo-soort, eventueel met "leerling(en)" ertussen, telt nu ook als instroom binnen het vo en blijft dicht.
+- Instroom uit het vo opent de vo-context zoals voorheen: "instroom vanuit het vwo", "instroom uit havo en vwo",
+  "instroom havo-leerlingen", "Hoeveel instroom van havisten verwachten we de komende jaren?".
+
+### Diploma's na 3 jaar per eerstejaars van een mbo-instelling in de chat (#1336)
+- "Wat is het rendement van Curio?" krijgt nu per cohort de verhouding van het dashboard Mijn instelling: de diploma's
+  van de instelling drie jaar later gedeeld door haar eerstejaars, naast het regiogemiddelde, met de definitie en wat
+  niet meetelt. De nieuwe tool `get_rendement_mbo` vraagt dezelfde lader als het dashboard en rekent zelf niets.
+- Het antwoord zegt dat het een ruwe verhouding is en geen cohortrendement, en dat teller en noemer ondergrenzen zijn
+  (DUO laat cellen met 1 tot en met 4 studenten leeg). Het diplomaresultaat van de indicatoren per instelling blijft een
+  aparte maat; de chat zet ze niet naast elkaar.
+- Onder het antwoord staat de bron: DUO, instromende en gediplomeerde mbo-studenten, met de versie van elk bestand.
+- Een hbo- of wo-instelling krijgt geen getal, alleen de reden; ligt DUO eruit, dan zegt de chat dat, zonder getal.
+
+### Het e2e-harnas beantwoordt het verduidelijkingsformulier (#1335)
+- `tests/e2e/gesprek.js` las nog het oude verduidelijkingsevent (`opties`, antwoord via `clarification_choice`), waardoor elke
+  e2e-eval die door een formulier moest meteen eindigde. Bij een `clarification`-event met `vragen` stuurt het harnas nu
+  één `clarification_form`-frame met per zichtbare vraag de aanbevolen optie (een vraag met `alleen_bij` die niet vervuld
+  is, krijgt geen antwoord) en loopt de beurt door tot `message_end`.
+- `vraag(tekst, timeoutMs, { formulier: { <sleutel>: <label> } })` (ook via `losseVraag`) overschrijft de aanbeveling voor
+  die vraag; het resultaat heeft `formulieren: [{ id, vragen }]` met alle formulieren van de beurt.
+- Een lege of ongeldige `vragen`-lijst eindigt de beurt met een regel in het log; het oude formaat blijft werken.
+
+### Chat: een rendementsvraag vraagt de termijn, en "slagen" of "studiesucces" is rendement (#1333, #1334)
+- Op "Wat is het rendement van onze instelling?" vraagt het formulier uit code nu de termijn: na 4, 5 of 7 jaar, met 5
+  jaar aanbevolen. Het ho-rendement is landelijk, hbo en wo samen, voor bachelorstarters; dat staat bij elke optie.
+  Eerder legde code sector, definitie en termijn stil vast en bleef alleen de periode over (#1333).
+- Bij het mbo is het diplomaresultaat de aanbevolen optie; het is geen rendement van starters. Zonder sector in de
+  vraag of het profiel vraagt het formulier eerst de sector (hbo en wo, of mbo) (#1333).
+- "Na 5 jaar" in de vraag legt de termijn vast en telt niet meer als periode: het jaar wordt nog gevraagd (#1333).
+- Na de keuze noemt de Uitgangspunt-regel wat het cijfer is: bij het ho "landelijk, bachelorstarters", bij het mbo dat
+  het diplomaresultaat geen rendement van starters is (#1333).
+- De regel in de systeemprompt over sector en definitie noemt alleen definities die de app kan laden, niet meer de
+  doorstroom naar jaar 2, en geldt als vangnet voor een vraag zonder formulier van de app. "Niveau" heet daar nu
+  "sector" (hbo, wo of mbo); het mbo-niveau (2, 3 of 4) houdt zijn naam (#1333).
+- "Hoeveel studenten slagen bij ons?", "Wat is het studiesucces van onze instelling?" en "Hoeveel studenten halen hun
+  diploma?" krijgen nu het formulier van diploma's en rendement. "Hoeveel diploma's werden uitgereikt?" blijft een
+  aantal (#1334).
+
+### Evaluatie: een beurt die op het formulier eindigt, telt mee (#1332)
+- De live evaluatie telt een formulier (het `clarification`-event met vragen) nu als aanroep van `formulier_voorleggen`,
+  zodat een eval met `must_call` op die tool het formulier van het model ziet. De zoeklimiet en het aantal tools
+  veranderen er niet door.
+- Verwacht een eval het formulier (`expected.formulier` of `must_call` op `formulier_voorleggen`), dan faalt een beurt
+  die op het formulier eindigt niet meer op "geldig einde" en "tekst". Bij andere evals en bij een afgebroken einde
+  blijven die poorten streng.
+- Het harnas maakt het antwoord op een formulier in één functie (`antwoordFrame`), die zonder app wordt getoetst; het
+  oude formaat blijft werken.
+
+### Een eval voor een vage maatvraag: "Wat is het rendement van onze instelling?" (#1331)
+- Nieuwe eval `scope-rendement-formulier`: bij een vraag naar rendement zonder onderwijsniveau, definitie, termijn of
+  periode moet het formulier de termijn vragen en mag het bij geen vraag "Aantal" aanbevelen.
+- Nieuw veld `expected.formulier` (`sleutels`, `niet_aanbevolen`) in `tests/e2e/evaluations.json`: het toetst de vragen
+  van het formulier zelf, uit code of van het model. Een formulier uit code is geen toolaanroep, dus `must_call` met
+  `formulier_voorleggen` zag het niet. Zonder formulier, of met een ongeldige assertie, faalt de case.
+- Geen kritieke eval: de kritieke set blijft gelijk.
+
+### Chat: aannames over niveau, maat of definitie staan in het Uitgangspunt (#1330)
+- Kiest de assistent zelf een niveau, maat of definitie die je niet noemde, zoals "bachelor" of "rendement = diploma
+  binnen nominaal+1", dan staat die aanname in de regel "Uitgangspunt:" bovenaan het antwoord, gemarkeerd als
+  "aanname:", en niet meer alleen in tekst eronder.
+- Filtert de selectie op één onderwijsniveau uit de DUO-data (bachelor, master, mbo-niveau), dan noemt de regel dat
+  niveau, zoals sector en vorm. Noem je het niveau zelf in je vraag, dan staat het er niet als aanname bij.
+- Een definitie of maat komt alleen in de regel als de assistent haar als aanname opschrijft; schrijft hij dat niet,
+  dan noemt de regel alleen wat de data vastlegt.
+
+### Chat: het formulier vraagt het onderwijsniveau en de definitie bij rendement en vergelijkbare maten (#1327, #1329)
+- Bij een maat die over meerdere onderwijsniveaus loopt (rendement, uitval, instroom, doorstroom), zoals "wat is het
+  rendement van onze instelling?", vraagt het model nu het onderwijsniveau in het formulier, in plaats van zelf
+  bachelor te kiezen. Noemde de gebruiker het niveau al, of legt het profiel het vast, dan vraagt het niets (#1327).
+- Heeft de maat meerdere gangbare definities (rendement: diplomarendement of doorstroom naar jaar 2; per instelling
+  of per opleiding), dan vraagt het model de definitie in hetzelfde formulier als het niveau, nooit in een tweede
+  formulier. Zijn er meer dan vier open punten, dan gaat het niveau voor de definitie en staat de rest als aanname
+  onder het Uitgangspunt (#1329).
+
+### Verwijzing naar de Prompt Library aan op test en playground (#1324, #1325)
+- Test en playground zetten `PROMPT_LIBRARY_BASE_URL` (`https://prompt-library.test.sdp.surf.nl` en
+  `https://prompt-library.playground.sdp.surf.nl`): daar staan de link naar de sjablonen in de lege chat en het blok
+  "Meer van Npuls" in de voettekst nu aan. De andere omgevingen laten de instelling leeg, zoals het chart. Playground
+  krijgt de instelling pas met de promotie van een release die haar kent.
+
+### Verwijzing naar de Prompt Library in de lege chat en de voettekst (#1324, #1325)
+- Nieuwe instelling `PROMPT_LIBRARY_BASE_URL` (standaard leeg): het adres van de Prompt Library, alleen
+  `https://<host>`. Een andere waarde (`http://`, een pad, query, fragment of inloggegevens) laat de app niet starten,
+  met een Nederlandse melding. `GET /api/config` geeft het adres door als `prompt_library_base_url`.
+- Met een adres staat in de lege chat onder de startvragen "Weet je niet welke vraag je moet stellen? Bekijk de
+  sjablonen in de Prompt Library." met een link naar de sjablonen van deze app (`?tag=tag%3AEDUdata`). Op desktop in de
+  zijbalk, op een telefoon in het welkomstblok, nooit twee keer; zodra er berichten zijn, is de regel weg (#1324).
+- Met een adres heeft de voettekst van de startpagina een blok "Meer van Npuls" met de link "Prompt Library: prompts
+  voor het onderwijs" (#1325). Beide links openen in een nieuw tabblad en zeggen dat tegen de schermlezer; de app
+  roept de library zelf nooit aan. Zonder adres verandert er niets.
+
+### Docs en privacytekst: bekende afwijkingen, beurt-einde, privacystatus (#1323)
+- Nieuwe pagina "Bekende afwijkingen" met zes bewuste keuzes en verklaarde verschillen, met een link vanaf Dashboards.
+- `docs/tools.md` bevat alleen nog technische naslag; de uitleg per tool staat in "Wat de assistent opzoekt en uitrekent".
+- De demovideo op de startpagina heeft een `title` en een tekstalternatief.
+- `docs/api.md`: de beurt eindigt bij `plan` zonder `message_end`, met een tabel van de events die een beurt afsluiten.
+- Privacy: de open belofte "volgt" is vervangen door een gedateerde statusregel (2 december 2026), in de docs en in de app.
+- De pagina "Betrouwbaarheid per release" staat niet meer in links; wat nodig is om haar terug te zetten staat in Kwaliteit & veiligheid.
+
+### Wat de chat belooft, werkt ook: CSV bij een controle, eigen cijfer na heropenen, grote tekst, formulier (#1321)
+- CSV bij een controlestap (#1275): de tabel van een andere definitie onder het antwoord (zoals CBS 85354NED zonder
+  extranei) gaf bij "Download data als CSV" meteen een 404. Code legt er nu een recept van jou voor vast, als controle
+  gemarkeerd: de CSV werkt meteen, na heropenen en na een herstart, met dezelfde kop als elke CSV. Het is geen data van
+  het gesprek (een rapport rust er niet op), en een ander account krijgt op dezelfde key nog steeds een 404.
+- Eigen cijfer na heropenen (#1276): "Wijkt af van je eigen cijfer?" gaf na heropenen, herverbinden of een herstart na
+  invoer een foutmelding. De server bewaart het hoofdgetal nu bij het bewijs van het antwoord en zet het bij heropenen
+  terug, dus je krijgt dezelfde verschilverklaring als in het levende gesprek. Bij een antwoord van vóór deze versie
+  staat de knop uit, met de reden en "Vraag opnieuw stellen". Je eigen getal komt niet in het log en niet in dat bewijs.
+- Grote tekst op een telefoon (#1296): met de tekst op 200% op 390 px scrolde de chat horizontaal, omdat de naam in de
+  balk de knoppen rechts uit beeld duwde. De naam krimpt of verdwijnt dan uit beeld (het logo blijft, de schermlezer
+  noemt hem); het invoerveld en de verstuurknop groeien mee met de tekst. Bij gewone tekst verandert er niets.
+- Verduidelijkingsformulier (#1312): onder het formulier staat geen "Anders formuleren" meer; per vraag is er al
+  "Anders" met een tekstveld. De laatste tabstop is "Antwoorden bevestigen" (bij Wijzig "Annuleren"), ingeklapt
+  "Wijzig". Onder de oude verduidelijkingskaart blijft "Anders formuleren" zoals het was.
+
+### Voorbehouden in de eerste zin, uit code, en juistere herhaal- en ondergrensmeldingen (#1320)
+- ROA (#1298): een antwoord op een hbo- of wo-vraag opent met "De ROA-cijfers gelden voor bacheloropleidingen, hbo en
+  wo samen: ROA heeft geen afzonderlijk hbo-cijfer.", tenzij de eerste zin dat al zegt.
+- UWV, actuele vraag (#1299): "UWV" alleen maakt een vacaturevraag geen archiefvraag meer; zo'n vraag krijgt het
+  formulier met de actuele CBS-definities. Geeft het antwoord toch alleen het archief van mei 2023, dan opent het met
+  een vaste zin: geen actuele UWV-stand, de CBS-stand als niet-gelijk alternatief, en de vraag welke je bedoelt.
+- UWV, eigen weging (#1293): het sectorgetal heet in de eerste zin een berekening van de app, met de peildatum; de
+  bronregel noemt de toeschrijving, en de antwoordcontrole markeert "volgens UWV" vóór dat getal.
+- Correlatie en sommen (#1300): een correlatie op minder dan 30 punten opent met "In deze selectie is de lineaire
+  samenhang zwak (r = …; n = …)" (of matig of sterk) en zegt niet meer "geen samenhang". Een grafiek die
+  diplomasoorten optelt (bachelor, master, vervolg), zegt "som van …" in de titel.
+- Herhaal deze analyse (#1290): een CBS-tabel uit `get_vacatures` of `get_ontstane_vacatures` wordt herhaald, met de
+  stand van toen en nu; nooit meer "geen CBS-tabel" of "DUO en RIO volgen later" bij zo'n antwoord. Een andere bron
+  (UWV, ROA) heet in de melding bij naam.
+- Ondergrens (#1279): het antwoord van een vaste maat noemt een ondergrens alleen als er in de selectie een onderdrukte
+  cel valt, niet op grond van het hele DUO-bestand. Zonder zo'n cel zeggen het antwoord (Telling), de CSV en de CSV bij
+  een grafiek expliciet "geen ondergrens (0 onderdrukte cellen in de selectie)"; anders het aantal.
+
+### De oude losse verduidelijkingsvraag van het model is weg; het model vraagt alleen nog met het formulier (#1319)
+- Het model had naast het formulier (`formulier_voorleggen`) nog een oudere tool voor één losse keuzevraag. Die is weg:
+  een verduidelijking van het model komt nu altijd als formulier, en de meldingen bij meer studies of instellingen en bij
+  zwakke zoektreffers verwijzen het model ook naar het formulier.
+- Een opgeslagen gesprek met een kaart van die oude vraag opent en toont zoals voorheen.
+
+### Het model stelt zijn scopevragen nu in één formulier (#1318)
+- Is je vraag niet duidelijk genoeg en stelt de app zelf geen vragen, dan legt het model je zijn vragen voor in één
+  formulier met hoogstens vier keuzevragen, in plaats van één losse vraag per keer. Dat geldt ook voor de keuze tussen
+  meer studies of instellingen, de bedoelde maat bij een vaag thema en de keuze tussen bronnen.
+- Per vraag staat er één aanbevolen keuze en altijd een vrij antwoord bij "Anders".
+- Gaf de app al een formulier, dan vraagt het model niets meer: het gaat uit van een aanname en noemt die.
+
+### Het model kan een formulier met meer vragen voorleggen, en code toetst het eerst (#1317)
+- Herkent code bij een vage vraag geen vaste vragen, dan kan het model nu zelf één formulier voorleggen met één tot vier
+  keuzevragen (`formulier_voorleggen`), in hetzelfde formulier als de vragen uit code: per vraag een aanbevolen keuze en
+  altijd een vrij antwoord bij "Anders".
+- Code toetst dat formulier streng: te veel of te weinig vragen of opties, geen of meer dan één aanbevolen keuze, lege
+  teksten, een eigen optie "Anders" of een vraag naar wat je vraag of je profiel al vastlegt (je sector, je instelling,
+  het jaar) laten het formulier niet zien; het model hoort waarom en gaat door.
+- Een vraag krijgt nog steeds hoogstens één formulier: na je antwoord stelt het model geen tweede, maar noemt het zijn
+  aannames.
+
+### Chart voorbereid op meer dan één pod (#1315, #1316)
+- `sticky.cookie.enabled` zet een Traefik-sticky-cookie (`odc_affinity`) op de Service, zodat een gebruiker bij de pod
+  blijft die zijn chat, CSV-download en dashboard-refresh kent.
+- `podDisruptionBudget.enabled` rendert een PodDisruptionBudget (`minAvailable: 1`), alleen als `replicaCount` groter
+  is dan 1.
+- Beide staan standaard uit; geen omgeving verandert (ADR-012).
+
+### Chat: de melding "opnieuw opgehaald" overleeft een herstart en geldt op elke server (#1313)
+- Haalt de app data voor een gebruiker opnieuw bij de bron op (na een herstart, uit het recept), dan meldt het antwoord
+  dat de cijfers kunnen afwijken. Die vlag stond in het geheugen van één server: na een herstart of op een tweede
+  server ontbrak de melding. Ze staat nu in de database (nieuwe tabel `herlaadvlaggen`, op SQLite en PostgreSQL vanzelf
+  aangemaakt bij de start), onder een pseudoniem van de accountnaam, met alleen de datakey en de dag.
+- Hooguit 5000 vlaggen; na 30 dagen ruimt de nachtelijke opschoning een vlag op. Ze zitten in de export van "Mijn
+  gegevens" (`herlaadvlaggen`) en gaan weg bij "Verwijder al mijn gegevens". Is de database even weg, dan ontbreekt de
+  melding; het antwoord gaat door.
+
+### Het model kiest zelf wat het terugvraagt, zonder vaste lijst met dimensies (#1310)
+- De systeemprompt schreef het model vijf vaste dimensies voor om naar te vragen (periode, regionaal niveau,
+  opleidingsniveau, uitsplitsing en doel), met voorbeeldopties, en liet het een vraag overslaan als "een redelijke
+  default volstaat". Die lijst en die regel zijn weg: het model vraagt alleen met het formulier
+  (`formulier_voorleggen`) naar de punten waar het antwoord het meest van afhangt, en noemt wat daarna nog openstaat
+  als aanname onder het Uitgangspunt.
+- De vaste regels blijven: hoogstens vier vragen in één formulier, één formulier per vraag, 2 tot 4 klikbare opties,
+  geen scopevraag meer na het antwoord op het formulier, en geen vraag naar wat de gebruiker of het profiel al vastlegt.
+
+### Vaste vragen bij studenten, diploma's, uitval, vacatures en prognose (#1308)
+- Een telling krijgt nu per onderwerp altijd dezelfde vragen, alleen over wat je vraag of je profiel nog open laat.
+  "Hoeveel studenten?" vraagt het onderwijs, personen of inschrijvingen, de opleidingsvorm of leerweg, en het jaar;
+  "Hoeveel studenten dit jaar?" slaat het jaar over.
+- Dit geldt ook voor diploma's en rendement, uitval en voortijdig schoolverlaten (mbo), vacatures (openstaand of in een
+  jaar ontstaan) en de arbeidsmarktprognose. Een optie staat er alleen als de app de bron kan laden die haar
+  onderscheidt; per onderwerp staat in de code wat er bewust niet in zit, zoals uitval in het hbo en wo en een regio bij
+  vacatures.
+- De oude vraag "heel Nederland of per sector?" is nu onderdeel van het formulier voor studenten.
+
+### "Hoeveel instroom?" vraagt altijd hetzelfde, en alleen wat nog open staat (#1307)
+- Een vraag over instroom krijgt een vast formulier: eerst het onderwijs (hoger onderwijs of mbo), dan welke instroom
+  je bedoelt, bij "ook masters" welke fase, en het studiejaar. Dezelfde vraag geeft zo steeds dezelfde vragen met
+  dezelfde woorden; eerder koos het model per keer wat het afbakende.
+- Wat je vraag of je profiel al zegt, wordt niet nog eens gevraagd: een sector, instelling, jaar of fase in de vraag,
+  of een sector of instelling in je profiel. "Hoeveel nieuwe eerstejaars bachelor had de HvA in 2023/24?" krijgt geen
+  formulier.
+- Voor het mbo staat er de instroom uit het vmbo: landelijk (CBS) of per instelling (DUO). Instroom uit een andere
+  route kent de app niet.
+- Een formulier telt hoogstens vier vragen tegelijk. De rest wordt een aanname, die het antwoord onder
+  "Uitgangspunt" noemt.
+
+### Verduidelijking als één formulier (#1306)
+- Een vage vraag krijgt niet meer losse kaarten na elkaar, maar één formulier met alle open vragen: per vraag
+  radiobuttons met de aanbevolen keuze vooraf aangevinkt, altijd een vrij antwoord bij "Anders", en één knop
+  "Antwoorden bevestigen" (Enter doet hetzelfde). "Hoeveel instroom heeft Utrecht in het hbo?" vraagt instelling en
+  fase nu samen.
+- Het formulier is één verzoek voor de berichtlimiet, hoe veel vragen het ook heeft. Eerder telde elke klik.
+- Een vraag krijgt hoogstens één formulier, uit code of van het model; wat daarna nog open is, wordt een aanname.
+- Na versturen klapt het formulier in tot de gekozen antwoorden, met "Wijzig" zolang er geen nieuwe vraag is gesteld.
+- Opgeslagen gesprekken met de oude kaarten blijven zoals ze waren.
+
+### Een formulier dat niet meer klopt geeft een melding, en een interne fout noemt de actie (#1305)
+- De stromen rond het verduidelijkingsformulier (vage vraag, formulier uit code of van het model, antwoord, Wijzig,
+  een keuze op de oude kaart, drie vensters van één account tegelijk) zijn met tests vastgelegd; de vier meldingen uit de
+  audit van 30-11 waren daarmee niet te reproduceren.
+- Een open formulier in de sessie dat niet de vorm heeft die de app zelf zet, geeft nu "Dit formulier is niet meer
+  open. Stel je vraag opnieuw." in plaats van een uitzondering die de verbinding sloot; een ongeldige `na` wist geen
+  beurten meer uit het gesprek. Zo'n staat komt onder een fout-ID in het log en in `interne_fouten`.
+- Een interne fout in een beurt bewaart bij `waar` na welke websocket-actie ze kwam (`verwerking (clarification_form)`),
+  zodat een volgende melding na een keuze direct te herkennen is.
+
+### Een gemelde fout-ID is ook na een herstart van de app na te gaan (#1305)
+- Een interne fout ("Er ging intern iets mis (fout-ID …)") staat nu 30 dagen in de database, met tijdstip, waar de
+  fout viel, het type, de plaats in de code en de versie; zonder fouttekst, vraag, antwoord of accountnaam. Tot nu toe
+  stond dat alleen in het log van de pod, en dat is weg na elke uitrol: de vier fout-ID's uit de audit van 30-11 waren
+  daardoor niet meer na te gaan. Opzoeken: `python -m persistence.interne_fout <fout-ID>` (zie docs/operatie.md).
+
+### De testsuite loopt in CI in twee delen en meet de dekking alleen op main (#1303)
+- Eén pytest-proces met alle ~9.700 tests piekte op 940 MB en werd op een volle runner OOMKilled. De suite draait nu in
+  twee jobs (`pytest` en `pytest:2`, verdeeld door `scripts/pytest_shard.py`); een test bewaakt dat elk testbestand in
+  precies één deel zit. `docker:docker-build` wacht op beide.
+- De dekking (`--cov`) draait alleen nog in de pipeline van `main`; `coverage:combine` voegt de twee metingen samen en
+  faalt onder `fail_under`. Een MR draait de tests zonder dekking.
+
+### Documentatie zonder interne verwijzingen, en drie claims gecorrigeerd (#1297)
+- De publieke documentatie noemt geen issue- of MR-nummers meer en linkt niet meer naar het interne GitLab. De uitleg
+  staat in de tekst zelf; een test laat een nieuwe verwijzing falen.
+- "Elke toolstap heeft een Python-snippet" is "elke laad- of bewerkingsstap": het doorzoeken van de catalogus heeft geen
+  code. De pagina Over belooft geen MCP-koppeling meer, en de bronnenlijst voor gebruikers noemt dat de
+  Studiekeuzedatabase ook in de chat wordt gebruikt (alleen hbo en wo).
+- De claims over de getalcontrole, het UWV-archief, de temperatuur en de providers zijn aangescherpt: de generieke
+  getalcontrole toetst getallen van vier of meer cijfers en percentages, de UWV-keuze is een instructie en geen
+  afgedwongen routing, temperatuur 0 maakt de modeltekst niet deterministisch, en niet elk voorbeeldmodel is getest.
+
+### "Herhaal deze analyse" ook bij een CBS-antwoord uit de vaste maat (#1295)
+- De knop onder een antwoord dat zijn CBS-tabel uit een vaste maat haalt (bijvoorbeeld het aantal mbo-studenten) ontbrak,
+  terwijl de server dat antwoord wel opnieuw kan ophalen. De knop verschijnt nu ook daar. Bij een vaste maat uit DUO
+  blijft hij weg.
+
+### `/version` noemt de CBS-vacaturetabellen onder `arbeidsmarkt` (#1291)
+- `arbeidsmarkt` in `/version` noemde alleen UWV en ROA, terwijl de chat de vacatures uit CBS 83599NED
+  (`get_vacatures`) en 85081NED (`get_ontstane_vacatures`) haalt. Nu staan die twee tabellen erin met hun laatste
+  periode, uit de vastgelegde CBS-catalogus zoals `/api/bronactualiteit` haar leest; zonder download.
+- Elke bron heeft een veld `archief`; UWV (Open Match, niet meer bijgewerkt sinds mei 2023) heeft `archief: true`.
+- De volgorde is nu CBS, CBS, ROA, UWV. Het venster Databronnen zoekt ROA op naam en blijft werken.
+
+### De technische pagina Databronnen staat niet meer op de documentatiesite (#1287)
+- De pagina `databronnen.md` (clients, ID-contract, selectieregels per bron) is van de documentatiesite gehaald en staat
+  alleen nog in de repository. Voor gebruikers blijft "Databronnen begrijpen" staan, met per bron wat erin zit en waar je
+  op let. Verwijzingen vanuit andere pagina's wijzen naar die pagina of noemen het bestand in de repository.
+
+### Documentatie: een gebruikerslaag voor de tools en de ontbrekende bronnen (#1287)
+- Nieuwe pagina "Wat de assistent opzoekt en uitrekent" onder Product & gebruik: per hulpmiddel wat het doet, wanneer het
+  wordt gebruikt en een voorbeeldvraag, zonder pakketnamen of codepaden.
+- De pagina "Databronnen begrijpen" noemt nu ook de Onderwijsinspectie, de mbo-indicatoren, de financiële verantwoording,
+  de accreditatiedatums, het wettelijk collegegeld en het WOPI-personeelsbestand.
+- De volledige pagina's Tools en Databronnen staan in de navigatie als naslag voor ontwikkelaars en beheerders en
+  verwijzen naar de gebruikerspagina's. Een test houdt pakketnamen en codepaden van de gebruikerspagina's af.
+
+### De pagina's over operatie, uitrol, promotie en testomgeving staan niet meer op de documentatiesite (#1287)
+- `operatie.md`, `deployment.md`, `promoten.md` en `test-environment.md` zijn interne runbooks voor het team en staan
+  alleen nog in de repository. De sectie Operatie is uit het menu.
+- Wat een gebruiker merkt bij een update of storing (best effort, geen vaste onderhoudsvensters, wat je ziet en wat je
+  doet) en wat de melding over een bron betekent, staat nu in "Problemen oplossen".
+
+### Documentatie: claims die nog niet door een mens of derde partij zijn getest, staan niet meer op de site
+- Weg als pagina: MCP-server, EduGenAI-koppeling en AI-verordening. De MCP-server zelf (`/mcp`, `mcp_server.py`) blijft in de code.
+- Niet meer gepubliceerd, wel in de repository (de app, scripts en tests lezen ze): `docs/privacy.md`,
+  `docs/product/privacy.md`, `docs/incidenten.md`, `docs/betrouwbaarheid.md` en `docs/product/betrouwbaarheid.md`
+  (`exclude_docs` in `mkdocs.yml`). De privacytekst blijft in de app op `/privacy`.
+- Uit de overige pagina's: het hoofdstuk Beveiligingsmaatregelen, de secties "Voor auditors", de zin over ONS en
+  Statistics Canada, "geen biometrie" en "geen besluit over een persoon", en de verwijzingen naar al het bovenstaande.
+- Bijbehorende test `tests/test_docs_mcp_tools.py` weg.
+
+### Documentatie: correcties uit de externe audits van 27-11-2026
+- Quickstart: `npm ci` voor de frontend staat erbij, met de waarschuwing dat `make dev` eerst `pkill -f` draait.
+- Geen absolute claims meer over snippets ("bij elke tool-aanroep") en getalcontrole ("elk getal"), in docs, README en
+  de MCP-vervolgtekst (`VERVOLG_TEKST`).
+- `product/over.md` noemt de optionele gelicentieerde bronnen; `hosting.md` beschrijft de `CHAT_USERS`-fallback als
+  platte tekst, SQLite als meerlezer/éénschrijver en Node 26; het Gemini-voorbeeld is een plaatshouder.
+- Verouderde stempels weg: `Stand: release 2.5.0` en de voorbeeldtag 2.5.0; Inspectie-tellingen als orde van grootte.
+- ADR-011 markeert de SRAM-cache als situatie vóór #984; `MAX_HISTORY` is als UI-limiet beschreven.
+- Niet-gepubliceerde `privacy.md` en `incidenten.md`: verwijderen is niet "op schijf definitief" (best effort per opslaglaag), het beurtbewijs kan toch persoonsgegevens bevatten en de 72-uurstermijn loopt vanaf kennisname van de instelling.
+
+### Arbeidsmarkt: de koppeltabel zegt dat geen deskundige haar toetste (#1284)
+- De uitleg onder de matchtegels zegt nu: de koppeltabel van bedrijfstakken en sectoren is met de hand opgesteld door
+  het team, geen taalmodel, en niet getoetst door een arbeidsmarktdeskundige; het label per sector is daarom een
+  indicatie. De datum van de tabel staat ervoor ("bijgewerkt op 26 november 2026").
+- De zin komt uit één constante (`HERKOMST` in `data/sbi_koppeling.py`) en staat ook in `match_duiding.koppeltabel` en
+  in `docs/dashboards.md`. De tabel zelf en haar datum zijn niet veranderd.
+
+### WebSocket-hartslag expliciet en gedocumenteerd (#1281)
+- De `Dockerfile` start uvicorn nu met `--ws-ping-interval 20 --ws-ping-timeout 20`. Dat zijn de waarden die al golden
+  als uvicorn-standaard; ze staan nu vast, zodat een upgrade ze niet stil verandert. Geen gedragswijziging.
+- `docs/api.md` beschrijft de hartslag (protocol-ping elke 20 s, timeout 20 s; de `ping`-actie is optioneel) en wat een
+  client doet na een gesloten verbinding: opnieuw verbinden, bij `4001` met een nieuw token, en `history` opvragen. Een
+  lopende run gaat niet door in de nieuwe verbinding.
+
+### Arbeidsmarkt: de UWV-waarschuwing wijst naar de arbeidsmarktdashboards (#1278)
+- De waarschuwing bij een verouderde UWV-stand (`ouderdom_toelichting` van `get_uwv_vacatures`) zegt nu dat de
+  arbeidsmarktdashboards van de app CBS 83599NED per bedrijfstak tonen, en dat een bedrijfstak iets anders is dan een
+  beroepencluster: de cijfers zijn niet uitwisselbaar.
+- De docstring van `uwv_actualiteit` en de changelog van #1222 zeggen niet meer dat de app de kwartaalcijfers niet laadt.
+
+### `/redoc` geeft een JSON-404 in plaats van de app (#1277)
+- `/redoc` (en alles eronder) gaf met een gebouwde frontend `index.html` met 200, alsof daar ReDoc stond. Het pad staat
+  nu in `GERESERVEERDE_PADEN` en geeft 404 `{"detail": "Niet gevonden"}`, voor elke methode, net als `/docs`.
+
+### Chat: "alle opleidingen" van een instelling per graad, met score en reden, in code (#1274)
+- Koppelt `koppel_data` de Studiekeuzedatabase en DUO op brin en CROHO, dan staan ook de gekoppelde opleidingen per
+  graad geteld in `gekoppeld_per_graad` (bij HU 54 bachelor en 15 associate degree), elk met het aantal met een
+  NSE-score en het aantal onzeker. Een opleiding met 28 respondenten (CROHO 80166) telt mee, met haar label.
+- `niet_gekoppeld_per_graad` telt per graad ook het aantal met een NSE-score (bij HU 29 masters, waarvan 27 met score).
+  Let op: elke graad is nu een object (`rijen`, `met_score`, `onzeker`) in plaats van een getal.
+- De DUO-opleidingen zonder SKDB-rij staan in `alleen_duo`, met een vaste reden (bij HU CROHO 80065). Samen tellen de
+  delen op tot alle rijen van de koppeling.
+- Bij een vraag naar alle opleidingen zegt de toelichting het model één tabel per graad te tonen, de rijen zonder match
+  met hun reden, onzekere rijen met label, en de graad niet ongevraagd te vernauwen.
+
+### Chat: de vlag `onzeker` en de telling per graad ook bij een koppeling op alleen CROHO (#1273)
+- Koppelt `koppel_data` de Studiekeuzedatabase en DUO op alleen CROHO, terwijl beide tabellen al tot één instelling
+  (één BRIN) zijn begrensd, dan krijgt de koppeling dezelfde kolom `onzeker` en dezelfde `niet_gekoppeld_per_graad`
+  als op brin en CROHO. Bij HU telde het model in die vorm weer zelf.
+- Een koppeling op alleen CROHO over meer dan één instelling, of zonder brin-kolom, blijft zoals ze was: zonder vlag
+  en zonder telling.
+
+### Definities en bronvergelijking onder het antwoord (#1271)
+- **Andere definities (#1256).** Onder een vaste maat staat het getal ook onder de gangbare andere definities:
+  personen of inschrijvingen, alleen voltijd, met of zonder extranei. "Hoeveel mbo-studenten waren er in 2024/25?" krijgt
+  "**Andere definities:** in 2024/25 telt dit antwoord 475.460; zonder extranei 465.820 (-2,0%)." Elk getal komt uit een
+  eigen stap van code, met een citatie; wijkt geen alternatief meer dan 1% af, dan zegt de regel dat andere definities
+  hetzelfde beeld geven.
+- **Wijkt af van je eigen cijfer? (#1258).** Onder een antwoord met één hoofdgetal kan je een eigen getal invullen. De
+  app zet het naast het onze, met het verschil en de bekende redenen uit de teldefinitie, met hun grootte als die uit
+  open data volgt. Een reden die de andere kant op werkt (ons getal telt extranei al mee, jouw getal ligt hoger), staat
+  er wel, maar verklaart niets. Een punt mag alleen tussen groepen van drie cijfers (475.460): 1.5 wordt geweigerd, geen
+  15. Je getal is invoer: het telt nergens als bron.
+- **Ter controle met een tweede bron (#1259).** Voor mbo-studenten landelijk zet de app ook het DUO-getal onder het
+  CBS-getal, met het verschil en de bekende redenen. Welke maten een paar zijn, staat in een vaste tabel
+  (`data/bronparen.toml`); het model kiest geen paar.
+- **De vergelijkingsgroep van het dashboard in de chat (#1267).** "Vergelijk met vergelijkbare instellingen" gebruikt de
+  groep van Mijn instelling, met dezelfde peers, terugval en hetzelfde gemiddelde; onder het antwoord staat de groep in
+  één zin. Een eigen groep kan, en dan zegt het antwoord dat het niet de dashboardgroep is.
+- Alle regels staan ook in de export van het gesprek, in het bewijs van de beurt en "Bewijs (JSON)" (de regel in
+  `antwoord`, haar stap in `toolstappen`, haar getallen in `citaties`) en (andere definities en kruiscontrole) in het
+  definitieblok van het rapport. Het label "Vaste maat" blijft onder zo'n antwoord staan.
+
+### Instelling "Geavanceerd" (#1269)
+- In Instellingen staat de schakelaar "Geavanceerd", standaard uit. Aan toont hij ook de code per stap in de kaart
+  "Redenering", de technische key bij een getal, "Download data als CSV" en "Download cijfers als CSV" (met "Vraag opnieuw
+  stellen" na een mislukte download), de keuze "Code per stap" in de gespreksexport en de modelkiezer. Uit gaat elke
+  vraag met het standaardmodel; met een login houdt de server zich daar zelf ook aan.
+- Geavanceerd zet alleen iets erbij: controles, "Let op"-regels, de herkomst in woorden, de bronnen en de CSV onder een
+  grafiek staan er altijd. Een test toetst dat op hetzelfde antwoord in beide standen.
+- Met een login staat de keuze bij het account op de server (`GET`/`PUT /api/mijn-gegevens/geavanceerd`), dus op elk
+  apparaat dezelfde; ze staat in de export van "mijn gegevens" en gaat weg met "Verwijder al mijn gegevens". Zonder login
+  houdt de browser haar.
+- De welkomstdialoog vraagt "Wil je de code en de data achter een antwoord zien en zelf bijsturen?", met Nee als
+  standaard. De nieuwe instelling `GEAVANCEERD_PILOT` zet Geavanceerd aan bij de eerste login van de genoemde accounts;
+  daarna beslist de gebruiker. Rol, instelling of functie bepalen haar nooit.
+
+### Plankaart vóór een vraag over meer bronnen, met Geavanceerd (#1268)
+- Met "Geavanceerd" aan toont de chat bij een vraag over twee of meer bronnen die worden gekoppeld of naast elkaar gezet
+  eerst een plankaart, vóór er data geladen wordt: per bron de titel, dataset en versie, de selectie in woorden, de
+  koppelsleutel en een grove duur. De kaart komt uit code, niet uit tekst van het model.
+- "Klopt, ga door" laadt precies het getoonde plan; een andere laadstap in die beurt wordt geweigerd. "Pas aan" laadt
+  niets en zet de vraag met het plan in het invoerveld. De controle na het antwoord blijft gelijk.
+- Een vraag over één bron of een vaste maat krijgt geen kaart, en zonder Geavanceerd verandert er niets. De plankaart telt
+  niet mee voor de drie verduidelijkingskaarten per vraag.
+
+### Pagina "Actualiteit van de bronnen" (#1266)
+- Nieuwe pagina `/bronnen` (link onderaan de startpagina): per bron (CBS, DUO, RIO, UWV, ROA, SKDB) en dataset de laatste
+  periode of editie, de laatste wijziging, de status (voorlopig of definitief), de frequentie en een verwachte volgende
+  editie. Die laatste staat er alleen als de bron haar zelf noemt, met die bron erbij; de app raadt geen datum uit de
+  frequentie. UWV toont de leeftijd van de stand in dezelfde woorden als de dashboards (#1219).
+- Nieuw eindpunt `GET /api/bronactualiteit` (openbaar) en MCP-resource `onderwijscatalogus://bronactualiteit` met
+  dezelfde inhoud. Uit de catalogus, zonder verzoek naar een bron; een bron die niet antwoordt staat er als "niet
+  bereikbaar".
+- Onder een antwoord met voorlopige CBS-cijfers staat de regel "Let op: voorlopig cijfer", en "Nieuwe editie verwacht
+  op …" als CBS zelf een dag binnen 30 dagen noemt. Zie `docs/databronnen.md`.
+
+### Een onderdrukte cel rekent de app niet terug (#1265)
+- Een DUO-cel met -1 of een CBS-cel met '.' is vaak terug te rekenen als totaal min de zichtbare delen, uit een
+  totaalrij of een totaalbestand. `run_analysis` en `compute_kpi` geven dan "Deze cel is door de bron onderdrukt;
+  terugrekenen geven we niet." in plaats van het getal, ook in een tabel of grafiek; een antwoord dat het getal zelf
+  uitrekent, houdt de controle in.
+- Een verschil van twee totalen die allebei de onderdrukte cel bevatten, blijft gewoon mogelijk.
+- Twee nieuwe kritieke weigeringen in de evals (`weigering-terugrekenen-duo`, `weigering-terugrekenen-cbs`).
+
+### Eerlijke grafiekregels voor elke grafiek (#1264)
+- Staven beginnen altijd bij 0, ook in een eigen grafiek: een afgekapte as wordt gecorrigeerd, met een noot. Een lijn
+  met een as die niet bij 0 begint, zegt dat op de as.
+- Een grafiek met een tweede y-as wordt geweigerd: twee grafieken naast elkaar, of onder elkaar, in plaats van twee
+  assen in één.
+- Een instelling, bron of sector heeft een vaste kleur, op basis van haar code en niet van de volgorde; de eigen
+  instelling houdt de accentkleur. Elke kleur haalt het contrast van WCAG 2.2 AA in het lichte en het donkere thema.
+
+### Trendbreuken in de grafiek (#1262)
+- Een CBS-definitiebreuk of een fusie binnen de reeks staat als gestippelde lijn met label in de grafiek, met de
+  bronpassage letterlijk in de noot eronder en als regel boven de CSV. Een fusie noemt de voorganger.
+- Een breuk buiten de getoonde jaren krijgt geen lijn; een breuk zonder jaar staat alleen in de noot. Op een smal
+  scherm gaat het label uit de grafiek en blijft de noot.
+
+### Ondergrens per punt in de chatgrafiek (#1261)
+- Een punt waarin een onderdrukte cel valt (DUO -1, CBS '.') heeft een open marker (lijn) of arcering (staaf), "≥" voor
+  zijn waardelabel en in de hover "ten minste 1.234 (onderdrukte cellen)". De tabel onder de grafiek toont "≥ 1.234".
+- Een eigen grafiek die de rijen niet per punt kent, zegt "ondergrens niet per punt bekend".
+
+### Onder elk data-antwoord: "Wat is gecontroleerd" (#1260)
+- Een ingeklapte regel zegt hoeveel getallen tegen de opgehaalde data zijn gelegd, of schooljaar en instelling zijn
+  nagelopen, welke controle niet kon draaien en hoe vaak het antwoord na de controle is gecorrigeerd. Zonder getallen
+  staat er "Geen getallen om te controleren".
+- De regel zegt altijd ook wat níét gecontroleerd is, in een vaste zin, en belooft niets wat de controle niet doet.
+- Alles komt uit code: wat het model over zijn eigen controle schrijft, verandert de regel niet. De regel staat ook in
+  de kopie, de gespreksexport, de kop van elke CSV en het bewijsbestand "Bewijs (JSON)" (#1244): de sleutel `controles`
+  heeft de regel en de tellingen waar ze op rust.
+
+### Het voorbehoud reist mee in kopie, CSV en rapport (#1257)
+- De kopieerknop, de gespreksexport, de CSV bij een grafiek en de data-CSV nemen het Uitgangspunt, "Niet meegeteld",
+  "Bron en definitie", elke "Let op"-regel en de regel "Wat is gecontroleerd" mee. In een CSV staan ze als regels met
+  `#` boven de tabel: `read_csv(..., comment='#')` leest de tabel ongewijzigd.
+- Een tabel met onderdrukte cellen krijgt de kolom `ondergrens`: `ja` als er in die rij een onderdrukte cel valt, anders
+  `nee`. Onder de CSV-knoppen zegt "Wat staat er in de CSV?" wat de regels en de kolom betekenen.
+- In het rapport, de PDF-afdruk en het Word-document staat de bron in de figuur zelf, met "ten minste" als een
+  onderdrukte cel meetelt. In de chat staat die regel niet in de grafiek, maar eronder.
+
+### Een vraag die een daling aanneemt terwijl de cijfers stijgen, krijgt dat te horen (#1255)
+- "Waarom is het aantal studenten gedaald?" terwijl de reeks steeg: het antwoord opent met een vaste zin uit code,
+  "De vraag gaat uit van een daling, maar het aantal ingeschrevenen steeg van 26.370 naar 28.355 (2021/22 →
+  2024/25)." Beide getallen komen uit de opgehaalde reeks.
+- Het model hoort vooraf dat de app de richting toetst en zoekt geen oorzaak voor een daling die er niet is.
+- Bij twijfel (geen of twee richtingen, een ja/nee-vraag, een aandeel of percentage, een jaar dat de reeks niet heeft,
+  geen verschil) blijft het antwoord zoals het was.
+- Tien nieuwe evals: vijf vragen met een onjuiste en vijf met een juiste premisse op bevroren cijfers.
+
+### Getallen verschijnen pas na de controle (#1254)
+- Tijdens het streamen staat elk getal dat de getalcontrole toetst (vier of meer cijfers, geen jaartal, of een
+  percentage) als "…" in het antwoord, met de naam "getal wordt gecontroleerd" voor een schermlezer. Na de controle
+  verschijnt het getal; een getal dat de controle intrekt, komt zo nooit in beeld. De "…" is even breed als het getal,
+  dus de regel verspringt niet.
+- Jaartallen, schooljaren en getallen onder 1.000 blijven zichtbaar tijdens het streamen.
+- Ook een getal dat nog binnenkomt ("27." en daarna "135", "70,6 pro" en daarna "cent") en een getal in de
+  notatie van het model (9.5%, het Engelse 12,345) staan als "…" tot de controle klaar is.
+- De kopieerknop kopieert zolang de getallen wachten de tekst zoals ze in beeld staat, met "…".
+- De regel komt van de server, bij elke `message_start` (`getalregel`): het scherm en de controle delen één regel.
+- Nieuw nepscenario `mock/verzonnen` en een Playwright-test die bij elke delta controleert dat het ingetrokken getal
+  nooit zichtbaar is.
+
+### Operatie: wekelijkse kwaliteitsaudit uit tellers en logregels, zonder gebruikerstekst (#1250)
+- Vijf nieuwe Prometheus-tellers in `GET /metrics`: `edudata_controle_uitkomsten_total{controle,uitkomst}`,
+  `edudata_herkansingen_total`, `edudata_ingehouden_antwoorden_total`, `edudata_stappenbudget_op_total` en
+  `edudata_tool_weigeringen_total{tool,reden}`. De labels komen uit vaste lijsten (de controles en tools van de app,
+  vaste woorden); een andere naam telt als `overig`.
+- `scripts/kwaliteitsaudit.py` maakt uit die tellers of een logexport een weekrapport: aantallen per controle en per
+  tool, de trend tegen de vorige week, de top 10 van wat misgaat en kandidaat-wijzigingen. Het leest alleen vaste
+  regelsoorten, neemt geen vraag- of antwoordtekst over, roept geen model aan en opent of merget geen MR. Een voorstel
+  gaat altijd via een MR met review. Inplannen is een latere stap van een beheerder (`docs/operatie.md`).
+
+### Een MCP-client krijgt de datakwaliteit en de gebruiksregels mee (#1248, #1249)
+- Elk resultaat van `aantallen_per_jaar` en `vergelijk_instellingen` heeft in `bewijs` een blok `kwaliteit`: hoeveel
+  onderdrukte cellen er achter de reeks zitten en of de aantallen daardoor een ondergrens zijn (met de zin uit de
+  domeinregel), welke gevraagde schooljaren ontbreken, of de bron afgekapt was en welke codes van de instelling niet
+  gevonden zijn. Bij een vergelijking per instelling. De catalogustools hebben `kwaliteit: null`. Alleen een nieuwe
+  sleutel: de bestaande blijven zoals ze waren.
+- Een instelling zonder één rij in de selectie (niet in de gevraagde jaren of vorm) is geen ondergrens: de
+  onderdrukte cellen van andere instellingen tellen niet mee, en al haar codes staan bij `niet_gevonden`.
+- `get_maat` geeft een mbo-instelling zonder rij in de selectie een lege reeks; eerder kreeg ze de rijen van het hele
+  bestand, van elke andere instelling.
+- De MCP-server biedt de prompt `bronregels`, met dezelfde tekst als resource `onderwijsdata://bronregels`: de ondergrens
+  noemen, `bewijs.versie` noemen, niet gevonden is niet "bestaat niet", niet zelf rekenen, en de domeinregels van DUO
+  uit `data/domeinregels.toml`. De instructies van de server verwijzen ernaar. Een client kan de regels negeren: het is
+  een werkinstructie, geen controle. Over `/mcp` geldt dezelfde API-sleutel als voor de tools.
+
+### Gesprek exporteren als Jupyter-notebook (#1247)
+- "Exporteer gesprek" vraagt nu het formaat: Markdown (zoals voorheen, de standaard) of Jupyter-notebook (`.ipynb`).
+  Het notebook opent in Jupyter, VS Code, Hex of Deepnote: bovenaan één cel met de versiekop en de `%pip install` die
+  de pakketten van de snippets ophaalt, dan per vraag een markdowncel met het antwoord, de bronnen, de meldingen en de
+  herkomst zoals in de Markdown-export, en per stap zijn code als cel. Een stap zonder code krijgt de vaste zin dat de
+  app voor die stap geen code maakt.
+- Mislukte stappen en foutmeldingen gaan alleen mee met de bestaande keuze; een ingetrokken antwoord staat er alleen
+  als citaat. De bestandsnaam volgt dezelfde regel als bij Markdown. Draaien kan een ander getal geven als de bron
+  sinds de export is bijgewerkt: de dataversie onder Herkomst zegt waarmee de app rekende.
+
+### Docs: de betrouwbaarheid per release staat openbaar op de docs-site (#1246)
+- Nieuwe pagina "Betrouwbaarheid per release" (`docs/betrouwbaarheid.md`) onder "Kwaliteit & veiligheid": per release de
+  datum, versie, commit, modellen, herhalingen, het slagingspercentage per model, de kritieke set en de kritieke
+  weigeringen, en per vraag geslaagd of niet met een link naar de vraag en de ijkwaarde. Een slechte score gaat er ook
+  op; de pagina zegt wat de score wel en niet meet.
+- `scripts/betrouwbaarheid.py` zet de uitslag van de `eval:bronwaarheid`-run erop; de stap staat in
+  `docs/promoten.md`. Er staat nog geen run op: de eerste rij komt met de eerstvolgende release.
+
+### "Bewijs (JSON)" bij elk dataantwoord (#1244)
+- Naast de CSV-knoppen staat "Bewijs (JSON)": één bestand met wat het antwoord al over zijn herkomst weet, met
+  `schema: "onderwijsdata-chat/bewijs/1"` en de sleutels `manifest`, `bronnen`, `bronlinks`, `citaties`, `controle`,
+  `controles` (wat de controle deed, #1260), `toolstappen` (per geslaagde stap de tool, haar argumenten en de code;
+  nooit de ruwe uitvoer), `vaste_maat` en `antwoord`. Een sleutel die niet van toepassing is, is `null`. De browser
+  bouwt het bestand uit het bericht: geen nieuwe API-route en geen modelaanroep. Een vast antwoord uit code zonder
+  bronnen heeft de knop niet.
+- De argumenten van elke toolstap gaan nu mee met het bewaarde gesprek, zodat een heropend gesprek hetzelfde bestand
+  geeft. De bestandsnaam volgt de regel van de gespreksexport (#478): geen BSN, e-mailadres of telefoonnummer.
+- Het blok Export onder een dataantwoord staat daardoor altijd op aanwezig: zonder tabel of geciteerd getal staat er
+  alleen de bewijsknop, geen CSV.
+
+### "Vaste maat" onder een antwoord dat alleen op get_maat rust (#1242)
+- Een antwoord waarvan elke datastap een `get_maat` op één maat was, krijgt onder de tekst "Vaste maat: <naam>". De
+  uitklap noemt de teldefinitie en waar en wanneer het recept is vastgelegd (issue en datum, nu een verplicht veld van
+  elk recept in `MATEN`). Code zet het label uit de stappen van de beurt, nooit uit de modeltekst; een andere datastap
+  (query_data, run_analysis, koppel_data, een lader), twee maten of een vast antwoord uit code geven geen label. Het
+  label zegt welke vaste route het getal gaf, niet dat het gecontroleerd is.
+- Het label staat in de gespreksexport en blijft bij het heropenen van een gesprek.
+
+### Herhaal deze analyse, met bron-diff voor CBS (#1240)
+- Met de instelling "Geavanceerd" staat onder een antwoord met een CBS-tabel de knop "Herhaal deze analyse". De app haalt
+  die tabellen opnieuw op bij CBS en zet de stand van nu naast die van toen: "Ongewijzigd", of bijvoorbeeld "Bron
+  bijgewerkt op 15-06-2026; cijfer verschilt: 367.960 → 369.120 (…); versie van 14-04-2026 → 15-06-2026", met per stand
+  de bijwerkdatum en de inhoudshash.
+- Alleen getallen en bronversie, nooit de tekst van het antwoord; er wordt geen model aangeroepen. Het antwoord blijft
+  staan, de data in de app ook, en de herhaling wordt niet bewaard.
+- Het herhalen telt als chatbericht (berichtlimiet) en kan niet boven het tokenbudget. Alleen eigen antwoorden:
+  `POST /api/conversations/{id}/antwoorden/{hash}/herhaal` geeft voor het antwoord van een ander hetzelfde 404 als voor
+  een onbekend antwoord.
+- Een prototype voor CBS; DUO en RIO volgen.
+
+### Gereserveerde paden geven een JSON-404 in plaats van de app (#1239)
+- `/docs`, `/openapi.json`, `/status`, `/session` en `/user` (en alles eronder) gaven met een gebouwde frontend
+  `index.html` met 200, alsof daar iets stond. Zonder echte route geven ze nu 404 `{"detail": "Niet gevonden"}`, net als
+  een onbekend pad onder `/api` en `/mcp`. `HEAD` geeft dezelfde 404 zonder body.
+- De lijst staat op één plek (`GERESERVEERDE_PADEN` in `frontend_static.py`); `docs/routing.md` noemt de paden en de
+  uitzondering van de dashboards (200 met `gevonden: false` voor een onbekende instelling).
+
+### Chat en dashboard geven per instelling en jaar hetzelfde DUO-getal (#1238)
+- Voor ingeschrevenen, eerstejaars, inschrijvingen en gediplomeerden in het hbo en wo (DUO p01hoinges, p02ho1ejrs,
+  p03hoinschr en p04hogdipl) kiezen de vaste maat in de chat (get_maat) en de dashboards nu per instelling en jaar
+  hetzelfde bestand: het bestand met de minste onderdrukte cellen (-1), bij een gelijk aantal het hoogste totaal en bij
+  een nog gelijk totaal het eerste bestand van de groep. Tot nu toe nam de chat het opleidingsvorm-bestand over alle
+  jaren en telde het dashboard de geslacht-bestanden, met de meeste onderdrukte cellen; voor dezelfde instelling en
+  hetzelfde jaar gaven ze zo een ander getal (besluit #1214). De vergelijkingsgroep in de chat (#1267) rekent de eigen
+  ingeschrevenen en het peergemiddelde met dezelfde keuze.
+- Getallen op de dashboards en in de chat kunnen daardoor een paar studenten verschuiven, meestal omhoog: er tellen
+  minder onderdrukte cellen niet mee. Komt een reeks uit meer bestanden, dan noemt de chat het bestand per schooljaar
+  onder het antwoord, en het dashboard noemt de gebruikte bestanden in zijn bronblok. Met een opleidingsvorm (voltijd,
+  deeltijd, duaal) blijft het opleidingsvorm-bestand de enige keuze: alleen dat bestand heeft die kolom.
+- De verdeling naar geslacht op het dashboard komt uit het geslacht-bestand, het enige met geslacht; haar som kan een
+  paar studenten van het totaal afwijken.
+
+### Geen tokenbudget voor `demo` op test
+- Het gedeelde account `demo` heeft op de testomgeving geen tokenbudget meer, omdat het tijdens audits aan de 6 mln
+  per dag zat en zo andere testers tegenhield. Elk ander account houdt het budget; het gebruik van `demo` telt nog wel
+  mee. Een nieuwe instelling `TOKENBUDGET_VRIJGESTELD` noemt de vrijgestelde accounts; playground en productie zetten
+  haar niet.
+
+### Grafiektitel noemt de indeling en de bron (#1232)
+- Een grafiek op sectoren of studierichtingen zegt nu welke indeling en bron ze toont: "Hbo-studenten per sector
+  (DUO)" of "Hbo-studenten per studierichting (CBS)". Dezelfde vraag kon de ene keer de DUO-sectoren en de andere keer
+  de CBS-studierichtingen geven, en de titel zei niet welke.
+- De woorden komen uit de metadata van de data, niet van het model; wat de titel al noemt, komt er niet dubbel bij.
+- De CSV bij de grafiek en de bronregel onder de rapportfiguur noemen dezelfde indeling. Grafieken op jaren of regio's
+  houden hun titel.
+
+### Chat: de koppeling van de Studiekeuzedatabase met DUO telt zelf, het model neemt over (#1231)
+- Koppelt `koppel_data` de Studiekeuzedatabase en DUO op brin en CROHO, dan staat per SKDB-rij in de kolom `onzeker`
+  of het NSE-oordeel op minder dan 30 respondenten rust (of op geen bekend aantal), met dezelfde regel als
+  `get_studiekeuze`. Bij HU heette een opleiding met 28 respondenten (CROHO 80166) eerder niet onzeker.
+- De opleidingen zonder DUO-rij staan per graad geteld in `niet_gekoppeld_per_graad` (bij HU 29 master, 1 bachelor en
+  1 associate degree), in plaats van "bijna allemaal masters". Een rij zonder graad telt onder `onbekend`.
+- De toelichting bij het resultaat zegt het model de vlag en die aantallen over te nemen en niet zelf te tellen.
+
+### De SRAM-gegevens in de privacytekst, de export en het verwijderen (#1230, #1209)
+- De privacypagina zegt waar naam, organisatie en instelling uit SRAM staan: in de database van de server, ten hoogste
+  de sessieduur (standaard 24 uur), en eerder weg bij uitloggen of als je al je gegevens verwijdert. Er stond nog "in
+  het geheugen van de server" (#1230).
+- "Exporteer al mijn gegevens" bevat nu ook het bewaarde SRAM-profiel: de nieuwe sleutel `oidc_gebruiker`, één rij met
+  `gegevens` en `expires_at`, zonder het pseudoniem; zonder (geldige) rij een lege lijst. `schema_version` blijft 1
+  (#1209).
+- "Verwijder al mijn gegevens" wist het SRAM-profiel in dezelfde transactie als de rest, en `verwijderd` telt het mee
+  (`oidc_gebruiker`). Faalt de transactie, dan blijft ook het profiel staan en blijven de sessies geldig; eerder ging
+  het er pas na de transactie apart af (#1209).
+
+### Arbeidsmarkt: de chat geeft de actuele vacatures van CBS, UWV is een archief (#1229, #1226, #1227)
+- Nieuwe tool `get_vacatures`: de openstaande vacatures per provincie en bedrijfstak uit CBS 83599NED, het laatste
+  kwartaal en het gemiddelde van de laatste vier kwartalen, elk met de periode en "voorlopig" waar CBS dat zegt. Een
+  lege cel is "geen gegevens", geen 0. Vraag je naar een gemeente, woonplaats of arbeidsmarktregio, dan geeft de chat de
+  provincie waarin die ligt en zegt dat de actuele cijfers tot provincie gaan.
+- Nieuwe tool `get_ontstane_vacatures`: de ontstane vacatures per jaar (2018-2025) en beroep (BRC 2014, beroepsklasse
+  of -segment), landelijk, uit CBS 85081NED. De eenheid komt uit de metadata van de tabel.
+- Beide resultaten zijn een dataset: bronnenlijst, citaties, "Bekijk code", herladen na een herstart en de CSV-export
+  werken zoals bij andere bronnen. `search_catalog` en `dataset_details` wijzen bij 83599NED en 85081NED naar hun tool.
+- `get_uwv_vacatures` is een archief: elk antwoord begint met de peildatum 16-05-2023 en de melding dat UWV deze reeks
+  niet meer maakt. De systeemprompt stuurt het model eerst naar de CBS-vacatures; UWV alleen bij een vraag naar mei 2023.
+- 85081NED staat in de CBS-catalogus met titel, licentie, frequentie en de status per jaar.
+
+### Arbeidsmarkt: de vacatures komen van CBS 83599NED, per kwartaal en per bedrijfstak (#1228, #1223, #1224, #1225)
+- De dashboards Arbeidsmarkt en Mijn instelling nemen hun vacatures uit CBS-tabel 83599NED "Openstaande vacatures; SBI
+  2008, regio" (open data, licentie CC BY 4.0) in plaats van de UWV-momentopname van mei 2023 (besluit #1221). Het
+  vacatureaanbod in de provincie toont per bedrijfstak het laatste kwartaal, met de periode en "voorlopig" waar CBS dat
+  zegt; een bedrijfstak zonder cijfer staat eronder, niet als 0.
+- De aansluiting per sector rekent met het gemiddelde van de laatste vier kwartalen en een koppeltabel van
+  bedrijfstakken aan onderwijssectoren (`data/sbi_onderwijssector.csv`, met de hand opgesteld). De uitleg zegt dat een
+  vacature bij de bedrijfstak van de werkgever telt, niet bij het beroep, en dat het label daarom indicatief is. Een
+  sector zonder koppeling (Entree, sectoroverstijgend) krijgt geen label maar "geen vacaturegegevens per bedrijfstak
+  voor deze sector".
+- Het bronblok noemt CBS 83599NED met link, licentie, kwartalen en de voorlopige kwartalen. UWV Open Match staat niet
+  meer op de dashboards; de chattool `get_uwv_vacatures` blijft.
+- 83599NED staat in de CBS-catalogus met titel, licentie, frequentie en laatste periode.
+
+### Arbeidsmarkt: hoe oud de UWV-vacatures zijn, en waar de actuele staan (#1222, #1219, #1220)
+- De dashboards, de chat en de bronregels noemen naast de UWV-peildatum hoe oud ze is: "peildatum 16 mei 2023 (ruim
+  3 jaar geleden)" in de banner, "peildatum 16 mei 2023, ruim 3 jaar oud" in de ondertitels, het bronblok en de
+  bronregel onder een chatantwoord.
+- Is de peildatum meer dan 12 maanden oud, dan is de banner een waarschuwing: UWV werkt deze open dataset sinds mei
+  2023 niet meer bij, en UWV (dashboard Vacaturemarkt) en CBS (tabel 83599NED) publiceren de actuele vacatures per
+  kwartaal, met links. De chat (`get_vacatures`) en de arbeidsmarktdashboards laden CBS 83599NED zelf (#1278).
+- De ouderdom komt van de server (`peildatum_ouderdom_maanden` en `verouderd` in `vacatureaanbod`, `match_duiding`, het
+  bronblok en het resultaat van `get_uwv_vacatures`); het model noemt haar bij een verouderde stand ook in het antwoord.
+- Zonder vacatures noemt het UWV-blok de peildatum of de periode van de UWV-catalogus, geen vaste maand.
+- `docs/databronnen.md` beschrijft UWV Open Match zoals het is: via data.overheid.nl, CC BY 4.0, vacatures en
+  werkzoekenden per beroep(encluster) en regio, wekelijkse momentopnamen tot 16-05-2023, met de reden van UWV en waar
+  de actuele kwartaalcijfers staan.
+
+### Mijn gegevens: een lege rij bewijs per antwoord zegt in de export waarom ze leeg is (#1217)
+- Een antwoord zonder toolstap gaf in `GET /api/mijn-gegevens/export` een `beurtbewijs`-rij met lege `lineage`,
+  `rekenbewijs`, `bronnen` en `figuren`, wat op ontbrekende data leek. Zo'n rij heeft nu de sleutel `reden_leeg` met
+  "geen toolstap in deze beurt"; een rij met inhoud krijgt die sleutel niet. De rijen blijven allemaal in de export, en
+  `schema_version` blijft 1: er komt alleen een sleutel bij.
+
+### /mcp/ met slash is hetzelfde eindpunt als /mcp (#1215)
+- Een MCP-client met `/mcp/` als URL kreeg de app-shell (index.html met 200), of zonder frontend een redirect naar
+  `/mcp`. Nu antwoordt `/mcp/` net als `/mcp`, zonder redirect: zonder sleutels in `MCP_API_KEYS` een JSON-404, met
+  sleutels 401 zonder geldige sleutel en het MCP-antwoord met een geldige. Een POST door een 307/308 breekt veel
+  MCP-clients, daarom twee routes en geen redirect.
+
+### Een CBS-combinatie die niet bestaat, maakt een totaal geen ondergrens meer (#1213)
+- Een lege CBS-cel ('.') maakte elk totaal erover een ondergrens, ook als de cel een combinatie is die niet bestaat:
+  85424NED kent geen hbo-associate degree binnen het wo, en die cel is in elk jaar leeg. Het Telling-blok zei dan
+  "ondergrens" terwijl de som volledig was. Een combinatie van dimensiewaarden die in elk jaar van de geladen tabel leeg
+  is, telt nu niet meer als onderdrukte cel: geen Ondergrens-regel, geen noot in de tool-output en geen ondergrens in de
+  CSV-kop. Een cel die maar in sommige jaren leeg is, blijft een onderdrukt cijfer en dus een ondergrens.
+- Bij een lading van één jaar, of zonder bekende dimensies, valt dat niet te zien: dan blijft elke lege cel onderdrukt.
+  Omgekeerd leest een cel die in elk geladen jaar onderdrukt is (een heel kleine gemeente) als een combinatie zonder
+  cijfer.
+
+### Arbeidsmarktkaart noemt de echte reden van een weggelaten sector (#1212)
+- De galerijkaart van het dashboard Arbeidsmarkt noemde bij een sector zonder label altijd "geen beroepenclusters in de
+  sectorindeling", ook als de sector wegviel om te weinig gediplomeerden. De kaart noemt nu de reden uit de cijfers,
+  zoals het dashboard zelf.
+
+### Feedback op een vast dashboard wordt bewaard (#1210)
+- Feedback op Mijn instelling, Arbeidsmarkt, Landelijk of Opleidingen gaf altijd "Rapport niet gevonden" en werd nooit
+  bewaard. Nu wordt ze bewaard als feedback op een dashboard, en meldingen noemen het een dashboard. Feedback op een
+  rapport of dashboard van iemand anders blijft geweigerd.
+
+### Dashboards: kaart, voorbeeldinstelling, waardentabel en meldingen bij een onbekende instelling (#1079, #1098, #1101, #1102, #1166)
+- De kaart "Locaties in de regio" heeft provinciegrenzen als ondergrond, dus ook een uitsnede binnen het land laat zien
+  waar de punten liggen. Instellingen in dezelfde plaats zijn één grotere stip met het aantal ernaast; de tooltip en de
+  tekst voor schermlezers noemen ze allemaal, en de ster noemt de andere instellingen in haar plaats. De legenda staat
+  onder de kaart en de naam van de eigen instelling past op een telefoon binnen het beeld.
+- Zonder gekozen instelling zeggen de dashboards (de galerij en elk vast dashboard) dat Hogeschool Utrecht een voorbeeld
+  is, met een knop die Instellingen opent. Met een gekozen instelling, of een instelling in de link, verdwijnt de melding.
+- "Toon de waarden" bij de tijdreeksen met procentuele verandering (ingeschrevenen, eerstejaars en gediplomeerden per jaar)
+  zet de eenheid achter elke waardekolom ("% verandering ten opzichte van het startjaar"), zodat een gekopieerde tabel in
+  een spreadsheet niet voor aantallen doorgaat. Een waarde die op nul afrondt staat in elke waardentabel als "0", niet
+  als "-0".
+- Een instelling die niet in het DUO-bestand van een dashboard staat (zoals Horizon College), krijgt de melding dat ze
+  niet in dat bestand staat en dat de naam daarom niet fout hoeft te zijn. Suggesties komen alleen nog bij een tikfout,
+  niet meer met namen die alleen het woord "college" delen.
+- Een dashboardlading die langer duurt dan 5 seconden (`DASHBOARD_TRAAG_S`) staat met eindpunt en duur in het log. De
+  eerste lading na een start duurt zo'n 10-16 s; een opwarmstap is nog niet gebouwd, de afweging staat in
+  `docs/dashboards.md`.
+
+### Cijfers die kloppen: het diploma-gemiddelde, de ROA-editie en de publicatieregel (#1202: #1073, #1091, #1092)
+- De arbeidsmarktmatch middelt de gediplomeerden per sector nu over alle drie diplomajaren: een jaar zonder diploma's
+  in een sector telt als 0. Eerder deelde het gemiddelde alleen door de jaren met diploma's, zodat de Hogeschool
+  Utrecht voor Taal en cultuur op 64 per jaar kwam in plaats van 43 (52 en 76 in twee van de drie jaar). Sectoren die
+  er niet elk jaar zijn, krijgen daardoor een lager aanbod en een hogere verhouding (#1073).
+- `get_maat` en de MCP-tools `aantallen_per_jaar` en `vergelijk_instellingen` geven bij de publicatieregel nu ook door
+  wat het geladen bestand ervan zegt, zoals `get_duo_data` dat al deed: `publicatieregel_status` (bijv. `conflict`
+  bij een bestand zonder 4-cellen maar met -1-cellen), `publicatieregel_melding` en `publicatieregel_waargenomen`.
+  Zo leest een client de regel '1-4 gepubliceerd als 4' niet meer als waar waar het bestand hem tegenspreekt (#1092).
+- De dashboards Arbeidsmarkt en Mijn instelling, `get_roa_benchmark` en de ROA-snippet laden nu de editie van ROA AIS
+  2030 die de catalogus de nieuwste noemt: editie 2026 in plaats van 2025. Het SIS-jaar ("SIS 2025") en het thema van
+  de prognose komen uit het geladen bestand in plaats van vaste tekst; een editie zonder herkend thema geeft een
+  melding in plaats van een lege tabel. Het bronblok van de dashboards, de bronregel in de chat en het venster
+  Databronnen noemen dezelfde editie en hetzelfde SIS-jaar. Door editie 2026 verschuiven cijfers, zo is de prognose
+  voor bachelors landelijk "redelijk" (was "matig"). In het resultaat van `get_roa_benchmark` heet
+  `schoolverlaters_sis_2024` nu `schoolverlaters`, met `editie` en `sis` erbij (#1091).
+
+### Scopegrens voor alledaagse vo-woorden, geen code bij een geweigerde stap, en geen plaatskaart bij een vergelijking (#1076, #1103, #1106)
+- "middelbare school", "middelbare scholieren", "brugklas", "gymnasium", "lyceum", "kleuters" en samenstellingen als
+  "basisschoolleerlingen" vallen nu buiten de scope, net als "havo" en "basisschool": de catalogus geeft geen mbo- of
+  ho-treffers meer en de chat geeft de vaste scope-uitleg. Met het ho of een doorstroomwoord erbij ("van de middelbare
+  school naar het hbo", "gymnasiasten na hun diploma") blijft de vraag open. Het Grafisch Lyceum (mbo) telt niet als
+  vo-school (#1076).
+- Een stap die de scopegrens weigerde (een vo-tabel als 80040NED, een RIO-register zonder sectorfilter) heeft geen
+  code meer: geen "Bekijk code" bij die stap, en "geef de code" erna zegt dat die stap geen code heeft in plaats van de
+  code van de geweigerde tabel te tonen (#1103).
+- "Welke hogescholen in Utrecht hebben de meeste uitval?" en andere vragen over de hogescholen, universiteiten of roc's
+  in een plaats krijgen geen kaart "Over welke Utrecht?" meer, die alleen één instelling of de woonplaats bood: de
+  vraag gaat direct naar het model, dat de instellingen kan vergelijken. "Hoeveel studenten heeft Utrecht?" houdt de
+  kaart (#1106).
+
+### Uitgangspunt, Telling en bronregel één keer en volledig onder het antwoord (#1083, #1097, #1100)
+- Een vervolgantwoord heeft nog maar één Uitgangspunt-regel en één Telling-blok, die uit code. Schreef het model zelf
+  zo'n regel of blok, dan vervalt dat voor de versie uit code; de historie die naar het model gaat, ook na heropenen,
+  heeft ze niet meer, en ze tellen daar ook niet mee voor de tekengrens (#1083).
+- Bevat een CBS-tabel voorlopige jaren (Periodestatus "Voorlopig"), dan noemt de bronregel ze: "cijfers 2025/26
+  voorlopig", voor "bijgewerkt door CBS". Een tabel met alleen definitieve jaren of zonder status houdt haar regel
+  (#1097).
+- Geeft ROA voor een regio geen cijfers voor een onderdeel en vallen die terug op landelijk, dan staat die zin als
+  vaste regel "**Regio:** …" onder het antwoord, één keer, ook als het model hem al schreef. De zin noemt het onderdeel
+  in woorden in plaats van de sleutel: "ROA heeft voor Midden-Utrecht geen cijfers voor schoolverlaters (SIS 2025);
+  daar staan de landelijke cijfers." De ROA-bronregel noemt per onderdeel de regio van de cijfers: "schoolverlaters
+  (SIS 2025): landelijk, prognose tot 2030: Midden-Utrecht" (#1100).
+
+### Een gedeelde limiet telt een poging niet meer dubbel (#1194)
+- Faalde het opruimen van verlopen pogingen nadat een poging al in de database telde (inloggen, berichten, feedback,
+  Word-export, `/mcp`), dan telde die poging ook nog in het geheugen van de pod. Dat gebeurt niet meer.
+- Een vergrendelde SQLite-database (alleen lokaal en in de tests) is geen storing meer: de poging gaat tot twee keer
+  opnieuw, samen hooguit 0,3 s wachten, in plaats van meteen per pod te tellen.
+- Is de database echt weg, dan telt elke limiet zoals voorheen tijdelijk per pod: liever een ruimere limiet dan geen
+  inlog of bericht meer voor iedereen.
+
+### Downloads: eigen bestandsnamen en een eerlijke fout (#1120, #1124, #1125, #1126)
+- Twee tabellen uit één dataset onder één antwoord kregen dezelfde CSV-naam, waarna de browser er `(1)` achter zette. Een
+  selectie heet nu na de dataset naar haar groepering ("per STUDIEJAAR", anders "selectie") en een korte code van haar
+  selectie; de ruwe lading houdt haar naam (#1120).
+- De naam van een rapportdownload (HTML, Markdown en Word) is hoogstens 120 tekens, ingekort op een woord. Een titel van
+  270 tekens gaf een naam van 281 tekens, die het bestandssysteem bij het opslaan weigerde (#1124).
+- Browser en server gebruiken één regel voor die naam: "Commerciële opleidingen" is overal `Commerciele_opleidingen`
+  (voorheen `Commerci_le` in de browser), en een emoji geeft één underscore in plaats van twee. Een gedeeld testbestand
+  (`tests/fixtures/bestandsnamen.json`) houdt de twee kanten gelijk (#1125).
+- Een CSV van een dataset die niet meer in de catalogus staat (of buiten het profiel valt) geeft een 404 met "Deze dataset
+  staat niet meer in de catalogus", niet langer een 502 met "DUO gaf de data niet opnieuw". Een echte storing bij de bron
+  houdt de 502, en het herstellen van een gesprek stopt niet meer bij zo'n weggevallen dataset (#1126).
+
+### De privacytekst is op B1 en klopt met de code (#1139, #1140, #1144, #1119, #1184)
+- De privacypagina en de popup zijn herschreven in korte, duidelijke zinnen: geen zin boven de 25 woorden (eerst 15 van
+  de 66, de langste 51 woorden) en gemiddeld 12,6 woorden per zin. Elk kopje begint met één korte zin, zoals "Na 90
+  dagen zonder gebruik verwijderen we een gesprek, na 365 dagen een rapport." Vaktaal als hash, OIDC-state, PKCE en
+  toolstappen is weg of uitgelegd, en alle datums staan als "19 oktober 2026".
+- "na90 dagen" is weer "na 90 dagen" (#1144), en de tekst noemt je rapporten in plaats van "werkboeken" en een
+  dashboardchat die er niet meer is (#1140). De meldingen zeggen nu "Rapport is nog niet geladen" en "Rapport niet
+  gevonden", en bij een Word-download van iets dat geen rapport is: "Dit is geen rapport, dus er is geen Word-document
+  van te maken."
+- De tekst zegt wat "Verwijder al mijn gegevens" laat staan: de tellers van het tokenbudget en de limieten staan onder
+  een pseudoniem, zonder accountnaam, en gaan na hoogstens 62 dagen weg. Ook staat erin dat de app geen toegangslog
+  schrijft (#1114).
+- `docs/privacy.md` noemt de omgevingen waar de nachtelijke opschoning aanstaat zoals de manifests ze zetten: test,
+  playground, staging-otc en production-otc, niet meer "niet op productie" (#1119).
+
+### Eén productnaam, de juiste licentie en een knop "Citeer" (#1183: #1094, #1122, #1132, #1245)
+- Het product heet overal openEDUdata+ (besluit 26-11-2026). De kop van de rapport-PDF en van een afgedrukt dashboard
+  zei "EDUdata"; nu staat daar dezelfde naam als in de metaregel en de voet, en in de Word- en Markdown-export (#1122).
+  `/info`, de titel van de API-documentatie (OpenAPI), de titel van de MCP-server en `CITATION.cff` noemen ook
+  openEDUdata+ (#1132). De MCP-server houdt zijn technische naam `onderwijscatalogus`, zodat clientconfiguraties
+  blijven werken. Onder het icoon van een geïnstalleerde app blijft de korte naam EDUdata+, omdat een telefoon een
+  langere naam afkapt.
+- De voet van de homepage zegt dat de code onder de EUPL-1.2 valt en dat de getoonde data en teksten de licentie van
+  hun bron volgen, bijvoorbeeld CC BY 4.0 bij CBS en UWV. Hij noemde een Creative Commons-licentie voor de hele app,
+  wat `LICENSE` en `CITATION.cff` tegensprak. De referentie om de app te citeren heeft nu het jaar, de versie en het
+  adres van de app (#1094).
+- Naast de kopieerknop van een antwoord met bronnen staat de knop "Citeer". Die kopieert een bronvermelding: per bron
+  één regel met dataset, versie en opgehaald op (bij DUO de bestandsversie en md5, bij CBS de inhoudshash en
+  "voorlopig" bij voorlopige cijfers), en daaronder "Bewerkt met openEDUdata+ v… (commit …), CEDA/Npuls" met de datum
+  (#1245).
+
+### Duidelijkere teksten buiten de chat en de dashboards (#1182: #1109, #1138, #1142, #1148, #1149, #1150)
+- De inlogpagina zegt in één alinea wat openEDUdata+ is, voor wie de demo is en wie hem maakt (CEDA, binnen Npuls).
+  Wie geen account heeft, vindt er links naar CBS StatLine en DUO open onderwijsdata (#1109).
+- Het menu zegt "Dashboards", net als de pagina. Het landelijk dashboard en de arbeidsmarktgrafieken zeggen
+  "landelijk" in plaats van "nationaal". Een rapport heet overal "maken": "Maak rapport", "Rapport wordt gemaakt…" en
+  de knop "Maak" in de dialoog (#1138).
+- De categorieën van de voorbeeldvragen schrijven "en" in plaats van "&" en alleen de eerste letter als hoofdletter:
+  "Rendement en diplomering", "Groei en instroom", "Regionale context", "Financiën en personeel" (#1142).
+- Het vaste blok op de homepage heet "Wat je kunt" en gebruikt geen vakjargon meer (ETL, matching, ad-hoc,
+  geharmoniseerd, black box) (#1148).
+- Het venster Databronnen noemt dezelfde bronnen als de welkomsttekst, uit één lijst: nu ook de Onderwijsinspectie en
+  wetten.nl (collegegeld). De Studiekeuzedatabase en WOPI staan er alleen als ze in deze omgeving aan staan (#1149).
+  RIO telt "bestanden" in plaats van "resources", en elke link zegt wat hij doet, zoals "Bekijk de CBS-catalogus"
+  (#1150).
+
+### Teksten en begrippen op de dashboards: Nederlands, één woord per begrip (#1130, #1133, #1134, #1135, #1136, #1137, #1143, #1145, #1146)
+- Een hogeschool of universiteit die met heel Nederland vergelijkt, ziet dat ook in de ondertitels: "in heel Nederland" en
+  "het landelijke totaal" in plaats van "in de regio" en "benchmark-regio". De diploma's-kop en de grafiek eronder noemen
+  dezelfde vergelijkingsgroep.
+- Geen Engelse woorden of jargon meer in titels en ondertitels: "Instroom ratio" is "Aandeel eerstejaars", "Match score"
+  is "Aansluiting op de arbeidsmarkt" (op de galerij, de pagina en de grafiek), "benchmark peers" is "per instelling",
+  "pp" is "procentpunt", "vs." is "tegenover" en "t.o.v." is "ten opzichte van". De sectorgrafiek spreekt van sectoren,
+  niet van faculteiten.
+- De verhouding gediplomeerden/ingeschrevenen heet "Diploma's per 100 ingeschrevenen" (grafiek, reeks, as en tegel) en
+  niet meer rendement; de berekening is dezelfde. Boven de uitleg bij hbo en wo staat "Diploma's per cohort".
+- Noten noemen geen datasetcodes of afkortingen meer ("DUO p01hoinges", "85423NED", "TOTAAL MBO", "GEZO", "OBP",
+  "XBRL"): de noot bij Landelijk legt in gewone woorden uit waarom het getal van de chat kan afwijken.
+- Eén woord en één spelling: "Ingeschrevenen" voor de telling van personen, "beroepencluster", "Regiototaal".
+- Elke datum in het bronnenblok staat als "16 mei 2023"; een technische versiecode staat in een tooltip bij de bronlink.
+- De voetnoot over onderdrukte cellen is twee zinnen, met de boodschap eerst, en "ten minste" staat met een echte spatie
+  voor het getal.
+
+### Toegankelijker met toetsenbord en schermlezer: navigatie, dashboards en dialogen (#1171, #1172, #1173, #1175, #1177, #1178)
+- Het hamburgermenu op een telefoon sluit als de focus het verlaat, zodat de focus niet meer onder het open menu valt.
+  In de navigatiebalk op desktop weet een schermlezer nu welke pagina actief is.
+- Een dashboard openen zet de focus op zijn kop, "Dashboards" terug zet hem op de kaart die open was, en het tabblad
+  heet naar het geopende dashboard (bijvoorbeeld "Landelijk — openEDUdata+").
+- De losse privacypagina vóór het inloggen heeft een hoofdgebied en een "Naar de inhoud"-link. De drie dialogen met een
+  formulier (feedback bij een rapport, algemene feedback, onderzoeksvraag) hebben hun dialoogrol op een omhullend
+  element, zoals ARIA vraagt.
+
+### Zijbalk van de chat: koppen met de juiste woorden (#1141, #1176)
+- "Suggestie vragen" heet nu "Voorbeeldvragen" en "Gesprek geschiedenis" heet "Eerdere gesprekken". Ze zijn echte koppen
+  en de zijbalk heeft de naam "Gesprekken en suggesties", zodat een schermlezer er met koppen en landmarks heen kan
+  springen.
+
+### Contrast van invoervelden en dashboardkaarten (#1170, #1174)
+- De rand van invoervelden (chatvak, zoeken in gesprekken, instelling kiezen, inloggen, onderzoeksvraag) is donkerder
+  en haalt 3:1 in het lichte en het donkere thema.
+- "Vast dashboard" en de instellingsnaam op de dashboardkaarten zijn zwarte tekst op Npuls-groen (7,45:1) in plaats van
+  witte tekst op een ander groen (2,9:1).
+
+### Rapport: "Afwijking van je vraag" toetst de periode ook zonder grafiek (#1179)
+- Een rapport zonder grafiek meldde nooit dat de data later begint dan gevraagd ("vanaf 2010", terwijl de bron in 2011/12
+  begint), omdat de periode alleen tegen de tijdas van de grafieken werd getoetst. Heeft het rapport geen grafiek met een
+  tijdas, dan toetst code de gevraagde periode nu tegen de schooljaren van de data die het rapport las, en zegt de regel
+  dat: "Gevraagd was vanaf 2010; de data loopt van 2011/12 t/m 2024/25." Met een grafiek blijft de regel zoals hij was
+  ("de grafieken tonen …"). Kent de store de schooljaren niet, dan komt er geen regel.
+
+### De chat verbindt vanzelf weer na een crash van de server (#1169)
+- Viel de server weg zonder netjes af te sluiten (een crash, een node die verdween, een time-out van de ingress), dan gaf
+  de chat na een halve minuut op met "Geen verbinding.", ook als de server kort daarna terug was. Nu blijft de app
+  daarna elke 30 seconden controleren of de server terug is en verbindt hij zelf, zonder klik. De knop "Opnieuw
+  verbinden" blijft voor wie niet wil wachten. Bij te veel open vensters of een geweigerd adres wacht hij nog steeds op jou.
+
+### `GET /api/bronstatus` staat in de API-referentie (#1168)
+- `docs/api.md` noemt nu `GET /api/bronstatus` (openbaar, antwoord `{"niet_live": [...]}` met per bron `bron`, `naam`,
+  `tekst` en `laatst_live`) en de alias `/api/version` naast `/version`. Een test legt elk pad uit het OpenAPI-schema
+  naast `docs/api.md`, zodat een nieuw eindpunt niet weer ontbreekt.
+
+### Dashboards na een herstart meteen snel (#1166)
+- Na een start laadt de app de bronnen van de dashboards op de achtergrond, zodat de eerste gebruiker van Mijn
+  instelling niet meer 10-23 seconden wacht. De start zelf wacht er niet op. `DASHBOARD_WARMUP=false` zet het uit.
+
+### De API-referentie zegt wat een client ziet bij een geweigerde chatverbinding (#1165)
+- `docs/api.md` noemde `4001` ("bij het verbinden") en `4003` als sluitcodes, maar de server sluit in die gevallen vóór
+  het accepteren: uvicorn maakt er een HTTP 403 op de handshake van, een Python-client ziet `InvalidStatus` en een
+  browser een kale `1006`. De referentie zegt dat nu, en noemt `4001` alleen als sluitcode ná het verbinden, voor een
+  actie die een run start. Het gedrag van de server is niet veranderd.
+
+### Een ontbrekende CHAT_SECRET stopt de start met een melding, niet met een traceback (#1164)
+- Met `CHAT_USERS` of `OIDC_PROVIDER` en zonder `CHAT_SECRET` weigerde `core/auth.py` bij de import, en de start
+  eindigde in een Python-traceback van ± 55 regels platte tekst, ook op `APP_ENV=test` waar het log JSON hoort te zijn.
+  `Config.validate()` vangt die weigering nu op en meldt haar zoals de andere configuratiefouten: één logregel
+  `Configuration validation failed: CHAT_SECRET moet ingesteld zijn …` (JSON buiten `APP_ENV=local`, leesbaar tekst
+  lokaal), exit 1, geen traceback. Hetzelfde geldt voor een ongeldige `SESSION_TTL_HOURS` of `SESSION_MAX_HOURS`.
+
+### Een ongeldige LOG_LEVEL stopt de start met een melding, niet met een traceback (#1163)
+- `Config.validate()` controleert nu ook `LOG_LEVEL`. Een waarde buiten `DEBUG`, `INFO`, `WARNING`, `ERROR` en
+  `CRITICAL` stopt de start met één logregel (JSON buiten `APP_ENV=local`) die de geldige waarden noemt, in plaats van
+  een Python-traceback van ± 50 regels. Kleine letters (`info`) blijven werken, en een lege waarde is `INFO`.
+- Een configuratiefout staat daarbij één keer in het log: `validate()` logde elke fout zelf en `server.py` daarna de
+  samengevoegde melding.
+
+### API: een onleesbare body geeft de Nederlandse melding van #637 (#1162)
+- Een body met ongeldige UTF-8 of JSON die te diep genest is gaf FastAPI's Engelse `400 {"detail": "There was an error
+  parsing the body"}`, terwijl gewone ongeldige JSON al de Nederlandse 422 kreeg. Beide krijgen nu dezelfde 422
+  "Ongeldige invoer. Controleer de gegevens en probeer opnieuw."
+
+### Geen lege Swagger UI en ReDoc meer (#1161)
+- Lokaal, op development en op test bleven `/api/docs` en `/redoc` leeg: ze laadden hun scripts van
+  `cdn.jsdelivr.net`, die de CSP blokkeert. De pagina's zijn weg; het OpenAPI-schema blijft op `/api/openapi.json`
+  in die omgevingen en is in elke viewer te openen. De CSP is niet versoepeld.
+
+### De SPA-route staat niet meer in het OpenAPI-schema (#1160)
+- De route die `index.html` voor elk ander pad geeft, stond als `GET /{full_path}` ("Serve Spa") in
+  `/api/openapi.json` en in `/api/docs`. Het is geen API-eindpunt en staat er niet meer in; de app-shell blijft op elk
+  onbekend GET-pad `index.html` geven.
+
+### Bestandseindpunten staan in het OpenAPI-schema met hun echte mediatype (#1159)
+- `GET /api/data/csv` staat in `/api/openapi.json` nu als `text/csv` en `POST /api/workbooks/{wb_id}/docx` als het
+  Word-mediatype (`application/vnd.openxmlformats-officedocument.wordprocessingml.document`), niet meer als
+  `application/json`. `GET /api/mijn-gegevens/export` blijft `application/json`, want dat stuurt de route echt, maar
+  staat nu als bijlage (binair, met de header `Content-Disposition`) en niet als JSON-object zonder schema. Een
+  gegenereerde client probeert het antwoord daardoor niet meer als JSON te lezen.
+
+### Het OpenAPI-schema beschrijft de 422 zoals de API hem geeft (#1158)
+- Elke 422 staat in `/api/openapi.json` nu als `{"detail": "<tekst>"}` (schema `Foutmelding`, met de standaardtekst als
+  voorbeeld), niet meer als FastAPI's `HTTPValidationError` met een lijst `{loc, msg, type}`. Een uit het schema
+  gegenereerde client kon daardoor elke validatiefout niet lezen. `HTTPValidationError` en `ValidationError` staan niet
+  meer in `components.schemas`.
+
+### Het OpenAPI-schema noemt de echte versie (#1157)
+- `info.version` in `/api/openapi.json` was de FastAPI-standaard `0.1.0`; het is nu de versie die `/version` geeft (de
+  release uit het chart, anders `pyproject.toml`). Die versie komt uit één functie, `core.appversie.app_versie`, die ook
+  het manifest en de MCP-server gebruiken in plaats van elk een eigen kopie van de leesregel.
+
+### API: een POST, PUT, PATCH of DELETE op een onbekend pad geeft een 404 (#1156)
+- Met een gebouwde frontend (productie) gaf elke niet-GET op een pad dat niet bestaat een `405` met `Allow: GET`,
+  omdat de catch-alls GET-routes zijn. Een client dacht dan dat het eindpunt bestond, zoals het in #983 verwijderde
+  `/api/answer-feedback`. Nu geeft elke methode op een onbekend pad de JSON-404 "Niet gevonden"; een pad dat wel
+  bestaat (`POST /health`, `DELETE /api/config`) houdt zijn 405.
+- `tests/test_antwoordfeedback_weg.py` bouwt de app nu expliciet zonder en met een gebouwde frontend, zodat de test
+  niet meer afhangt van of `frontend/dist` er staat.
+
+### Een mislukte databasestart noemt de oorzaak in het log (#1155)
+- De ERROR-regel `Failed to initialize database` noemde alleen het type en een hash, dus een pod in CrashLoopBackOff
+  vroeg om `LOG_LEVEL=DEBUG` (dat zet ook vraag- en antwoordtekst in het log). Nu staat er een vaste, veilige oorzaak:
+  `psycopg2 ontbreekt: installeer het met uv sync --extra postgres`, verbinding geweigerd, time-out, hostnaam onbekend,
+  authenticatie mislukt, database bestaat niet, ongeldige URI, TLS-verbinding mislukt, of bij SQLite het pad dat niet
+  te openen of te beschrijven is. Host, poort, gebruiker, wachtwoord en databasenaam staan er nooit in; de fouttekst
+  zelf blijft op DEBUG. Een fout zonder herkenbare categorie houdt type en kenmerk.
+
+### API: een onverwachte fout geeft een Nederlandse JSON-500 met fout-ID en security-headers (#1154)
+- Een uitzondering die een REST-route niet afving gaf een kale `text/plain` "Internal Server Error", zonder
+  security-headers en zonder `Cache-Control: no-store`, met een traceback van ± 125 regels in het log. Het antwoord is nu
+  een 500 in JSON met dezelfde vaste tekst en hetzelfde fout-ID als in de chat, en draagt de headers van elk ander
+  `/api`-antwoord.
+- Het log krijgt op ERROR één regel met fout-ID, het pad van de route, het type en een kenmerk van de uitzondering
+  (geen tekst, die kan bij PostgreSQL host en databasenaam bevatten); de traceback staat onder hetzelfde ID op DEBUG.
+
+### Tijdstempel in het JSON-log met tijdzone (#1153)
+- De tijdstempel van elke JSON-logregel is nu het moment van de regel zelf, met zone (`2026-11-20T14:20:36.500852+00:00`).
+  Voorheen stond er UTC zonder zone-aanduiding, die een logplatform als lokale tijd las; de regels leken zo een uur
+  uit de pas met de tekstregels. `datetime.utcnow()` (verouderd sinds Python 3.12) is uit de code.
+
+### Taalfouten in de toolbeschrijvingen hersteld (#1151)
+- De beschrijvingen die een MCP-client (en het model) bij `tools/list` ziet, zeggen nu "één specifieke dataset" (was
+  "specifiek dataset"), "Vergelijk 2 tot 8 instellingen" (was "twee tot 8") en noemen niet meer "deze chat" in een
+  koppeling zonder chat: de telling zegt "hier te raadplegen" en de toelichting bij het resultaat idem. De foutmelding van
+  `vergelijk_instellingen` gebruikt dezelfde schrijfwijze. Een test legt de teksten vast.
+
+### Foutmeldingen in de chat: gewone woorden, een vervolgstap en geen "ander model" zonder keuze (#1147, #1167)
+- De meldingen noemen niet meer "het model", "de API" en "de beheerder". "De assistent is nu niet beschikbaar" en
+  "Het antwoord kon niet worden gemaakt" houden het fout-ID en sturen je naar Geef feedback: noem daar dit ID.
+- "Of kies een ander model" staat er alleen nog als je er een kunt kiezen. Op test en playground, met één model en zonder
+  keuzelijst, stelde de melding een keuze voor die er niet was.
+
+### Een mislukt verzoek in een dialoog zegt wat er misging en wat je kunt doen (#1131)
+- Feedback versturen, rapportfeedback, een titel opslaan, de Word-download en het opslaan van een rapport op de server
+  toonden bij een fout de Engelse tekst van de browser of een statuscode ("Failed to fetch", "API 500", "Unauthorized").
+  Nu staat er in het Nederlands wat er misging en wat je kunt doen: de verbinding controleren, opnieuw inloggen of het
+  over een minuut opnieuw proberen. Een tekst die de server zelf voor je schreef, blijft staan.
+
+### API: een tijdstempel buiten 64 bit geeft een 422 in plaats van een 500 (#1129)
+- Een `timestamp` in `PUT /api/conversations/{id}` of een `before_ts` in `GET /api/conversations` buiten het bereik
+  van een 64-bits geheel getal gaf een `OverflowError` bij de databasebinding en dus een kale 500. Beide hebben nu die
+  grens (-2^63 tot en met 2^63 - 1) en krijgen daarbuiten de Nederlandse 422 van #637. Een gewone tijdstempel in
+  milliseconden blijft werken.
+
+### API: een object of lijst in een tekstveld van een werkboek geeft een 422 (#1128)
+- `PUT /api/workbooks/{id}` met een object of lijst in `title`, `description`, `instelling`, `htmlContent` of
+  `createdAt` (of een andere vorm dan een object in `dashboardSpec`) gaf een kale 500 bij de databasebinding. Die velden
+  zijn nu getypt, zodat zo'n body de Nederlandse 422 van #637 krijgt en niets in het log zet.
+
+### Een Word-rapport draagt de eigenschappen van het rapport, niet van het sjabloon (#1121)
+- Aanmaak- en wijzigdatum van het gedownloade Word-document zijn het moment van renderen (UTC), en auteur en "laatst
+  gewijzigd door" zijn de opsteller uit het rapport; zonder opsteller blijven ze leeg. Eerder stond er de datum van het
+  sjabloon (18-11-2026) en de toolnaam, zodat een rapport in Verkenner of een documentbeheersysteem op de verkeerde datum
+  stond. De opmaak van het Npuls-sjabloon verandert niet.
+
+### De herkomst van een rapport noemt de commit, niet alleen de appversie (#1123)
+- De verantwoordingsregel van een rapport (en van de gespreksexport) toont achter de appversie de korte commit van de
+  build, bijvoorbeeld `app 2.8.0 (commit 7d3488aa)`, dezelfde als in `/version`. Test volgt main met een open range, dus
+  twee builds met dezelfde versie waren in een rapport niet uit elkaar te houden. Word en Markdown nemen de regel
+  ongewijzigd over. Zonder `GIT_COMMIT` (lokaal) blijft de regel zoals ze was, zonder "onbekend".
+
+### Een afgedrukt dashboard heeft een kop met naam, instelling, datum en productnaam (#1127)
+- "Afdrukken of als pdf bewaren" op een vast dashboard begint nu met dezelfde Npuls-printkop als de rapport-PDF: het
+  logo met "openEDUdata+", de naam van het dashboard, de instelling en "Afgedrukt op" met de datum van het afdrukken (niet van
+  het openen van de pagina). Een geprinte dashboard-PDF is zo te dateren en te herleiden. Op het scherm verandert niets.
+
+### Limieten: de teller staat onder een HMAC en de privacytekst noemt hem (#1117)
+- Met PostgreSQL telt de rate limiter in `rate_limit_hits` onder de kale SHA-256 van de sleutel: bij het inloggen
+  `<gebruikersnaam>|<IP-adres>`, bij `/mcp` het IP-adres, bij chat en feedback de gebruikersnaam. Een e-mailadres is met
+  één hash terug te rekenen, een IPv4-adres met hooguit 2^32 pogingen. De sleutel is nu een HMAC met een servergeheim
+  (`core/pseudoniem.py`, hetzelfde als bij `tokengebruik`, met het domein `ratelimit`).
+- Rijen onder de oude sleutel verlopen binnen het venster van de limiet (hoogstens tien minuten); eenmalig begint elke
+  teller opnieuw.
+- De privacytekst, in de app en in `docs/privacy.md`, noemt de tellers: wat erin staat, onder welke sleutel en hoe lang.
+
+### SQLite: verwijderde gesprekstekst staat ook niet meer op schijf (#1116)
+- Na het verwijderen van een gesprek, van al je gegevens of na de nachtelijke opschoning stond de volledige berichtenlijst
+  nog leesbaar in het SQLite-bestand: SQLite maakt vrijgekomen pagina's niet leeg. Dat is alleen de lokale terugval (SDP
+  draait op PostgreSQL), maar wie de app op een laptop draait en gegevens "definitief" verwijdert, hield ze op schijf.
+- Elke SQLite-verbinding zet nu `PRAGMA secure_delete=ON`, en na elke wijziging leegt de app het `-wal`-bestand (zonder te
+  wachten op een lezer die nog bezig is). Een test zoekt de tekst als bytes in het databasebestand en de `-wal`, ook met
+  een tweede verbinding open.
+- De privacytekst in `docs/privacy.md` zegt wat de app doet; de back-ups van de beheerder blijven erbuiten.
+
+### Verwijder al mijn gegevens: ook de lijst van recent bekeken gesprekken in de browser gaat weg (#1115)
+- De verwijderdialoog zegt "Ook de kopie in deze browser gaat weg", maar `openEDUdata_recent` (recent bekeken gesprekken
+  en rapporten, favorieten; #603) bleef staan. Het zijn alleen ID's, maar ze verwijzen naar gesprekken die niet meer
+  bestaan en verraden op een gedeeld apparaat dat er met dit account is gewerkt. Na een geslaagde verwijdering wist de
+  app de lijst nu ook (`wisRecent`), en de open lijsten in de chat en op `/rapporten` lopen leeg.
+- Uitloggen laat de lijst staan zoals in #603; de privacytekst noemt het verschil.
+
+### Uvicorn-regels als JSON en geen toegangslog meer (#1152, #1114)
+- Buiten `APP_ENV=local` zijn ook de start-, stop- en foutregels van uvicorn JSON, niet meer platte tekst tussen het
+  JSON-log (een logaggregator kon die niet lezen). Een onafgevangen fout is één JSON-regel met de traceback in het
+  veld `exception`. Lokaal blijft de leesbare tekstvorm.
+- Het toegangslog van uvicorn is uit. Het schreef per verzoek het client-adres met poort en het volledige pad met
+  gespreks- en werkboek-ID's, en koppelde zo een gesprek aan een bezoeker; de privacytekst ("Het logboek": alleen
+  tijdstippen, toolnamen en het model naast lengte en hash) klopt nu weer.
+
+### Opschonen: ook tokengebruik, intrekkingen en limietpogingen (#1113)
+- `python -m persistence.opschonen` (de nachtelijke CronJob) ruimt nu ook `tokengebruik` ouder dan 62 dagen op, en
+  verlopen rijen in `revoked_tokens`, `revoked_users` en `rate_limit_hits`. De samenvatting noemt hun aantallen en
+  `--droog` telt ze met dezelfde voorwaarden zonder te verwijderen.
+- Tot nu toe gebeurde dat alleen bij het starten van de app en bij uitloggen of intrekken: op een pod die weken niet
+  herstart (playground pint een release) en waar niemand uitlogt, bleven rijen langer staan dan de 62 dagen uit de
+  privacytekst (AVG art. 5 lid 1 sub e). De voorwaarden staan nu op één plek (`db.verlopen_staat`), voor de start en voor
+  de nachtelijke taak.
+
+### Tokengebruik: de sleutel is een HMAC met een servergeheim, geen kale hash (#1112)
+- `tokengebruik` bewaarde het verbruik per account onder de kale SHA-256 van de accountnaam, met SRAM een e-mailadres:
+  wie de database of een back-up had, bevestigde met één hash of iemand de app gebruikte. De sleutel is nu een HMAC met
+  een servergeheim (`core/pseudoniem.py`, afgeleid van `CHAT_SECRET`, met het domein `tokengebruik` erbij).
+- De rijen onder de oude sleutel gaan bij de eerste start weg (de kale hash is niet naar de nieuwe om te zetten zonder
+  de accountnamen): de dag- en maandteller beginnen eenmalig opnieuw. Wie `CHAT_SECRET` roteert, zet de tellers ook op
+  nul.
+- Buiten `local` waarschuwt de start als `CHAT_SECRET` leeg is (alleen een openbare demo zonder login komt daar).
+
+### Chat: onder een verduidelijkingskaart uit code staat geen modelnaam (#1111)
+- De kaart die code stelt ("Over welke Utrecht gaat je vraag?", een maatvraag) noemde "Antwoord van <model>" onder een
+  tekst die het model niet schreef. Het label staat er nu alleen onder een kaart die het model zelf maakte.
+
+### Chat: geen ruwe markdown in een controlemelding en in de eerdere versie van een antwoord (#1110)
+- Een "Let op"-reden die een zin uit het antwoord citeert, toont de opmaak van het model niet meer als sterretjes
+  (`**92.600**` wordt 92.600). De melding is platte tekst; het model zelf krijgt de tekst zoals hij was.
+- De eerdere versie onder "Eerste versie van dit antwoord is aangepast na controle" wordt als opgemaakte tekst getoond,
+  zoals het antwoord zelf.
+
+### Chat: de kopieerknop neemt de controlemelding mee (#1108)
+- Haalde de controle een zin uit het antwoord, dan stond onder het antwoord "Let op: …", maar de kopie had alleen de
+  tekst en de bronnen. De gekopieerde tekst bevat nu elke melding als "Let op: …", vóór de bronnen; bij een ingehouden
+  antwoord dus ook de redenen.
+
+### Chat: na het schrappen van ongedekte getallen blijft geen antwoord met alleen een bronregel over (#1107)
+- Haalt de controle de zinnen met een getal weg dat niet in de opgehaalde data staat, en blijft er alleen een
+  `Bron:`-regel, een Bronnen-sectie of een kopje over, dan houdt de app het antwoord in, met de redenen. Eerder bleef
+  zo'n bronregel staan als enig antwoord, met een tabel als bron die de cijfers niet bevatte.
+- Een `Bron:`-regel telt bij het tellen van wat wegvalt en wat blijft als één regel, ook als er een puntkomma in staat.
+
+### Een lokale build meldt zich niet meer als de release (#1105)
+- Zonder `APP_VERSION` (lokaal, `make dev`, de MCP-server via stdio) gaf `/version` de versie uit `pyproject.toml`, dus
+  code die honderden commits na de laatste tag lag heette "2.8.0", net als playground. Het label is nu
+  `<pyproject>+dev.<korte commit>` (`2.8.0+dev.5e29298b`; zonder git of repo `2.8.0+dev`). Met `APP_VERSION` verandert
+  er niets: `version` blijft de chartversie = de tag, `commit` de gebouwde commit en `catalogus` de volledige commit.
+- MCP `serverInfo.version` (HTTP en stdio) en het `app`-veld in het manifest van een rapport gebruiken hetzelfde label,
+  via één functie (`core/appversie.py`) in plaats van drie kopieën van de pyproject-terugval.
+
+### `from onderwijsbronnen.cbs import data` blijft de functie na een catalogusaanroep (#1104)
+- De catalogusbestanden van CBS stonden in het subpakket `onderwijsbronnen.cbs.data`, dezelfde naam als de functie
+  `data`. Zodra iets in het proces de catalogus laadde (`catalog()`, `catalog_manifest()`, `normaliseer_bron_id`,
+  `onderwijsbronnen.catalogus()`), overschreef het geïmporteerde subpakket het attribuut `cbs.data`: een CBS-snippet
+  na de README-controleregel gaf `TypeError: 'module' object is not callable`.
+- De map heet nu `onderwijsbronnen/cbs/catalogusdata/`. Publieke namen veranderen niet; wie de bestanden rechtstreeks
+  via het pad las, vindt ze onder de nieuwe mapnaam. Een test per aanroep en een mapnaamcontrole leggen het vast.
+
+### De melding bij een weggelaten tabelrij noemt de rij (#1099)
+- Valt een tabelrij weg omdat een getal erin niet in de opgehaalde data staat, dan zei de melding alleen "Zinnen met een
+  getal … zijn weggelaten". Bij een jaartabel verdween zo stil het nieuwste jaar, met de juiste getallen van de andere
+  kolommen. De melding zegt nu "Tabelrijen met een getal … zijn weggelaten (rij: 2025/26)", met de eerste cel van elke
+  weggelaten rij (hoogstens vijf, daarna "en N andere"). Vallen zinnen én rijen weg, dan staat er "Zinnen en tabelrijen";
+  vallen alleen zinnen weg, dan blijft de melding zoals ze was.
+
+### Catalogus: de details van een vo-contexttabel dragen het etiket (#1096)
+- `dataset_details` van een vo-contexttabel (85379NED, 85566NED en de andere acht) geeft nu hetzelfde veld `context`
+  als de zoektreffer: "vo-context voor vervolgonderwijs: leerlingen in het voortgezet onderwijs (ook vavo en vsv), geen
+  mbo- of ho-studenten". Eerder stond dat alleen bij een zoektreffer, terwijl een direct dataset-ID zonder zoekpoort
+  laadt en een MCP-client vaak meteen de details vraagt.
+
+### Catalogus: een zoekterm over po of vo is altijd out_of_scope, ook met treffers (#1093)
+- `search_catalog` toetste de po/vo-scope alleen als de zoektocht niets vond. Een zoekterm als "basisonderwijs
+  leerlingen", "leerlingen voortgezet onderwijs", "havo vwo eindexamen" of "vo examens" gaf daardoor mbo- en
+  ho-tabellen zonder scope-melding, in de chat en aan een MCP-client. Nu geeft elke zoekterm die po, so of vo noemt
+  zonder mbo, ho of doorstroom erbij `out_of_scope`, vóór er gezocht wordt.
+- "doorstroom havo hbo" en "doorstroom vmbo mbo" blijven een gewone zoekvraag met de gelabelde vo-contexttabellen. Zoekt
+  het model in een beurt op "havo" terwijl de vraag van de gebruiker over het hbo gaat, dan blijft het ook een zoekvraag.
+
+### Een herkansing komt niet bovenop het stappenbudget (#1090)
+- Een vraag die haar stappenbudget opmaakte en daarna een controle faalde, kreeg een herkansing met een volledig nieuw
+  budget en alle tools: de kosten en de tijd van één vraag konden zo verdubbelen. Het budget geldt nu voor de hele vraag:
+  de herkansing krijgt hooguit wat er van het budget over is, en na een afrondronde of een op budget geen tools meer.
+  Een herkansing binnen het budget werkt zoals voorheen.
+
+### Rapport: het definitieblok noemt de koepel van de sector, niet altijd de Vereniging Hogescholen (#1089)
+- De slotzin van "Vergelijken met eigen cijfers" verwees bij elk rapport naar de Vereniging Hogescholen, ook bij een
+  rapport over mbo-studenten. Nu noemt code de koepel van de sectoren waarover de data van het rapport gaat: de MBO Raad
+  bij mbo, de Vereniging Hogescholen bij hbo, Universiteiten van Nederland bij wo. DUO's hoger onderwijs gaat over hbo en
+  wo, dus noemt de zin beide; een rapport over meer sectoren noemt alle betrokken koepels. Kent de catalogus de sector
+  niet, dan noemt de zin geen koepel en blijft de rest van de zin staan.
+
+### "Stop genereren" werkt ook tijdens een lopende tool (#1087)
+- Een stop tijdens een toolstap kwam pas bij de gebruiker aan als de tool klaar was: bij een analyse die tot de
+  sandboxgrens rekende bleef de knop tot 10 seconden staan en rekende het script door. Nu eindigt de beurt direct als
+  gestopt en wordt het rekenproces van de analyse beëindigd. Een stap die nog liep staat daarna als "Gestopt" in de
+  redeneerkaart in plaats van te blijven pulseren.
+- Tot de server de run beëindigt, heet de knop "Stoppen…". Een bronaanroep kan niet worden afgebroken: die loopt op de
+  achtergrond af en zijn uitkomst gaat verloren.
+
+### Een vervolgvraag in een heropend gesprek krijgt na een herstart zijn data terug (#1086)
+- Na een herstart van de server stond een heropend gesprek met grafiek en bronnen wel in de zijbalk, maar een vervolgvraag
+  die data van de vorige beurt nodig had, kreeg geen data: het antwoord kwam kaal, zonder Bronnen, Telling en citaties,
+  en ook de bronregel in het bewijs van dat antwoord ontbrak. De chat haalt de data van het gesprek nu vóór de beurt terug
+  uit het bewaarde recept, met de melding dat de bron intussen kan zijn gewijzigd. Lukt dat niet, dan meldt de chat dat
+  de data niet meer beschikbaar is en gaat de beurt door.
+
+### De melding "Dataset … bestaat niet" noemt het hele ID, ook met een streepje (#1085)
+- De controle op dataset-ID's stopte bij een streepje: bij "Zie ook DUO-bestand p09mbo-fantasie" meldde ze "Dataset
+  p09mbo bestaat niet", een ander ID dan in de tekst stond. Ze noemt nu het ID zoals het er staat. Een bestaand ID met
+  een woord erachter ("p01hoinges-bestand") blijft het bestaande ID, en leestekens erachter ("p01hoinges,") geven nog
+  steeds geen melding.
+
+### Een verzonnen dataset-ID houdt het antwoord in; een ID dat de vraag of een tool noemde niet (#1084, #1088)
+- Noemde het model een dataset-ID dat niet in de catalogus staat als bron ("Volgens CBS-tabel 85999NED …"), dan bleef
+  dat na een mislukte herkansing in de lopende tekst staan, met alleen een "Let op". De controle is nu hard: blijft zo'n
+  ID staan, dan houdt de app het antwoord in, net als bij een verzonnen getal.
+- Een ID dat de gebruiker zelf noemde (de vraag of een eerder bericht) of dat een toolresultaat in deze beurt noemde,
+  telt niet als verzonnen. Zegt het antwoord terecht dat "CBS-tabel 99999NED niet in de catalogus staat", dan krijgt het
+  geen "Let op" en geen herkansing meer. Dezelfde regel geldt voor de controle op een rapport (de bronnen van de run).
+
+### Vervolgvragen onder een antwoord kloppen met het antwoord (#1080, #1081, #1082)
+- De periodestatus ("voorlopig", "definitief") staat niet meer als subgroep in de vervolgvraag: die hoorde bij het
+  geciteerde jaar, niet bij het jaar of de reeks waar de vraag over gaat. Een echte subgroep ("vrouwen") blijft.
+- Een jaar dat het antwoord al noemt komt niet terug als vervolgvraag, ook niet als het pas in een latere citatie van
+  dezelfde maat staat.
+- Een aantal uit een vaste maat (bijv. mbo-studenten landelijk) geeft "Hoeveel mbo-studenten waren er in …?" in
+  plaats van "Hoe hoog was mbo-studenten in …?"; de citatie van zo'n getal noemt nu ook de eenheid.
+
+### Rapport: cijfers uit `get_mbo_indicatoren` worden niet meer geweigerd (#1077)
+- Een rapport over het diplomaresultaat of de vsv van een mbo-instelling werd altijd geweigerd ("Deze percentages staan
+  niet in de opgehaalde data"), ook als de chat de getallen letterlijk uit `get_mbo_indicatoren` had. Die tool legt niets
+  in de store, dus telde de rapportcontrole haar uitvoer niet als bewijs. Nu bewaart de sessie die uitvoer als bewijs (zoals
+  het rekenbewijs van `compute_kpi`), met het nummer van de vraag waarbij ze ontstond. De controle telt de getallen erin,
+  het rapportmodel ziet de uitvoer in zijn prompt, en een getal dat er niet in staat blijft geweigerd.
+- De bronregel van de mbo-indicatoren ("DUO · Indicatoren per instelling (jaardocument mbo), editie …, peildatum …")
+  staat onder Bronnen als het rapport een getal uit die uitvoer noemt.
+- De checklist bij "Genereer rapport" toont een beurt met alleen die tool nu, met haar bron, en het bewijs gaat alleen mee
+  als de gebruiker die beurt aanlaat. Bij heropenen volgt het nummer van de vraag de plaats van het antwoord.
+
+### Tabellen en genummerde lijsten in de conclusie van een rapport (#1075)
+- Een tabel in de conclusie (`| Sector | Instroom |` met een `|---|---:|`-regel eronder) staat in de viewer, de
+  HTML-download en de PDF nu als echte tabel, met randen, een vette kop en de uitlijning uit de scheidingsregel; op een
+  telefoon scrolt een brede tabel binnen de kaart, en in de PDF breekt geen rij over twee pagina's.
+- Genummerde regels (`1.` of `1)`) worden een genummerde lijst, `-`/`*`-regels een opsomming; er staat geen los
+  opsommingspunt meer buiten een lijst.
+- De Markdown-download en "Download als Word" lezen de nieuwe HTML: de Markdown krijgt de pipetabel en de lijstregels
+  terug, Word dezelfde tabel en punten als voorheen. Een ouder rapport leest zoals het las.
+
+### Mijn gegevens: het tokengebruik gaat mee in de export en het verwijderen, en zonder login geen export (#1074, #1118)
+- "Verwijder al mijn gegevens" wiste het tokengebruik per dag niet (`tokengebruik`, #678): het staat onder een
+  pseudoniem van de accountnaam (#1112), niet onder `username`, en viel zo buiten het verwijderen en de export. Nu
+  verwijdert het verwijderen die rijen in dezelfde transactie, met een aantal `tokengebruik` in `verwijderd`; de dag-
+  en maandteller van het account beginnen daarna opnieuw.
+- De export heeft een lijst `tokengebruik` met per dag `dag` en `eenheden`, op volgorde van de dag, zonder het
+  pseudoniem. Alleen een sleutel erbij: `schema_version` blijft 1.
+- Zonder login (iedereen is de gedeelde `gast`) antwoordt `GET /api/mijn-gegevens/export` nu 404, zoals het
+  verwijderen al deed: de export van `gast` bevatte het werk van alle bezoekers. De instellingen tonen de knop
+  "Exporteer al mijn gegevens" dan niet meer. Een demo met `ALLOW_ANONYMOUS=true` heeft zo geen export.
+- De privacytekst in de app en `docs/privacy.md` noemen het tokengebruik bij wat de export bevat en wat het
+  verwijderen wist.
+
+### Een mislukte toolstap staat niet meer groen in de redeneerkaart (#1072)
+- Een opvraag van een onbekende CBS- of DUO-tabel, een vaste maat voor een onbekende instelling, een KPI over een kolom
+  die niet bestaat en een analyse die de tijdgrens haalde stonden als geslaagd ("CBS data opgehaald", "KPI berekend",
+  "Analyse uitgevoerd"), met eronder een codefragment dat de mislukte aanroep herhaalde. Nu staan ze rood met een eigen
+  melding ("CBS-opvraag mislukt", "KPI-berekening mislukt", "Analyse mislukt") en zonder codefragment. Ook een andere
+  stap met een gecodeerde bronfout ("Stap mislukt") staat niet meer groen.
+
+### Een gedeelde dashboardlink toont dezelfde instelling, en Mijn instelling begint met de kerncijfers (#1071, #1078)
+- Een vast dashboard openen zet de instelling in de link (`/dashboards?id=…&instelling=ROC+Midden+Nederland`). Wie die
+  link opent, ziet het dashboard van die instelling, ook zonder of met een ander profiel; het eigen profiel verandert
+  daar niet door. Terug naar de galerij haalt de instelling weer uit de link (#1071).
+- Mijn instelling toont de kerncijfers nu bovenaan, vóór de kaart "Locaties in de regio": de eerste tegel staat op
+  het eerste scherm, op mobiel en desktop, en een afdruk begint ook met de kerncijfers (#1078).
+
+### Catalogus: de periode van een CBS-tabel loopt niet meer achter op de tabel (#1070)
+- Bij 47 actuele CBS-tabellen eindigde de periode in de catalogus een of meer jaren vóór de laatste periode van de
+  tabel zelf: 85776NED stond op "2006/'07-2022/'23" terwijl de tabel tot 2023/'24 loopt. De periode staat in de
+  zoektreffer, op de Databronnen-pagina en in antwoorden die haar noemen.
+- De wekelijkse controle haalt nu naast de wijzigingsdatum ook de periodetekst bij CBS. Zegt CBS de tekst zelf niet
+  bij (85566NED noemt 2024/'25 terwijl de tabel tot 2025/'26 loopt, 85379NED begint volgens de tekst in 2021/'22 maar
+  in de tabel in 2011/'12), dan volgt de tekst de perioden van de tabel.
+- `perioden_verouderd` in `/version` telt nu ook een actuele tabel waarvan de periodetekst achterloopt, en een test
+  over de hele catalogus faalt bij een verschil.
+- De periode van de vo-contexttabellen in `docs/databronnen.md` volgt de catalogus; een test bewaakt dat.
+
+### Een mbo-instelling met meer instellingscodes telt in de chat en via MCP over alle codes (#1069)
+- `get_maat` `mbo_studenten_instelling` en de MCP-tools `aantallen_per_jaar` en `vergelijk_instellingen` telden bij een
+  instelling met twee DUO-codes alleen de eerste: Curio (21CY en 25LX) kreeg 901 studenten in 2025/26 in plaats van
+  15.288. Nu tellen ze over alle codes, net als het dashboard Mijn instelling, en vraag je met de naam of met een van
+  de codes, dan krijg je dezelfde reeks.
+- Het recept en het bewijs noemen beide codes als filter (`INSTELLINGSCODE: ["21CY", "25LX"]`); de MCP-uitvoer noemt
+  ze onder `instelling.instellingscodes`. Instellingen met één code houden dezelfde uitkomst.
+
+### Een schooljaar gevolgd door een aantal houdt een juist antwoord niet meer in (#1068)
+- De getalcontrole las in "was in 2025/'26 475.550" het getal "26 475.550" (het jaarsuffix plakte aan het aantal, sinds
+  de spatie als duizendtalscheiding telt), zodat een juist antwoord de herkansing in ging en daarna werd ingehouden of
+  een juiste zin wegviel. Het suffix van een schooljaar (`2025/26`, `2025/'26`) hoort nu niet meer bij het getal erna:
+  de controle leest 475.550. "378 490" blijft één getal.
+
+### Een verduidelijkingsvraag zonder vraag of opties geeft geen lege kaart meer (#1067)
+- Riep het model `clarify_scope` aan met kapotte of onvolledige argumenten (ongeldige JSON, geen `vraag`, minder dan twee
+  `opties`), dan eindigde de beurt toch en zag de gebruiker een lege bubbel. Nu krijgt het model dezelfde terugmelding
+  als bij elke andere tool en gaat de beurt door; alleen een kaart met een vraag en minstens twee opties eindigt de beurt.
+
+### Ruimer tokenbudget op test
+- Op de testomgeving geldt per account 6 mln per dag en 60 mln per maand (was de standaard 1,5 en 15 mln), omdat het
+  gedeelde account `demo` voor het team, demo's en live audits snel aan zijn dagbudget zat. Playground en productie
+  houden de standaard.
+
+### Lokaal testen zonder API-sleutel met het nepmodel (#1065)
+- Met `MODEL=mock/default` (of `mock/tekst`) draait de chat lokaal zonder providersleutel: vraag, toolstappen, antwoord
+  en rapport werken met de echte app en toollaag, alleen het model geeft vaste antwoorden. De model-picker toont de
+  scenario's.
+- Alleen voor `APP_ENV` `local` en `development`; op test, playground en productie start de app niet met een
+  `mock/`-model, ook niet via `AVAILABLE_MODELS` of `USER_MODELS`.
+- Een Playwright-test (`tests/e2e/mock-llm.spec.js`) loopt de hele chat met het nepmodel door, in CI zonder secrets.
+
+### Ongeldige invoer bij opslaan en inloggen geeft 422 in plaats van een serverfout (#1064)
+- Een gesprek opslaan zonder titel, tijdstip of berichten, of met een verkeerd type (een tijdstip als tekst, berichten
+  die geen lijst van objecten zijn), geeft nu de Nederlandse melding "Ongeldige invoer" (422) in plaats van een 500.
+- Hetzelfde geldt voor een werkboek waarvan de berichten of figuren geen lijst zijn, en voor inloggen of het token
+  verversen met een gebruikersnaam, wachtwoord of token dat geen tekst is. Een leeg token blijft "Token ontbreekt".
+
+### Herlaadmeldingen noemen de dataset, niet de interne key (#1063)
+- Kwam data na een herstart niet terug (een eigen berekening, een selectie op een stap die niet is bewaard, een
+  onbruikbaar recept), dan noemde de melding in het rapport en bij de CSV-download de interne key
+  (`duo:p01hoinges:0:analyse:1`). Nu staat er de stap en de catalogustitel van de dataset: "Stap 'eigen berekening
+  (run_analysis)' op de data van '<titel>' wordt niet automatisch opnieuw uitgevoerd." Zonder bekende titel staat er
+  "de data". De key staat alleen nog in het log.
+
+### Docker-build zonder recursieve chown (#1062)
+- De runtime-stage geeft de bestanden bij het kopiëren aan `appuser` (`COPY --chown`) in plaats van met `chown -R /app`
+  aan het eind. Die stap duurde op de CI-runner 650 s van een build van 13,5 min en zette elk bestand nog eens in een
+  eigen laag. Eigenaar en rechten blijven gelijk.
+
+### Rapport downloaden via één knop met de formaten (#1061)
+- Een geopend rapport toont op desktop één knop **Downloaden** in plaats van vier knoppen naast elkaar. Het paneel
+  eronder heeft HTML, Markdown, Word en "Opslaan als PDF"; feedback blijft een eigen knop. Escape of een klik ernaast
+  sluit het paneel. Op een telefoon blijven de formaten in het ⋯-menu.
+
+### Chat: een nieuwe opleiding in de Studiekeuzedatabase heet niet meer "geen DUO-rij" (#1060, #1015)
+- De Studiekeuzedatabase toont het aanbod van het komende studiejaar, DUO telt het vorige. Koppelt `koppel_data` de
+  twee op brin en CROHO, dan zoekt de app voor een opleiding zonder DUO-rij in RIO op of ze na de DUO-peildatum begint.
+  Zo heet HBO-ICT bij Avans (30020) nu "nieuw per 1-9-2026, nog niet in DUO 2025", in plaats van een opleiding die in
+  DUO ontbreekt.
+- De voorganger staat erbij met zijn eigen aantal uit DUO (bij Avans Informatica, 34479: 928), en wordt nooit bij de
+  nieuwe opleiding opgeteld. Een opleiding die doorloopt, zoals Technische Informatica (34475), is geen voorganger.
+- De reden staat per rij in de nieuwe kolom `koppelreden` en in het toolresultaat (`opvolgers`); het model formuleert
+  alleen. Geeft RIO geen antwoord, dan blijft het "geen DUO-rij" en zegt de koppeling dat het niet is nagegaan.
+- `onderwijsbronnen.rio` heeft `onderwijslicenties` en `met_erkenning` (de licenties van een instelling op een
+  peildatum, met hun CROHO-code en onderdeel), en `related` volgt nu de next-links van RIO.
+
+### Discovery meldt al afgewezen CBS-tabellen niet meer elke week (#1059)
+- `cbs:discovery` kent nu een lijst `BEOORDEELDE_TABEL_IDS` met per tabel de reden van afwijzing. Zo'n tabel staat in
+  het rapport onder `uitgesloten`, niet meer onder `nieuw_voor_review`. Erin: `83861NED` (bevolking Caribisch
+  Nederland) en de vijf SES-tabellen per wijk (`85163NED`, `85539NED`, `85900NED`, `86092NED`, `86296NED`), op 21-10 en
+  in #1056 afgewezen. Op de sweep van 18-11 zakt het aantal actieve tabellen voor review van 6 naar 0.
+- `docs/operatie.md`: wie een discovery-issue afhandelt, zet afgewezen tabellen in de lijst.
+
+### Zware frontendtests met een eigen tijdsgrens in CI (#1058)
+- Zes tests die op een volle CI-runner over de standaardgrens van 5 s liepen, krijgen een eigen tijdsgrens van 30 s:
+  `basiskaart`, `rapportGrafieken` (grenzen van de server), `dashboardRatio` (ratio-KPI), `reportFrame` (de hele
+  `it.each`), `verstuurControle` (volle chat) en `dashboardMiniatuur` (gedeelde lading). De globale grens blijft 5 s.
+
+### Een bron die niet live is, staat bij het openen van de app (#1057)
+- De app meet elke twee minuten vanuit de pod of CBS, DUO, RIO, UWV en de inspectie antwoorden. Antwoordt een bron niet
+  (ook niet bij een directe tweede poging), dan staat er bij het openen van de app een melding boven de pagina, bijvoorbeeld
+  "DUO is op dit moment niet bereikbaar. Antwoorden die DUO-data nodig hebben kunnen falen of ontbreken." Zijn alle bronnen
+  live, dan staat er niets. De melding verdwijnt zelf zodra de bron weer antwoordt.
+- Nieuw eindpunt `GET /api/bronstatus` en instelling `BRONSTATUS_INTERVAL_S` (0 zet de meting uit). Zie `docs/operatie.md`.
+
+### Juiste periode en regio-indeling voor vier vo-contextbronnen (#1055; refs #1039, #554)
+- `85380NED` en `85379NED` (vo-leerlingen) lopen in de catalogus nu vanaf 2011/'12 tot 2025/'26, zoals de bron, in
+  plaats van vanaf 2021/'22 of 2020/'21.
+- `85380NED` (vo-leerlingen) en `85382NED` (vo-gediplomeerden) hebben geen gemeenteniveau: de regio's zijn landsdeel, provincie, de
+  vier grootste gemeenten (G4) en twee groepen gemeenten naar inwonertal (vanaf en onder 100 000). De catalogus belooft geen
+  gemeente meer; zoeken met niveau gemeente geeft ze niet meer als dekking. De voorbeeldvragen vragen niet meer naar
+  "mijn regio"; `85380NED` heeft de vraag naar havo 4/5- en vwo 4-6-leerlingen als voorspeller voor de ho-instroom.
+- DUO `voprognoses` loopt van 2024 tot 2043 (was 2024-2030). De beschrijving was een kopie van de po-tekst; ze zegt nu
+  dat het bestand per instelling, onderwijsniveau (vmbo, havo, vwo, pro, brj) en jaar is en geen leerjaar heeft. De
+  voorbeeldvraag over mbo-instellingen is vervangen door een vo-vraag.
+
+### Een bronfout noemt de dataset bij naam en de fout in woorden (#1053)
+- Kon een rapport een dataset niet opnieuw ophalen, dan noemde de melding de interne key (`duo:p01hoinges:0`) en de
+  Python-klassenaam van de fout (`ConnectError`). Nu staat er de catalogustitel van de dataset en een korte omschrijving:
+  "DUO gaf de data van 'Ingeschrevenen hoger onderwijs in het domein hoger onderwijs' niet opnieuw: DUO is nu niet
+  bereikbaar (verbinding mislukt)." Zonder bekende titel noemt de melding alleen de bron.
+- Een bronfout noemt "verbinding mislukt", "time-out", "te veel verzoeken (HTTP 429)" of "onbekende fout" in plaats van
+  een klassenaam; de klassenaam staat alleen nog in het log.
+
+### Rapport: een bronstoring geeft snel een foutmelding (#1050)
+- Moet een rapport data van een heropend gesprek opnieuw bij de bron ophalen en ligt die bron eruit (bijvoorbeeld DUO
+  met HTTP 503), dan stopt het ophalen bij de eerste key die faalt. Eerder probeerde de server elke key van het gesprek
+  apart, elk met herhalingen en de timeouts van de bron, en zag de gebruiker minutenlang niets. Nu volgt meteen de
+  foutmelding, die de bron noemt; staan er meer bronnen in de storing, dan noemt ze alleen de eerste.
+- Is een rapport na twee minuten nog niet klaar, dan zegt de voortgang "Dit duurt langer dan normaal. Je kunt blijven
+  wachten of het rapport annuleren." in plaats van "Een rapport maken duurt meestal een paar minuten." Een schermlezer
+  leest de nieuwe zin voor. Elk einde van het rapport (klaar, fout, geannuleerd of na tien minuten afgebroken) haalt
+  hem weg.
+
+### Chat: de kaart "heel Nederland of per sector?" alleen als ze de vraag afbakent (#1049, #1051)
+- Een telling die al een studierichting noemt ("eerstejaars in de techniek", "studenten economie", "deelnemers zorg en
+  welzijn", "ICT") krijgt de afbakeningskaart niet meer. De richtingen komen uit de sectorindeling van de
+  arbeidsmarktmapping (hbo/wo-onderdelen en mbo-sectoren), aangevuld met korte vormen als techniek, zorg, ict en groen.
+  Een opleiding als "informatica" houdt de kaart.
+- Een waarom-vraag ("Waarom daalt het aantal studenten?", "Hoe komt het dat …", "Wat is de oorzaak …") krijgt de
+  afbakeningskaart ook niet: landelijk of per sector verklaart niets. De andere kaarten (scope, maat, fase) blijven.
+- Een antwoord uit een vo-bron (zoals CBS 85566NED of DUO voprognoses) noemde bij de bron al "vo-context voor
+  vervolgonderwijs", uit code; tests leggen dat nu vast.
+
+### Prompt Library: drie invulsjablonen in plaats van negen losse vragen (#1047)
+- De verzameling 'Vragen aan onderwijsdata' bestaat uit drie sjablonen met invulvelden (`{{…}}`): aantallen bij een instelling, ontwikkeling van een maat en accreditatie van een opleiding. Elk sjabloon blijft verbonden aan een geteste vraag uit de evaluatieset; het exportscript weigert een sjabloon dat daar niet mee begint.
+
+### Rapportchecklist: de lijst blijft open, en een meegetrokken vraag staat aangevinkt (#1045)
+- Op een telefoon klapte de lijst dicht zodra je van vijf naar vier figuren ging, onder je vinger. De lijst opent nog
+  steeds vanzelf bij te veel figuren, maar klapt nu alleen dicht als je dat zelf doet.
+- Gebruikt een figuur ook data uit een andere vraag (bijvoorbeeld een analyse die een eerdere tabel las), dan nam de
+  server die vraag mee in het rapport terwijl ze in de lijst uit stond. Nu stuurt de server per figuur alle vragen mee
+  waar ze op rust (`beurten` in `report_checklist`): een figuur aanzetten vinkt ze allemaal aan, en zo'n vraag zegt
+  "Nodig voor figuur “…”". Zet je die vraag uit, dan gaat de figuur ook uit.
+- Twee figuren met dezelfde titel krijgen een volgnummer in hun label, bijvoorbeeld "Instroom (1)" en "Instroom (2)".
+
+### Het bewijs per antwoord bewaart de kolommen van kaarten niet meer (#1044)
+- Sinds de figuren uit het gesprek in het rapport komen (#993) las niets de kolom `kaarten` van `beurtbewijs` nog: een
+  kaart uit het gesprek staat als figuurstap in `figuren`. De kolom gaat bij de start weg, op SQLite en PostgreSQL, met
+  haar waarden; de rest van elke rij blijft. Ook de export van "Mijn gegevens" en de privacytekst noemen haar niet meer.
+- Voor beheer: na deze versie kan een oudere versie niet meer naar `beurtbewijs` schrijven (die verwacht de kolom nog).
+  Draai de uitrol dus niet terug tot vóór deze versie.
+
+### SRAM-login: restpunten na PKCE en nonce (#1041, #1042)
+- De login-cookies worden ook na een onverwachte fout in de callback verwijderd; de gebruiker krijgt dan een 500 met een
+  fout-ID in plaats van cookies die nog 10 minuten blijven staan.
+- Een discovery-document waarvan de `issuer` niet bij de discovery-URL hoort, start geen login (OIDC Discovery §4.3).
+- Een id_token met een onbekende sleutel (`kid`) laat de app de sleutels van SRAM hooguit één keer per minuut opnieuw
+  ophalen.
+- De privacytekst in de app noemt de drie login-cookies (OIDC-state, nonce, PKCE-verifier), zoals `docs/privacy.md`.
+
+### Vo-bovenbouw als voorspeller van de ho-instroom: de vo-context opent ook bij instroomvragen (#1039)
+- Vraag uit het seminar: havo 4-5 en vwo 4-6 als voorspeller voor een meerjarenprognose van de ho-instroom. De
+  gegevens stonden er al (CBS `85380NED` per leerjaar, `85382NED` examenkandidaten), maar de zoekpoort bleef dicht bij
+  vragen als "Hoeveel potentiële eerstejaars zitten nu in havo 4?" en "Wat is de toekomstige instroom vanuit havo en
+  vwo?". Naast een vo-niveau openen nu ook "instroom", "eerstejaars" en "aankomende/toekomstige/potentiële studenten"
+  de vo-context, met het label "vo-context voor vervolgonderwijs".
+- Instroom binnen het vo blijft dicht: "instroom in de havo", "Hoeveel eerstejaars zitten er op het vwo?",
+  "eerstejaars havo", "Hoeveel instroom heeft het vmbo?". Een los instroomwoord zonder vo-niveau opent niets.
+
+### Rapporten: download als bewerkbaar Word-document (#1038)
+- Naast "Download als HTML", "Download als Markdown" en "Opslaan als PDF" staat bij een geopend rapport "Download als
+  Word" (op een telefoon in het ⋯-menu). Het `.docx` volgt het rapport: titel, datum en instelling, afwijking van je
+  vraag, onderzoeksvraag, reikwijdte, definities, per visualisatie de grafiek met noot, bronregel en toelichting, de
+  conclusie met koppen, vet, opsommingen en tabellen als echte Word-tabel, de bronnen en de herkomst. Zo kun je de
+  uitkomsten aanvullen met eigen bevindingen (vervolg op de Markdown-export van #746).
+- Het document is in Npuls-huisstijl (`templates/rapport.docx`, gebouwd met `scripts/maak_rapportsjabloon.py` en in
+  Word bij te werken): koppen in oranje, General Sans met terugval op Inter of Arial, het Npuls-beeldmerk en
+  openEDUdata+ in de kop, paginanummers in de voet.
+- De server maakt het document uit het bewaarde rapport (`POST /api/workbooks/{id}/docx`); de browser stuurt alleen
+  de grafieken als PNG mee, en die worden niet bewaard. Lukt een grafiek niet, dan staat er "Grafiek niet beschikbaar"
+  en komt het document toch.
+
+### De PDF van een rapport in Npuls-huisstijl (#1037)
+- "Opslaan als PDF" drukt het rapport af met het Npuls-logo en "openEDUdata+" in de kop, de titel in Npuls-oranje, links en
+  nadruk in Npuls-blauw, zwarte tekst en roze vlakken voor de metaregel, de bronregel onder een grafiek en de
+  verantwoording. De letter is General Sans als die op de computer staat, anders Inter of Arial; het rapport laadt geen
+  lettertype of logo van buiten.
+- Op roze staat zwarte tekst, geen blauwe: blauw op roze haalt voor kleine tekst geen 4,5:1. Oranje staat alleen op de
+  grote titel. Het rapport op het scherm, de grafiekkleuren en de A4-indeling blijven zoals ze waren.
+
+### Verklaringen alleen op verzoek, in een blok "Niet uit de data" (#1036)
+- Een antwoord met data sluit niet meer af met een **Mogelijke verklaring**. De code beslist uit de vraag of de
+  gebruiker om een verklaring vraagt ("Waarom daalt ...", "Hoe komt dat?", "Wat is de reden van ...", ook een korte
+  vervolgvraag als "En voor wo?" na een waaromvraag). Zonder verzoek is een vermoeden ("een mogelijke verklaring is",
+  "het is denkbaar dat") een controleprobleem, ook met voorbehoud: de herkansing haalt het weg.
+- Vraagt de gebruiker wel om een verklaring, dan krijgt het antwoord een apart blok **Niet uit de data**: hooguit drie
+  toetsbare vragen, elk met een dataset uit de catalogus of "hiervoor is geen bron in deze app". Een oorzaak als feit
+  in dat blok, een vierde vraag of een vermoeden buiten het blok geeft een herkansing. Er komt geen extra modelstap bij.
+- Een methodische toelichting uit de bron, zoals afronding bij CBS, blijft gewoon in het antwoord. Het rapport toetst
+  oorzaken zoals voorheen en krijgt geen antwoordtekst uit de chat mee.
+
+### Catalogus en sleutels volgen de data: adressen, crebo en arbeidsmarktregio (#1033, #1034, #1035)
+- `get_duo_data("adressen_ho")` en `get_duo_data("adressen_mbo")` zonder bestandskeuze laden nu de adressen van de
+  instellingen (bestand 1, met `INSTELLINGSCODE`), niet die van de besturen (bestand 0, zonder BRIN). Wie bestand 0
+  noemt, krijgt nog steeds de besturen.
+- `BEROEPSOPLEIDING CODE` van DUO (bijvoorbeeld `bc365`) geldt niet meer als crebo-sleutel: het is DUO's eigen code
+  van de beroepsopleiding, geen crebo-code. `relatie` en `koppelbaar_via` boden daar een koppeling op crebo aan die
+  nooit paste. De kolommen met echte crebo-codes (`ERKENDE OPLEIDING CODE`, `CREBO`, `ERKENDEOPLEIDINGSCODE`) blijven
+  crebo.
+- CBS 85353NED (mbo-studenten) en 85356NED (mbo-gediplomeerden) noemen in de catalogus nu wat `Regio` bevat: vooral
+  arbeidsmarktregio's, naast provincies, landsdelen en enkele gemeenten. `koppelbaar_via` noemt de arbeidsmarktregio,
+  net als `relatie` op de geladen kolom; de tag `corop` is weg bij 85353NED.
+
+### Chat: koppel_data weigert veel-op-veel en kiest zelf tussen STUDIEJAAR en STUDIEJAAR_LABEL (#1031, #1032)
+- Een koppeling waarin een sleutelwaarde aan beide kanten meer dan één rij heeft (veel-op-veel, n:m), gaat niet meer
+  door, ook een kleine niet. Zo'n koppeling zette elke rij van de ene tabel naast elke rij van de andere; in meting
+  #1009 gaf dat nooit een zinnige uitkomst. De melding noemt per tabel de kolommen die een rij eenduidig maken
+  (`korrel_kolommen`) en zegt wat wel werkt: ook op een gedeelde sleutel koppelen (bijvoorbeeld gemeente naast brin),
+  of eerst een tabel samenvatten met `query_data`, bij CBS de andere dimensies op hun totaal.
+- Een geslaagde koppeling noemt nu haar `kardinaliteit`: `1:1`, `n:1` of `1:n`.
+- Koppelen op schooljaar werkt op DUO-ho zonder extra opgave: `STUDIEJAAR` en `STUDIEJAAR_LABEL` dragen hetzelfde jaar,
+  en de app kiest zelf `STUDIEJAAR`. Wijken ze in een rij af, dan vraagt de app nog steeds welke kolom bedoeld is.
+
+### Grafieken voor het rapport sneller omgezet (#1030)
+- Het omzetten van de grafieken naar PNG-bestanden voor de server gaat nu met een gewone lus in plaats van een functie
+  per byte. Bij grafieken van megabytes is dat een veelvoud sneller (de test op de grenzen: van ~620 ms naar ~40 ms),
+  en die test liep op een volle CI-runner niet meer over de grens van 5 s.
+
+### Helm-jobs loggen alleen nog in bij Harbor (#1030)
+- `helm:lint`, `helm:publish` en `helm:promote` (SDP-componenten) logden na Harbor ook in op het GitLab-registry
+  `git.sdp.surf.nl:5050`. Dit project heeft dat registry niet en gebruikt het nergens, maar de login liep vanaf de
+  runners vaak in een time-out en maakte de jobs rood. `.gitlab-ci.yml` overschrijft nu `.helm_login` met alleen de
+  Harbor-login.
+
+### /version noemt de catalogus-digest uit het manifest (#1029)
+- `/version` heeft een nieuw veld `catalogus_digest`: de digest van de catalogus die het proces geladen heeft, met zijn
+  bronvlaggen (SKDB, WOPI, financiën). Dat is dezelfde waarde als `catalogus` in het manifest van een antwoord en in de
+  logregel `GEPUBLICEERD`, zodat het ID uit een manifest nu tegen de draaiende omgeving te controleren is. Laadt de
+  catalogus niet, dan is het veld `null` en blijft `/version` werken.
+- `catalogusrevisie` onder `catalogus` blijft wat het was: welk CBS-artefact is meegebouwd. `docs/api.md` legt het
+  verschil uit.
+
+### Chat: een toolnaam in de lopende tekst kost geen herschrijving meer (#1028)
+- Noemde het antwoord een toolnaam in de lopende tekst ("Het totaal is 2.724, berekend met `query_data`."), dan
+  schreef het model het antwoord opnieuw: een extra modelronde, en de gebruiker zag de eerste versie verdwijnen (audit
+  L-09). Code haalt nu de vaste patronen weg, zoals in de Bronnen-sectie al gebeurde: een haakje met toolnamen
+  ("(via `get_rio_instelling`)") en een staart met via/met vlak voor een leesteken ("opgehaald via `get_cbs_data`.").
+- Een toolnaam die code niet weg kan halen zonder een kapotte zin achter te laten ("Met query_data heb ik gefilterd op
+  2025.", "bevestigd door compute_kpi"), geeft zoals voorheen een herkansing. Tekst in een codeblok of tabel blijft
+  ongemoeid.
+
+### Inloggen met SRAM: PKCE, nonce en een gecontroleerd id_token (#1024)
+- De SRAM-login stuurt nu een PKCE-challenge (S256) en een nonce mee. State, nonce en verifier staan elk kort in een
+  eigen cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, 10 minuten); de callback wist ze alle drie, ook als de login
+  mislukt.
+- De callback controleert het `id_token` van SRAM: de handtekening tegen de sleutels uit de discovery, de uitgever, de
+  client, de vervaltijd en de nonce. Noemt `userinfo` een andere gebruiker (`sub`) dan het token, dan volgt geen
+  login. Een ongeldige login geeft 400 zonder sessie; een fout van SRAM zelf stuurt zoals eerder terug naar
+  `/?oidc_error=1`. De gebruikersnaam blijft het e-mailadres (S21).
+- Nog te doen vóór de promotie naar playground: een SRAM-login op test, want geeft de SRAM-proxy geen `id_token` of
+  een onverwacht algoritme, dan kan niemand via SRAM inloggen (SECURITY.md S28).
+
+### Chat: een geweigerde vraag krijgt een weigeringstekst (#1022)
+- Sluit de AI-dienst een beurt zonder tekst af als weigering (`finish_reason` `content_filter` of `refusal`), dan ziet
+  de gebruiker nu dat de dienst de vraag weigerde, met als voorbeeld code die de server uitleest, en een verwijzing naar
+  vragen over de open onderwijsdata. Eerder kwam er de tekst voor een leeg antwoord ("geen antwoord, ook geen
+  weigering"), die als storing las.
+- De tekst komt uit code: geen bronnen, geen vervolgvragen en geen "Antwoord van <model>" eronder. Een lege respons
+  zonder zo'n reden houdt de oude tekst; een antwoord dat halverwege door het filter stopte, blijft staan.
+
+### Chat: het profiel bevat alleen vaste waarden (#1020)
+- Uit het profiel gaan alleen een functie uit de vaste lijst, een sector (mbo, hbo, wo) en een instelling uit het
+  register naar de assistent. Een instelling geldt als je haar naam, afkorting of instellingscode kiest; de assistent
+  gebruikt dan de naam uit het register.
+- Een getypte instellingsnaam die niet in het register staat, telt niet meer als jouw instelling: kies haar uit de
+  lijst. Het oude veld "aanvullende context" telt niet meer mee.
+
+### Chat: query_data rekent een gewogen gemiddelde per groep (#1017)
+- `query_data` kent de aggregatie `weighted_mean` met een nieuwe parameter `weights`: per groep som(waarde × gewicht) /
+  som(gewicht), bijvoorbeeld het NSE-oordeel per instelling gewogen naar het aantal respondenten. Twee vestigingen met
+  3,5 (100 respondenten) en 4,0 (300) geven 3,875, niet het ongewogen 3,75.
+- Een rij met een lege, onleesbare of onderdrukte waarde of gewicht telt niet mee; de noot zegt hoeveel rijen. Een
+  groep zonder bruikbare rij, of met gewichtssom 0, is leeg (null), nooit 0. Een ontbrekend, onbekend, niet-numeriek
+  of negatief gewicht, of een gewicht in `group_by`, geeft een melding en geen nieuwe key; de app kiest nooit zelf een
+  gewicht.
+- Zo gaat de vraag uit de reaudit (N07) zonder eigen pandas: aggregeer elke bron eerst met `query_data` per
+  instelling (`weighted_mean` voor scores, `sum` voor aantallen) en koppel daarna met `koppel_data`. De prompt, de
+  waarschuwing van `koppel_data` bij korrel many en de melding bij een som over een percentage wijzen die route.
+- De snippet rekent teller en noemer per groep zichtbaar uit en geeft hetzelfde getal als de app. Een selectie zonder
+  `weights` houdt haar bestaande data_key.
+
+### Chat: een koppeling van twee bronnen gaat altijd via koppel_data (#1014)
+- `run_analysis` weigert vooraf een script dat tabellen van twee of meer keys samenvoegt met `merge`, `join` of
+  `concat`, ook als de tabellen eerst onder een andere naam of na een `groupby` verder gaan. Het model koppelde zo de
+  Studiekeuzedatabase en DUO per instelling in één script, en verloor instellingen zonder match (reaudit C02/N07); een
+  regel in de prompt hield dat niet tegen.
+- De melding noemt de keys, vraagt eerst `relatie` en wijst naar `koppel_data`: moet een bron eerst per instelling
+  opgeteld of gemiddeld worden, dan gebeurt dat per bron in een eigen stap, en koppelt `koppel_data` daarna die
+  uitkomsten. Een script op één tabel, of met een eigen tabel erbij, draait zoals voorheen.
+- Dit is een patroonwacht: wie twee tabellen op een andere manier combineert (`map`, `isin`, een opzoeking), komt
+  erlangs.
+
+### Een telling of vergelijking in de tekst klopt met de tabel eronder (#1013)
+- "10 van de 12 hogescholen is gedaald" bij een tabel met 9 dalers, of "meer bachelor- dan wo-masterdiploma's" terwijl
+  de tabel in die jaren meer wo-masterdiploma's heeft, gaf geen melding: de getallen klopten, de zin niet. De
+  antwoordcontrole telt zulke zinnen nu na tegen de tabel in het antwoord (een verschilkolom of twee jaarkolommen), of
+  zonder tabel tegen de opgehaalde selectie. Het model krijgt één herkansing; blijft de fout, dan staat de melding onder
+  het antwoord. Een telling die na de herkansing nog tegen de eigen tabel ingaat, houdt het antwoord in.
+- De controle leest alleen "N van de M ... gedaald/gestegen" en "meer/minder A dan B" met een schooljaar. Bij twijfel
+  (twee passende tabellen, een kolom die niet te vinden is, een M die bij geen rijtelling past) zwijgt ze.
+
+### Mijn instelling: een peer telt vanaf 10% van de eigen omvang (#1008)
+- De vergelijkingsgroep telt alleen instellingen met ten minste 10% van de eigen ingeschrevenen in het laatste jaar, in
+  elke trede, ook landelijk. De Universiteit Utrecht (37.090) vergeleek in Midden-Utrecht met drie theologische
+  universiteiten van 118 tot 445 studenten; zij vergelijkt nu landelijk.
+- Vallen er in een trede te veel instellingen af op omvang, dan zegt het label dat: "te weinig universiteiten van
+  vergelijkbare omvang in provincie Utrecht (0 van 3 andere; minder dan 10% van de eigen omvang)". Zonder zo'n
+  instelling blijft de reden zoals hij was.
+- De kaart, de reeksen, het aantal, het label, het rendement en de arbeidsmarktmatch volgen dezelfde groep. Een peer
+  zonder bekende omvang telt niet mee; is de eigen omvang onbekend, of laadt het bestand niet, dan geldt de drempel
+  niet. Een veel grotere peer telt wel.
+
+### Minder onterecht herschreven antwoorden, en een rekensom wordt nagerekend (#998, #999, #1000, #1001)
+- Een CBS-totaal zonder T00-code, zoals 'Opleidingsfase totaal' of 'Totaal mbo (incl extranei)', telt nu als totaal:
+  "alle opleidingsfasen" of "alle leerwegen" bij zo'n selectie is geen fout meer, en het uitgangspunt noemt zo'n
+  totaal niet meer. Een deeltotaal als 'Totaal (speciaal) basisonderwijs' of 'Totaal mbo (excl. extranei)' blijft een
+  vastgelegde waarde (#998).
+- Een antwoord dat zegt dat iets in de Studiekeuzedatabase niet staat, nadat die bron wel is opgehaald, gaat niet meer
+  onterecht terug met "niet opgehaald": de controle vergelijkt het ID uit de vraag en dat van de lading nu op één
+  manier (`bron:id`). Is een genoemde dataset echt niet opgehaald, dan noemt de opdracht aan het model de tool die hem
+  ophaalt (get_studiekeuze, get_cbs_data, ...) in plaats van een vaste lijst van drie (#999).
+- "Ik heb de oorzaak niet gecontroleerd", "de oorzaak is niet onderzocht" en "ik weet de oorzaak niet" gelden nu als
+  voorbehoud en niet meer als een gegeven oorzaak; "De oorzaak is de coronapandemie." blijft een probleem (#1000).
+- Een uitgeschreven rekensom in een chatantwoord wordt nagerekend: "3 × 3 × 3 × 4 × 15 = 540 combinaties" geeft een
+  herkansing met "3 × 3 × 3 × 4 × 15 is 1.620, niet 540", en blijft de som fout, dan wordt het antwoord ingehouden.
+  Afronden op de decimalen van de uitkomst mag ("571 / 8.060 × 100 = 7,1"); een schooljaar als 2024/25 is geen deling
+  en een som met "ongeveer", "circa" of "≈" wordt niet nagerekend (#1001).
+
+### Een rapport staat op zichzelf (#994)
+- De rapportcontrole weigert tekst die naar "het gesprek" of "de chat" verwijst als plek waar iets te zien is, en tekst die
+  een grafieksoort noemt (sankey-diagram, kaart, taartdiagram, spreidingsdiagram, lijngrafiek, staafdiagram, heatmap,
+  treemap) die geen figuur van het rapport heeft. Het model krijgt eerst een herkansing; blijft de verwijzing, dan wordt
+  het rapport geweigerd, zoals bij de andere harde controles. De soort van een figuur leest de code uit de figuur zelf.
+
+### Sankey-diagram voor doorstroomvragen (#995)
+- `create_plot` kent `chart_type: "sankey"`, met `source` (herkomst), `target` (bestemming), `value` (aantal) en
+  optioneel `color`. Chat en rapport tekenen een doorstroom zo uit code, met de kleuren, letters, bronregel, CSV en
+  afrondingsnoot van de andere grafieken, in plaats van met Plotly-code van het model. Knopen staan op grootte; een stroom
+  met 0 of leeg valt weg en het toolbericht zegt hoeveel. Boven 40 knopen komt er geen figuur maar een vraag om te
+  filteren of te groeperen. De hover toont het aantal en het aandeel van de herkomst.
+- `x` en `y` zijn niet meer verplicht in het schema; een ander type zonder `x` of `y` krijgt een duidelijke melding. Het
+  recept (snippet) tekent de sankey ook, en "maak een sankey" of "stroomdiagram" wordt op een sankey getoetst.
+
+### De rapporttitel houdt haar periode, ook bij een lange vraag (#1003)
+- Of de titel een jaar noemt, telt nu na het inkorten tot 80 tekens: kapt de grens het jaar uit de vraag weg, dan komt
+  het schooljaar uit de data erachter, met ruimte ervoor. Een jaar dat blijft staan, komt er niet nog eens bij.
+- Is de titel te lang, dan valt eerst een tussenzin tussen haakjes weg ("(ingeschreven personen, hoofdinschrijvingen)");
+  een tussenzin met een getal, of in een korte titel, blijft. "In het meest recente studiejaar, 2025/2026," wordt
+  "in 2025/26", zonder het jaar twee keer.
+
+### Rapport: de figuren uit het gesprek komen in het rapport, en alleen die (#993)
+- Een figuur uit de chat kwam nooit in het rapport: het rapport tekende alles opnieuw, met hoogstens twee eigen
+  grafieken. Een sankey die het model in de chat met een eigen script maakte, werd in het rapport een staafgrafiek.
+- De checklist bij "Genereer rapport" noemt nu per vraag ook de figuren die op haar data rusten, met hun titel en
+  standaard aan. Een figuur die een latere vraag tekende zonder nieuwe data ("maak hem horizontaal") staat bij de vraag
+  van haar data. Een vraag uitzetten zet haar figuren uit; een figuur aanzetten zet haar vraag aan. Meer dan vier
+  figuren kan niet; de dialoog zegt dat, opent de lijst ook op een telefoon en houdt Genereer tegen. De dialoog zegt
+  ook dat alleen de aangevinkte figuren in het rapport komen.
+- Het rapport toont precies de gekozen figuren (besluit 18-11): het rapportmodel tekent zelf geen grafiek of kaart
+  meer. Zonder gekozen figuren heeft het rapport alleen tekst. De server maakt elke gekozen figuur opnieuw uit de stap
+  die haar in de chat maakte (de grafiek- of kaartaanroep, of het script van de analyse) op de herstelde data, met
+  dezelfde sandbox en controles als in de chat. De figuur-JSON van het opgeslagen gesprek wordt nooit gelezen. Het model
+  krijgt de figuren als vaste beschrijving en schrijft er titel, toelichting en conclusie bij; hun waarden tellen als
+  bewijs voor de controles, hun titels niet. Een getal dat een script zelf typte, telt ook in zijn figuur niet als
+  bewijs: de server meet dat door het script nog twee keer op verstoorde data te draaien. De bronregel onder elke
+  figuur en de periode in de titel blijven uit code.
+- Lukt een figuur niet meer (data niet te herstellen, een fout in het script, een lege figuur), dan valt ze weg met de
+  regel "Deze figuur uit het gesprek kon niet opnieuw gemaakt worden." en gaat het rapport door.
+- Een figuur wordt niet meer bijgesneden tot een periode in haar titel: ze blijft zoals de gebruiker haar zag.
+- De stap achter elke figuur wordt bewaard in het bewijs per antwoord (`beurtbewijs`, nieuwe kolom `figuren`, op
+  SQLite en PostgreSQL vanzelf toegevoegd bij de start), zodat een heropend gesprek dezelfde figuren noemt. Ze gaat mee
+  in de export van "Mijn gegevens" en weg met het gesprek. Een gesprek van vóór deze wijziging noemt geen figuren.
+- Gemeten (#785): een rapport met de sankey van 13 stromen is 10 kB (de figuur zelf 7 kB), een rapport met vier
+  figuren (die sankey en drie grafieken) 42 kB, ruim onder de grens van 4 MiB. De grens blijft.
+
+### Chat: een vervolgvraag over de werkwijze ziet de stappen van de vorige databeurt (#992)
+- Na een koppeling (bijvoorbeeld de Studiekeuzedatabase en DUO op `brin` en `croho`) wist het model bij een vervolgvraag
+  als "welke sleutels gebruikte je?" niet meer hoe het vorige antwoord tot stand kwam, en antwoordde het "dat kan ik
+  niet bevestigen". Het krijgt nu bij elke vervolgbeurt een korte, vaste samenvatting van de laatste eerdere beurt die
+  data maakte: de bronnen en datasets en de stappen (toolnaam met filters, kolommen, groepering, sleutels en korrel).
+  Ook na heropenen van een opgeslagen gesprek.
+- De samenvatting noemt geen waarden uit de data en geen code van een eigen analyse, is hooguit 1.500 tekens en telt
+  niet als bron voor getallen: de getalcontrole leest haar niet.
+
+### Chat: twee bronnen koppelen zonder rijen te verliezen, in code (#988)
+- Nieuwe tool `koppel_data`: na `relatie` koppelt de app twee geladen tabellen zelf, op de sleutels die het model
+  kiest (bijvoorbeeld brin en croho). Elke rij van beide tabellen blijft staan, ook een opleiding of instelling zonder
+  match of zonder score; zo'n rij houdt lege cellen voor de andere bron, nooit 0. De kolom `koppelstatus` zegt per rij
+  `beide`, `alleen SKDB` of `alleen DUO`, met een toelichting die het antwoord noemt (andere bron of andere afbakening).
+- Eerder schreef het model de koppeling zelf in een script, en verdwenen er rijen (een draaitabel zonder
+  `dropna=False`, een filter op een lege score vóór de koppeling, een left join vanuit de verkeerde kant). De
+  systeemprompt, de koppelzin van de Studiekeuzedatabase en `relatie` verwijzen nu naar `koppel_data`.
+- Geeft de sleutel aan één kant meer rijen per waarde, dan waarschuwt de uitkomst dat waarden van de andere kant per
+  rij herhaald staan en niet zomaar opgeteld mogen worden. De download van een koppeling noemt beide bronnen, ook de
+  verplichte zin van LCSK, en bevat de kolom `koppelstatus`.
+- Een koppeling die te groot zou worden (meer dan 200.000 rijen, bijvoorbeeld twee tabellen op alleen een jaar),
+  gaat niet door: de app telt eerst en vraagt dan om een extra sleutel of een kleinere selectie.
+
+### Een vervolgantwoord houdt zijn bronregels ook na heropenen (#987)
+- Na heropenen van een opgeslagen gesprek kreeg een vervolgantwoord zonder toolaanroep dat de data van de vorige
+  databeurt noemde ("het DUO-bestand") geen bronregels meer zodra de server die data niet meer in het geheugen had (een
+  herstart, de bovengrens of de actualiteitstermijn): geen DUO-regel, geen versie en verplichte zin van LCSK. De
+  bronregels van de geladen tabellen worden nu bij het laden vastgelegd en bewaard in de rij van het antwoord
+  (`beurtbewijs`, nieuwe kolom `bronnen`, op SQLite en PostgreSQL vanzelf toegevoegd bij de start). Na heropenen komen
+  ze daaruit; een gesprek van vóór deze wijziging valt terug op wat de server nog weet.
+- De export van "Mijn gegevens" en de privacytekst noemen de bronregels bij het bewijs per antwoord. Het zijn alleen
+  bronlabels en de regels die al onder een antwoord staan: geen data, geen vraagtekst.
+
+### Een vervolgantwoord over een koppeling houdt de bronregels van alle gekoppelde bronnen (#986)
+- Na een koppeling van de Studiekeuzedatabase aan DUO-data krijgt een vervolgantwoord zonder eigen datastap ("Welke
+  sleutels heb je gebruikt om die twee te koppelen?") de bronregels van beide bronnen, ook als het er maar een noemt.
+  Zo blijft de regel met de versie, de verplichte zin en de link van LCSK staan als het antwoord alleen "NSE-oordeel",
+  "BRIN" en "DUO" zegt.
+- De regel blijft ook als de app de gekoppelde tabel intussen uit het geheugen heeft gehaald.
+- Een antwoord herkent de Studiekeuzedatabase nu ook aan "NSE", "Nationale Studenten Enquête", "Studentenenquête",
+  "numerus fixus" en "studiekeuze", als heel woord.
+
+### De herkomst van een download blijft staan als de app een bron uit het geheugen haalt (#985)
+- De CSV van een selectie, koppeling of berekening noemde haar bronnen alleen zolang die bronnen nog in het geheugen van
+  de app stonden. Haalde de app een bron weg omdat het geheugen vol raakte, dan miste de kop die bron, met de hash, en
+  bij een koppeling met de Studiekeuzedatabase de verplichte zin, versie en link van LCSK. De herkomst wordt nu
+  vastgelegd op het moment dat de selectie of berekening ontstaat, en de kop blijft gelijk.
+- Laadt de app een bron later opnieuw met een nieuwere stand, dan noemt de download van een eerdere berekening nog de
+  stand waaruit die berekend is.
+
+### De tijdslimieten tellen in Postgres, zodat meerdere pods één limiet delen (#984, stap 1)
+- Login-, bericht-, feedback- en `/mcp`-limiet (`core/rate_limit.py`) tellen in de tabel `rate_limit_hits` in plaats van
+  in het geheugen van de pod. Twee pods vormen zo samen één limiet, en een herstart zet niemand op nul. De sleutel (een
+  gebruikersnaam of adres) staat er alleen als sha256 in; verlopen pogingen worden bij het opstarten en eens per venster
+  opgeruimd.
+- Is de database niet bereikbaar, dan telt de limiet tijdelijk per pod (met een waarschuwing in het log, hooguit eens per
+  minuut per limiet) in plaats van dat niemand meer kan inloggen of chatten. Zonder Postgres (lokaal op SQLite) blijft
+  alles in het geheugen.
+- Nog per pod: de gelijktijdigheidstellers (`core/gelijktijdig.py`), de SRAM-gebruikerscache en de herlaadvlag; dat zijn
+  de volgende stappen van #984. Opschalen naar twee pods kan pas als die ook gedeeld zijn.
+
+### Twee pods die samen starten migreren om de beurt (#984, stap 1)
+- `init_db` neemt op Postgres een advisory-lock (sessie-niveau) rond het aanmaken van het schema en de migraties. Een tweede
+  pod die tegelijk start, wacht tot de eerste klaar is en vindt dan alles al op orde. Eerder konden `CREATE TABLE` en
+  `ALTER TABLE` van twee pods door elkaar lopen en de start laten crashen.
+- Duurt het wachten langer dan 120 s, dan faalt de start met een duidelijke melding. Mislukt het loslaten van het slot, dan
+  gaat de verbinding dicht, zodat Postgres het slot zelf vrijgeeft. Op SQLite (één proces) verandert er niets.
+
+### De meldingen van de controles staan niet meer in het bewijs per antwoord (#983)
+- De kolom `controle` in `beurtbewijs` (#876) is weg. Alleen de feedbacktrace las haar, en die is verwijderd.
+  `init_db` haalt de kolom bij de start weg: op PostgreSQL met `DROP COLUMN IF EXISTS`, op SQLite met `DROP COLUMN`
+  als de kolom er nog is. Dat is idempotent.
+- De chatroute geeft de meldingen van `message_end` niet meer door aan de rij, en de export van "Mijn gegevens" heeft
+  bij `beurtbewijs` geen `controle` meer. De meldingen zelf blijven gewoon onder het antwoord staan.
+- De rij met de tekst-hash blijft: na heropenen telt een eerder antwoord alleen als bewijs voor de getalcontrole als
+  het zo'n rij heeft.
+- De privacytekst (app en `docs/privacy.md`), `docs/api.md` en ADR-009 zijn bijgewerkt.
+
+### De duimpjes onder een antwoord zijn weg (#983)
+- Onder een chatantwoord staan geen 👍/👎 meer, en ook het veld "Wat klopt er niet?" na een 👎 is weg. De rij onder het
+  antwoord eindigt bij "Antwoord van <model>", zonder lege ruimte. De feedbackvragen op rapporten en dashboards en de
+  link Feedback blijven.
+- Het eindpunt `/api/answer-feedback` (GET en POST), de trace per antwoord en het overzicht voor het team
+  (`scripts/antwoordfeedback.py`) zijn verwijderd.
+- Wat er al aan feedback per antwoord stond, blijft tot de nachtelijke opschoning; "Exporteer al mijn gegevens" en
+  "Verwijder al mijn gegevens" nemen het mee, en een verwijderd gesprek koppelt het los zoals voorheen. De
+  privacytekst zegt dat duimpjes geven niet meer kan. Het bewijs per antwoord (ADR-009) blijft ongewijzigd.
+
+### De opgeslagen feedback per antwoord is weg (#983)
+- De tabel `answer_feedback` met de oude oordelen (👍/👎, toelichting en de kopie van vraag, antwoord en stappen) gaat
+  bij de start van de app weg (`DROP TABLE IF EXISTS`, op SQLite en PostgreSQL, bij elke start opnieuw en zonder fout
+  als zij er al niet meer is).
+- Exporteren, verwijderen en de nachtelijke opschoning slaan haar niet meer over of mee: de export heeft geen
+  `answer_feedback` meer, "Verwijder al mijn gegevens" en het log noemen haar niet meer, en een verwijderd gesprek
+  koppelt geen feedback meer los (#476).
+- De privacytekst (app en `docs/privacy.md`), de verwijderdialoog en `SECURITY.md` zeggen dat een oordeel op een
+  antwoord niet meer wordt bewaard. Het bewijs per antwoord (`beurtbewijs`) blijft.
+
+### Een herziene tussentabel blijft niet in het antwoord staan (#982)
+- Gaf het model eerst een tabel, zei het daarna zelf dat die een vergissing was en gaf het een tweede tabel, dan bleven
+  beide in het antwoord staan (F3, diplomaresultaat ROC Midden Nederland). Nu gaan de foute tabel en de correctiezin
+  naar de redeneerkaart en staat alleen de laatste tabel in het antwoord. Is er geen tabel die de foute vervangt, dan
+  schrijft het model het antwoord opnieuw op.
+- Een percentage in een tabelrij wordt nu getoetst aan het schooljaar van die rij, en aan de maat en de instelling of
+  vergelijkingsgroep van de kolom. 70,6% bij 2022/23 was het diplomaresultaat van 2024/25 (en het jaarresultaat van
+  2022/23); de controle keek alleen of het getal ergens in de bron stond. Zo'n rij geeft nu een herkansing en, als ze
+  blijft, een melding onder het antwoord. Dit geldt voor de mbo-indicatoren en het collegegeld (bronnen die een
+  schooljaar meegeven), en alleen in tabellen.
+- Percentages uit de mbo-indicatoren krijgen een citatie met maat, instelling of vergelijkingsgroep en schooljaar.
+
+### Studiekeuzedatabase: welke export de app las, in bronregel, CSV en snippet (#981)
+- Bij elke lading van de Studiekeuzedatabase legt de app versie, exportdatum, laaddatum en de sha256 van het
+  opgehaalde bestand vast. De bronregel onder het antwoord en op het dashboard Opleidingen noemt ze ("export van
+  2026-11-06, opgehaald op 2026-11-09, sha256 …"); de CSV-kop en het manifest noemen de volle sha256, zoals de md5
+  van een DUO-bestand.
+- De snippet leest nog steeds de export van vandaag (LCSK levert geen oudere), maar zijn kop noemt nu de export die de
+  app las, en hij waarschuwt als hij een andere leest: dan kunnen de cijfers afwijken.
+- Nog open: of de snippet een export mag lezen die de gebruiker zelf bewaarde, zodat hij dezelfde cijfers geeft.
+
+### Dashboard Opleidingen: een instelling buiten het DUO-register heet niet meer "niet gevonden" (#980)
+- De Studiekeuzedatabase kent 109 instellingen, het register van de dashboards (DUO) alleen de bekostigde: 54 ervan.
+  Voor de rest, zoals Nyenrode en de Open Universiteit, zei het dashboard "niet gevonden in DUO-data", alsof er geen
+  studiekeuzedata bestond. Nu staat er dat de instelling niet in het DUO-register staat waarop het dashboard steunt,
+  dat de Studiekeuzedatabase er wel gegevens over heeft en dat je ernaar kunt vragen in de chat; ook op de galerijkaart.
+- Elf instellingen die de Studiekeuzedatabase anders noemt dan DUO, zoals "Maastricht University" en "HAN University of
+  Applied Sciences", worden nu ook onder die naam gevonden.
+- `scripts/meet_skdb_dekking.py` meet apart hoeveel instellingen van de Studiekeuzedatabase in het register staan en
+  hoeveel daarvan op hun eigen naam te vinden zijn.
+
+### Studiekeuzedatabase: landelijke NSE-thema's, en een toolbeperking heet een toolbeperking (#979)
+- De weergave `studie` geeft nu ook de tien landelijke NSE-thema's per vorm (docenten, toetsing, begeleiding, …), met
+  het aantal respondenten van het algemeen oordeel; per thema heeft de bron geen aantal. Een antwoord zei "De bron
+  geeft de thema's alleen voor HU, niet landelijk", terwijl de bron ze wel heeft: de tool gaf ze niet door.
+- Wat een weergave weglaat, zegt het toolresultaat in vaste woorden als beperking van de tool (`toolbeperkingen`):
+  bij `opleidingen` de landelijke thema's (die staan bij `studie`), en de thema's als er te veel rijen zijn (die staan
+  in de hele tabel).
+- Een thema zonder bekend aantal respondenten (geen algemeen oordeel in die rij) heet nu onzeker, net als een oordeel
+  op minder dan 30 respondenten.
+- Het antwoord zegt niet meer dat het geen bestand kan geven: het toolresultaat en de prompt wijzen naar de knop
+  "Download data als CSV" die de app onder een antwoord met een tabel zet.
+
+### Het schema van de Studiekeuzedatabase is te vinden en op te vragen (#978)
+- Op test en playground vindt `search_catalog` de Studiekeuzedatabase op een tabelnaam ("tracks", "studieadvies",
+  "opendagen") en op "skdb". Een hit noemt de geraakte tabel en wat de chat ermee kan, en de weg naar het schema.
+- `dataset_details("skdb:studiekeuzedatabase")` geeft naast de verwijzing naar `get_studiekeuze` het schema uit de export
+  van vandaag: de editie (versie, exportdatum, NSE- en 1cijferHO-jaar), wat een leeg veld betekent, en per tabel de
+  omschrijving, het aantal kolommen en wat de chat ermee kan. `dataset_details("skdb:studiekeuzedatabase/<tabel>")` geeft
+  het schema van één tabel: kolommen met type, korrel, sleutels naar andere bronnen, relaties en jaarkolommen. Een vraag
+  naar het schema hoeft dus niet meer "dat kan ik niet raadplegen" te krijgen.
+- Per tabel staat wat er kan: een weergave van `get_studiekeuze`, alleen in het pakket leesbaar (`skdb.load`), of bewust
+  niet in de chat omdat een andere bron leidend is (wettelijk collegegeld, loon uit CBS-microdata). Kolommen die de chat
+  volgens de afspraken niet toont (aantallen studenten en eerstejaars, accreditatie, collegegeld) dragen de leidende bron.
+  Zo is te zien of "niet beschikbaar" over de bron gaat of over de tool. De zes weergaven blijven zoals ze waren.
+- Alleen de tabelnamen staan in de code; de omschrijvingen, kolommen en types zijn het woordenboek van LCSK en komen
+  alleen uit de export, niet uit de repo of de catalogussite. Elk schema-antwoord draagt de bronregel van LCSK.
+- Pakket `onderwijsbronnen`: nieuw `skdb.schema(export)`; het catalogusrecord heeft de tabelnamen en de tag `skdb`.
+- `relatie` herkent de ruwe SKDB-kolom `opleidingCode` als CROHO-code.
+
+### Een gecombineerde download noemt elke bron, ook LCSK (#977)
+- De CSV van een eigen berekening die meer tabellen las, zoals de Studiekeuzedatabase naast DUO, noemt in de kop nu
+  elke bron en niet alleen de eerste. Stond DUO vooraan en kwam de Studiekeuzedatabase via `store_get`, dan ontbraken de
+  verplichte zin van LCSK, de versie en de link; nu staan ze er in beide volgorden, ook bij een selectie of grafiek op
+  zo'n koppeling, na meer stappen en na heropenen van het gesprek. Elke bronregel staat er één keer, met per brontabel de
+  inhoudshash of de md5 van het DUO-bestand.
+- Zo'n berekening heet onvolledig als één van haar bronnen een afgekapte pagina is, niet alleen de eerste, en ze is zo
+  oud als haar oudste bron.
+
+### Vergelijking per hogeschool: geen tabel van één rij onder een conclusie over twaalf (#976)
+- De instellingencontrole en `query_data` vielen om op een selectie uit de Studiekeuzedatabase (`KeyError: 'brin'`):
+  de app kende alleen de DUO-paren van instellingscode en -naam. De gebruiker zag "een controle kon niet draaien", en
+  een selectie op een paar hogescholen gaf "Filter mislukt". De SKDB-kolommen `brin` en `instelling` horen er nu bij.
+- Een eigen berekening die op schooljaar filtert (som per instelling over 2021 en 2025) gold niet als bewijs: de
+  afhankelijkheidsproef vermenigvuldigde ook de jaarkolom, het filter werd leeg en de proef faalde. Jaarkolommen
+  blijven nu staan; wat alleen van het jaar afhangt, telt nog steeds niet.
+- Verliest een tabel bij het weglaten van ongedekte getallen meer rijen dan ze houdt, dan houdt de app het antwoord in
+  met de meldingen, in plaats van een restant te tonen dat de rest van het antwoord tegenspreekt.
+
+### Een vervolgantwoord houdt de bronregel; na "niet in deze bron" alleen een aanbod (#975)
+- Een antwoord zonder toolaanroep dat data uit een eerdere beurt noemt (bijvoorbeeld "Welke sleutels heb je gebruikt
+  om die twee te koppelen?" na een analyse op de Studiekeuzedatabase en DUO), krijgt de bronregels van die data
+  onder het antwoord, met link. Bij de Studiekeuzedatabase staan daarin de versie en de verplichte zin van LCSK. Het
+  telt als het antwoord de bron noemt (DUO, CBS, LCSK, de dataset-ID of de titel) en die bron in de vorige beurt met
+  data geladen is; een losse vervolgvraag zonder bron krijgt geen bronregel.
+- Meldt een tool dat iets niet in haar bron zit (de Studiekeuzedatabase en een mbo-instelling, WOPI en een hogeschool,
+  de mbo-indicatoren en een hogeschool), dan zegt de melding nu zelf: geen vervangende cijfers in dezelfde beurt, een
+  andere maat hooguit aanbieden als vraag en pas ophalen als de gebruiker erop ingaat. In review 08 haalde de chat na
+  "geen NSE voor mbo" ongevraagd DUO-indicatoren en aantallen op.
+
+### Geplande pakketjobs werken weer op git.sdp.surf.nl (#974)
+- De pakketbot (`catalogus:site`, `cbs:laatste-update`) kon zijn botbranch niet pushen: de runner zet zelf een
+  credential helper met het job-token, git vroeg die eerst, en een job-token mag niet pushen. De push maakt de lijst
+  met helpers nu eerst leeg, zodat alleen `PAKKETBOT_TOKEN` gebruikt wordt.
+- `cbs:laatste-update` faalde op `tests/test_release.py`: de relatieve `UV_CACHE_DIR` van de geplande jobs kwam bij
+  `uv build` in de pakketbron terecht en ging de sdist in. De cache staat nu absoluut onder `$CI_PROJECT_DIR`, net als
+  bij `pytest`.
+
+### Dashboards: afdrukken, telefoon en minder verzoeken (#973)
+- **Afdrukken:** een brede tabel (Opleidingen, 11 kolommen) werd op papier afgekapt; nu past hij in de breedte, met een
+  kleinere letter, de kolomkoppen op elke pagina en geen rij over twee pagina's. De NSE-thema's (Opleidingen) en de
+  definities van de kengetallen (Financiën) gaan bij het afdrukken open en daarna weer dicht.
+- **Telefoon:** op 390 px scrolde Mijn instelling een paar pixels zijwaarts (tot 26 px): de tekst in de smalle
+  kerncijfertegels paste niet. De regel onder het getal breekt nu af, "ten minste" mag boven het getal staan, en in een
+  smalle tegel valt het decoratieve icoon weg.
+- **Personeel:** een hogeschool of mbo-instelling vraagt `/api/dashboard/personeel` niet meer op en krijgt geen laadvlak;
+  alleen een universiteit, of een instelling die de lijst niet kent (dan beslist de server).
+
+### Beheer: `audit:python` weer groen, LCSK-melding bij de promotie (#972)
+- `audit:python` negeert de tien filelock-CVE's van 26-10 bewust, elk met reden in SECURITY.md S12 (herzien uiterlijk
+  06-12-2026, weg zodra litellm `filelock<4.0` loslaat). De job is weer groen, zodat een nieuwe CVE opvalt; een test
+  houdt de lijst in de job en in S12 gelijk.
+- `scripts/promotie.py promote` meldt bij de eerste promotie die de Studiekeuzedatabase naar playground brengt (na
+  2.8.0) dat LCSK binnen drie weken een link of pdf moet krijgen (info@lcsk.nl, art. 4.6 van de leveringsvoorwaarden);
+  `docs/promoten.md` heeft er een checklistregel voor.
+
+### Snippets, bronblok en licentie (#971)
+- Snippets: de installatieregel in de kop installeert `onderwijsbronnen[analyse]` (pandas en openpyxl) en, bij een
+  grafiek, plotly. Zonder die extras faalde een snippet bij `import pandas`, en de financiën van DUO bij het lezen van
+  de Excel-bestanden.
+- Studiekeuzedatabase: een instellingsnaam zoekt op het begin van een woord, zoals de opleidingsnaam (#960): "school"
+  vindt niet meer elke hogeschool.
+- Dashboards: het bronblok noemt titel en link ook bij SBB, RIO en de Inspectie; het leest het dataset-ID uit dezelfde
+  lijst als de rest van de chat (#967).
+- Licentie: voor elke DUO-bron geldt CC0 1.0, volgens de hergebruikverklaring van DUO; ook de accreditatiedatums
+  noemen nu CC0 in plaats van CC-BY.
+- Pakket `onderwijsbronnen` 0.11.2: de CREBO-cache staat in `~/.cache/onderwijsbronnen` (`ONDERWIJSBRONNEN_CACHE`);
+  `RIODATA_CACHE` en `~/.cache/riodata` werken nog.
+
+### Collegegeld geciteerd, financiën binnen de grens, geen stille uitval (#970)
+- De bedragen van het wettelijk collegegeld (voltijd, minimum en maximum voor deeltijd en duaal) krijgen een citatie
+  met studiejaar, vorm en de wettekst als bron, ook in een antwoord dat andere data gebruikt; ze staan nu ook in de
+  CSV-export van de citaties.
+- De financiën van bestuur 40833 (ROC van Amsterdam, ROC van Flevoland en ROC TOP) passen weer binnen de grens van een
+  toolresultaat (12.587 → 11.817 tekens op de editie 2021-2025): de methode van het sectorcijfer staat er één keer in,
+  een jaar zonder signalering en een groep zonder jaren staan er niet als lege lijst in. De noot ("tel of middel ze
+  nooit"), de voorbehouden en de data_key staan vooraan, zodat ze ook bij een langer resultaat niet wegvallen.
+- Een storing bij RIO of DUO is geen stilte meer: een regiovergelijking via onderwijslocaties en een fusieregel (in een
+  DUO-reeks en bij de financiën van een bestuur) krijgen een vaste regel welk deel niet is nagegaan en waarom. Faalt
+  RIO voor één instelling, dan doen de andere nog mee.
+- Haalt het model na "Meer instellingen passen" zelf een instelling op die de gebruiker niet koos, dan vangt de controle
+  dat nu ook op, zoals bij studies. Is na drie keuzevragen geen keuzekaart meer mogelijk, dan stelt het model de keuze
+  als vraag in het antwoord.
+
+### Chat: een codeverzoek toont de code van de juiste stap (#969)
+- Heeft de laatste datastap geen code (collegegeld, een Inspectie-oordeel, mbo-indicatoren, accreditatie, een instelling
+  uit RIO), dan zegt een vaste zin onder het antwoord dat er voor die stap geen code is. Eerder kwam daar de code van
+  een eerdere stap, alsof die bij het antwoord hoorde. In een heropend gesprek zonder nieuwe datastap verwijst de zin
+  naar "Bekijk code" bij het eerdere antwoord. Het codeblok noemt de stap waar de code bij hoort.
+- Een vraag als "Wat is de CROHO code van …", "brin code", "de code van de Universiteit Utrecht", "ISCED code 0613" of
+  "Python-cursussen" krijgt geen codeblok meer: alleen een verzoek om programmacode telt.
+- Getallen in het codeblok krijgen geen citatie meer.
+- Een UWV- of ROA-stap zonder selectie erna heeft nu ook code onder "Bekijk code".
+
+### Scope: toelatingsvragen smaller, de afbakeningskaart opent de vo-context niet meer (#968)
+- Een vo-vraag met een los toelatingswoord of een graad, zoals "Hoeveel leerlingen worden toegelaten tot het vwo?",
+  "Hoeveel basisschoolleerlingen krijgen een vwo-advies na de toelatingstoets?" of "Hoeveel leraren in het vo hebben
+  een master?", krijgt weer de vaste uitleg dat po en vo buiten het profiel vallen. Een toelatingsvraag over een
+  ho-opleiding ("Welk profiel heb ik met havo nodig voor Verpleegkunde?", "Welke vakken moet ik met vwo hebben voor de
+  bachelor Psychologie?") blijft gewoon beantwoord.
+- Wie op de vraag "Hoeveel leerlingen?" de optie "Landelijk: mbo, hbo en wo samen" kiest, krijgt geen vo-tabellen meer
+  bovenaan de zoekresultaten: een optie op een kaart van de app zelf telt niet als vraag naar vervolgonderwijs.
+
+### Financiën van een bestuur: geen "alle jaren" en geen "financieel sterk" tegen de bron in (#964)
+- `get_bestuursfinancien` geeft per eenheid `ten_opzichte_van_sector`: per kengetal de verslagjaren onder, gelijk aan en
+  boven het sectorcijfer (uit het verschil van de afgeronde waarden; een jaar met een lege waarde apart), en
+  `onder_signaleringswaarde`: per kengetal de jaren met een signalering. Het model hoeft geen conclusie over meerdere
+  jaren meer zelf af te leiden; in review 08 noemde het ROC Midden Nederland "in alle jaren gelijk aan of beter dan de
+  sector", terwijl 2021 eronder lag.
+- Boven of onder het sectorcijfer, nooit beter of slechter: een hoge solvabiliteit of liquiditeit is niet vanzelf beter.
+- De voorbehouden en de noot onderscheiden een berekend drempelsignaal van een oordeel van de Inspectie; geen
+  signalering betekent alleen dat geen kengetal onder een signaleringswaarde valt, geen "financieel sterk". De
+  dashboardkaart krijgt dezelfde voorbehouden.
+
+### Citaties voor bronwaarden onder 1.000 (#963)
+- Een getal onder 1.000 uit de financiën, WOPI of de Studiekeuzedatabase krijgt nu een citatie, zoals de
+  numerus-fixuscapaciteit van 71, 170 of 312 plaatsen. Voorwaarde: het getal is exact de waarde uit de bron en de zin of
+  tabelrij noemt waarover het gaat (opleiding, instelling, bestuur). Een jaartal, code of rangnummer krijgt er geen.
+- De getalcontrole verandert niet: kleine getallen elders geven geen nieuwe meldingen.
+
+### Vier toolfouten uit handmatige review 08 (#960, #965, #966, #967)
+- Studiekeuzedatabase: een opleidingsnaam zoekt op het begin van een woord. "ICT" vond ook "Conflict Resolution and
+  Governance" en "International Crimes, Conflict and Criminology"; op de export van 6 november geeft de voltijd
+  ICT-vraag nu 31 rijen in plaats van 34, en de CSV-export bevat dezelfde selectie (#960). Een vraag naar aantallen
+  studenten vindt de Studiekeuzedatabase niet meer als kandidaat (daarvoor is DUO leidend), een vraag naar
+  studenttevredenheid wel.
+- Personeel van de universiteiten (WOPI): een algemene vraag ("Hoeveel personeel werkt er bij de Universiteit
+  Utrecht?") geeft wetenschappelijk personeel en OBP naast het totaal, in plaats van alleen het totaal (#965).
+- Arbeidsmarktperspectief (ROA): een regionaam die bij meer ROA-regio's past, zoals "Utrecht" (provincie Utrecht of
+  arbeidsmarktregio Midden-Utrecht) of "Limburg", krijgt een vaste aanname die de gekozen regio en de andere noemt. Het
+  antwoord zegt dan niet meer dat ROA geen cijfers per arbeidsmarktregio heeft (#966).
+- Zoeken in de catalogus: de kandidaten van ROA, SBB en de Inspectie hebben weer een dataset-ID in plaats van "?" (#967).
+
+### Chat: de code van de app bij een codeverzoek, eerst kiezen bij meer studies, koppelen zonder rijen te verliezen (#959, #961, #962)
+- Vraagt de gebruiker om de code of een script om een uitkomst zelf na te rekenen, dan zet de app de code van de laatste
+  datastap van het gesprek onder het antwoord, onder de kop **Code**: dezelfde code als onder "Bekijk code" bij die
+  stap, met de juiste invoer (bijvoorbeeld `skdb.lees(*skdb.haal_op())` met de sleutel uit de omgeving). De chat schrijft
+  geen eigen script meer met een verzonnen invoerbestand of kolomnamen. Een vraag naar een CROHO-, BRIN- of
+  opleidingscode is geen codeverzoek.
+- Vindt de Studiekeuzedatabase meer studies of instellingen bij een naam, dan zegt de melding vast dat de chat de keuze
+  stelt en wacht. Haalt het antwoord toch studies op die de gebruiker niet koos, dan vangt een controle dat op en vraagt
+  de chat eerst welke studie bedoeld is.
+- Koppelen van twee bronnen: `relatie` geeft bij koppelkandidaten een vaste koppelregel mee, en de koppelzin van de
+  Studiekeuzedatabase en de systeemprompt zeggen hetzelfde: eerst `relatie`, dan een left join vanuit de tabel van de
+  vraag. Een rij zonder match blijft zichtbaar met een leeg veld en uitleg, nooit met 0, en verdwijnt niet door een
+  inner join of `dropna`.
+
+### `koppelbaar_via` noemt alleen codes; een naam in `relatie` draagt een waarschuwing (#958)
+- `search_catalog` en `dataset_details` noemen in `koppelbaar_via` alleen codesleutels (brin, croho, crebo, gemeente,
+  provincie, schooljaar, …). `instellingsnaam` en `gemeentenaam` staan er niet meer in: op een naam plant het model
+  geen koppeling tussen bronnen. Het catalogusrecord houdt ze wel in `_sleutels`.
+- `relatie` mag nog op een naam koppelen, als zwakke sleutel. Elke sleutelkolom en koppelkandidaat op een naam heeft
+  een `waarschuwing`: de spelling verschilt per bron en na een fusie of naamswijziging past een oude naam niet meer.
+  Koppel liever op een code; koppel je toch op naam, controleer dan welke rijen geen match hebben.
+- Pakket `onderwijsbronnen`: `Sleutel.op_naam` markeert de twee namen.
+
+### Het model ziet vóór het laden via welke sleutel een dataset koppelt (#958)
+- `search_catalog` en `dataset_details` noemen per dataset `koppelbaar_via`: de sleutels waarop hij met een andere bron
+  koppelt (brin, croho, crebo, gemeente, provincie, schooljaar, …). Een zoekhit noemt ze kort, het detailrecord per
+  sleutel met de kolom, of waarom een dataset geen sleutel heeft. Bij een vraag over twee bronnen (NSE uit de
+  Studiekeuzedatabase naast instroom uit DUO) plant het model de koppeling zo vóór het laadt, in plaats van eerst te
+  laden en dan te ontdekken of het past.
+- Eén lijst: de sleutels staan in het pakket (`onderwijsbronnen.sleutels`), met de kolomnamen per bron en een pure
+  vertaling van de waarden. `relatie`, het datasetcontract (`join_sleutels`) en het schema van de Studiekeuzedatabase
+  gebruiken dezelfde lijst; de connectoren in de chat en de voorvoegsels in het contract zijn weg.
+- `relatie` noemt de sleutels voortaan bij hun canonieke naam: `brin` in plaats van `instellingscode`, `croho` of `crebo`
+  in plaats van `erkende_opleiding`. Nieuw herkend: `VESTIGINGSCODE` (vestiging), het bestuursnummer, de gemeente en
+  provincie van een mbo-instelling en de woonprovincie, de SOI-rubriek en het ROA-opleidingstype. `DIPLOMAJAAR` telt niet
+  meer als schooljaar (CH-41), en een opleidingscode met voorloopnul (04181) is dezelfde als 4181.
+- Elk catalogusrecord heeft `_sleutels` of een reden waarom niet. Het veld scoort niet mee in `search_catalog`: de
+  zoekhits zijn gelijk gebleven; de retrieval-baseline is alleen op de nieuwe catalogusdigest opnieuw vastgelegd.
+
+### Nieuw dashboard Opleidingen voor hogescholen en universiteiten, op test en playground (#957)
+- Per opleiding en vorm van de eigen instelling: het oordeel van studenten (NSE) met het aantal respondenten,
+  doorstroom naar jaar 2, diplomarendement en numerus fixus, met het landelijke cijfer van LCSK ernaast. De tabel staat
+  op naam en sorteert op naam, graad, vorm of plaats: het dashboard rangschikt geen opleidingen of instellingen en
+  geeft geen oordeel boven of onder landelijk. Aantallen studenten en eerstejaars staan op Mijn instelling (DUO), niet
+  hier (#878).
+- De tien NSE-thema's per vorm achter een uitklap, met het aantal respondenten van het algemeen oordeel (het aantal per
+  thema is onbekend); de numerus-fixuslijst met capaciteit, studiejaar en voertaal; en per opleiding de arbeidsmarkt
+  van de opleidingsrichting (mediaan salaris, werkloosheid, baan op niveau) met het ROA-opleidingstype: landelijke
+  cijfers per rubriek, niet over de eigen afgestudeerden, en niet voor een wo-bachelor.
+- Een oordeel op minder dan 30 respondenten heet onzeker, zoals in de chat; een leeg vak is "geen cijfer", nooit 0.
+- Het bronblok noemt versie, NSE-jaar en 1cijferHO-jaar van de export, de herkomst van studieverloop en arbeidsmarkt en
+  de verplichte vermelding van LCSK met link naar lcsk.nl/over-ons/studiekeuzedata-raadplegen. De verantwoording staat
+  in de documentatie (Dashboards).
+- Alleen waar de sleutel van de Studiekeuzedatabase staat; elders staat het dashboard niet in de galerij. Een
+  mbo-instelling krijgt een vaste melding: de bron heeft alleen hbo en wo. Chat en dashboard delen één lading van de
+  export.
+- Nieuw eindpunt `/api/dashboard/opleidingen`.
+
+### Opleidingen in het hbo en wo uit de Studiekeuzedatabase van LCSK, op test en playground (#957)
+- Nieuwe tool `get_studiekeuze`: per opleiding van een hogeschool of universiteit het oordeel van studenten (NSE) naast
+  het landelijke oordeel over dezelfde studie, doorstroom naar jaar 2, diplomarendement en numerus fixus met
+  capaciteit; per landelijke studie de arbeidsmarkt van de SOI-rubriek en het ROA-opleidingstype; de
+  numerus-fixuslijst; en de doorstroom van mbo-4 naar hbo en van bachelor naar master. Selecteren, sorteren, afronden en
+  het landelijke oordeel doet de code; sorteren kan alleen op naam, NSE-oordeel of doorstroom naar jaar 2, en zo'n
+  sortering heet altijd een rangorde op één cijfer, nooit een kwaliteitsoordeel. De verantwoording daarvan staat in de
+  documentatie (Databronnen).
+- Weergave `toelating`: per opleiding de wettelijke vooropleidingseisen voor havo, vwo en mbo (uit de regeling RATHO,
+  via LCSK), met de instellingen die dezelfde eisen noemen. Een vraag als "Welk profiel heb ik met havo nodig voor
+  Verpleegkunde?" krijgt daarom niet meer de vaste uitleg dat po en vo buiten het profiel vallen.
+- Volgens de afspraken over de leidende bron (#878) geeft de tool geen aantallen studenten en eerstejaars (daarvoor
+  blijft DUO de bron), geen wettelijk collegegeld (`get_collegegeld`), geen accreditatie (`get_accreditatie`) en geen
+  aansluiting studie-baan (ROA). Bij de NSE-thema's zegt het antwoord dat het aantal respondenten per thema onbekend is.
+- Alleen hbo en wo: een vraag over een mbo-instelling krijgt een vaste melding. Een leeg veld blijft leeg (geen 0); bij
+  minder dan 30 respondenten noemt het antwoord het oordeel onzeker.
+- Elke uitkomst noemt onder het antwoord de verplichte bronvermelding van LCSK (leveringsvoorwaarden v25.1), met het
+  versienummer van de export, het NSE-jaar, de oorspronkelijke bron van de cijfers (zoals 1cijferHO, CBS-microdata,
+  RATHO of Studielink) en een link naar lcsk.nl/over-ons/studiekeuzedata-raadplegen.
+- Alleen waar de sleutel `STUDIEKEUZEDATABASE_API_KEY` staat (test en playground); daar ook suggestievragen op het
+  startscherm (categorie Studiekeuze) en een rij LCSK in het databronnenvenster. Development en productie zien de bron
+  niet. De suggestievragen volgen het profiel, zoals de andere: een hogeschool of universiteit vraagt naar het oordeel
+  van studenten naast landelijk, de numerus fixus en de toelating van haar eigen opleidingen; een mbo-instelling naar de
+  doorstroom van een mbo-opleiding naar het hbo (de bron heeft geen mbo-instellingen); zonder profiel staan er algemene
+  vragen zonder vaste instellingsnaam.
+- Pakket `onderwijsbronnen`: nieuwe bron `skdb` (`skdb.load`, `skdb.lees`, `skdb.haal_op` en de overzichten, waaronder
+  `skdb.toelating`) die de dagexport met de eigen sleutel van de gebruiker ophaalt; er staat geen data van LCSK in de
+  repo of het pakket. Het ID `skdb:studiekeuzedatabase` staat in het ID-contract en, waar de sleutel staat, in de
+  zoekcatalogus van de chat.
+
+### `/mcp` op test: de sleutel staat in een eigen secret buiten Flux (#941)
+- `MCP_API_KEYS` komt op test uit het secret `onderwijsdata-chat-mcp` in plaats van `onderwijsdata-chat-secrets`. Dat laatste
+  beheert Flux uit git en zette een met kubectl toegevoegde sleutel binnen een minuut terug, waarna `/mcp` na elke uitrol
+  weer 404 gaf. Het nieuwe secret staat niet in git; het aanmaken staat bij de env in `manifests/test/values.yaml`.
+- Zonder dat secret blijft `/mcp` uit (`optional`), zoals voorheen. De chat en `/health` veranderen niet.
+
+### `/mcp` op test: `APP_URL` en een runbook voor de sleutel (#941)
+- `manifests/test/values.yaml` zet `APP_URL` op de testapp, zodat `vervolg` in een `/mcp`-resultaat naar test wijst in plaats
+  van naar playground. `tests/test_manifests.py` toetst dat hij gelijk blijft aan de host van de ingress.
+- `docs/mcp.md` beschrijft hoe de beheerder de sleutel op test zet (`sops set`, MR, rollout restart) en hoe de controle
+  met de MCP Inspector gaat. De sleutel zelf zet de beheerder buiten een LLM-sessie; zonder sleutel geeft `/mcp` op test 404.
+
+### Zichtbaar of MCP aan staat (#941, audit L-07)
+- `/version` heeft een veld `mcp`: `true` als `/mcp` aan staat (`MCP_API_KEYS` gezet), anders `false`. Zo is na een
+  deploy zonder sleutel te zien of de MCP-server er is; over de sleutels zelf zegt het niets.
+- Staat `APP_URL` gezet (een omgeving die `/mcp` hoort aan te bieden, zoals test) maar ontbreekt `MCP_API_KEYS`, dan
+  logt de start een WARNING in plaats van een INFO-regel.
+
+### Limieten op /mcp, los van de chat (#940)
+- Rate limit per sleutel (`MCP_RATE_LIMIT`, 60) en per IP (`MCP_RATE_LIMIT_IP`, 120, ook voor een foute sleutel) per
+  `MCP_RATE_WINDOW_S` (60 s): daarboven HTTP 429 met `Retry-After`. Achter de ingress is het IP dat van de ingress zolang
+  `FORWARDED_ALLOW_IPS` niet gezet is; dan werkt de grens per IP als totaalgrens voor `/mcp`.
+- Hooguit `MCP_MAX_GELIJKTIJDIG` (4) verzoeken tegelijk; een volgend krijgt na `MCP_WACHT_S` (1 s) een 503 met
+  `Retry-After`, geen lange wachtrij. Toolaanroepen draaien in eigen threads, los van die van de chat.
+- Een toolaanroep stopt na `MCP_TOOL_TIMEOUT_S` (30 s) met een MCP-fout; een resultaat boven `TOOL_RESULT_MAX_CHARS`
+  wordt afgekapt tot een geldige envelope met `melding`, `begin`, `bewijs` en `vervolg`.
+- Voorzichtige standaarden; de definitieve waarden volgen uit de belastingsmeting (#942).
+
+### /mcp alleen met een API-sleutel (#939)
+- Elk verzoek op `/mcp` draagt `Authorization: Bearer <sleutel>` met een sleutel uit `MCP_API_KEYS`; anders 401. Meer
+  sleutels tegelijk (kommagescheiden), zodat een sleutel kan roteren zonder onderbreking en elke consument een eigen
+  sleutel heeft. Constant-time vergeleken; de sleutel komt nooit in een log of foutmelding, het log noemt per aanroep
+  een sleutel-ID (`sleutel_len=… sleutel_hash=…`).
+- `manifests/test/values.yaml` leest `MCP_API_KEYS` optioneel uit de secret, met een nieuw sjabloon
+  `manifests/test/secret.yaml.example`. De waarde zetten is beheer (#941). Aanmaken, zetten en roteren:
+  `docs/mcp.md`.
+
+### Mijn instelling: de financiën van het bestuur en, op test, het personeel van de universiteit (#935, #936)
+- Nieuwe kaart **Financiën van het bestuur** (mbo, hbo en wo): per verslagjaar solvabiliteit I en II, liquiditeit,
+  rentabiliteit en rijksbijdragen van het bestuur van de instelling, naast het gewogen sectorcijfer van de Inspectie, met
+  de signaleringswaarden als stippellijn en als signaal in woorden (geen oordeel) en de vaste voorbehouden: het cijfer
+  geldt voor het hele bestuur en zegt niets over de kwaliteit van het onderwijs. Een sector die DUO anders toerekent en
+  andere instellingen onder hetzelfde bestuur staan erbij. Geen ranking van besturen. Een instelling zonder bestuur in
+  DUO's adressenbestand krijgt een nette melding; een lege waarde blijft leeg (geen 0).
+- Nieuwe kaart **Personeel (wo)**, alleen waar `ENABLE_WO_PERSONEEL` aan staat (test): fte zonder GEZO per jaar uit WOPI,
+  naar wetenschappelijk personeel en OBP en het aandeel tijdelijk, met de vaste zinnen (peildatum 31 december, fte is
+  geen aantal personen, zonder GEZO). Een hogeschool of mbo-instelling krijgt geen kaart; een universiteit buiten WOPI de
+  vaste melding.
+- Nieuwe eindpunten `/api/dashboard/financien` en `/api/dashboard/personeel`. Ze geven 404 waar hun bron geen antwoord
+  geeft, en de pagina vraagt ze dan niet op (`bronnen` uit `/api/config`). Een kaart die niet laadt, staat bovenaan als
+  onderdeel dat niet laadde en breekt de rest van het dashboard niet. Het bronblok noemt de editie, de peildatum en bij de
+  financiën de publicatiedatum.
+- De kaarten rekenen met de functies van de chat-tools (`tools/financien.py`, `tools/wo_personeel.py`), zonder de
+  aanwijzingen aan het model en zonder iets in de store te bewaren.
+
+### De dagelijkse bron-ping bewaakt ook de Studiekeuzedatabase, zonder sleutel (#878)
+- Nieuwe ping `skdb-openapi` in `bron:ping`: leest de openbare OpenAPI-spec van LCSK (`api.skdb.nl/v1/openapi.json`)
+  en is rood zodra `/export/json` geen ZIP meer levert of een van de negen tabellen van `get_studiekeuze` niet meer in
+  de API staat. De melding noemt het pad of de tabel die ontbreekt.
+- De tabellen komen uit de code (de tabellen die de zes weergaven lezen), niet uit een vaste lijst: een weergave die
+  een tabel gaat lezen, valt vanzelf onder de ping.
+- De sleutel van LCSK is niet nodig en staat niet in CI (afspraak #878): de ping stuurt hem ook niet mee als hij in de
+  omgeving staat. De inhoud van de export (velden, aantallen) ziet de ping daardoor niet.
+
+### Na heropenen tellen alleen eigen antwoorden als bewijs, en feedback zegt of het antwoord van de server kwam (#876)
+- Een getal uit een eerder antwoord telt als gedekt. Na heropenen of herverbinden komt dat antwoord uit de browser;
+  het telt nu alleen als de server het zelf schreef, dus als de hash van de tekst een rij in `beurtbewijs` heeft
+  (ADR-009). Een antwoord zonder rij telt niet, ook niet als eerder gesprek voor de weigering van een getal zonder
+  data: een gesprek van vóór het bewijs per antwoord (#875), een herstart vóór het opslaan, een gestopt antwoord of een
+  tekst die de browser veranderde. Zo'n vervolgvraag krijgt daardoor vaker een herschrijving of een weggelaten getal. Een levend
+  gesprek verandert niet.
+- De meldingen van de controles onder een antwoord staan nu ook in zijn rij (nieuwe kolom `controle`, op SQLite en
+  PostgreSQL vanzelf toegevoegd bij de start; oudere rijen krijgen een lege lijst). De feedbacktrace leest de controle
+  daar, niet uit het gesprek dat de browser opsloeg, en krijgt `tekst_hash` en `server_beurt`. Feedback op een antwoord
+  zonder rij wordt aangenomen met `server_beurt: false`. Het overzicht voor het team (`scripts/antwoordfeedback.py`)
+  toont het.
+- De export van "Mijn gegevens" en de privacytekst noemen de meldingen van de controles bij het bewijs per antwoord.
+
+### Cijfers via MCP: aantallen per jaar en instellingen vergelijken (#708)
+- Twee sessieloze datatools in de MCP-server, via stdio en `/mcp`: `aantallen_per_jaar` geeft het aantal studenten,
+  eerstejaars of inschrijvingen van één mbo-, hbo- of wo-instelling, of van één hbo/wo-opleiding daar, per studiejaar
+  met het verloop; `vergelijk_instellingen` zet die reeks voor twee tot acht instellingen naast elkaar, met de
+  volgorde in het laatste gedeelde jaar. Bron: DUO.
+- Eén aanroep haalt op en rekent met dezelfde code als de chat: het recept van `get_maat`, per opleiding op het
+  niveaubestand van de maat, en `compute_kpi` voor het verloop. Geen `data_key` naar buiten, geen toestand per
+  gebruiker. Elk resultaat heeft `bewijs` (dataset, recept, teldefinitie, versie van het DUO-bestand) en `vervolg` met
+  dezelfde vraag als link naar de volledige app.
+- Fail-closed zoals de chat: alleen instellingen uit het register (mbo, hbo, wo); een vo-school, een onbekende naam of
+  mbo naast hbo/wo is een fout met de reden. De sleutel, limieten, tijdslimiet en het afkappen van `/mcp` gelden ook
+  hier. Landelijke cijfers, mbo per opleiding, rapporten, exports en arbeidsmarkt blijven in de volledige app.
+- De chat zelf verandert niet.
+
+### De catalogustools van de MCP-server ook over HTTP, op /mcp in de app (#706)
+- `search_catalog`, `dataset_details` en `dataset_counts` zijn nu ook bereikbaar als streamable-http-endpoint op `/mcp`,
+  in dezelfde app en pod als de chat, zodat SURF AI Chat (EduGenAI) ze als extensie kan aanroepen. Stateless, met
+  JSON-antwoorden: geen sessie per client. Dezelfde definities, instructies en uitvoering als de stdio-server
+  (`python mcp_server.py`, ongewijzigd), dus dezelfde envelope met `bewijs` en `vervolg`, scopegrens en statussen.
+- Zonder sleutels in `MCP_API_KEYS` bestaat `/mcp` niet (404, ook voor GET); `/health`, `/version` en de chat werken
+  zoals voorheen. Nog op geen omgeving: eerst test (#941).
+
+### Test kwam niet meer op: `mcp_server.py` zat niet in het image (#706)
+- De Dockerfile kopieerde `mcp_server.py` niet, dus de pod crashte bij het opstarten met "No module named 'mcp_server'" en test gaf "no available server". `tests/test_dockerfile_modules.py` toetst nu dat elke module in de root en elk pakket in de Dockerfile staat.
+
+### Opslagquotum per gebruiker (#682, S24)
+- Per gebruiker bewaart de server hoogstens 1000 gesprekken en 500 rapporten en dashboards, samen hoogstens 100 MB
+  (`MAX_GESPREKKEN_PER_GEBRUIKER`, `MAX_WERKBOEKEN_PER_GEBRUIKER`, `MAX_OPSLAG_PER_GEBRUIKER_MB`; `0` zet een grens uit).
+- Daarboven wordt een nieuw gesprek of rapport niet bewaard, en zegt de app dat de opslag vol is: verwijder oude
+  gesprekken of rapporten en probeer het opnieuw. Wat er al staat, blijft; een bestaand gesprek bijwerken mag.
+
+### Metrics voor de productiemonitoring, en de SRAM-gegevens in de database (#678, #984)
+- `GET /metrics` geeft de metrics van de pod in het formaat van Prometheus: HTTP-verzoeken, duur en 5xx per route,
+  open chatverbindingen en lopende runs, modelaanroepen (aantal, fouten, duur, tijd tot de eerste chunk, tokens),
+  sandboxruns en time-outs, geweigerde verzoeken per limiet en het aantal keren dat een limiet zonder database telde.
+  Het eindpunt bestaat alleen met `METRICS_TOKEN` in het secret en vraagt dan dat token als bearer; zonder token 404.
+  Geen label noemt een gebruiker of een vraag. De SLO's en alertvoorstellen staan in "Kwaliteit & veiligheid" (#678).
+- Naam, e-mail en organisatie uit SRAM staan tijdens de sessie in de database (`oidc_gebruikers`) in plaats van in het
+  geheugen van de server: een herstart of een tweede server kent ze nog. Zelfde grenzen als eerder (24 uur, hooguit
+  1000 accounts); uitloggen, "verwijder al mijn gegevens" en de nachtelijke opschoning halen ze weg (#984).
+- De tellers van wat er tegelijk mag (verbindingen, runs, sandbox) blijven bewust per server; het besluit staat in
+  ADR-011 en "Operatie" (#984).
+
+### Tokenbudget per gebruiker (#678)
+- Elke vraag, verduidelijking en elk rapport telt mee voor een dag- en een maandbudget per gebruiker, gewogen naar wat
+  het model kost (nieuwe invoer x1, uit de cache gelezen x0,1, cache geschreven x1,25, uitvoer x5). Standaard rond de
+  75 typische vragen per dag (`TOKENBUDGET_DAG=1500000`) en tien keer zoveel per maand (`TOKENBUDGET_MAAND`); `0` zet
+  een grens uit.
+- Boven het budget krijgt de gebruiker een melding wanneer het weer kan, en start er geen modelaanroep. Gesprekken en
+  rapporten blijven gewoon te openen.
+- De telling staat in de database (`tokengebruik`, per dag, onder een hash van de accountnaam, 62 dagen), gedeeld door
+  alle pods. Faalt de database, dan gaat het chatten door.
+
+### Productie draait bewust één pod; een uitrol zegt "De app wordt bijgewerkt" (#677)
+- Besluit 09-11: de eerste productie draait één pod (ADR-011). De chart heeft geen HPA-knop meer
+  (`autoscaling.enabled` liet zonder HPA-template alleen `replicas` weg); `tests/test_manifests.py` toetst per omgeving
+  de gerenderde chart: één replica, geen HPA, geen PDB. Opschalen is de vervolgepic #984.
+- Stoppen: de pod wacht eerst 5 s (`preStop`), zodat Traefik hem loslaat voordat uvicorn stopt met luisteren; daarna
+  krijgen lopende HTTP-verzoeken 45 s, binnen de termijn van 60 s.
+- Sluit de server een chat voor een uitrol of herstart (WebSocket-code 1012), dan zegt de voettekst "De app wordt
+  bijgewerkt. De verbinding komt vanzelf terug." en blijft de app tot 12 minuten opnieuw verbinden. Eerder gaf hij na
+  ± 15 s op met "Geen verbinding.", terwijl een uitrol op test minuten duurt.
+- `docs/operatie.md`, `docs/deployment.md` en `manifests/README.md` zeggen wat één pod betekent (elke uitrol een
+  onderbreking, limieten per proces); `docs/operatie.md` beschrijft de beschikbaarheid: best effort, geen vaste
+  onderhoudsvensters, en wat gebruikers bij een uitrol of storing zien.
+
+### Manifests voor staging-otc en production-otc (#674)
+- De cluster `production` is op 2026-09-15 uitgezet; de SDP-productie is `production-otc`, met `staging-otc` ervoor.
+  `manifests/staging-otc` en `manifests/production-otc` zijn voorbereid op basis van playground: vaste release-pin,
+  `strategy: Recreate`, `APP_ENV=production`, opschoning na de bewaartermijn aan, host
+  `onderwijsdata-chat.<staging|production>.sdp.surf.nl` (de conventie van andere OTC-tenants, zoals edugenai en han-ai-assist).
+- Er rolt nog niets uit: de registratie in `kubernetes-clusters`, de tenant en `secret.yaml` ontbreken nog (zie #674).
+
+### Dashboards: een afgedrukte grafiek houdt zijn hoogte (#1444)
+- Bij afdrukken of bewaren als pdf werd een dashboardgrafiek niet alleen smaller maar ook lager (240 px werd ongeveer
+  124 px), terwijl de letters even groot bleven. De y-astitel viel aan beide kanten weg, staaflabels liepen over elkaar
+  en onder de grafiek bleef de halve kaart leeg. Nu gaat alleen de breedte naar de pagina; de hoogte blijft die van het
+  scherm.
+
+### Bronnen: catalogusstand met controledatum, en geen herstelhint bij uitval (#1420, #1421)
+- De pagina **Actualiteit van de bronnen** (`/bronnen`) zegt dat de datums de stand van de catalogus zijn bij de
+  laatste controle, niet live bij de bron opgevraagd. Per dataset staat de controledatum erbij ("Gecontroleerd op"), per
+  bron de oudste; de uitleg van `/api/bronactualiteit` staat op de pagina (#1420).
+- Is CBS, DUO of RIO niet bereikbaar (serverfout, time-out, geen verbinding), dan stuurt de toolmelding het model niet
+  meer naar andere argumenten, bestanden of dimensies: ze zegt dat die nu niet helpen en dat het meldt dat de bron niet
+  bereikbaar is. `get_cbs_dimension` zegt dan niet meer "niet gevonden", een tool op slot noemt geen alternatieve tool,
+  en de systeemprompt heeft er een regel voor. Een weigering (HTTP 4xx, 429) houdt haar herstelhint (#1421).
+
+### Dashboards: afgedrukte grafieken passen op de pagina (#1412)
+- Een dashboard dat vanuit een breed venster werd afgedrukt of als pdf bewaard, kapte de grafieken rechts af: Chart.js
+  hield de schermbreedte aan (1350 px tegen ~718 px op A4). Bij afdrukken worden de grafieken nu op paginabreedte
+  geschaald, in hun eigen verhouding, en daarna weer op schermmaat gezet.
+
+### Chat: landelijk vsv-cijfer is niet het OCW-cijfer, en geen eigen ho-uitvalcijfer (#1405, #1406)
+- `get_cbs_data` geeft bij CBS 85368NED een vaste `definitienoot`: het is niet het cijfer nieuwe vsv'ers van OCW/DUO
+  (andere definitie en populatie: bekostigd, DUO-registratie, leeftijdsgrens; dat ligt lager). De optie "Voortijdig
+  schoolverlaten, landelijk (CBS)" op het uitvalformulier en de systeemprompt zeggen het ook (#1405).
+- Uitval in het hbo of wo: de app heeft geen uitvalcijfer en het model rekent er geen uit CBS 83286NED/83282NED ("uit
+  het hbo op peilmoment" telt de overstap naar het wo mee, alle hbo-starters, laatste cohort 2022). Het zegt dat en
+  verwijst naar de Factsheet Studiesucces van de Vereniging Hogescholen (besluit b, #1406).
 
 ## 2.8.0 — 2026-11-06
 
