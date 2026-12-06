@@ -52,6 +52,15 @@ def _naam(erkenning: dict) -> str:
     return " ".join(str(erkenning.get("volledigeNaam") or "").split())
 
 
+def _plaats(erkenning: dict) -> str:
+    """De plaats van een vestiging: RIO zet haar achter de laatste puntkomma ("Aeres Hogeschool; Ede" → "Ede").
+
+    Zonder puntkomma, of zonder tekst erachter, is er geen plaats: de hele naam is dat niet.
+    """
+    naam = _naam(erkenning)
+    return naam.rsplit(";", 1)[-1].strip() if ";" in naam else ""
+
+
 def _code(href: str) -> str:
     return urlparse(href).path.rstrip("/").rsplit("/", 1)[-1]
 
@@ -198,6 +207,10 @@ def _instelling(code: str, erkenning: dict, peildatum: str) -> tuple[dict, _Tell
     """De instelling met haar vestigingen in bedrijf."""
     vestigingen = _onder_van(code, _VESTIGING, peildatum)
     codes = sorted(vestigingen.passend)
+    # Code én plaats uit dezelfde erkenningen als de codes: geen extra RIO-aanroep.
+    met_plaats = [
+        {"code": c, **({"plaats": plaats} if (plaats := _plaats(vestigingen.passend[c])) else {})} for c in codes
+    ]
     return {
         "code": code,
         "naam": _naam(erkenning),
@@ -205,6 +218,7 @@ def _instelling(code: str, erkenning: dict, peildatum: str) -> tuple[dict, _Tell
         "erkenner": erkenning.get("erkenner"),
         "vestigingen": len(codes),
         "vestigingscodes": codes,
+        "vestigingen_met_plaats": met_plaats,
     }, vestigingen
 
 
