@@ -8,6 +8,13 @@ rapporteert alleen over de beurten die de gebruiker aanliet. Alles in code, zond
 ontstond (`session["data_vraag"]`, #733). Een key hoort bij de beurt waarin hij voor het eerst ontstond. Een beurt die
 alleen data van een eerdere beurt hergebruikt, heeft geen eigen regel.
 
+**Een formulierantwoord is geen eigen beurt.** Het antwoord op een verduidelijkingsformulier ("Telling: Personen") is
+wel een gebruikersbericht en telt dus in `gebruikersvragen` en in `data_vraag`, maar de data erna hoort bij de vraag
+waarop het formulier volgde. Die vraag is de beurt in de checklist (`session_data.oorspronkelijke_vragen`, uit de
+berichtvolgorde, dus ook na heropenen en voor gesprekken van vóór deze regel). De nummers van `data_vraag` en van
+`gebruikersvragen` blijven zoals ze zijn; alleen de checklist, `kies` en `beperk` rekenen met de oorspronkelijke vraag.
+Zet de gebruiker die beurt uit, dan gaan het formulier en zijn antwoord mee weg.
+
 **Een bron zonder tabel in de store** (`session_data.BEWIJSTOOLS`, #1077) heeft geen key; haar bewijs draagt het nummer van de
 vraag waarbij het ontstond. Zo staat een beurt met alleen zo'n bron in de checklist, met haar bronregel, en gaat haar bewijs
 alleen mee als de gebruiker die beurt aanliet. Een item zonder geldig nummer hoort bij geen beurt en gaat niet mee.
@@ -45,7 +52,14 @@ from . import figuurstappen
 from .bronvermelding import bronnen_van
 from .datasetcontext import build_recipe, sources_from_recipe
 from .selectie import stapkeys
-from .session_data import data_lineage, gebruikersvragen, is_bewijs_zonder_tabel, is_vraag, rekenbewijs
+from .session_data import (
+    data_lineage,
+    gebruikersvragen,
+    is_bewijs_zonder_tabel,
+    is_vraag,
+    oorspronkelijke_vragen,
+    rekenbewijs,
+)
 
 # Een vraag in de checklist: genoeg om de beurt te herkennen, op één regel. De volledige tekst blijft in het gesprek.
 MAX_VRAAG_TEKENS = 200
@@ -94,7 +108,7 @@ def beurten_met_data(session: dict) -> list[dict]:
     return [
         {
             "beurt": nummer,
-            "vraag": _kort(vragen[nummer - 1]),
+            "vraag": _kort(vragen[nummer - 1]),  # `nummer` is de oorspronkelijke vraag, nooit een formulierantwoord
             "bronnen": _bronnen(session, per_beurt.get(nummer, []), zonder_tabel.get(nummer, [])),
             "bouwt_voort_op": sorted(
                 {
@@ -177,6 +191,9 @@ def beperk(session: dict, beurten: frozenset[int]) -> dict:
     if not nummers or not set(beurten) <= alle:
         raise Gebruikersfout(VEROUDERDE_SELECTIE)
     uit = alle - beurten
+    wortels = oorspronkelijke_vragen(session)
+    # De vraagnummers van het gesprek dat overblijft: elke weggelaten vraag, formulierantwoorden inbegrepen, schuift op.
+    weg = {n for n, wortel in wortels.items() if wortel in uit}
     gekozen = [key for key in session["data_keys"] if nummers[key] in beurten]
     # De keys waarop het rapport rust: de gekozen en waar zij van afstammen (hun herkomst, zie boven).
     toegestaan = {*gekozen, *(ouder for key in gekozen for ouder in _voorouders(session, key))}
@@ -184,9 +201,9 @@ def beperk(session: dict, beurten: frozenset[int]) -> dict:
     return {
         "username": session.get("username"),
         "chat_settings": session.get("chat_settings"),
-        "messages": _zonder_beurten(session.get("messages") or [], uit),
+        "messages": _zonder_beurten(session.get("messages") or [], uit, wortels),
         "data_keys": gekozen,
-        "data_vraag": {key: nummers[key] - sum(1 for u in uit if u < nummers[key]) for key in gekozen},
+        "data_vraag": {key: _opgeschoven(session["data_vraag"][key], weg) for key in gekozen},
         "data_provenance": {key: call for key, call in provenance.items() if key in toegestaan},
         "rekenbewijs": [
             *(
@@ -196,7 +213,7 @@ def beperk(session: dict, beurten: frozenset[int]) -> dict:
             ),
             # Zonder key hoort het bewijs bij zijn beurt; de nummers volgen de overgebleven vragen.
             *(
-                {**b, "vraag": nummer - sum(1 for u in uit if u < nummer)}
+                {**b, "vraag": _opgeschoven(b["vraag"], weg)}
                 for nummer, bewijs in zonder_tabel.items()
                 if nummer in beurten
                 for b in bewijs
@@ -217,7 +234,8 @@ def _vraagnummers(session: dict) -> dict[str, int]:
     aantal = len(gebruikersvragen(session))
     if not keys or any(type(nummers.get(key)) is not int or not 1 <= nummers[key] <= aantal for key in keys):
         return {}
-    return {key: nummers[key] for key in keys}
+    wortels = oorspronkelijke_vragen(session)
+    return {key: wortels[nummers[key]] for key in keys}
 
 
 def _voorouders(session: dict, key: str) -> list[str]:
@@ -243,12 +261,12 @@ def _bronnen(session: dict, keys: list[str], zonder_tabel: list[dict]) -> list[s
 def _bewijs_zonder_tabel(session: dict) -> dict[int, list[dict]]:
     """Het rekenbewijs van bronnen zonder tabel per beurt, naar het nummer van hun vraag; een item zonder geldig nummer
     hoort bij geen beurt (#1077)."""
-    aantal = len(gebruikersvragen(session))
+    wortels = oorspronkelijke_vragen(session)
     per_beurt: dict[int, list[dict]] = {}
     for bewijs in rekenbewijs(session):
         vraag = bewijs.get("vraag")
-        if is_bewijs_zonder_tabel(bewijs) and type(vraag) is int and 1 <= vraag <= aantal:
-            per_beurt.setdefault(vraag, []).append(bewijs)
+        if is_bewijs_zonder_tabel(bewijs) and type(vraag) is int and vraag in wortels:
+            per_beurt.setdefault(wortels[vraag], []).append(bewijs)
     return per_beurt
 
 
@@ -258,18 +276,24 @@ def _rust_op(bewijs: dict) -> set[str]:
     return {*stapkeys(bewijs["resultaat"]), *([argument] if isinstance(argument, str) else [])}
 
 
-def _zonder_beurten(berichten: list[dict], uit: set[int]) -> list[dict]:
-    """De berichten zonder de uitgezette beurten: elke vraag met alles wat erna komt tot de volgende vraag."""
+def _zonder_beurten(berichten: list[dict], uit: set[int], wortels: dict[int, int]) -> list[dict]:
+    """De berichten zonder de uitgezette beurten: elke vraag met alles wat erna komt tot de volgende vraag. Een
+    formulierantwoord hoort bij de vraag van het formulier (`wortels`): het formulier en zijn antwoord gaan samen weg."""
     over: list[dict] = []
     nummer = 0
     weg = False
     for bericht in berichten:
         if is_vraag(bericht):
             nummer += 1
-            weg = nummer in uit
+            weg = wortels[nummer] in uit
         if not weg:
             over.append(bericht)
     return over
+
+
+def _opgeschoven(vraag: int, weg: set[int]) -> int:
+    """Het nummer van een vraag nadat de weggelaten vragen (`weg`) uit het gesprek zijn."""
+    return vraag - sum(1 for u in weg if u < vraag)
 
 
 def _kort(vraag: str) -> str:

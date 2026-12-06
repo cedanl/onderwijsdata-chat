@@ -17,7 +17,7 @@ import json
 import pandas as pd
 import pytest
 
-from agent import beurtbewijs, figuurstappen, rapportselectie, report
+from agent import beurtbewijs, figuurstappen, formulier, rapportselectie, report
 from agent.loop import LoopResult, ToolCall
 from agent.rapportselectie import LEGE_SELECTIE, VEROUDERDE_SELECTIE, Keuze, beperk, beurten_met_data, kies
 from agent.report import RapportGeweigerd
@@ -482,3 +482,117 @@ def test_de_weergave_houdt_alleen_de_figuren_van_de_gekozen_beurten(met_figuren)
     assert [s["id"] for s in beperk(met_figuren, frozenset({2, 3}))["figuurstappen"]] == ["script"]
     # Het script las ook beurt 2: zonder die beurt gaat het niet mee.
     assert [s["id"] for s in beperk(met_figuren, frozenset({1, 3}))["figuurstappen"]] == ["lijn", "staaf"]
+
+
+# ── Een formulierantwoord is geen eigen beurt ────────────────────────────────
+
+_HU = "duo:p01hoinges:4"
+_V_UU = "Hoeveel studenten had de Universiteit Utrecht in 2024/25?"
+_V_HU = "Even iets anders: hoeveel studenten had Hogeschool Utrecht in 2024/25?"
+_FORMULIERANTWOORD = "Telling: Personen\nOpleidingsvorm: Alle vormen samen"
+_HU_LAAD = {"name": TOOL_GET_DUO_DATA, "arguments": {"dataset_id": "p01hoinges", "resource": 4}}
+
+
+def _formulier_tekst() -> str:
+    form = formulier.maak(
+        [
+            formulier.vraag("telling", "Wat tel je?", [{"label": "Personen"}, {"label": "Inschrijvingen"}], kop="Telling"),
+            formulier.vraag(
+                "vorm", "Welke opleidingsvorm?", [{"label": "Alle vormen samen"}, {"label": "Voltijd"}], kop="Opleidingsvorm"
+            ),
+        ]
+    )
+    return formulier.als_tekst(form)
+
+
+@pytest.fixture
+def met_formulier():
+    """Vraag 1 (UU, data), vraag 2 (HU, nog geen data) -> formulier -> antwoord, en pas daarna de data van de HU."""
+    store.put(_CBS, _frame(500), KeyMeta("cbs", "83285NED"))
+    store.put(_HU, _frame(200), KeyMeta("duo", "p01hoinges", resource=4))
+    s: dict = {"username": "tester"}
+    _vraag(s, _V_UU)
+    _laad(s, _CBS, _LAAD_CBS)
+    _antwoord(s, "Zie de tabel.")
+    _vraag(s, _V_HU)
+    _antwoord(s, _formulier_tekst())
+    _vraag(s, _FORMULIERANTWOORD)
+    _laad(s, _HU, _HU_LAAD)
+    _antwoord(s, "Zie de HU-tabel.")
+    return s
+
+
+def test_de_checklist_toont_de_vraag_en_niet_het_formulierantwoord(met_formulier):
+    # De nummering van het gesprek blijft: het antwoord is bericht 3 en de key van de HU heeft daar zijn nummer.
+    assert met_formulier["data_vraag"][_HU] == 3
+
+    items = beurten_met_data(met_formulier)
+
+    assert [i["vraag"] for i in items] == [_V_UU, _V_HU]
+    assert [i["beurt"] for i in items] == [1, 2]
+    assert "p01hoinges" in items[1]["bronnen"][0]
+    assert not any("Telling" in i["vraag"] for i in items)
+
+
+def test_data_voor_en_na_het_formulier_staan_in_een_regel(met_formulier):
+    """De HU laadde ook al data bij de vraag zelf (nummer 2): beide keys horen bij dezelfde vraag, één regel."""
+    vroeg = "duo:p01hoinges:5"
+    store.put(vroeg, _frame(10), KeyMeta("duo", "p01hoinges", resource=5))
+    met_formulier["data_keys"].append(vroeg)
+    met_formulier["data_vraag"][vroeg] = 2
+
+    items = beurten_met_data(met_formulier)
+
+    assert [i["beurt"] for i in items] == [1, 2]
+    assert len(items[1]["bronnen"]) >= 1
+    assert beperk(met_formulier, frozenset({1}))["data_keys"] == [_CBS]
+
+
+def test_een_modelformulier_met_toolbericht_ertussen_telt_ook(met_formulier):
+    met_formulier["messages"].insert(4, {"role": "tool", "content": "voorgelegd", "tool_call_id": "x"})
+
+    assert [i["vraag"] for i in beurten_met_data(met_formulier)] == [_V_UU, _V_HU]
+
+
+def test_een_gewoon_antwoord_zonder_formulier_blijft_een_eigen_beurt(met_formulier):
+    """Dezelfde tekst na een gewoon assistentbericht is een vraag van de gebruiker."""
+    met_formulier["messages"][3]["content"] = "Welke telling bedoel je?"
+
+    assert [i["vraag"] for i in beurten_met_data(met_formulier)] == [_V_UU, " ".join(_FORMULIERANTWOORD.split())]
+
+
+def test_het_herkennen_werkt_ook_voor_een_heropend_gesprek(met_formulier):
+    assert formulier.OPEN not in met_formulier
+    heropend = _heropen(met_formulier, _rijen(met_formulier))
+
+    assert formulier.OPEN not in heropend
+    assert beurten_met_data(heropend) == beurten_met_data(met_formulier)
+    assert [i["vraag"] for i in beurten_met_data(heropend)] == [_V_UU, _V_HU]
+
+
+def test_een_gesprek_van_voor_de_fix_met_formulierantwoordnummers_volgt_dezelfde_regel(met_formulier):
+    """`data_vraag` van de HU wijst naar bericht 3 (het antwoord), zoals bij gesprekken van vóór de fix."""
+    assert met_formulier["data_vraag"] == {_CBS: 1, _HU: 3}
+
+    assert beurten_met_data(met_formulier)[1]["vraag"] == _V_HU
+
+
+def test_de_hu_beurt_uitzetten_haalt_vraag_formulier_en_antwoord_weg(met_formulier):
+    keuze = kies(met_formulier, [1])
+    assert keuze == Keuze(frozenset({1}))
+
+    uitgave = beperk(met_formulier, keuze.beurten)
+    tekst = json.dumps(uitgave, ensure_ascii=False)
+
+    assert "Hogeschool Utrecht" not in tekst and "p01hoinges" not in tekst and _HU not in tekst
+    assert _FORMULIERANTWOORD.splitlines()[0] not in tekst
+    assert gebruikersvragen(uitgave) == [_V_UU]
+    assert uitgave["data_keys"] == [_CBS] and uitgave["data_vraag"] == {_CBS: 1}
+
+
+def test_de_uu_beurt_uitzetten_nummert_de_vragen_na_het_formulier_opnieuw(met_formulier):
+    uitgave = beperk(met_formulier, frozenset({2}))
+
+    assert gebruikersvragen(uitgave) == [_V_HU, _FORMULIERANTWOORD]
+    assert uitgave["data_vraag"] == {_HU: 2}
+    assert _CBS not in json.dumps(uitgave)

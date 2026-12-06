@@ -113,6 +113,40 @@ def gebruikersvragen(session: dict) -> list[str]:
     return [m["content"] for m in session.get("messages") or [] if is_vraag(m)]
 
 
+# Elke regel van een formulier uit `formulier.als_tekst` eindigt zo; het gesprek bewaart geen ander merkteken.
+_FORMULIERREGEL_EINDE = "; of anders)"
+
+
+def is_formulier_tekst(tekst: object) -> bool:
+    """Is dit de tekst van een verduidelijkingsformulier (`formulier.als_tekst`): elke regel eindigt op "; of anders)"."""
+    regels = [r.strip() for r in tekst.splitlines() if r.strip()] if isinstance(tekst, str) else []
+    return bool(regels) and all(r.endswith(_FORMULIERREGEL_EINDE) for r in regels)
+
+
+def oorspronkelijke_vragen(session: dict) -> dict[int, int]:
+    """Per vraagnummer van `gebruikersvragen` (1-based) het nummer van de vraag die de gebruiker echt stelde.
+
+    Het antwoord op een formulier is een gebruikersbericht, maar geen nieuwe vraag: het volgt op de assistentbeurt met de
+    formuliertekst (de toolberichten van het modelformulier ertussen tellen niet). Dat antwoord verwijst naar de vraag
+    waarop het formulier volgde, ook als die zelf een antwoord was (een tweede formulier). Alleen uit de berichtvolgorde,
+    dus ook voor een heropend gesprek, zonder sessieveld; de nummering van `gebruikersvragen` blijft zoals ze was.
+    """
+    wortels: dict[int, int] = {}
+    nummer = 0
+    vorige_assistent: object = None
+    for bericht in session.get("messages") or []:
+        if is_vraag(bericht):
+            nummer += 1
+            na_formulier = is_formulier_tekst(vorige_assistent) and nummer > 1
+            wortels[nummer] = wortels[nummer - 1] if na_formulier else nummer
+            vorige_assistent = None
+        elif bericht.get("role") == "assistant":
+            vorige_assistent = bericht.get("content")
+        elif bericht.get("role") != "tool":
+            vorige_assistent = None
+    return wortels
+
+
 def vorige_databeurt(session: dict) -> list[str]:
     """De keys van de laatste eerdere vraag waarbij data ontstond, in volgorde; leeg als er geen was (#975).
 
