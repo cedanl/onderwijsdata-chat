@@ -180,7 +180,9 @@ export function verwerk(a, event) {
       break
     }
     case 'tool_end':
-      a.toolResults.push({ name: event.name, output: (event.output || '').slice(0, 500) })
+      // De volle uitvoer zoals de server haar stuurt (hoogstens 2000 tekens, agent/loop.py): op 500 afgekapt vielen de
+      // rijen van get_maat weg en vond de bron-check waarden na teken 500 niet (#1471, S3).
+      a.toolResults.push({ name: event.name, output: event.output || '' })
       break
     case 'text_delta':
       a.delen.push(event.content || '')

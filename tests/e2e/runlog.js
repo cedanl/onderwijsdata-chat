@@ -19,10 +19,23 @@ export const RESULTATEN = resolve(__dirname, '..', '..', 'eval_results')
 const RUNS = resolve(RESULTATEN, 'runs.jsonl')
 
 /**
- * Eén run: { soort: 'vraag', model, gebruikt, label, fouten, tools, bronnen, must_call? } of { soort: 'rapport', scenario,
- * model, fouten }. `gebruikt` is het model dat de server volgens `manifest.model` gebruikte (null zonder message_end),
- * `tools` zijn de toolnamen in volgorde, `bronnen` per aanroep met een bron { tool, dataset_id?, resource?, maat? },
- * `must_call` de uitslag per toolassertie (#1243, toolasserties.js); elke regel krijgt `op`, het tijdstip (#909).
+ * De regel van één vraag-run: naast de uitslag het volle antwoord (`content`) en de volle tooluitvoer (`toolResults`, per
+ * tool `name` en `output`, zoals de server haar stuurde), zonder inkorting (#1471). Puur, zodat score-unit.mjs hem toetst.
+ */
+export function vraagRegel({ model, ev, r, scores, fouten }) {
+  return {
+    soort: 'vraag', model, gebruikt: r.gebruiktModel, label: ev.label, fouten, tools: r.toolCalls, bronnen: r.bronnen,
+    ...(scores.must_call && { must_call: scores.must_call }),
+    content: r.content ?? '',
+    toolResults: (r.toolResults || []).map(t => ({ name: t.name, output: t.output ?? '' })),
+  }
+}
+
+/**
+ * Eén run: { soort: 'vraag', model, gebruikt, label, fouten, tools, bronnen, must_call?, content, toolResults }
+ * (vraagRegel) of { soort: 'rapport', scenario, model, fouten }. `gebruikt` is het model dat de server volgens
+ * `manifest.model` gebruikte (null zonder message_end), `tools` zijn de toolnamen in volgorde, `bronnen` per aanroep
+ * met een bron { tool, dataset_id?, resource?, maat? }, `must_call` de uitslag per toolassertie (#1243, toolasserties.js); elke regel krijgt `op`, het tijdstip (#909).
  */
 export function legVast(run) {
   mkdirSync(RESULTATEN, { recursive: true })

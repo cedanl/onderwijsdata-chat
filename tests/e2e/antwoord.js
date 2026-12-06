@@ -109,14 +109,32 @@ function deelzin(tekst, positie) {
  * Het jaar waar een getal bij hoort: een jaar in zijn eigen deelzin, anders een in de zin. De
  * volgorde van de zin beslist de richting: "2022: 30.280, 2023: 29.941" (jaar eerst) bindt aan
  * het jaar ervóór, "30.280 in 2022, 29.941 in 2023 en 29.620 in 2024" aan het jaar erna. Daarbinnen
- * wint het dichtstbijzijnde jaar.
+ * wint het dichtstbijzijnde jaar. Geeft de jaren van dat jaartoken: één, of twee bij een schooljaar
+ * ("2022/2023", metSchooljaren); zonder jaar een lege lijst.
  */
 function jaarVan(getal, jaren, tekst, waardeEerst) {
   const eigen = jaren.filter(j => deelzin(tekst, j.start) === deelzin(tekst, getal.start))
   const kandidaten = eigen.length ? eigen : jaren
   const inRichting = kandidaten.filter(j => (waardeEerst ? j.start > getal.start : j.start < getal.start))
   const pool = inRichting.length ? inRichting : kandidaten
-  return [...pool].sort((a, b) => afstand(getal, a) - afstand(getal, b))[0]?.ruw ?? null
+  return [...pool].sort((a, b) => afstand(getal, a) - afstand(getal, b))[0]?.jaren ?? []
+}
+
+/**
+ * De getallen van een segment, met een schooljaar als één jaartoken: "2022/2023" of "2022-2023" (twee opeenvolgende
+ * jaren) draagt `jaren` ['2022', '2023'], zodat een tabelcel met dat label bij beide jaren hoort (#1471, S5). Anders
+ * bond het dichtstbijzijnde jaar, 2023, de waarde van 2022/2023 en schoof elke rij van een reeks een jaar op.
+ */
+function metSchooljaren(alle, tekst) {
+  const uit = []
+  for (const t of alle) {
+    const vorige = uit.at(-1)
+    const paar = vorige?.jaren?.length === 1 && JAAR.test(t.ruw) && Number(t.ruw) === Number(vorige.ruw) + 1 &&
+      /^[/\-–]$/.test(tekst.slice(vorige.eind, t.start))
+    if (paar) uit[uit.length - 1] = { ...vorige, eind: t.eind, jaren: [vorige.ruw, t.ruw] }
+    else uit.push(JAAR.test(t.ruw) ? { ...t, jaren: [t.ruw] } : t)
+  }
+  return uit
 }
 
 /**
@@ -130,12 +148,12 @@ export function gebondenWaarden(content, { sleutel, sleutels = [sleutel], entite
   const uit = []
   for (const segment of segmenten(content)) {
     if (!noemt(segment, entiteit) || !noemt(segment, maat)) continue
-    const alle = tokens(segment.tekst)
-    const jaartokens = alle.filter(t => jaren.includes(t.ruw))
-    const waarden = alle.filter(t => !jaren.includes(t.ruw))
+    const alle = metSchooljaren(tokens(segment.tekst), segment.tekst)
+    const jaartokens = alle.filter(t => t.jaren?.some(j => jaren.includes(j)))
+    const waarden = alle.filter(t => !jaartokens.includes(t))
     const waardeEerst = waarden.length > 0 && jaartokens.length > 0 && waarden[0].start < jaartokens[0].start
     for (const getal of waarden) {
-      const hoortErbij = !bindtAanJaar || jaarVan(getal, jaartokens, segment.tekst, waardeEerst) === String(sleutel)
+      const hoortErbij = !bindtAanJaar || jaarVan(getal, jaartokens, segment.tekst, waardeEerst).includes(String(sleutel))
       if (hoortErbij) uit.push(getal.waarde)
     }
   }
