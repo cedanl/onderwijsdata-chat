@@ -30,7 +30,7 @@ Deze pagina zegt per hulpmiddel wat het doet, wanneer het wordt gebruikt en wat 
 | `get_cbs_data`, `get_cbs_dimension` | Haalt cijfers op uit een CBS-tabel. De selectie is gesloten: een dimensie die niet is vastgezet of bewust uitgesplitst, wordt geweigerd. `get_cbs_dimension` laat de waarden van een dimensie zien. | "Hoeveel gediplomeerden had het wo per jaar?" |
 | `get_duo_data` | Laadt een open dataset van DUO, waarna de assistent erin selecteert en rekent. | "Hoeveel diploma's gaf het hbo in 2023 per sector?" |
 | `get_rio_data` | Haalt records uit het register van instellingen en opleidingen (RIO). | "Welke mbo-opleidingen biedt een roc aan?" |
-| `get_rio_instelling` | Geeft een overzicht van één instelling: het bestuur, de erkende instellingen en de vestigingen op een peildatum. | "Welke vestigingen heeft Hogeschool Rotterdam?" |
+| `get_rio_instelling` | Geeft een overzicht van één instelling: het bestuur, de erkende instellingen en de vestigingen (met plaats) op een peildatum. | "Welke vestigingen heeft Hogeschool Rotterdam?" |
 
 ## Over een instelling
 
