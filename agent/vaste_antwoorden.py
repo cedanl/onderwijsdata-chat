@@ -67,9 +67,17 @@ WEIGER_ANTWOORD = (
 )
 
 # Een weigering om een onderdrukte cel terug te rekenen (#1265, #1469): de vraag gaat wel over open onderwijsdata.
-# Smal: de tekst moet zowel de onderdrukking als het (terug)rekenen noemen.
+# Smal: de tekst moet de onderdrukking noemen én weigeren om te rekenen ("reken ik niet uit/terug", "niet
+# terugrekenen", "niet terug te rekenen", "terugrekenen doen we niet"). Een uitleg als "houd rekening met
+# onderdrukte cellen" of "reken niet op een exact aantal" is geen weigering en blijft staan.
 _ONDERDRUKT = re.compile(r"\bonderdrukt\w*", re.IGNORECASE)
-_REKENEN = re.compile(r"\b(?:terug|uit)?reken\w*", re.IGNORECASE)
+_REKEN_WEIGERING = re.compile(
+    r"\bniet\s+(?:terug|uit)(?:\s+te\s+)?reken"
+    r"|\bgeen\b[^.\n;:]{0,40}?\b(?:terug|uit)(?:\s+te\s+)?reken"
+    r"|\b(?:terug|uit)reken\w*\s+(?:\w+\s+){0,2}?(?:niet|geen)\b"
+    r"|\breken(?:en|t)?\b[^.\n;:]{0,40}?\b(?:niet|geen\b[^.\n;:]{0,30}?)\s+(?:terug|uit)\b",
+    re.IGNORECASE,
+)
 
 TERUGREKEN_ANTWOORD = (
     f"{TERUGREKEN_MELDING}\n\n"
@@ -198,7 +206,7 @@ def weigering(tekst: str, tool_calls: list[dict], eerder_gesprek: bool = False) 
         return None
     if all(patroon.search(tekst) for patroon in _HO_UITVAL_VERWIJZING):
         return HO_UITVAL_ANTWOORD if _PERCENTAGE.search(tekst) or _WEIGERING.search(tekst) else None
-    if _ONDERDRUKT.search(tekst) and _REKENEN.search(tekst):
+    if _ONDERDRUKT.search(tekst) and _REKEN_WEIGERING.search(tekst):
         return TERUGREKEN_ANTWOORD
     if _WEIGERING.search(tekst) or (not eerder_gesprek and _GETAL.search(tekst)):
         return WEIGER_ANTWOORD

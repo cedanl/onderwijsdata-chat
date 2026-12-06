@@ -150,6 +150,37 @@ def test_buiten_domeinweigering_blijft_de_vaste_weigering(tekst):
     assert weigering(tekst, []) == WEIGER_ANTWOORD
 
 
+@pytest.mark.parametrize(
+    "tekst",
+    [
+        "Ik reken een onderdrukte cel niet terug.",
+        "Een onderdrukte cel kan ik niet terugrekenen.",
+        "Deze cel is onderdrukt en is niet terug te rekenen.",
+        "De waarde is onderdrukt; terugrekenen doen we niet.",
+        "De cel is onderdrukt, dus ik ga geen onderdrukt aantal uitrekenen.",
+        TERUGREKEN_MELDING,
+    ],
+)
+def test_andere_formuleringen_van_de_terugreken_weigering(tekst):
+    assert weigering(tekst, []) == TERUGREKEN_ANTWOORD
+    assert weigering(tekst, [], eerder_gesprek=True) == TERUGREKEN_ANTWOORD
+
+
+@pytest.mark.parametrize(
+    "tekst",
+    [
+        "Houd rekening met onderdrukte cellen.",
+        "Houd er rekening mee dat kleine aantallen onderdrukt zijn in de bron.",
+        "Kleine aantallen zijn onderdrukt, dus de onderdrukte cel kun je niet zien. Reken niet op een exact aantal.",
+        "De onderdrukte cellen tellen niet mee als je het totaal zelf uitrekent.",
+    ],
+)
+def test_uitleg_over_onderdrukking_is_geen_terugreken_weigering(tekst):
+    """Een gewone uitleg over onderdrukte cellen blijft staan (review #1469): geen weigering om terug te rekenen."""
+    assert weigering(tekst, [], eerder_gesprek=True) is None
+    assert weigering(tekst, []) is None
+
+
 def test_run_vervangt_een_terugreken_weigering(monkeypatch):
     text, events = _run(
         monkeypatch,
