@@ -602,3 +602,55 @@ def test_de_uu_beurt_uitzetten_nummert_de_vragen_na_het_formulier_opnieuw(met_fo
     assert gebruikersvragen(uitgave) == [_V_HU, _FORMULIERANTWOORD]
     assert uitgave["data_vraag"] == {_HU: 2}
     assert _CBS not in json.dumps(uitgave)
+
+
+@pytest.fixture
+def zijsprong_na_formulier():
+    """Vraag 1 (UU, data) -> formulier, dat de gebruiker laat liggen -> een volgend bericht met de HU-data."""
+
+    def maak(volgend_bericht: str) -> dict:
+        store.put(_CBS, _frame(500), KeyMeta("cbs", "83285NED"))
+        store.put(_HU, _frame(200), KeyMeta("duo", "p01hoinges", resource=4))
+        s: dict = {"username": "tester"}
+        _vraag(s, _V_UU)
+        _laad(s, _CBS, _LAAD_CBS)
+        _antwoord(s, _formulier_tekst())
+        _vraag(s, volgend_bericht)
+        _laad(s, _HU, _HU_LAAD)
+        _antwoord(s, "Zie de HU-tabel.")
+        return s
+
+    return maak
+
+
+@pytest.mark.parametrize(
+    "nieuwe_vraag",
+    [
+        "Hoeveel studenten had Hogeschool Utrecht in 2024/25?",
+        _V_HU,
+        "Telling: hoeveel studenten had Hogeschool Utrecht in 2024/25?",
+        "Hogeschool Utrecht: Personen of inschrijvingen in 2024/25?",
+    ],
+)
+def test_een_vrije_vraag_na_een_onbeantwoord_formulier_blijft_een_eigen_beurt(zijsprong_na_formulier, nieuwe_vraag):
+    s = zijsprong_na_formulier(nieuwe_vraag)
+
+    assert [(i["beurt"], i["vraag"]) for i in beurten_met_data(s)] == [(1, _V_UU), (2, nieuwe_vraag)]
+    # De zijsprong gaat los uit: de UU-beurt blijft, de HU-vraag en haar data niet.
+    uitgave = beperk(s, frozenset({1}))
+    assert gebruikersvragen(uitgave) == [_V_UU]
+    assert "p01hoinges" not in json.dumps(uitgave, ensure_ascii=False)
+
+
+@pytest.mark.parametrize(
+    "antwoord",
+    [
+        "Telling: Personen",
+        "Telling: Inschrijvingen\nOpleidingsvorm: Voltijd",
+        "Telling: Personen\nOpleidingsvorm: alleen deeltijd en duaal",
+    ],
+)
+def test_een_echt_formulierantwoord_hoort_bij_de_vraag_ervoor(zijsprong_na_formulier, antwoord):
+    s = zijsprong_na_formulier(antwoord)
+
+    assert [(i["beurt"], i["vraag"]) for i in beurten_met_data(s)] == [(1, _V_UU)]
