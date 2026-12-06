@@ -791,7 +791,7 @@ Het wettelijk collegegeld van één studiejaar, uit artikel 9 van de Regeling fi
 ## get_wo_personeel
 
 Personeel in dienst van een universiteit of van de 14 universiteiten samen, uit het WOPI-bestand van UNL (
-`tools/wo_personeel.py`). Alleen met de vlag `ENABLE_WO_PERSONEEL` (alleen op test); zonder vlag staat de tool niet in
+`tools/wo_personeel.py`). Alleen met de vlag `ENABLE_WO_PERSONEEL` (aan op test en playground); zonder vlag staat de tool niet in
 de toolset en geeft de dispatch "Onbekende tool".
 - **Route:** `onderwijsbronnen.unl` haalt de nieuwste editie op en leest de records van de draaitabellen; één lading
   per 24 uur (`core/actualiteit.py`). De instelling wordt een BRIN-code via het register; een BRIN of de naam uit WOPI

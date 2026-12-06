@@ -5,8 +5,8 @@ Twee bronnen hangen van de omgeving af:
 - de financiële verantwoording van DUO per bestuur (#935): overal, want op de open onderwijsdata van DUO rust een
   CC0-verklaring (zie `LICENTIE_BEVESTIGD`); zet die terug op False en `get_bestuursfinancien` geeft op playground en
   productie weer alleen een melding;
-- WOPI van UNL (#936): alleen met de vlag `ENABLE_WO_PERSONEEL` (core/config.py), aan op test, tot UNL hergebruik
-  bevestigt;
+- WOPI van UNL (#936): alleen met de vlag `ENABLE_WO_PERSONEEL` (core/config.py), aan op test en playground (sinds 6 december 2026,
+  op besluit van de gebruiker; UNL heeft hergebruik niet schriftelijk bevestigd), uit op production;
 - de Studiekeuzedatabase van LCSK (#957): alleen waar de sleutel `STUDIEKEUZEDATABASE_API_KEY` staat (test en
   playground).
 

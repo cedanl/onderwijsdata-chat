@@ -298,7 +298,7 @@ niets in de store. De LLM komt er niet aan te pas.
   `financien: null`. Een waarde die in de bron ontbreekt, is `null` en staat er als "—", nooit als 0. Fusies binnen de
   reeks (RIO) noemt alleen de chat.
 - **Personeel** (`/api/dashboard/personeel`, `data/dashboard_personeel.py`): alleen voor wo en alleen met
-  `ENABLE_WO_PERSONEEL` (nu alleen op test). Zonder vlag geeft het eindpunt 404 en vraagt de frontend het niet op
+  `ENABLE_WO_PERSONEEL` (nu aan op test en playground). Zonder vlag geeft het eindpunt 404 en vraagt de frontend het niet op
   (`bronnen.wo_personeel` uit `/api/config`). `tools.wo_personeel.reeks_van` geeft per jaar de fte zonder GEZO, naar
   wetenschappelijk personeel en OBP (`reken` met `wp_obp`) en naar vast en tijdelijk (vanaf 2003; daarvoor `null`), met
   het aandeel tijdelijk over vast plus tijdelijk, de definitie van WP en de vaste zinnen: peildatum 31 december, fte is

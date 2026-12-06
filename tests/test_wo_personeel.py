@@ -374,7 +374,7 @@ def test_het_schema_past_op_de_handler():
     assert "hogeschool" in beschrijving and "geen open bron" in beschrijving and "gezo='excl'" in beschrijving
 
 
-def test_de_vlag_staat_alleen_op_test_aan():
+def test_de_vlag_staat_alleen_op_test_en_playground_aan():
     def vlag(omgeving: str) -> str | None:
         tekst = (ROOT / "manifests" / omgeving / "values.yaml").read_text(encoding="utf-8")
         regels = tekst.splitlines()
@@ -384,9 +384,10 @@ def test_de_vlag_staat_alleen_op_test_aan():
         return None
 
     assert vlag("test") == "true"
+    assert vlag("playground") == "true"
     # Elke andere omgeving, ook development (#972), en de base die ze allemaal delen.
-    anderen = {p.parent.name for p in (ROOT / "manifests").glob("*/values.yaml")} - {"test"}
-    assert anderen >= {"playground", "production", "development"}
+    anderen = {p.parent.name for p in (ROOT / "manifests").glob("*/values.yaml")} - {"test", "playground"}
+    assert anderen >= {"production", "development"}
     assert {omgeving: vlag(omgeving) for omgeving in anderen} == dict.fromkeys(anderen)
     assert "ENABLE_WO_PERSONEEL" not in (ROOT / "manifests/base/values-base.yaml").read_text(encoding="utf-8")
 
