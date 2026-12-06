@@ -6,6 +6,7 @@ kunnen. Een pin die Renovate niet ziet, veroudert stil; twee uv-versies laten CI
 
 import json
 import re
+from fnmatch import fnmatch
 from pathlib import Path
 
 import yaml
@@ -108,3 +109,33 @@ def test_zonder_de_regel_faalt_de_digestcontrole():
     zonder = [r for r in _renovate_pakketregels() if r.get("pinDigests") is not False]
     assert not _digest_pin_uit_voor_custom_regex(zonder)
     assert _docker_deps_in_ci(), "geen datasource=docker meer in CI: de test hierboven controleert niets"
+
+
+_PROMOTIEPINS = [
+    "manifests/playground/helmrelease.yaml",
+    "manifests/production-otc/helmrelease.yaml",
+    "manifests/staging-otc/helmrelease.yaml",
+]
+
+
+def _renovate_blijft_van_de_promotiepins(regels: list[dict]) -> bool:
+    """Een uitgeschakelde regel waarvan een matchFileNames-patroon elke pin in manifests/ dekt."""
+    return any(
+        r.get("enabled") is False
+        and all(any(fnmatch(pad, patroon) for patroon in r.get("matchFileNames", [])) for pad in _PROMOTIEPINS)
+        for r in regels
+    )
+
+
+def test_renovate_werkt_de_chartpins_in_manifests_niet_bij():
+    """Die pins veranderen alleen via een promotie-MR (docs/promoten.md), niet via Renovate (#1472)."""
+    assert _renovate_blijft_van_de_promotiepins(_renovate_pakketregels()), (
+        "renovate.json mist een packageRule met enabled false en matchFileNames manifests/**/helmrelease.yaml"
+    )
+
+
+def test_zonder_de_regel_faalt_de_promotiepincontrole():
+    zonder = [r for r in _renovate_pakketregels() if "matchFileNames" not in r]
+    assert not _renovate_blijft_van_de_promotiepins(zonder)
+    ontbreekt = [pad for pad in _PROMOTIEPINS if not (ROOT / pad).is_file()]
+    assert not ontbreekt, f"verplaatst, pas _PROMOTIEPINS aan: {ontbreekt}"

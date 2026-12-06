@@ -14,7 +14,8 @@ niemand promoveert ernaartoe. `production` doet niet mee (nog niet uitrolbaar), 
 | `playground` | alleen door jouw promotie-MR | vaste release `"X.Y.Z"` |
 
 Eerst zie je een wijziging op test; pas als jij het goed vindt, promoveer je naar
-playground. Een tag deployt zelf niets: de pin is de deploy.
+playground. Een tag deployt zelf niets: de pin is de deploy. Renovate werkt de pins in `manifests/` niet bij (een
+`enabled: false`-regel in `renovate.json`): alleen een promotie-MR verandert ze.
 
 ## Release maken
 
