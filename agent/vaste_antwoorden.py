@@ -50,7 +50,7 @@ SENTINEL_ANTWOORD = (
 )
 
 _WEIGERING = re.compile(
-    r"\bkan\s+(?:u|je|jou)?\s*(?:hier|daar|hierbij|dit)?\s*geen\s+antwoord\b"
+    r"\bkan\s+(?:u|je|jou|ik)?\s*(?:hier|daar|hierbij|dit)?\s*geen\s+antwoord\b"
     r"|\bkan\s+(?:daar|hier|hierbij|dit)\s+niet\s+mee\s+helpen\b"
     r"|\bkan\s+(?:u|je)\s+(?:hier|daar)?\s*niet\s+helpen\b"
     r"|\bvalt\s+(?:daar|hier|dit)?\s*buiten\b"
