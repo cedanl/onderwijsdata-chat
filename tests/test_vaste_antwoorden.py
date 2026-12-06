@@ -13,10 +13,12 @@ from agent.vaste_antwoorden import (
     HO_UITVAL_ANTWOORD,
     SCOPE_UITLEG,
     SENTINEL_ANTWOORD,
+    TERUGREKEN_ANTWOORD,
     WEIGER_ANTWOORD,
     sentinelvraag,
     weigering,
 )
+from tools.terugrekenen import MELDING as TERUGREKEN_MELDING
 
 run_module = importlib.import_module("agent.run")
 loop_module = importlib.import_module("agent.loop")
@@ -116,6 +118,47 @@ def test_run_vervangt_een_kale_weigering(monkeypatch):
     )
     assert text == WEIGER_ANTWOORD
     assert events[-1]["content"] == WEIGER_ANTWOORD
+    assert events[-1]["vast"] is True
+
+
+TERUGREKEN_WEIGERING = (
+    "Dat reken ik niet uit. Een cel die CBS als punt publiceert, is bewust onderdrukt: ik reken die niet terug uit "
+    "het totaal en de zichtbare delen van 2024/25."
+)
+
+
+def test_terugreken_weigering_is_niet_de_buiten_domeinweigering():
+    antwoord = weigering(TERUGREKEN_WEIGERING, [])
+    assert antwoord == TERUGREKEN_ANTWOORD
+    assert antwoord != WEIGER_ANTWOORD
+    assert "valt buiten wat ik kan beantwoorden" not in antwoord
+    assert TERUGREKEN_MELDING in antwoord
+
+
+@pytest.mark.parametrize(
+    "tekst",
+    [
+        "Het weer in 2024 was zonnig.",
+        "Het weer morgen valt buiten wat ik kan beantwoorden.",
+        "Het weer wordt in de krant soms onderdrukt genoemd, maar daar kan ik geen antwoord op geven.",
+        "Daar kan ik geen antwoord op geven.",
+        "Deze cel is onderdrukt, in 2024/25.",
+        "Je kunt dit uitrekenen met een rekenmachine, in 2024.",
+    ],
+)
+def test_buiten_domeinweigering_blijft_de_vaste_weigering(tekst):
+    assert weigering(tekst, []) == WEIGER_ANTWOORD
+
+
+def test_run_vervangt_een_terugreken_weigering(monkeypatch):
+    text, events = _run(
+        monkeypatch,
+        "Bereken de onderdrukte cel van de mbo-studenten in 2024/25 uit het totaal.",
+        [StreamResult(text=TERUGREKEN_WEIGERING, tool_calls=[])],
+    )
+    assert text == TERUGREKEN_ANTWOORD
+    assert events[-1]["content"] == TERUGREKEN_ANTWOORD
+    assert "valt buiten wat ik kan beantwoorden" not in events[-1]["content"]
     assert events[-1]["vast"] is True
 
 

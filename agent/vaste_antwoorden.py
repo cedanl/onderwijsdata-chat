@@ -8,6 +8,9 @@ Code beslist, niet het model (#403): ook een langere vraag over -1 krijgt het
 vaste antwoord, en een antwoord met feiten zonder enige opgehaalde data (een
 verzonnen wedstrijddatum) wordt de vaste weigering, ook als het model niet weigert.
 
+Een terechte weigering om een onderdrukte cel terug te rekenen (#1265) is geen weigering van een vraag buiten
+het domein: die krijgt een eigen vast antwoord (#1469), niet `WEIGER_ANTWOORD`.
+
 Een vraag over po, so of vo krijgt de vaste scope-uitleg (BEV-12): het model gaf op "groep 8"
 de tooltaal door ("De tool weigerde mijn selectie") zonder de reden in gewone taal.
 """
@@ -18,6 +21,7 @@ import re
 from core.sentinels import BETEKENIS
 from tools import scopeprofiel
 from tools.ho_markers import noemt_vo_doorstroom
+from tools.terugrekenen import MELDING as TERUGREKEN_MELDING
 
 from .selectie import data_keys
 
@@ -60,6 +64,18 @@ WEIGER_ANTWOORD = (
     "- Hoeveel eerstejaars had de Hogeschool Utrecht in 2024/25?\n"
     "- Hoe ontwikkelde het aantal wo-studenten zich de afgelopen vijf jaar?\n"
     "- Welke hbo-opleidingen hebben de meeste deeltijdstudenten?"
+)
+
+# Een weigering om een onderdrukte cel terug te rekenen (#1265, #1469): de vraag gaat wel over open onderwijsdata.
+# Smal: de tekst moet zowel de onderdrukking als het (terug)rekenen noemen.
+_ONDERDRUKT = re.compile(r"\bonderdrukt\w*", re.IGNORECASE)
+_REKENEN = re.compile(r"\b(?:terug|uit)?reken\w*", re.IGNORECASE)
+
+TERUGREKEN_ANTWOORD = (
+    f"{TERUGREKEN_MELDING}\n\n"
+    "Een cel die de bron onderdrukt, is bewust weggelaten, bijvoorbeeld omdat het aantal te klein is om te publiceren. "
+    "Haal je de zichtbare cellen van het totaal af, dan reconstrueer je precies die waarde. Dat doet deze chat niet. "
+    "De zichtbare cellen, het totaal en het aandeel dat daaruit volgt kan ik je wel laten zien."
 )
 
 # Een vraag over een vo-school (#549): de scope is mbo/hbo/wo (#355). Geen cijfers, en niet "de bron bestaat niet".
@@ -176,11 +192,14 @@ def weigering(tekst: str, tool_calls: list[dict], eerder_gesprek: bool = False) 
 
     Uitzondering: de verwijzing voor ho-uitval (Factsheet Studiesucces van de Vereniging Hogescholen)
     blijft staan, ook met een jaartal; met een eigen percentage of een weigerzin wordt het `HO_UITVAL_ANTWOORD`.
+    Een weigering om een onderdrukte cel terug te rekenen wordt het `TERUGREKEN_ANTWOORD`, ook met een jaartal (#1469).
     """
     if tool_calls:
         return None
     if all(patroon.search(tekst) for patroon in _HO_UITVAL_VERWIJZING):
         return HO_UITVAL_ANTWOORD if _PERCENTAGE.search(tekst) or _WEIGERING.search(tekst) else None
+    if _ONDERDRUKT.search(tekst) and _REKENEN.search(tekst):
+        return TERUGREKEN_ANTWOORD
     if _WEIGERING.search(tekst) or (not eerder_gesprek and _GETAL.search(tekst)):
         return WEIGER_ANTWOORD
     return None
