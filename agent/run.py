@@ -83,6 +83,7 @@ from .uitgangspunt import met_uitgangspunt
 from .vaste_antwoorden import (
     SCOPE_UITLEG,
     SENTINEL_ANTWOORD,
+    TERUGREKEN_ANTWOORD,
     VO_ANTWOORD,
     WEIGER_ANTWOORD,
     scope_uitleg,
@@ -704,7 +705,7 @@ def _leeg_antwoord(result: LoopResult) -> str:
 
 # Vaste antwoorden uit code: ze rusten niet op de data van de beurt, dus ook geen bronnen eronder.
 # Een weigering komt nu alleen zonder tools (dus zonder bronnen), maar hoort er ook met tools bij.
-_VASTE_ANTWOORDEN = frozenset({WEIGER_ANTWOORD, SCOPE_UITLEG})
+_VASTE_ANTWOORDEN = frozenset({WEIGER_ANTWOORD, SCOPE_UITLEG, TERUGREKEN_ANTWOORD})
 _ZONDER_BRONNEN = frozenset({INGEHOUDEN, LEEG_ANTWOORD, GEWEIGERD_ANTWOORD, *_VASTE_ANTWOORDEN})
 # Teksten die helemaal uit code komen, zonder model als schrijver: de frontend noemt er geen model onder (#565).
 # Code beslist op de eindtekst: een modelantwoord waar zo'n zin in staat, is niet gelijk en houdt het label.
