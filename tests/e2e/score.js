@@ -30,6 +30,18 @@ import { altijdFout, mustCallFouten, toetsMustCall } from './toolasserties.js'
 import { formulierFouten, toetsFormulier } from './formulierasserties.js'
 import { toetsVervolgvragen, vervolgvraagFouten } from './vervolgasserties.js'
 
+/**
+ * De tools die data teruggeven: een antwoord dat op een van hen rust, noemt zijn getallen niet zonder bron (stap 8). Elke
+ * tool uit het toolregister (tools/schemas.py) staat hier of in GEEN_DATATOOLS in score-unit.mjs, zodat een nieuwe tool
+ * bewust een kant kiest (#1471, S4: get_maat en compute_kpi ontbraken en gaven "getallen zonder datatool").
+ */
+export const DATATOOLS = Object.freeze([
+  'get_maat', 'get_duo_data', 'get_cbs_data', 'get_rio_data', 'get_rio_instelling', 'query_data', 'run_analysis',
+  'compute_kpi', 'koppel_data', 'get_uwv_vacatures', 'get_vacatures', 'get_ontstane_vacatures', 'get_roa_benchmark',
+  'get_inspectieoordeel', 'get_inspectieoordeel_vo', 'get_mbo_indicatoren', 'get_rendement_mbo', 'get_accreditatie',
+  'get_collegegeld', 'get_wo_personeel', 'get_bestuursfinancien', 'get_studiekeuze',
+])
+
 export function scoreResult(r, ev) {
   const ex = ev.expected
   // Een beurt die op het formulier eindigt, haalt de poorten als de case het formulier verwacht (#1332).
@@ -107,7 +119,7 @@ export function scoreResult(r, ev) {
   }
 
   // 8. Hallucinatie-risico
-  const dataTools = r.toolCalls.filter(t => ['get_duo_data', 'get_cbs_data', 'query_data', 'run_analysis'].includes(t))
+  const dataTools = r.toolCalls.filter(t => DATATOOLS.includes(t))
   const nums = [...new Set((r.content.match(/\b\d[\d.]*\b/g) || []).filter(n => parseFloat(n) > 100))]
   scores.hallucination_risk = dataTools.length === 0 && nums.length > 2
 
@@ -229,5 +241,8 @@ function aanvaardeUitkomst(content, ex) {
 export function scoreWeigering(r, ev) {
   const scores = { ...scoreRefusal(r), poorten: poorten(r, ev.expected) }
   if (ev.expected.must_call !== undefined) scores.must_call = toetsMustCall(r.aanroepen, ev.expected.must_call)
+  // Een term die niet mag, ook bij een weigering: de algemene vaste zin is geen weigering van deze vraag (#1471, punt 5).
+  scores.verboden = Object.fromEntries((ev.expected.must_not_mention || []).map(t => [t, new RegExp(t, 'i').test(r.content || '')]))
+  if (Object.values(scores.verboden).some(Boolean)) scores.total = 0
   return scores
 }

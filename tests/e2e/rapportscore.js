@@ -4,6 +4,20 @@
  * onderzoeksvraag), niet wat het model erover schreef.
  */
 import { onderzoeksvraagVoorstel } from '../../frontend/src/onderzoeksvraagVoorstel.js'
+import { MAX_FIGUREN, aanFiguren } from '../../frontend/src/rapportKeuze.js'
+
+/**
+ * De figuur-ids die de app bij "Genereer rapport" aan laat staan (#993, #1471 S6): elke figuur uit de checklist waarvan
+ * alle beurten aanstaan, met dezelfde regel als de dialoog (aanFiguren in rapportKeuze.js), in de volgorde van de
+ * checklist, zonder dubbele, hoogstens MAX_FIGUREN (zoals agent/rapportselectie.py). `beurten` zijn de beurten die
+ * aanstaan; zonder lijst staan ze allemaal aan. Zonder figuren in de checklist een lege lijst: dan stuurt de harness
+ * geen `figuren` mee en blijft het rapport zoals het was.
+ */
+export function figuurIdsVoor(items, beurten) {
+  const lijst = Array.isArray(items) ? items.filter(i => i && typeof i === 'object') : []
+  const beurtenUit = new Set(Array.isArray(beurten) ? lijst.map(i => i.beurt).filter(b => !beurten.includes(b)) : [])
+  return [...new Set(aanFiguren(lijst, { beurtenUit, figurenUit: new Set() }))].slice(0, MAX_FIGUREN)
+}
 
 /** Het gesprek zoals de app het bij "Genereer rapport" kent: vragen en antwoorden, een afgebroken antwoord gemarkeerd. */
 export function berichten(beurten) {

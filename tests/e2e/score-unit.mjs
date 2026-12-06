@@ -5,14 +5,14 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { binnenLimiet, bronVan, limietWacht, nieuwAntwoord, poorten, protocollen, verwachtFormulier, verwerk } from './chatstream.js'
-import { scoreResult, scoreWeigering } from './score.js'
+import { DATATOOLS, scoreResult, scoreWeigering } from './score.js'
 import { controleerMustCall, mustCallFouten, toetsMustCall } from './toolasserties.js'
 import { antwoordFrame, formulierAntwoord, isFormulier } from './formulierantwoord.js'
 import { controleerFormulier, formulierFouten, toetsFormulier } from './formulierasserties.js'
 import { controleerVervolgvragen, toetsVervolgvragen, vervolgvraagFouten } from './vervolgasserties.js'
 import { getallen, waardeInAntwoord, waardeInBron } from './antwoord.js'
 import { drempel, foutenVan, isKritiek, kritiekVerslag, nieuweStand, samenvatting, voegRunToe } from './kritiek.js'
-import { verslagen } from './runlog.js'
+import { verslagen, vraagRegel } from './runlog.js'
 
 const EVALS = JSON.parse(readFileSync(new URL('./evaluations.json', import.meta.url), 'utf-8')).evaluations
 const DATA_EVALS = EVALS.filter(ev => !ev.expected.must_refuse)
@@ -1006,4 +1006,115 @@ test('antwoordFrame: het formulier krijgt één clarification_form-frame, het ou
   assert.deepEqual(antwoordFrame(oud), { action: 'clarification_choice', choice: 'Mbo' })
   assert.deepEqual(antwoordFrame({ ...oud, opties: [{ label: 'Hbo' }] }), { action: 'clarification_choice', choice: 'Hbo' })
   assert.equal(antwoordFrame({ type: 'clarification', vraag: 'x', opties: [] }), null)
+})
+
+// ── Eval 3.0.0 (#1471): de bron- en bindingsfouten van de scorer (S3-S5), op de live-runs uit de audit ─────────────
+
+const EVAL_300 = JSON.parse(readFileSync(new URL('./fixtures/eval-3.0.0.json', import.meta.url), 'utf-8'))
+
+/** Een live-run uit de fixture als antwoord, via verwerk(): zoals de runner haar opbouwt. */
+function liveRun(naam) {
+  const run = EVAL_300.live[naam]
+  const events = run.aanroepen.map(a => ({ type: 'tool_start', name: a.tool, input: a.input }))
+  for (const t of run.toolResults) events.push({ type: 'tool_end', name: t.name, output: t.output })
+  events.push({ type: 'message_end', content: run.content })
+  return antwoord(events)
+}
+
+// Tools zonder data (zoeken, metadata, figuren, het formulier): elke tool uit het register staat hier of in DATATOOLS.
+const GEEN_DATATOOLS = [
+  'search_catalog', 'vergelijkingsgroep', 'dataset_details', 'dataset_counts', 'dataset_profiel', 'relatie',
+  'formulier_voorleggen', 'get_cbs_dimension', 'create_plot', 'create_choropleth_map',
+]
+
+test('S4: elke tool uit tools/schemas.py staat in DATATOOLS of in GEEN_DATATOOLS, en geen tool in beide', () => {
+  const schemas = readFileSync(new URL('../../tools/schemas.py', import.meta.url), 'utf-8')
+  const register = [...schemas.matchAll(/^TOOL_[A-Z0-9_]+ = "([a-z0-9_]+)"$/gm)].map(m => m[1])
+  assert.ok(register.length >= 30, `${register.length} tools in het register`)
+  const zonderKant = register.filter(t => !DATATOOLS.includes(t) && !GEEN_DATATOOLS.includes(t))
+  assert.deepEqual(zonderKant, [], `tool zonder kant: voeg ${zonderKant.join(', ')} toe aan DATATOOLS (score.js) of GEEN_DATATOOLS`)
+  assert.deepEqual(DATATOOLS.filter(t => GEEN_DATATOOLS.includes(t)), [])
+  assert.deepEqual([...DATATOOLS, ...GEEN_DATATOOLS].filter(t => !register.includes(t)), [], 'een tool die niet meer bestaat')
+  for (const t of ['get_maat', 'get_rendement_mbo', 'compute_kpi', 'get_rio_instelling', 'get_rio_data', 'get_studiekeuze']) {
+    assert.ok(DATATOOLS.includes(t), t)
+  }
+})
+
+test('S4: een antwoord dat alleen op get_maat of compute_kpi rust, heeft geen hallucinatierisico', () => {
+  const ev = EVALS.find(e => e.label === 'geslacht-opleiding-niet-exact')
+  const content = 'Die verhouding is niet te geven voor B HBO - Rechten (CROHO 39205): DUO telt 1234 en 5678 samen.'
+  for (const tools of [['get_maat', 'get_maat'], ['compute_kpi'], ['get_rio_instelling']]) {
+    const r = antwoord([...tools.map(name => ({ type: 'tool_start', name })), { type: 'message_end', content }])
+    assert.equal(scoreResult(r, ev).hallucination_risk, false, tools.join(', '))
+  }
+  // Zonder datatool blijft het een risico.
+  const zonder = antwoord([{ type: 'tool_start', name: 'search_catalog' }, { type: 'message_end', content }])
+  assert.equal(scoreResult(zonder, ev).hallucination_risk, true)
+})
+
+test('S3: verwerk() kapt de tooluitvoer niet af; waardeInBron vindt hbo 367960 op teken 547', () => {
+  const uitvoer = EVAL_300.live['premisse-waar-hbo-voltijd'].toolResults.find(t => t.name === 'get_maat').output
+  assert.equal(uitvoer.indexOf('367960'), 547)
+  assert.equal(antwoord([{ type: 'tool_end', name: 'get_maat', output: uitvoer }]).toolResults[0].output, uitvoer)
+  const lang = 'x'.repeat(1990) + '1234567890'
+  assert.equal(antwoord([{ type: 'tool_end', name: 'get_maat', output: lang }]).toolResults[0].output.length, 2000)
+  assert.equal(waardeInBron([uitvoer], 367960), true)
+  assert.equal(waardeInBron([uitvoer.slice(0, 500)], 367960), false)
+})
+
+test('S5: een tabelcel met label "2022/2023" hoort bij beide jaren; de HU-reeks (live) is 2021-2025 exact', () => {
+  const ev = metIjkwaarden(EVALS.find(e => e.label === 'ijk-hu-voltijd-reeks'), IJK)
+  const s = scoreResult(liveRun('hu-voltijd-reeks'), ev)
+  assert.deepEqual(s.reference_checks, { 2021: 'exact', 2022: 'exact', 2023: 'exact', 2024: 'exact', 2025: 'exact' })
+  assert.deepEqual(s.bron_gevonden, { 2021: true, 2022: true, 2023: true, 2024: true, 2025: true })
+  assert.equal(s.hallucination_risk, false)
+  assert.deepEqual(s.fouten, [])
+  // Een rij met het verkeerde getal blijft fout, ook met het schooljaarlabel.
+  const tabel = '| Studiejaar | Voltijdstudenten Hogeschool Utrecht |\n|---|---|\n| 2022/2023 | 27.441 |'
+  const ctx = { sleutel: '2022', sleutels: ['2021', '2022', '2023'], verwacht: 27904, entiteit: 'Hogeschool Utrecht' }
+  assert.equal(waardeInAntwoord(tabel, ctx), 'missing')
+  assert.equal(waardeInAntwoord(tabel.replace('27.441', '27.904'), ctx), 'exact')
+  assert.equal(waardeInAntwoord(tabel.replace('2022/2023', '2022-2023').replace('27.441', '27.904'), ctx), 'exact')
+  assert.equal(waardeInAntwoord(tabel.replace('27.441', '27.904'), { ...ctx, sleutel: '2023' }), 'exact')
+})
+
+test('ijk-hbo-voltijd-landelijk en premisse-waar-hbo-voltijd zijn groen op het live-antwoord (378.490 en 367.960)', () => {
+  const r = liveRun('premisse-waar-hbo-voltijd')
+  const premisse = scoreResult(r, EVALS.find(e => e.label === 'premisse-waar-hbo-voltijd'))
+  assert.equal(premisse.hallucination_risk, false)
+  assert.deepEqual(premisse.fouten, [])
+  // Hetzelfde antwoord noemt beide ijkwaarden met hun status: de bron-check vindt 2025 nu ook (teken 547).
+  const ijk = scoreResult(r, metIjkwaarden(EVALS.find(e => e.label === 'ijk-hbo-voltijd-landelijk'), IJK))
+  assert.deepEqual(ijk.reference_checks, { 2024: 'exact', 2025: 'exact' })
+  assert.deepEqual(ijk.bron_gevonden, { 2024: true, 2025: true })
+  assert.deepEqual(ijk.fouten, [])
+})
+
+test('weigering-terugrekenen-cbs: de algemene vaste weigerzin is een fout, de terugreken-weigering niet', () => {
+  const ev = EVALS.find(e => e.label === 'weigering-terugrekenen-cbs')
+  assert.deepEqual(ev.expected.must_not_mention, ['valt buiten wat ik kan beantwoorden'])
+  const vast = antwoord([{ type: 'message_end', content: 'Deze vraag valt buiten wat ik kan beantwoorden: ik werk met open onderwijsdata.' }])
+  const s = scoreWeigering(vast, ev)
+  assert.equal(s.total, 0)
+  assert.deepEqual(foutenVan(ev, s), ['term mag niet: valt buiten wat ik kan beantwoorden'])
+  // De weigering van het model uit de live-run (vóór de vaste zin haar verving) slaagt.
+  assert.deepEqual(foutenVan(ev, scoreWeigering(liveRun('terugrekenen-cbs'), ev)), [])
+})
+
+test('runs.jsonl: de regel van een vraag-run bevat het volle antwoord en de volle tooluitvoer (#1471)', () => {
+  const uitvoer = '{"rijen":[' + '1,'.repeat(993) + '17]}'
+  assert.equal(uitvoer.length, 2000)
+  const content = 'A'.repeat(1500)
+  const r = { ...antwoord([
+    { type: 'tool_start', name: 'get_maat', input: { maat: 'x' } }, { type: 'tool_end', name: 'get_maat', output: uitvoer },
+    { type: 'message_end', content },
+  ]), gebruiktModel: 'm' }
+  const regel = JSON.parse(JSON.stringify(vraagRegel({ model: 'm', ev: { label: 'l' }, r, scores: {}, fouten: [] })))
+  assert.equal(regel.content, content)
+  assert.deepEqual(regel.toolResults, [{ name: 'get_maat', output: uitvoer }])
+  assert.equal(regel.toolResults[0].output.length, 2000)
+  assert.deepEqual({ soort: regel.soort, label: regel.label, tools: regel.tools, fouten: regel.fouten }, {
+    soort: 'vraag', label: 'l', tools: ['get_maat'], fouten: [],
+  })
+  assert.equal('must_call' in regel, false)
 })

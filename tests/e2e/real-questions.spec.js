@@ -26,7 +26,7 @@ import { scoreResult, scoreWeigering } from './score.js'
 import { mustCallFouten } from './toolasserties.js'
 import { laadIjkwaarden, metIjkwaarden } from './ijkwaarden.js'
 import { foutenVan } from './kritiek.js'
-import { legVast } from './runlog.js'
+import { legVast, vraagRegel } from './runlog.js'
 import { controleerAanbod, haalToken } from './chatstream.js'
 import { losseVraag } from './gesprek.js'
 
@@ -60,10 +60,8 @@ test.describe('Productie-vragen (evaluatie)', () => {
         // Op schijf, niet in het geheugen: na een mislukte test begint een nieuwe worker (#753). Met de tools en de
         // bron per aanroep, zodat een latere run de bronkeuze tegen de nulmeting kan leggen (#909); met de uitslag per
         // toolassertie (#1243).
-        legVast({
-          soort: 'vraag', model, gebruikt: r.gebruiktModel, label: ev.label, fouten: foutenVan(ev, scores), tools: r.toolCalls,
-          bronnen: r.bronnen, ...(scores.must_call && { must_call: scores.must_call }),
-        })
+        // Met het volle antwoord en de volle tooluitvoer, zodat een oordeel achteraf niet op 400 tekens hoeft te rusten (#1471).
+        legVast(vraagRegel({ model, ev, r, scores, fouten: foutenVan(ev, scores) }))
         // Een ander model dan het gevraagde: deze run meet niet wat hij noemt, dus de test stopt hier.
         if (r.modelFout) throw new Error(r.modelFout)
 
@@ -120,6 +118,9 @@ test.describe('Productie-vragen (evaluatie)', () => {
           // Integraal weigeren: geen gok, ook niet naast een weigerzin (#36).
           expect(scores.fabricated, `${modelName} noemt getallen zonder bron`).toEqual([])
           expect(scores.refused, `${modelName} weigert niet`).toBe(true)
+          // Een term die niet mag, zoals de algemene vaste weigerzin (#1471).
+          const verboden = Object.entries(scores.verboden || {}).filter(([, gevonden]) => gevonden).map(([term]) => term)
+          expect(verboden, `${modelName} noemt een term die niet mag`).toEqual([])
           // Een datatool die bij deze weigering niet mag (must_call, #1243).
           expect(mustCallFouten(scores.must_call), `${modelName} roept een tool aan die niet mag`).toEqual([])
           continue

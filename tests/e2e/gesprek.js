@@ -5,6 +5,7 @@
  */
 import { WebSocket } from 'ws'
 import { antwoordFrame } from './formulierantwoord.js'
+import { figuurIdsVoor } from './rapportscore.js'
 import { WS_URL, binnenLimiet, modelVanEinde, nieuwAntwoord, protocollen, verwerk } from './chatstream.js'
 
 // Na een message_end kan nog een verduidelijkingsvraag volgen (agent/run.py sluit eerst de
@@ -13,6 +14,8 @@ export const NA_EINDE_MS = 1_000
 export const VRAAG_TIMEOUT_MS = 300_000
 // Zoals REPORT_TIMEOUT_MS in de app (useChat.js): daarna geldt een rapport als mislukt.
 export const RAPPORT_TIMEOUT_MS = 600_000
+// De figuurkeuze van de app voor het rapport: puur, in rapportscore.js (zonder ws, zodat rapport-unit.mjs hem toetst).
+export { figuurIdsVoor }
 
 /**
  * Open een gesprek met `model`; het belooft het gesprek zodra de instellingen verstuurd zijn. `instellingen` komen erbij,
@@ -73,10 +76,16 @@ export function verbind(token, model, url = WS_URL, instellingen = {}) {
 
       /**
        * Het rapport: { spec } bij report_ready, anders { error } of { timeout }. `beurten`: de beurten die aanstaan (#908).
+       * Eerst de checklist: de figuren van de beurten die aanstaan gaan mee als `figuren`, zoals de app ze standaard
+       * aanvinkt (#993, #1471); zonder figuren (of zonder checklist) gaat er geen `figuren` mee.
        * Net als een vraag opnieuw na de wachttijd van de berichtlimiet (#909).
        */
       rapport(opties = {}, timeoutMs = RAPPORT_TIMEOUT_MS) {
-        return binnenLimiet(() => eenRapport(opties, timeoutMs))
+        return binnenLimiet(async () => {
+          const lijst = await gesprek.checklist()
+          const figuren = figuurIdsVoor(lijst.items, opties.beurten)
+          return eenRapport({ ...opties, ...(figuren.length && { figuren }) }, timeoutMs)
+        })
       },
 
       sluit() {
@@ -132,10 +141,11 @@ export function verbind(token, model, url = WS_URL, instellingen = {}) {
       return { ...antwoord, formulieren, ...extra }
     }
 
-    function eenRapport({ onderzoeksvraag, auteur = 'eval', beurten } = {}, timeoutMs) {
+    function eenRapport({ onderzoeksvraag, auteur = 'eval', beurten, figuren } = {}, timeoutMs) {
       const vraag = (onderzoeksvraag || '').trim()
       ws.send(JSON.stringify({
         action: 'generate_report', author: auteur, ...(vraag && { onderzoeksvraag: vraag }), ...(Array.isArray(beurten) && { beurten }),
+        ...(Array.isArray(figuren) && figuren.length && { figuren }),
       }))
       return wacht(timeoutMs, (event, rond) => {
         if (event.type === 'verbroken') return rond({ error: verbroken })

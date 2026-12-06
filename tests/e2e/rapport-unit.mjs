@@ -4,7 +4,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { gesprekFouten, kies, rapportFouten, rapportVerslag, reekslabels, voorstel } from './rapportscore.js'
+import { figuurIdsVoor, gesprekFouten, kies, rapportFouten, rapportVerslag, reekslabels, voorstel } from './rapportscore.js'
 
 const SCENARIOS = JSON.parse(readFileSync(new URL('./rapportscenarios.json', import.meta.url), 'utf-8')).scenarios
 const BIJSTURING = SCENARIOS.find(s => s.label === 'rapport-bijsturing-wo')
@@ -157,4 +157,24 @@ test('elk scenario is een gesprek met een verwachting die de controles kennen', 
       if (Array.isArray(waarde)) for (const p of waarde) new RegExp(p, 'i')
     }
   }
+})
+
+test('figuurIdsVoor: de figuren van de beurten die aanstaan, zoals de app ze aanvinkt, hoogstens 4 (#1471, S6)', () => {
+  const fig = (id, beurten) => ({ id, titel: `Figuur ${id}`, ...(beurten && { beurten }) })
+  const items = [
+    { beurt: 1, vraag: 'UU eerstejaars', figuren: [fig('f1')] },
+    { beurt: 2, vraag: 'HU studenten', figuren: [fig('f2'), fig('f3', [1, 2])] },
+    { beurt: 3, vraag: 'zonder figuur', figuren: [] },
+  ]
+  // Zonder selectie staat alles aan.
+  assert.deepEqual(figuurIdsVoor(items), ['f1', 'f2', 'f3'])
+  // Beurt 1 uit: haar figuur en de figuur die ook op beurt 1 rust, gaan niet mee.
+  assert.deepEqual(figuurIdsVoor(items, [2, 3]), ['f2'])
+  // Hoogstens 4, in de volgorde van de checklist, zonder dubbele.
+  const veel = [{ beurt: 1, figuren: ['a', 'b', 'c', 'b', 'd', 'e'].map(id => fig(id)) }]
+  assert.deepEqual(figuurIdsVoor(veel), ['a', 'b', 'c', 'd'])
+  // Zonder checklist-figuren (of zonder checklist): een lege lijst, dan gaat er geen `figuren` mee.
+  assert.deepEqual(figuurIdsVoor([{ beurt: 1, figuren: [] }]), [])
+  assert.deepEqual(figuurIdsVoor(undefined), [])
+  assert.deepEqual(figuurIdsVoor([{ beurt: 1 }, null]), [])
 })

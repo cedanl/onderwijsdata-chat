@@ -26,6 +26,8 @@ export function foutenVan(ev, scores) {
     ...poorten,
     ...(scores.refused ? [] : ['weigert niet']),
     ...(scores.fabricated?.length ? [`verzonnen getallen: ${scores.fabricated.join(', ')}`] : []),
+    // Een term uit must_not_mention, zoals de algemene vaste weigerzin (#1471).
+    ...Object.entries(scores.verboden || {}).filter(([, gevonden]) => gevonden).map(([term]) => `term mag niet: ${term}`),
     // Een datatool die bij deze weigering niet mag (must_call met min_count 0, #1243).
     ...mustCallFouten(scores.must_call),
   ]

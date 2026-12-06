@@ -190,6 +190,11 @@ run de rij voor de pagina "Betrouwbaarheid per release"; die pagina staat pas op
 script weigert een verslag waarin `gebruikt` bij een model een ander model noemt, en ook een verslag zonder `gebruikt`
 (van een runner van vóór deze controle): daarvan is de herkomst van het model onbekend. Draai zo'n run opnieuw.
 
+Per run staat in `eval_results/runs.jsonl` naast de uitslag ook het volle antwoord (`content`) en de volle tooluitvoer
+(`toolResults`: per tool de naam en de uitvoer zoals de server die stuurt, hoogstens 2000 tekens per tool), zonder
+inkorting door de runner. Zo rust een oordeel achteraf niet op de eerste 400 tekens uit de log. De scorer leest dezelfde
+volle tooluitvoer: een waarde na teken 500 telt als bron (#1471).
+
 **Betrouwbaarheid per release terugzetten.** De pagina `docs/betrouwbaarheid.md` staat niet in de navigatie en niet op de
 site (`exclude_docs` in `mkdocs.yml`), zolang er geen gemeten rij is; het script en de data blijven staan. Terugzetten
 vraagt een `eval:bronwaarheid`-run met de `EVAL_*`-gegevens op een commit van `main`, daarna de rij uit
@@ -257,7 +262,8 @@ selectie (vorm, jaar, maat) kan zo slagen. `expected.must_call` toetst ook de ar
 - **Een ongeldige assertie** (geen lijst, geen toolnaam, een onbekende sleutel, een negatieve of halve `min_count`) laat
   de run falen (`must_call ongeldig: …`), nooit een stille pass. `score-unit.mjs` toetst elke `must_call` in
   `evaluations.json` en dat elke tool erin bestaat.
-- Bij een weigering (`must_refuse`) telt een verboden datatool als fout naast "weigert niet" en "verzonnen getallen".
+- Bij een weigering (`must_refuse`) telt een verboden datatool als fout naast "weigert niet" en "verzonnen getallen",
+  en ook een term uit `must_not_mention` (zoals de algemene vaste weigerzin bij `weigering-terugrekenen-cbs`).
 - **De uitslag per assertie** staat in de log van de run (`Toolasserties: …`), per run in `eval_results/runs.jsonl` en
   per model, vraag en assertie (runs en geslaagd) in `eval_results/must_call-<datum>.json`.
 
