@@ -586,6 +586,7 @@ def test_de_hu_beurt_uitzetten_haalt_vraag_formulier_en_antwoord_weg(met_formuli
     keuze = kies(met_formulier, [1])
     assert keuze == Keuze(frozenset({1}))
 
+    assert keuze.beurten is not None
     uitgave = beperk(met_formulier, keuze.beurten)
     tekst = json.dumps(uitgave, ensure_ascii=False)
 
