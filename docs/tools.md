@@ -544,7 +544,9 @@ Zie [Databronnen begrijpen](product/databronnen.md) voor de beschikbare bronnen.
 Overzicht van één onderwijsinstelling uit RIO, in een vaste route in code: zoek het
 bevoegd gezag op naam (of via de instelling met die naam), volg de hiërarchische
 instellingsrelaties naar de erkende instellingen en van daar naar de vestigingen, geldig op de
-peildatum. Het resultaat noemt het bevoegd gezag, per instelling de vestigingscodes, en
+peildatum. Het resultaat noemt het bevoegd gezag, per instelling de vestigingscodes (`vestigingscodes`) en per
+vestiging code én plaats (`vestigingen_met_plaats`, gesorteerd op code; de plaats staat achter de
+puntkomma in de naam van de vestiging in RIO, en ontbreekt als RIO er geen geeft), en
 `aantallen` (erkenningen = bestuur + instellingen + vestigingen). Lijsten zijn gesorteerd: dezelfde
 registertoestand geeft hetzelfde resultaat. Past de naam op meer besturen, dan komen er
 `kandidaten` in plaats van aantallen. Een bestuur zonder mbo- of ho-instelling (WEB/WHW) valt

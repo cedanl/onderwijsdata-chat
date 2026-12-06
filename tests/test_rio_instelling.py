@@ -518,3 +518,56 @@ def test_een_opgeheven_vo_school_krijgt_geen_fusiemelding(rio):
     assert uit["status"] == "niet_gevonden"
     assert "fusiemelding" not in uit
     assert not any(r.endswith("/instellingsrelaties") for r, _ in nep.aanroepen)
+
+
+def _aeres() -> tuple[dict, dict]:
+    """Aeres Hogeschool (30TX): RIO zet de plaats achter de puntkomma in de naam van de vestiging."""
+    plaatsen = {"30TX00": "Ede", "30TX01": "Dronten", "30TX02": "Almere", "30TX03": "Wageningen", "30TX04": "Nijmegen"}
+    erkenningen = {
+        "40000": _erkenning("40000", "Stichting Aeres", "BEVOEGD_GEZAG", erkenner="HANDELSREGISTER"),
+        "30TX": _erkenning("30TX", "Aeres Hogeschool", "ERKENDE_ONDERWIJSINSTELLING", wet="WHW"),
+        **{c: _erkenning(c, f"Aeres Hogeschool; {p}", "ERKENDE_VESTIGING", wet="WHW") for c, p in plaatsen.items()},
+    }
+    relaties = {
+        "40000": [_relatie("40000", "30TX")],
+        "30TX": [_relatie("40000", "30TX"), *(_relatie("30TX", c) for c in plaatsen)],
+    }
+    return erkenningen, relaties
+
+
+def test_per_vestiging_staan_code_en_plaats_uit_de_erkenning_op_de_peildatum(rio):
+    erkenningen, relaties = _aeres()
+    nep = rio(erkenningen, relaties)
+    uit = _overzicht("Aeres Hogeschool")
+
+    aeres = next(i for i in uit["instellingen"] if i["code"] == "30TX")
+    assert aeres["vestigingen_met_plaats"] == [
+        {"code": "30TX00", "plaats": "Ede"},
+        {"code": "30TX01", "plaats": "Dronten"},
+        {"code": "30TX02", "plaats": "Almere"},
+        {"code": "30TX03", "plaats": "Wageningen"},
+        {"code": "30TX04", "plaats": "Nijmegen"},
+    ]
+    # De bestaande sleutels blijven zoals ze waren.
+    assert aeres["vestigingen"] == 5
+    assert aeres["vestigingscodes"] == ["30TX00", "30TX01", "30TX02", "30TX03", "30TX04"]
+    assert uit["aantallen"]["vestigingen"] == 5
+    # Geen extra RIO-aanroep voor de plaats: elke vestiging is precies één keer gelezen, op de peildatum.
+    gelezen = [a for a in nep.aanroepen if a[0].startswith("erkenningen/30TX0")]
+    assert sorted(a[0] for a in gelezen) == [f"erkenningen/30TX0{i}" for i in range(5)]
+    assert all(a[1] == {"datumGeldigOp": "2026-10-07"} for a in gelezen)
+
+
+def test_de_plaats_is_het_deel_na_de_laatste_puntkomma_en_zonder_puntkomma_staat_er_geen(rio):
+    erkenningen, relaties = _aeres()
+    erkenningen["30TX00"]["volledigeNaam"] = "Aeres Hogeschool; Locatie; Ede "
+    erkenningen["30TX01"]["volledigeNaam"] = "Aeres Hogeschool Dronten"
+    erkenningen["30TX02"]["volledigeNaam"] = "Aeres Hogeschool;"
+    rio(erkenningen, relaties)
+    uit = _overzicht("Aeres Hogeschool")
+
+    per_code = {v["code"]: v for i in uit["instellingen"] for v in i["vestigingen_met_plaats"]}
+    assert per_code["30TX00"] == {"code": "30TX00", "plaats": "Ede"}
+    # Geen puntkomma, of niets erachter: geen verzonnen plaats, en zeker niet de hele naam.
+    assert per_code["30TX01"] == {"code": "30TX01"}
+    assert per_code["30TX02"] == {"code": "30TX02"}
