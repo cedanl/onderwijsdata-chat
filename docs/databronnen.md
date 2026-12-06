@@ -624,14 +624,15 @@ de dag waarop ze zijn nagelezen. In de chat via `get_collegegeld`, één studiej
 
 ---
 
-## Personeel van de universiteiten — UNL, WOPI (achter een vlag, alleen test)
+## Personeel van de universiteiten — UNL, WOPI (achter een vlag, test en playground)
 
 Universiteiten van Nederland (UNL) publiceert jaarlijks het WOPI-personeelsbestand als xlsx met draaitabellen
 ([downloadpagina](https://www.universiteitenvannederland.nl/downloadbare-gegevens-personeel)). Het pakket leest het in
 `onderwijsbronnen.unl`, de chat via `get_wo_personeel`. Alleen wo: voor hbo en mbo
 bestaat geen open personeelsbestand per instelling, en de tool zegt dat bij zo'n vraag.
-- **Achter een vlag:** `ENABLE_WO_PERSONEEL` staat alleen in `manifests/test` aan. UNL zegt niets over hergebruik
-  ("De universiteiten zijn eigenaar van deze gegevens"); playground wacht op een schriftelijk ja van UNL. Er staat geen
+- **Achter een vlag:** `ENABLE_WO_PERSONEEL` staat sinds 6 december 2026 aan in `manifests/test` en
+  `manifests/playground`, op besluit van de gebruiker; production houdt hem uit. UNL zegt niets over hergebruik
+  ("De universiteiten zijn eigenaar van deze gegevens") en heeft hergebruik niet schriftelijk bevestigd. Er staat geen
   data van UNL in de repo: de tests gebruiken een synthetisch bestand met dezelfde XML-vorm
   (`onderwijsbronnen.unl.proefbestand`).
 - **Records, geen cellen:** de lader leest de link naar de nieuwste editie van de pagina (de bestandsnaam verschilt per
@@ -659,7 +660,7 @@ bestaat geen open personeelsbestand per instelling, en de tool zegt dat bij zo'n
 | Eigenschap | Details |
 |------------|---------|
 | Toegang | universiteitenvannederland.nl, downloadpagina; hergebruik nog niet bevestigd door UNL |
-| Licentie | Onbekend: de [downloadpagina](https://www.universiteitenvannederland.nl/downloadbare-gegevens-personeel) noemt geen licentie ("De universiteiten zijn eigenaar van deze gegevens"); daarom alleen op test |
+| Licentie | Onbekend: de [downloadpagina](https://www.universiteitenvannederland.nl/downloadbare-gegevens-personeel) noemt geen licentie ("De universiteiten zijn eigenaar van deze gegevens"); UNL heeft hergebruik niet schriftelijk bevestigd; sinds 6 december 2026 aan op test en playground op besluit van de gebruiker, production uit |
 | Inhoud | fte per functiecategorie en vast/tijdelijk (Tabel 1), personen per leeftijdsklasse (Tabel 9), per universiteit |
 | Formaat | xlsx met draaitabellen, één editie per jaar (mei tot november); runtime-cache van 24 uur, geen opslag |
 | Koppeling | BRIN-code (`brincode` in de caches), via het register van de chat |

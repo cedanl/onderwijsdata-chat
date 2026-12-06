@@ -1,8 +1,9 @@
 """Personeel van de universiteiten uit het WOPI-bestand van UNL (#936): fte, of personen per leeftijd, per instelling.
 
 Besluit 05-11 op #731: standaard **zonder** het HOOP-gebied Gezondheid (GEZO) en in **fte**; GEZO alleen op
-uitdrukkelijk verzoek en nooit gemengd. De bron staat achter de vlag `ENABLE_WO_PERSONEEL` (core/config.py), alleen
-aan op test, tot UNL schriftelijk bevestigt dat hergebruik mag.
+uitdrukkelijk verzoek en nooit gemengd. De bron staat achter de vlag `ENABLE_WO_PERSONEEL` (core/config.py), aan
+op test en playground (sinds 6 december 2026, op besluit van de gebruiker; UNL heeft hergebruik niet schriftelijk
+bevestigd), uit op production.
 
 Wat hier in code staat en niet bij het model (ADR-001, epic #191):
 

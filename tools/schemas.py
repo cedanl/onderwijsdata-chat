@@ -1052,7 +1052,7 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
 ]
 
 # Personeel van de universiteiten (WOPI, UNL; #936). Alleen in de toolset met de vlag ENABLE_WO_PERSONEEL (tools/beschikbaarheid.py):
-# tot UNL hergebruik bevestigt, staat de bron alleen op test. De waarden van de enums staan in tools/wo_personeel.py.
+# de bron staat aan op test en playground, uit op production (UNL heeft hergebruik niet schriftelijk bevestigd). De waarden van de enums staan in tools/wo_personeel.py.
 SCHEMA_GET_WO_PERSONEEL: dict[str, Any] = {
     "type": "function",
     "function": {
