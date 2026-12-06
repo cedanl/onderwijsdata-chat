@@ -117,19 +117,66 @@ def gebruikersvragen(session: dict) -> list[str]:
 _FORMULIERREGEL_EINDE = "; of anders)"
 
 
+def _regels(tekst: object) -> list[str]:
+    return [r.strip() for r in tekst.splitlines() if r.strip()] if isinstance(tekst, str) else []
+
+
+def _formulieropties(tekst: object) -> list[set[str]]:
+    """Per regel van een formulier (`formulier.als_tekst`: "Vraag (A; B; of anders)") de labels van de opties; leeg als
+    `tekst` geen formulier is. Het haakje dat de opties opent zoekt terug vanaf het slothaakje, zodat een haakje in een
+    label of in de vraag meetelt."""
+    uit: list[set[str]] = []
+    for regel in _regels(tekst):
+        if not regel.endswith(_FORMULIERREGEL_EINDE):
+            return []
+        diepte = 0
+        for i in range(len(regel) - 1, -1, -1):
+            diepte += {")": 1, "(": -1}.get(regel[i], 0)
+            if diepte == 0:
+                break
+        else:
+            return []
+        uit.append({o.strip() for o in regel[i + 1 : -len(_FORMULIERREGEL_EINDE)].split("; ") if o.strip()})
+    return uit
+
+
 def is_formulier_tekst(tekst: object) -> bool:
     """Is dit de tekst van een verduidelijkingsformulier (`formulier.als_tekst`): elke regel eindigt op "; of anders)"."""
-    regels = [r.strip() for r in tekst.splitlines() if r.strip()] if isinstance(tekst, str) else []
-    return bool(regels) and all(r.endswith(_FORMULIERREGEL_EINDE) for r in regels)
+    return bool(_formulieropties(tekst))
+
+
+def is_formulierantwoord(antwoord: object, formuliertekst: object) -> bool:
+    """Is `antwoord` het antwoord op dit formulier (`formulier.tekst`), en geen nieuwe vraag van de gebruiker.
+
+    Een antwoord heeft per zichtbare vraag een regel "Kop: keuze", dus hoogstens zoveel regels als het formulier, en
+    minstens één regel begint met een optie van het formulier (de rest mag vrije tekst bij "Anders" zijn). De gebruiker
+    mag een open formulier laten liggen en een nieuwe vraag typen; ook een vraag met een dubbele punt ("Even iets anders:
+    …") is zo'n vraag. Bij twijfel geldt het bericht als vraag: een beurt te veel is een extra regel in de checklist, een
+    ingeslikte vraag verbergt haar data onder een andere beurt.
+    """
+    opties = _formulieropties(formuliertekst)
+    regels = _regels(antwoord)
+    if not opties or not regels or len(regels) > len(opties):
+        return False
+    labels = set().union(*opties)
+    met_optie = False
+    for regel in regels:
+        kop, scheiding, waarde = regel.partition(": ")
+        if not scheiding or not kop.strip() or not waarde.strip():
+            return False
+        met_optie = met_optie or any(waarde == label or waarde.startswith(f"{label}, ") for label in labels)
+    return met_optie
 
 
 def oorspronkelijke_vragen(session: dict) -> dict[int, int]:
     """Per vraagnummer van `gebruikersvragen` (1-based) het nummer van de vraag die de gebruiker echt stelde.
 
     Het antwoord op een formulier is een gebruikersbericht, maar geen nieuwe vraag: het volgt op de assistentbeurt met de
-    formuliertekst (de toolberichten van het modelformulier ertussen tellen niet). Dat antwoord verwijst naar de vraag
-    waarop het formulier volgde, ook als die zelf een antwoord was (een tweede formulier). Alleen uit de berichtvolgorde,
-    dus ook voor een heropend gesprek, zonder sessieveld; de nummering van `gebruikersvragen` blijft zoals ze was.
+    formuliertekst (de toolberichten van het modelformulier ertussen tellen niet) en heeft de vorm van een antwoord
+    (`is_formulierantwoord`); een nieuwe vraag na een formulier dat de gebruiker liet liggen, blijft een eigen vraag. Dat
+    antwoord verwijst naar de vraag waarop het formulier volgde, ook als die zelf een antwoord was (een tweede formulier).
+    Alleen uit de berichtvolgorde en de tekst, dus ook voor een heropend gesprek, zonder sessieveld; de nummering van
+    `gebruikersvragen` blijft zoals ze was.
     """
     wortels: dict[int, int] = {}
     nummer = 0
@@ -137,7 +184,7 @@ def oorspronkelijke_vragen(session: dict) -> dict[int, int]:
     for bericht in session.get("messages") or []:
         if is_vraag(bericht):
             nummer += 1
-            na_formulier = is_formulier_tekst(vorige_assistent) and nummer > 1
+            na_formulier = nummer > 1 and is_formulierantwoord(bericht["content"], vorige_assistent)
             wortels[nummer] = wortels[nummer - 1] if na_formulier else nummer
             vorige_assistent = None
         elif bericht.get("role") == "assistant":

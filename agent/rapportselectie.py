@@ -14,6 +14,8 @@ waarop het formulier volgde. Die vraag is de beurt in de checklist (`session_dat
 berichtvolgorde, dus ook na heropenen en voor gesprekken van vóór deze regel). De nummers van `data_vraag` en van
 `gebruikersvragen` blijven zoals ze zijn; alleen de checklist, `kies` en `beperk` rekenen met de oorspronkelijke vraag.
 Zet de gebruiker die beurt uit, dan gaan het formulier en zijn antwoord mee weg.
+Een nieuwe vraag na een formulier dat de gebruiker liet liggen, is geen antwoord en blijft een eigen beurt
+(`session_data.is_formulierantwoord`); bij twijfel geldt een bericht als vraag.
 
 **Een bron zonder tabel in de store** (`session_data.BEWIJSTOOLS`, #1077) heeft geen key; haar bewijs draagt het nummer van de
 vraag waarbij het ontstond. Zo staat een beurt met alleen zo'n bron in de checklist, met haar bronregel, en gaat haar bewijs

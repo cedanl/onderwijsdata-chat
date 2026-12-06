@@ -21,7 +21,7 @@ from agent import beurtbewijs, figuurstappen, formulier, rapportselectie, report
 from agent.loop import LoopResult, ToolCall
 from agent.rapportselectie import LEGE_SELECTIE, VEROUDERDE_SELECTIE, Keuze, beperk, beurten_met_data, kies
 from agent.report import RapportGeweigerd
-from agent.session_data import gebruikersvragen, record_data_key, record_rekenbewijs
+from agent.session_data import gebruikersvragen, is_formulierantwoord, record_data_key, record_rekenbewijs
 from core.errors import Gebruikersfout
 from routes import chat
 from tools import store
@@ -654,3 +654,23 @@ def test_een_echt_formulierantwoord_hoort_bij_de_vraag_ervoor(zijsprong_na_formu
     s = zijsprong_na_formulier(antwoord)
 
     assert [(i["beurt"], i["vraag"]) for i in beurten_met_data(s)] == [(1, _V_UU)]
+
+
+def test_een_label_met_haakjes_en_meerdere_keuzes_worden_herkend():
+    form = formulier.maak(
+        [
+            formulier.vraag(
+                "maat", "Wat tel je (per jaar)?", [{"label": "Personen (uniek)"}, {"label": "Inschrijvingen"}]
+            ),
+            formulier.vraag(
+                "vorm", "Welke vormen?", [{"label": "Voltijd"}, {"label": "Deeltijd"}], kop="Vorm", meerdere=True
+            ),
+        ]
+    )
+    tekst = formulier.als_tekst(form)
+
+    assert is_formulierantwoord("Maat: Personen (uniek)\nVorm: Voltijd, Deeltijd", tekst)
+    assert is_formulierantwoord("Maat: alleen eerstejaars\nVorm: Deeltijd, en duaal", tekst)
+    assert not is_formulierantwoord("Maat: alleen eerstejaars", tekst)
+    assert not is_formulierantwoord("Maat: Personen\nVorm: Voltijd\nJaar: 2024", tekst)
+    assert not is_formulierantwoord("Maat: Personen (uniek)", "Welke telling bedoel je?")
