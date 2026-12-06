@@ -496,9 +496,14 @@ _HU_LAAD = {"name": TOOL_GET_DUO_DATA, "arguments": {"dataset_id": "p01hoinges",
 def _formulier_tekst() -> str:
     form = formulier.maak(
         [
-            formulier.vraag("telling", "Wat tel je?", [{"label": "Personen"}, {"label": "Inschrijvingen"}], kop="Telling"),
             formulier.vraag(
-                "vorm", "Welke opleidingsvorm?", [{"label": "Alle vormen samen"}, {"label": "Voltijd"}], kop="Opleidingsvorm"
+                "telling", "Wat tel je?", [{"label": "Personen"}, {"label": "Inschrijvingen"}], kop="Telling"
+            ),
+            formulier.vraag(
+                "vorm",
+                "Welke opleidingsvorm?",
+                [{"label": "Alle vormen samen"}, {"label": "Voltijd"}],
+                kop="Opleidingsvorm",
             ),
         ]
     )
