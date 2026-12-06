@@ -5,6 +5,9 @@ antwoord verkeerd leest. De app komt uit de fabriek met de documentatie aan en e
 catch-all van de SPA in het schema had kunnen komen.
 """
 
+import tomllib
+from pathlib import Path
+
 import pytest
 
 from core.foutmeldingen import ONGELDIGE_INVOER
@@ -50,7 +53,9 @@ def test_er_is_een_bron_voor_de_appversie(monkeypatch):
     monkeypatch.setattr(Config, "APP_VERSION", "9.8.7")
     assert app_versie(Config.APP_VERSION) == "9.8.7"
     monkeypatch.setattr(Config, "APP_VERSION", None)
-    assert app_versie(Config.APP_VERSION).startswith("2.") and "+dev" in app_versie(Config.APP_VERSION)
+    with open(Path(__file__).resolve().parent.parent / "pyproject.toml", "rb") as bestand:
+        pyproject_versie = tomllib.load(bestand)["project"]["version"]
+    assert app_versie(Config.APP_VERSION).startswith(f"{pyproject_versie}+dev")
 
 
 def test_het_schema_noemt_de_release_uit_het_chart(monkeypatch):
