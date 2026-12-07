@@ -31,7 +31,7 @@ def vaste_figuren(monkeypatch, *figuren: tuple[str, str | None]) -> None:
         )
     )
 
-    async def maak(session, ids, stop_event=None):
+    async def maak(session, ids, stop_event=None, soorten=None):
         return vast
 
     monkeypatch.setattr(report, "maak_figuren", maak)

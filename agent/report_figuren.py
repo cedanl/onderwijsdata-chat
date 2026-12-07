@@ -10,6 +10,10 @@ client en wordt nooit gelezen.
 Een stap die niet meer lukt (data weg, een fout in het script, een lege figuur) valt weg met een vaste regel in het
 voorbehoud (`NIET_OPNIEUW`); het rapport wordt daarom niet geweigerd.
 
+Koos de gebruiker een ander grafiektype (#996), dan tekent de server de stap opnieuw met dat type
+(`figuursoort.herteken`): dezelfde tool, key en kolommen, alleen het type en de assen die erbij horen anders. Het bewijs
+en de beschrijving komen dan uit de nieuwe figuur; lukt ze niet, dan valt ze weg zoals hierboven.
+
 Het model krijgt elke vaste figuur als beschrijving uit code (`beschrijf`): titel, soort, reeksen of knopen en
 waarden. De waarden zijn bewijs voor de controles van het rapport; de titel is tekst van het model in de chat en is
 dat niet (#211). Net als bij een toolresultaat telt een getal dat niet van de data afhangt niet (#410, CH-27), en
@@ -32,7 +36,7 @@ from tools import analysis, dispatch, fouten, store
 from tools.afhankelijkheid import SCRIPTCONSTANTEN
 from tools.schemas import TOOL_RUN_ANALYSIS
 
-from . import figuurstappen, grounding
+from . import figuursoort, figuurstappen, grounding
 from .rapportselectie import MAX_FIGUREN
 from .selectie import stapkeys
 
@@ -70,12 +74,19 @@ class VasteFiguren:
         return [NIET_OPNIEUW] * self.mislukt
 
 
-async def maak_figuren(session: dict, ids: tuple[str, ...], stop_event: asyncio.Event | None = None) -> VasteFiguren:
+async def maak_figuren(
+    session: dict,
+    ids: tuple[str, ...],
+    stop_event: asyncio.Event | None = None,
+    soorten: dict[str, str] | None = None,
+) -> VasteFiguren:
     """De gekozen figuren, opnieuw gemaakt in de volgorde van het gesprek; hoogstens `MAX_FIGUREN`.
 
     Een id zonder stap in deze sessie telt als mislukt, net als een stap die niet opnieuw lukt. Na een stop begint
-    geen volgende figuur meer; wie `stop_event` meegaf, kijkt daarna zelf of het rapport doorgaat.
+    geen volgende figuur meer; wie `stop_event` meegaf, kijkt daarna zelf of het rapport doorgaat. `soorten` geeft per
+    id het grafiektype dat de gebruiker koos (#996); een figuur zonder blijft zoals in de chat.
     """
+    soorten = soorten or {}
     if not ids:
         return VasteFiguren()
     gekozen = [s for s in figuurstappen.stappen(session) if s["id"] in ids][:MAX_FIGUREN]
@@ -84,21 +95,27 @@ async def maak_figuren(session: dict, ids: tuple[str, ...], stop_event: asyncio.
     for stap in gekozen:
         if stop_event is not None and stop_event.is_set():
             break
-        gemaakt.append(await asyncio.to_thread(_opnieuw, stap))
+        gemaakt.append(await asyncio.to_thread(_opnieuw, stap, soorten.get(stap["id"])))
     figuren = [f for f in gemaakt if f is not None]
     mislukt = min(len(ids), MAX_FIGUREN) - len(figuren)
-    logger.info("RAPPORT vaste figuren  gekozen=%d  gemaakt=%d  mislukt=%d", len(ids), len(figuren), mislukt)
+    logger.info(
+        "RAPPORT vaste figuren  gekozen=%d  gemaakt=%d  mislukt=%d  ander_type=%d",
+        len(ids),
+        len(figuren),
+        mislukt,
+        len(soorten),
+    )
     return VasteFiguren(tuple(figuren), mislukt)
 
 
-def _opnieuw(stap: dict) -> VasteFiguur | None:
-    """De figuur van een stap, opnieuw uitgevoerd; None als dat niet lukt."""
+def _opnieuw(stap: dict, soort: str | None = None) -> VasteFiguur | None:
+    """De figuur van een stap, opnieuw uitgevoerd, in het gekozen type als dat er is; None als dat niet lukt."""
     if stap.get("tool") not in figuurstappen.FIGUURTOOLS:
         # Alleen de server schrijft stappen, en alleen van figuurtools: een andere tool draait het rapport nooit.
         logger.warning("RAPPORT vaste figuur  mislukt=geen figuurtool")
         return None
     try:
-        return _maak(stap)
+        return _maak(figuursoort.herteken(stap, soort) if soort else stap)
     except Exception as e:  # een figuur die niet terugkomt, valt weg; het rapport gaat door
         # De fouttekst kan modeltekst of argumenten citeren (#502): op WARNING alleen het fout-ID, de rest op DEBUG.
         logger.warning("RAPPORT vaste figuur  tool=%s  mislukt=uitzondering", stap["tool"])

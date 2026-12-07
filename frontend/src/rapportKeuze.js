@@ -108,3 +108,41 @@ export function voortbouwNotitie(item, items) {
   const vragen = (item.bouwt_voort_op ?? []).map(n => items.find(i => i.beurt === n)?.vraag).filter(Boolean)
   return vragen.length ? `Bouwt voort op “${vragen.map(kort).join('”, “')}”. Die bron blijft vermeld.` : null
 }
+
+// The chart type of each figure (#996). The server sends the types that fit its data (`opties`, each with its Dutch
+// label), the type the chat drew (`soort`, the default) and the recommended type with its reason (`aanbevolen`). The
+// rules live on the server alone: this file only shows what it sent and sends back what differs from the chat.
+
+// The options as the server sent them; anything without a type or a label is left out.
+export const soortOpties = figuur =>
+  (Array.isArray(figuur?.opties) ? figuur.opties : []).filter(o => typeof o?.soort === 'string' && typeof o.label === 'string')
+
+// A choice needs two options, and the chat's own type among them (it is the default).
+export function heeftSoortkeuze(figuur) {
+  const opties = soortOpties(figuur)
+  return opties.length >= 2 && opties.some(o => o.soort === figuur.soort)
+}
+
+// The type in the select: what the user picked, otherwise the type the chat drew.
+export const gekozenSoort = (figuur, soorten) => soorten.get(figuur.id) ?? figuur.soort
+
+// "Aanbevolen: Lijngrafiek, omdat de as schooljaren/jaren is." The reason is the server's "omdat …" clause.
+export function aanbevolenRegel(figuur) {
+  const aanbevolen = figuur?.aanbevolen
+  const optie = soortOpties(figuur).find(o => o.soort === aanbevolen?.soort)
+  return optie && typeof aanbevolen.reden === 'string' && aanbevolen.reden ? `Aanbevolen: ${optie.label}, ${aanbevolen.reden}.` : null
+}
+
+// What goes to the server: per figure that is on, a type from its options that differs from the chat's. A figure the
+// user switched off, or set back to its own type, sends nothing, so the report is the same as without a choice.
+export function teVersturenSoorten(items, figurenAan, soorten) {
+  const anders = items.flatMap(figurenVan).filter(figuur => {
+    const soort = soorten.get(figuur.id)
+    return figurenAan.includes(figuur.id) && heeftSoortkeuze(figuur) && soort !== figuur.soort &&
+      soortOpties(figuur).some(o => o.soort === soort)
+  })
+  return Object.fromEntries(anders.map(figuur => [figuur.id, soorten.get(figuur.id)]))
+}
+
+// The choice with one figure set to a type (a new Map: state is never changed in place).
+export const metSoort = (soorten, id, soort) => new Map(soorten).set(id, soort)

@@ -387,6 +387,11 @@ def test_de_dataversie_van_het_rapport_noemt_geen_uitgezette_bron(sessie, monkey
 # ── Figuren uit het gesprek (#993) ───────────────────────────────────────────
 
 
+def _zonder_soort(figuur: dict) -> dict:
+    """Een figuur van de checklist zonder de velden van het grafiektype (#996): die hebben hun eigen tests."""
+    return {k: v for k, v in figuur.items() if k not in ("soort", "opties", "aanbevolen")}
+
+
 def _stap(naam: str, tool: str, keys: list[str], titel: str = "") -> dict:
     return {"id": naam, "tool": tool, "arguments": {"data_key": keys[0]}, "titel": titel, "keys": keys}
 
@@ -409,7 +414,7 @@ def met_figuren(sessie):
 def test_de_checklist_noemt_de_figuren_bij_de_beurt_van_hun_data(met_figuren):
     items = beurten_met_data(met_figuren)
 
-    assert [i["figuren"] for i in items] == [
+    assert [[_zonder_soort(f) for f in i["figuren"]] for i in items] == [
         [
             {"id": "lijn", "titel": "Inschrijvingen UU", "beurten": [1]},
             {"id": "staaf", "titel": rapportselectie.ZONDER_TITEL, "beurten": [1]},
@@ -427,7 +432,7 @@ def test_een_figuur_noemt_alle_beurten_die_ze_meetrekt(sessie):
 
     [figuur] = [f for i in beurten_met_data(sessie) for f in i["figuren"]]
 
-    assert figuur == {"id": "samen", "titel": "UU naast CBS", "beurten": [1, 2]}
+    assert _zonder_soort(figuur) == {"id": "samen", "titel": "UU naast CBS", "beurten": [1, 2]}
     assert kies(sessie, [], ["samen"]).beurten == frozenset(figuur["beurten"])
 
 
@@ -674,3 +679,130 @@ def test_een_label_met_haakjes_en_meerdere_keuzes_worden_herkend():
     assert not is_formulierantwoord("Maat: alleen eerstejaars", tekst)
     assert not is_formulierantwoord("Maat: Personen\nVorm: Voltijd\nJaar: 2024", tekst)
     assert not is_formulierantwoord("Maat: Personen (uniek)", "Welke telling bedoel je?")
+
+
+# ── Grafiektype per figuur (#996) ────────────────────────────────────────────
+
+
+def _plotstap(naam: str, key: str, **arguments) -> dict:
+    """Een create_plot-stap op `key`; staat die key niet in het gesprek, dan hoort ze bij beurt 1 (de UU)."""
+    keys = list(dict.fromkeys([key, _UU]))
+    return {
+        "id": naam,
+        "tool": TOOL_CREATE_PLOT,
+        "arguments": {"data_key": key, **arguments},
+        "titel": naam,
+        "keys": keys,
+    }
+
+
+def _figuur(sessie: dict, naam: str) -> dict:
+    return next(f for i in beurten_met_data(sessie) for f in i["figuren"] if f["id"] == naam)
+
+
+_LIJN_EN_STAAF = [{"soort": "line", "label": "Lijngrafiek"}, {"soort": "bar", "label": "Staafgrafiek"}]
+
+
+def test_een_figuur_in_de_checklist_noemt_haar_type_de_opties_en_de_aanbeveling(sessie):
+    figuurstappen.voeg_toe(sessie, [_plotstap("trend", _UU, chart_type="auto", x="STUDIEJAAR", y="AANTAL")])
+
+    figuur = _figuur(sessie, "trend")
+
+    assert figuur["soort"] == "line"
+    assert figuur["opties"] == _LIJN_EN_STAAF
+    assert figuur["aanbevolen"] == {"soort": "line", "reden": "omdat de as schooljaren/jaren is"}
+
+
+def test_een_figuur_van_een_script_heeft_geen_opties(met_figuren):
+    figuur = _figuur(met_figuren, "script")
+
+    assert figuur["opties"] == [] and figuur["aanbevolen"] is None and figuur["soort"] is None
+
+
+@pytest.mark.parametrize("is_share", [False, True])
+@pytest.mark.parametrize("x", ["JAAR", "STUDIEJAAR"])
+def test_een_tijdreeks_heeft_nooit_een_taart_in_haar_opties(sessie, x, is_share):
+    store.put("test:tijdreeks996", pd.DataFrame({x: [2022, 2023, 2024], "AANDEEL": [30, 35, 35]}))
+    figuurstappen.voeg_toe(sessie, [_plotstap("tijd", "test:tijdreeks996", x=x, y="AANDEEL", is_share=is_share)])
+
+    figuur = _figuur(sessie, "tijd")
+
+    assert [o["soort"] for o in figuur["opties"]] == ["line", "bar"]
+    assert "pie" not in json.dumps(figuur)
+
+
+def test_een_aandeel_in_hooguit_vijf_delen_mag_een_taart_zijn(sessie):
+    store.put("test:aandeel996", pd.DataFrame({"NIVEAU": ["1", "2", "3", "4"], "AANDEEL": [10, 20, 30, 40]}))
+    figuurstappen.voeg_toe(
+        sessie, [_plotstap("aandeel", "test:aandeel996", x="NIVEAU", y="AANDEEL", is_share=True, chart_type="bar")]
+    )
+
+    figuur = _figuur(sessie, "aandeel")
+
+    assert figuur["soort"] == "bar"
+    assert figuur["opties"] == [{"soort": "bar", "label": "Staafgrafiek"}, {"soort": "pie", "label": "Taartdiagram"}]
+    assert figuur["aanbevolen"]["soort"] == "pie"
+
+
+def test_zonder_data_in_de_store_geen_taart_tenzij_de_chat_er_een_tekende(sessie):
+    """Een heropend gesprek: het aantal taartpunten is onbekend."""
+    stap = _plotstap("weg", "test:weg996", x="NIVEAU", y="AANDEEL", is_share=True)
+    figuurstappen.voeg_toe(sessie, [stap, {**stap, "id": "taart", "soort": "pie"}])
+
+    assert _figuur(sessie, "weg")["opties"] == []
+    assert [o["soort"] for o in _figuur(sessie, "taart")["opties"]] == ["bar", "pie"]
+    assert _figuur(sessie, "taart")["soort"] == "pie"
+
+
+def test_een_vastgelegd_type_wint_van_de_argumenten(sessie):
+    """create_plot tekende "auto" als lijn: dat staat in de stap (figuurstappen.leg_vast) en is de standaard."""
+    stap = _plotstap("auto", _UU, x="STUDIEJAAR", y="AANTAL")
+    figuurstappen.voeg_toe(sessie, [{**stap, "soort": "bar"}])
+
+    assert _figuur(sessie, "auto")["soort"] == "bar"
+
+
+@pytest.fixture
+def met_trend(sessie):
+    figuurstappen.voeg_toe(
+        sessie,
+        [
+            _plotstap("trend", _UU, chart_type="line", x="STUDIEJAAR", y="AANTAL"),
+            _stap("script", TOOL_RUN_ANALYSIS, [_VROUW, "analysis:abc"], "Script"),
+        ],
+    )
+    return sessie
+
+
+def test_een_gekozen_type_gaat_mee_in_de_keuze(met_trend):
+    assert kies(met_trend, [1], ["trend"], {"trend": "bar"}) == Keuze(frozenset({1}), ("trend",), {"trend": "bar"})
+    # Het type uit de chat kiezen is ook goed; zonder of leeg is er geen ander type.
+    assert kies(met_trend, [1], ["trend"], {"trend": "line"}).soorten == {"trend": "line"}
+    assert kies(met_trend, [1], ["trend"], {}).soorten == {}
+    assert kies(met_trend, [1], ["trend"]).soorten == {}
+
+
+@pytest.mark.parametrize(
+    "soorten",
+    [
+        {"trend": "pie"},  # niet in de opties
+        {"trend": "kaart"},
+        {"script": "bar"},  # een script heeft geen opties
+        {"onbekend": "bar"},  # geen figuur
+        {"trend": 1},
+        {"trend": None},
+        ["bar"],  # geen object
+        "bar",
+    ],
+    ids=repr,
+)
+def test_een_type_dat_niet_bij_de_figuur_past_wordt_geweigerd(met_trend, soorten):
+    with pytest.raises(Gebruikersfout, match=VEROUDERDE_SELECTIE):
+        kies(met_trend, [1, 2, 3], ["trend", "script"], soorten)
+
+
+def test_een_type_voor_een_figuur_die_niet_gekozen_is_wordt_geweigerd(met_trend):
+    with pytest.raises(Gebruikersfout, match=VEROUDERDE_SELECTIE):
+        kies(met_trend, [1, 2, 3], ["script"], {"trend": "bar"})
+    with pytest.raises(Gebruikersfout, match=VEROUDERDE_SELECTIE):
+        kies(met_trend, None, None, {"trend": "bar"})

@@ -176,6 +176,25 @@ describe('de gekozen beurten meesturen (#908)', () => {
     expect(rapportFrame(ws).figuren).toEqual([])
   })
 
+  it('een ander grafiektype gaat mee als soorten (#996)', async () => {
+    const ws = await mount()
+
+    await act(async () => { chat.generateReport('tester', 'Mijn vraag', [1], ['f1'], { f1: 'bar' }) })
+
+    expect(rapportFrame(ws)).toEqual({
+      action: 'generate_report', author: 'tester', onderzoeksvraag: 'Mijn vraag', beurten: [1], figuren: ['f1'],
+      soorten: { f1: 'bar' },
+    })
+  })
+
+  it('zonder ander grafiektype gaat er geen soorten mee (#996)', async () => {
+    const ws = await mount()
+
+    await act(async () => { chat.generateReport('tester', 'Mijn vraag', [1], ['f1'], {}) })
+
+    expect(rapportFrame(ws)).not.toHaveProperty('soorten')
+  })
+
   it('zonder keuze gaat er niets extra mee: het frame is dat van voor de checklist', async () => {
     const ws = await mount()
 

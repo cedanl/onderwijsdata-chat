@@ -43,6 +43,8 @@ _CHART_TYPE_LABELS = {
     "histogram": "Histogram",
     "sankey": "Sankey-diagram",
 }
+# De namen in het rapportvenster (#996): de grafiektypen en de kaart van create_choropleth_map.
+GRAFIEKLABELS = {**_CHART_TYPE_LABELS, "kaart": "Kaart"}
 
 _MARGE = {"t": 60, "b": 50, "l": 70, "r": 20}
 
@@ -140,18 +142,71 @@ def _is_time_axis(col_name: str) -> bool:
     return col_name.upper().removesuffix("_LABEL") in _TIME_KEYWORDS
 
 
-def _infer_chart_type(x: str, num_groups: int = 1, is_share: bool = False) -> str:
-    """Het grafiektype bij chart_type="auto".
+@dataclass(frozen=True)
+class Grafiekkeuze:
+    """Welke grafiektypen bij de data passen, welk ervan de voorkeur heeft en waarom (#996).
 
-    - tijd-as, met of zonder groepen → line (trend);
-    - aandeel → pie bij hooguit 5 groepen, anders bar;
+    `reden` is een bijzin ("omdat …") die achter het label van het aanbevolen type past."""
+
+    opties: tuple[str, ...]
+    aanbevolen: str
+    reden: str
+
+
+# Zoveel taartpunten leest een mens nog; daarboven wordt een aandeel een staafgrafiek.
+MAX_TAARTPUNTEN = 5
+
+
+def grafiekregel(
+    x: str, punten: int | None, is_share: bool = False, stroom: bool = False, kaart: bool = False
+) -> Grafiekkeuze:
+    """De enige lijst regels voor het grafiektype: `auto` in create_plot en het rapportvenster lezen haar allebei.
+
+    - stromen van herkomst naar bestemming → sankey, of staven per bestemming;
+    - een kaart → kaart, of staven per regio;
+    - tijd-as, met of zonder groepen → line (trend), of staven; nooit pie;
+    - aandeel in hooguit `MAX_TAARTPUNTEN` punten → pie, of staven;
     - anders → bar (vergelijking).
+
+    `punten` is het aantal taartpunten (de categorieën, of de groepen bij color_by); None als het niet bekend is: dan
+    geen pie, want of ze passen is niet te zeggen.
     """
+    if stroom:
+        return Grafiekkeuze(("sankey", "bar"), "sankey", "omdat de data stromen van herkomst naar bestemming zijn")
+    if kaart:
+        return Grafiekkeuze(("kaart", "bar"), "kaart", "omdat de data per regio zijn")
     if _is_time_axis(x):
-        return "line"
-    if is_share:
-        return "pie" if num_groups <= 5 else "bar"
-    return "bar"
+        return Grafiekkeuze(("line", "bar"), "line", "omdat de as schooljaren/jaren is")
+    if is_share and punten is not None and punten <= MAX_TAARTPUNTEN:
+        return Grafiekkeuze(
+            ("bar", "pie"), "pie", f"omdat de data een aandeel van een geheel zijn, in hooguit {MAX_TAARTPUNTEN} delen"
+        )
+    return Grafiekkeuze(("bar",), "bar", "omdat de data categorieën vergelijken")
+
+
+def taartpunten(data: list[dict], x: str, color_by: str | None = None) -> int:
+    """Het aantal taartpunten: de verschillende groepen bij color_by (op een andere kolom dan x), anders de
+    verschillende categorieën op de x-as."""
+    kolom = color_by if color_by and color_by != x else x
+    return len({row.get(kolom) for row in data})
+
+
+def grafiekkeuze(
+    data: list[dict] | None,
+    x: str,
+    color_by: str | None = None,
+    is_share: bool = False,
+    stroom: bool = False,
+    kaart: bool = False,
+) -> Grafiekkeuze:
+    """De grafiektypen die bij deze data passen (#996); zonder data (None) weet de regel het aantal punten niet."""
+    punten = taartpunten(data, x, color_by) if data is not None else None
+    return grafiekregel(x, punten, is_share, stroom, kaart)
+
+
+def _infer_chart_type(x: str, num_groups: int = 1, is_share: bool = False) -> str:
+    """Het grafiektype bij chart_type="auto", met `num_groups` taartpunten: de aanbeveling van `grafiekregel`."""
+    return grafiekregel(x, num_groups, is_share).aanbevolen
 
 
 def resolve_chart_type(
@@ -161,11 +216,11 @@ def resolve_chart_type(
     color_by: str | None = None,
     is_share: bool = False,
 ) -> str:
-    """Het type dat create_plot tekent; de snippet leest het hier ook, zodat ze niet uiteenlopen (#245)."""
+    """Het type dat create_plot tekent; de snippet leest het hier ook, zodat ze niet uiteenlopen (#245). Bij "auto" de
+    aanbeveling van `grafiekkeuze`, dezelfde als in het rapportvenster (#996)."""
     if chart_type != "auto":
         return chart_type
-    num_groups = len({row.get(color_by) for row in data}) if color_by else 1
-    return _infer_chart_type(x, num_groups, is_share)
+    return grafiekkeuze(data, x, color_by, is_share).aanbevolen
 
 
 GEOJSON_URLS = {

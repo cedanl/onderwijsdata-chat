@@ -258,6 +258,7 @@ async def generate(
     onderzoeksvraag: str | None = None,
     beurten: frozenset[int] | None = None,
     figuren: tuple[str, ...] = (),
+    soorten: dict[str, str] | None = None,
 ) -> ReportSpec:
     """Generate a report from the loaded session data.
 
@@ -268,14 +269,15 @@ async def generate(
     `beurten` are the turns with data the user kept (`rapportselectie.kies`, #908); None is the whole conversation.
     The report then rests on a view of the conversation without the others, so nothing of them reaches it.
     `figuren` are the ids of the figures from the conversation the user chose (#993): they are the report's figures.
+    `soorten` maps a figure id to another chart type the user chose (#996, checked in `rapportselectie.kies`).
     """
     if beurten is None:
-        return await _genereer(session, emit, model, stop_event, author, onderzoeksvraag, figuren)
+        return await _genereer(session, emit, model, stop_event, author, onderzoeksvraag, figuren, soorten)
     uitgave = rapportselectie.beperk(session, beurten)
     logger.info("RAPPORT selectie  beurten=%d  keys=%d", len(beurten), len(uitgave["data_keys"]))
     # Ook wat een tool over "beschikbare data" zegt (tools/fouten.py) gaat alleen over wat in het rapport mag.
     with store.gesprek(lambda: uitgave["data_keys"]):
-        return await _genereer(uitgave, emit, model, stop_event, author, onderzoeksvraag, figuren)
+        return await _genereer(uitgave, emit, model, stop_event, author, onderzoeksvraag, figuren, soorten)
 
 
 async def _genereer(
@@ -286,6 +288,7 @@ async def _genereer(
     author: str | None,
     onderzoeksvraag: str | None,
     figuren: tuple[str, ...] = (),
+    soorten: dict[str, str] | None = None,
 ) -> ReportSpec:
     await herstel_data(session, emit)
     context = build_dataset_context(session)
@@ -299,8 +302,8 @@ async def _genereer(
     # Een KPI of afgeleid getal uit het gesprek is bewijs, alleen als toolresultaat (#397).
     bewijs = rekenbewijs(session)
     context["berekeningen"] = bewijs
-    # De gekozen figuren uit het gesprek, opnieuw gemaakt op de herstelde data (#993).
-    vast = await maak_figuren(session, figuren, stop_event)
+    # De gekozen figuren uit het gesprek, opnieuw gemaakt op de herstelde data (#993), in het gekozen type (#996).
+    vast = await maak_figuren(session, figuren, stop_event, soorten)
     if stop_event is not None and stop_event.is_set():
         raise RapportGeannuleerd
     # De beschrijving van de figuren noemt hun titels (modeltekst uit de chat) en de vragen zijn wat de gebruiker zei:

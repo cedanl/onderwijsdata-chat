@@ -230,6 +230,7 @@ async def _generate_report(
     onderzoeksvraag: str | None = None,
     beurten: frozenset[int] | None = None,
     figuren: tuple[str, ...] = (),
+    soorten: dict[str, str] | None = None,
 ) -> None:
     await emit({"type": "report_generating"})
     stop_event = asyncio.Event()
@@ -247,6 +248,7 @@ async def _generate_report(
                 onderzoeksvraag=onderzoeksvraag,
                 beurten=beurten,
                 figuren=figuren,
+                soorten=soorten,
             )
         await emit({"type": "report_ready", "spec": spec.to_dict()})
     except TimeoutError as e:
@@ -704,10 +706,10 @@ async def _handle_generate_report(
     if await _weiger_te_lang(onderzoeksvraag, emit):
         return current_task
     # De beurten met data die de gebruiker in het rapport hield (#908) en de figuren uit het gesprek die erin komen
-    # (#993): de client wordt niet vertrouwd, dus de selectie wordt tegen het gesprek gecontroleerd, vóór er een run of
-    # een berichtlimiet aan te pas komt.
+    # (#993), met een ander grafiektype per figuur (#996): de client wordt niet vertrouwd, dus de selectie wordt tegen
+    # het gesprek gecontroleerd, vóór er een run of een berichtlimiet aan te pas komt.
     try:
-        keuze = rapportselectie.kies(session, msg.get("beurten"), msg.get("figuren"))
+        keuze = rapportselectie.kies(session, msg.get("beurten"), msg.get("figuren"), msg.get("soorten"))
     except Gebruikersfout as e:
         await emit({"type": "error", "message": str(e), "modelafhankelijk": False})
         return current_task
@@ -726,6 +728,7 @@ async def _handle_generate_report(
                 onderzoeksvraag=onderzoeksvraag or None,
                 beurten=keuze.beurten,
                 figuren=keuze.figuren,
+                soorten=keuze.soorten,
             ),
             emit,
         )
