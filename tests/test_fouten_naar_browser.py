@@ -23,7 +23,15 @@ def _emit_verzamelaar():
 
 def test_rapportfout_lekt_geen_exceptietekst(monkeypatch, caplog):
     async def kapot(
-        session, emit, model=None, stop_event=None, author=None, onderzoeksvraag=None, beurten=None, figuren=()
+        session,
+        emit,
+        model=None,
+        stop_event=None,
+        author=None,
+        onderzoeksvraag=None,
+        beurten=None,
+        figuren=(),
+        soorten=None,
     ):
         raise LEKKENDE_FOUT
 
@@ -38,7 +46,15 @@ def test_rapportfout_lekt_geen_exceptietekst(monkeypatch, caplog):
 
 def test_rapport_gebruikersfout_bereikt_de_gebruiker(monkeypatch):
     async def geweigerd(
-        session, emit, model=None, stop_event=None, author=None, onderzoeksvraag=None, beurten=None, figuren=()
+        session,
+        emit,
+        model=None,
+        stop_event=None,
+        author=None,
+        onderzoeksvraag=None,
+        beurten=None,
+        figuren=(),
+        soorten=None,
     ):
         raise RapportGeweigerd
 
