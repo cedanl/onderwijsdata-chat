@@ -422,6 +422,120 @@ describe('restpunten van de checklist (#1045)', () => {
   })
 })
 
+describe('grafiektype per figuur (#996)', () => {
+  const LIJN = {
+    id: 'f1', titel: 'Instroom per jaar', soort: 'line',
+    opties: [{ soort: 'line', label: 'Lijngrafiek' }, { soort: 'bar', label: 'Staafgrafiek' }],
+    aanbevolen: { soort: 'line', reden: 'omdat de as schooljaren/jaren is' },
+  }
+  const SANKEY = {
+    id: 'f2', titel: 'Doorstroom naar het hbo', soort: 'sankey',
+    opties: [{ soort: 'sankey', label: 'Sankey-diagram' }, { soort: 'bar', label: 'Staafgrafiek' }],
+    aanbevolen: { soort: 'sankey', reden: 'omdat de data stromen van herkomst naar bestemming zijn' },
+  }
+  const SCRIPT = { id: 'f3', titel: 'Eigen analyse', soort: null, opties: [], aanbevolen: null }
+  const MET_SOORTEN = {
+    status: 'klaar',
+    items: [{ ...ITEMS[0], figuren: [LIJN, SANKEY] }, ITEMS[1], { ...ITEMS[2], figuren: [SCRIPT] }],
+  }
+  const keuzes = () => [...container.querySelectorAll('select')]
+  const figuurvakjes = () => [...container.querySelectorAll('.rapport-keuze-figuren input[type="checkbox"]')]
+  const kies = (select, waarde) => act(async () => {
+    select.value = waarde
+    select.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+
+  it('heeft onder elke figuur met keuze een select "Soort grafiek", met het type uit de chat als standaard', async () => {
+    await toon(MET_SOORTEN)
+
+    expect(keuzes()).toHaveLength(2)
+    const [lijn, sankey] = keuzes()
+    expect(lijn.labels[0].textContent).toBe('Soort grafiek')
+    expect(lijn.value).toBe('line')
+    expect(sankey.value).toBe('sankey')
+    expect([...lijn.options].map(o => [o.value, o.textContent])).toEqual([
+      ['line', 'Lijngrafiek (aanbevolen)'], ['bar', 'Staafgrafiek'],
+    ])
+    // De select staat onder de regel van haar figuur, in hetzelfde lijstitem.
+    const item = lijn.closest('li')
+    expect(item.querySelector('.rapport-keuze-figuur').textContent).toBe('Figuur: Instroom per jaar')
+    expect(item.querySelector('label').compareDocumentPosition(lijn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('noemt het aanbevolen type met de reden, als beschrijving van de select', async () => {
+    await toon(MET_SOORTEN)
+
+    const [lijn, sankey] = keuzes()
+    expect(document.getElementById(lijn.getAttribute('aria-describedby')).textContent)
+      .toBe('Aanbevolen: Lijngrafiek, omdat de as schooljaren/jaren is.')
+    expect(document.getElementById(sankey.getAttribute('aria-describedby')).textContent)
+      .toBe('Aanbevolen: Sankey-diagram, omdat de data stromen van herkomst naar bestemming zijn.')
+  })
+
+  it('een figuur zonder keuze zegt dat ze vast is', async () => {
+    await toon(MET_SOORTEN)
+
+    const script = figuurvakjes()[2].closest('li')
+    expect(script.querySelector('select')).toBeNull()
+    expect(script.textContent).toContain('Vaste figuur uit het gesprek')
+  })
+
+  it('een oudere checklist zonder opties toont geen select', async () => {
+    await toon({ status: 'klaar', items: [{ ...ITEMS[0], figuren: [{ id: 'oud', titel: 'Oud' }] }] })
+
+    expect(keuzes()).toHaveLength(0)
+  })
+
+  it('de select staat uit zolang haar figuur uit staat', async () => {
+    await toon(MET_SOORTEN)
+    expect(keuzes()[0].disabled).toBe(false)
+
+    await klik(figuurvakjes()[0])
+
+    expect(keuzes()[0].disabled).toBe(true)
+    expect(keuzes()[1].disabled).toBe(false)
+  })
+
+  it('zonder ander type stuurt Genereer geen soorten mee', async () => {
+    await toon(MET_SOORTEN)
+
+    await klik(genereer())
+
+    expect(onGenereer).toHaveBeenCalledExactlyOnceWith(VOORSTEL, [1, 2, 3], ['f1', 'f2', 'f3'])
+  })
+
+  it('een ander type gaat mee, alleen voor de figuren die anders zijn', async () => {
+    await toon(MET_SOORTEN)
+
+    await kies(keuzes()[1], 'bar')
+    await klik(genereer())
+
+    expect(keuzes()[1].value).toBe('bar')
+    expect(onGenereer).toHaveBeenCalledExactlyOnceWith(VOORSTEL, [1, 2, 3], ['f1', 'f2', 'f3'], { f2: 'bar' })
+  })
+
+  it('terug naar het type uit de chat, of de figuur uit: dan gaat het type niet mee', async () => {
+    await toon(MET_SOORTEN)
+
+    await kies(keuzes()[0], 'bar')
+    await kies(keuzes()[1], 'bar')
+    await kies(keuzes()[0], 'line')
+    await klik(figuurvakjes()[1])
+    await klik(genereer())
+
+    expect(onGenereer).toHaveBeenCalledExactlyOnceWith(VOORSTEL, [1, 2, 3], ['f1', 'f3'])
+  })
+
+  it('een type dat niet in de opties staat, gaat nooit mee', async () => {
+    await toon(MET_SOORTEN)
+
+    await kies(keuzes()[0], 'pie')
+    await klik(genereer())
+
+    expect(onGenereer).toHaveBeenCalledExactlyOnceWith(VOORSTEL, [1, 2, 3], ['f1', 'f2', 'f3'])
+  })
+})
+
 describe('toegankelijkheid van de dialoog (#908)', () => {
   // jsdom rekent geen layout, dus axe meet hier geen contrast; wat het wel ziet (namen, rollen, labels, fieldset,
   // legend, beschrijvingen, aria) faalt op serious en critical, zoals in toegankelijkheidApp.test.js.
@@ -438,6 +552,14 @@ describe('toegankelijkheid van de dialoog (#908)', () => {
     ['met de checklist, ingeklapt op een telefoon', () => KLAAR, true],
     ['met alles uitgezet en de melding', () => KLAAR, false, true],
     ['met figuren (#993)', () => ({ status: 'klaar', items: [{ ...ITEMS[0], figuren: [{ id: 'f1', titel: 'T' }] }, ITEMS[1]] }), false],
+    ['met een grafiektype per figuur (#996)', () => ({
+      status: 'klaar',
+      items: [{ ...ITEMS[0], figuren: [{
+        id: 'f1', titel: 'T', soort: 'line',
+        opties: [{ soort: 'line', label: 'Lijngrafiek' }, { soort: 'bar', label: 'Staafgrafiek' }],
+        aanbevolen: { soort: 'line', reden: 'omdat de as schooljaren/jaren is' },
+      }, { id: 'f2', titel: 'S', soort: null, opties: [], aanbevolen: null }] }, ITEMS[1]],
+    }), true],
     ['met een meegetrokken beurt (#1045)', () => ({ status: 'klaar', items: [ITEMS[0], { ...ITEMS[1], figuren: [{ id: 'f1', titel: 'T', beurten: [1, 2] }] }] }), false],
     ['tijdens het laden', () => ({ status: 'laden', items: [] }), false],
     ['bij een fout', () => ({ status: 'fout', items: [] }), false],

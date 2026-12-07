@@ -249,6 +249,26 @@ describe('de checklist van beurten met data (#908)', () => {
     expect(chat.generateReport).toHaveBeenCalledExactlyOnceWith('tester', WO, [2], [])
   })
 
+  it('een ander grafiektype gaat mee naar het rapport (#996)', async () => {
+    const figuur = {
+      id: 'f1', titel: 'Instroom per jaar', soort: 'line', beurten: [1],
+      opties: [{ soort: 'line', label: 'Lijngrafiek' }, { soort: 'bar', label: 'Staafgrafiek' }],
+      aanbevolen: { soort: 'line', reden: 'omdat de as schooljaren/jaren is' },
+    }
+    const checklist = { ...KLAAR, items: [{ ...KLAAR.items[0], figuren: [figuur] }, KLAAR.items[1]] }
+    await mountChat({ messages: BIJGESTUURD, reportChecklist: checklist })
+    await act(async () => { knop().click() })
+    const select = dialoog().querySelector('select')
+
+    await act(async () => {
+      select.value = 'bar'
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    await act(async () => { dialoogKnop('Maak').click() })
+
+    expect(chat.generateReport).toHaveBeenCalledExactlyOnceWith('tester', WO, [1, 2], ['f1'], { f1: 'bar' })
+  })
+
   it('zonder beurten met data is het veld alles wat er is', async () => {
     await mountChat({ messages: BIJGESTUURD, reportChecklist: { status: 'klaar', items: [] } })
     await act(async () => { knop().click() })

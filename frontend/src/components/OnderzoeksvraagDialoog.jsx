@@ -2,8 +2,9 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { useDialog } from '../hooks/useDialog'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import {
-  GEEN_KEUZE, MAX_FIGUREN, aanBeurten, aanFiguren, figuurLabels, figurenVan, metKeuze, nodigVoor, voortbouwNotitie,
-  wisselBeurt, wisselFiguur,
+  GEEN_KEUZE, MAX_FIGUREN, aanBeurten, aanFiguren, aanbevolenRegel, figuurLabels, figurenVan, gekozenSoort,
+  heeftSoortkeuze, metKeuze, metSoort, nodigVoor, soortOpties, teVersturenSoorten, voortbouwNotitie, wisselBeurt,
+  wisselFiguur,
 } from '../rapportKeuze'
 
 // Before a report (#751): the research question it answers, filled in and open to change (#732). Maak, or Enter
@@ -21,6 +22,11 @@ import {
 // opens, so the figures to switch off are in view, and it stays open as the user switches them off (#1045): it never
 // collapses by itself under the finger. A figure that also reads the data of another turn switches that turn on too,
 // and that turn says which figure needs it (#1045).
+//
+// Under each figure with a choice, a select "Soort grafiek" (#996): the types that fit its data, as the server sent
+// them, with the chat's own type as the default and the recommended one marked, its reason below. The server redraws a
+// figure in the chosen type; only a type that differs from the chat's is sent. A figure with nothing to choose (a
+// script, a scatter plot) says it is a fixed figure. The select is off while its figure is off.
 
 // On a phone the list starts collapsed, so the field is not pushed off the screen (keep in step with styles.css).
 const KLEIN_SCHERM = '(max-width: 600px)'
@@ -29,6 +35,7 @@ const teVeelFiguren = n =>
   `Kies hoogstens ${MAX_FIGUREN} figuren voor het rapport. Nu staan er ${n} aan: zet er figuren uit in de lijst.`
 const ALLEEN_AANGEVINKT = 'Het rapport toont alleen de aangevinkte figuren uit het gesprek en tekent er zelf geen.'
 const GEEN_LIJST = 'De vragen met data konden niet worden opgehaald. Het rapport gebruikt het hele gesprek, zonder figuren.'
+const VASTE_FIGUUR = 'Vaste figuur uit het gesprek'
 
 // The field grows with the question, so all of it shows; max-height in styles.css caps it on a small screen.
 function pasHoogteAan(veld) {
@@ -46,6 +53,7 @@ export default function OnderzoeksvraagDialoog({ voorstel, max, checklist, onGen
   const foutId = useId()
   const [tekst, setTekst] = useState(() => voorstel.slice(0, max))
   const [gekozen, setGekozen] = useState(GEEN_KEUZE)
+  const [soorten, setSoorten] = useState(() => new Map())
   const klein = useMediaQuery(KLEIN_SCHERM)
   const items = checklist?.items ?? []
   const keuze = metKeuze(checklist)
@@ -76,8 +84,12 @@ export default function OnderzoeksvraagDialoog({ voorstel, max, checklist, onGen
   function genereer(e) {
     e.preventDefault()
     if (wacht || fout) return
-    if (keuze) onGenereer(tekst.trim(), aan, figurenAan)
-    else onGenereer(tekst.trim(), undefined)
+    if (!keuze) {
+      onGenereer(tekst.trim(), undefined)
+      return
+    }
+    const anders = teVersturenSoorten(items, figurenAan, soorten)
+    onGenereer(tekst.trim(), aan, figurenAan, ...(Object.keys(anders).length ? [anders] : []))
   }
 
   function onKeyDown(e) {
@@ -116,15 +128,41 @@ export default function OnderzoeksvraagDialoog({ voorstel, max, checklist, onGen
                         </label>
                         {figuren.length > 0 && (
                           <ul className="rapport-keuze-figuren">
-                            {figuren.map(f => (
-                              <li key={f.id}>
-                                <label>
-                                  <input type="checkbox" checked={figurenAan.includes(f.id)}
-                                    onChange={e => { const aangevinkt = e.target.checked; setGekozen(k => wisselFiguur(k, item, f.id, aangevinkt)) }} />
-                                  <span className="rapport-keuze-figuur">Figuur: {labels.get(f.id)}</span>
-                                </label>
-                              </li>
-                            ))}
+                            {figuren.map(f => {
+                              const regel = aanbevolenRegel(f)
+                              const soortId = `${keuzeId}-soort-${f.id}`
+                              return (
+                                <li key={f.id}>
+                                  <label>
+                                    <input type="checkbox" checked={figurenAan.includes(f.id)}
+                                      onChange={e => { const aangevinkt = e.target.checked; setGekozen(k => wisselFiguur(k, item, f.id, aangevinkt)) }} />
+                                    <span className="rapport-keuze-figuur" id={`${soortId}-figuur`}>Figuur: {labels.get(f.id)}</span>
+                                  </label>
+                                  {heeftSoortkeuze(f) ? (
+                                    <div className="rapport-keuze-soort">
+                                      <label className="rapport-keuze-soort-label" id={`${soortId}-label`} htmlFor={soortId}>
+                                        Soort grafiek
+                                      </label>
+                                      {/* The name also says which figure, as each figure has a select of the same name. */}
+                                      <select id={soortId} className="rapport-keuze-soort-veld" value={gekozenSoort(f, soorten)}
+                                        aria-labelledby={`${soortId}-label ${soortId}-figuur`}
+                                        disabled={!figurenAan.includes(f.id)}
+                                        aria-describedby={regel ? `${soortId}-reden` : undefined}
+                                        onChange={e => { const soort = e.target.value; setSoorten(s => metSoort(s, f.id, soort)) }}>
+                                        {soortOpties(f).map(o => (
+                                          <option key={o.soort} value={o.soort}>
+                                            {o.soort === f.aanbevolen?.soort ? `${o.label} (aanbevolen)` : o.label}
+                                          </option>
+                                        ))}
+                                      </select>
+                                      {regel && <span className="rapport-keuze-reden" id={`${soortId}-reden`}>{regel}</span>}
+                                    </div>
+                                  ) : Array.isArray(f.opties) && (
+                                    <span className="rapport-keuze-vast">{VASTE_FIGUUR}</span>
+                                  )}
+                                </li>
+                              )
+                            })}
                           </ul>
                         )}
                       </li>

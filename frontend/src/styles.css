@@ -1691,6 +1691,21 @@ html.dark .db-momentopname--verouderd { background: rgba(180, 83, 9, 0.25); bord
 .rapport-keuze-figuren { list-style: none; margin: 0; padding: 0 0 0 30px; }
 .rapport-keuze-figuren label { padding: 4px 0; }
 .rapport-keuze-figuur { display: block; font-size: .85rem; overflow-wrap: anywhere; }
+/* The chart type of a figure (#996): under its line, in line with its title, the select as wide as the list, so on a
+   phone it never pushes the dialog sideways. A native select with the border of the other fields (--gray-500, 3:1). */
+.rapport-keuze-soort { display: grid; gap: 4px; padding: 0 0 8px 30px; min-width: 0; }
+.rapport-keuze-lijst .rapport-keuze-soort-label {
+  display: block; min-height: 0; padding: 0; cursor: default; font-size: .78rem; color: var(--muted-text);
+}
+.rapport-keuze-soort-veld {
+  width: 100%; max-width: 100%; min-width: 0; padding: 6px 10px; font-size: .85rem;
+  border: 1.5px solid var(--gray-500); border-radius: var(--radius-sm);
+  background: var(--white); color: var(--gray-900); cursor: pointer;
+}
+.rapport-keuze-soort-veld:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+.rapport-keuze-soort-veld:disabled { opacity: .55; cursor: not-allowed; }
+.rapport-keuze-reden, .rapport-keuze-vast { display: block; font-size: .78rem; color: var(--muted-text); overflow-wrap: anywhere; }
+.rapport-keuze-vast { padding: 0 0 6px 30px; }
 .rapport-keuze-fout { margin: 0; padding-left: 8px; border-left: 3px solid #DC2626; font-size: .85rem; font-weight: 600; }
 .export-conversation-btn {
   display: block; padding: 4px 10px;
@@ -2131,7 +2146,7 @@ html.dark .suggested-btn:hover {
     min-width: var(--tap-min); min-height: var(--tap-min);
   }
   .suggested-category-btn, .navbar-cta, .wb-back-btn, .wb-download-btn, .wb-feedback-btn,
-  .sources-link, .export-conversation-btn, .make-rapport-btn, .model-picker select, .answer-bronnen a,
+  .sources-link, .export-conversation-btn, .make-rapport-btn, .model-picker select, .answer-bronnen a, .rapport-keuze-soort-veld,
   .history-btn-bewerken .title-edit-input { min-height: var(--tap-min); }
 
   .disclaimer-link, .message-continue, .instelling-clear-filter, .wb-viewer-fallback-link, .privacy-link {
@@ -2199,7 +2214,7 @@ html.dark .suggested-btn:hover {
 @media (pointer: coarse), (max-width: 1024px) {
   .chat-input, .login-input, .instelling-search, .history-search, .title-edit-input,
   .feedback-question textarea, .feedback-other, .model-picker select,
-  .onderzoeksvraag-veld { font-size: 16px; }
+  .onderzoeksvraag-veld, .rapport-keuze-soort-veld { font-size: 16px; }
   /* Minstens 16 px, maar mee met grotere tekst (#1296): 1,0667rem is 16 px bij de root van 15 px. */
   .chat-input { line-height: 1.5; font-size: max(16px, 1.0667rem); }
 }
