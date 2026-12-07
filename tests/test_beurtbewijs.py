@@ -571,7 +571,17 @@ def test_een_heropend_gesprek_toont_dezelfde_figuren_in_de_checklist(db, monkeyp
     heropend["data_keys"] = [_KEY]
 
     [item] = rapportselectie.beurten_met_data(live)
-    assert item["figuren"] == [{"id": figuurstappen.stappen(live)[0]["id"], "titel": _KAART["title"], "beurten": [1]}]
+    assert item["figuren"] == [
+        {
+            "id": figuurstappen.stappen(live)[0]["id"],
+            "titel": _KAART["title"],
+            "beurten": [1],
+            # Het grafiektype (#996): een kaart kan ook als staven in het rapport.
+            "soort": "kaart",
+            "opties": [{"soort": "kaart", "label": "Kaart"}, {"soort": "bar", "label": "Staafgrafiek"}],
+            "aanbevolen": {"soort": "kaart", "reden": "omdat de data per regio zijn"},
+        }
+    ]
     assert rapportselectie.beurten_met_data(heropend) == rapportselectie.beurten_met_data(live)
     assert figuurstappen.stappen(heropend) == figuurstappen.stappen(live)
 

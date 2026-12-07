@@ -42,15 +42,20 @@ haar figuur staat bij de beurt van de data. Het rapport bevat alleen de figuren 
 `MAX_FIGUREN`); een gekozen figuur trekt de beurten van haar keys mee in de selectie. Welke beurten dat zijn, staat
 per figuur in de checklist (`beurten`, #1045), zodat de app ze aanvinkt en het rapport niet stil rust op een beurt die
 in de checklist uit staat.
+
+**Grafiektype** (#996): per figuur ook het type uit de chat (`soort`), de typen die bij haar data passen (`opties`) en
+het aanbevolen type met de reden (`aanbevolen`), uit `agent.figuursoort`. De gebruiker kiest er een (`soorten`, per
+figuur-id); `kies` laat alleen een type door dat in de opties van een gekozen figuur staat, met dezelfde functie als de
+checklist, zodat ze het eens zijn.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from core.errors import Gebruikersfout
 
-from . import figuurstappen
+from . import figuursoort, figuurstappen
 from .bronvermelding import bronnen_van
 from .datasetcontext import build_recipe, sources_from_recipe
 from .selectie import stapkeys
@@ -77,19 +82,22 @@ ZONDER_TITEL = "Figuur zonder titel"
 
 @dataclass(frozen=True)
 class Keuze:
-    """Wat de gebruiker voor het rapport koos: de beurten (None is het hele gesprek) en de figuren, in volgorde."""
+    """Wat de gebruiker voor het rapport koos: de beurten (None is het hele gesprek), de figuren in volgorde, en per
+    figuur-id een ander grafiektype dan in de chat (#996)."""
 
     beurten: frozenset[int] | None = None
     figuren: tuple[str, ...] = ()
+    soorten: dict[str, str] = field(default_factory=dict)
 
 
 def beurten_met_data(session: dict) -> list[dict]:
     """De checklist van een gesprek: per beurt met data `beurt`, `vraag`, `bronnen`, `bouwt_voort_op` en `figuren`.
 
     `bronnen` zijn de bronregels van de data van die beurt, zoals het rapport ze noemt (catalogustitel en dataset-ID,
-    uit code). `figuren` zijn de figuren van die beurt als `{id, titel, beurten}`, in de volgorde waarin ze ontstonden;
-    `beurten` zijn de gesorteerde nummers van de beurten van al haar keys, haar eigen beurt inbegrepen (#1045). Leeg als
-    het gesprek geen beurten met data heeft, of als niet elke key bij een beurt te plaatsen is.
+    uit code). `figuren` zijn de figuren van die beurt als `{id, titel, beurten, soort, opties, aanbevolen}`, in de
+    volgorde waarin ze ontstonden; `beurten` zijn de gesorteerde nummers van de beurten van al haar keys, haar eigen
+    beurt inbegrepen (#1045); de rest is het grafiektype (`figuursoort.velden`, #996). Leeg als het gesprek geen beurten
+    met data heeft, of als niet elke key bij een beurt te plaatsen is.
     """
     nummers = _vraagnummers(session)
     per_beurt: dict[int, list[str]] = {}
@@ -103,6 +111,7 @@ def beurten_met_data(session: dict) -> list[dict]:
                     "id": stap["id"],
                     "titel": stap.get("titel") or ZONDER_TITEL,
                     "beurten": sorted(_beurten_van(stap, nummers)),
+                    **figuursoort.velden(stap),
                 }
             )
     zonder_tabel = _bewijs_zonder_tabel(session) if nummers else {}
@@ -126,7 +135,7 @@ def beurten_met_data(session: dict) -> list[dict]:
     ]
 
 
-def kies(session: dict, beurten: object, figuren: object = None) -> Keuze:
+def kies(session: dict, beurten: object, figuren: object = None, soorten: object = None) -> Keuze:
     """De beurten en figuren die de gebruiker koos, gecontroleerd tegen het gesprek; de client wordt niet vertrouwd.
 
     `beurten` None betekent het hele gesprek: er is geen selectie gestuurd, of alle beurten staan aan (ook doordat een
@@ -134,12 +143,15 @@ def kies(session: dict, beurten: object, figuren: object = None) -> Keuze:
     checklist; zonder (een oudere client) of leeg komt er geen figuur in het rapport. Een lege selectie, een onbekend
     nummer of id, iets dat geen lijst getallen of ids is, meer dan `MAX_FIGUREN` figuren en een selectie bij een gesprek
     zonder checklist worden geweigerd (`Gebruikersfout`). Onbekende nummers negeren zou stil een ander rapport geven dan
-    de gebruiker op zijn scherm kiest.
+    de gebruiker op zijn scherm kiest. `soorten` (#996) is per gekozen figuur een type uit haar opties; zonder blijft
+    elke figuur zoals in de chat. Een id die niet bij de gekozen figuren hoort, een type buiten haar opties of iets dat
+    geen object is, wordt net zo geweigerd.
     """
     items = beurten_met_data(session) if beurten is not None or figuren else []
     gekozen_figuren = _gekozen_figuren(items, figuren)
+    gekozen_soorten = _gekozen_soorten(items, gekozen_figuren, soorten)
     if beurten is None:
-        return Keuze(None, gekozen_figuren)
+        return Keuze(None, gekozen_figuren, gekozen_soorten)
     if not isinstance(beurten, list) or not all(type(n) is int for n in beurten):
         raise Gebruikersfout(VEROUDERDE_SELECTIE)
     bekend = {item["beurt"] for item in items}
@@ -149,7 +161,7 @@ def kies(session: dict, beurten: object, figuren: object = None) -> Keuze:
     gekozen = set(beurten) | _beurten_van_figuren(session, gekozen_figuren)
     if not gekozen:
         raise Gebruikersfout(LEGE_SELECTIE)
-    return Keuze(None if gekozen == bekend else frozenset(gekozen), gekozen_figuren)
+    return Keuze(None if gekozen == bekend else frozenset(gekozen), gekozen_figuren, gekozen_soorten)
 
 
 def _gekozen_figuren(items: list[dict], figuren: object) -> tuple[str, ...]:
@@ -164,6 +176,19 @@ def _gekozen_figuren(items: list[dict], figuren: object) -> tuple[str, ...]:
     if len(set(figuren)) != len(figuren) or not set(figuren) <= bekend:
         raise Gebruikersfout(VEROUDERDE_SELECTIE)
     return tuple(figuren)
+
+
+def _gekozen_soorten(items: list[dict], figuren: tuple[str, ...], soorten: object) -> dict[str, str]:
+    """De gekozen grafiektypen per figuur-id, gecontroleerd tegen de opties van de checklist; leeg zonder keuze."""
+    if soorten is None or soorten == {}:
+        return {}
+    if not isinstance(soorten, dict):
+        raise Gebruikersfout(VEROUDERDE_SELECTIE)
+    opties = {f["id"]: {o["soort"] for o in f["opties"]} for item in items for f in item["figuren"]}
+    for figuur, soort in soorten.items():
+        if figuur not in figuren or not isinstance(soort, str) or soort not in opties.get(figuur, set()):
+            raise Gebruikersfout(VEROUDERDE_SELECTIE)
+    return dict(soorten)
 
 
 def _beurten_van_figuren(session: dict, ids: tuple[str, ...]) -> set[int]:

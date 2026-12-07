@@ -143,3 +143,14 @@ def test_de_chat_legt_de_stap_vast_als_een_tool_een_figuur_gaf():
     assert [e["type"] for e in events] == ["figure"]
     # Lineage, rekenbewijs en bronregels gaan los van de figuurstappen.
     assert neem_beurtbewijs(sessie)[0] == {}
+
+
+def test_een_grafiek_legt_ook_het_getekende_type_vast():
+    """#996: create_plot zet het type in layout.meta, ook bij "auto"; dat is de standaard in het rapportvenster."""
+    sessie: dict = {}
+    figuur = _figuur()
+    figuur.update_layout(meta={"chart_type": "line"})
+
+    figuurstappen.leg_vast(sessie, TOOL_CREATE_PLOT, {**_PLOT, "chart_type": "auto"}, "ok", figuur)
+
+    assert figuurstappen.stappen(sessie)[0]["soort"] == "line"

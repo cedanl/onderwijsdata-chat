@@ -17,12 +17,21 @@ import pytest
 from agent import figuurstappen, report, report_figuren
 from agent.loop import LoopResult, ToolCall
 from agent.probleem import harde
-from agent.rapportselectie import MAX_FIGUREN, kies
+from agent.rapportselectie import MAX_FIGUREN, beurten_met_data, kies
 from agent.report_figuren import NIET_OPNIEUW, beschrijf, maak_figuren
 from core.config import MAX_REQUEST_BYTES
 from tests.rapportfiguren import figuur_in_gesprek
+from tests.test_plot_sankey import _DOELEN
+from tests.test_plot_sankey import _RIJEN as _DOORSTROOMRIJEN
+from tests.test_plot_sankey import _SANKEY as _DOORSTROOMSANKEY
 from tools import dispatch, store
-from tools.schemas import TOOL_COMPUTE_KPI, TOOL_CREATE_PLOT, TOOL_QUERY_DATA, TOOL_RUN_ANALYSIS
+from tools.schemas import (
+    TOOL_COMPUTE_KPI,
+    TOOL_CREATE_CHOROPLETH_MAP,
+    TOOL_CREATE_PLOT,
+    TOOL_QUERY_DATA,
+    TOOL_RUN_ANALYSIS,
+)
 from tools.store import KeyMeta
 
 _KEY = "duo:p01hoinges:0:sankey993"
@@ -103,7 +112,7 @@ async def _stil(_event):
     pass
 
 
-def _rapport(sessie, monkeypatch, figuren=(), antwoord=None, model_stappen=()):
+def _rapport(sessie, monkeypatch, figuren=(), antwoord=None, model_stappen=(), soorten=None):
     """Het rapport met een nepmodel. Geeft (spec of RapportGeweigerd, wat de lus zag)."""
     gezien: dict = {}
     tekst = json.dumps(antwoord or _ANTWOORD)
@@ -118,7 +127,7 @@ def _rapport(sessie, monkeypatch, figuren=(), antwoord=None, model_stappen=()):
 
     monkeypatch.setattr(report, "tool_loop", lus)
     try:
-        return asyncio.run(report.generate(sessie, _stil, figuren=tuple(figuren))), gezien
+        return asyncio.run(report.generate(sessie, _stil, figuren=tuple(figuren), soorten=soorten)), gezien
     except report.RapportGeweigerd as fout:
         return fout, gezien
 
@@ -439,7 +448,15 @@ def test_een_figuur_van_een_latere_beurt_zonder_data_staat_bij_de_databeurt_en_t
 
     [item] = beurten_met_data(sessie)
     assert item["beurt"] == 1 and item["figuren"] == [
-        {"id": figuur_id, "titel": "Doorstroom mbo-verpleegkundigen naar hbo", "beurten": [1]}
+        {
+            "id": figuur_id,
+            "titel": "Doorstroom mbo-verpleegkundigen naar hbo",
+            "beurten": [1],
+            # Een script heeft geen grafiektype om te kiezen (#996).
+            "soort": None,
+            "opties": [],
+            "aanbevolen": None,
+        }
     ]
     keuze = kies(sessie, [], [figuur_id])
     spec, _ = _rapport(sessie, monkeypatch, figuren=keuze.figuren)
@@ -474,3 +491,160 @@ def test_de_stap_van_een_figuur_staat_in_de_sessie(sessie):
 
     [stap] = figuurstappen.stappen(sessie)
     assert stap["id"] == figuur_id and stap["keys"][0] == _KEY
+
+
+# ── Een ander grafiektype (#996) ─────────────────────────────────────────────
+
+_DOORSTROOM = "duo:p01hoinges:0:doorstroom996"
+
+
+@pytest.fixture
+def doorstroom():
+    """De vaste casus van #995 (tests/test_plot_sankey.py): 13 hbo-opleidingen, samen 695 doorstromers."""
+    store.put(
+        _DOORSTROOM,
+        pd.DataFrame(_DOORSTROOMRIJEN),
+        KeyMeta(bron="duo", dataset="p01hoinges", resource=0, schooljaren=(2023,)),
+    )
+    return {
+        "messages": [
+            {"role": "user", "content": "Naar welke hbo-opleidingen stromen mbo-verpleegkundigen door?"},
+            {"role": "assistant", "content": "Zie de sankey."},
+        ],
+        "data_keys": [_DOORSTROOM],
+        "data_vraag": {_DOORSTROOM: 1},
+        "data_provenance": {_DOORSTROOM: {"name": "get_duo_data", "arguments": {"dataset_id": "p01hoinges"}}},
+    }
+
+
+_ZONDER_GETALLEN = {
+    **_ANTWOORD,
+    "visualisaties": [{"titel": "Doorstroom per hbo-opleiding", "toelichting": "Verpleegkunde trekt de meesten."}],
+    "conclusie": "De meeste mbo-verpleegkundigen stromen door naar de Opleiding tot Verpleegkundige.",
+}
+
+
+def test_de_vaste_sankey_kan_als_staven_in_het_rapport(doorstroom, monkeypatch):
+    figuur_id = figuur_in_gesprek(doorstroom, TOOL_CREATE_PLOT, {**_DOORSTROOMSANKEY, "data_key": _DOORSTROOM})
+    [item] = beurten_met_data(doorstroom)
+    [figuur] = item["figuren"]
+    assert figuur["soort"] == "sankey"
+    assert [o["soort"] for o in figuur["opties"]] == ["sankey", "bar"]
+    assert figuur["aanbevolen"] == {
+        "soort": "sankey",
+        "reden": "omdat de data stromen van herkomst naar bestemming zijn",
+    }
+
+    keuze = kies(doorstroom, [1], [figuur_id], {figuur_id: "bar"})
+    spec, gezien = _rapport(
+        doorstroom, monkeypatch, figuren=keuze.figuren, soorten=keuze.soorten, antwoord=_ZONDER_GETALLEN
+    )
+
+    assert not isinstance(spec, report.RapportGeweigerd), spec
+    [visualisatie] = spec.visualisaties
+    [trace] = pio.from_json(visualisatie["figure_json"]).data
+    assert trace.type == "bar" and trace.orientation == "h"
+    waarden = report_figuren._lijst(trace.x)
+    assert len(waarden) == 13 and sum(waarden) == 695
+    assert set(report_figuren._lijst(trace.y)) == set(_DOELEN)
+    # De beschrijving voor het model komt uit de nieuwe figuur.
+    assert "Reeks (bar):" in gezien["prompt"] and "Reeks (sankey):" not in gezien["prompt"]
+
+
+def test_zonder_ander_type_blijft_de_sankey_een_sankey(doorstroom, monkeypatch):
+    figuur_id = figuur_in_gesprek(doorstroom, TOOL_CREATE_PLOT, {**_DOORSTROOMSANKEY, "data_key": _DOORSTROOM})
+
+    for soorten in (None, {}, {figuur_id: "sankey"}):
+        vast = asyncio.run(maak_figuren(doorstroom, (figuur_id,), soorten=soorten))
+        [trace] = pio.from_json(vast.figuren[0].figure_json).data
+        assert trace.type == "sankey"
+
+
+def _gedraaid(monkeypatch) -> list[tuple[str, dict]]:
+    gedraaid: list[tuple[str, dict]] = []
+    echte_dispatch = report_figuren.dispatch
+
+    def spion(tool, args):
+        gedraaid.append((tool, dict(args)))
+        return echte_dispatch(tool, args)
+
+    monkeypatch.setattr(report_figuren, "dispatch", spion)
+    return gedraaid
+
+
+def test_een_ander_type_verandert_alleen_het_type(monkeypatch):
+    key = "duo:p01hoinges:0:trend996"
+    store.put(
+        key,
+        pd.DataFrame({"STUDIEJAAR": [2021, 2022, 2023], "AANTAL": [100, 120, 130]}),
+        KeyMeta(bron="duo", dataset="p01hoinges", resource=0),
+    )
+    argumenten = {"data_key": key, "chart_type": "auto", "x": "STUDIEJAAR", "y": "AANTAL", "title": "Trend"}
+    sessie: dict = {}
+    figuur_id = figuur_in_gesprek(sessie, TOOL_CREATE_PLOT, argumenten)
+    gedraaid = _gedraaid(monkeypatch)
+
+    vast = asyncio.run(maak_figuren(sessie, (figuur_id,), soorten={figuur_id: "bar"}))
+
+    assert gedraaid == [(TOOL_CREATE_PLOT, {**argumenten, "chart_type": "bar"})]
+    [figuur] = vast.figuren
+    assert pio.from_json(figuur.figure_json).data[0].type == "bar"
+    assert "Reeks (bar):" in figuur.beschrijving
+    # Het bewijs komt uit de nieuwe figuur: haar waarden, zonder titel.
+    assert "Reeks (bar):" in figuur.bewijs[0] and "Trend" not in figuur.bewijs[0]
+
+
+def test_een_kaart_als_staven_zet_de_regio_op_de_as(monkeypatch):
+    key = "cbs:kaart996"
+    provincies = ["Groningen", "Friesland", "Drenthe", "Utrecht"]
+    store.put(
+        key,
+        pd.DataFrame({"PROVINCIE": provincies, "AANTAL": [40, 30, 20, 10]}),
+        KeyMeta(bron="cbs", dataset="kaart996"),
+    )
+    stap = {
+        "id": "kaart",
+        "tool": TOOL_CREATE_CHOROPLETH_MAP,
+        "arguments": {
+            "data_key": key,
+            "location_col": "PROVINCIE",
+            "value_col": "AANTAL",
+            "title": "Per provincie",
+            "level": "provincie",
+        },
+        "titel": "Per provincie",
+        "keys": [key],
+    }
+    gedraaid = _gedraaid(monkeypatch)
+
+    vast = asyncio.run(maak_figuren({"figuurstappen": [stap]}, ("kaart",), soorten={"kaart": "bar"}))
+
+    assert gedraaid == [
+        (
+            TOOL_CREATE_PLOT,
+            {"data_key": key, "title": "Per provincie", "chart_type": "bar", "x": "PROVINCIE", "y": "AANTAL"},
+        )
+    ]
+    [trace] = pio.from_json(vast.figuren[0].figure_json).data
+    assert trace.type == "bar"
+    assert sum(report_figuren._lijst(trace.y if trace.orientation != "h" else trace.x)) == 100
+
+
+def test_een_type_dat_niet_past_valt_weg_met_de_regel(sessie, monkeypatch):
+    """`kies` laat het niet door; komt het toch, dan tekent de server niets en valt de figuur weg (NIET_OPNIEUW)."""
+    figuur_id = figuur_in_gesprek(sessie, TOOL_RUN_ANALYSIS, _SANKEY)
+    gedraaid = _gedraaid(monkeypatch)
+
+    vast = asyncio.run(maak_figuren(sessie, (figuur_id,), soorten={figuur_id: "bar"}))
+
+    assert vast.figuren == () and vast.mislukt == 1 and vast.voorbehoud == [NIET_OPNIEUW]
+    assert gedraaid == []
+
+
+def test_een_ander_type_dat_niet_opnieuw_lukt_valt_weg(doorstroom, monkeypatch):
+    figuur_id = figuur_in_gesprek(doorstroom, TOOL_CREATE_PLOT, {**_DOORSTROOMSANKEY, "data_key": _DOORSTROOM})
+    monkeypatch.setattr(report_figuren, "dispatch", lambda tool, args: ("Geen data opgegeven.", None))
+
+    vast = asyncio.run(maak_figuren(doorstroom, (figuur_id,), soorten={figuur_id: "bar"}))
+
+    assert vast.figuren == () and vast.voorbehoud == [NIET_OPNIEUW]

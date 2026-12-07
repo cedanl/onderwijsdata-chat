@@ -6,7 +6,8 @@ rapport neemt een figuur uit het gesprek over door die stap opnieuw te draaien o
 bij elke figuur die een tool maakte de stap vast: de tool, haar argumenten, de titel van de figuur die de server zelf
 maakte en de keys waar ze op rust.
 
-**Een stap** is `{id, tool, arguments, titel, keys}`. `id` volgt uit tool en argumenten: dezelfde stap heeft na
+**Een stap** is `{id, tool, arguments, titel, keys}`, bij `create_plot` ook `soort`: het type dat de server tekende
+(#996, `agent.figuursoort`). `id` volgt uit tool en argumenten: dezelfde stap heeft na
 heropenen dezelfde id, en twee keer dezelfde stap is één figuur. `keys` begint met de key waar de figuur thuishoort:
 de `data_key` van de aanroep, anders de key die de stap maakte; daarna wat het script las (`store_get`). Een stap
 zonder key (rijen die het model zelf meegaf in `data`) legt de server niet vast: daar is geen data om op te herhalen.
@@ -67,8 +68,18 @@ def leg_vast(session: dict, tool: str, arguments: dict | None, result: str, figu
         "titel": titel(figure),
         "keys": keys,
     }
+    if tool == TOOL_CREATE_PLOT and (soort := _getekend(figure)):
+        # Het type dat create_plot tekende, ook bij "auto": de standaard in het rapportvenster (#996).
+        stap["soort"] = soort
     voeg_toe(session, [stap])
     voeg_toe(session, [stap], sleutel=_NIEUW)
+
+
+def _getekend(figure) -> str | None:
+    """Het grafiektype dat create_plot in layout.meta zette; None bij een figuur zonder."""
+    meta = getattr(getattr(figure, "layout", None), "meta", None)
+    soort = meta.get("chart_type") if isinstance(meta, dict) else None
+    return soort if isinstance(soort, str) and soort else None
 
 
 def _keys(tool: str, arguments: dict, result: str) -> list[str]:

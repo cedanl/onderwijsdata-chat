@@ -41,7 +41,7 @@ def sessie():
 _STAP = {
     "id": "f2a1b3c4d5e6",
     "tool": "create_plot",
-    "arguments": {"data_key": "cbs:83285NED", "chart_type": "line", "x": "Startjaar", "y": "Rendement", "title": "R"},
+    "arguments": {"data_key": "cbs:83285NED", "chart_type": "line", "x": "Studiejaar", "y": "Rendement", "title": "R"},
     "titel": "Rendement per startjaar",
     "keys": ["cbs:83285NED"],
 }
@@ -67,8 +67,10 @@ def rapporten(monkeypatch):
     """Elk rapport dat gestart wordt, zonder model: wat `_generate_report` kreeg."""
     gevraagd: list[dict] = []
 
-    async def opnemen(session, emit, model, author=None, onderzoeksvraag=None, beurten=None, figuren=()):
+    async def opnemen(session, emit, model, author=None, onderzoeksvraag=None, beurten=None, figuren=(), soorten=None):
         gevraagd.append({"onderzoeksvraag": onderzoeksvraag, "beurten": beurten, "figuren": figuren})
+        if soorten:
+            gevraagd[-1]["soorten"] = soorten
 
     monkeypatch.setattr(chat, "_generate_report", opnemen)
     return gevraagd
@@ -84,7 +86,17 @@ def test_de_checklist_komt_als_frame_uit_het_gesprek(sessie):
     assert "p01hoinges" in frame["items"][0]["bronnen"][0]
     assert [i["figuren"] for i in frame["items"]] == [
         [],
-        [{"id": _STAP["id"], "titel": "Rendement per startjaar", "beurten": [2]}],
+        [
+            {
+                "id": _STAP["id"],
+                "titel": "Rendement per startjaar",
+                "beurten": [2],
+                # Het grafiektype (#996): een lijn over studiejaren kan ook als staven, de lijn is aanbevolen.
+                "soort": "line",
+                "opties": [{"soort": "line", "label": "Lijngrafiek"}, {"soort": "bar", "label": "Staafgrafiek"}],
+                "aanbevolen": {"soort": "line", "reden": "omdat de as schooljaren/jaren is"},
+            }
+        ],
     ]
 
 
@@ -177,3 +189,57 @@ def test_een_selectie_bij_een_gesprek_zonder_checklist_wordt_geweigerd(rapporten
 
     assert terug is None and rapporten == []
     assert events[0]["message"] == VEROUDERDE_SELECTIE
+
+
+# ── Grafiektype per figuur (#996) ────────────────────────────────────────────
+
+
+def test_een_ander_grafiektype_gaat_mee_naar_het_rapport(sessie, rapporten):
+    terug, events = _run_tot_einde(
+        "generate_report", {"beurten": [1, 2], "figuren": [_STAP["id"]], "soorten": {_STAP["id"]: "bar"}}, sessie
+    )
+
+    assert isinstance(terug, asyncio.Task) and events == []
+    assert rapporten == [
+        {"onderzoeksvraag": None, "beurten": None, "figuren": (_STAP["id"],), "soorten": {_STAP["id"]: "bar"}}
+    ]
+
+
+@pytest.mark.parametrize(
+    "soorten",
+    [
+        {_STAP["id"]: "pie"},  # niet in de opties van deze figuur
+        {_STAP["id"]: "sankey"},
+        {"onbekend": "bar"},  # niet bij de gekozen figuren
+        {_STAP["id"]: ["bar"]},
+        [_STAP["id"], "bar"],  # geen object
+        "bar",
+    ],
+    ids=repr,
+)
+def test_een_grafiektype_dat_niet_klopt_start_geen_rapport(sessie, rapporten, monkeypatch, soorten):
+    def limiet(*_):
+        raise AssertionError("een geweigerde keuze kost geen berichtlimiet")
+
+    monkeypatch.setattr(chat, "_binnen_limiet", limiet)
+
+    terug, events = _run_tot_einde(
+        "generate_report", {"beurten": [1, 2], "figuren": [_STAP["id"]], "soorten": soorten}, sessie
+    )
+
+    assert terug is None and rapporten == []
+    assert events == [{"type": "error", "message": VEROUDERDE_SELECTIE, "modelafhankelijk": False}]
+
+
+def test_een_grafiektype_voor_een_figuur_die_uit_staat_start_geen_rapport(sessie, rapporten):
+    terug, events = _run_tot_einde("generate_report", {"beurten": [1, 2], "soorten": {_STAP["id"]: "bar"}}, sessie)
+
+    assert terug is None and rapporten == []
+    assert events == [{"type": "error", "message": VEROUDERDE_SELECTIE, "modelafhankelijk": False}]
+
+
+@pytest.mark.parametrize("soorten", [None, {}])
+def test_zonder_grafiektype_is_het_rapport_als_voorheen(sessie, rapporten, soorten):
+    _run_tot_einde("generate_report", {"beurten": [1, 2], "figuren": [_STAP["id"]], "soorten": soorten}, sessie)
+
+    assert rapporten == [{"onderzoeksvraag": None, "beurten": None, "figuren": (_STAP["id"],)}]
