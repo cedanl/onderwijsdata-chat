@@ -131,14 +131,20 @@ export default function OnderzoeksvraagDialoog({ voorstel, max, checklist, onGen
                             {figuren.map(f => {
                               const regel = aanbevolenRegel(f)
                               const soortId = `${keuzeId}-soort-${f.id}`
+                              // A figure the server sent without a choice of type is a fixed figure, and says so.
+                              const vast = Array.isArray(f.opties) && !heeftSoortkeuze(f)
                               return (
                                 <li key={f.id}>
                                   <label>
                                     <input type="checkbox" checked={figurenAan.includes(f.id)}
+                                      aria-describedby={vast ? `${soortId}-vast` : undefined}
                                       onChange={e => { const aangevinkt = e.target.checked; setGekozen(k => wisselFiguur(k, item, f.id, aangevinkt)) }} />
-                                    <span className="rapport-keuze-figuur" id={`${soortId}-figuur`}>Figuur: {labels.get(f.id)}</span>
+                                    <span>
+                                      <span className="rapport-keuze-figuur" id={`${soortId}-figuur`}>Figuur: {labels.get(f.id)}</span>
+                                      {vast && <span className="rapport-keuze-vast" id={`${soortId}-vast`}>{VASTE_FIGUUR}</span>}
+                                    </span>
                                   </label>
-                                  {heeftSoortkeuze(f) ? (
+                                  {heeftSoortkeuze(f) && (
                                     <div className="rapport-keuze-soort">
                                       <label className="rapport-keuze-soort-label" id={`${soortId}-label`} htmlFor={soortId}>
                                         Soort grafiek
@@ -157,8 +163,6 @@ export default function OnderzoeksvraagDialoog({ voorstel, max, checklist, onGen
                                       </select>
                                       {regel && <span className="rapport-keuze-reden" id={`${soortId}-reden`}>{regel}</span>}
                                     </div>
-                                  ) : Array.isArray(f.opties) && (
-                                    <span className="rapport-keuze-vast">{VASTE_FIGUUR}</span>
                                   )}
                                 </li>
                               )

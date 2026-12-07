@@ -1705,7 +1705,13 @@ html.dark .db-momentopname--verouderd { background: rgba(180, 83, 9, 0.25); bord
 .rapport-keuze-soort-veld:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
 .rapport-keuze-soort-veld:disabled { opacity: .55; cursor: not-allowed; }
 .rapport-keuze-reden, .rapport-keuze-vast { display: block; font-size: .78rem; color: var(--muted-text); overflow-wrap: anywhere; }
-.rapport-keuze-vast { padding: 0 0 6px 30px; }
+.rapport-keuze-vast { margin-top: 2px; }
+/* On a phone the select takes the full width of the list, under the figure line: indented under the figure as well,
+   "Sankey-diagram (aanbevolen)" did not fit at 390 px. */
+@media (max-width: 600px) {
+  .rapport-keuze-soort { padding-left: 0; margin-left: -30px; }
+  .rapport-keuze-soort-veld { padding-inline: 8px 4px; }
+}
 .rapport-keuze-fout { margin: 0; padding-left: 8px; border-left: 3px solid #DC2626; font-size: .85rem; font-weight: 600; }
 .export-conversation-btn {
   display: block; padding: 4px 10px;

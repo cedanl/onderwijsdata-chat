@@ -475,9 +475,11 @@ describe('grafiektype per figuur (#996)', () => {
   it('een figuur zonder keuze zegt dat ze vast is', async () => {
     await toon(MET_SOORTEN)
 
-    const script = figuurvakjes()[2].closest('li')
-    expect(script.querySelector('select')).toBeNull()
-    expect(script.textContent).toContain('Vaste figuur uit het gesprek')
+    const vakje = figuurvakjes()[2]
+    expect(vakje.closest('li').querySelector('select')).toBeNull()
+    expect(document.getElementById(vakje.getAttribute('aria-describedby')).textContent).toBe('Vaste figuur uit het gesprek')
+    // Een figuur met keuze heeft die regel niet.
+    expect(figuurvakjes()[0].hasAttribute('aria-describedby')).toBe(false)
   })
 
   it('een oudere checklist zonder opties toont geen select', async () => {
