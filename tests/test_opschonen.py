@@ -403,6 +403,34 @@ def test_de_opdrachtregel_noemt_de_herlaadvlaggen(pad, capsys):
     assert "herlaadvlaggen=1" in capsys.readouterr().out
 
 
+def _wachtende_recepten(pad) -> None:
+    """Een wachtend recept (#1314) dat 31 dagen niet is onthouden, en een van 29 dagen."""
+    for key, dagen in (("duo:oud:0", 31), ("duo:jong:0", 29)):
+        _sql(
+            pad,
+            "INSERT INTO wachtende_recepten (sleutel, data_key, recipe, gewijzigd) VALUES ('h1:anna', ?, '{}', ?)",
+            (key, _epoch(dagen) * 1000),
+        )
+
+
+def test_een_wachtend_recept_van_31_dagen_gaat_weg_en_een_van_29_dagen_blijft(pad):
+    _wachtende_recepten(pad)
+
+    geteld = opschonen.tel(_grenzen())
+    aantallen = opschonen.schoon_op(_grenzen())
+
+    assert _ids(pad, "SELECT data_key FROM wachtende_recepten") == {"duo:jong:0"}
+    assert geteld["wachtende_recepten"] == aantallen["wachtende_recepten"] == 1
+    assert db.WACHTENDE_RECEPTEN_DAGEN == 30
+
+
+def test_de_opdrachtregel_noemt_de_wachtende_recepten(pad, capsys):
+    _wachtende_recepten(pad)
+
+    assert opschonen.main(["--droog"], nu=NU) == 0
+    assert "wachtende_recepten=1" in capsys.readouterr().out
+
+
 # ── Droog, transactie en de opdrachtregel ──
 
 
@@ -444,6 +472,7 @@ def test_droog_telt_wat_de_echte_run_verwijdert_en_verwijdert_zelf_niets(pad):
         "rate_limit_hits": 0,
         "interne_fouten": 0,
         "herlaadvlaggen": 0,
+        "wachtende_recepten": 0,
     }
     # Een tweede run vindt niets meer.
     assert set(opschonen.schoon_op(_grenzen()).values()) == {0}

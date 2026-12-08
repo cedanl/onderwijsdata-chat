@@ -91,12 +91,20 @@ voor de app, zodat de opschoonpod (100m) er nog bij past.
   staan er hooguit 5000; na 30 dagen haalt de nachtelijke opschoning een vlag weg, en "verwijder al mijn gegevens" in
   dezelfde transactie als de rest. Is de database even weg, dan valt de vlag weg en mist een antwoord de melding dat de
   cijfers kunnen afwijken; het antwoord zelf gaat door.
+- **Wachtende recepten** (hoe een tabel is opgehaald, tot het gesprek is opgeslagen en het recept bij dat gesprek komt):
+  in de database (`wachtende_recepten`), niet meer in het geheugen van de pod, onder een pseudoniem van de accountnaam.
+  Zo vindt het opslaan van een gesprek het recept ook op een andere pod of na een herstart. Er staan er hooguit 10000,
+  en per account hooguit 2000; daarboven gaan de oudste weg, eerst die van het account zelf. Het opslaan leest de
+  wachtende recepten van het account met één query en kijkt naar hooguit de laatste 2000 datakeys in de berichten,
+  hoeveel de client er ook stuurt. Na 30 dagen haalt de nachtelijke opschoning een recept weg, en "verwijder al mijn
+  gegevens" in dezelfde transactie als de rest. Is de database even weg, dan heeft die tabel geen recept: een export
+  ervan na een herstart lukt dan niet, het antwoord zelf gaat door.
 - **Meer dan één pod** (ADR-012): de chart heeft twee knoppen klaarstaan, allebei standaard uit en in geen omgeving
   aan. `sticky.cookie.enabled` zet een Traefik-cookie (`odc_affinity`, `Secure`, `HttpOnly`, `SameSite=Lax`) op de
   Service, zodat een browser bij dezelfde pod blijft. Dat is nodig voor wat in het geheugen van één pod leeft: de
   chat-WebSocket, `/api/data/csv` (de tabel achter een CSV-download staat in de datastore van de pod die hem ophaalde)
-  en de dashboard-refresh. Het opslaan van een gesprek (`PUT /api/conversations/{id}`) hangt er niet van af zodra de
-  wachtende recepten in de database staan. `podDisruptionBudget.enabled` rendert een PodDisruptionBudget
+  en de dashboard-refresh. Het opslaan van een gesprek (`PUT /api/conversations/{id}`) hangt er niet van af: de
+  wachtende recepten staan in de database. `podDisruptionBudget.enabled` rendert een PodDisruptionBudget
   (`minAvailable: 1`), maar alleen als `replicaCount` groter is dan 1: met één pod blokkeert hij elke node-drain.
 - **Metrics**: `GET /metrics` met `Authorization: Bearer <METRICS_TOKEN>`; zonder `METRICS_TOKEN` in het secret
   404. Zie [Productiemonitoring](kwaliteit-en-veiligheid.md#metrics-get-metrics).

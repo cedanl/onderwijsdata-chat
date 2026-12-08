@@ -91,7 +91,8 @@ export default function PrivacyInhoud() {
         <li>
           <strong>Hoe een tabel is opgehaald</strong>: de dataset en de selectie. Zo werkt een export na een herstart
           van de app nog. Dit gaat weg met het gesprek, of na {gesprek} dagen als het gesprek er niet meer is.
-          Verwijder je al je gegevens, dan gaat het ook weg. Haalt de app een tabel voor jou opnieuw op, dan onthoudt
+          Is je gesprek nog niet opgeslagen, dan staat het tot 30 dagen onder een pseudoniem van je accountnaam. Zo
+          lukt het opslaan op elke server. Verwijder je al je gegevens, dan gaat het ook weg. Haalt de app een tabel voor jou opnieuw op, dan onthoudt
           de server welke tabel en op welke dag. Dat gebeurt na een herstart of op een andere server. Zo meldt je
           antwoord dat de cijfers kunnen afwijken. Dit staat 30 dagen onder een pseudoniem van je accountnaam. Het zit
           in de export en gaat weg als je al je gegevens verwijdert.

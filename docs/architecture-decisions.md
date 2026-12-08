@@ -382,8 +382,8 @@ Primaire sleutel `(username, conv_id, tekst_hash)`. Die dekt ook beide leesvrage
 
 ### Koppeling aan de PUT, heropenen, rapport en feedback
 - **Schrijven, zoals de recepten.** Bij `message_end` kent de server het gesprek-id niet; dat kiest de frontend.
-  De sessie zet de rij daarom klaar in het geheugen, per `(username, tekst_hash)` en begrensd zoals `_wachtend` in
-  `agent/recepten.py`. Na een geslaagde PUT (`routes/persistence.py`, naast `recepten.bewaar`) schrijft de server een
+  De sessie zet de rij daarom klaar in het geheugen, per `(username, tekst_hash)` en begrensd (`_klaar` in
+  `agent/beurtbewijs.py`), zoals de wachtende recepten dat eerst ook waren. Na een geslaagde PUT (`routes/persistence.py`, naast `recepten.bewaar`) schrijft de server een
   rij onder dat gesprek-id voor elk assistentbericht in de body waarvan de hash klaarstaat. Een klaarstaande rij blijft
   na het schrijven staan tot de grens haar verdringt, zoals een recept. Een 409 schrijft niets; de afsplitsing die de
   frontend daarna PUT, krijgt de rijen onder haar nieuwe id. Frame en body veranderen niet.
@@ -427,8 +427,8 @@ app.
   WebSocket-protocol blijven gelijk. Terugdraaien is de code terugzetten; de tabel mag blijven staan.
 - Geen backfill: van bestaande gesprekken heeft de server nooit lineage of rekenbewijs bewaard. Zij heropenen zoals nu
   (lineage "onbekend", geen rekenbewijs), en elke nieuwe beurt krijgt wel een rij.
-- Een herstart vóór de PUT gooit de klaarstaande rijen weg, zoals de wachtende recepten. Die beurten tellen dan als niet
-  van de server.
+- Een herstart vóór de PUT, of een PUT op een andere pod, gooit de klaarstaande rijen weg. Die beurten tellen dan als
+  niet van de server. De wachtende recepten hadden hetzelfde nadeel; die staan sinds 2026-12-02 in de database (ADR-012).
 
 ### Rationale
 - **Lost de gevolgen op die nu schuren:** gevolg 5 (een rapport op een heropend of herverbonden gesprek krijgt dezelfde
@@ -442,7 +442,8 @@ app.
 ### Trade-off(s)
 - **Niet opgelost: gevolg 4.** Een antwoord dat klaarkomt terwijl de client weg is, staat niet op de server, en zonder
   PUT komt er ook geen rij.
-- **Eén pod:** de PUT moet bij hetzelfde proces uitkomen als de WebSocket, zoals nu al voor de recepten.
+- **Eén pod:** de PUT moet bij hetzelfde proces uitkomen als de WebSocket. Voor de recepten gold dat eerst ook; die
+  wachten sinds 2026-12-02 in de database (ADR-012).
 - Twee kopieën: de tekst in de blob, het bewijs in de tabel. De hash is het enige verband.
 - **B wordt nodig** zodra een van deze zich voordoet:
     - Een keuze voor meer dan één pod: de PUT kan dan op een andere pod landen dan de WebSocket, en daar staan de rijen
@@ -552,8 +553,8 @@ gesprekken en rapporten op test en playground allerlei ID-vormen: `85423NED` naa
 **Date:** 2026-11-09; bijgewerkt 2026-11-19, 2026-11-25 en 2026-12-02
 **Status:** Decided; van de eerste stap zijn de tijdslimieten (login, berichten, feedback, rapport-docx, `/mcp`) naar
 Postgres verhuisd (`rate_limit_hits`, gedeeld door alle pods en bestand tegen een herstart), migreren startende pods om
-de beurt onder een advisory lock en staan de SRAM-gebruikersinfo (`oidc_gebruikers`, 2026-11-25) en de herlaadvlag
-(`herlaadvlaggen`, 2026-12-02) in Postgres. De gelijktijdigheidstellers blijven bewust per pod (Decision, hieronder);
+de beurt onder een advisory lock en staan de SRAM-gebruikersinfo (`oidc_gebruikers`, 2026-11-25), de herlaadvlag
+(`herlaadvlaggen`, 2026-12-02) en de wachtende recepten (`wachtende_recepten`, 2026-12-02) in Postgres. De gelijktijdigheidstellers blijven bewust per pod (Decision, hieronder);
 "Limieten beginnen na een herstart op nul" (Trade-offs) geldt alleen nog voor de gelijktijdigheidstellers, en die zijn na
 een herstart ook echt nul. Vervolg: ADR-012 (sticky sessions en een PodDisruptionBudget als chartknoppen).
 
@@ -562,8 +563,8 @@ Dit beschrijft de situatie vóór de eerste stap; de stand na die stap staat in 
 
 De app kan maar met één pod draaien. De datastore (`tools/store.py`), de limieten (`core/rate_limit.py` voor login,
 berichten en feedback; `core/gelijktijdig.py` voor verbindingen, runs en sandboxplaatsen), de SRAM-gebruikerscache
-(toen `routes/auth.py` `_oidc_user_cache`; nu `oidc_gebruikers` in Postgres) en de nog niet opgeslagen recepten (`agent/recepten.py` `_wachtend`) leven in het
-geheugen van het proces. Met twee pods komt een CSV-download, een dashboard-refresh of het opslaan van een gesprek
+(toen `routes/auth.py` `_oidc_user_cache`; nu `oidc_gebruikers` in Postgres) en de nog niet opgeslagen recepten (toen
+`agent/recepten.py` `_wachtend`; nu `wachtende_recepten` in Postgres) leven in het geheugen van het proces. Met twee pods komt een CSV-download, een dashboard-refresh of het opslaan van een gesprek
 (`PUT /api/conversations/{id}`) soms bij de pod die die staat niet kent, en tellen alle limieten per pod. Tegelijk
 betekent één pod: geen hoge beschikbaarheid, en elke uitrol een onderbreking (op test bij `Recreate` 8 minuten 503,
 29-10). De docs beloofden eerder 3–10 replica's met HPA; dat is rechtgezet.
@@ -628,16 +629,17 @@ betekent één pod: geen hoge beschikbaarheid, en elke uitrol een onderbreking (
 ## ADR-012: Sticky sessions voor staat in het geheugen, de database voor recepten en de herlaadvlag
 
 **Date:** 2026-12-02
-**Status:** Decided; de chartknoppen bestaan, standaard uit. De herlaadvlag staat in de database (`herlaadvlaggen`,
-2026-12-02). Geen omgeving draait meer dan één pod (ADR-011 blijft gelden tot een omgeving opschaalt). Opvolger van
+**Status:** Decided; de chartknoppen bestaan, standaard uit. De herlaadvlag (`herlaadvlaggen`) en de wachtende
+recepten (`wachtende_recepten`) staan in de database (2026-12-02). Geen omgeving draait meer dan één pod (ADR-011 blijft gelden tot een omgeving opschaalt). Opvolger van
 ADR-011.
 
 ### Problem
 ADR-011 noemt als vervolg "sticky sessions of een gedeelde store". Met twee pods komt een verzoek soms bij de pod die
 de staat niet kent: de tabel achter een CSV-download (`tools/store.py`), de open chat-WebSocket, de dashboard-refresh.
-Daarnaast leefden de wachtende recepten (`agent/recepten.py`) en de herlaadvlag (`tools/herlaad.py`) per proces. De
-herlaadvlag staat nu in de tabel `herlaadvlaggen`, onder een pseudoniem van de accountnaam, begrensd en met een
-bewaartermijn van 30 dagen.
+Daarnaast leefden de wachtende recepten (`agent/recepten.py`) en de herlaadvlag (`tools/herlaad.py`) per proces. Ze
+staan nu in de tabellen `wachtende_recepten` en `herlaadvlaggen`, elk onder een eigen pseudoniem van de accountnaam,
+begrensd en met een bewaartermijn van 30 dagen. Een wachtend recept overleeft zo ook een herstart vóór het opslaan van
+het gesprek.
 
 ### Decision
 - **Sticky sessions voor wat in het geheugen moet blijven:** de datastore achter een CSV-download, de WebSocket en de

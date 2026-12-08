@@ -6,16 +6,17 @@ ook niet met tachtig rapporten van een paar MB HTML (#633). Gesprekken en werkbo
 lijst van ids en daarna één voor één; een verbinding blijft alleen open voor één query, niet over een
 `yield` heen, zodat een trage download geen plek in de Postgres-pool vasthoudt (#508).
 
-Elke query filtert op `username = ?`, behalve die van `tokengebruik`, `oidc_gebruiker`, `geavanceerd` en
-`herlaadvlaggen`: die staan onder een pseudoniem van de naam (#1112, #984, #1269, #1313), dus filteren die op
-`sleutel = ?` met dat pseudoniem en geven de sleutel niet mee: `tokengebruik` alleen `dag` en `eenheden` (#1074),
-`oidc_gebruiker` het bewaarde SRAM-profiel (`gegevens`, ontleed) en `expires_at` (#1209), `geavanceerd` de keuze (`aan`)
-en `gewijzigd`, `herlaadvlaggen` per datakey `key`, `dag` en `gewijzigd`. Niet in de export: andermans rijen, ingetrokken
-tokens en de `localStorage` van de browser.
+Elke query filtert op `username = ?`, behalve die van `tokengebruik`, `oidc_gebruiker`, `geavanceerd`,
+`herlaadvlaggen` en `wachtende_recepten`: die staan onder een pseudoniem van de naam (#1112, #984, #1269, #1313, #1314),
+dus filteren die op `sleutel = ?` met dat pseudoniem en geven de sleutel niet mee: `tokengebruik` alleen `dag` en
+`eenheden` (#1074), `oidc_gebruiker` het bewaarde SRAM-profiel (`gegevens`, ontleed) en `expires_at` (#1209),
+`geavanceerd` de keuze (`aan`) en `gewijzigd`, `herlaadvlaggen` per datakey `key`, `dag` en `gewijzigd`,
+`wachtende_recepten` per datakey `data_key`, `recipe` (ontleed) en `gewijzigd`. Niet in de export: andermans rijen,
+ingetrokken tokens en de `localStorage` van de browser.
 Kolomnamen zijn die van de database (`html_content`, zoals `GET /api/workbooks/{id}`). Een nieuwe soort komt achteraan
 en verhoogt `SCHEMA_VERSION` niet: hij voegt alleen een sleutel toe. Zo ook `reden_leeg` in een lege `beurtbewijs`-rij
 (#1217), `oidc_gebruiker` (#1209), `geavanceerd` (#1269), `hoofdgetal` in een `beurtbewijs`-rij (#1276) en
-`herlaadvlaggen` (#1313).
+`herlaadvlaggen` (#1313) en `wachtende_recepten` (#1314).
 """
 
 import json
@@ -181,6 +182,17 @@ def herlaadvlaggen(username: str) -> Iterator[dict]:
     )
 
 
+def wachtende_recepten(username: str) -> Iterator[dict]:
+    """De recepten van data die het account maakte en die nog op een opgeslagen gesprek wachten (#1314): per datakey
+    (`data_key`) het recept (`recipe`, ontleed, zoals bij `data_recipes`) en `gewijzigd` (ms sinds epoch), zonder de
+    sleutel."""
+    for row in _rijen(
+        "SELECT data_key, recipe, gewijzigd FROM wachtende_recepten WHERE sleutel = ? ORDER BY gewijzigd, data_key",
+        (db.wachtend_recept_sleutel(username),),
+    ):
+        yield {**row, "recipe": _json_of_tekst(row["recipe"])}
+
+
 SOORTEN: dict[str, Callable[[str], Iterator[dict]]] = {
     "conversations": conversations,
     "workbooks": workbooks,
@@ -192,6 +204,7 @@ SOORTEN: dict[str, Callable[[str], Iterator[dict]]] = {
     "oidc_gebruiker": oidc_gebruiker,
     "geavanceerd": geavanceerd,
     "herlaadvlaggen": herlaadvlaggen,
+    "wachtende_recepten": wachtende_recepten,
 }
 
 

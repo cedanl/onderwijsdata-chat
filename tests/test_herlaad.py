@@ -822,14 +822,14 @@ def test_een_ander_gesprek_verwijderen_maakt_live_data_niet_herladen(client):
     assert resp.status_code == 200 and "X-Data-Herladen" not in resp.headers
 
 
-def test_een_live_key_die_uit_de_wachtrij_viel_krijgt_geen_melding(client, monkeypatch):
+def test_een_live_key_die_uit_de_wachtrij_viel_krijgt_geen_melding(client, database, monkeypatch):
     monkeypatch.setattr(recepten, "_MAX_WACHTEND", 1)
     with _bronnen():
         session = {"username": "alice"}
         eerste = _stap(session, *_ROOTS["rio"])
         _opslaan("alice", "c1", eerste)
-        _stap(session, *_ROOTS["cbs"])  # verdringt het recept van de eerste uit `_wachtend`
-        assert ("alice", eerste) not in recepten._wachtend
+        _stap(session, *_ROOTS["cbs"])  # verdringt het recept van de eerste uit de wachtende recepten
+        assert database.wachtend_recept_lees(database.wachtend_recept_sleutel("alice"), eerste) is None
 
         session["data_keys"] = [eerste]
         herstel = herstel_data_keys(session, "alice")
@@ -863,7 +863,9 @@ def test_verwijder_al_mijn_gegevens_laat_niets_van_de_gebruiker_in_het_geheugen(
 
         recepten.vergeet_gebruiker("alice")
 
-    assert not [s for s in recepten._wachtend if s[0] == "alice"]
+    with database._connection() as conn:
+        sleutels = {r["sleutel"] for r in database._execute(conn, "SELECT sleutel FROM wachtende_recepten")}
+    assert database.wachtend_recept_sleutel("alice") not in sleutels
     assert not [s for s in recepten._live if s[0] == "alice"]
     assert herlaad.herladen_op("alice", key) is None
 
@@ -990,7 +992,6 @@ def _in_de_store(key: str = _VLAGKEY) -> None:
 def _ander_proces() -> None:
     """Wat een andere pod niet deelt: de store en de staat van de modules in het geheugen; de database blijft."""
     store.clear()
-    recepten._wachtend.clear()
     recepten._live.clear()
 
 
