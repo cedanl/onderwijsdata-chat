@@ -60,6 +60,7 @@ from routes import (
     mijn_gegevens_router,
     persistence_router,
     rapport_docx_router,
+    verbruik_router,
 )
 from routes.mcp_http import PAD as MCP_PAD
 from routes.mcp_http import McpEindpunt, mcp_aan
@@ -257,6 +258,7 @@ _ROUTERS = (
     instellingen_router,
     data_export_router,
     herhaal_router,
+    verbruik_router,
     mijn_gegevens_router,
     chat_router,
     metrics_router,

@@ -53,6 +53,16 @@ def geen_foutopslag(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def geen_tokenbudgetgebruiker():
+    """Elke test begint zonder gebruiker voor het tokenbudget. `zet_gebruiker` buiten een verbinding (de tests van
+    core/tokenbudget.py) bleef anders in de context van de testrunner staan, en dan stuurde een run in een latere test
+    een `usage`-event voor die gebruiker (#1462)."""
+    from core import tokenbudget
+
+    tokenbudget.zet_gebruiker(None)
+
+
+@pytest.fixture(autouse=True)
 def geen_dashboard_opwarming(monkeypatch):
     """Een test die de app start (lifespan) warmt de dashboards niet op (#1166): dat laadt live DUO-, CBS- en
     UWV-data. tests/test_dashboard_opwarmen.py zet hem zelf aan, met nagebootste laders."""

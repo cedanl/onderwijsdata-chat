@@ -108,8 +108,8 @@ def _tot(ws, soort: str) -> dict:
 
 
 def _volgende(ws) -> dict:
-    """Het volgende event na een eventuele melding over de API-sleutel."""
-    while (event := ws.receive_json())["type"] == "system_message":
+    """Het volgende event na een eventuele melding over de API-sleutel en de stand van het tokenbudget (#1462)."""
+    while (event := ws.receive_json())["type"] in {"system_message", "usage"}:
         pass
     return event
 

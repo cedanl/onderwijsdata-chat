@@ -83,6 +83,14 @@ export async function deleteMijnGegevens() {
   return apiFetch('/api/mijn-gegevens', { method: 'DELETE', body: JSON.stringify({ bevestig: 'verwijder' }) })
 }
 
+// De stand van het tokenbudget (#1462): het ruwe antwoord, of null bij 204 (gast, vrijgesteld, geen budget).
+export async function fetchVerbruik() {
+  const token = getToken()
+  const res = await fetch('/api/usage', { headers: authHeaders(token) })
+  await throwIfFailed(res, token)
+  return res.status === 204 ? null : res.json()
+}
+
 // "Geavanceerd" of this account (#1269): the server keeps it, so it is the same on every device. Resolves to a boolean.
 export async function fetchGeavanceerd() {
   return (await apiFetch('/api/mijn-gegevens/geavanceerd')).geavanceerd === true

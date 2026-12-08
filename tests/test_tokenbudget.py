@@ -259,3 +259,115 @@ def test_de_chat_weigert_een_vraag_boven_het_budget(budget, monkeypatch):
     assert asyncio.run(chat._binnen_limiet({"username": "anna@hu.nl"}, emit)) is False
     assert gezien and gezien[0]["type"] == "error" and "morgen" in gezien[0]["message"].lower()
     assert asyncio.run(chat._binnen_limiet({"username": "bob@hu.nl"}, emit)) is True
+
+
+# ── De stand voor de client (#1462) ──────────────────────────────────────────────────────────────────────────────
+
+
+def test_de_stand_van_vandaag(budget):
+    """62.000 van 100.000 vandaag, 62.000 van 300.000 deze maand: de dag is het strengst."""
+    budget.zet_gebruiker("anna@hu.nl")
+    budget.boek(Tokens(invoer=62_000))
+    assert budget.stand("anna@hu.nl") == {
+        "periode": "dag",
+        "percentage": 62,
+        "vragen_over": 1,
+        "reset": "morgen",
+        "dag": 62,
+        "maand": 20,
+        "melding": None,
+    }
+
+
+def test_de_vragen_zijn_het_resterende_budget_gedeeld_door_een_gemiddelde_vraag(budget, monkeypatch):
+    monkeypatch.setattr(budget, "TOKENBUDGET_DAG", 1_000_000)
+    monkeypatch.setattr(budget, "TOKENBUDGET_MAAND", 0)
+    budget.zet_gebruiker("anna@hu.nl")
+    budget.boek(Tokens(invoer=440_000))
+    stand = budget.stand("anna@hu.nl")
+    assert budget.VRAAGKOSTEN == 20_000
+    assert stand["vragen_over"] == (1_000_000 - 440_000) // 20_000 == 28
+    assert stand["percentage"] == 44 and stand["maand"] is None
+
+
+def test_de_stand_kiest_de_maand_als_die_het_eerst_op_is(budget, monkeypatch):
+    budget.zet_gebruiker("anna@hu.nl")
+    for dag in (dt.date(2026, 11, 1), dt.date(2026, 11, 2), dt.date(2026, 11, 3)):
+        monkeypatch.setattr(budget, "_vandaag", lambda d=dag: d)
+        budget.boek(Tokens(invoer=90_000))
+    monkeypatch.setattr(budget, "_vandaag", lambda: dt.date(2026, 11, 4))
+    stand = budget.stand("anna@hu.nl")
+    assert stand["periode"] == "maand"
+    assert stand["percentage"] == 90 and stand["dag"] == 0 and stand["maand"] == 90
+    assert stand["vragen_over"] == 1
+    assert stand["reset"] == "1 december"
+    assert stand["melding"] is None
+
+
+def test_de_reset_van_december_is_1_januari(budget, monkeypatch):
+    monkeypatch.setattr(budget, "TOKENBUDGET_DAG", 0)
+    monkeypatch.setattr(budget, "_vandaag", lambda: dt.date(2026, 12, 31))
+    assert budget.stand("anna@hu.nl")["reset"] == "1 januari"
+
+
+def test_het_percentage_is_gekapt_op_100_met_de_melding_van_de_dag(budget):
+    budget.zet_gebruiker("anna@hu.nl")
+    budget.boek(Tokens(invoer=150_000))
+    stand = budget.stand("anna@hu.nl")
+    assert stand["periode"] == "dag"
+    assert stand["percentage"] == 100 and stand["dag"] == 100
+    assert stand["vragen_over"] == 0
+    assert stand["melding"] == budget.MELDING_DAG == budget.over_budget("anna@hu.nl")
+
+
+def test_een_volle_maand_geeft_de_melding_van_de_maand(budget, monkeypatch):
+    budget.zet_gebruiker("anna@hu.nl")
+    for dag in (dt.date(2026, 11, 1), dt.date(2026, 11, 2), dt.date(2026, 11, 3), dt.date(2026, 11, 4)):
+        monkeypatch.setattr(budget, "_vandaag", lambda d=dag: d)
+        budget.boek(Tokens(invoer=100_000))
+    stand = budget.stand("anna@hu.nl")
+    assert stand["periode"] == "maand" and stand["percentage"] == 100 and stand["maand"] == 100
+    assert stand["reset"] == "1 december"
+    assert stand["melding"] == budget.over_budget("anna@hu.nl")
+    assert "1 december" in stand["melding"]
+
+
+def test_de_stand_noemt_geen_account_en_geen_sleutel(budget, monkeypatch):
+    monkeypatch.setenv("CHAT_SECRET", "test-geheim")
+    budget.zet_gebruiker("jan.jansen@example.nl")
+    budget.boek(Tokens(invoer=1_000))
+    tekst = repr(budget.stand("jan.jansen@example.nl"))
+    assert "jan" not in tekst and "example" not in tekst
+    assert budget._sleutel("jan.jansen@example.nl") not in tekst
+
+
+@pytest.mark.parametrize("gebruiker", [None, "", "gast"])
+def test_een_gast_heeft_geen_stand(budget, gebruiker):
+    assert budget.stand(gebruiker) is None
+
+
+def test_een_vrijgesteld_account_heeft_geen_stand(budget, monkeypatch):
+    monkeypatch.setattr(budget, "TOKENBUDGET_VRIJGESTELD", frozenset({"demo"}))
+    budget.zet_gebruiker("demo")
+    budget.boek(Tokens(invoer=50_000))
+    assert budget.stand("demo") is None
+    assert budget.stand("anna@hu.nl") is not None
+
+
+def test_zonder_budget_geen_stand(budget, monkeypatch):
+    monkeypatch.setattr(budget, "TOKENBUDGET_DAG", 0)
+    monkeypatch.setattr(budget, "TOKENBUDGET_MAAND", 0)
+    assert budget.stand("anna@hu.nl") is None
+
+
+def test_een_databasefout_geeft_geen_stand_maar_een_warning(budget, monkeypatch, caplog):
+    from persistence import db
+
+    def kapot(*a, **k):
+        raise RuntimeError("database weg")
+
+    monkeypatch.setattr(db, "tokengebruik_stand", kapot)
+    monkeypatch.setattr(budget, "_laatste_foutmelding", float("-inf"))
+    with caplog.at_level("WARNING"):
+        assert budget.stand("anna@hu.nl") is None
+    assert "TOKENBUDGET niet beschikbaar" in caplog.text

@@ -29,6 +29,7 @@ import { eigenGetalStatus } from '../eigenGetal'
 import { groepeerFiguren } from '../figuurGroep'
 import ConversationExport from '../components/ConversationExport'
 import ChatNavActies, { GESPREKKENKNOP_ID, GESPREKKENLADE_ID } from '../components/ChatNavActies'
+import VerbruikMelding from '../components/VerbruikMelding'
 import ModelPicker from '../components/ModelPicker'
 import DataSourcesModal from '../components/DataSourcesModal'
 import PrivacyLink from '../components/PrivacyLink'
@@ -97,7 +98,7 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
   useDocumentTitle(pageTitle('Chat'))
   // Vóór useChat: zonder login gaat de stand van "Geavanceerd" mee in de vraag, voor de plankaart (#1268).
   const geavanceerd = useGeavanceerd()
-  const { messages, openPlanId, sendPlanBevestiging, planAanpassen, openFormulierId, sendFormulier, withBufferedText, busy, stopping, slow, rejectedDraft, clearRejectedDraft, thinking, connected, opgegeven, bijwerken, verbindOpnieuw, resetting, historyDataKeys, hoofdgetalIds, hoofdgetallenBekend, toasts, reportBusy, reportProgress, reportSlow, reportSpec, reportChecklist, send, sendClarification, sendEigenGetal, sendSettings, sendHistory, stop, verlaat, checkReportStart, requestReportChecklist, generateReport, cancelReport, clearReport, startNewConversation, openConversation: openInChat, addToast } = useChat({ maxHistory, geavanceerd })
+  const { verbruik, messages, openPlanId, sendPlanBevestiging, planAanpassen, openFormulierId, sendFormulier, withBufferedText, busy, stopping, slow, rejectedDraft, clearRejectedDraft, thinking, connected, opgegeven, bijwerken, verbindOpnieuw, resetting, historyDataKeys, hoofdgetalIds, hoofdgetallenBekend, toasts, reportBusy, reportProgress, reportSlow, reportSpec, reportChecklist, send, sendClarification, sendEigenGetal, sendSettings, sendHistory, stop, verlaat, checkReportStart, requestReportChecklist, generateReport, cancelReport, clearReport, startNewConversation, openConversation: openInChat, addToast } = useChat({ maxHistory, geavanceerd })
   // Weggaan tijdens een antwoord of rapport (#772): eerst een bevestiging, dan stopt de run netjes (runBewaking.jsx).
   const bewaak = useBewaak()
   const runSoort = reportBusy ? 'rapport' : busy ? 'antwoord' : null
@@ -836,6 +837,9 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
             exportMessages={hasMessages ? displayMessages : null}
             feedback={feedbackEnabled}
             aanbieder={models.find(m => m.id === actiefModel)?.provider}
+            verbruik={verbruik}
+            vragenInGesprek={userTurnCount}
+            maxVragen={maxChatTurns}
           />
 
           <div className="sr-only" aria-live="polite">{busy ? '' : lastAnswerText(displayMessages)}</div>
@@ -915,6 +919,8 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
           </div>
 
           <div className="chat-input-area">
+            {/* Het tokenbudget (#1463): vanaf 80% een waarschuwing, op 100% de melding van de server. */}
+            <VerbruikMelding verbruik={verbruik} />
             {atContextLimit && (
               <div className="context-limit-banner context-limit-banner--full">
                 Chat is vol ({maxChatTurns} vragen). Begin een nieuw gesprek om door te gaan.
@@ -987,6 +993,9 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
               clearPrefill={clearPrefill}
               refusal={refusal}
               clearRefusal={clearRefusal}
+              verbruik={verbruik}
+              vragenInGesprek={userTurnCount}
+              maxVragen={maxChatTurns}
             />
             {!narrowScreen && <p className="chat-disclaimer">openEDUdata+ gebruikt <button type="button" className="disclaimer-link" onClick={() => setShowSources(true)}>{onderwijsdata(bronnenLijst)}</button>. Controleer altijd de bronnen bij beleidsbeslissingen. {PERSOONSGEGEVENS_WAARSCHUWING} <PrivacyLink className="disclaimer-link" />{feedbackEnabled && <> · <FeedbackLink className="disclaimer-link" /></>}</p>}
           </div>

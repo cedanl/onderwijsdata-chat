@@ -19,6 +19,7 @@ describe('sendBlockReason (#585)', () => {
     ['een rapport dat wordt gemaakt', { reporting: true }, 'Even wachten: er wordt een rapport gemaakt'],
     ['een nieuw gesprek dat start', { resetting: true }, 'Even wachten: het nieuwe gesprek wordt gestart'],
     ['een volle chat', { atContextLimit: true }, 'Chat is vol: begin een nieuw gesprek'],
+    ['een tokenbudget dat op is (#1463)', { budgetOp: true }, 'Budget op: zie de melding boven het invoerveld'],
   ])('noemt %s', (_naam, staat, verwacht) => {
     expect(tekst(staat)).toBe(verwacht)
   })

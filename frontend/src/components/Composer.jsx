@@ -6,6 +6,7 @@ import { messageLengthState } from '../messageLength'
 import { MAX_TEXTAREA_HEIGHT } from '../constants'
 import { persoonsgegevensMelding } from '../persoonsgegevens'
 import { refusalReason, sendBlockReason } from '../sendBlockReason'
+import { niveau } from '../verbruik'
 
 const NO_PREFILL = () => {}
 const NO_MODELS = []
@@ -84,7 +85,7 @@ function useComposerExtra(slotRef, wrapRef, active) {
 export default function Composer({
   hasMessages, connected, opgegeven = null, bijwerken = false, onVerbindOpnieuw, busy, stopping = false, resetting = false, reportBusy = false, atContextLimit = false, models, selectedModel,
   onModelChange, onStop, onSubmit, max, rejectedDraft, clearRejectedDraft, prefill = null, clearPrefill = NO_PREFILL,
-  refusal = null, clearRefusal = NO_PREFILL, compact = false,
+  refusal = null, clearRefusal = NO_PREFILL, compact = false, verbruik = null, vragenInGesprek = 0, maxVragen = 0,
 }) {
   const [input, setInput] = useState('')
   // The refused tap: { key } of its reason, a new object per tap (SendNotice restarts its time on it).
@@ -130,7 +131,9 @@ export default function Composer({
   const over = messageLengthState(input, max).over
   // Waarschuwt, blokkeert niet (#478): een 9-cijferige code kan de elfproef toevallig doorstaan.
   const persoonsgegevens = persoonsgegevensMelding(input)
-  const chat = { connected, busy, resetting, reporting: reportBusy, atContextLimit }
+  // Het tokenbudget is op (#1463): versturen kan niet, de melding staat boven het invoerveld.
+  const budgetOp = niveau(verbruik) === 'op'
+  const chat = { connected, busy, resetting, reporting: reportBusy, atContextLimit, budgetOp }
   const reason = sendBlockReason({ ...chat, text: input, over })
   const notice = noticeText(tap, reason, chat)
 
@@ -198,6 +201,10 @@ export default function Composer({
           canSend={!reason}
           text={input}
           max={max}
+          verbruik={compact ? null : verbruik}
+          budgetOp={budgetOp}
+          vragenInGesprek={vragenInGesprek}
+          maxVragen={maxVragen}
         />
       </div>
     </div>

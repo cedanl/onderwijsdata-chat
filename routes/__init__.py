@@ -11,6 +11,7 @@ from .metrics import router as metrics_router
 from .mijn_gegevens import router as mijn_gegevens_router
 from .persistence import router as persistence_router
 from .rapport_docx import router as rapport_docx_router
+from .verbruik import router as verbruik_router
 
 __all__ = [
     "auth_router",
@@ -26,4 +27,5 @@ __all__ = [
     "mijn_gegevens_router",
     "persistence_router",
     "rapport_docx_router",
+    "verbruik_router",
 ]

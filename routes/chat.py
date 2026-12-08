@@ -75,7 +75,8 @@ _actie: ContextVar[str | None] = ContextVar("websocket_actie", default=None)
 
 
 async def _in_een_runplaats(start: Callable[[], Awaitable[None]], emit) -> None:
-    """Wacht op een vrije runplaats en start dan pas de run; is het te druk, dan een melding en geen run (#688)."""
+    """Wacht op een vrije runplaats en start dan pas de run; is het te druk, dan een melding en geen run (#688).
+    Na de run, ook een mislukte of gestopte (die kan al tokens geboekt hebben), de nieuwe stand van het budget (#1462)."""
     try:
         async with _runplaatsen.plaats():
             await start()
@@ -83,6 +84,16 @@ async def _in_een_runplaats(start: Callable[[], Awaitable[None]], emit) -> None:
         logger.warning("RUNPLAATSEN vol  max=%d  wacht=%ss", MAX_CONCURRENT_RUNS, RUN_QUEUE_TIMEOUT_S)
         meet_weigering("runplaatsen_chat")
         await emit({"type": "error", "message": str(e), "modelafhankelijk": False})
+        return
+    await _stuur_stand(emit, tokenbudget.huidige_gebruiker())
+
+
+async def _stuur_stand(emit, gebruiker: str | None) -> None:
+    """De stand van het tokenbudget als event `usage` (#1462), zonder sleutel of naam; zonder stand (gast, vrijgesteld,
+    geen budget, database weg) geen event. Een oudere client negeert het onbekende type."""
+    stand = await asyncio.to_thread(tokenbudget.stand, gebruiker)
+    if stand is not None:
+        await emit({"type": "usage", **stand})
 
 
 def _new_session(username: str | None = None, verbinding: str | None = None) -> dict:
@@ -901,6 +912,8 @@ async def _bedien(ws: WebSocket, username: str | None, token: str | None) -> Non
             "Geen API-sleutel gezet: verwacht een van %s in het secret of `.env`", ", ".join(sorted(sleutels))
         )
         await emit({"type": "system_message", "message": MODEL_ZONDER_SLEUTEL})
+    # Meteen de stand van het budget (#1462), zodat de meter er staat vóór de eerste vraag.
+    await _stuur_stand(emit, username)
 
     current_task: asyncio.Task | None = None
 
