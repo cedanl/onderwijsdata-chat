@@ -13,6 +13,11 @@ taken en `asyncio.to_thread` erven hem. Gast (zonder login) heeft geen budget; d
 verbindingsgrens. Een account in `TOKENBUDGET_VRIJGESTELD` (#1234) heeft ook geen budget, maar zijn runs tellen wel
 mee in de database. Faalt de database, dan gaat het chatten door met een WARNING: liever even geen budget dan geen chat
 (zoals core/rate_limit.py). De dag is UTC.
+
+De client ziet zijn stand (#1462): `stand()` geeft het percentage van de strengste periode, ongeveer hoeveel vragen er
+nog in passen en wanneer het budget vernieuwt; zonder pseudoniemsleutel of accountnaam. De chat stuurt hem als event
+`usage` bij het openen van de verbinding en na elke run (routes/chat.py), en `GET /api/usage` geeft hem los
+(routes/verbruik.py).
 """
 
 import datetime as dt
@@ -31,6 +36,9 @@ GEWICHT_CACHE_GESCHREVEN = 1.25
 GEWICHT_UITVOER = 5
 GAST = "gast"
 _FOUTMELDING_PAUZE_S = 60
+# Wat een gemiddelde vraag kost, in invoertoken-equivalenten (docs/configuratie: "rond de 20.000"); alleen voor de
+# schatting "nog ongeveer N vragen" in de stand, niet voor de toets.
+VRAAGKOSTEN = 20_000
 
 _gebruiker: ContextVar[str | None] = ContextVar("tokenbudget_gebruiker", default=None)
 _laatste_foutmelding = float("-inf")
@@ -73,6 +81,11 @@ def eenheden(t: Tokens) -> int:
 def zet_gebruiker(gebruiker: str | None) -> None:
     """De gebruiker van deze verbinding; elke run die hierna in deze context start, telt voor hem."""
     _gebruiker.set(gebruiker if gebruiker and gebruiker != GAST else None)
+
+
+def huidige_gebruiker() -> str | None:
+    """De gebruiker van deze context (`zet_gebruiker`); None voor een gast of buiten een verbinding."""
+    return _gebruiker.get()
 
 
 def _vandaag() -> dt.date:
@@ -124,19 +137,66 @@ def _volgende_maand(dag: dt.date) -> str:
     return f"1 {_MAANDEN[eerste.month - 1]}"
 
 
+def _melding(vandaag: int, maand: int) -> str | None:
+    """De melding als een budget op is: eerst de maand, want die duurt langer."""
+    if TOKENBUDGET_MAAND > 0 and maand >= TOKENBUDGET_MAAND:
+        return MELDING_MAAND.format(volgende=_volgende_maand(_vandaag()))
+    if TOKENBUDGET_DAG > 0 and vandaag >= TOKENBUDGET_DAG:
+        return MELDING_DAG
+    return None
+
+
+def _heeft_budget(gebruiker: str) -> bool:
+    """Gast en een vrijgesteld account (#1234) hebben geen budget, en niemand als beide grenzen op 0 staan."""
+    return gebruiker != GAST and _aan() and gebruiker not in TOKENBUDGET_VRIJGESTELD
+
+
 def over_budget(gebruiker: str | None) -> str | None:
     """De melding voor de gebruiker als zijn budget op is; None als er nog ruimte is (of geen budget geldt)."""
-    if not gebruiker or gebruiker == GAST or not _aan():
-        return None
-    if gebruiker in TOKENBUDGET_VRIJGESTELD:
+    if not gebruiker or not _heeft_budget(gebruiker):
         return None
     try:
         vandaag, maand = gebruik(gebruiker)
     except Exception as exc:
         _databasefout(exc)
         return None
-    if TOKENBUDGET_MAAND > 0 and maand >= TOKENBUDGET_MAAND:
-        return MELDING_MAAND.format(volgende=_volgende_maand(_vandaag()))
-    if TOKENBUDGET_DAG > 0 and vandaag >= TOKENBUDGET_DAG:
-        return MELDING_DAG
-    return None
+    return _melding(vandaag, maand)
+
+
+def _procent(gebruikt: int, budget: int) -> int:
+    """Naar beneden afgerond en gekapt op 100: 99,9 % is nog geen "op"."""
+    return min(100, gebruikt * 100 // budget)
+
+
+def stand(gebruiker: str | None) -> dict | None:
+    """De stand van het budget voor de client (#1462); None voor een gast, een vrijgesteld account, zonder budget of
+    als de database niet antwoordt (met een WARNING, zoals `over_budget`).
+
+    `periode` is de periode die het eerst op is (de minste ruimte; gelijk: de maand), met haar `percentage`,
+    `vragen_over` (de ruimte gedeeld door `VRAAGKOSTEN`) en `reset` ("morgen" of "1 <maand>"). `dag` en `maand` zijn de
+    percentages per periode (None als die periode geen budget heeft), `melding` de tekst van `over_budget` als het op
+    is. Geen sleutel en geen accountnaam: de payload gaat naar de browser.
+    """
+    if not gebruiker or not _heeft_budget(gebruiker):
+        return None
+    try:
+        vandaag, maand = gebruik(gebruiker)
+    except Exception as exc:
+        _databasefout(exc)
+        return None
+    perioden = [
+        (naam, gebruikt, budget)
+        for naam, gebruikt, budget in (("maand", maand, TOKENBUDGET_MAAND), ("dag", vandaag, TOKENBUDGET_DAG))
+        if budget > 0
+    ]
+    # De maand staat vooraan: bij gelijke ruimte wint zij, net als de melding.
+    periode, gebruikt, budget = min(perioden, key=lambda p: max(0, p[2] - p[1]))
+    return {
+        "periode": periode,
+        "percentage": _procent(gebruikt, budget),
+        "vragen_over": max(0, budget - gebruikt) // VRAAGKOSTEN,
+        "reset": "morgen" if periode == "dag" else _volgende_maand(_vandaag()),
+        "dag": _procent(vandaag, TOKENBUDGET_DAG) if TOKENBUDGET_DAG > 0 else None,
+        "maand": _procent(maand, TOKENBUDGET_MAAND) if TOKENBUDGET_MAAND > 0 else None,
+        "melding": _melding(vandaag, maand),
+    }
