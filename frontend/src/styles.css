@@ -69,6 +69,11 @@
   /* Dezelfde knop op een breed scherm: 38 px bij gewone tekst (2,5333rem bij de root van 15 px), groter met grotere
      tekst. */
   --send-maat-breed: max(38px, 2.5333rem);
+  /* De verbruiksmeter (#1463): de vulling in Npuls Zwart, vanaf 80% amber en op 100% rood; elk minstens 3:1 tegen de
+     balk en het invoerkader (verbruikMeter.test.js). Als tekst (het percentage) halen amber en rood 4,5:1. */
+  --verbruik-vulling: var(--npuls-zwart);
+  --verbruik-bijna: #B45309;
+  --verbruik-op: #B91C1C;
 }
 
 /* ─── Dark mode ───────────────────────────────────────────── */
@@ -88,6 +93,9 @@ html.dark {
   --blue-100: #1E3A5F;
   --blue-200: #264B78;
   --accent-text: #60A5FA;
+  --verbruik-vulling: #F9FAFB;
+  --verbruik-bijna: #FBBF24;
+  --verbruik-op: #FCA5A5;
   --shadow-sm: 0 1px 3px rgba(0,0,0,.4), 0 1px 2px rgba(0,0,0,.3);
   --shadow:    0 4px 12px rgba(0,0,0,.4), 0 1px 3px rgba(0,0,0,.3);
   --shadow-lg: 0 10px 30px rgba(0,0,0,.5), 0 4px 10px rgba(0,0,0,.3);
@@ -110,6 +118,9 @@ html.dark {
     --blue-100: #1E3A5F;
     --blue-200: #264B78;
     --accent-text: #60A5FA;
+    --verbruik-vulling: #F9FAFB;
+    --verbruik-bijna: #FBBF24;
+    --verbruik-op: #FCA5A5;
   }
 }
 
@@ -1022,6 +1033,8 @@ p.prompt-library-tip { max-width: none; margin: 14px 0 0; padding: 0 8px; font-s
 .chat-input-footer .ws-reconnecting { order: 1; }
 .chat-input-footer .model-picker { order: 2; }
 .chat-input-footer .message-counter { order: 3; margin-left: auto; }
+.chat-input-footer .usage-meter { order: 3; margin-left: auto; }
+.chat-input-footer .usage-meter ~ .message-counter { margin-left: 0; }
 .chat-input-footer .send-btn { order: 4; }
 /* Tekenteller vanaf 80% van MAX_MESSAGE_CHARS (#481); op de grens een waarschuwing. */
 .message-counter { font-size: .75rem; color: var(--muted-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -1123,6 +1136,42 @@ html.dark .message-counter--limit { color: #FCA5A5; }
   display: inline-flex; align-items: center; min-height: var(--tap-min-aa);
   margin-block: min(0px, (1lh - var(--tap-min-aa)) / 2);
 }
+
+/* ─── Verbruiksmeter (#1463) ─────────────────────────────── */
+/* Een smalle balk met het percentage links van de tekenteller, alleen op desktop; de details klappen erboven open. */
+.usage-meter { position: relative; display: flex; align-items: center; gap: 6px; }
+.verbruik-balk {
+  display: block; position: relative; width: 56px; height: 8px; overflow: hidden;
+  border: 1px solid var(--gray-500); border-radius: 999px; background: var(--gray-100);
+}
+.verbruik-vulling { display: block; height: 100%; background: var(--verbruik-vulling); transition: width .3s ease-out; }
+.verbruik-balk--bijna .verbruik-vulling, .verbruik-balk--krap .verbruik-vulling { background: var(--verbruik-bijna); }
+.verbruik-balk--op .verbruik-vulling { background: var(--verbruik-op); }
+.usage-meter-knop {
+  min-height: var(--tap-min-aa); padding: 2px 6px; border-radius: var(--radius-sm);
+  font-size: .75rem; color: var(--muted-text); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.usage-meter-knop:hover, .usage-meter-knop[aria-expanded="true"] { background: var(--gray-100); color: var(--gray-900); }
+.verbruik-balk--bijna + .usage-meter-knop, .verbruik-balk--krap + .usage-meter-knop { color: var(--verbruik-bijna); font-weight: 600; }
+.verbruik-balk--op + .usage-meter-knop { color: var(--verbruik-op); font-weight: 600; }
+.usage-meter-popover {
+  position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 20;
+  width: max-content; min-width: 15rem; max-width: min(20rem, 80vw); padding: 10px 14px 12px;
+  background: var(--white); color: var(--gray-900); font-size: .8rem; line-height: 1.5;
+  border: 1px solid var(--gray-200); border-top: 3px solid var(--npuls-groen); border-radius: var(--radius); box-shadow: var(--shadow-lg);
+}
+.usage-meter-kop { margin: 0 0 6px; font-weight: 600; }
+.verbruik-details { margin: 0; display: grid; gap: 4px; }
+.verbruik-details > div { display: flex; justify-content: space-between; gap: 16px; }
+.verbruik-details dt { color: var(--muted-text); }
+.verbruik-details dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.verbruik-noot { margin: 8px 0 0; font-size: .75rem; color: var(--muted-text); }
+/* In het ⋯-menu op een telefoon: dezelfde details onder het menu-item "Verbruik". */
+.navbar-meer-verbruik { padding: 4px 12px 8px; max-width: 260px; font-size: .85rem; line-height: 1.5; color: var(--gray-800); }
+.navbar-meer-verbruik .verbruik-balk { width: 100%; height: 10px; margin: 4px 0 8px; }
+/* De melding boven het invoerveld (VerbruikMelding): het icoon naast de tekst, in de kleur van de tekst. */
+.verbruik-melding { display: flex; align-items: flex-start; gap: 8px; }
+.verbruik-melding svg { width: 16px; height: 16px; flex-shrink: 0; margin-top: 1px; }
 
 /* ─── Context limit banners ──────────────────────────────── */
 .context-limit-banner {
@@ -2153,7 +2202,7 @@ html.dark .suggested-btn:hover {
   }
   .suggested-category-btn, .navbar-cta, .wb-back-btn, .wb-download-btn, .wb-feedback-btn,
   .sources-link, .export-conversation-btn, .make-rapport-btn, .model-picker select, .answer-bronnen a, .rapport-keuze-soort-veld,
-  .history-btn-bewerken .title-edit-input { min-height: var(--tap-min); }
+  .history-btn-bewerken .title-edit-input, .usage-meter-knop { min-height: var(--tap-min); }
 
   .disclaimer-link, .message-continue, .instelling-clear-filter, .wb-viewer-fallback-link, .privacy-link {
     min-height: var(--tap-min); margin-block: min(0px, (1lh - var(--tap-min)) / 2);
@@ -2235,6 +2284,8 @@ html.dark .suggested-btn:hover {
     animation-duration: .01ms !important;
     animation-iteration-count: 1 !important;
   }
+  /* De verbruiksmeter (#1463) springt naar de nieuwe stand, zonder te schuiven. */
+  .verbruik-vulling { transition: none; }
   .spinner,
   .ai-typing span,
   .ai-thinking-dots span,

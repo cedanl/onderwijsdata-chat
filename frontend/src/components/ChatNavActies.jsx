@@ -4,6 +4,8 @@ import FeedbackLink from './FeedbackLink'
 import PrivacyLink from './PrivacyLink'
 import { NavSlot } from '../navSlot'
 import { useEscape } from '../hooks/useEscape'
+import VerbruikBalk from './VerbruikBalk'
+import VerbruikDetails from './VerbruikDetails'
 
 // De knoppen van de chat in de navbar op een telefoon (#596): de gesprekkenlijst en suggesties (de drawer),
 // en een ⋯-menu voor wat niet bij elk bericht hoort, zoals het exporteren van het gesprek. Zo is er geen
@@ -15,13 +17,18 @@ import { useEscape } from '../hooks/useEscape'
 // exportMessages: de berichten om te exporteren; null zolang er geen gesprek is (dan geen exportknop).
 // feedback: of het algemene feedbackformulier (#600) aanstaat.
 // aanbieder: de aanbieder van het gekozen model ("Via …", zoals de modelkiezer op desktop); leeg zolang onbekend.
+// verbruik: de stand van het tokenbudget (#1463), null zonder budget; dan geen menu-item "Verbruik". Op een telefoon
+// staat de meter niet in de voet van het invoerveld, maar hier, met vragenInGesprek en maxVragen van dit gesprek.
 // De gesprekkenknop bestuurt de lade met deze id (aria-controls, #1383); ChatPage geeft hem bij Escape de focus terug.
 export const GESPREKKENLADE_ID = 'chat-gesprekkenlade'
 export const GESPREKKENKNOP_ID = 'chat-gesprekkenknop'
 export const EXTERNE_AI_MELDING = 'Je vraag gaat naar een externe AI-dienst en wordt bewaard. Voer geen persoonsgegevens in.'
 
-export default function ChatNavActies({ sidebarOpen, onToggleSidebar, exportMessages, feedback = false, aanbieder = '' }) {
+export default function ChatNavActies({
+  sidebarOpen, onToggleSidebar, exportMessages, feedback = false, aanbieder = '', verbruik = null, vragenInGesprek = 0, maxVragen = 0,
+}) {
   const [open, setOpen] = useState(false)
+  const [verbruikOpen, setVerbruikOpen] = useState(false)
   const knopRef = useRef(null)
   useEscape(open, () => { setOpen(false); knopRef.current?.focus() })
 
@@ -53,6 +60,27 @@ export default function ChatNavActies({ sidebarOpen, onToggleSidebar, exportMess
               {exportMessages && (
                 <>
                   <ConversationExport messages={exportMessages} onClose={() => setOpen(false)} />
+                  <div className="navbar-menu-scheiding" role="separator" />
+                </>
+              )}
+              {verbruik && (
+                <>
+                  <button
+                    type="button" className="navbar-menu-item" aria-expanded={verbruikOpen} aria-controls="navbar-verbruik"
+                    onClick={() => setVerbruikOpen(o => !o)}
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M4 18a8 8 0 1 1 16 0" /><line x1="12" y1="18" x2="16" y2="12" />
+                    </svg>
+                    Verbruik
+                    <span className="navbar-menu-sub">{verbruik.percentage}% van het {verbruik.periode === 'maand' ? 'maandbudget' : 'dagbudget'}</span>
+                  </button>
+                  {verbruikOpen && (
+                    <div className="navbar-meer-verbruik" id="navbar-verbruik">
+                      <VerbruikBalk verbruik={verbruik} />
+                      <VerbruikDetails verbruik={verbruik} vragenInGesprek={vragenInGesprek} maxVragen={maxVragen} />
+                    </div>
+                  )}
                   <div className="navbar-menu-scheiding" role="separator" />
                 </>
               )}

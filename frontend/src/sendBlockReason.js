@@ -7,6 +7,7 @@ const REDENEN = {
   resetting: 'Even wachten: het nieuwe gesprek wordt gestart',
   offline: 'Geen verbinding',
   full: 'Chat is vol: begin een nieuw gesprek',
+  budget: 'Budget op: zie de melding boven het invoerveld',
   empty: 'Typ eerst een vraag',
   over: 'Bericht te lang',
   refused: 'Even wachten: probeer het zo opnieuw',
@@ -15,11 +16,13 @@ const REDENEN = {
 const reden = key => ({ key, text: REDENEN[key] })
 
 // Wat aan de chat ligt, los van het concept; null als de chat een vraag aanneemt.
-export function chatBlockReason({ connected, busy, resetting, reporting, atContextLimit }) {
+// budgetOp: het tokenbudget is op (#1463); de server weigert de vraag ook zelf, dit zegt het alleen eerder.
+export function chatBlockReason({ connected, busy, resetting, reporting, atContextLimit, budgetOp = false }) {
   if (busy) return reden('busy')
   if (reporting) return reden('reporting')
   if (resetting) return reden('resetting')
   if (!connected) return reden('offline')
+  if (budgetOp) return reden('budget')
   if (atContextLimit) return reden('full')
   return null
 }

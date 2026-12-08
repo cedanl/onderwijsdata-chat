@@ -28,6 +28,12 @@ Je vraag en het gesprek gaan naar een externe AI-dienst. De server bewaart gespr
 
 Ja. Met **Geavanceerd** staat bij elke stap een Python-snippet. Je kunt een gesprek exporteren als Markdown (met Geavanceerd ook als Jupyter-notebook), "Bewijs (JSON)" van een antwoord downloaden, een tabel als CSV downloaden en een rapport downloaden als HTML, Markdown of Word of opslaan als PDF. Zie [Reproduceerbare analyses](../reproducibility.md).
 
+## Hoe zie ik hoeveel vragen ik nog kan stellen?
+
+Met een account met een budget staat er in de chat een verbruiksmeter. Op een computer staat hij onder het invoerveld, links van de verstuurknop: een balk met het percentage van je dag- of maandbudget, welke het eerst op is. Klik op het percentage voor de details: hoeveel procent van het dag- en maandbudget je gebruikte, hoeveel vragen er nog ongeveer in passen, hoeveel vragen dit gesprek al heeft (hoogstens 20) en wanneer het budget vernieuwt. Op een telefoon staat hetzelfde in het menu **⋯** onder **Verbruik**.
+
+Vanaf 80% staat boven het invoerveld een waarschuwing: "Bijna op: nog ongeveer N vragen vandaag. Zware vragen kosten meer." Is het budget op, dan staat daar een rode melding met de dag waarop je weer vragen kunt stellen, en kun je even geen vraag versturen. Het aantal vragen is een schatting: een vraag met veel bronnen of een rapport kost meer. Zonder login, of met een account zonder budget, zie je geen meter. Zie ook [Hoeveel vragen je kunt stellen](problemen-oplossen.md#hoeveel-vragen-je-kunt-stellen).
+
 ## Welke vragen kan de chat niet beantwoorden?
 
 - Vragen buiten mbo, hbo en wo (po, so en vo), behalve de vo-context hierboven.

@@ -14,6 +14,7 @@ import { hoofdgetalUit, metHoofdgetal } from '../eigenGetal'
 import { actualiteitRegels } from '../voorbehoud'
 import { aanpasTekst, planUit } from '../planState'
 import { antwoordTekst, formulierTekst, formulierUit } from '../formulierState'
+import { useVerbruik } from './useVerbruik'
 
 // A report without report_ready after this long counts as failed (#219). Reports take
 // a few minutes (#417); the server ends a report itself after GENEREER_TIMEOUT_S (8 min, #759), which
@@ -77,6 +78,8 @@ export function useChat({ maxHistory, geavanceerd = false } = {}) {
   const [opgegeven, setOpgegeven] = useState(null)
   // De server sloot de socket voor een uitrol (1012, #677): de voettekst zegt dat, tot een socket weer opent.
   const [bijwerken, setBijwerken] = useState(false)
+  // De stand van het tokenbudget (#1463): uit het event `usage` en GET /api/usage; null zolang er niets te tonen is.
+  const [verbruik, verbruikUitEvent] = useVerbruik(connected)
   const verbindOpnieuwRef = useRef(() => {})
   const [reportBusy, setReportBusy] = useState(false)
   const [reportSpec, setReportSpec] = useState(null)
@@ -279,6 +282,10 @@ export function useChat({ maxHistory, geavanceerd = false } = {}) {
       },
       run_slow() {
         if (busyRef.current) setSlow(true)
+      },
+      // De stand van het tokenbudget (#1462), bij het openen en na elke run.
+      usage(ev) {
+        verbruikUitEvent(ev)
       },
       // De hoofdgetallen die de server na een geopend gesprek terugzette uit zijn eigen bewijs (#1276).
       hoofdgetallen(ev) {
@@ -669,7 +676,7 @@ export function useChat({ maxHistory, geavanceerd = false } = {}) {
       cancelDeltaFrame()
       wsRef.current?.close()
     }
-  }, [addToast, cancelDeltaFrame, closeCurrentMsg, endReport, failReport])
+  }, [addToast, cancelDeltaFrame, closeCurrentMsg, endReport, failReport, verbruikUitEvent])
 
   // A question can go out: connected, no run, no reset and no report going (#417).
   const canSend = useCallback(() =>
@@ -948,5 +955,5 @@ export function useChat({ maxHistory, geavanceerd = false } = {}) {
     }
   }, [clear, sendHistory])
 
-  return { messages, openPlanId, sendPlanBevestiging, openFormulierId, sendFormulier, planAanpassen, withBufferedText, busy, stopping, slow, rejectedDraft, clearRejectedDraft, thinking, toasts, connected, opgegeven, bijwerken, verbindOpnieuw, resetting, historyDataKeys, hoofdgetalIds, hoofdgetallenBekend, reportBusy, reportProgress, reportSlow, reportSpec, reportChecklist, send, sendClarification, sendEigenGetal, sendSettings, sendHistory, stop, verlaat, checkReportStart, requestReportChecklist, generateReport, cancelReport, clearReport, clear, startNewConversation, openConversation, addToast }
+  return { verbruik, messages, openPlanId, sendPlanBevestiging, openFormulierId, sendFormulier, planAanpassen, withBufferedText, busy, stopping, slow, rejectedDraft, clearRejectedDraft, thinking, toasts, connected, opgegeven, bijwerken, verbindOpnieuw, resetting, historyDataKeys, hoofdgetalIds, hoofdgetallenBekend, reportBusy, reportProgress, reportSlow, reportSpec, reportChecklist, send, sendClarification, sendEigenGetal, sendSettings, sendHistory, stop, verlaat, checkReportStart, requestReportChecklist, generateReport, cancelReport, clearReport, clear, startNewConversation, openConversation, addToast }
 }
