@@ -281,7 +281,7 @@ def test_een_roa_antwoord_met_het_voorbehoud_in_de_eerste_zin_blijft_ongewijzigd
 def test_een_wo_vraag_noemt_het_wo_cijfer():
     [(_, zin)] = kernzinnen(
         "Hoe staan wo-afgestudeerden in de zorg ervoor?",
-        "Het perspectief is redelijk.",
+        "Het perspectief is redelijk, bij een werkloosheid van 2%.",
         [(TOOL_GET_ROA_BENCHMARK, _ROA)],
     )
     assert zin.endswith("geen afzonderlijk wo-cijfer.")
@@ -291,6 +291,82 @@ def test_roa_voor_mbo_krijgt_geen_hbo_zin():
     mbo = json.dumps({"dataset": "ais2030", "regio": "Nederland", "schoolverlaters": {"Mbo4": {"w": {"perc": 3}}}})
     assert (
         kernzinnen("Hoe staan mbo4-gediplomeerden ervoor?", "Het perspectief is goed.", [(TOOL_GET_ROA_BENCHMARK, mbo)])
+        == []
+    )
+
+
+# ── #1502: de zin alleen als het antwoord een ho-cijfer van ROA noemt ─────────
+
+# Zonder sector geeft get_roa_benchmark alle niveaus: mbo én bachelor en master (data/arbeidsmarkt.py, ROA_NIVEAUS).
+_ROA_ALLE_NIVEAUS = json.dumps(
+    {
+        "bron": "ROA, AIS tot 2030",
+        "dataset": "ais2030",
+        "regio": "Nederland",
+        "schoolverlaters": {
+            "Mbo4": {"werkloosheid": {"perc": 4}},
+            "Bachelor": {"werkloosheid": {"perc": 3}},
+            "Master, doctor": {"werkloosheid": {"perc": 5}},
+        },
+        "prognose_tot_2030": {
+            "Mbo4": {"baanopeningen": {"aantal": 412000}},
+            "Bachelor": {"baanopeningen": {"aantal": 287000}},
+            "Master, doctor": {"baanopeningen": {"aantal": 164000}},
+        },
+    }
+)
+
+
+@pytest.mark.parametrize(
+    ("vraag", "tekst"),
+    [
+        # De p7-mbo4-situatie: het antwoord gaat alleen over mbo 4, noemt het hbo alleen als vervolg.
+        (
+            "Hoe is de baankans na mbo 4?",
+            "Voor mbo 4 is de werkloosheid onder schoolverlaters 4% en zijn er tot 2030 412.000 baanopeningen. Wie "
+            "doorstroomt naar het hbo, valt buiten deze cijfers.",
+        ),
+        (
+            "Is de arbeidsmarkt na het hbo beter dan na mbo 4?",
+            "Na mbo 4 is de werkloosheid 4%; voor het hbo is een andere vraag nodig.",
+        ),
+    ],
+)
+def test_een_roa_antwoord_zonder_ho_cijfer_krijgt_geen_hbo_wo_zin(vraag, tekst):
+    """#1502: het ROA-resultaat heeft bachelor- en masterrijen en de tekst noemt het hbo, maar geen ho-cijfer."""
+    assert kernzinnen(vraag, tekst, [(TOOL_GET_ROA_BENCHMARK, _ROA_ALLE_NIVEAUS)]) == []
+
+
+@pytest.mark.parametrize(
+    "tekst",
+    [
+        "Voor hbo-bachelors is de werkloosheid onder schoolverlaters laag.",  # het niveauwoord
+        "Na het hbo is de werkloosheid onder schoolverlaters 3%.",  # een getal uit de bachelorrij
+        "Na het hbo komen er tot 2030 287.000 baanopeningen bij.",  # een getal uit de bachelorrij, met punt
+        "Voor een universitaire master is de werkloosheid 5%.",  # het niveauwoord en een getal uit de masterrij
+    ],
+)
+def test_een_roa_antwoord_met_een_ho_cijfer_krijgt_de_zin(tekst):
+    """#1298 blijft: noemt de tekst een bachelor of master, of een getal uit hun rijen, dan volgt de zin."""
+    [(naam, zin)] = kernzinnen(
+        "Hoe is de baankans na het hbo of de universiteit?", tekst, [(TOOL_GET_ROA_BENCHMARK, _ROA_ALLE_NIVEAUS)]
+    )
+    assert naam == "roa_hbo_wo" and "hbo en wo samen" in zin
+
+
+def test_een_getal_dat_ook_in_een_mborij_staat_telt_niet_als_ho_cijfer():
+    """4% staat bij Mbo4; staat hetzelfde getal ook bij een ho-niveau, dan beslist het getal niets (wel het woord)."""
+    roa = json.dumps(
+        {
+            "dataset": "ais2030",
+            "regio": "Nederland",
+            "schoolverlaters": {"Mbo4": {"w": {"perc": 3}}, "Bachelor": {"w": {"perc": 3}}},
+        }
+    )
+    assert (
+        kernzinnen(
+            "Hoe is het na mbo 4 en het hbo?", "Na mbo 4 is de werkloosheid 3%.", [(TOOL_GET_ROA_BENCHMARK, roa)]
+        )
         == []
     )
 

@@ -14,7 +14,8 @@ gevallen uit de audits van 26-11 tot 30-11, elk met een vaste zin uit code, zoal
   antwoord dat er geen actuele UWV-stand is, de actuele CBS-stand als niet-gelijk alternatief, en vraagt welke de
   gebruiker bedoelt.
 - **ROA, hbo en wo samen (#1298).** ROA deelt in naar bachelor en master, niet naar hbo en wo. Een ROA-antwoord op een
-  hbo- of wo-vraag opent met die zin, tenzij de eerste zin van het model hem al heeft.
+  hbo- of wo-vraag dat een ho-cijfer noemt (bachelor of master, of een getal uit hun rijen, #1502) opent met die zin,
+  tenzij de eerste zin van het model hem al heeft. Een antwoord over mbo 4 dat het hbo alleen noemt, krijgt hem niet.
 - **Correlatie op weinig punten (#1300).** "Bij 12 hogescholen is er geen samenhang" bij r = -0,22 en n = 12: een
   zwakke lineaire samenhang op 12 punten bewijst geen afwezigheid. Noemt het antwoord r en n met n onder de 30, dan
   opent het met "In deze selectie is de lineaire samenhang zwak (r = …; n = …)" (of matig of sterk, naar r), en wordt
@@ -179,9 +180,67 @@ def _roa_niveaus(parsed: dict) -> set[str]:
     return niveaus
 
 
+def _waarden(stuk: object) -> Iterable[float]:
+    """De getallen in een (genest) stuk toolresultaat."""
+    if isinstance(stuk, bool):
+        return
+    if isinstance(stuk, int | float):
+        yield stuk
+    elif isinstance(stuk, dict):
+        for waarde in stuk.values():
+            yield from _waarden(waarde)
+    elif isinstance(stuk, list):
+        for waarde in stuk:
+            yield from _waarden(waarde)
+
+
+def _roa_getallen(parsed: dict) -> tuple[set[float], set[float]]:
+    """(getallen in de rijen van bachelor en master, getallen in de andere rijen) van een ROA-resultaat.
+
+    Een rij is ho als haar naam met Bachelor of Master begint, of als ze bij de ho-opleiding van de vraag hoort
+    (`ho_opleiding`, #745)."""
+    ho: set[float] = set()
+    ander: set[float] = set()
+    for i, blok in enumerate(roa_blokken(parsed)):
+        for onderdeel in _ROA_ONDERDELEN:
+            rijen = blok.get(onderdeel)
+            for opleiding, rij in rijen.items() if isinstance(rijen, dict) else ():
+                is_ho = i > 0 or (isinstance(opleiding, str) and _HO_NIVEAU.match(opleiding) is not None)
+                (ho if is_ho else ander).update(_waarden(rij))
+    return ho, ander
+
+
+# Een getal in de tekst: 287.000, 3, of 2,5 (Nederlandse notatie, #326).
+_TEKSTGETAL = re.compile(r"(?<![\d.,])\d{1,3}(?:\.\d{3})+(?![\d,])|(?<![\d.,])\d+(?:,\d+)?(?![\d.]\d)")
+_HO_WOORD = re.compile(r"bachelor|master", re.IGNORECASE)
+
+
+def _tekstgetallen(tekst: str) -> set[float]:
+    return {float(m.group(0).replace(".", "").replace(",", ".")) for m in _TEKSTGETAL.finditer(tekst)}
+
+
+def noemt_ho_cijfer(model: str, resultaten: list[dict]) -> bool:
+    """Noemt de tekst een ho-cijfer van ROA (#1502): het woord bachelor of master, of een getal dat alleen in een
+    bachelor- of masterrij staat. Een getal dat ook bij een mbo-niveau staat, beslist niets: dan is het niet aan het ho
+    te koppelen."""
+    if _HO_WOORD.search(model):
+        return True
+    ho: set[float] = set()
+    ander: set[float] = set()
+    for parsed in resultaten:
+        h, a = _roa_getallen(parsed)
+        ho |= h
+        ander |= a
+    return bool(_tekstgetallen(model) & (ho - ander))
+
+
 def _roa_hbo_wo(vraag: str, model: str, steps: Stappen) -> str | None:
-    niveaus = {n for parsed in _resultaten(steps, ROA_ID) for n in _roa_niveaus(parsed)}
+    resultaten = _resultaten(steps, ROA_ID)
+    niveaus = {n for parsed in resultaten for n in _roa_niveaus(parsed)}
     if not niveaus or _HBO_EN_WO.search(eerste_zin(model)):
+        return None
+    # Een antwoord over mbo 4 dat het hbo alleen noemt, krijgt de zin niet: die gaat over ho-cijfers (#1502).
+    if not noemt_ho_cijfer(model, resultaten):
         return None
     if _HBO.search(vraag) or _HBO.search(model):
         soort = "hbo"
