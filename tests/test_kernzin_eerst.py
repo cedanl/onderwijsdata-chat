@@ -30,18 +30,20 @@ _KERN = "Volgens ROA is de werkloosheid onder hbo-bachelors in de zorg 2%."
 _REST = "Het perspectief tot 2030 is redelijk.\n\nIn de regio Utrecht is het beeld gelijk."
 _MODEL = f"{_KERN} {_REST}"
 
-_DELEN = {
-    "premisse": "PREMISSE.",
-    "voorbehoud": ["VOORBEHOUD 1.", "VOORBEHOUD 2."],
-    "kopregels": ["LEZING.", "**Uitgangspunt:** UITGANGSPUNT", "**Niet meegeteld:** NIET."],
-}
+_PREMISSE = "PREMISSE."
+_VOORBEHOUD = ["VOORBEHOUD 1.", "VOORBEHOUD 2."]
+_KOPREGELS = ["LEZING.", "**Uitgangspunt:** UITGANGSPUNT", "**Niet meegeteld:** NIET."]
+
+
+def _met_alle_regels(tekst: str) -> str:
+    return kernzin_eerst(tekst, premisse=_PREMISSE, voorbehoud=_VOORBEHOUD, kopregels=_KOPREGELS)
 
 
 # ── De volgorde zelf (kernzin_eerst) ──────────────────────────────────────────
 
 
 def test_een_tekst_die_met_een_zin_opent_krijgt_de_kernzin_eerst():
-    assert kernzin_eerst(_MODEL, **_DELEN) == "\n\n".join(
+    assert _met_alle_regels(_MODEL) == "\n\n".join(
         [
             "PREMISSE.",
             f"{_KERN} VOORBEHOUD 1. VOORBEHOUD 2.",
@@ -74,7 +76,7 @@ def test_een_antwoord_van_een_zin_houdt_geen_lege_alinea():
 )
 def test_een_tekst_zonder_lopende_zin_vooraan_houdt_de_oude_volgorde(tekst):
     assert kernzin_en_rest(tekst) is None
-    assert kernzin_eerst(tekst, **_DELEN) == "\n\n".join(
+    assert _met_alle_regels(tekst) == "\n\n".join(
         [
             "VOORBEHOUD 1. VOORBEHOUD 2.",
             "PREMISSE.",
