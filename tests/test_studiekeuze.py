@@ -253,17 +253,42 @@ def _met_tabellen(monkeypatch, **extra: list[dict]) -> None:
     studiekeuze._export.cache_clear()
 
 
+def _opleiding(basis: int, naam: str | None = None, **velden) -> dict:
+    """Een extra opleiding: een kopie van `proefbestand.OPLEIDINGEN[basis]` met andere velden (alleen de publieke
+    delen van het pakket, `tests/test_importgrens.py`); `naam` zet de drie naamvelden van de export."""
+    namen = {} if naam is None else {"opleidingNaam": naam, "rioNaam": naam, "hoviOpleidingNaam": naam}
+    return {**proefbestand.OPLEIDINGEN[basis], **namen, **velden}
+
+
+def _vorm(basis: int, **velden) -> dict:
+    """Een extra opleidingsvorm: een kopie van `proefbestand.OPLEIDINGVORMEN[basis]` met andere velden."""
+    return {**proefbestand.OPLEIDINGVORMEN[basis], **velden}
+
+
+def _cijfers(oordeel, respondenten, studenten, eerstejaars, jaar2, diploma) -> dict:
+    return {
+        "algemeenOordeelGewogenGemiddelde": oordeel,
+        "algemeenOordeelAantal": respondenten,
+        "studentenAantal": studenten,
+        "eersteJaarAantal": eerstejaars,
+        "doorstroomJaar2Perc": jaar2,
+        "opleidingDiplomasPerc": diploma,
+    }
+
+
 def _tweede_verpleegkunde(monkeypatch) -> None:
     """De proefexport met een tweede aanbieder van studie 34560: de HU noemt haar opleiding "Verpleegkunde", de
     Proefhogeschool "Opleiding tot Verpleegkundige" (#1484)."""
+    plaats = {"opleidingSkdb": 32, "instellingCode": "99XX"}
     _met_tabellen(
         monkeypatch,
+        # Kopie van HU Verpleegkunde (studie 34560), bij de Proefhogeschool en onder een andere naam.
         opleidingen=[
-            proefbestand._opleiding(
-                32, "99XX", 3, 34560, 34560, "Opleiding tot Verpleegkundige", "Bachelor", "HBO", "'S-HERTOGENBOSCH"
+            _opleiding(
+                1, "Opleiding tot Verpleegkundige", **plaats, instellingSkdb=3, bezoekAdresStad="'S-HERTOGENBOSCH"
             )
         ],
-        opleidingvormen=[proefbestand._vorm(32, 1, 34560, "99XX", 34560, 3.7, 45, 300, 80, 72.5, 55.0)],
+        opleidingvormen=[_vorm(2, **plaats, **_cijfers(3.7, 45, 300, 80, 72.5, 55.0))],
     )
 
 
@@ -291,7 +316,8 @@ def test_een_opleidingsnaam_geeft_alle_aanbieders_van_dezelfde_landelijke_studie
 def test_een_naam_bij_meer_landelijke_studies_geeft_de_keuzemelding_van_de_weergave_studie(monkeypatch):
     """#1484: past een naam bij twee studies met opleidingen, dan kiest de gebruiker, met dezelfde melding als bij de
     weergave studie; de tool gokt niet."""
-    master = proefbestand._opleiding(23, "21PB", 2, 60260, 60260, "Psychologie", "Master", "WO", "LEIDEN")
+    # Kopie van Psychologie (bachelor, Leiden) als master met een eigen studiecode.
+    master = _opleiding(2, opleidingSkdb=23, opleidingCode=60260, studieOpleidingCodeSkdb=60260, graad="Master")
     _met_tabellen(monkeypatch, opleidingen=[master])
     melding = studiekeuze.get_studiekeuze(opleiding="Psychologie")
     assert melding.startswith("Meer studies passen bij 'Psychologie'")
@@ -303,10 +329,10 @@ def test_een_naam_bij_meer_landelijke_studies_geeft_de_keuzemelding_van_de_weerg
 
 def test_een_naam_zonder_landelijke_studie_valt_terug_op_het_naamfilter(monkeypatch):
     """#1484: een opleiding zonder studiecode in de export blijft vindbaar op haar eigen naam."""
-    zonder = {
-        **proefbestand._opleiding(42, "98ZZ", 4, 61111, None, "Zeevaartkunde", "Bachelor", "WO", "AMSTERDAM"),
-    }
-    vorm = proefbestand._vorm(42, 1, None, "98ZZ", 61111, 3.5, 40, 100, 20, 66.0, 50.0)
+    # Kopie van de Proefuniversiteit-opleiding (98ZZ), zonder studiecode.
+    sleutels = {"opleidingSkdb": 42, "opleidingCode": 61111, "studieOpleidingCodeSkdb": None}
+    zonder = _opleiding(5, "Zeevaartkunde", **sleutels, graad="Bachelor")
+    vorm = _vorm(0, **sleutels, instellingCode="98ZZ", **_cijfers(3.5, 40, 100, 20, 66.0, 50.0))
     _met_tabellen(monkeypatch, opleidingen=[zonder], opleidingvormen=[vorm])
     uit = _uit(opleiding="Zeevaartkunde")
     assert [r["opleiding"] for r in uit["rijen"]] == ["Zeevaartkunde"]
