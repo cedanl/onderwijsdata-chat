@@ -184,7 +184,9 @@ def antwoordcontrole(
             (ongedekte_getallen, (text, tool_results), False),
             (ontbrekende_schooljaren, (vraag, tool_results), True),
             (ontbrekende_instellingen, (vraag, tool_results), True),
-            (onvolledige_selecties, (text, tool_results), True),
+            # Een telling van de opgehaalde rijen markeert de module zelf als hard; een "niet gevonden"-zin is zacht en
+            # houdt het antwoord niet in (#1478).
+            (onvolledige_selecties, (text, tool_results), False),
             (verkeerde_opleidingsvormen, (text, tool_results), False),
             (verkeerde_dimensielabels, (text, tool_results), False),
             # Een bron die niet bestaat is een feit dat niet bij de data hoort (#1084), tenzij de vraag of een tool het ID

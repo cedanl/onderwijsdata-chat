@@ -17,7 +17,7 @@ from tools import instelling, periode, store
 from tools.catalog import bron_titel, resource_titel, tabelbestanden
 from tools.store import KeyMeta
 
-from .probleem import Probleem
+from .probleem import Probleem, hard
 
 SCHEIDING = " · "
 
@@ -207,6 +207,39 @@ def _tellingen(zin: str) -> set[int]:
     return tellingen
 
 
+# Een zin die een instelling noemt, gaat over iets wat alleen een selectie met instellingen kan bevatten (#1478).
+_INSTELLING = re.compile(r"\b\w*(?:instelling|hogeschool|hogescholen|universiteit|university|roc)\w*\b", re.IGNORECASE)
+# Een kolom met instellingen: DUO's INSTELLINGSCODE_ACTUEEL en BRIN, RIO's volledigeNaam van een onderwijsbestuur, ...
+_INSTELLINGSKOLOM = re.compile(r"instelling|brin|bestuur|school|vestiging", re.IGNORECASE)
+# RIO is zelf het register van instellingen en opleidingen: elke selectie eruit kan een instelling bevatten.
+_BRONNAMEN = {"rio": r"rio|register"}
+
+
+def _noemt_bron(zin: str, known: KeyMeta) -> bool:
+    """Noemt de zin de dataset of de bron van de selectie (85421NED, CBS, RIO, het register)?"""
+    namen = rf"{re.escape(known.dataset)}|{re.escape(known.bron)}|{_BRONNAMEN.get(known.bron, '(?!)')}"
+    return re.search(rf"\b(?:{namen})\b", zin, re.IGNORECASE) is not None
+
+
+def _met_instellingen(key: str, known: KeyMeta) -> bool:
+    """Kan de selectie een instelling bevatten: een instellingskolom, of een register van instellingen (RIO)?"""
+    if known.instellingskolom or known.bron == "rio":
+        return True
+    data = store.get(key)
+    return isinstance(data, pd.DataFrame) and any(_INSTELLINGSKOLOM.search(str(k)) for k in data.columns)
+
+
+def _rust_op(zin: str, key: str, known: KeyMeta) -> bool:
+    """Rust een afwezigheidsclaim op deze afgekapte selectie (#1478)?
+
+    Ja als de zin haar dataset of bron noemt, of als ze kan bevatten waarover de zin gaat. Een zin over een instelling
+    rust niet op een landelijke tabel zonder instellingen: daar kon die instelling nooit in staan, afgekapt of niet. Bij
+    twijfel (de zin noemt geen onderwerp dat de controle kent) rust ze er wel op, zoals voorheen (#186)."""
+    if _noemt_bron(zin, known):
+        return True
+    return not _INSTELLING.search(zin) or _met_instellingen(key, known)
+
+
 def _waarden(data) -> set[int]:
     """De gehele getallen die als cel in de selectie staan."""
     if not isinstance(data, pd.DataFrame):
@@ -221,6 +254,10 @@ def onvolledige_selecties(tekst: str, tool_results: list[str]) -> list[str]:
     Eén melding per getal en één voor afwezigheid: dezelfde waarschuwing drie keer
     onder een antwoord zei niets extra's (#380). Een getal dat als waarde in de selectie
     staat, is daaruit overgenomen en geen rijtelling (#384).
+
+    Een telling van de opgehaalde rijen is een getal dat niet in de bron staat: hard (#195). Een afwezigheidsclaim is
+    zacht: ze gaat over één zin en houdt het hele antwoord niet in (#1478). Ze geldt alleen als de zin rust op een
+    afgekapte selectie (`_rust_op`), en de melding noemt alleen die selecties.
     """
     onvolledig = {key: known for key in data_keys(tool_results) if (known := store.meta(key)) and not known.volledig}
     if not onvolledig:
@@ -230,7 +267,6 @@ def onvolledige_selecties(tekst: str, tool_results: list[str]) -> list[str]:
     for key, known in onvolledig.items():
         if (rijen := len(store.get(key))) not in waarden:
             datasets_per_rijen.setdefault(rijen, set()).add(known.dataset)
-    alle_datasets = ", ".join(sorted({known.dataset for known in onvolledig.values()}))
     problemen = []
     gemeld: set[int] = set()
     afwezig_gemeld = False
@@ -240,17 +276,22 @@ def onvolledige_selecties(tekst: str, tool_results: list[str]) -> list[str]:
         for getal in sorted(_tellingen(zin) & datasets_per_rijen.keys() - gemeld):
             gemeld.add(getal)
             datasets = ", ".join(sorted(datasets_per_rijen[getal]))
-            problemen.append(
-                Probleem(
-                    f"'{zin}': {getal} is het aantal opgehaalde rijen van een afgekapte selectie ({datasets}), geen telling.",
-                    "Noem geen totaal, of zeg dat het met deze data niet vast te stellen is.",
-                )
+            problemen += hard(
+                [
+                    Probleem(
+                        f"'{zin}': {getal} is het aantal opgehaalde rijen van een afgekapte selectie ({datasets}), "
+                        "geen telling.",
+                        "Noem geen totaal, of zeg dat het met deze data niet vast te stellen is.",
+                    )
+                ]
             )
-        if not afwezig_gemeld and _AFWEZIG.search(zin):
+        if afwezig_gemeld or not _AFWEZIG.search(zin):
+            continue
+        if datasets := ", ".join(sorted({k.dataset for key, k in onvolledig.items() if _rust_op(zin, key, k)})):
             afwezig_gemeld = True
             problemen.append(
                 Probleem(
-                    f"'{zin}': de selectie ({alle_datasets}) is afgekapt, dus dat iets ontbreekt is niet vast te stellen.",
+                    f"'{zin}': de selectie ({datasets}) is afgekapt, dus dat iets ontbreekt is niet vast te stellen.",
                     "Zoek gericht met een filter, of zeg dat het met deze data niet vast te stellen is.",
                 )
             )
