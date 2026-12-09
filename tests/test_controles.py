@@ -219,3 +219,14 @@ def test_een_afwezigheidsclaim_die_blijft_staat_er_met_de_melding_onder(_afgekap
 
     assert tekst != INGEHOUDEN and _AFWEZIG in tekst
     assert any("niet vast te stellen" in m for m in events[-1].get("controle", []))
+
+
+# --- #1476: de herschrijving zet geen decimaal in een aantal personen -------------------------------------------------
+
+
+def test_de_herschrijfinstructie_vraagt_een_heel_getal_voor_een_aantal_personen():
+    """p6: na de intrekking van 26.342 schreef de herschrijving "26.341,5" studenten: "rond niet af" liet geen keus."""
+    instructie = controles.correctie(["26.342 staat niet in de opgehaalde data."])
+
+    assert "rond niet af" not in instructie.lower()
+    assert "heel getal" in instructie and "26.341,5 wordt 26.342" in instructie

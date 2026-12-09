@@ -173,3 +173,28 @@ def test_getalcontrole_van_het_antwoord_vindt_niets_bij_schooljaar_met_getal():
     data = json.dumps({"rijen": [{"jaar": "2025/26", "aantal": 475550}, {"jaar": "2024/25", "aantal": 475460}]})
     tekst = "Het aantal mbo-studenten was in 2025/'26 475.550 (voorlopig). In 2024/25 475.460 en in 2023/2024 478.660."
     assert [str(p) for p in maak_getalcontrole([], [])(tekst, [data])] == ["478.660 staat niet in de opgehaalde data."]
+
+
+# ── Een heel getal dat de afronding is van een decimaal in de data (#1476) ──
+
+
+def test_een_afgerond_gemiddelde_is_gedekt():
+    """p6, gesprek 2f1e49f8: de data gaf 26.341,5, het antwoord 26.342, en dat werd ingetrokken."""
+    assert unverified("gemiddeld 26.342", ['{"x": 26341.5}']) == []
+    assert unverified("gemiddeld 26.343", ['{"x": 26341.5}']) == ["26.343"]
+
+
+def test_afronden_gaat_half_naar_boven_zoals_bij_percentages():
+    assert unverified("gemiddeld 1.235", ['{"x": 1234.5}']) == []
+    assert unverified("gemiddeld 1.234", ['{"x": 1234.49}']) == []  # de gehele cijfers stonden er al
+    assert unverified("gemiddeld 1.235", ['{"x": 1234.49}']) == ["1.235"]
+    assert unverified("gemiddeld 1.236", ['{"x": 1235.5}']) == []
+
+
+def test_een_afgeronde_scriptconstante_is_geen_bewijs():
+    resultaat = json.dumps({"gelezen": ["duo:a"], "resultaat": {"x": 26341.5}, "scriptconstanten": [26341.5]})
+    assert unverified("gemiddeld 26.342", [resultaat]) == ["26.342"]
+
+
+def test_een_afgerond_getal_uit_een_bronloos_resultaat_is_geen_bewijs():
+    assert unverified("gemiddeld 26.342", [json.dumps({"bron": None, "resultaat": 26341.5})]) == ["26.342"]

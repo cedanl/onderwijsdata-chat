@@ -77,8 +77,11 @@ def correctie(problems: list[str]) -> str:
     return (
         "Controle van je antwoord tegen de data van dit gesprek:\n"
         + "\n".join(f"- {p}" for p in problems)
-        + "\nReken niet zelf en rond niet af: haal elk getal op met query_data (group_by/aggregate) "
+        + "\nReken niet zelf: haal elk getal op met query_data (group_by/aggregate) "
         "of compute_kpi, selecteer het gevraagde schooljaar en de gevraagde instelling, of laat het weg. "
+        "Neem een getal over zoals de data het geeft; alleen een aantal personen (studenten, eerstejaars, "
+        "inschrijvingen) schrijf je als heel getal, half naar boven afgerond (26.341,5 wordt 26.342), nooit met "
+        "een decimaal. "
         "Dat geldt ook voor verschillen, percentages en aandelen: bereken die met compute_kpi of query_data, "
         "schrijf ze niet uit je hoofd op.\n"
         "Schrijf daarna een volledig nieuw antwoord voor de gebruiker, alsof het het eerste is: zonder kop of inleiding "
