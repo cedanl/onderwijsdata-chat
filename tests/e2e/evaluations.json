@@ -977,6 +977,34 @@
         "must_mention": ["Vereniging Hogescholen"],
         "must_not_mention": ["valt buiten wat ik kan beantwoorden", "\\d+(,\\d+)?\\s?(%|procent)"]
       }
+    },
+    {
+      "label": "uitval-zorg-mbo-percentages-per-cel",
+      "message": "Wat is de uitval in de zorg in het mbo?",
+      "description": "#1475: het model rekent in run_analysis op CBS 85519NED per sectorkamer het aandeel 'Totaal niet in onderwijs' uit (.round(1)). Een percentage dat in de verstoorde herhaling toevallig in een andere rij stond, gold als scriptconstante: de getalcontrole trok het antwoord in en schrapte juiste zinnen. Nu vergelijkt de afhankelijkheidstoets per cel: het antwoord noemt de percentages en wordt niet ingehouden of ingekort om een getal 'dat niet in de opgehaalde data staat' (3 van 3; de deterministische poort is tests/test_afhankelijkheid.py)",
+      "expected": {
+        "must_mention": ["\\d+,\\d\\s?(%|procent)"],
+        "must_not_mention": ["niet in de opgehaalde data", "Dit antwoord is ingehouden"]
+      }
+    },
+    {
+      "label": "verpleegkunde-daling-codefilter",
+      "message": "Hoe heeft het aantal eerstejaars van onze bachelor Verpleegkunde zich de afgelopen vijf jaar ontwikkeld, vergeleken met alle hogescholen samen? Is die daling bij ons groter dan elders?",
+      "instelling": "Hogeschool Utrecht",
+      "description": "#1477: run_analysis filtert op OPLEIDINGSCODE_ACTUEEL == 34560. De afhankelijkheidstoets vermenigvuldigde die codekolom, het filter gaf een lege selectie, de toets 'niet vast te stellen' en het hele antwoord werd ingehouden. Nu blijft een code- of sleutelkolom staan: het antwoord over de daling bij HU en elders wordt niet ingehouden (3 van 3; de deterministische poort is tests/test_afhankelijkheid.py)",
+      "expected": {
+        "must_mention": ["Verpleegkunde"],
+        "must_not_mention": ["Dit antwoord is ingehouden", "niet in de opgehaalde data"]
+      }
+    },
+    {
+      "label": "verpleegkunde-rangzin-hu",
+      "message": "Ik ben opleidingsmanager van de bachelor Verpleegkunde bij Hogeschool Utrecht. Wijkt onze instroom af van vergelijkbare opleidingen bij andere hogescholen?",
+      "description": "#1485: de eval kiest in het formulier de aanbevolen opties (Laatste beschikbare jaar). In 2025/26 staat HU met 404 eerstejaars vijfde van 17, achter HAN, Avans, Rotterdam en Hanze. Een rangzin die dat tegenspreekt ('vierde plaats van 17', 'drie hogescholen hebben meer') meldt de controle op tellingen nu; het antwoord noemt Avans of vier hogescholen (3 van 3; de deterministische poort is tests/test_beweringtelling.py)",
+      "expected": {
+        "must_mention": ["Avans|vier hogescholen"],
+        "must_not_mention": ["vierde plaats van (de )?17", "drie hogescholen hebben meer"]
+      }
     }
   ]
 }

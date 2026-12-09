@@ -8,9 +8,19 @@ invoer. Een getal dat in beide herhalingen terugkomt en zelf niet in de invoer s
 niet van de data af en is geen bewijs.
 
 - waarden: elke numerieke cel maal een eigen factor (2, 3, 4, ...), zodat sommen, verschillen
-  en verhoudingen tussen cellen veranderen; een jaarkolom niet, want een jaar is een selectie (#976);
+  en verhoudingen tussen cellen veranderen; een jaarkolom niet, want een jaar is een selectie (#976),
+  en een code- of sleutelkolom (OPLEIDINGSCODE_ACTUEEL, GEMEENTENUMMER, croho, ID) ook niet, want een
+  code wijst iets aan en een filter erop moet in de herhaling dezelfde rijen geven (#1477);
 - rijen: één rij erbij (een kopie van de laatste met gewijzigde tekst), zodat tellingen en
   aantallen unieke waarden veranderen.
+
+De vergelijking gaat per plek, niet als verzameling over de hele uitkomst (#1475): een getal is vast als het
+in elke herhaling op dezelfde plek terugkomt (dezelfde sleutel; in een lijst dezelfde rij, gevonden op haar
+labels, of anders dezelfde index bij een even lange lijst). Een afgerond percentage dat in de herhaling
+toevallig in een andere rij staat, is dus geen constante. Een rij zonder tegenhanger (een top-n of sortering
+gaf in de herhaling andere rijen) telt een getal alleen als vast als het in die kolom in elke rij van de
+herhaling staat, zoals een constante die het script in elke rij zet. Een tekst is één plek: zijn getallen
+tellen als verzameling, zoals voorheen (de waarden van een figuur, #993).
 
 Drie uitkomsten, niet twee (#456): onafhankelijk (de getallen erbij), afhankelijk, of niet
 vast te stellen. Dat laatste gebeurt als een herhaling mislukt (een filter op een verstoorde
@@ -30,7 +40,8 @@ import json
 import logging
 import operator
 import re
-from collections.abc import Callable, Iterable
+from collections import Counter
+from collections.abc import Callable, Iterable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
@@ -111,18 +122,29 @@ def _dezelfde(a: pd.DataFrame, b: pd.DataFrame) -> bool:
     return a.iloc[[0, -1]].equals(b.iloc[[0, -1]]) and a.equals(b) if len(a) else a.equals(b)
 
 
+# Een kolom die iets aanwijst in plaats van meet, zoals in agent/meetwaarden (_IDENTIFICATIE): OPLEIDINGSCODE_ACTUEEL,
+# GEMEENTENUMMER, BRIN_NR, CBS' ID, en de koppelsleutels croho en crebo (#1477).
+_SLEUTELKOLOM = re.compile(r"code|nummer|brin|croho|crebo|(?:^|[_\s])(?:id|nr|key)(?:$|[_\s])", re.IGNORECASE)
+
+
+def vaste_kolom(kolom: object) -> bool:
+    """Een jaar-, code- of sleutelkolom: een selectie-as, geen meetwaarde; de verstoring laat haar staan."""
+    return kolom in periode.JAARKOLOMMEN or bool(_SLEUTELKOLOM.search(str(kolom)))
+
+
 def _waarden(frame: pd.DataFrame) -> pd.DataFrame:
     """Elke numerieke cel maal een eigen factor: geen twee cellen met dezelfde.
 
     Een jaarkolom blijft staan: een jaar is een selectie, geen meetwaarde. Maal een factor gaf `STUDIEJAAR` 4042
     in plaats van 2021, elk jaarfilter een lege selectie, de proef een fout en dus elk afgeleid getal geen
     bewijs, ook een eerlijke som per instelling (#976). Wat alleen van het jaar afhangt, verandert nog steeds
-    niet en blijft dus onafhankelijk."""
+    niet en blijft dus onafhankelijk. Een code- of sleutelkolom net zo: `OPLEIDINGSCODE_ACTUEEL == 34560` gaf
+    69120, een lege selectie en een ingehouden antwoord (#1477)."""
     kopie = frame.copy()
     kolommen = [
         k
         for k in kopie.columns
-        if pd.api.types.is_numeric_dtype(kopie[k]) and kopie[k].dtype != bool and k not in periode.JAARKOLOMMEN
+        if pd.api.types.is_numeric_dtype(kopie[k]) and kopie[k].dtype != bool and not vaste_kolom(k)
     ]
     for i, kolom in enumerate(kolommen):
         kopie[kolom] = kopie[kolom] * (np.arange(len(kopie)) + 2 + i * len(kopie))
@@ -223,6 +245,116 @@ def _resultaat(uitkomst: sandbox.Uitkomst) -> Any:
     return uitkomst.result
 
 
+# Een plek in de uitkomst: het pad van sleutels en indexen; ("sleutel", k) voor de getallen in de sleutel k zelf.
+_Plek = tuple
+
+
+def _plekken(waarde: Any, pad: _Plek = ()) -> Iterator[tuple[_Plek, Decimal]]:
+    """Elk getal van de uitkomst met zijn plek. Samen precies de getallen van `_uit(waarde)`: een getal loopt in de
+    JSON nooit over een sleutel, een cel of een tekst heen."""
+    if isinstance(waarde, dict):
+        for sleutel, deel in waarde.items():
+            for getal in _uit(sleutel):
+                yield (*pad, ("sleutel", sleutel)), getal
+            yield from _plekken(deel, (*pad, sleutel))
+    elif isinstance(waarde, list | tuple):
+        for i, deel in enumerate(waarde):
+            yield from _plekken(deel, (*pad, i))
+    else:
+        for getal in _uit(waarde):
+            yield pad, getal
+
+
+def _label(rij: Any) -> tuple | None:
+    """Wat een rij aanwijst: haar tekst en haar jaar-, code- en sleutelcellen; de verstoring laat die staan."""
+    if not isinstance(rij, dict):
+        return None
+    label = tuple(
+        sorted(
+            (str(k), v)
+            for k, v in rij.items()
+            if isinstance(v, str)
+            or (isinstance(v, int | float) and not isinstance(v, bool) and v == v and vaste_kolom(k))
+        )
+    )
+    return label or None
+
+
+def _uniek(labels: list[tuple | None]) -> dict[tuple, int]:
+    tel = Counter(labels)
+    return {label: i for i, label in enumerate(labels) if label is not None and tel[label] == 1}
+
+
+def _uitlijning(eigen: list | tuple, ander: list | tuple) -> list[tuple[int, int]]:
+    """Welke rij van de herhaling bij welke rij van de uitkomst hoort: op het label als elke rij er een eigen heeft (een
+    sortering of top-n zet ze op een andere index), anders op de index als de lijsten even lang zijn."""
+    labels = [_label(rij) for rij in eigen]
+    if None not in labels and len(set(labels)) == len(labels):
+        daar = _uniek([_label(rij) for rij in ander])
+        return [(i, daar[label]) for i, label in enumerate(labels) if label in daar]
+    return list(zip(range(len(eigen)), range(len(ander)), strict=True)) if len(eigen) == len(ander) else []
+
+
+def _op(waarde: Any, pad: _Plek) -> set[Decimal]:
+    """De getallen op `pad` in `waarde`; leeg als die plek er niet is."""
+    for stap in pad:
+        if isinstance(stap, tuple):
+            return _uit(stap[1]) if isinstance(waarde, dict) and stap[1] in waarde else set()
+        in_dict = isinstance(waarde, dict) and stap in waarde
+        in_lijst = isinstance(waarde, list | tuple) and isinstance(stap, int) and 0 <= stap < len(waarde)
+        if not (in_dict or in_lijst):
+            return set()
+        waarde = waarde[stap]
+    return set() if isinstance(waarde, dict | list | tuple) else _uit(waarde)
+
+
+def _gebleven(eigen: Any, ander: Any, pad: _Plek = ()) -> Iterator[tuple[_Plek, Decimal]]:
+    """De (plek, getal) van de uitkomst die in de herhaling op de overeenkomende plek terugkomen."""
+    if isinstance(eigen, dict):
+        if isinstance(ander, dict):
+            for sleutel, deel in eigen.items():
+                if sleutel in ander:
+                    for getal in _uit(sleutel):
+                        yield (*pad, ("sleutel", sleutel)), getal
+                    yield from _gebleven(deel, ander[sleutel], (*pad, sleutel))
+    elif isinstance(eigen, list | tuple):
+        if not isinstance(ander, list | tuple):
+            return
+        paren = _uitlijning(eigen, ander)
+        for i, j in paren:
+            yield from _gebleven(eigen[i], ander[j], (*pad, i))
+        # Een rij zonder tegenhanger: alleen wat in die kolom in elke rij van de herhaling staat.
+        gekoppeld = {i for i, _ in paren}
+        overal: dict[_Plek, set[Decimal]] = {}
+        for i in (i for i in range(len(eigen)) if i not in gekoppeld and ander):
+            for plek, getal in _plekken(eigen[i]):
+                if plek not in overal:
+                    overal[plek] = set.intersection(*(_op(rij, plek) for rij in ander))
+                if getal in overal[plek]:
+                    yield (*pad, i, *plek), getal
+    elif not isinstance(ander, dict | list | tuple):
+        for getal in _uit(eigen) & _uit(ander):
+            yield pad, getal
+
+
+def _vaste_getallen(result: Any, herhalingen: list[Any]) -> set[Decimal]:
+    """De getallen van `result` die op elke plek waar ze staan, in elke herhaling gelijk bleven (#1475).
+
+    Een getal dat ook maar op één plek met de data meebeweegt, komt uit de data: die plek is zijn bewijs."""
+    try:
+        alle = set(_plekken(result))
+        gebleven = set(alle)
+        for herhaling in herhalingen:
+            gebleven &= set(_gebleven(result, herhaling))
+    except RecursionError:
+        # Te diep genest om per plek te volgen: de oude, strengere vergelijking als verzameling.
+        vast = _uit(result)
+        for herhaling in herhalingen:
+            vast &= _uit(herhaling)
+        return vast
+    return {getal for _, getal in alle} - {getal for _, getal in alle - gebleven}
+
+
 def toets(
     code: str,
     df: pd.DataFrame | None,
@@ -249,9 +381,7 @@ def toets(
         logger.info("afhankelijkheid niet vast te stellen: %s", tekst_kenmerk(fout, "fout_"))
         logger.debug("afhankelijkheid niet vast te stellen: %s", fout[:200])
         return Toets(ONBEPAALD, tuple(sorted(_getal(g) for g in eigen - invoer)))
-    vast = set(eigen)
-    for herhaling in herhalingen:
-        vast &= _uit(lees(herhaling))
+    vast = _vaste_getallen(result, [lees(h) for h in herhalingen])
     vast |= eigen & (_literals(code) | afgekeurd)
     vast -= invoer
     return Toets(ONAFHANKELIJK, tuple(sorted(_getal(g) for g in vast))) if vast else Toets(AFHANKELIJK)

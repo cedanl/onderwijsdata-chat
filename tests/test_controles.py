@@ -1,15 +1,26 @@
 """De antwoordcontrole krijgt wat ze van het gesprek moet weten als parameter, niet uit de sessie (#694)."""
 
 import ast
+import asyncio
+import importlib
 import inspect
 import json
 import logging
 from unittest.mock import patch
 
+import pandas as pd
 import pytest
 
 from agent import controles
 from agent.controles import antwoordcontrole
+from agent.probleem import INGEHOUDEN
+from agent.stream import StreamResult
+from tools import store
+from tools.store import KeyMeta
+
+run_module = importlib.import_module("agent.run")
+loop_module = importlib.import_module("agent.loop")
+_QUERY = {"id": "q", "name": "query_data", "arguments": '{"data_key": "rio:erkenningen"}'}
 
 _VRAAG = "Hoeveel eerstejaars?"
 _DATA = [json.dumps({"data_key": "duo:p02:a", "rijen": [{"JAAR": 2023, "AANTAL": 5943}]})]
@@ -145,3 +156,77 @@ def test_een_id_dat_een_tool_als_onbekend_teruggaf_geeft_geen_probleem():
 
 def test_een_bestaand_id_geeft_geen_probleem():
     assert _onbekend("Volgens CBS-tabel 85354NED telde het mbo 5943 studenten.") == []
+
+
+# --- #1478: een afwezigheidsclaim op een afgekapte selectie houdt het antwoord niet in -------------------------------
+
+_AFGEKAPT = "rio:erkenningen:afgekapt"
+_AFWEZIG = "Aeres Hogeschool komt niet voor in RIO."
+
+
+@pytest.fixture
+def _afgekapte_selectie():
+    store.clear()
+    df = pd.DataFrame(
+        {"code": [f"{i:02d}XX" for i in range(50)], "volledigeNaam": [f"Instelling {i}" for i in range(50)]}
+    )
+    store.put(_AFGEKAPT, df, KeyMeta(bron="rio", dataset="erkenningen", volledig=False))
+    yield json.dumps({"data_key": _AFGEKAPT})
+    store.clear()
+
+
+def test_een_afwezigheidsclaim_op_een_afgekapte_selectie_is_zacht(_afgekapte_selectie, caplog):
+    with caplog.at_level(logging.INFO, logger="agent.run"):
+        problemen = antwoordcontrole(_VRAAG, [], [], [], [])(_AFWEZIG, [_afgekapte_selectie])
+
+    [afwezig] = [p for p in problemen if getattr(p, "controle", None) == "onvolledige_selecties"]
+    assert "niet vast te stellen" in afwezig and not getattr(afwezig, "hard", False)
+    assert "onvolledige_selecties=zacht" in caplog.text
+
+
+def test_een_telling_van_de_opgehaalde_rijen_blijft_hard(_afgekapte_selectie):
+    problemen = antwoordcontrole(_VRAAG, [], [], [], [])("Er zijn landelijk 50 erkenningen.", [_afgekapte_selectie])
+
+    [telling] = [p for p in problemen if getattr(p, "controle", None) == "onvolledige_selecties"]
+    assert "50" in telling and getattr(telling, "hard", False)
+
+
+@pytest.mark.usefixtures("zonder_scopekaart")
+def test_een_afwezigheidsclaim_die_blijft_staat_er_met_de_melding_onder(_afgekapte_selectie, monkeypatch):
+    """Na de herkansing staat dezelfde zin er nog: het antwoord blijft, met de melding eronder, en is niet ingehouden."""
+    antwoord = f"De erkenningen staan in de tabel. {_AFWEZIG}"
+    stappen = [StreamResult(text="", tool_calls=[_QUERY])] + [StreamResult(text=antwoord, tool_calls=[])] * 2
+
+    async def fake_completion(*args, **kwargs):
+        return object()
+
+    async def fake_accumulate(stream, stop_event=None, emit=None):
+        return stappen.pop(0)
+
+    async def fake_execute_tool(call, emit, recept_van=None):
+        return _afgekapte_selectie, None
+
+    monkeypatch.setattr(loop_module, "acompletion_with_backoff", fake_completion)
+    monkeypatch.setattr(loop_module, "accumulate_stream", fake_accumulate)
+    monkeypatch.setattr(loop_module, "_execute_tool", fake_execute_tool)
+    events: list[dict] = []
+
+    async def emit(event):
+        events.append(event)
+
+    vraag = [{"role": "user", "content": "Staat Aeres Hogeschool in RIO?"}]
+    tekst = asyncio.run(run_module.run(vraag, {}, emit, asyncio.Event(), model="openai/gpt-4o"))
+
+    assert tekst != INGEHOUDEN and _AFWEZIG in tekst
+    assert any("niet vast te stellen" in m for m in events[-1].get("controle", []))
+
+
+# --- #1476: de herschrijving zet geen decimaal in een aantal personen -------------------------------------------------
+
+
+def test_de_herschrijfinstructie_vraagt_een_heel_getal_voor_een_aantal_personen():
+    """p6: na de intrekking van 26.342 schreef de herschrijving "26.341,5" studenten: "rond niet af" liet geen keus."""
+    instructie = controles.correctie(["26.342 staat niet in de opgehaalde data."])
+
+    assert "rond niet af" not in instructie.lower()
+    assert "heel getal" in instructie and "26.341,5 wordt 26.342" in instructie

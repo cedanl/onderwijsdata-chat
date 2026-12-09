@@ -5,7 +5,7 @@ zin erboven niet. "10 van de 12 hogescholen is gedaald" bij een tabel met 9 dale
 er meer bachelor- dan wo-masterdiploma's" terwijl de tabel in beide jaren meer wo-masterdiploma's heeft. De
 getalcontrole ziet dat niet: 10 en 12 hebben geen vier cijfers, en een vergelijking heeft geen getal.
 
-Deze controle leest precies twee zinsvormen en rekent ze na tegen één eenduidige tabel:
+Deze controle leest precies drie zinsvormen en rekent ze na tegen één eenduidige tabel:
 
 1. Telling: "N van de M <eenheden> <werkwoord>", met N en M als cijfer of als telwoord (twee tot twintig) en een
    werkwoord van `_OMLAAG` of `_OMHOOG`, eventueel na is/zijn/was/waren. Per rij telt het teken van de verschilkolom
@@ -15,6 +15,14 @@ Deze controle leest precies twee zinsvormen en rekent ze na tegen één eenduidi
 2. Vergelijking: "meer/minder <A> dan <B>" met een of meer schooljaren in dezelfde zin. A en B wijzen elk precies één
    kolomkop aan (de jaren staan dan in de rijlabels) of precies één rijlabel (de jaren staan dan in de kolomkoppen).
    Fout is de zin alleen als hij in elk genoemd jaar niet klopt.
+3. Rang (#1485): "<Y> staat op de vierde plaats van 17", "5e van de 17", "plaats 5 van 17", of "N <eenheden> hebben
+   meer/minder <X> dan <Y>". Y is het label van precies één rij (een langer label dat ook in de zin staat, wint) en
+   de tabel heeft precies één kolom met verschillende getallen die geen code, jaar of rang is (bij meer: de kolom van
+   het genoemde schooljaar). De plaats telt van groot naar klein, zonder totaalrij; gelijke waarden laten elke plaats
+   in hun bereik toe, en M moet gelijk zijn aan het aantal rijen met een waarde. Past geen tabel, dan geldt de rang
+   uit een `run_analysis`-uitkomst van de beurt (`rang_hu: 5`), als er precies één is, haar achtervoegsel bij het
+   onderwerp van de zin past (een woord of de initialen: hu bij Hogeschool Utrecht) en M een getal uit dezelfde
+   uitkomst is. Een zin die van onderen telt ("laagste", "van onderen") blijft stil.
 
 De tabel is een markdowntabel in hetzelfde antwoord, of, als geen enkele tabel past, de data van een afgeleide key van
 de beurt met dezelfde kolommen. Streng en stil: meer dan één passende tabel of key, een kolom of label dat niet
@@ -28,9 +36,9 @@ in de chatloop; een antwoord dat dezelfde zin duizenden keren herhaalt, mag de s
 
 Zacht, met herkansing: een herkenningsfout mag een goed antwoord niet intrekken. Alleen een telling tegen de tabel in
 het antwoord, waarvan M gelijk is aan het aantal rijen met een waarde zonder totaalrij, is hard: die blijft na de
-herkansing staan als bewering die de gebruiker zelf in de tabel kan natellen.
+herkansing staan als bewering die de gebruiker zelf in de tabel kan natellen. Een rangzin is altijd zacht.
 
-Test: `tests/test_beweringtelling.py` faalt zonder de controle (een foute telling of vergelijking wordt gemeld, ook in
+Test: `tests/test_beweringtelling.py` faalt zonder de controle (een foute telling, vergelijking of rang wordt gemeld, ook in
 de nepmodeltests met herkansing en `INGEHOUDEN`) en laat juiste tellingen, juiste vergelijkingen en twijfelgevallen
 stil; `tests/test_controles.py` toetst zacht/hard en de logregel CONTROLES.
 
@@ -39,6 +47,7 @@ Heroverwegen als de controle een kwartaal lang niet afgaat in de logregel CONTRO
 """
 
 import itertools
+import json
 import math
 import numbers
 import re
@@ -87,6 +96,51 @@ _TELLING = re.compile(
     re.IGNORECASE,
 )
 _VERGELIJKING = re.compile(rf"\b(?P<richting>meer|minder)\s+(?P<a>{_TERM})\s+dan\s+(?P<b>{_TERM})", re.IGNORECASE)
+_RANGWOORDEN = {
+    "eerste": 1,
+    "tweede": 2,
+    "derde": 3,
+    "vierde": 4,
+    "vijfde": 5,
+    "zesde": 6,
+    "zevende": 7,
+    "achtste": 8,
+    "negende": 9,
+    "tiende": 10,
+    "elfde": 11,
+    "twaalfde": 12,
+    "dertiende": 13,
+    "veertiende": 14,
+    "vijftiende": 15,
+    "zestiende": 16,
+    "zeventiende": 17,
+    "achttiende": 18,
+    "negentiende": 19,
+    "twintigste": 20,
+}
+_RANGNUMMER = rf"\d{{1,3}}(?:ste|de|e)|{'|'.join(_RANGWOORDEN)}"
+# "op de vierde plaats van 17", "5e van de 17", "plaats 5 van 17".
+_PLAATS = re.compile(
+    rf"(?<![\w.,])(?:(?P<rang>{_RANGNUMMER})(?:\s+plaats)?|plaats\s+(?P<plaatsnummer>\d{{1,3}}))"
+    rf"\s+van\s+(?:de\s+)?(?P<m>{_AANTAL})(?!\w|[.,]\d)",
+    re.IGNORECASE,
+)
+# "Drie hogescholen hebben meer eerstejaars dan Hogeschool Utrecht".
+_MEER_DAN = re.compile(
+    rf"(?<![\w.,])(?P<n>{_AANTAL})\s+(?P<eenheid>{_TERM})\s+(?:hebben|hadden|heeft|had|tellen|telden)\s+"
+    rf"(?P<richting>meer|minder)\s+(?:{_TERM}\s+)?dan\s+(?P<onderwerp>[^,;:()]+)",
+    re.IGNORECASE,
+)
+# Een plaats van onderen geteld: de controle telt van groot naar klein en zwijgt hierbij.
+_VAN_ONDEREN = re.compile(r"\b(?:laagste|kleinste|minste|onderste|onderaan|achteraan|van\s+onderen)\b", re.IGNORECASE)
+# Een kolom die geen maat is om op te rangschikken: een code, een jaar, een periode of de rang zelf.
+_GEEN_MAAT = re.compile(
+    r"code|nummer|brin|(?:^|[_\s])(?:id|nr|key)(?:$|[_\s])|^(?:studie)?jaar$|^perioden?$|rang|positie|plaats",
+    re.IGNORECASE,
+)
+# De rang in een run_analysis-uitkomst: rang_hu, rang, Rang_instelling.
+_RANGSLEUTEL = re.compile(r"^rang(?:[_\s-]+(?P<wie>.+))?$", re.IGNORECASE)
+_VERBINDWOORDEN = frozenset({"van", "en", "de", "der", "den", "het", "of", "voor"})
 
 # Wat een zin tot iets anders maakt dan een stellige bewering over de tabel.
 _ONTKENNING = re.compile(r"\b(?:niet|geen|nooit)\b|\?", re.IGNORECASE)
@@ -224,12 +278,12 @@ class _Sleutels:
     """De rasters van de keys, pas opgehaald als een bewering geen passende tabel in het antwoord heeft."""
 
     def __init__(self, tool_results: list[str]):
-        self._tool_results = tool_results
+        self.tool_results = tool_results
         self._rasters: list[_Raster] | None = None
 
     def __call__(self) -> list[_Raster]:
         if self._rasters is None:
-            self._rasters = _uit_keys(self._tool_results)
+            self._rasters = _uit_keys(self.tool_results)
         return self._rasters
 
 
@@ -492,6 +546,206 @@ def _vergelijkfout(v: _Vergelijking, rasters: list[_Raster], sleutels: _Sleutels
     return []
 
 
+# --- Rang ----------------------------------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class _Rang:
+    fragment: str
+    vorm: str  # "plaats": de rang zelf; "meer"/"minder": hoeveel eenheden meer of minder hebben dan Y
+    n: int  # de plaats, of het aantal eenheden met meer of minder
+    m: int | None  # van hoeveel; None bij "meer"/"minder"
+    eenheid: str
+    onderwerp: str  # het deel van de zin waarin Y staat
+    jaren: frozenset[int]
+
+
+@dataclass(frozen=True)
+class _Stand:
+    """Waar de rij van Y staat in de ene maatkolom: hoeveel rijen hoger, gelijk en lager (zonder totaalrij)."""
+
+    label: str
+    hoger: int
+    gelijk: int
+    lager: int
+
+    @property
+    def totaal(self) -> int:
+        return self.hoger + self.gelijk + self.lager + 1
+
+
+def _rangnummer(woord: str) -> int:
+    woord = woord.lower()
+    return _RANGWOORDEN[woord] if woord in _RANGWOORDEN else int(woord.rstrip("stde"))
+
+
+def _rangen(zin: str) -> Iterator[_Rang]:
+    if _ONTKENNING.search(zin) or _VAN_ONDEREN.search(zin):
+        return
+    plaatsen = [m for m in _PLAATS.finditer(zin) if not (_benaderd(zin, m.start()) or _OF_ANDERS.match(zin, m.end()))]
+    meer_dan = [m for m in _MEER_DAN.finditer(zin) if not _benaderd(zin, m.start())]
+    if not plaatsen and not meer_dan:
+        return
+    # Alleen een zin met een rangzin wordt op schooljaren gescand, zoals bij de telling.
+    jaren = frozenset(periode.gevraagde_schooljaren(zin))
+    for m in plaatsen:
+        plaats = int(m["plaatsnummer"]) if m["plaatsnummer"] else _rangnummer(m["rang"])
+        totaal = _aantal(m["m"])
+        if 1 <= plaats <= totaal and totaal >= 2:
+            yield _Rang(m.group(0), "plaats", plaats, totaal, "", zin[: m.start()], jaren)
+    for m in meer_dan:
+        yield _Rang(m.group(0), m["richting"].lower(), _aantal(m["n"]), None, m["eenheid"], m["onderwerp"], jaren)
+
+
+def _zoek(tekst: str) -> str:
+    return " ".join(tekst.lower().replace("’", "'").split())
+
+
+def _onderwerprij(raster: _Raster, onderwerp: str) -> tuple[int, str] | None:
+    """De ene rij waarvan een label in `onderwerp` staat, met dat label; een label binnen een langer label dat ook in de
+    zin staat ("Utrecht" in "Hogeschool Utrecht"), telt niet. Een schooljaar is geen onderwerp."""
+    tekst = _zoek(onderwerp)
+    treffers: list[tuple[int, str, str]] = []
+    for i, rij in enumerate(raster.rijen):
+        for label in _labels(rij):
+            gezocht = _zoek(label.strip(_OPMAAK))
+            if len(gezocht) < _MIN_VOORVOEGSEL or periode.gevraagde_schooljaren(label):
+                continue
+            if re.search(rf"(?<!\w){re.escape(gezocht)}(?!\w)", tekst):
+                treffers.append((i, gezocht, label.strip(_OPMAAK)))
+    langste = [t for t in treffers if not any(t[1] != a[1] and t[1] in a[1] for a in treffers)]
+    rijen = {i for i, _, _ in langste}
+    if len(rijen) != 1:
+        return None
+    i, _, label = langste[0]
+    return None if _totaalrij(raster.rijen[i]) else (i, label)
+
+
+def _maatkolom(raster: _Raster, rij: int, jaren: frozenset[int]) -> int | None:
+    """De ene kolom waarop de rang telt: een getal bij Y, verschillende getallen in de kolom, en geen code, jaar of rang.
+    Bij meer zulke kolommen die van het ene schooljaar dat de zin noemt."""
+    kolommen = [
+        k
+        for k, kop in enumerate(raster.kop)
+        if _cel(raster.rijen[rij], k).getal is not None
+        and not _GEEN_MAAT.search(kop)
+        and len({g for r in raster.rijen if (g := _cel(r, k).getal) is not None}) > 1
+    ]
+    if len(kolommen) > 1 and len(jaren) == 1:
+        kolommen = [k for k in kolommen if _kopjaar(raster.kop[k]) in jaren]
+    return kolommen[0] if len(kolommen) == 1 else None
+
+
+def _stand_in(raster: _Raster, rang: _Rang) -> _Stand | None:
+    """De stand van Y in de tabel, als die eenduidig bij de rangzin past; anders None."""
+    if (gevonden := _onderwerprij(raster, rang.onderwerp)) is None:
+        return None
+    rij, label = gevonden
+    if (kolom := _maatkolom(raster, rij, rang.jaren)) is None:
+        return None
+    waarden = [g for r in raster.rijen if not _totaalrij(r) and (g := _cel(r, kolom).getal) is not None]
+    eigen = _cel(raster.rijen[rij], kolom).getal
+    assert eigen is not None  # _maatkolom koos een kolom met een getal bij Y
+    hoger, lager = sum(w > eigen for w in waarden), sum(w < eigen for w in waarden)
+    stand = _Stand(label, hoger, len(waarden) - hoger - lager - 1, lager)
+    return None if rang.m is not None and rang.m != stand.totaal else stand
+
+
+def _klopt(rang: _Rang, stand: _Stand) -> bool:
+    if rang.vorm == "meer":
+        return rang.n == stand.hoger
+    if rang.vorm == "minder":
+        return rang.n == stand.lager
+    return stand.hoger + 1 <= rang.n <= stand.hoger + 1 + stand.gelijk
+
+
+def _rangprobleem(rang: _Rang, stand: _Stand, waar: str) -> Probleem:
+    if rang.vorm == "meer":
+        juist = f"hebben {stand.hoger} {rang.eenheid} meer dan {stand.label}"
+    elif rang.vorm == "minder":
+        juist = f"hebben {stand.lager} {rang.eenheid} minder dan {stand.label}"
+    else:
+        plaats = str(stand.hoger + 1) + (f" tot en met {stand.hoger + 1 + stand.gelijk}" if stand.gelijk else "")
+        juist = f"staat {stand.label} op plaats {plaats} van {stand.totaal}"
+    return Probleem(
+        f"Het antwoord zegt '{rang.fragment}', maar {waar} {juist}.",
+        "Tel in de tabel de rijen boven en onder deze rij na en noem de plaats die eruit volgt, of laat de rangzin weg.",
+    )
+
+
+def _initialen(tekst: str) -> set[str]:
+    """De woorden van `tekst` en de initialen van elke reeks woorden met een hoofdletter (Hogeschool Utrecht: hu)."""
+    woorden = re.findall(r"[^\W\d_][\w'’-]*", tekst)
+    uit = {w.lower() for w in woorden}
+    reeks: list[str] = []
+    for woord in [*woorden, "."]:
+        if woord[0].isupper():
+            reeks.append(woord[0].lower())
+        elif woord.lower() not in _VERBINDWOORDEN or not reeks:
+            if len(reeks) > 1:
+                uit.add("".join(reeks))
+            reeks = []
+    return uit
+
+
+def _uitkomstrangen(tool_results: list[str]) -> list[tuple[str, int, str, dict]]:
+    """Elke rang in een run_analysis-uitkomst van de beurt: (sleutel, rang, voor wie, de uitkomst)."""
+    rangen = []
+    for result in tool_results:
+        try:
+            parsed = json.loads(result)
+        except (TypeError, ValueError):
+            continue
+        uitkomst = parsed.get("resultaat") if isinstance(parsed, dict) else None
+        if not isinstance(uitkomst, dict):
+            continue
+        for sleutel, waarde in uitkomst.items():
+            if (m := _RANGSLEUTEL.match(str(sleutel))) and (rang := _geheel(waarde)) is not None:
+                rangen.append((str(sleutel), rang, str(m["wie"] or "").lower(), uitkomst))
+    return rangen
+
+
+def _geheel(waarde) -> int | None:
+    if isinstance(waarde, bool) or not isinstance(waarde, int | float):
+        return None
+    return int(waarde) if float(waarde).is_integer() else None
+
+
+def _uitkomstfout(rang: _Rang, tool_results: list[str]) -> list[Probleem]:
+    """Een plaats tegen de ene rang uit een berekening van de beurt, als die over het onderwerp van de zin gaat."""
+    rangen = _uitkomstrangen(tool_results)
+    if rang.vorm != "plaats" or len(rangen) != 1:
+        return []
+    sleutel, waarde, wie, uitkomst = rangen[0]
+    onderwerp = _zoek(rang.onderwerp)
+    if wie and wie.replace("_", " ") not in onderwerp and wie not in _initialen(rang.onderwerp):
+        return []
+    andere = {_geheel(w) for k, w in uitkomst.items() if k != sleutel}
+    if rang.m not in andere or waarde == rang.n or not 1 <= waarde <= (rang.m or 0):
+        return []
+    return [
+        Probleem(
+            f"Het antwoord zegt '{rang.fragment}', maar de berekening van de beurt geeft {sleutel} = {waarde}.",
+            "Neem de plaats over uit de berekening, of laat de rangzin weg.",
+        )
+    ]
+
+
+def _rangfout(rang: _Rang, rasters: list[_Raster], sleutels: _Sleutels, tool_results: list[str]) -> list[Probleem]:
+    for kandidaten in _kandidaten(rasters, sleutels):
+        passend = [(r, stand) for r in kandidaten if (stand := _stand_in(r, rang)) is not None]
+        if not passend:
+            continue
+        # Meer passende tabellen mogen alleen als ze dezelfde stand geven; anders is het twijfel.
+        if len({stand for _, stand in passend}) > 1:
+            return []
+        raster, stand = passend[0]
+        if _klopt(rang, stand):
+            return []
+        return [_rangprobleem(rang, stand, "in de tabel" if raster.in_antwoord else "in de opgehaalde data")]
+    return _uitkomstfout(rang, tool_results)
+
+
 # --- De controle ---------------------------------------------------------------------------------------------------
 
 
@@ -505,10 +759,11 @@ def _zinnen(regels: list[str], rasterregels: set[int]) -> list[str]:
     return [z.strip() for z in _ZIN.split("\n".join(lopend)) if z.strip()]
 
 
-def _beweringen(zinnen: list[str]) -> Iterator[_Telling | _Vergelijking]:
+def _beweringen(zinnen: list[str]) -> Iterator[_Telling | _Vergelijking | _Rang]:
     for zin in zinnen:
         yield from _tellingen(zin)
         yield from _vergelijkingen(zin)
+        yield from _rangen(zin)
 
 
 def _fouten(tekst: str, sleutels: _Sleutels) -> list[Probleem]:
@@ -523,14 +778,16 @@ def _fouten(tekst: str, sleutels: _Sleutels) -> list[Probleem]:
     for bewering in beweringen:
         if isinstance(bewering, _Telling):
             problemen += _telfout(bewering, rasters, sleutels)
+        elif isinstance(bewering, _Rang):
+            problemen += _rangfout(bewering, rasters, sleutels, sleutels.tool_results)
         else:
             problemen += _vergelijkfout(bewering, rasters, sleutels)
     return problemen
 
 
 def onjuiste_tabelbeweringen(lezingen: Sequence[str], tool_results: list[str]) -> list[Probleem]:
-    """Elke telling ("10 van de 12 hogescholen is gedaald") en vergelijking ("meer bachelor- dan wo-masterdiploma's
-    in 2024/25") in de lopende tekst die niet klopt met de ene tabel waarop ze rust.
+    """Elke telling ("10 van de 12 hogescholen is gedaald"), vergelijking ("meer bachelor- dan wo-masterdiploma's
+    in 2024/25") en rang ("vierde van 17") in de lopende tekst die niet klopt met de ene tabel waarop ze rust.
 
     `lezingen`: het antwoord zoals de gebruiker het leest, in elke notatie die de controle moet toetsen
     (agent/controles.lezingen). Een bewering is alleen fout als ze in elke lezing fout is.
