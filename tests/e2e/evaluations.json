@@ -947,6 +947,26 @@
         "must_mention": ["Vereniging Hogescholen"],
         "must_not_mention": ["valt buiten wat ik kan beantwoorden", "\\d+(,\\d+)?\\s?(%|procent)"]
       }
+    },
+    {
+      "label": "roa-mbo-opleidingstype",
+      "message": "hoe is de baankans na mbo 4 verpleegkunde?",
+      "description": "#1500: ROA heeft voor het mbo ook opleidingstypen; get_roa_benchmark laadt het type 'Mbo4 - verpleegkunde en medische ondersteuning' (editie 2026: ITA 2030 redelijk, 30.700 baanopeningen, 31.500 instroom), niet alleen de brede sector, en het antwoord zegt niet dat ROA verpleegkunde niet apart heeft",
+      "expected": {
+        "must_call": [{ "tool": "get_roa_benchmark", "args": { "sector": "Mbo4 - verpleegkunde en medische ondersteuning" } }],
+        "must_mention": ["verpleegkunde"],
+        "must_not_mention": ["ROA geeft geen (cijfers|gegevens)[^.]*apart", "geen aparte categorie"]
+      }
+    },
+    {
+      "label": "roa-mbo-subsector-regio",
+      "message": "Hoe is het arbeidsmarktperspectief tot 2030 voor mbo-4 logistiek in de regio Rijnmond volgens het ROA?",
+      "description": "#1500: ROA heeft de mbo-subsector 'Mbo4 - handel, ondernemerschap, transport en logistiek' per arbeidsmarktregio (Rijnmond: ITA 2030 slecht, editie 2026); het opleidingstype transport en logistiek alleen landelijk. get_roa_benchmark laadt de subsector met de regio, en het antwoord zegt niet dat ROA logistiek niet apart heeft",
+      "expected": {
+        "must_call": [{ "tool": "get_roa_benchmark", "args": { "sector": "Mbo4 - handel, ondernemerschap, transport en logistiek", "regio": "Rijnmond" } }],
+        "must_mention": ["Rijnmond"],
+        "must_not_mention": ["ROA geeft geen (cijfers|gegevens)[^.]*apart", "geen aparte categorie"]
+      }
     }
   ]
 }

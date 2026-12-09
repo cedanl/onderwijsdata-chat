@@ -222,6 +222,73 @@ def test_roa_onbekende_sector_noemt_de_geldige(bronnen):
 
 
 @pytest.mark.parametrize("onderdeel", ["Zorg en welzijn", "Psychologie"])
+def _laagrij(regio, naam, laag, typering):
+    rij = _roa_rij(regio, naam, _ITA, typering=typering, thema=_PROGNOSE_THEMA)
+    return rij | {"aggregatieniveau": arbeidsmarkt.ROA_AGGREGATIE[laag]}
+
+
+# #1500: een mbo-naam als subsector én type (dezelfde cijfers bij ROA), een mbo-type, en een vmbo-naam buiten het profiel.
+_ROA_MBO = pd.DataFrame(
+    [
+        _laagrij("Nederland", "Mbo3 - economie en administratie", "subsector", "goed"),
+        _laagrij("Nederland", "Mbo3 - economie en administratie", "type", "goed"),
+        _laagrij("Midden-Utrecht", "Mbo3 - economie en administratie", "subsector", "matig"),
+        _laagrij("Nederland", "Mbo4 - horeca", "type", "slecht"),
+        _laagrij("Nederland", "Vmbo-b/k, mbo1 - techniek en ict", "subsector", "goed"),
+        _laagrij("Nederland", "Master - recht", "type", "redelijk"),
+        _roa_rij("Nederland", "Mbo4", "werkloosheid", perc="3"),  # het SIS-thema van het bestand
+    ]
+)
+
+
+def test_roa_mbo_namen_met_hun_lagen_fijnste_eerst():
+    with patch.object(arbeidsmarkt, "_roa", return_value=_ROA_MBO):
+        assert arbeidsmarkt.roa_categorienamen("mbo") == {
+            "Mbo3 - economie en administratie": ("type", "subsector"),
+            "Mbo4 - horeca": ("type",),
+        }
+
+
+@pytest.mark.parametrize(
+    ("lagen", "regio", "laag"),
+    [
+        (("type", "subsector"), "Nederland", "type"),
+        (("type", "subsector"), "Midden-Utrecht", "subsector"),
+        (("type",), "Midden-Utrecht", "type"),
+        (("subsector", "sector"), "Midden-Utrecht", "subsector"),
+        (("sector",), "Nederland", "sector"),
+    ],
+)
+def test_roa_categorielaag_kiest_de_fijnste_en_met_een_regio_de_fijnste_regionale(lagen, regio, laag):
+    assert arbeidsmarkt.roa_categorielaag(lagen, regio) == laag
+
+
+def test_roa_mbo_subsector_en_type_in_de_tool():
+    with (
+        patch.object(arbeidsmarkt, "_roa", return_value=_ROA_MBO),
+        patch("tools.arbeidsmarkt.scope_blokkade", return_value=None),
+    ):
+        regionaal = json.loads(get_roa_benchmark("Mbo3 - economie en administratie", regio="Midden-Utrecht"))
+        horeca = json.loads(get_roa_benchmark("Mbo4 - horeca", regio="Midden-Utrecht"))
+        landelijk = json.loads(get_roa_benchmark("Mbo4 - horeca"))
+        buiten = get_roa_benchmark("Vmbo-b/k, mbo1 - techniek en ict")
+        ho_type = get_roa_benchmark("Master - recht")
+
+    assert regionaal["prognose_tot_2030"] == {"Mbo3 - economie en administratie": {_ITA: {"typering": "matig"}}}
+    assert regionaal["herkomst"]["prognose_tot_2030"] == "Midden-Utrecht" and "meldingen" not in regionaal
+    assert horeca["herkomst"] == {"schoolverlaters": "Nederland", "prognose_tot_2030": "Nederland"}
+    assert horeca["meldingen"] == [
+        "Opleidingstype alleen landelijk: ROA publiceert opleidingstypen niet per regio. De cijfers per opleidingstype "
+        "gelden voor Nederland, niet voor Midden-Utrecht."
+    ]
+    assert landelijk["prognose_tot_2030"] == {"Mbo4 - horeca": {_ITA: {"typering": "slecht"}}}
+    assert "meldingen" not in landelijk
+    assert horeca["data_key"] != regionaal["data_key"]
+    assert "is onbekend" in buiten and "Mbo4 - horeca" in buiten and "opleidingstypen" in buiten
+    assert "is onbekend" in ho_type
+
+
+@pytest.mark.parametrize("onderdeel", ["Zorg en welzijn", "Psychologie"])
 def test_roa_onderdeel_buiten_het_ho_noemt_de_geldige_en_raadt_niet(bronnen, onderdeel):
     """#745: alleen de DUO-onderdelen van hbo/wo; een mbo-sector of een opleidingsnaam koppelt de tool niet."""
     uit = get_roa_benchmark(onderdeel=onderdeel)

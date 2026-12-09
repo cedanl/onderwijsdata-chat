@@ -576,6 +576,46 @@ def roa_categorieen(laag: str) -> list[str]:
     return sorted(df.loc[df["aggregatieniveau"] == ROA_AGGREGATIE[laag], "detailniveau"].dropna().astype(str).unique())
 
 
+# De lagen onder het opleidingsniveau, de fijnste eerst; het opleidingstype heeft ROA alleen landelijk (#745).
+_ROA_FIJN_NAAR_GROF = ("type", "subsector", "sector")
+
+
+def roa_categorienamen(niveau: str = "mbo") -> dict[str, tuple[str, ...]]:
+    """De ROA-namen van één profielniveau ('mbo': Mbo2-4) met hun lagen, de fijnste eerst (#1500).
+
+    Een naam kan in meer lagen staan: 'Mbo2 - techniek en ict' is sector, subsector en type, met dezelfde cijfers;
+    'Mbo4 - economie en administratie' is subsector en type. Andere niveaus (vmbo, mbo1) vallen erbuiten.
+    """
+    df = _roa()
+    prefixen = tuple(f"{n.split(',')[0]} - " for n in ROA_NIVEAUS[niveau])
+    uit: dict[str, list[str]] = {}
+    for laag in _ROA_FIJN_NAAR_GROF:
+        namen = df.loc[df["aggregatieniveau"] == ROA_AGGREGATIE[laag], "detailniveau"].dropna().astype(str).unique()
+        for naam in namen:
+            if naam.startswith(prefixen):
+                uit.setdefault(naam, []).append(laag)
+    return {naam: tuple(lagen) for naam, lagen in sorted(uit.items())}
+
+
+def roa_categorielaag(lagen: tuple[str, ...], regio: str = ROA_LANDELIJK) -> str:
+    """De laag waarin een ROA-naam gelezen wordt: de fijnste (#1500). Voor een regio de fijnste die ROA per regio
+    publiceert als de naam daar ook staat: een type dat ook subsector is, heeft daar dezelfde cijfers, en regionaal."""
+    if regio != ROA_LANDELIJK and (regionaal := [laag for laag in lagen if laag != "type"]):
+        return regionaal[0]
+    return lagen[0]
+
+
+def roa_sectorlagen(sector: str) -> tuple[str, ...]:
+    """De lagen van een `sector`-naam van get_roa_benchmark, de fijnste eerst; leeg als de tool hem niet kent (#1500).
+
+    Voor Mbo2-4 elke sector, subsector en elk opleidingstype; voor bachelor en master alleen de sector (de fijnere
+    ho-categorieën lopen via `onderdeel` en de koppeltabel).
+    """
+    if lagen := roa_categorienamen("mbo").get(sector):
+        return lagen
+    return ("sector",) if sector in roa_sectoren() else ()
+
+
 def roa_opleidingstypen(subsector: str) -> list[str]:
     """De opleidingstypen onder een ROA-subsector, in de volgorde van hun code.
 

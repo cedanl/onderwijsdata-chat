@@ -502,6 +502,24 @@ GEVALLEN = [
     # Alleen de laadstap, zonder selectie erna: ook die heeft een snippet (#969).
     Geval("uwv_alleen_laadstap", ((TOOL_GET_UWV_VACATURES, {"provincie": "Flevoland"}),), kolommen=True),
     Geval("roa_alleen_laadstap", ((TOOL_GET_ROA_BENCHMARK, {"regio": "Groningen"}),)),
+    # Een mbo-subsector per regio en een mbo-opleidingstype (alleen landelijk) in de laag van de tool (#1500).
+    Geval(
+        "roa_mbo_subsector",
+        (
+            (
+                TOOL_GET_ROA_BENCHMARK,
+                {"sector": "Mbo4 - handel, ondernemerschap, transport en logistiek", "regio": "Rijnmond"},
+            ),
+            (TOOL_QUERY_DATA, {"data_key": Vorige()}),
+        ),
+    ),
+    Geval(
+        "roa_mbo_type",
+        (
+            (TOOL_GET_ROA_BENCHMARK, {"sector": "Mbo4 - verpleegkunde en medische ondersteuning", "regio": "Rijnmond"}),
+            (TOOL_QUERY_DATA, {"data_key": Vorige()}),
+        ),
+    ),
     Geval(
         "roa_ho",
         (

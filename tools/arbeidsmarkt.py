@@ -339,6 +339,27 @@ def _regio_aanname(regio: str, gekozen: str, andere: list[str]) -> str:
     )
 
 
+_LAAGNAMEN = {"sector": "sectoren", "subsector": "subsectoren", "type": "opleidingstypen (alleen landelijk)"}
+
+
+def _onbekende_sector(sector: str) -> str:
+    """De geldige namen, gegroepeerd: de ho-sectoren, en per mbo-niveau de sectoren, subsectoren en typen (#1500)."""
+    mbo = arbeidsmarkt.roa_categorienamen("mbo")
+    ho = [s for s in arbeidsmarkt.roa_sectoren() if s not in mbo]
+    delen = []
+    for niveau in arbeidsmarkt.ROA_NIVEAUS["mbo"]:
+        per_laag = [
+            f"{naam}: {namen}"
+            for laag, naam in _LAAGNAMEN.items()
+            if (namen := [n for n, lagen in mbo.items() if n.startswith(f"{niveau} - ") and laag in lagen])
+        ]
+        if per_laag:
+            delen.append(f"{niveau}: " + "; ".join(per_laag))
+    if ho:
+        delen.append(f"Bachelor en master (sectoren): {ho}")
+    return f"ROA-opleidingssector '{sector}' is onbekend. Kies een van deze ROA-categorieën. " + ". ".join(delen) + "."
+
+
 def get_roa_benchmark(sector: str | None = None, regio: str | None = None, onderdeel: str | None = None) -> str:
     if blokkade := scope_blokkade(ROA_ID):
         return blokkade
@@ -348,19 +369,28 @@ def get_roa_benchmark(sector: str | None = None, regio: str | None = None, onder
     if onderdeel and ho is None:
         return f"DUO-onderdeel '{onderdeel}' is geen hbo/wo-onderdeel. Kies een van: {roa_koppeling.ONDERDELEN}."
     try:
+        lagen = arbeidsmarkt.roa_sectorlagen(sector) if sector else ()
+        if sector and not lagen:
+            return _onbekende_sector(sector)
+        regionaam = arbeidsmarkt.roa_regio(regio) if regio else arbeidsmarkt.ROA_LANDELIJK
+        if regionaam is None:
+            return f"ROA-regio '{regio}' is onbekend. Kies een arbeidsmarktregio of provincie: {arbeidsmarkt.roa_regios()}."
         if sector:
-            if sector not in (sectoren := arbeidsmarkt.roa_sectoren()):
-                return f"ROA-opleidingssector '{sector}' is onbekend. Kies een van: {sectoren}."
-            categorieen = {sector: "sector"}
+            # De fijnste passende laag; een mbo-subsector of -type is geen bredere sector (#1500).
+            laag = arbeidsmarkt.roa_categorielaag(lagen, regionaam)
+            categorieen = {sector: laag}
         else:
+            laag = None
             niveaus = (
                 arbeidsmarkt.ROA_NIVEAUS["ho"] if ho else (n for ns in arbeidsmarkt.ROA_NIVEAUS.values() for n in ns)
             )
             categorieen = dict.fromkeys(niveaus, "niveau")
-        regionaam = arbeidsmarkt.roa_regio(regio) if regio else arbeidsmarkt.ROA_LANDELIJK
-        if regionaam is None:
-            return f"ROA-regio '{regio}' is onbekend. Kies een arbeidsmarktregio of provincie: {arbeidsmarkt.roa_regios()}."
         resultaat = _roa_onderdelen(categorieen, regionaam)
+        if laag == "type" and regionaam != arbeidsmarkt.ROA_LANDELIJK:
+            # Een mbo-type met een regio: landelijk, en de tool zegt waarom, ook in de Regio-regel onder het antwoord.
+            resultaat["meldingen"] = [_TYPE_LANDELIJK.format(regio=regionaam)]
+            if "terugval" in resultaat:
+                resultaat["terugval"] += " ROA publiceert opleidingstypen niet per regio."
         if regio and (andere := arbeidsmarkt.roa_regio_alternatieven(regio, regionaam)):
             resultaat["aanname"] = _regio_aanname(regio, regionaam, andere)
         if ho:
