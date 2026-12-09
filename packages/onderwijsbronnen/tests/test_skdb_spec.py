@@ -19,7 +19,7 @@ def test_de_minimale_spec_heeft_alles_wat_het_pakket_leest():
     assert spec.ontbreekt(proefbestand.openapi()) == []
 
 
-def test_de_getoetste_tabellen_zijn_de_tabellen_van_de_zes_overzichten():
+def test_de_getoetste_tabellen_zijn_de_tabellen_van_de_zeven_overzichten():
     """Uit de code, niet met de hand: een overzicht dat een tabel gaat lezen, komt vanzelf in de ping."""
     verwacht = {t for t, m in schemakaart.MOGELIJKHEDEN.items() if m.soort == schemakaart.OVERZICHT}
     assert set(spec.tabellen()) == verwacht

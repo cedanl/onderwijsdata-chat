@@ -192,6 +192,44 @@ def test_zoek_studies_op_naam_of_code(export):
     assert [r["studie"] for r in skdb.zoek_studies(export, "56604")] == ["Psychologie"]
 
 
+def test_studies_bij_naam_via_de_naam_van_de_opleiding_of_van_de_studie(export):
+    """#1484: elke instelling noemt haar opleiding anders; de studiecode van LCSK is voor alle aanbieders dezelfde. Een
+    naam vindt de studie via de naam van een opleiding ("Verpleegkunde" bij de HU) of van de studie zelf."""
+    verwacht = [
+        {"studie": "Opleiding tot Verpleegkundige", "studiecode": 34560, "graad": "Bachelor", "soort_ho": "HBO"}
+    ]
+    assert skdb.studies_bij_naam(export, "Verpleegkunde") == verwacht
+    assert skdb.studies_bij_naam(export, "verpleegkundige") == verwacht
+    assert skdb.studies_bij_naam(export, "Verpleegkunde", brin="21PB") == []
+    # Alleen studies met een opleiding: de master Psychologie (60260) heeft er in de proefexport geen.
+    assert [r["studiecode"] for r in skdb.studies_bij_naam(export, "psycho")] == [56604]
+    assert skdb.studies_bij_naam(export, "psycho", graad="master") == []
+
+
+def test_vergelijking_zet_per_opleiding_de_eigen_naast_de_landelijke_waarde(export):
+    """#1486: alle aanbieders van één studie, per vorm, met de landelijke waarde van LCSK ernaast; op naam, zonder rang,
+    top-n of gemiddelde."""
+    rijen = skdb.vergelijking(export, 30020)
+    assert [(r["instelling"], r["vorm"], r["plaats"], r["aantal_aanbieders"]) for r in rijen] == [
+        ("Hogeschool Utrecht", "deeltijd", "Utrecht", 1),
+        ("Hogeschool Utrecht", "voltijd", "Utrecht", 2),
+        ("Proefhogeschool Particulier", "voltijd", "'s-Hertogenbosch", 2),
+    ]
+    hu = rijen[1]
+    assert (hu["doorstroom_jaar2_pct"], hu["doorstroom_jaar2_landelijk_pct"]) == (70.0, 75.5)
+    assert (hu["diploma_opleiding_pct"], hu["diploma_opleiding_landelijk_pct"]) == (45.5, 50.0)
+    assert (hu["nse_oordeel"], hu["nse_respondenten"], hu["nse_oordeel_landelijk"]) == (3.61, 120, 3.53)
+    assert rijen[2]["doorstroom_jaar2_pct"] is None  # leeg in de bron blijft leeg
+    assert not {"rang", "numerus_fixus_capaciteit"} & set(hu)
+    assert [r["instelling"] for r in skdb.vergelijking(export, 30020, vorm="voltijd")] == [
+        "Hogeschool Utrecht",
+        "Proefhogeschool Particulier",
+    ]
+    # Alleen de studiecode telt: de HU-opleiding Verpleegkunde is studie 34560.
+    assert [r["opleiding"] for r in skdb.vergelijking(export, 34560)] == ["Verpleegkunde"]
+    assert skdb.vergelijking(export, 12345) == []
+
+
 def test_doorstroom_op_rang(export):
     assert [r["master"] for r in skdb.doorstroom_bachelor_master(export, 56604)] == ["Psychology", "Psychologie"]
     rijen = skdb.doorstroom_mbo_hbo(export, mbo="verpleeg")

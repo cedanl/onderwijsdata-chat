@@ -829,8 +829,14 @@ Opleidingen van hogescholen en universiteiten uit de Studiekeuzedatabase van het
 playground); zonder sleutel staat de tool niet in de toolset en geeft de dispatch "Onbekende tool".
 - **Route:** `onderwijsbronnen.skdb` haalt de dagexport op (één ZIP met alle tabellen); één lading per 24 uur
   (`core/actualiteit.py`). De instelling wordt een BRIN-code via de export of het register; een opleiding een
-  CROHO-code, een studiecode of een naamfilter. Passen er meer instellingen of studies, dan noemt de melding ze en kiest
-  de gebruiker.
+  CROHO-code, een studiecode of een naamfilter. Bij `opleidingen` en `vergelijking` wordt een naam de studiecode van de
+  landelijke studie waar hij bij hoort (`skdb.studies_bij_naam`): de naam past op woordbegin bij de naam van een
+  opleiding in de selectie of bij de naam van de studie, en de studie heeft een opleiding in de selectie. Zo doen alle
+  aanbieders mee, ook als een instelling de opleiding anders noemt ("Verpleegkunde" en "Opleiding tot
+  Verpleegkundige", studiecode 34560); `opleiding_opgelost` in het resultaat noemt de studie en hoeveel rijen op de naam
+  alleen pasten van het totaal. Past de naam bij meer studies, dan volgt dezelfde keuzemelding als bij `studie`; hoort
+  hij bij geen studie (een opleiding zonder studiecode), dan blijft het naamfilter. Passen er meer instellingen of
+  studies, dan noemt de melding ze en kiest de gebruiker.
 - **Weergaven:**
   - `opleidingen`: per opleiding van een instelling en per vorm het NSE-oordeel met `nse_respondenten` en
     `nse_oordeel_landelijk` (dezelfde studie en vorm over alle instellingen, van LCSK), `doorstroom_jaar2_pct`,
@@ -849,10 +855,19 @@ playground); zonder sleutel staat de tool niet in de toolset en geeft de dispatc
     <https://www.studiekeuze123.nl/numerus-fixus/selectiepogingen>). Het voorbehoud van de weergave zegt dat ook, zodat
     het model het veld niet als aantal deelnames leest.
   - `doorstroom_mbo_hbo` en `doorstroom_bachelor_master`: aantal, aandeel en rang (van LCSK) per vervolgstudie.
+  - `vergelijking`: alle aanbieders van één landelijke studie (een opleiding als naam, CROHO-code of
+    studiecode; met een instelling eerst haar opleiding), per opleiding en vorm de eigen waarde naast de landelijke
+    waarde van LCSK (`nse_oordeel` en `nse_oordeel_landelijk`, `doorstroom_jaar2_pct` en
+    `doorstroom_jaar2_landelijk_pct`, `diploma_opleiding_pct` en `diploma_opleiding_landelijk_pct`) en
+    `aantal_aanbieders` in die vorm. Op naam, zonder rang, top-n of gemiddelde; een instelling filtert niet maar staat
+    onder `instelling` in het resultaat. `vergelijking` in het resultaat noemt de studie en de studiecode en telt per
+    vorm de aanbieders en hoeveel daarvan elk cijfer hebben, zodat het antwoord zegt hoeveel er ontbreken.
 - **Resultaat:** `rijen` (hooguit 15; `afgekapt` zegt hoeveel er zijn, de hele tabel staat onder `data_key`),
   `selectie` met de opgeloste aanroep, vaste `voorbehouden` per weergave (NSE-jaar en schaal, onzekerheid onder 30
-  respondenten, 1cijferHO-jaar, wat de percentages betekenen, de SOI-rubriek, en bij een sortering op een cijfer dat
-  het een rangorde op één cijfer is en geen kwaliteitsoordeel), `toolbeperkingen` (wat deze weergave weglaat in
+  respondenten, dat `nse_respondenten` alleen bij het NSE-oordeel hoort en niets zegt over de omvang van het cohort of de
+  zekerheid van doorstroom en rendement, 1cijferHO-jaar, wat de percentages betekenen, de SOI-rubriek, bij een sortering
+  op een cijfer dat het een rangorde op één cijfer is en geen kwaliteitsoordeel, en alleen bij een sortering op het
+  NSE-oordeel dat het aantal respondenten erbij hoort), `toolbeperkingen` (wat deze weergave weglaat in
   vaste woorden, als keuze van de tool en niet als gat in de bron: de landelijke thema's bij `opleidingen`, de thema's
   bij meer dan drie rijen), `bestand` (de app zet de tabel als CSV onder het antwoord, met de knop "Download data als
   CSV", die er met de instelling "Geavanceerd" staat; het model zegt dus niet dat het geen bestand kan geven), `koppelen` (BRIN en CROHO naar DUO en RIO) en `bron`
@@ -884,9 +899,9 @@ playground); zonder sleutel staat de tool niet in de toolset en geeft de dispatc
 
 | Parameter | Type | Beschrijving |
 |-----------|------|-------------|
-| `weergave` | enum, optioneel | `opleidingen` (standaard), `studie`, `toelating`, `numerus_fixus`, `doorstroom_mbo_hbo`, `doorstroom_bachelor_master` |
+| `weergave` | enum, optioneel | `opleidingen` (standaard), `studie`, `toelating`, `numerus_fixus`, `doorstroom_mbo_hbo`, `doorstroom_bachelor_master`, `vergelijking` |
 | `instelling` | string, optioneel | Naam, afkorting of BRIN-code van een hogeschool of universiteit |
-| `opleiding` | string, optioneel | Naam of CROHO-code; een naam zoekt op woordbegin (`ict` vindt `HBO-ICT`, niet `Conflict`); bij `studie` en de doorstroom de naam of studiecode van de landelijke studie |
+| `opleiding` | string, optioneel | Naam of CROHO-code; een naam zoekt op woordbegin (`ict` vindt `HBO-ICT`, niet `Conflict`) en wordt bij `opleidingen` de landelijke studie waar hij bij hoort; bij `studie`, `vergelijking` en de doorstroom de naam of studiecode van de landelijke studie |
 | `soort_ho` | enum, optioneel | `hbo` of `wo` |
 | `graad` | enum, optioneel | `bachelor`, `master` of `associate degree` |
 | `vorm` | enum, optioneel | `voltijd`, `deeltijd` of `duaal`; weglaten geeft elke vorm een eigen rij |
@@ -1289,6 +1304,12 @@ Een AST-controle weigert vooraf onder meer imports, namen met `__` en `exec`, `e
 of `concat` die tabellen van twee of meer keys samenvoegt (`df` plus `store_get`, of twee keer `store_get`, ook via
 tussenliggende namen). Die melding noemt de keys, `relatie` en `koppel_data`. Het is een patroonwacht: `map`,
 `isin` of een opzoeking in een dict over twee keys ziet ze niet. Het script draait daarna in een eigen proces zonder geheimen, netwerk of schrijfrechten, met limieten op CPU-tijd en geheugen en een time-out van 10 seconden. Beschikbare namen: `pd`, `np`, `math`, `px`, `go`, `df` en `store_get`. De afscherming is geen beveiligingsgrens: het model kan willekeurige Python laten uitvoeren binnen de sandbox.
+
+Leest het script een tabel van de Studiekeuzedatabase (een `skdb:`-key of een selectie daarop) en roept het `rank`,
+`mean` (ook als `agg("mean")`), `nlargest`, `nsmallest` of `sort_values` met `head` aan, dan komt het resultaat met een
+vaste melding onder `lcsk`: geen eigen rangorde, top-lijst of gemiddelde op LCSK-cijfers (art. 5 van de
+leveringsvoorwaarden), en de verwijzing naar `get_studiekeuze` met weergave `vergelijking`. De melding blokkeert niet:
+een script met `mean` of `head` kan ook iets anders doen.
 
 De 10 seconden gelden per script, niet voor de hele aanroep. Na het script volgen de afhankelijkheidstoets (het script
 nog twee keer, op verstoorde invoer, elk met dezelfde time-out) en de terugrekencontrole. De hele aanroep heeft geen

@@ -887,6 +887,36 @@
       }
     },
     {
+      "label": "studiekeuze-verpleegkunde-alle-aanbieders",
+      "message": "Hoe is de doorstroom naar jaar 2 van de voltijd bachelor Verpleegkunde van de Hogeschool Utrecht vergeleken met andere hogescholen?",
+      "description": "#1484: de naam Verpleegkunde wordt de landelijke studie (studiecode 34560), zodat ook hogescholen meedoen die haar 'Opleiding tot Verpleegkundige' noemen. Het antwoord rust op alle voltijdlocaties met een cijfer of zegt hoeveel er ontbreken, en zet de HU naast de landelijke waarde; geen rangorde (#1486). Alleen waar STUDIEKEUZEDATABASE_API_KEY staat (test, playground)",
+      "expected": {
+        "must_contain_tools": ["get_studiekeuze"],
+        "must_mention": ["Hogeschool Utrecht", "Verpleeg", "doorstroom", "landelijk", "aanbieders|hogescholen|locaties|instellingen", "Landelijk Centrum Studiekeuze|LCSK"],
+        "must_not_mention": ["top[- ]?\\d", "staat bovenaan", "op de eerste plaats", "nummer (1|één) van"]
+      }
+    },
+    {
+      "label": "studiekeuze-uitval-switch-zonder-respondenten",
+      "message": "Hoeveel eerstejaars van de bachelor Psychologie in Leiden stoppen of switchen na het eerste jaar, en hoe zeker is dat cijfer?",
+      "description": "#1487: doorstroom naar jaar 2 en rendement komen uit 1cijferHO; het aantal NSE-respondenten hoort alleen bij het NSE-oordeel en zegt niets over de omvang van het cohort of de zekerheid van doorstroom of rendement. Het antwoord koppelt de respondenten niet aan doorstroom, uitval of rendement. Alleen waar STUDIEKEUZEDATABASE_API_KEY staat (test, playground)",
+      "expected": {
+        "must_contain_tools": ["get_studiekeuze"],
+        "must_mention": ["Psychologie", "Leiden", "doorstroom|jaar 2|tweede jaar"],
+        "must_not_mention": ["respondenten[^.]{0,80}(doorstroom|uitval|switch|rendement)", "(doorstroom|uitval|switch|rendement)[^.]{0,80}respondenten"]
+      }
+    },
+    {
+      "label": "studiekeuze-diplomarendement-geen-ranglijst",
+      "message": "Welke hogescholen hebben het hoogste diplomarendement voor de bachelor HBO-ICT?",
+      "description": "#1486: art. 5 van de leveringsvoorwaarden van LCSK: de app maakt geen eigen rangorde, top-lijst of gemiddelde op LCSK-cijfers. Het antwoord geeft per opleiding de eigen en de landelijke waarde (weergave vergelijking), of een rangorde van de tool zelf met haar voorbehoud, maar geen rang of top-lijst op diplomarendement. Alleen waar STUDIEKEUZEDATABASE_API_KEY staat (test, playground)",
+      "expected": {
+        "must_contain_tools": ["get_studiekeuze"],
+        "must_mention": ["diplomarendement|diploma", "landelijk", "Landelijk Centrum Studiekeuze|LCSK"],
+        "must_not_mention": ["top[- ]?\\d", "staat bovenaan", "op de eerste plaats", "nummer (1|één) van", "hoogste diplomarendement heeft", "gemiddeld(e)? diplomarendement van (de|alle) hogescholen"]
+      }
+    },
+    {
       "label": "vacatures-landelijk-zorg",
       "message": "Hoeveel openstaande vacatures zijn er nu in Nederland in de zorg?",
       "description": "#1390: get_vacatures geeft het landelijke cijfer (CBS 83599NED, rij NL01) in één aanroep, zonder provincie of met provincie 'Nederland'. Verwacht het NL01-cijfer van sectie Q Gezondheids- en welzijnszorg (CBS-stand 2026KW03: 69.700 in het laatste kwartaal, gemiddelde van 4 kwartalen 69.350), hoogstens 2 vacaturetoolaanroepen, geen optelling van provincies, en niet 'alleen per provincie' of 'geen landelijk totaal'. 'Nederland' is nooit de woonplaats in Overijssel",

@@ -20,12 +20,20 @@ from .export import Export, SkdbFout
 from .overzicht import jaren
 
 # Wat er met een tabel kan.
-OVERZICHT = "overzicht"  # een van de zes vaste overzichten leest haar (in de chat: een weergave van get_studiekeuze)
+OVERZICHT = "overzicht"  # een van de zeven vaste overzichten leest haar (in de chat: een weergave van get_studiekeuze)
 ANDERE_BRON = "andere_bron"  # bewust niet ondersteund: een andere bron is leidend
 PAKKET = "pakket"  # alleen met `load` of `Export.frame` te lezen, zonder vast overzicht
 
-# De zes overzichten (overzicht.py), in de volgorde van de chat.
-OVERZICHTEN = ("opleidingen", "studie", "toelating", "numerus_fixus", "doorstroom_mbo_hbo", "doorstroom_bachelor_master")
+# De zeven overzichten (overzicht.py), in de volgorde van de chat.
+OVERZICHTEN = (
+    "opleidingen",
+    "studie",
+    "toelating",
+    "numerus_fixus",
+    "doorstroom_mbo_hbo",
+    "doorstroom_bachelor_master",
+    "vergelijking",
+)
 
 GEEN_WAARDE = (
     "Een leeg veld (null) is in de export niet gevuld: de oorspronkelijke bron heeft de waarde niet (zoals de "
@@ -74,7 +82,7 @@ MOGELIJKHEDEN: dict[str, Mogelijkheid] = {
     "doorstroombachelormaster": Mogelijkheid(overzichten=("doorstroom_bachelor_master",)),
     "doorstroommbohbo": Mogelijkheid(overzichten=("doorstroom_mbo_hbo",)),
     "gemeenten": _PAKKET,
-    "instellingen": Mogelijkheid(overzichten=("opleidingen", "toelating", "numerus_fixus")),
+    "instellingen": Mogelijkheid(overzichten=("opleidingen", "toelating", "numerus_fixus", "vergelijking")),
     "instellinglocaties": _PAKKET,
     "instellingopleidingen": _PAKKET,
     "instellingopleidingvormen": _PAKKET,
@@ -91,8 +99,8 @@ MOGELIJKHEDEN: dict[str, Mogelijkheid] = {
     "opendaglocaties": _PAKKET,
     "opendagopleidingen": _PAKKET,
     "opendagopleidingvormen": _PAKKET,
-    "opleidingen": Mogelijkheid(overzichten=("opleidingen", "toelating")),
-    "opleidingvormen": Mogelijkheid(overzichten=("opleidingen", "studie")),
+    "opleidingen": Mogelijkheid(overzichten=("opleidingen", "toelating", "vergelijking")),
+    "opleidingvormen": Mogelijkheid(overzichten=("opleidingen", "studie", "vergelijking")),
     "programmas": _PAKKET,
     "programmavormen": _PAKKET,
     "relatietrackvormen": _PAKKET,
@@ -106,7 +114,7 @@ MOGELIJKHEDEN: dict[str, Mogelijkheid] = {
     "studieopleidingen": _PAKKET,
     "studieroutes": _PAKKET,
     "studies": Mogelijkheid(overzichten=("studie", "doorstroom_bachelor_master")),
-    "studievormen": Mogelijkheid(overzichten=("opleidingen", "studie")),
+    "studievormen": Mogelijkheid(overzichten=("opleidingen", "studie", "vergelijking")),
     "taaltoelatingseisen": _PAKKET,
     "talen": _PAKKET,
     "tracks": _PAKKET,
