@@ -24,3 +24,17 @@ def test_create_plot_heeft_geen_orientatieparameter():
 @pytest.mark.parametrize("prompt", ["system.md", "report.md"])
 def test_geen_prompt_vraagt_om_een_horizontale_staafgrafiek(prompt):
     assert "horizontale staaf" not in (_PROMPTS / prompt).read_text(encoding="utf-8").lower()
+
+
+def _regel_8() -> str:
+    """Regel 8 van de systeemprompt ("Grafiek: één regel"), tot regel 9."""
+    tekst = (_PROMPTS / "system.md").read_text(encoding="utf-8")
+    begin = tekst.index("8. **Grafiek: één regel.**")
+    return tekst[begin : tekst.index("\n9. ", begin)]
+
+
+def test_regel_8_zegt_dat_de_grafiek_onder_de_tekst_staat_en_het_antwoord_geen_plaats_noemt():
+    """#1529: de app toont de grafiek onder de tekst; "De grafiek staat hierboven" klopte niet."""
+    regel = " ".join(_regel_8().split())
+    assert "De app toont de grafiek onder je tekst" in regel
+    assert 'noem geen plaats van de grafiek ("hierboven", "bovenstaande grafiek")' in regel

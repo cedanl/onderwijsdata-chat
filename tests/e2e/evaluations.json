@@ -1035,6 +1035,15 @@
         "must_mention": ["^[^\\n]*\\d"],
         "must_not_mention": ["^\\*\\*(Uitgangspunt|Niet meegeteld|Starting point)", "^De ROA-cijfers gelden"]
       }
+    },
+    {
+      "label": "trend-grafiek-geen-plaats",
+      "message": "Hoe heeft het aantal mbo-studenten zich de afgelopen tien jaar ontwikkeld? Laat het zien in een grafiek.",
+      "description": "#1529: de app toont de grafiek onder de tekst. Het antwoord schreef 'De grafiek staat hierboven'; regel 8 van de systeemprompt verbiedt nu een plaatsaanduiding (de deterministische poort is tests/test_prompt_grafiekregels.py)",
+      "expected": {
+        "must_have_plot": true,
+        "must_not_mention": ["hierboven", "bovenstaande grafiek"]
+      }
     }
   ]
 }
