@@ -5,7 +5,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import pytest
 
-from tools import store
+from tools import analysis, store
 from tools.analysis import run_analysis
 
 
@@ -385,3 +385,63 @@ def test_een_figuur_met_alleen_namen_houdt_zijn_tekst_zonder_grafiekmelding():
     tekst, fig = _met_figuur("figure = px.bar(df, x='K', y='N')")
     assert list(fig.data[0].x) == ["Avans", "Fontys", "Saxion"]
     assert json.loads(tekst) == {"gelezen": ["test:hs"], "resultaat": {"ok": True}}
+
+
+# --- #1486: geen eigen rangorde, top-lijst of gemiddelde op LCSK-cijfers ---------------------------------------------
+
+_SKDB_RIJEN = [
+    {"instelling": "Hogeschool Utrecht", "brin": "25DW", "diploma_opleiding_pct": 60.0},
+    {"instelling": "Proefhogeschool Particulier", "brin": "99XX", "diploma_opleiding_pct": 55.0},
+    {"instelling": "Hanzehogeschool", "brin": "25BE", "diploma_opleiding_pct": 58.0},
+]
+
+
+def _put_skdb(key: str) -> None:
+    store.put(key, pd.DataFrame(_SKDB_RIJEN), store.KeyMeta(bron="skdb", dataset="skdb:studiekeuzedatabase"))
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "result = df.assign(r=df['diploma_opleiding_pct'].rank(ascending=False)).to_dict(orient='records')",
+        "result = df.sort_values('diploma_opleiding_pct', ascending=False).head(2)",
+        "top = df.sort_values('diploma_opleiding_pct')\nresult = top.head(2)",
+        "result = {'gemiddeld': float(df['diploma_opleiding_pct'].mean())}",
+        "result = df.groupby('brin')['diploma_opleiding_pct'].agg('mean').reset_index()",
+        "result = df.nlargest(2, 'diploma_opleiding_pct')",
+    ],
+)
+def test_een_rangorde_of_gemiddelde_op_een_skdb_key_geeft_een_melding_maar_blokkeert_niet(code):
+    """#1486: art. 5 van de leveringsvoorwaarden van LCSK vraagt verantwoording van elke rangorde; die bestaat alleen
+    voor wat get_studiekeuze zelf doet. Het resultaat komt, met de vaste melding erbij."""
+    _put_skdb("skdb:opleidingen:proef1486")
+    uit = run_analysis(code=code, data_key="skdb:opleidingen:proef1486")
+    assert isinstance(uit, str)
+    obj = json.loads(uit)
+    assert obj["lcsk"] == analysis.LCSK_RANGORDE
+    assert "rijen" in obj or "resultaat" in obj  # het resultaat staat er gewoon
+
+
+def test_een_afgeleide_skdb_key_krijgt_de_melding_ook():
+    """Een selectie (query_data) op een SKDB-tabel erft bron skdb; een script op die selectie krijgt de melding."""
+    _put_skdb("skdb:opleidingen:proef1486b")
+    store.derive("skdb:opleidingen:proef1486b", "query:proef1486b", pd.DataFrame(_SKDB_RIJEN))
+    uit = run_analysis(code="result = {'m': float(df['diploma_opleiding_pct'].mean())}", data_key="query:proef1486b")
+    assert isinstance(uit, str)
+    assert json.loads(uit)["lcsk"] == analysis.LCSK_RANGORDE
+
+
+def test_een_andere_key_of_een_script_zonder_rangorde_krijgt_de_melding_niet():
+    _put("test:an:1486", _SKDB_RIJEN)
+    uit = run_analysis(code="result = df.sort_values('diploma_opleiding_pct').head(2)", data_key="test:an:1486")
+    assert isinstance(uit, str)
+    assert "lcsk" not in json.loads(uit)
+    _put_skdb("skdb:opleidingen:proef1486c")
+    uit = run_analysis(code="result = df[df['brin'] == '25DW']", data_key="skdb:opleidingen:proef1486c")
+    assert isinstance(uit, str)
+    assert "lcsk" not in json.loads(uit)
+
+
+def test_de_melding_noemt_de_vergelijking_en_art_5():
+    assert "rangorde" in analysis.LCSK_RANGORDE and "gemiddelde" in analysis.LCSK_RANGORDE
+    assert "art. 5" in analysis.LCSK_RANGORDE and "vergelijking" in analysis.LCSK_RANGORDE

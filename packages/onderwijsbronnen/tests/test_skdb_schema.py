@@ -72,7 +72,10 @@ def test_een_kolom_waarvoor_een_andere_bron_leidend_is_draagt_die_bron_en_geen_o
 
 def test_de_mogelijkheid_per_tabel(export):
     uit = skdb.schema(export)
-    assert _tabel(uit, "opleidingvormen")["mogelijkheid"] == {"soort": "overzicht", "overzichten": ["opleidingen", "studie"]}
+    assert _tabel(uit, "opleidingvormen")["mogelijkheid"] == {
+        "soort": "overzicht",
+        "overzichten": ["opleidingen", "studie", "vergelijking"],
+    }
     assert _tabel(uit, "tracks")["mogelijkheid"] == {"soort": "pakket"}
     collegegelden = _tabel(uit, "collegegelden")["mogelijkheid"]
     assert collegegelden["soort"] == "andere_bron" and "wettekst" in collegegelden["andere_bron"]
@@ -125,11 +128,12 @@ _AANROEPEN = {
     "numerus_fixus": {},
     "doorstroom_mbo_hbo": {"mbo": "b0589"},
     "doorstroom_bachelor_master": {"studiecode": 56604},
+    "vergelijking": {"studiecode": 34560},
 }
 
 
 def test_de_overzichten_per_tabel_zijn_de_tabellen_die_elk_overzicht_echt_leest():
-    """`MOGELIJKHEDEN` mag niet uit de pas lopen met de zes overzichten: een overzicht dat een tabel gaat lezen, of
+    """`MOGELIJKHEDEN` mag niet uit de pas lopen met de zeven overzichten: een overzicht dat een tabel gaat lezen, of
     niet meer, laat deze toets falen."""
     gemeten: dict[str, set[str]] = defaultdict(set)
     for functie, kwargs in _AANROEPEN.items():

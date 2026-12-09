@@ -1131,8 +1131,9 @@ SCHEMA_GET_STUDIEKEUZE: dict[str, Any] = {
             "afgestudeerden van een studie, en de doorstroom van mbo-4 naar hbo of van bachelor naar master. "
             "Weergaven: 'opleidingen' (per opleiding van een instelling en per vorm, met het landelijke oordeel van "
             "dezelfde studie ernaast), 'studie' (één landelijke studie, met arbeidsmarkt), 'toelating', "
-            "'numerus_fixus', 'doorstroom_mbo_hbo', 'doorstroom_bachelor_master'. Niet voor aantallen studenten of "
-            "eerstejaars (DUO), collegegeld of accreditatie. Geen mbo-opleidingen. Neem de getallen en de voorbehouden "
+            "'numerus_fixus', 'doorstroom_mbo_hbo', 'doorstroom_bachelor_master', 'vergelijking' (alle aanbieders "
+            "van één studie, per opleiding de eigen naast de landelijke waarde; geen rangorde). Niet voor aantallen "
+            "studenten of eerstejaars (DUO), collegegeld of accreditatie. Geen mbo-opleidingen. Neem de getallen en de voorbehouden "
             "letterlijk over, reken niet zelf, en noem de bronregel: die vermelding van LCSK is verplicht."
         ),
         "parameters": {
@@ -1147,10 +1148,12 @@ SCHEMA_GET_STUDIEKEUZE: dict[str, Any] = {
                         "numerus_fixus",
                         "doorstroom_mbo_hbo",
                         "doorstroom_bachelor_master",
+                        "vergelijking",
                     ],
                     "description": (
-                        "opleidingen (standaard), studie, toelating, numerus_fixus, doorstroom_mbo_hbo of "
-                        "doorstroom_bachelor_master."
+                        "opleidingen (standaard), studie, toelating, numerus_fixus, doorstroom_mbo_hbo, "
+                        "doorstroom_bachelor_master of vergelijking (alle aanbieders van één studie, per opleiding de "
+                        "eigen naast de landelijke waarde; geen rangorde)."
                     ),
                 },
                 "instelling": {
@@ -1161,7 +1164,8 @@ SCHEMA_GET_STUDIEKEUZE: dict[str, Any] = {
                     "type": "string",
                     "description": (
                         "Naam of CROHO-code van de opleiding; een naam zoekt op woordbegin ('ict' vindt 'HBO-ICT', "
-                        "niet 'Conflict'). Bij 'studie' en de doorstroom de naam of studiecode van de landelijke studie."
+                        "niet 'Conflict') en wordt de landelijke studie waar hij bij hoort, met alle aanbieders. Bij "
+                        "'studie', 'vergelijking' en de doorstroom de naam of studiecode van de landelijke studie."
                     ),
                 },
                 "soort_ho": {"type": "string", "enum": ["hbo", "wo"], "description": "Alleen hbo of alleen wo."},

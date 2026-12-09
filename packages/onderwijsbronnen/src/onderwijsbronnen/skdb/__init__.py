@@ -59,7 +59,9 @@ from .overzicht import (
     numerus_fixus,
     opleidingen,
     studie,
+    studies_bij_naam,
     toelating,
+    vergelijking,
     zoek_studies,
 )
 from .schemakaart import MOGELIJKHEDEN, schema
@@ -113,7 +115,8 @@ def metadata(record: dict) -> dict:
 
 __all__ = [
     "ARBEIDSMARKT", "NSE_THEMAS", "SORTERINGEN", "TOELATING", "VORMEN", "doorstroom_bachelor_master", "doorstroom_mbo_hbo",
-    "instellingen", "jaren", "numerus_fixus", "opleidingen", "studie", "toelating", "zoek_studies",
+    "instellingen", "jaren", "numerus_fixus", "opleidingen", "studie", "studies_bij_naam", "toelating", "vergelijking",
+    "zoek_studies",
     "API", "BRON", "DOCUMENTATIE", "EXPORT", "LEVERANCIER", "SLEUTEL_ENV", "USER_AGENT", "VEREIST", "VERPLICHTE_ZIN",
     "Export", "GeenSleutel", "Herkomst", "SkdbFout", "catalog", "catalogusrecords", "haal_op", "herkomst", "laad",
     "lees", "load", "metadata", "schema", "sleutel",

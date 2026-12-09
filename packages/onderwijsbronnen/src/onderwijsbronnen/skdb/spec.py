@@ -3,7 +3,7 @@
 De spec (`/openapi.json`) vraagt geen sleutel, de export wel. De bron-ping van de chat (`scripts/bronping.py`) haalt
 haar daarom dagelijks op en meldt zo een wijziging van de API zonder dat de sleutel in CI hoeft (afspraak #878, 04-11:
 de sleutel staat alleen als secret in de clusters). `ontbreekt` toetst dat `/export/json` nog een ZIP levert en dat de
-tabellen die de zes overzichten lezen nog in de API staan: als eigen pad, of als lijst in het antwoord van een ander
+tabellen die de zeven overzichten lezen nog in de API staan: als eigen pad, of als lijst in het antwoord van een ander
 pad, die de export tot een eigen tabel plat maakt.
 
 Alleen paden en veldnamen; de spec zelf staat niet in de repo (een open vraag aan LCSK, #878 §5).
@@ -30,7 +30,7 @@ GENEST: dict[str, tuple[str, str]] = {
 
 
 def tabellen() -> list[str]:
-    """De tabellen die de zes overzichten lezen (`schemakaart.MOGELIJKHEDEN`)."""
+    """De tabellen die de zeven overzichten lezen (`schemakaart.MOGELIJKHEDEN`)."""
     return sorted(t for t, m in MOGELIJKHEDEN.items() if m.soort == OVERZICHT)
 
 
