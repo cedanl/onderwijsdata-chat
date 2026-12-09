@@ -517,9 +517,19 @@ def met_uitgangspunt(tekst: str, vraag: str, steps: list[tuple[str, str]]) -> st
     tweede bij, en is er niets om te vervangen. Een alinea "**Aanname:** …" die de regel inging, staat er niet nog
     een keer onder (#1330).
     """
+    regel, rest = uitgangspunt_en_rest(tekst, vraag, steps)
+    if not regel:
+        return tekst
+    return f"{regel}\n\n{rest}" if rest.strip() else regel
+
+
+def uitgangspunt_en_rest(tekst: str, vraag: str, steps: list[tuple[str, str]]) -> tuple[str | None, str]:
+    """(de Uitgangspunt-regel uit code, de tekst zonder eigen Uitgangspunt-regel en zonder de aannames die de regel
+    inging), of (None, de tekst ongewijzigd) als de code geen regel geeft. Waar de regel komt, beslist de aanroeper
+    (`_met_kopregels` in agent/run.py, #1536)."""
     eigen = zonder_uitgangspunt(tekst)
     regel = uitgangspunt(vraag, eigen, steps) if eigen.strip() else None
     if not regel:
-        return tekst
+        return None, tekst
     rest, _ = _zonder_aannames(eigen) if steps else (eigen, [])
-    return f"{regel}\n\n{rest}" if rest.strip() else regel
+    return regel, rest

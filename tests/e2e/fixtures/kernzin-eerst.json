@@ -1,0 +1,12 @@
+{
+  "_doc": "Een ROA-beurt zoals in de persona-audit (p5 T1, #1536). `content` is wat agent/run.py (_met_kopregels) van `model` en `stappen` maakt bij `vraag`: tests/test_kernzin_eerst.py houdt dat gelijk, tests/e2e/kernzin-eerst.spec.js toont het op een telefoon en een breed scherm.",
+  "vraag": "Hoe is de arbeidsmarkt na een hbo-opleiding in de zorg?",
+  "model": "Volgens ROA is de werkloosheid onder schoolverlaters met een hbo-bachelor in de gezondheidszorg 2%, en het arbeidsmarktperspectief tot 2030 is redelijk. Dat is gunstig vergeleken met veel andere richtingen.\n\n**Aanname:** een hbo-opleiding in de zorg gelezen als de ROA-categorie Bachelor - Gezondheidszorg.\n\nROA verwacht tot 2030 dat er in deze richting ongeveer evenveel banen vrijkomen als er afgestudeerden bij komen. Het perspectief geldt voor heel Nederland; per regio kan het verschillen.\n\nWil je het beeld per arbeidsmarktregio zien, of voor een specifieke zorgopleiding?",
+  "stappen": [
+    [
+      "get_roa_benchmark",
+      "{\"bron\": \"ROA, AIS tot 2030\", \"dataset\": \"ais2030\", \"regio\": \"Nederland\", \"schoolverlaters\": {\"Bachelor - Gezondheidszorg\": {\"werkloosheid\": {\"perc\": 2}}}, \"prognose_tot_2030\": {\"Bachelor - Gezondheidszorg\": {\"arbeidsmarktperspectief\": {\"typering\": \"redelijk\"}}}}"
+    ]
+  ],
+  "content": "Volgens ROA is de werkloosheid onder schoolverlaters met een hbo-bachelor in de gezondheidszorg 2%, en het arbeidsmarktperspectief tot 2030 is redelijk. De ROA-cijfers gelden voor bacheloropleidingen, hbo en wo samen: ROA heeft geen afzonderlijk hbo-cijfer.\n\n**Uitgangspunt:** aanname: een hbo-opleiding in de zorg gelezen als de ROA-categorie Bachelor - Gezondheidszorg\n\nDat is gunstig vergeleken met veel andere richtingen.\n\nROA verwacht tot 2030 dat er in deze richting ongeveer evenveel banen vrijkomen als er afgestudeerden bij komen. Het perspectief geldt voor heel Nederland; per regio kan het verschillen.\n\nWil je het beeld per arbeidsmarktregio zien, of voor een specifieke zorgopleiding?"
+}

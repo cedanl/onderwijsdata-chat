@@ -1,24 +1,25 @@
-"""Voorbehouden die in de kernzin horen, uit code: de eerste zin van een antwoord, niet een alinea verderop (#1320).
+"""Voorbehouden die bij de kernzin horen, uit code: direct na de eerste zin van een antwoord, in dezelfde alinea, niet
+een alinea verderop (#1320, #1536).
 
 Wie alleen de eerste zin leest of kopieert, verloor tot nu toe het voorbehoud dat het model pas verderop noemde. Vier
 gevallen uit de audits van 26-11 tot 30-11, elk met een vaste zin uit code, zoals de premisse (#1255) en de terugvalregel
-(#1100); het model formuleert het antwoord, de code zet het voorbehoud vooraan (#191):
+(#1100); het model formuleert het antwoord, de code zet het voorbehoud direct achter de kernzin (#191). De kernzin zelf
+blijft voorop: zo staat het eerste antwoordgetal ook op een telefoon in het eerste scherm (#1536, `kernzin_eerst`):
 
 - **UWV, eigen weging (#1293).** "Volgens UWV stonden er 1.108 vacatures in Zorg en welzijn open": dat sectorgetal is
   een weging van de app op UWV Open Match, geen UWV-cijfer. Het toolresultaat heeft het vaste veld `toeschrijving`
-  (tools/arbeidsmarkt.py); noemt de eerste zin van het model het niet als berekening, dan opent het antwoord met de
-  toeschrijving. De antwoordcontrole (`toegeschreven_weging`, agent/controles.py, #1260) markeert "volgens UWV" vóór
+  (tools/arbeidsmarkt.py); noemt de eerste zin van het model het niet als berekening, dan volgt de toeschrijving. De antwoordcontrole (`toegeschreven_weging`, agent/controles.py, #1260) markeert "volgens UWV" vóór
   het gewogen getal zonder "berekend" of "indicatief" in dezelfde zin: het model herschrijft eerst zelf.
 - **UWV, actuele vraag (#1299).** Een vraag zonder historische aanwijzing (mei 2023, momentopname, Open Match,
   beroepencluster; `is_archiefvraag`) die toch het archief van mei 2023 kreeg: zonder CBS in de tekst noemt het
   antwoord dat er geen actuele UWV-stand is, de actuele CBS-stand als niet-gelijk alternatief, en vraagt welke de
   gebruiker bedoelt.
 - **ROA, hbo en wo samen (#1298).** ROA deelt in naar bachelor en master, niet naar hbo en wo. Een ROA-antwoord op een
-  hbo- of wo-vraag dat een ho-cijfer noemt (bachelor of master, of een getal uit hun rijen, #1502) opent met die zin,
+  hbo- of wo-vraag dat een ho-cijfer noemt (bachelor of master, of een getal uit hun rijen, #1502) krijgt die zin,
   tenzij de eerste zin van het model hem al heeft. Een antwoord over mbo 4 dat het hbo alleen noemt, krijgt hem niet.
 - **Correlatie op weinig punten (#1300).** "Bij 12 hogescholen is er geen samenhang" bij r = -0,22 en n = 12: een
   zwakke lineaire samenhang op 12 punten bewijst geen afwezigheid. Noemt het antwoord r en n met n onder de 30, dan
-  opent het met "In deze selectie is de lineaire samenhang zwak (r = …; n = …)" (of matig of sterk, naar r), en wordt
+  volgt "In deze selectie is de lineaire samenhang zwak (r = …; n = …)" (of matig of sterk, naar r), en wordt
   "geen samenhang" (of verband, correlatie) in de tekst "een zwakke samenhang".
 
 Bij twijfel geen zin: geen stap van die bron, of het voorbehoud staat al in de eerste zin. Alleen de eerste zin telt
@@ -30,7 +31,7 @@ from __future__ import annotations
 import json
 import logging
 import re
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator, Sequence
 
 from core.errors import log_interne_fout
 from tools.arbeidsmarkt import ROA_ID, UWV_ID, roa_blokken
@@ -57,20 +58,67 @@ def _json(result: str) -> dict:
     return parsed if isinstance(parsed, dict) else {}
 
 
+# Een afkorting met een punt is geen zinseinde: "bijv.", "ca.", en letters met punten als "o.a." of "n.a.b.".
+_AFKORTINGEN = frozenset(
+    {
+        "bijv",
+        "bv",
+        "ca",
+        "incl",
+        "excl",
+        "resp",
+        "nl",
+        "zgn",
+        "evt",
+        "vgl",
+        "nr",
+        "ong",
+        "gem",
+        "dhr",
+        "mevr",
+        "dr",
+        "drs",
+    }
+    | {"prof", "mr", "ir", "ing", "jl", "max"}
+)
+_LETTERS_MET_PUNTEN = re.compile(r"(?:[a-z]\.)*[a-z]")
+
+
+def _is_afkorting(voor: str) -> bool:
+    """Eindigt `voor` (de tekst vóór een punt) op een afkorting?"""
+    woord = re.search(r"[^\s(\[\"'«]*$", voor)
+    token = woord.group(0).lower() if woord else ""
+    return token in _AFKORTINGEN or _LETTERS_MET_PUNTEN.fullmatch(token) is not None
+
+
+def _zinseinden(regel: str) -> Iterator[re.Match[str]]:
+    """De zinseinden in `regel`, zonder de punt achter een afkorting."""
+    for einde in _ZINSEINDE.finditer(regel):
+        if einde.group(0) != "." or not _is_afkorting(regel[: einde.start()]):
+            yield einde
+
+
 def eerste_zin(tekst: str) -> str:
     """De eerste zin van de lopende tekst: na koppen, tabelregels en lege regels; leeg zonder tekst."""
     for regel in tekst.strip().splitlines():
         regel = regel.strip()
         if not regel or regel.startswith(("#", "|")):
             continue
-        einde = _ZINSEINDE.search(regel)
+        einde = next(_zinseinden(regel), None)
         return regel[: einde.end()] if einde else regel
     return ""
 
 
 def zinnen(tekst: str) -> list[str]:
-    """De zinnen van `tekst`, per regel gesplitst op zinseinden."""
-    return [z.strip() for regel in tekst.splitlines() for z in _ZINSEINDE.split(regel) if z.strip()]
+    """De zinnen van `tekst`, per regel gesplitst op zinseinden (zonder het leesteken zelf)."""
+    uit = []
+    for regel in tekst.splitlines():
+        begin = 0
+        for einde in _zinseinden(regel):
+            uit.append(regel[begin : einde.start()])
+            begin = einde.end()
+        uit.append(regel[begin:])
+    return [z.strip() for z in uit if z.strip()]
 
 
 def getallen(tekst: str) -> set[int]:
@@ -287,7 +335,7 @@ def correlatie(tekst: str) -> tuple[str, float, int] | None:
 
 
 def samenhangzin(r: float, n: int) -> str:
-    """De vaste openingszin: "In deze selectie is de lineaire samenhang zwak (r = -0,22; n = 12)." met de afbakening."""
+    """De vaste zin bij de kernzin: "In deze selectie is de lineaire samenhang zwak (r = -0,22; n = 12)." met de afbakening."""
     getal = f"{r:.2f}".replace(".", ",")
     return (
         f"In deze selectie is de lineaire samenhang {sterkte(r)} (r = {getal}; n = {n}). Met {n} punten is dat geen "
@@ -327,7 +375,7 @@ _REGELS: tuple[tuple[str, Callable[[str, str, Stappen], str | None]], ...] = (
 
 
 def kernzinnen(vraag: str, model: str, steps: Stappen) -> list[tuple[str, str]]:
-    """(naam, zin) per voorbehoud dat vooraan hoort, in vaste volgorde. Een regel die faalt, slaat over."""
+    """(naam, zin) per voorbehoud dat bij de kernzin hoort, in vaste volgorde. Een regel die faalt, slaat over."""
     uit = []
     for naam, regel in _REGELS:
         try:
@@ -340,14 +388,62 @@ def kernzinnen(vraag: str, model: str, steps: Stappen) -> list[tuple[str, str]]:
     return uit
 
 
-def met_kernzinnen(tekst: str, model: str, vraag: str, steps: Stappen) -> str:
-    """`tekst` met de voorbehouden in één alinea bovenaan, en zonder "geen samenhang" bij een correlatie op weinig punten.
+def voorbehoud_bij(tekst: str, model: str, vraag: str, steps: Stappen) -> tuple[list[str], str]:
+    """(de voorbehouden voor de kernzin, `tekst` zonder "geen samenhang" bij een correlatie op weinig punten).
 
     `model` is de tekst van het model (de eerste zin daarvan telt), `tekst` het antwoord zoals de gebruiker het ziet."""
     if (gevonden := correlatie(model)) is not None and gevonden[2] < KLEINE_N:
         tekst = zonder_geen_samenhang(tekst, gevonden[1])
     zinnen_ = kernzinnen(vraag, model, steps)
-    if not zinnen_:
+    if zinnen_:
+        logger.info("KERNZIN  %s", ",".join(naam for naam, _ in zinnen_))
+    return [zin for _, zin in zinnen_], tekst
+
+
+def met_kernzinnen(tekst: str, model: str, vraag: str, steps: Stappen) -> str:
+    """`tekst` met de voorbehouden direct achter de kernzin, in dezelfde alinea (`kernzin_eerst`), en zonder "geen
+    samenhang" bij een correlatie op weinig punten."""
+    voorbehoud, tekst = voorbehoud_bij(tekst, model, vraag, steps)
+    return kernzin_eerst(tekst, voorbehoud=voorbehoud)
+
+
+# --- De volgorde: kernzin eerst (#1536) ------------------------------------------------------------------------------
+
+# Een eerste regel die geen lopende zin is: een kop, tabel, lijst, citaat of codeblok, of een vette kop als
+# "**Onderzoeksvraag:**" of een eigen "**Uitgangspunt:**" van het model.
+_GEEN_LOPENDE_ZIN = re.compile(r"#|\||[-*+]\s|\d+[.)]\s|>|```|~~~|\*\*[^*\n]+(?::\*\*|\*\*:)")
+
+
+def kernzin_en_rest(tekst: str) -> tuple[str, str] | None:
+    """(de kernzin, de rest van de tekst) als de tekst met een lopende zin opent; None als ze opent met een kop, tabel
+    of lijst, of als haar eerste regel geen afgesloten zin is."""
+    tekst = tekst.strip()
+    regel = tekst.split("\n", 1)[0].rstrip()
+    if not regel or _GEEN_LOPENDE_ZIN.match(regel):
+        return None
+    einde = next(_zinseinden(regel), None)
+    if einde is None:
+        return None
+    return regel[: einde.end()], tekst[einde.end() :].strip()
+
+
+def kernzin_eerst(
+    tekst: str, *, voorbehoud: Sequence[str] = (), premisse: str | None = None, kopregels: Sequence[str] = ()
+) -> str:
+    """Het antwoord met de regels uit code op hun plaats: de premisse (#1255), dan de kernzin van het model met de
+    voorbehouden die erin horen in dezelfde alinea, dan elke kopregel als eigen alinea (de lezing, het Uitgangspunt en
+    "Niet meegeteld", in die volgorde), dan de rest van de modeltekst.
+
+    Wie alleen het begin leest, ziet zo eerst het antwoord met een getal, en het voorbehoud direct erachter (#1536).
+    Opent de tekst met een tabel, kop of lijst, of zonder afgesloten zin, dan is er geen kernzin: dan staan de regels
+    erboven zoals voorheen, de voorbehouden in één alinea bovenaan."""
+    voorbehoud = [zin for zin in voorbehoud if zin]
+    kopregels = [regel for regel in kopregels if regel]
+    if not (voorbehoud or premisse or kopregels):
         return tekst
-    logger.info("KERNZIN  %s", ",".join(naam for naam, _ in zinnen_))
-    return f"{' '.join(zin for _, zin in zinnen_)}\n\n{tekst}"
+    gesplitst = kernzin_en_rest(tekst) if voorbehoud or kopregels else None
+    if gesplitst is None:
+        boven = [" ".join(voorbehoud), premisse or "", *kopregels]
+        return "\n\n".join([deel for deel in boven if deel] + ([tekst] if tekst.strip() else []))
+    kernzin, rest = gesplitst
+    return "\n\n".join(deel for deel in (premisse, " ".join([kernzin, *voorbehoud]), *kopregels, rest) if deel)

@@ -108,7 +108,8 @@ def test_via_de_opmaak_van_run_staat_er_een_van_elk_en_dat_is_die_uit_code(monke
 
     assert tekst.count("**Uitgangspunt:**") == 1 and tekst.count("**Telling**") == 1
     assert "alle studenten" not in tekst and "Het model telt hier zelf" not in tekst
-    assert tekst.startswith(uitgangspunt(_VRAAG, _ANTWOORD, steps) or "")
+    # De kernzin eerst, de regel uit code direct eronder (#1536).
+    assert tekst.startswith(f"{_ANTWOORD}\n\n{uitgangspunt(_VRAAG, _ANTWOORD, steps)}\n\n")
     assert _DEFINITIE in tekst
     assert _ANTWOORD in tekst
 

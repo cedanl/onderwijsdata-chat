@@ -58,15 +58,15 @@ from .grounding import getalregel
 from .history import afgeronde_stappen, trim, zonder_vaste_blokken
 from .instellingswissel import eerdere_instellingen, wisselcontext
 from .interpretatie import interpretatie_bij, is_vervolgvraag
-from .kernzinnen import met_kernzinnen
+from .kernzinnen import kernzin_eerst, voorbehoud_bij
 from .loop import LoopResult, ToolCall, tenzij_gestopt, tool_loop
 from .metatekst import zonder_toolnamen
 from .models import build_system
-from .niet_meegeteld import met_niet_meegeteld
+from .niet_meegeteld import regel as niet_meegeteld_regel
 from .ondergrenstekst import met_ondergrens
 from .periodetekst import periodecode_als_label
 from .po_vraag import po_vraag
-from .premisse import met_premissezin, premisse_instructie
+from .premisse import premisse_bij, premisse_instructie
 from .probleem import INGEHOUDEN, controlenamen, harde, meldingen, niet_op_tijd
 from .publicatie import ANTWOORD, FIGUUR, log_publicatie
 from .schrappen import zonder_ongedekte_zinnen
@@ -79,7 +79,7 @@ from .tekens import zonder_citaatkop
 from .telling import met_telling
 from .terugval import met_terugval
 from .timebox import harde_grens, timebox
-from .uitgangspunt import met_uitgangspunt
+from .uitgangspunt import uitgangspunt_en_rest
 from .vaste_antwoorden import (
     SCOPE_UITLEG,
     SENTINEL_ANTWOORD,
@@ -447,21 +447,45 @@ async def _vast_vooraf(vraag: str, messages: list[dict], session: dict) -> str |
     return await asyncio.to_thread(po_vraag, vraag, vragen[-2] if len(vragen) > 1 else "")
 
 
-def _met_kopregels(tekst: str, messages: list[dict], session: dict, steps: list[tuple[str, str]]) -> str:
-    """Boven een antwoord met data, uit code: de lezing van een vaag thema (#514), de Uitgangspunt-regel (#620) en
-    wat de telling niet meetelt (#743).
+def _met_kopregels(
+    tekst: str, messages: list[dict], session: dict, steps: list[tuple[str, str]], antwoord: str | None = None
+) -> str:
+    """Bij een antwoord met data de regels uit code, op één plek in hun volgorde (#1536): de premisse (#1255), dan de
+    kernzin van het model met de voorbehouden die erin horen (UWV-weging, UWV-archief, ROA hbo en wo samen, correlatie
+    op weinig punten, #1320) in dezelfde alinea, dan de lezing van een vaag thema (#514), de Uitgangspunt-regel (#620)
+    en wat de telling niet meetelt (#743), elk als eigen alinea, dan de rest van de modeltekst. Opent de tekst met een
+    tabel, kop of lijst, dan staan de regels erboven zoals voorheen (`kernzin_eerst`).
 
-    De lezing beslist op de modeltekst zelf: de regel mag een eigen "Ik ga uit van" van het model niet uit de eerste
-    regels duwen. Op `messages`, niet op de ingekorte history: daar kunnen oude beurten uit zijn (#545). De regel
-    kijkt naar de vraag met de gekozen verduidelijkingsopties: een gekozen instelling of jaar noemde de gebruiker."""
-    # Een deelantwoord houdt zijn melding bovenaan: de kopregels horen bij het antwoord eronder.
+    `antwoord` is de tekst van het model (zonder argument `tekst`): de voorbehouden kijken naar haar eerste zin. De
+    lezing beslist op de modeltekst zelf: de regel mag een eigen "Ik ga uit van" van het model niet uit de eerste
+    regels duwen. Op `messages`, niet op de ingekorte history: daar kunnen oude beurten uit zijn (#545). De
+    Uitgangspunt-regel kijkt naar de vraag met de gekozen verduidelijkingsopties: een gekozen instelling of jaar noemde
+    de gebruiker. Een fout in de premisse of de voorbehouden laat dat deel weg, niet het antwoord."""
+    # Een deelantwoord houdt zijn melding bovenaan: de regels horen bij het antwoord eronder.
     deel = f"{DEELANTWOORD}\n\n"
     if tekst.startswith(deel):
-        return deel + _met_kopregels(tekst.removeprefix(deel), messages, session, steps)
-    zin = interpretatie_bij(tekst, _laatste_vraag(messages), steps, session, vervolg=is_vervolgvraag(messages))
-    tekst = met_niet_meegeteld(tekst, [result for _, result in steps])
-    tekst = met_uitgangspunt(tekst, _vraag_met_keuzes(messages, session), steps)
-    return f"{zin}\n\n{tekst}" if zin else tekst
+        return deel + _met_kopregels(tekst.removeprefix(deel), messages, session, steps, antwoord)
+    antwoord = tekst if antwoord is None else antwoord
+    vraag = _laatste_vraag(messages)
+    lezing = interpretatie_bij(tekst, vraag, steps, session, vervolg=is_vervolgvraag(messages))
+    niet_meegeteld = niet_meegeteld_regel([result for _, result in steps]) if tekst.strip() else None
+    uitgangspunt, tekst = uitgangspunt_en_rest(tekst, _vraag_met_keuzes(messages, session), steps)
+    try:
+        premisse = premisse_bij(vraag, steps)
+    except Exception as exc:
+        log_interne_fout(exc, "premisse")
+        premisse = None
+    try:
+        voorbehoud, tekst = voorbehoud_bij(tekst, antwoord, vraag, steps)
+    except Exception as exc:
+        log_interne_fout(exc, "kernzinnen")
+        voorbehoud = []
+    return kernzin_eerst(
+        tekst,
+        voorbehoud=voorbehoud,
+        premisse=premisse,
+        kopregels=[regel for regel in (lezing, uitgangspunt, niet_meegeteld) if regel],
+    )
 
 
 _KOPPELTOOLS = frozenset({"relatie", "koppel_data"})
@@ -476,32 +500,6 @@ def _log_plan_overgeslagen(result: LoopResult) -> None:
 def _berichtstart() -> dict:
     """message_start met de regel van de getalcontrole: de frontend houdt die getallen achter tot message_end (#1254)."""
     return {"type": "message_start", "getalregel": getalregel()}
-
-
-def _met_premisse(tekst: str, vraag: str, steps: list[tuple[str, str]]) -> str:
-    """De vaste zin over een aangenomen richting die de reeks tegenspreekt, bovenaan (#1255); een deelantwoord houdt
-    zijn melding erboven. Een fout in de toets laat het antwoord zoals het was."""
-    deel = f"{DEELANTWOORD}\n\n"
-    if tekst.startswith(deel):
-        return deel + _met_premisse(tekst.removeprefix(deel), vraag, steps)
-    try:
-        return met_premissezin(tekst, vraag, steps)
-    except Exception as exc:
-        log_interne_fout(exc, "premisse")
-        return tekst
-
-
-def _met_kernzinnen(tekst: str, antwoord: str, vraag: str, steps: list[tuple[str, str]]) -> str:
-    """De voorbehouden die in de kernzin horen (UWV-weging, UWV-archief, ROA hbo en wo, correlatie op weinig punten,
-    #1320), bovenaan; een deelantwoord houdt zijn melding erboven. Een fout laat het antwoord zoals het was."""
-    deel = f"{DEELANTWOORD}\n\n"
-    if tekst.startswith(deel):
-        return deel + _met_kernzinnen(tekst.removeprefix(deel), antwoord, vraag, steps)
-    try:
-        return met_kernzinnen(tekst, antwoord, vraag, steps)
-    except Exception as exc:
-        log_interne_fout(exc, "kernzinnen")
-        return tekst
 
 
 def _veilige_werkwijze(session: dict) -> str:
@@ -1050,12 +1048,9 @@ async def run(
         bronnen, bronlinks = _veilige_vervolgbronnen(antwoord, session)
     text_content = _eindtekst(result, antwoord, last_user_msg, earlier, session, chosen_model, bronnen)
     if result.steps and bronnen and text_content not in _ZONDER_BRONNEN:
-        # Vóór het eerste getal: op welke lezing het antwoord rust (#514) en wat de selectie afbakent (#620).
-        text_content = _met_kopregels(text_content, messages, session, result.steps)
-        # Spreekt de reeks de richting tegen die de vraag aanneemt, dan opent het antwoord daarmee (#1255).
-        text_content = _met_premisse(text_content, last_user_msg, result.steps)
-        # Wat in de eerste zin hoort, niet een alinea verderop: weging, archief, hbo en wo samen, kleine n (#1320).
-        text_content = _met_kernzinnen(text_content, antwoord, last_user_msg, result.steps)
+        # De regels uit code, op één plek in hun volgorde (#1536): de premisse (#1255), de kernzin met haar
+        # voorbehouden (#1320), dan de lezing (#514), het Uitgangspunt (#620) en "Niet meegeteld" (#743).
+        text_content = _met_kopregels(text_content, messages, session, result.steps, antwoord)
     controles = controlestappen.Controles()
     if result.steps and text_content not in _ZONDER_BRONNEN:
         # Onder het antwoord, uit code: andere definities, de kruiscontrole en de vergelijkingsgroep (#1271). Hun

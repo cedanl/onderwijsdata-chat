@@ -22,8 +22,8 @@ pytestmark = pytest.mark.usefixtures("zonder_scopekaart")  # de kaart uit code i
 
 
 def _niet_meegeteld(dataset: str) -> str:
-    """De regel die een DUO-telling vooraan krijgt (#743)."""
-    return f"{NIET_KOP} {NIET_MEEGETELD[dataset]}.\n\n"
+    """De regel die een DUO-telling krijgt (#743), als eigen alinea direct onder de kernzin (#1536)."""
+    return f"\n\n{NIET_KOP} {NIET_MEEGETELD[dataset]}."
 
 
 run_module = importlib.import_module("agent.run")
@@ -108,8 +108,8 @@ def _tools(n: int) -> list[StreamResult]:
 
 def test_afrondronde_geeft_een_deelantwoord(monkeypatch):
     text, events = _chat(monkeypatch, [*_tools(2), StreamResult(text="Er is data geladen.", tool_calls=[])], _geladen())
-    # De melding blijft bovenaan; wat de telling niet meetelt, hoort bij het antwoord eronder (#743).
-    assert text == f"{DEELANTWOORD}\n\n{_niet_meegeteld('p01hoinges')}Er is data geladen."
+    # De melding blijft bovenaan; wat de telling niet meetelt, staat onder de kernzin van het antwoord (#743, #1536).
+    assert text == f"{DEELANTWOORD}\n\nEr is data geladen.{_niet_meegeteld('p01hoinges')}"
     assert events[-1]["type"] == "message_end"
     assert not any(e["type"] == "error" for e in events)
 

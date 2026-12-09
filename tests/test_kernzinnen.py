@@ -133,10 +133,11 @@ def test_run_een_actuele_uwv_vraag_met_alleen_het_archief_noemt_de_cbs_stand_en_
     tekst = "Volgens UWV stonden er in de provincie Utrecht 1.508 vacatures open (peildatum 16-05-2023)."
     einde = _beurt(monkeypatch, _ACTUELE_VRAAG, tekst, [(TOOL_GET_UWV_VACATURES, uit)])
 
-    assert einde["content"].startswith("UWV heeft geen actuele vacaturestand")
-    assert "CBS" in einde["content"] and "niet gelijk aan het UWV-cijfer" in einde["content"]
-    assert "Wil je de actuele CBS-stand zien, of is het archief wat je zoekt?" in einde["content"]
-    assert tekst in einde["content"]
+    # De kernzin eerst, het voorbehoud direct erachter in dezelfde alinea (#1536).
+    eerste_alinea = einde["content"].split("\n\n")[0]
+    assert eerste_alinea.startswith(f"{tekst} UWV heeft geen actuele vacaturestand")
+    assert "CBS" in eerste_alinea and "niet gelijk aan het UWV-cijfer" in eerste_alinea
+    assert "Wil je de actuele CBS-stand zien, of is het archief wat je zoekt?" in eerste_alinea
 
 
 @pytest.mark.usefixtures("uwv", "zonder_scopekaart")
@@ -219,8 +220,10 @@ def test_run_de_eerste_zin_noemt_de_berekening_van_de_app_met_peildatum(monkeypa
     vraag = "Hoeveel vacatures waren er in mei 2023 in Zorg en welzijn in Utrecht volgens UWV?"
     einde = _beurt(monkeypatch, vraag, tekst, [(TOOL_GET_UWV_VACATURES, uit)])
 
-    eerste = eerste_zin(einde["content"])
-    assert "berekening van de app" in eerste and "peildatum 16-05-2023" in eerste
+    # De kernzin eerst, het voorbehoud direct erachter in dezelfde alinea (#1536).
+    eerste_alinea = einde["content"].split("\n\n")[0]
+    assert eerste_alinea.startswith(f"{tekst} Het UWV-cijfer voor de sector is een berekening van de app")
+    assert "peildatum 16-05-2023" in eerste_alinea
     assert any("sectorgetal: eigen weging van de app" in b for b in einde["bronnen"])  # ook de bronregel
 
 
@@ -261,9 +264,12 @@ _STELLIG = "Voor hbo-bachelors in de zorg is het arbeidsmarktperspectief volgens
 def test_run_een_stellige_hbo_kernzin_krijgt_het_voorbehoud_in_de_eerste_zin(monkeypatch):
     einde = _beurt(monkeypatch, _HBO_VRAAG, _STELLIG, [(TOOL_GET_ROA_BENCHMARK, _ROA)])
 
-    eerste = eerste_zin(einde["content"])
-    assert "bacheloropleidingen" in eerste and "hbo en wo samen" in eerste and "geen afzonderlijk hbo-cijfer" in eerste
-    assert _STELLIG in einde["content"]
+    # De kernzin eerst, het voorbehoud direct erachter in dezelfde alinea (#1536); de rest van de tekst eronder.
+    kern, rest = _STELLIG.split(". ", 1)
+    eerste_alinea, *verder = einde["content"].split("\n\n")
+    assert eerste_alinea.startswith(f"{kern}. De ROA-cijfers gelden voor bacheloropleidingen, hbo en wo samen")
+    assert eerste_alinea.endswith("geen afzonderlijk hbo-cijfer.")
+    assert verder[0] == rest
 
 
 @pytest.mark.parametrize(
@@ -389,7 +395,8 @@ def test_de_vaste_zin_noemt_sterkte_r_en_n():
 def test_een_correlatie_op_12_punten_opent_met_de_vaste_zin_zonder_geen_samenhang():
     uit = met_kernzinnen(_A04, _A04, "Hangt het NSE-oordeel samen met de groei van ICT?", [])
 
-    assert uit.startswith("In deze selectie is de lineaire samenhang zwak (r = -0,22; n = 12).")
+    kern = eerste_zin(uit)
+    assert uit.startswith(f"{kern} In deze selectie is de lineaire samenhang zwak (r = -0,22; n = 12).")
     assert "geen samenhang" not in uit.lower()
     assert "Bij 12 hogescholen is er een zwakke samenhang tussen" in uit
     assert "voltijd" in uit  # de afbakening van het model blijft
@@ -404,7 +411,8 @@ def test_een_correlatie_op_12_punten_opent_met_de_vaste_zin_zonder_geen_samenhan
     ],
 )
 def test_geen_samenhang_wordt_de_sterkte_naar_r(voor, na):
-    assert met_kernzinnen(voor, voor, "", []).endswith(na)
+    # De kernzin blijft voorop, de vaste zin volgt direct (#1536).
+    assert met_kernzinnen(voor, voor, "", []).startswith(f"{na} In deze selectie is de lineaire samenhang")
 
 
 def test_op_30_punten_of_meer_blijft_de_tekst_staan():
@@ -428,7 +436,9 @@ def test_run_een_correlatie_op_weinig_punten_opent_met_de_vaste_zin(monkeypatch)
     stap = ("query_data", json.dumps({"data_key": key, "rijen": [{"STUDIEJAAR": 2024, "AANTAL": 12}]}))
     einde = _beurt(monkeypatch, "Hangt het NSE-oordeel samen met de groei?", _A04, [stap])
 
-    assert einde["content"].startswith("In deze selectie is de lineaire samenhang zwak (r = -0,22; n = 12).")
+    eerste_alinea = einde["content"].split("\n\n")[0]
+    assert eerste_alinea.startswith("Bij 12 hogescholen is er een zwakke samenhang tussen")
+    assert "In deze selectie is de lineaire samenhang zwak (r = -0,22; n = 12)." in eerste_alinea
     assert "geen samenhang" not in einde["content"]
 
 
@@ -436,10 +446,13 @@ def test_run_een_correlatie_op_weinig_punten_opent_met_de_vaste_zin(monkeypatch)
 
 
 def test_een_deelantwoord_houdt_zijn_melding_bovenaan():
-    from agent.run import _met_kernzinnen
+    from agent.run import _met_kopregels
 
-    tekst = _met_kernzinnen(f"{DEELANTWOORD}\n\n{_STELLIG}", _STELLIG, _HBO_VRAAG, [(TOOL_GET_ROA_BENCHMARK, _ROA)])
-    assert tekst.startswith(f"{DEELANTWOORD}\n\nDe ROA-cijfers gelden voor bacheloropleidingen")
+    messages = [{"role": "user", "content": _HBO_VRAAG}]
+    stappen = [(TOOL_GET_ROA_BENCHMARK, _ROA)]
+    tekst = _met_kopregels(f"{DEELANTWOORD}\n\n{_STELLIG}", messages, {}, stappen, _STELLIG)
+    kern = eerste_zin(_STELLIG)
+    assert tekst.startswith(f"{DEELANTWOORD}\n\n{kern} De ROA-cijfers gelden voor bacheloropleidingen")
 
 
 def test_zonder_stappen_of_voorbehoud_blijft_het_antwoord_gelijk():
