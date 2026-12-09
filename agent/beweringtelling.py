@@ -700,8 +700,8 @@ def _uitkomstrangen(tool_results: list[str]) -> list[tuple[str, int, str, dict]]
         if not isinstance(uitkomst, dict):
             continue
         for sleutel, waarde in uitkomst.items():
-            if (m := _RANGSLEUTEL.match(str(sleutel))) and _geheel(waarde) is not None:
-                rangen.append((str(sleutel), _geheel(waarde), (m["wie"] or "").lower(), uitkomst))
+            if (m := _RANGSLEUTEL.match(str(sleutel))) and (rang := _geheel(waarde)) is not None:
+                rangen.append((str(sleutel), rang, str(m["wie"] or "").lower(), uitkomst))
     return rangen
 
 
