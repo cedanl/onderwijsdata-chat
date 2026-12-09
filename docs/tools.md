@@ -1029,7 +1029,7 @@ hbo/wo-onderdeel van DUO; niet per instelling.
   (`Midden-Utrecht`, `provincie Utrecht`) is eenduidig.
 - **`data_key`:** de tabel met elk cijfer als rij (`ONDERDEEL`, `REGIO`, `OPLEIDING`, `INDICATOR`, `PERCENTAGE`,
   `AANTAL`, `TYPERING`), voor `query_data` en `create_plot`.
-- **Een mbo-subsector of -type** (#1500): een naam in meer lagen (`Mbo2 - techniek en ict` is sector, subsector en
+- **Een mbo-subsector of -type**: een naam in meer lagen (`Mbo2 - techniek en ict` is sector, subsector en
   type; `Mbo4 - economie en administratie` subsector en type) leest de tool in de fijnste laag, met een regio in de
   fijnste die ROA per regio heeft. Een opleidingstype met een regio geeft de landelijke cijfers (`herkomst` Nederland
   voor beide onderdelen), `meldingen` met "Opleidingstype alleen landelijk: … niet voor Rijnmond." en een `terugval`
