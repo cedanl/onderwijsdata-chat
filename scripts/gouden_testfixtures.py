@@ -56,6 +56,9 @@ ROA_KOLOMMEN = ["regionaam", "thema", "aggregatieniveau", "waarde", "detailnivea
 # De ho-verfijning van get_roa_benchmark (#745): de RUG-vraag, wo in de regio Groningen. ROA kent Groningen als
 # arbeidsmarktregio en als provincie; `waarde` is de ONR2019-code waaruit de opleidingstypen per subsector volgen.
 ROA_HO_REGIOS = ("Groningen", "provincie Groningen")
+# De mbo-categorieën van get_roa_benchmark(sector=...) (#1500): elke Mbo2-4-sector, -subsector en -type, landelijk en in
+# de regio van de logistiekvraag (Rijnmond); opleidingstypen heeft ROA alleen landelijk.
+ROA_MBO_REGIO = "Rijnmond"
 
 # DUO: (dataset, resource) → (kolom met de instellingscode, de codes die blijven). Het register van de app leest zijn
 # mbo-instellingen uit mbo-studenten-per-instelling: dat bestand houdt de mbo-instellingen van de DUO-fixtures, anders
@@ -283,8 +286,13 @@ def _roa(bronnen: dict) -> None:
         & df["aggregatieniveau"].isin(list(a.ROA_AGGREGATIE.values()))
         & df["detailniveau"].astype(str).str.startswith(("Bachelor", "Master"))
     )
+    mbo = (
+        df["regionaam"].isin([a.ROA_LANDELIJK, ROA_MBO_REGIO])
+        & df["aggregatieniveau"].isin([a.ROA_AGGREGATIE[laag] for laag in ("sector", "subsector", "type")])
+        & df["detailniveau"].astype(str).str.startswith(tuple(f"{n} - " for n in a.ROA_NIVEAUS["mbo"]))
+    )
     df = df.loc[
-        (landelijk | ho)
+        (landelijk | ho | mbo)
         & df["thema"].isin(themas)
         & df["onderwerp"].isin([*a.ROA_SIS_INDICATOREN, *a.ROA_PROGNOSE_INDICATOREN]),
         ROA_KOLOMMEN,
@@ -294,7 +302,8 @@ def _roa(bronnen: dict) -> None:
                            f"{bestand.editie}, {bestand.bestandsnaam})", "editie": bestand.editie,
                     "filter": "de indicatoren van get_roa_benchmark: Nederland per opleidingsniveau, en elke "
                               "ho-categorie (niveau, sector, subsector, type) in Nederland, Groningen en provincie "
-                              "Groningen", "rijen": len(df)}  # fmt: skip
+                              f"Groningen, en elke Mbo2-4-categorie (sector, subsector, type) in Nederland en "
+                              f"{ROA_MBO_REGIO}", "rijen": len(df)}  # fmt: skip
 
 
 def main() -> None:

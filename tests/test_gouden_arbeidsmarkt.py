@@ -250,3 +250,127 @@ def test_rug_gedrag_en_maatschappij_in_groningen_krijgt_een_regio_regel_per_laag
     assert tekst.count("**Regio:**") == 1
     # De oude blokzin zei zonder laag dat de prognose voor Groningen landelijk is.
     assert "geen cijfers voor schoolverlaters (SIS 2025) en prognose tot 2030;" not in tekst
+
+
+# ── #1500: ROA voor het mbo per subsector en opleidingstype ───────────────────────────────────────────────────────────
+# Dezelfde bron, nu ook elke Mbo2-4-categorie (sector, subsector, type) in Nederland en Rijnmond (`ROA_MBO_REGIO` in
+# scripts/gouden_testfixtures.py), opnieuw gefilterd op 09-12-2026 uit dezelfde versie v20260901. Nagelezen met pandas:
+#   r[r.detailniveau == naam][["regionaam", "aggregatieniveau", "onderwerp", "perc", "aantal", "typering"]]
+#   Mbo4 - verpleegkunde en medische ondersteuning (alleen type, alleen Nederland):
+#     werkloosheid 1, vast dienstverband 87, buiten de vakrichting 16; baanopeningen 30700, instroom 31500, ITA redelijk
+#   Mbo4 - handel, ondernemerschap, transport en logistiek (subsector): Nederland baanopeningen 29500, instroom 32100,
+#     ITA redelijk; Rijnmond alleen ITA slecht (instroom staat er zonder waarde, schoolverlaters niet)
+#   Mbo3 - economie en administratie is subsector én type, met dezelfde landelijke cijfers (4, 67, 57; 4700, 3600, goed);
+#     Rijnmond: subsector ITA matig, geen type
+_VERPLEEG = "Mbo4 - verpleegkunde en medische ondersteuning"
+_LOGISTIEK = "Mbo4 - handel, ondernemerschap, transport en logistiek"
+_BAAN = "verwachte baanopeningen tot 2030"
+_INSTROOM = "verwachte instroom van schoolverlaters tot 2030"
+
+
+def test_mbo_opleidingstype_landelijk():
+    uit = json.loads(get_roa_benchmark(sector=_VERPLEEG))
+
+    prognose = uit["prognose_tot_2030"][_VERPLEEG]
+    assert (prognose[_ITA]["typering"], prognose[_BAAN]["aantal"], prognose[_INSTROOM]["aantal"]) == (
+        "redelijk",
+        30700,
+        31500,
+    )
+    assert _sis(uit, _VERPLEEG) == (1, 87, 16)
+    assert (uit["regio"], uit["editie"]) == ("Nederland", "2026")
+    assert "meldingen" not in uit and "herkomst" not in uit
+
+
+def test_mbo_subsector_per_regio():
+    uit = json.loads(get_roa_benchmark(sector=_LOGISTIEK, regio="Rijnmond"))
+
+    assert uit["prognose_tot_2030"] == {_LOGISTIEK: {_ITA: {"typering": "slecht"}}}
+    assert uit["herkomst"] == {"schoolverlaters": "Nederland", "prognose_tot_2030": "Rijnmond"}
+    assert _sis(uit, _LOGISTIEK) == (3, 76, 57)  # landelijk: ROA heeft schoolverlaters niet per regio
+    assert "meldingen" not in uit
+
+
+def test_mbo_opleidingstype_met_regio_is_landelijk_en_de_tool_zegt_dat():
+    uit = json.loads(get_roa_benchmark(sector=_VERPLEEG, regio="Rijnmond"))
+
+    assert uit["herkomst"] == {"schoolverlaters": "Nederland", "prognose_tot_2030": "Nederland"}
+    assert uit["prognose_tot_2030"][_VERPLEEG][_BAAN]["aantal"] == 30700
+    (melding,) = uit["meldingen"]
+    assert melding.startswith("Opleidingstype alleen landelijk") and "niet voor Rijnmond" in melding
+    assert uit["terugval"].endswith("ROA publiceert opleidingstypen niet per regio.")
+
+
+def test_mbo_naam_in_twee_lagen_landelijk_het_type_regionaal_de_subsector():
+    """'Mbo3 - economie en administratie' is subsector en type, met dezelfde cijfers: landelijk wint de fijnste laag
+    (type), met een regio de fijnste die ROA per regio heeft (subsector), zodat de regionale prognose niet wegvalt."""
+    naam = "Mbo3 - economie en administratie"
+    landelijk = json.loads(get_roa_benchmark(sector=naam))
+    regionaal = json.loads(get_roa_benchmark(sector=naam, regio="Rijnmond"))
+
+    assert landelijk["prognose_tot_2030"][naam][_ITA]["typering"] == "goed"
+    assert landelijk["prognose_tot_2030"][naam][_BAAN]["typering"] == "erg laag"  # die typering heeft alleen het type
+    assert regionaal["prognose_tot_2030"] == {naam: {_ITA: {"typering": "matig"}}}
+    assert regionaal["herkomst"]["prognose_tot_2030"] == "Rijnmond"
+    assert "meldingen" not in regionaal
+
+
+def test_mbo_onbekende_naam_noemt_sectoren_subsectoren_en_typen():
+    uit = get_roa_benchmark(sector="Mbo4 - bestaat niet")
+
+    with pytest.raises(json.JSONDecodeError):
+        json.loads(uit)
+    assert "'Mbo4 - bestaat niet' is onbekend" in uit
+    for naam in ("Mbo4 - zorg en dienstverlening", _LOGISTIEK, _VERPLEEG, "Mbo2 - techniek en ict", "Mbo3 - horeca"):
+        assert naam in uit
+    assert "subsectoren" in uit and "opleidingstypen" in uit
+    assert "Master - techniek en ict" in uit
+
+
+@pytest.mark.parametrize(
+    "naam",
+    ["Havo, vwo", "Vmbo-b/k, mbo1 - techniek en ict", "Basisonderwijs", "Mbo1 - techniek en ict", "Master - recht"],
+)
+def test_namen_buiten_het_profiel_en_ho_typen_blijven_onbekend(naam):
+    assert "is onbekend" in get_roa_benchmark(sector=naam)
+
+
+def test_ho_sector_werkt_zoals_voorheen():
+    uit = json.loads(get_roa_benchmark(sector="Master - techniek en ict"))
+
+    assert set(uit["prognose_tot_2030"]) == {"Master - techniek en ict"}
+    assert uit["data_key"] == "roa:nederland:master-techniek-en-ict"
+
+
+def test_mbo_sector_en_onderdeel_samen_blijft_een_fout():
+    assert get_roa_benchmark(sector=_VERPLEEG, onderdeel="RECHT") == (
+        "Kies een ROA-opleidingssector of een DUO-onderdeel, niet beide."
+    )
+
+
+def test_mbo_subsector_en_type_dragen_key_args_tabel_en_snippet(monkeypatch):
+    from onderwijsbronnen import roa
+
+    from data import arbeidsmarkt
+    from tools import snippet, store
+
+    type_ = json.loads(get_roa_benchmark(sector=_VERPLEEG, regio="Rijnmond"))
+    sub = json.loads(get_roa_benchmark(sector=_LOGISTIEK, regio="Rijnmond"))
+
+    assert type_["data_key"] == "roa:rijnmond:mbo4-verpleegkunde-en-medische-ondersteuning"
+    assert sub["data_key"] == "roa:rijnmond:mbo4-handel-ondernemerschap-transport-en-logistiek"
+    for uit, naam in ((type_, _VERPLEEG), (sub, _LOGISTIEK)):
+        known = store.meta(uit["data_key"])
+        assert known is not None and known.laad == ("get_roa_benchmark", {"sector": naam, "regio": "Rijnmond"})
+        tabel = store.get(uit["data_key"])
+        assert set(tabel["OPLEIDING"]) == {naam}
+    rijen = {(r["REGIO"], r["INDICATOR"]): r for r in store.get(sub["data_key"]).to_dict("records")}
+    assert rijen[("Rijnmond", _ITA)]["TYPERING"] == "slecht"
+    assert set(store.get(type_["data_key"])["REGIO"]) == {"Nederland"}
+
+    # De snippet leest de categorie in dezelfde laag als de tool.
+    monkeypatch.setattr(roa, "load", lambda *a, **k: arbeidsmarkt._roa())
+    for uit in (type_, sub):
+        ruimte: dict = {}
+        exec("\n".join(snippet._laadregels(uit["data_key"])), ruimte)
+        assert len(ruimte["df"]) and set(ruimte["df"]["detailniveau"]) == set(store.get(uit["data_key"])["OPLEIDING"])

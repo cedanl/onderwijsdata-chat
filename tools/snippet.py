@@ -387,7 +387,12 @@ def _roa_laadregels(args: dict) -> list[str]:
     die keuze staat als commentaar, de rijen van beide staan in `df`.
     """
     regio = args.get("regio") or "Nederland"
-    niveau = "opleidingssector (ONR2019)" if args.get("sector") else "opleidingsniveau (ONR2019)"
+    niveau = arbeidsmarkt.ROA_AGGREGATIE["niveau"]
+    if sector := args.get("sector"):
+        # Dezelfde laag als de tool: voor het mbo ook een subsector of opleidingstype (#1500).
+        regionaam = arbeidsmarkt.roa_regio(regio) or arbeidsmarkt.ROA_LANDELIJK
+        lagen = arbeidsmarkt.roa_sectorlagen(sector) or ("sector",)
+        niveau = arbeidsmarkt.ROA_AGGREGATIE[arbeidsmarkt.roa_categorielaag(lagen, regionaam)].strip()
     # Hetzelfde bestand als de app: de editie die de catalogus de nieuwste noemt, of de pin (#1091).
     bestand = arbeidsmarkt.roa_bestand()
     regels = [
@@ -402,7 +407,7 @@ def _roa_laadregels(args: dict) -> list[str]:
         regels += _roa_ho_regels(onderdeel)
     else:
         regels.append(f'df = df[df["aggregatieniveau"].str.strip() == {_lit(niveau)}]')
-    if sector := args.get("sector"):
+    if sector:
         regels.append(f'df = df[df["detailniveau"] == {_lit(sector)}]')
     regels += [
         'df = df[["thema", "regionaam", "detailniveau", "onderwerp", "perc", "aantal", "typering", "versie"]]',

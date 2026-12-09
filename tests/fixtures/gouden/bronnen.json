@@ -80,9 +80,9 @@
  },
  "roa-ais2030.csv.gz": {
   "editie": "2026",
-  "filter": "de indicatoren van get_roa_benchmark: Nederland per opleidingsniveau, en elke ho-categorie (niveau, sector, subsector, type) in Nederland, Groningen en provincie Groningen",
-  "opgehaald": "2026-11-24",
-  "rijen": 541,
+  "filter": "de indicatoren van get_roa_benchmark: Nederland per opleidingsniveau, en elke ho-categorie (niveau, sector, subsector, type) in Nederland, Groningen en provincie Groningen, en elke Mbo2-4-categorie (sector, subsector, type) in Nederland en Rijnmond",
+  "opgehaald": "2026-12-09",
+  "rijen": 1033,
   "url": "onderwijsbronnen roa.load('ais2030', 'arbeidsmarkt_editie2026') (ROA AIS 2030, editie 2026, AIStot2030_Arbeidsmarktinformatie_editie2026.csv)"
  },
  "uwv-vacatures.csv.gz": {

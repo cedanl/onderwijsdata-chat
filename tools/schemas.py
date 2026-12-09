@@ -1013,7 +1013,9 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
             "description": (
                 f"ROA (AIS 2030, {_ROA_EDITIE}): schoolverlaters ({_ROA_SIS}: werkloosheid, vast dienstverband, buiten de "
                 "vakrichting; alleen landelijk) en de prognose tot 2030 (landelijk, of per arbeidsmarktregio "
-                "of provincie), per opleidingsniveau mbo2-4, bachelor en master, of voor één opleidingssector. "
+                "of provincie), per opleidingsniveau mbo2-4, bachelor en master, of voor één ROA-categorie. "
+                "Voor het mbo heeft ROA ook subsectoren (per regio) en opleidingstypen (alleen landelijk): kies de "
+                "fijnste passende categorie en zeg nooit dat ROA die niet heeft. "
                 "Voor hbo/wo-opleidingen: geef het DUO-onderdeel mee; dan ook de ROA-subsector (per regio) en de "
                 "opleidingstypen (alleen landelijk), en wat niet te koppelen is. "
                 "Niet per instelling. Het resultaat heeft een data_key: de tabel met elk cijfer als rij "
@@ -1025,8 +1027,11 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
                     "sector": {
                         "type": "string",
                         "description": (
-                            "Optioneel: een ROA-opleidingssector, bijv. 'Mbo4 - techniek en ict' of "
-                            "'Master - zorg en onderwijs'. Zonder sector: alle mbo/hbo/wo-niveaus."
+                            "Optioneel: een ROA-categorie zoals de bron hem spelt. Voor Mbo2-4 een sector "
+                            "('Mbo4 - techniek en ict'), subsector ('Mbo4 - handel, ondernemerschap, transport en "
+                            "logistiek', ook per regio) of opleidingstype ('Mbo4 - verpleegkunde en medische ondersteuning', "
+                            "alleen landelijk): kies de fijnste die past, met een regio de subsector. Voor bachelor en master een sector ('Master - zorg en onderwijs'). "
+                            "Zonder sector: alle mbo/hbo/wo-niveaus."
                         ),
                     },
                     "regio": {

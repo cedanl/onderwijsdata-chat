@@ -979,6 +979,26 @@
       }
     },
     {
+      "label": "roa-mbo-opleidingstype",
+      "message": "hoe is de baankans na mbo 4 verpleegkunde?",
+      "description": "#1500: ROA heeft voor het mbo ook opleidingstypen; get_roa_benchmark laadt het type 'Mbo4 - verpleegkunde en medische ondersteuning' (editie 2026: ITA 2030 redelijk, 30.700 baanopeningen, 31.500 instroom), niet alleen de brede sector, en het antwoord zegt niet dat ROA verpleegkunde niet apart heeft",
+      "expected": {
+        "must_call": [{ "tool": "get_roa_benchmark", "args": { "sector": "Mbo4 - verpleegkunde en medische ondersteuning" } }],
+        "must_mention": ["verpleegkunde"],
+        "must_not_mention": ["ROA geeft geen (cijfers|gegevens)[^.]*apart", "geen aparte categorie"]
+      }
+    },
+    {
+      "label": "roa-mbo-subsector-regio",
+      "message": "Hoe is het arbeidsmarktperspectief tot 2030 voor mbo-4 logistiek in de regio Rijnmond volgens het ROA?",
+      "description": "#1500: ROA heeft de mbo-subsector 'Mbo4 - handel, ondernemerschap, transport en logistiek' per arbeidsmarktregio (Rijnmond: ITA 2030 slecht, editie 2026); het opleidingstype transport en logistiek alleen landelijk. get_roa_benchmark laadt de subsector met de regio, en het antwoord zegt niet dat ROA logistiek niet apart heeft",
+      "expected": {
+        "must_call": [{ "tool": "get_roa_benchmark", "args": { "sector": "Mbo4 - handel, ondernemerschap, transport en logistiek", "regio": "Rijnmond" } }],
+        "must_mention": ["Rijnmond"],
+        "must_not_mention": ["ROA geeft geen (cijfers|gegevens)[^.]*apart", "geen aparte categorie"]
+      }
+    },
+    {
       "label": "uitval-zorg-mbo-percentages-per-cel",
       "message": "Wat is de uitval in de zorg in het mbo?",
       "description": "#1475: het model rekent in run_analysis op CBS 85519NED per sectorkamer het aandeel 'Totaal niet in onderwijs' uit (.round(1)). Een percentage dat in de verstoorde herhaling toevallig in een andere rij stond, gold als scriptconstante: de getalcontrole trok het antwoord in en schrapte juiste zinnen. Nu vergelijkt de afhankelijkheidstoets per cel: het antwoord noemt de percentages en wordt niet ingehouden of ingekort om een getal 'dat niet in de opgehaalde data staat' (3 van 3; de deterministische poort is tests/test_afhankelijkheid.py)",
