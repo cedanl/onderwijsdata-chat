@@ -1001,11 +1001,12 @@ vacatures niet vast.
 Cijfers van ROA (AIS 2030) als arbeidsmarkt-context (`tools/arbeidsmarkt.py`): de schoolverlatersinformatie (het
 SIS-jaar van het geladen bestand, nu SIS 2025: werkloosheid, vast dienstverband, werk buiten de vakrichting; alleen
 landelijk) en de prognose tot 2030 (landelijk, of per arbeidsmarktregio of provincie). Per opleidingsniveau (mbo 2-4,
-bachelor, master), voor één opleidingssector of voor één hbo/wo-onderdeel van DUO; niet per instelling.
+bachelor, master), voor één ROA-categorie (voor het mbo ook een subsector of opleidingstype) of voor één
+hbo/wo-onderdeel van DUO; niet per instelling.
 
 | Parameter | Type | Beschrijving |
 |-----------|------|-------------|
-| `sector` | string | Optioneel: een ROA-opleidingssector, bijv. `"Mbo4 - techniek en ict"`; zonder sector alle mbo/hbo/wo-niveaus |
+| `sector` | string | Optioneel: een ROA-categorie zoals de bron haar spelt. Voor Mbo2-4 een sector (`"Mbo4 - techniek en ict"`), subsector (`"Mbo4 - handel, ondernemerschap, transport en logistiek"`, ook per regio) of opleidingstype (`"Mbo4 - verpleegkunde en medische ondersteuning"`, alleen landelijk); voor bachelor en master een sector (`"Master - techniek en ict"`). Zonder sector alle mbo/hbo/wo-niveaus |
 | `regio` | string | Optioneel: een arbeidsmarktregio (bijv. `"Midden-Utrecht"`) of provincie; zonder regio landelijk |
 | `onderdeel` | string | Optioneel: een hbo/wo-onderdeel van DUO, bijv. `"GEDRAG_EN_MAATSCHAPPIJ"` (niet samen met `sector`). Geeft de ho-niveaus (bachelor, master) en `ho_opleiding`: de gekoppelde subsector of sector per niveau voor de regio, de opleidingstypen eronder (alleen landelijk) en meldingen over de koppeling |
 
@@ -1028,7 +1029,13 @@ bachelor, master), voor één opleidingssector of voor één hbo/wo-onderdeel va
   (`Midden-Utrecht`, `provincie Utrecht`) is eenduidig.
 - **`data_key`:** de tabel met elk cijfer als rij (`ONDERDEEL`, `REGIO`, `OPLEIDING`, `INDICATOR`, `PERCENTAGE`,
   `AANTAL`, `TYPERING`), voor `query_data` en `create_plot`.
-- Een onbekende sector of regio geeft een melding met de keuzes die wel bestaan.
+- **Een mbo-subsector of -type** (#1500): een naam in meer lagen (`Mbo2 - techniek en ict` is sector, subsector en
+  type; `Mbo4 - economie en administratie` subsector en type) leest de tool in de fijnste laag, met een regio in de
+  fijnste die ROA per regio heeft. Een opleidingstype met een regio geeft de landelijke cijfers (`herkomst` Nederland
+  voor beide onderdelen), `meldingen` met "Opleidingstype alleen landelijk: … niet voor Rijnmond." en een `terugval`
+  die eindigt op "ROA publiceert opleidingstypen niet per regio."
+- Een onbekende sector of regio geeft een melding met de keuzes die wel bestaan; bij een sector per mbo-niveau de
+  sectoren, subsectoren en opleidingstypen, en de sectoren van bachelor en master.
 
 ---
 
