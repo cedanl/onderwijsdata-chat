@@ -742,7 +742,7 @@ duaal) zijn het er ruim 4.400.
   met type, de korrel (de parameters van het endpoint, zoals instelling × vestiging × product bij `tracks`), de
   relaties (tabellen waarvan de korrel in deze tabel staat), de jaarkolommen, de editie (versie, exportdatum, NSE- en
   1cijferHO-jaar) en wat een leeg veld betekent (niet gevuld, nooit 0). Per tabel staat erbij wat de chat ermee kan:
-  een weergave van `get_studiekeuze` (de negen tabellen van de zes weergaven), alleen in het pakket leesbaar
+  een weergave van `get_studiekeuze` (de negen tabellen van de zeven weergaven), alleen in het pakket leesbaar
   (`skdb.load`, zoals `tracks`, `studieadvies` en `opendagen`), of bewust niet in de chat omdat een andere bron
   leidend is (`collegegelden`: de wettekst; `cijfersopleidingniveauland`: CBS StatLine). Kolommen die de chat volgens
   de afspraken hierboven niet toont (aantallen studenten en eerstejaars, accreditatiedatums, wettelijk collegegeld,
@@ -779,16 +779,32 @@ taalmodel kiest alleen de weergave en de filters uit de vraag; selecteren, sorte
 doet de code, en het model neemt de getallen letterlijk over.
 
 - **Selectie:** een opleiding komt in de uitkomst als ze aan alle opgegeven filters voldoet: instelling (BRIN-code;
-  een naam wordt een BRIN via de export of het register van de chat), opleiding (CROHO-code, of een deel van de naam
-  van de opleiding), hbo of wo, graad, vorm, plaats van het bezoekadres en "alleen met numerus fixus". Passen er meer
-  instellingen of landelijke studies bij een naam, dan kiest de gebruiker; de app gokt niet. Zonder instelling,
+  een naam wordt een BRIN via de export of het register van de chat), opleiding (CROHO-code of studiecode), hbo of wo,
+  graad, vorm, plaats van het bezoekadres en "alleen met numerus fixus". Een naam van een opleiding wordt de studiecode
+  van de landelijke studie waar hij bij hoort: de naam past op woordbegin bij de naam van een opleiding in de selectie
+  of bij de naam van de studie. Zo komen alle aanbieders van die studie in de uitkomst, ook als een instelling haar
+  opleiding anders noemt ("Verpleegkunde" en "Opleiding tot Verpleegkundige" zijn beide studiecode 34560), en zegt de
+  uitkomst hoeveel rijen op de naam alleen pasten van het totaal. Een opleiding zonder studiecode blijft vindbaar op
+  haar eigen naam. Passen er meer instellingen of landelijke studies bij een naam, dan kiest de gebruiker; de app gokt
+  niet. Zonder instelling,
   opleiding, plaats of numerus fixus geeft de weergave `opleidingen` geen lijst (te veel om zinnig te tonen). Er wordt
   geen opleiding weggelaten om haar cijfers, en er wordt niets geschat of aangevuld.
 - **Volgorde:** standaard alfabetisch op instelling, opleiding, plaats en vorm: geen rangorde. Alleen als de vraag
-  erom vraagt, sorteert de tool aflopend op één cijfer: het NSE-oordeel of de doorstroom naar jaar 2. Opleidingen zonder dat cijfer komen achteraan, gelijke waarden op naam. Elke rangorde
-  krijgt het vaste voorbehoud dat het een rangorde op één cijfer is, dat het aantal respondenten erbij hoort, en dat
-  het geen oordeel over de kwaliteit van een opleiding is. De app maakt geen samengestelde score en geen top-lijst
-  over meer cijfers.
+  erom vraagt, sorteert de tool aflopend op één cijfer: het NSE-oordeel of de doorstroom naar jaar 2. Opleidingen
+  zonder dat cijfer komen achteraan, gelijke waarden op naam. Elke rangorde krijgt het vaste voorbehoud dat het een
+  rangorde op één cijfer is en geen oordeel over de kwaliteit van een opleiding. Alleen bij een rangorde op het
+  NSE-oordeel hoort het aantal respondenten erbij; bij doorstroom en rendement niet, want `nse_respondenten` is het
+  aantal antwoorden op de enquête en zegt niets over de omvang van het cohort of de zekerheid van die cijfers. De app
+  maakt geen samengestelde score en geen top-lijst over meer cijfers.
+- **Vergelijking:** de weergave `vergelijking` zet alle aanbieders van één landelijke studie onder elkaar, op naam:
+  per opleiding en vorm de eigen waarde (NSE-oordeel, doorstroom naar jaar 2, diplomarendement) naast de landelijke
+  waarde van LCSK en het aantal aanbieders in die vorm. Geen rang, geen top-lijst en geen gemiddelde van de rijen; de
+  uitkomst noemt de studiecode en telt per vorm hoeveel aanbieders elk cijfer hebben.
+- **Geen eigen rangorde van het taalmodel:** de systeemprompt verbiedt een eigen rangorde, top-lijst of gemiddelde op
+  deze cijfers. Rekent het model toch in `run_analysis` op een tabel van de Studiekeuzedatabase met `rank`, `mean`,
+  `nlargest`, `nsmallest` of `sort_values` met `head`, dan zet de app een vaste melding bij het resultaat dat het
+  geen rangorde mag presenteren en de vergelijking moet gebruiken. Die melding blokkeert niet, want zulke aanroepen
+  kunnen ook iets anders doen; een rangorde die toch in een antwoord staat, rust dan niet op deze verantwoording.
 - **Toelating:** de weergave `toelating` geeft per opleiding (CROHO-code) de wettelijke vooropleidingseisen zoals LCSK
   ze uit de regeling (RATHO) overneemt, één rij per gelijke set eisen met de instellingen die haar noemen: meestal één
   rij per opleiding, twee als één instelling andere eisen noemt. Ze vraagt een opleiding of een instelling. Op naam
@@ -802,7 +818,7 @@ doet de code, en het model neemt de getallen letterlijk over.
 - **Landelijk oordeel:** naast het NSE-oordeel van een opleiding staat `nse_oordeel_landelijk`, het oordeel over
   dezelfde landelijke studie in dezelfde vorm over alle instellingen samen, zoals LCSK het berekent (tabel
   `studievormen`). Het is geen gemiddelde van de getoonde rijen.
-- **Onzekerheid:** het antwoord noemt het aantal respondenten. Een oordeel of thema op minder dan 30 respondenten, of
+- **Onzekerheid:** het antwoord noemt bij een NSE-oordeel het aantal respondenten. Een oordeel of thema op minder dan 30 respondenten, of
   een thema zonder bekend aantal (geen algemeen oordeel in die rij), markeert de code zelf als onzeker (`nse_onzeker`), en een verschil van een paar honderdsten heet geen verschil.
 - **Omvang:** het toolresultaat toont hooguit 15 rijen (de thema's van de NSE alleen bij hooguit 3) en zegt hoeveel er
   zijn; de hele selectie staat in de store (`skdb:<weergave>:…`, dataset `skdb:studiekeuzedatabase`).

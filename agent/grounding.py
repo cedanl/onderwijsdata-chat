@@ -12,6 +12,10 @@ De chat (unverified) en het rapport (unsourced_percentages) delen daarvoor één
 Een uitzondering is het verschil van twee getallen die het antwoord zelf noemt en
 die uit de data komen (#409): "van 478.660 naar 475.460, 3.200 minder" is na te
 rekenen zonder tool. Dat getal staat niet in de data, maar is niet verzonnen.
+
+Een heel getal dat de afronding (half naar boven) is van een decimaal in de data, is ook
+gedekt (#1476): een gemiddelde van 26.341,5 studenten mag als 26.342 in de tekst staan,
+zoals een percentage afgerond op zijn eigen decimalen.
 """
 
 import json
@@ -41,6 +45,8 @@ _TEXT_PERCENT = re.compile(
 _TOOL_NUMBER = re.compile(r"\d+")
 # Decimalen in tooluitvoer: JSON schrijft 9.55, compute_kpi's weergave 9,6.
 _TOOL_DECIMAL = re.compile(r"\d+(?:[.,]\d+)?")
+# Een decimaal zoals JSON hem schrijft (26341.5); een komma staat in JSON ook tussen twee getallen van een lijst.
+_TOOL_FLOAT = re.compile(r"\d+\.\d+")
 _MIN_DIGITS = 4
 _YEARS = range(1900, 2101)
 _TRIVIAL_PERCENTAGES = (Decimal(0), Decimal(100))
@@ -112,6 +118,19 @@ def _bewijs_decimalen(result: str) -> set[Decimal]:
 
 def _tool_integers(tool_results: list[str]) -> set[str]:
     return {n for result in tool_results for n in bewijs_getallen(result)}
+
+
+def _afgerond(result: str) -> set[str]:
+    """De cijfers van elk decimaal in één toolresultaat, half naar boven afgerond op een heel getal (#1476)."""
+    result = str(result)
+    if bronloos(result):
+        return set()
+    eigen = {Decimal(n) for c in _scriptconstanten(result) for n in _TOOL_FLOAT.findall(str(c))}
+    return {
+        str(waarde.quantize(Decimal(1), rounding=ROUND_HALF_UP))
+        for n in _TOOL_FLOAT.findall(result)
+        if (waarde := Decimal(n)) not in eigen
+    }
 
 
 def getallen_met_positie(text: str) -> list[tuple[str, str, int]]:
@@ -221,10 +240,14 @@ def unverified(text: str, tool_results: list[str], conversation: list[str] = ())
     zijn de toolresultaten en `conversation`: eerdere berichten van de assistent, in
     Nederlandse notatie gelezen (28.355 is één getal, geen 28 en 355). Wat de
     gebruiker zei is een bewering om te toetsen en hoort er niet bij (#211).
+    Een heel getal mag de afronding (half naar boven) zijn van een decimaal in een
+    toolresultaat (#1476): 26.342 bij 26341.5 in de data.
     """
-    integers = _tool_integers(tool_results) | {
-        _digits(m.group(1)) for said in conversation for m in _TEXT_NUMBER.finditer(said)
-    }
+    integers = (
+        _tool_integers(tool_results)
+        | {n for result in tool_results for n in _afgerond(result)}
+        | {_digits(m.group(1)) for said in conversation for m in _TEXT_NUMBER.finditer(said)}
+    )
     found = _ongedekte_percentages(text, _percentage_bewijs(tool_results, conversation))
     percent_spans = [m.span() for m in _TEXT_PERCENT.finditer(text)]
     for m in _TEXT_NUMBER.finditer(text):

@@ -1,16 +1,18 @@
 """Opleidingen in het hbo en wo uit de Studiekeuzedatabase van het Landelijk Centrum Studiekeuze (#957).
 
-Eén tool, zes weergaven: per opleiding van een instelling (NSE naast landelijk, doorstroom, rendement, numerus
+Eén tool, zeven weergaven: per opleiding van een instelling (NSE naast landelijk, doorstroom, rendement, numerus
 fixus), per landelijke studie (met de arbeidsmarkt van de SOI-rubriek en het ROA-opleidingstype), de toelating, de
-numerus-fixuslijst en de doorstroom mbo-4 → hbo en bachelor → master. De bron staat aan waar
+numerus-fixuslijst, de doorstroom mbo-4 → hbo en bachelor → master, en de vergelijking van alle aanbieders van één
+studie (eigen naast landelijke waarde, zonder rangorde, #1486). De bron staat aan waar
 `STUDIEKEUZEDATABASE_API_KEY` gezet is (tools/beschikbaarheid.py): test en playground.
 
 Wat hier in code staat en niet bij het model (ADR-001, epic #191):
 
 - de instelling wordt een BRIN-code via de export zelf of via het register (`data.instellingen`); een mbo-instelling
   krijgt een vaste melding, want de bron heeft alleen hbo en wo;
-- een opleiding wordt een CROHO-code, een studiecode of een naamfilter; bij meer studies met dezelfde naam kiest de
-  gebruiker, de tool gokt niet;
+- een opleiding wordt een CROHO-code, een studiecode of een naamfilter; een naam wordt de studiecode van de landelijke
+  studie waar hij bij hoort, zodat alle aanbieders meedoen, ook onder een andere naam (#1484); bij meer studies met
+  dezelfde naam kiest de gebruiker, de tool gokt niet;
 - elke rij komt uit `onderwijsbronnen.skdb` (dezelfde functie als de snippet); afronden, sorteren en het landelijke
   oordeel ernaast doet het pakket, niet het model;
 - de verplichte bronvermelding van LCSK (met het versienummer van de export) staat in de bronregel van elke uitkomst.
@@ -25,6 +27,7 @@ import numbers
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import Any
 
 import pandas as pd
 from onderwijsbronnen import skdb
@@ -41,7 +44,17 @@ BRONTITEL = "Studiekeuzedatabase"
 # Het ID in het bron:id-contract; de tabel achter een uitkomst staat onder dit ID in de store.
 DATASET = "skdb:studiekeuzedatabase"
 
-WEERGAVEN = ("opleidingen", "studie", "toelating", "numerus_fixus", "doorstroom_mbo_hbo", "doorstroom_bachelor_master")
+WEERGAVEN = (
+    "opleidingen",
+    "studie",
+    "toelating",
+    "numerus_fixus",
+    "doorstroom_mbo_hbo",
+    "doorstroom_bachelor_master",
+    "vergelijking",
+)
+# De weergaven waarin een opleidingsnaam de landelijke studie wordt (#1484).
+_NAAM_WORDT_STUDIE = ("opleidingen", "vergelijking")
 MAX_RIJEN = 15  # rijen in het toolresultaat; de hele tabel staat in de store (data_key)
 MAX_THEMARIJEN = 3  # de NSE-thema's alleen bij zo weinig rijen, anders wordt het resultaat te lang
 MAX_OPTIES = 15
@@ -100,8 +113,30 @@ TOELATING = (
     "betekent dat elk van die profielen toegang geeft."
 )
 RANGORDE = (
-    "Dit is een rangorde op één cijfer uit de Studiekeuzedatabase. Zeg dat erbij, noem het aantal respondenten, en "
-    "presenteer het niet als oordeel over de kwaliteit van een opleiding."
+    "Dit is een rangorde op één cijfer uit de Studiekeuzedatabase. Zeg dat erbij en presenteer het niet als oordeel "
+    "over de kwaliteit van een opleiding."
+)
+# #1487: het aantal respondenten hoort alleen bij een rangorde op het NSE-oordeel; bij doorstroom las het model het als
+# omvang van het cohort.
+RANGORDE_NSE = "Noem bij deze rangorde op het NSE-oordeel per opleiding het aantal respondenten (nse_respondenten)."
+RESPONDENTEN = (
+    "nse_respondenten hoort alleen bij het NSE-oordeel (en de NSE-thema's): het is het aantal antwoorden op de "
+    "enquête. Het zegt niets over de omvang van het cohort en niets over de zekerheid van doorstroom_jaar2_pct of "
+    "diploma_opleiding_pct; noem het niet bij die cijfers."
+)
+# #1486: de vergelijking in plaats van een eigen rangorde of gemiddelde van het model (art. 5 van de voorwaarden).
+VERGELIJKING = (
+    "Een vergelijking zonder rangorde: per opleiding de eigen waarde naast de landelijke waarde van dezelfde studie en "
+    "vorm (de kolommen met 'landelijk', zoals LCSK ze over alle instellingen berekent; geen gemiddelde van de rijen), "
+    "en aantal_aanbieders, het aantal opleidingen van deze studie in die vorm. De rijen staan op naam. Maak er geen "
+    "rangorde, top-lijst of eigen gemiddelde van, ook niet met query_data of run_analysis: noem per opleiding de eigen "
+    "en de landelijke waarde, en zeg bij elk cijfer hoeveel aanbieders er geen hebben (zie 'vergelijking')."
+)
+# #1484: wat de naam werd, met het aantal rijen op de naam alleen en het aantal van de hele studie.
+NAAM_WORDT_STUDIE = (
+    "De naam {zoekterm!r} hoort bij de landelijke studie {studie!r} (studiecode {studiecode}): deze rijen zijn alle "
+    "opleidingen van die studie in de selectie, ook als een instelling haar anders noemt. Op de naam alleen pasten er "
+    "{op_naam} van de {totaal}."
 )
 # #1392: zonder uitleg las het model `keren_meedoen` als "doet drie keer mee" of "staat niet in de bron".
 NUMERUS_FIXUS = (
@@ -167,6 +202,79 @@ OVERNEMEN = (
 )
 _AFGEKAPT = "Er zijn {n} rijen; hier de eerste {m}. De hele tabel staat onder data_key (query_data, create_plot)."
 
+# Een vaste titel per kolom van elke weergave, voor de assen en de legenda van een grafiek (#1517): "Doorstroom naar
+# jaar 2 (%)" in plaats van "doorstroom_jaar2_pct". In de store als `kolomtitels`, zoals de titels van CBS.
+_NSE_THEMATITELS = {
+    "nse_inhoud_opzet": "NSE: inhoud en opzet (1-5)",
+    "nse_docenten": "NSE: docenten (1-5)",
+    "nse_toetsing": "NSE: toetsing en beoordeling (1-5)",
+    "nse_begeleiding": "NSE: studiebegeleiding (1-5)",
+    "nse_betrokkenheid": "NSE: betrokkenheid en contact (1-5)",
+    "nse_aansluiting_beroep": "NSE: aansluiting op het beroep (1-5)",
+    "nse_faciliteiten": "NSE: studiefaciliteiten (1-5)",
+    "nse_sfeer": "NSE: sfeer (1-5)",
+    "nse_opnieuw_kiezen": "NSE: opnieuw kiezen (1-5)",
+    "nse_studiedruk": "NSE: studiedruk (1-5)",
+}
+KOLOMTITELS: dict[str, str] = {
+    "instelling": "Instelling",
+    "brin": "BRIN",
+    "opleiding": "Opleiding",
+    "croho": "CROHO-code",
+    "studiecode": "Studiecode",
+    "studie": "Studie",
+    "graad": "Graad",
+    "soort_ho": "Hbo of wo",
+    "vorm": "Vorm",
+    "plaats": "Plaats",
+    "bekostigd": "Bekostigd",
+    "nse_oordeel": "NSE-oordeel (1-5)",
+    "nse_respondenten": "NSE-respondenten",
+    "nse_oordeel_landelijk": "NSE-oordeel landelijk (1-5)",
+    **_NSE_THEMATITELS,
+    "doorstroom_jaar2_pct": "Doorstroom naar jaar 2 (%)",
+    "doorstroom_jaar2_landelijk_pct": "Doorstroom naar jaar 2, landelijk (%)",
+    "diploma_opleiding_pct": "Diplomarendement (%)",
+    "diploma_opleiding_landelijk_pct": "Diplomarendement, landelijk (%)",
+    "aantal_aanbieders": "Aantal aanbieders",
+    "numerus_fixus_capaciteit": "Numerus fixus: capaciteit",
+    "numerus_fixus_studiejaar": "Numerus fixus: studiejaar",
+    "aantal_opleidingen": "Aantal opleidingen",
+    "roa_opleidingstype": "ROA-opleidingstype",
+    "soi_rubriek": "SOI-rubriek",
+    "salaris_mediaan_bruto_maand": "Mediaan brutomaandsalaris (€)",
+    "werkloos_pct": "Werkloos (%)",
+    "baan_op_niveau_pct": "Baan op niveau (%)",
+    "baan_in_vakgebied_pct": "Baan in vakgebied (%)",
+    "vast_contract_pct": "Vast contract (%)",
+    "maanden_tot_substantiele_baan": "Maanden tot substantiële baan",
+    "achteraf_zelfde_keuze_pct": "Achteraf dezelfde studiekeuze (%)",
+    "havo": "Havo",
+    "vwo": "Vwo",
+    "mbo": "Mbo",
+    "aanvullend_havo": "Aanvullende eisen havo",
+    "aanvullend_vwo": "Aanvullende eisen vwo",
+    "instellingen": "Instellingen",
+    "aantal_instellingen": "Aantal instellingen",
+    "voertaal": "Voertaal",
+    "studiejaar": "Studiejaar",
+    "capaciteit": "Capaciteit",
+    "keren_meedoen": "Maximaal aantal keren meedoen",
+    "aanmelden_uiterlijk": "Uiterlijk aanmelden",
+    "url": "Webpagina",
+    "mbo_opleiding": "Mbo-opleiding",
+    "mbo_kwalificatie_id": "Mbo-kwalificatie",
+    "hbo_studie": "Hbo-studie",
+    "afgestudeerden_mbo": "Mbo-gediplomeerden",
+    "doorstromers": "Doorstromers",
+    "doorstroom_pct": "Doorstroom (%)",
+    "rang": "Rang (LCSK)",
+    "bachelor": "Bachelor",
+    "master": "Master",
+    "master_studiecode": "Studiecode master",
+    "master_croho": "CROHO-code master",
+}
+
 
 @dataclass(frozen=True)
 class Keuze:
@@ -184,6 +292,10 @@ class Keuze:
     mbo: str | None = None
     alleen_numerus_fixus: bool = False
     sorteer: str = "naam"
+    # De naam uit de vraag en de landelijke studie waar hij bij hoort (#1484); niet in de laadargumenten, die hebben de
+    # code, zodat herladen en de snippet dezelfde rijen geven.
+    zoekterm: str | None = None
+    studienaam: str | None = None
 
     @property
     def laadargumenten(self) -> dict:
@@ -213,6 +325,8 @@ def pakketaanroep(args: dict) -> tuple[str, dict]:
     naam = None if code is not None else opleiding
     if weergave == "studie":
         return "studie", {"studiecode": code}
+    if weergave == "vergelijking":
+        return "vergelijking", {k: v for k, v in {"studiecode": code, "vorm": args.get("vorm")}.items() if v}
     if weergave == "doorstroom_bachelor_master":
         return "doorstroom_bachelor_master", {"studiecode": code}
     if weergave == "doorstroom_mbo_hbo":
@@ -289,16 +403,16 @@ def _instelling(tekst, export: skdb.Export) -> tuple[str, str] | str | None:
     )
 
 
-def _studie(tekst, export: skdb.Export, soort_ho, graad) -> int | str:
-    """De studiecode van één landelijke studie, of een melding met de opties."""
-    treffers = skdb.zoek_studies(export, str(tekst), soort_ho=soort_ho, graad=graad)
+def _een_studie(tekst, treffers: list[dict]) -> dict | str | None:
+    """Eén studie uit de treffers (een exacte naam gaat voor), de keuzemelding bij meer, None zonder treffer. Dezelfde
+    melding voor de weergave studie en voor een opleidingsnaam (#1484)."""
     exact = [t for t in treffers if str(t["studie"]).lower() == str(tekst).lower().strip()]
     if len(exact) == 1:
-        return exact[0]["studiecode"]
+        return exact[0]
     if len(treffers) == 1:
-        return treffers[0]["studiecode"]
+        return treffers[0]
     if not treffers:
-        return f"Geen studie {tekst!r} in de Studiekeuzedatabase{' met deze filters' if soort_ho or graad else ''}."
+        return None
     opties = "; ".join(
         f"{t['studie']} ({t['soort_ho']} {t['graad']}, studiecode {t['studiecode']})" for t in treffers[:MAX_OPTIES]
     )
@@ -307,6 +421,28 @@ def _studie(tekst, export: skdb.Export, soort_ho, graad) -> int | str:
         f"Meer studies passen bij {tekst!r}: {opties}{meer}. {KIES_EERST} Na de keuze: de studiecode als opleiding, of "
         "soort_ho en graad. Geen gok."
     )
+
+
+def _geen_studie(tekst, soort_ho, graad) -> str:
+    return f"Geen studie {tekst!r} in de Studiekeuzedatabase{' met deze filters' if soort_ho or graad else ''}."
+
+
+def _studie(tekst, export: skdb.Export, soort_ho, graad) -> int | str:
+    """De studiecode van één landelijke studie, of een melding met de opties."""
+    gekozen = _een_studie(tekst, skdb.zoek_studies(export, str(tekst), soort_ho=soort_ho, graad=graad))
+    if gekozen is None:
+        return _geen_studie(tekst, soort_ho, graad)
+    return gekozen if isinstance(gekozen, str) else gekozen["studiecode"]
+
+
+def _studie_van_code(code: int, export: skdb.Export) -> dict | str | None:
+    """Een vijfcijferige code als landelijke studie (#1486): een studiecode, of de CROHO-code van opleidingen die bij
+    één studie horen; None als de code bij geen studie hoort."""
+    if treffers := skdb.zoek_studies(export, str(code)):
+        return treffers[0]
+    codes = {r["studiecode"] for r in skdb.opleidingen(export, croho=code, themas=False) if r["studiecode"] is not None}
+    studies = [t for c in sorted(codes) for t in skdb.zoek_studies(export, str(c))]
+    return _een_studie(str(code), studies)
 
 
 def _tekst(waarde) -> str | None:
@@ -359,6 +495,33 @@ def _keuze(
         if isinstance(studiecode, str):
             return studiecode
         return Keuze(weergave=weergave, croho=studiecode, soort_ho=soort_ho, graad=graad, vorm=vorm)
+    if weergave == "vergelijking":
+        if not opleiding:
+            return "Weergave vergelijking vraagt een opleiding: naam, CROHO-code of studiecode."
+        if code is not None:
+            gekozen = _studie_van_code(code, export)
+        else:
+            # Met een instelling eerst haar opleiding: "Verpleegkunde van de HU" is de studie waar die bij hoort.
+            gekozen = _een_studie(
+                opleiding, skdb.studies_bij_naam(export, opleiding, brin=brin, soort_ho=soort_ho, graad=graad)
+            )
+            if gekozen is None and brin:
+                gekozen = _een_studie(
+                    opleiding, skdb.studies_bij_naam(export, opleiding, soort_ho=soort_ho, graad=graad)
+                )
+        if gekozen is None:
+            return _geen_studie(opleiding, soort_ho, graad)
+        if isinstance(gekozen, str):
+            return gekozen
+        return Keuze(
+            weergave=weergave,
+            brin=brin,
+            instelling=naam_instelling,
+            croho=gekozen["studiecode"],
+            vorm=vorm,
+            zoekterm=None if code is not None else opleiding,
+            studienaam=gekozen["studie"],
+        )
     if weergave == "doorstroom_mbo_hbo":
         mbo = _tekst(mbo_opleiding)
         if not mbo and not opleiding:
@@ -373,6 +536,18 @@ def _keuze(
         return "Geef een instelling, een opleiding of een plaats: alle 4.400 opleidingsvormen tegelijk is te veel."
     if weergave == "toelating" and not (brin or opleiding):
         return "Weergave toelating vraagt een opleiding (naam of CROHO-code) of een instelling."
+    studie = None
+    if weergave in _NAAM_WORDT_STUDIE and opleiding and code is None:
+        # #1484: de naam wordt de landelijke studie, zodat ook aanbieders meedoen die haar anders noemen. Zonder studie
+        # (een opleiding zonder studiecode) blijft het naamfilter.
+        studie = _een_studie(
+            opleiding,
+            skdb.studies_bij_naam(export, opleiding, brin=brin, soort_ho=soort_ho, graad=graad, plaats=_tekst(plaats)),
+        )
+        if isinstance(studie, str):
+            return studie
+        if studie is not None:
+            code = studie["studiecode"]
     return Keuze(
         weergave=weergave,
         brin=brin,
@@ -385,6 +560,8 @@ def _keuze(
         plaats=_tekst(plaats),
         alleen_numerus_fixus=bool(alleen_numerus_fixus) and weergave == "opleidingen",
         sorteer=sorteer if weergave == "opleidingen" else "naam",
+        zoekterm=opleiding if studie else None,
+        studienaam=studie["studie"] if studie else None,
     )
 
 
@@ -400,6 +577,7 @@ def rijen(export: skdb.Export, args: dict) -> list[dict]:
 # De oorspronkelijke bron achter een weergave, voor de bronregel (#878): LCSK bewerkt, de herkomst wordt genoemd.
 _HERKOMST = {
     "opleidingen": "studieverloop uit 1cijferHO{eencijfer}, bewerkt door LCSK",
+    "vergelijking": "studieverloop uit 1cijferHO{eencijfer}, bewerkt door LCSK",
     "studie": "studieverloop uit 1cijferHO{eencijfer}; arbeidsmarkt uit CBS-microdata en de NAE/HBO-monitor; bewerkt door LCSK",
     "toelating": "vooropleidingseisen uit de regeling (RATHO)",
     "numerus_fixus": "capaciteit uit Studielink",
@@ -412,7 +590,11 @@ def bronregel(herkomst: skdb.Herkomst, jaren: dict | None = None, weergave: str 
     Studiekeuze, export van 2026-11-06, opgehaald op 2026-11-09. Er is gebruik gemaakt …': versie en NSE-jaar zijn
     verplicht (art. 4.2); de exportdatum en de laaddatum zeggen welke lading het was (#981)."""
     jaren = jaren or {}
-    delen = [f"NSE {jaren['nse']}"] if jaren.get("nse") and weergave in (None, "opleidingen", "studie") else []
+    delen = (
+        [f"NSE {jaren['nse']}"]
+        if jaren.get("nse") and weergave in (None, "opleidingen", "studie", "vergelijking")
+        else []
+    )
     if weergave in _HERKOMST:
         eencijfer = f" {jaren['1cijferho']}" if jaren.get("1cijferho") else ""
         delen.append(_HERKOMST[weergave].format(eencijfer=eencijfer))
@@ -463,6 +645,8 @@ def _bewaar(df: pd.DataFrame, keuze: Keuze, herkomst: skdb.Herkomst) -> str:
         bronhash=herkomst.sha256,
         instellingskolom="brin" if "brin" in df.columns else None,
         instellingen=tuple(sorted(df["brin"].dropna().unique())) if "brin" in df.columns else None,
+        # Leesbare titels voor grafiekassen en legenda (#1517), zoals CBS ze per kolom geeft.
+        kolomtitels={k: v for k, v in KOLOMTITELS.items() if k in df.columns},
     )
     store.put(key, df, meta)
     return key
@@ -474,8 +658,9 @@ def _voorbehouden(keuze: Keuze, export: skdb.Export) -> list[str]:
     collegejaar = f"{jaren['1cijferho']}-{jaren['1cijferho'] + 1}" if jaren["1cijferho"] else "onbekend"
     verloop = STUDIEVERLOOP.format(jaar=collegejaar)
     per_weergave = {
-        "opleidingen": [nse, LANDELIJK, verloop, NUMERUS_FIXUS, ANDERE_BRON],
-        "studie": [nse, verloop, ARBEIDSMARKT, ANDERE_BRON],
+        "opleidingen": [nse, RESPONDENTEN, LANDELIJK, verloop, NUMERUS_FIXUS, ANDERE_BRON],
+        "studie": [nse, RESPONDENTEN, verloop, ARBEIDSMARKT, ANDERE_BRON],
+        "vergelijking": [VERGELIJKING, nse, RESPONDENTEN, verloop, ANDERE_BRON],
         "toelating": [TOELATING],
         "numerus_fixus": [NUMERUS_FIXUS],
         "doorstroom_mbo_hbo": [DOORSTROOM_MBO],
@@ -483,6 +668,8 @@ def _voorbehouden(keuze: Keuze, export: skdb.Export) -> list[str]:
     }[keuze.weergave]
     if keuze.sorteer != "naam":
         per_weergave.append(RANGORDE)
+    if keuze.sorteer == "oordeel":
+        per_weergave.append(RANGORDE_NSE)
     return per_weergave
 
 
@@ -549,6 +736,11 @@ def _uitkomst(alle: list[dict], keuze: Keuze, export: skdb.Export) -> dict:
     }
     if keuze.instelling:
         uit["instelling"] = {"naam": keuze.instelling, "brin": keuze.brin}
+    if keuze.weergave == "vergelijking":
+        uit["vergelijking"] = _vergelijking(alle, keuze)
+    elif keuze.zoekterm:
+        uit["opleiding_opgelost"] = opgelost = _opgelost(alle, keuze, export)
+        uit["opleiding_opgelost_toelichting"] = NAAM_WORDT_STUDIE.format(**opgelost)
     if len(alle) > MAX_RIJEN:
         uit["afgekapt"] = _AFGEKAPT.format(n=len(alle), m=MAX_RIJEN)
     if not alle:
@@ -559,6 +751,39 @@ def _uitkomst(alle: list[dict], keuze: Keuze, export: skdb.Export) -> dict:
 
 
 _NSE_KERN = {"nse_oordeel", "nse_respondenten", "nse_oordeel_landelijk"}
+
+
+def _opgelost(alle: list[dict], keuze: Keuze, export: skdb.Export) -> dict:
+    """Wat de naam werd (#1484): de studie, en hoeveel rijen op de naam alleen pasten van alle rijen van de studie."""
+    kwargs: dict[str, Any] = {**pakketaanroep(keuze.laadargumenten)[1], "naam": keuze.zoekterm, "themas": False}
+    op_naam = skdb.opleidingen(export, **kwargs)
+    return {
+        "zoekterm": keuze.zoekterm,
+        "studie": keuze.studienaam,
+        "studiecode": keuze.croho,
+        "op_naam": len(op_naam),
+        "totaal": len(alle),
+    }
+
+
+# Per cijfer van de vergelijking: de kolom en de naam in de telling (#1486).
+_VERGELEKEN = {
+    "met_nse_oordeel": "nse_oordeel",
+    "met_doorstroom_jaar2": "doorstroom_jaar2_pct",
+    "met_diplomarendement": "diploma_opleiding_pct",
+}
+
+
+def _vergelijking(alle: list[dict], keuze: Keuze) -> dict:
+    """De selectie van een vergelijking (#1486): welke studie, en per vorm hoeveel aanbieders er zijn en hoeveel daarvan
+    elk cijfer hebben. Tellen, geen rangorde: zo zegt het antwoord hoeveel er ontbreken."""
+    per_vorm: dict[str, dict] = {}
+    for rij in alle:
+        telling = per_vorm.setdefault(str(rij["vorm"]), {"aanbieders": 0, **dict.fromkeys(_VERGELEKEN, 0)})
+        telling["aanbieders"] += 1
+        for naam, kolom in _VERGELEKEN.items():
+            telling[naam] += rij.get(kolom) is not None
+    return {"studie": keuze.studienaam, "studiecode": keuze.croho, "per_vorm": per_vorm}
 
 
 def get_studiekeuze(

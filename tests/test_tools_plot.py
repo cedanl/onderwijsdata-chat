@@ -613,3 +613,58 @@ def test_een_echte_naam_die_op_een_leeg_woord_lijkt_blijft_staan():
     assert fig is not None
     assert sorted(fig.data[0].x) == ["Geen", "Nanotech", "Onbekend"]
     assert "zonder naam" not in msg
+
+
+# --- #1517: leesbare astitels bij de Studiekeuzedatabase -------------------------------------------------------------
+
+
+@pytest.fixture
+def skdb_proefexport(monkeypatch):
+    """get_studiekeuze op de synthetische export van onderwijsbronnen.skdb, zonder netwerk en zonder sleutel."""
+    from onderwijsbronnen import skdb
+    from onderwijsbronnen.skdb import proefbestand
+
+    from tools import studiekeuze
+
+    monkeypatch.setattr(skdb, "haal_op", lambda *a, **k: proefbestand.standaard())
+    studiekeuze._export.cache_clear()
+    yield studiekeuze
+    studiekeuze._export.cache_clear()
+
+
+def _titels(fig: go.Figure) -> list[str]:
+    return [t for t in (fig.layout.xaxis.title.text, fig.layout.yaxis.title.text, fig.layout.legend.title.text) if t]
+
+
+def test_een_skdb_as_heet_doorstroom_naar_jaar_2_en_niet_naar_de_kolom(skdb_proefexport):
+    """#1517: de astitel was "doorstroom_jaar2_pct"."""
+    key = json.loads(skdb_proefexport.get_studiekeuze(opleiding="ICT"))["data_key"]
+    _, fig = create_plot(data_key=key, chart_type="bar", x="instelling", y="doorstroom_jaar2_pct", title="Doorstroom")
+    assert fig is not None
+    assert "Doorstroom naar jaar 2 (%)" in _titels(fig)
+    assert not any("_" in t for t in _titels(fig))
+
+
+@pytest.mark.parametrize(
+    ("args", "x", "groep"),
+    [
+        ({"opleiding": "ICT"}, "instelling", "vorm"),
+        ({"weergave": "studie", "opleiding": "ICT"}, "vorm", None),
+        ({"weergave": "doorstroom_mbo_hbo", "mbo_opleiding": "verpleeg"}, "hbo_studie", "mbo_opleiding"),
+        ({"weergave": "doorstroom_bachelor_master", "opleiding": "56604"}, "master", None),
+        ({"weergave": "numerus_fixus", "instelling": "21PB"}, "studiejaar", "voertaal"),
+        ({"weergave": "toelating", "opleiding": "ICT"}, "opleiding", None),
+        ({"weergave": "vergelijking", "opleiding": "ICT"}, "instelling", "vorm"),
+    ],
+)
+def test_geen_as_of_legendatitel_van_een_skdb_grafiek_heeft_een_underscore(skdb_proefexport, args, x, groep):
+    """#1517: voor elke getalkolom van elke weergave van get_studiekeuze een leesbare as- en legendatitel."""
+    key = json.loads(skdb_proefexport.get_studiekeuze(**args))["data_key"]
+    df = store.get(key)
+    getallen = [k for k in df.columns if pd.api.types.is_numeric_dtype(df[k]) and df[k].notna().any() and k != x]
+    assert getallen
+    for y in getallen:
+        _, fig = create_plot(data_key=key, chart_type="bar", x=x, y=y, title="T", color_by=groep)
+        if fig is None:  # één datapunt: geen grafiek, dus ook geen titel
+            continue
+        assert not any("_" in t for t in _titels(fig)), (y, _titels(fig))

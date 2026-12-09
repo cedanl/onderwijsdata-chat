@@ -39,6 +39,17 @@ De chat werkt voor mbo, hbo en wo. Daarop is één uitzondering: negen CBS-tabel
 - **Landelijk vsv-cijfer (CBS 85368NED):** jongeren die het onderwijs verlaten zonder startkwalificatie, per schooljaar. Dat is niet het cijfer nieuwe vsv'ers dat OCW/DUO publiceert: OCW/DUO telt een andere definitie en populatie (bekostigd onderwijs, DUO-registratie, een leeftijdsgrens), en dat cijfer ligt lager. Het resultaat van de assistent zegt dat ook.
 - **Uitval in het hbo en wo:** de assistent heeft daar geen uitvalcijfer voor. De CBS-cohorttabellen tellen "uit het hbo op peilmoment": wie naar het wo overstapt telt mee, het gaat om alle hbo-starters (ook Ad en deeltijd) en het laatste cohort is 2022. De Vereniging Hogescholen telt uitval uit het hoger onderwijs bij voltijd bachelors. De assistent rekent dus geen eigen percentage uit en verwijst naar de Factsheet Studiesucces van de Vereniging Hogescholen.
 
+## Studiekeuzedatabase: hoe de assistent selecteert en sorteert
+
+De leveringsvoorwaarden van het Landelijk Centrum Studiekeuze (LCSK, versie 25.1, artikel 5) vragen dat wie uit de data een selectie of rangorde maakt, publiek uitlegt hoe. Dit is die uitleg. De assistent kiest alleen welk overzicht en welke filters bij je vraag passen; selecteren, sorteren, afronden en het landelijke cijfer doet de code, en de assistent neemt de getallen letterlijk over.
+
+- **Selectie:** een opleiding komt in het antwoord als ze past bij alle filters uit je vraag: instelling, opleiding, hbo of wo, graad, voltijd/deeltijd/duaal, plaats en numerus fixus. Een opleidingsnaam wordt de landelijke studie waar hij bij hoort, zodat alle aanbieders meedoen, ook als een instelling de opleiding anders noemt ("Verpleegkunde" en "Opleiding tot Verpleegkundige" zijn dezelfde studie). Het antwoord zegt hoeveel opleidingen op de naam alleen pasten van het totaal. Passen er meer studies of instellingen bij een naam, dan vraagt de assistent welke je bedoelt. Er wordt geen opleiding weggelaten om haar cijfers en niets geschat of aangevuld.
+- **Volgorde:** standaard op naam: geen rangorde. Alleen als je erom vraagt, sorteert de assistent op één cijfer, het studentenoordeel (NSE) of de doorstroom naar jaar 2, met de vaste toelichting dat dit een rangorde op één cijfer is en geen oordeel over de kwaliteit van een opleiding. Het aantal respondenten hoort alleen bij het studentenoordeel; het zegt niets over de omvang van een cohort of de zekerheid van doorstroom en rendement.
+- **Vergelijken:** wil je een opleiding naast andere aanbieders zien, dan zet de assistent alle aanbieders van dezelfde studie op naam onder elkaar: per opleiding het eigen cijfer naast het landelijke cijfer van LCSK, met het aantal aanbieders en hoeveel daarvan een cijfer hebben. Zonder rang, top-lijst of eigen gemiddelde.
+- **Geen eigen rangorde:** de assistent maakt van deze cijfers geen eigen rangorde, top-lijst of gemiddelde. Rekent hij in een eigen berekening toch zo'n volgorde of gemiddelde uit, dan krijgt hij een vaste melding dat hij die niet als rangorde mag presenteren.
+- **Afronding:** studentenoordelen op twee decimalen, percentages op één decimaal. Een leeg veld blijft leeg: de assistent noemt dan geen getal, ook geen 0.
+- **Bronvermelding:** onder elk antwoord staat de verplichte vermelding van LCSK met het versienummer van de data en het jaar van de NSE.
+
 ## Hoe actueel zijn de cijfers?
 
 - Onder elk antwoord staat het blok **Bronnen**. Een CBS-regel noemt de dag waarop CBS de tabel het laatst bijwerkte en de dag waarop de assistent hem ophaalde.

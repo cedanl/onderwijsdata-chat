@@ -9,6 +9,8 @@ meestal gelijk aan de CROHO-code, niet altijd: samengevoegde studies).
   landelijke oordeel van dezelfde studie, doorstroom naar jaar 2, diplomarendement en numerus fixus;
 - `studie`: per landelijke studie en vorm: NSE (met de landelijke thema's), rendement, aantal aanbieders, het
   ROA-opleidingstype en de arbeidsmarkt van de SOI-rubriek;
+- `vergelijking`: alle aanbieders van één landelijke studie, per opleiding en vorm de eigen waarde naast de landelijke
+  waarde en het aantal aanbieders, op naam (geen rangorde);
 - `toelating`: de wettelijke vooropleidingseisen (havo, vwo, mbo) per opleiding;
 
 Wat een andere bron al leidend heeft, staat hier niet (afspraken #878): aantallen studenten en eerstejaars (DUO telt
@@ -21,6 +23,7 @@ studie-baan (ROA-AIS, nieuwere editie). De ruwe tabellen blijven met `load`/`Exp
 from __future__ import annotations
 
 import re
+from collections import Counter
 from collections.abc import Iterable
 
 from .export import Export
@@ -251,6 +254,95 @@ def zoek_studies(export: Export, tekst: str, *, soort_ho: str | None = None, gra
                 }
             )
     return sorted(uit, key=lambda r: (str(r["studie"]), str(r["soort_ho"]), str(r["graad"])))
+
+
+def studies_bij_naam(
+    export: Export,
+    tekst: str,
+    *,
+    brin: str | None = None,
+    soort_ho: str | None = None,
+    graad: str | None = None,
+    plaats: str | None = None,
+) -> list[dict]:
+    """De landelijke studies waar een opleidingsnaam bij hoort (#1484), in de vorm van `zoek_studies`.
+
+    Elke instelling noemt haar opleiding anders ("Verpleegkunde", "Opleiding tot Verpleegkundige"); de studiecode van
+    LCSK is voor alle aanbieders dezelfde. Een studie telt als de naam op woordbegin past bij de naam van een opleiding
+    in de selectie (opleidingNaam, rioNaam, hoviOpleidingNaam) of bij de naam van de studie zelf, en de studie een
+    opleiding in de selectie heeft. Een opleiding zonder studiecode telt niet mee."""
+    zoek = str(tekst).lower().strip()
+    plaats_zoek = plaats.lower().strip() if plaats else None
+    studies = {_code(r.get("studieOpleidingCodeSkdb")): r for r in export.rijen("studies")}
+    gevonden: dict[int, dict] = {}
+    for o in export.rijen("opleidingen"):
+        code = _code(o.get("studieOpleidingCodeSkdb"))
+        if code is None or code in gevonden or not _filter_opleiding(o, brin, None, None, soort_ho, graad):
+            continue
+        if plaats_zoek and not _bevat(o.get("bezoekAdresStad"), plaats_zoek):
+            continue
+        s = studies.get(code) or {}
+        if _filter_opleiding(o, None, None, zoek, None, None) or _bevat(s.get("studieNaam"), zoek):
+            gevonden[code] = {
+                "studie": s.get("studieNaam") or o.get("opleidingNaam"),
+                "studiecode": code,
+                "graad": s.get("graad") or o.get("graad"),
+                "soort_ho": s.get("soortHo") or o.get("soortHo"),
+            }
+    return sorted(gevonden.values(), key=lambda r: (str(r["studie"]), str(r["soort_ho"]), str(r["graad"])))
+
+
+def vergelijking(export: Export, studiecode: int, *, vorm: str | None = None) -> list[dict]:
+    """Alle aanbieders van één landelijke studie (#1486): per opleiding (instelling × CROHO × vestiging) en per vorm de
+    eigen waarde naast de landelijke waarde van dezelfde studie en vorm, zoals LCSK die over alle instellingen
+    berekent, en het aantal aanbieders in die vorm. Op naam van instelling, opleiding, plaats en vorm: geen rang, geen
+    top-n en geen gemiddelde van de rijen. Een leeg veld blijft leeg."""
+    vorm = _vorm(vorm)
+    namen = {r.get("instellingCode"): r.get("instellingNaam") for r in export.rijen("instellingen")}
+    per_id = {
+        r.get("opleidingSkdb"): r
+        for r in export.rijen("opleidingen")
+        if _code(r.get("studieOpleidingCodeSkdb")) == studiecode
+    }
+    landelijk = {
+        v.get("studieVormId"): v
+        for v in export.rijen("studievormen")
+        if _code(v.get("studieOpleidingCodeSkdb")) == studiecode
+    }
+    vormen = [
+        (o, v)
+        for v in export.rijen("opleidingvormen")
+        if (o := per_id.get(v.get("opleidingSkdb"))) is not None and (not vorm or _vorm(v.get("opleidingVorm")) == vorm)
+    ]
+    aanbieders = Counter(_vorm(v.get("opleidingVorm")) for _, v in vormen)
+    rijen = []
+    for o, v in vormen:
+        land = landelijk.get(v.get("opleidingVormId")) or {}
+        v_naam = _vorm(v.get("opleidingVorm"))
+        rijen.append(
+            {
+                "instelling": namen.get(o.get("instellingCode")),
+                "brin": o.get("instellingCode"),
+                "opleiding": o.get("opleidingNaam"),
+                "croho": _code(o.get("opleidingCode")),
+                "studiecode": studiecode,
+                "graad": o.get("graad"),
+                "soort_ho": o.get("soortHo"),
+                "vorm": v_naam,
+                "plaats": _plaats(o.get("bezoekAdresStad")),
+                "aantal_aanbieders": aanbieders[v_naam],
+                "nse_oordeel": _getal(v.get("algemeenOordeelGewogenGemiddelde"), 2),
+                "nse_respondenten": _getal(v.get("algemeenOordeelAantal")),
+                "nse_oordeel_landelijk": _getal(land.get("algemeenOordeelGewogenGemiddelde"), 2),
+                "doorstroom_jaar2_pct": _getal(v.get("doorstroomJaar2Perc")),
+                "doorstroom_jaar2_landelijk_pct": _getal(land.get("doorstroomJaar2Perc")),
+                "diploma_opleiding_pct": _getal(v.get("opleidingDiplomasPerc")),
+                "diploma_opleiding_landelijk_pct": _getal(land.get("opleidingDiplomasPerc")),
+            }
+        )
+    return sorted(
+        rijen, key=lambda r: tuple(str(r.get(v) or "") for v in ("instelling", "opleiding", "plaats", "vorm"))
+    )
 
 
 def studie(export: Export, studiecode: int, *, themas: bool = True) -> list[dict]:

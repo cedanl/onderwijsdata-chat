@@ -65,7 +65,8 @@ def test_opleidingen_van_een_instelling_met_het_landelijke_oordeel_ernaast():
     (rij,) = uit["rijen"]
     assert (rij["brin"], rij["croho"], rij["nse_oordeel"], rij["nse_oordeel_landelijk"]) == ("25DW", 30020, 3.61, 3.53)
     assert uit["instelling"] == {"naam": "Hogeschool Utrecht", "brin": "25DW"}
-    assert uit["selectie"] == {"weergave": "opleidingen", "instelling": "25DW", "opleiding": "ICT", "vorm": "voltijd"}
+    # De naam is de studiecode geworden (#1484): herladen en de snippet geven zo dezelfde rijen.
+    assert uit["selectie"] == {"weergave": "opleidingen", "instelling": "25DW", "opleiding": "30020", "vorm": "voltijd"}
     assert "nse_docenten" in rij  # weinig rijen: de NSE-thema's erbij
     assert any("Nationale Studenten Enquête 2026" in v for v in uit["voorbehouden"])
     assert any("collegejaar 2025-2026" in v for v in uit["voorbehouden"])
@@ -217,6 +218,218 @@ def test_een_rangorde_krijgt_haar_voorbehoud():
     assert [r["instelling"] for r in uit["rijen"]] == ["Proefhogeschool Particulier", "Hogeschool Utrecht"]
     assert studiekeuze.RANGORDE in uit["voorbehouden"]
     assert studiekeuze.RANGORDE not in _uit(opleiding="ICT")["voorbehouden"]
+
+
+def test_alleen_een_rangorde_op_het_nse_oordeel_vraagt_om_het_aantal_respondenten():
+    """#1487: bij een rangorde op doorstroom vroeg het voorbehoud om het aantal respondenten, dat alleen bij de NSE
+    hoort; het antwoord koppelde zo NSE-respondenten aan de zekerheid van de doorstroom."""
+    doorstroom = _uit(opleiding="ICT", vorm="voltijd", sorteer="doorstroom_jaar2")["voorbehouden"]
+    assert studiekeuze.RANGORDE in doorstroom and studiekeuze.RANGORDE_NSE not in doorstroom
+    assert not any("noem het aantal respondenten" in v.lower() for v in doorstroom)
+    assert "respondenten" not in studiekeuze.RANGORDE
+    oordeel = _uit(opleiding="ICT", vorm="voltijd", sorteer="oordeel")["voorbehouden"]
+    assert studiekeuze.RANGORDE in oordeel and studiekeuze.RANGORDE_NSE in oordeel
+    assert "nse_respondenten" in studiekeuze.RANGORDE_NSE
+
+
+def test_het_voorbehoud_zegt_dat_respondenten_alleen_bij_het_nse_oordeel_horen():
+    """#1487: nse_respondenten zegt niets over de omvang van het cohort of de zekerheid van doorstroom en rendement."""
+    tekst = studiekeuze.RESPONDENTEN
+    assert "nse_respondenten hoort alleen bij het NSE-oordeel" in tekst
+    assert "niets over de omvang van het cohort" in tekst
+    assert "doorstroom_jaar2_pct" in tekst and "diploma_opleiding_pct" in tekst
+    assert tekst in _uit(instelling="HU", opleiding="ICT")["voorbehouden"]
+    assert tekst in _uit(weergave="studie", opleiding="ICT")["voorbehouden"]
+
+
+# --- #1484: een naam wordt de landelijke studie --------------------------------------------------------------------
+
+
+def _met_tabellen(monkeypatch, **extra: list[dict]) -> None:
+    """De proefexport met extra rijen in een of meer tabellen."""
+    tabellen = {**proefbestand.TABELLEN, **{t: [*proefbestand.TABELLEN[t], *rijen] for t, rijen in extra.items()}}
+    inhoud = proefbestand.zip_bytes(tabellen)
+    monkeypatch.setattr(skdb, "haal_op", lambda *a, **k: (inhoud, skdb.herkomst(inhoud, proefbestand.BESTAND)))
+    studiekeuze._export.cache_clear()
+
+
+def _opleiding(basis: int, naam: str | None = None, **velden) -> dict:
+    """Een extra opleiding: een kopie van `proefbestand.OPLEIDINGEN[basis]` met andere velden (alleen de publieke
+    delen van het pakket, `tests/test_importgrens.py`); `naam` zet de drie naamvelden van de export."""
+    namen = {} if naam is None else {"opleidingNaam": naam, "rioNaam": naam, "hoviOpleidingNaam": naam}
+    return {**proefbestand.OPLEIDINGEN[basis], **namen, **velden}
+
+
+def _vorm(basis: int, **velden) -> dict:
+    """Een extra opleidingsvorm: een kopie van `proefbestand.OPLEIDINGVORMEN[basis]` met andere velden."""
+    return {**proefbestand.OPLEIDINGVORMEN[basis], **velden}
+
+
+def _cijfers(oordeel, respondenten, studenten, eerstejaars, jaar2, diploma) -> dict:
+    return {
+        "algemeenOordeelGewogenGemiddelde": oordeel,
+        "algemeenOordeelAantal": respondenten,
+        "studentenAantal": studenten,
+        "eersteJaarAantal": eerstejaars,
+        "doorstroomJaar2Perc": jaar2,
+        "opleidingDiplomasPerc": diploma,
+    }
+
+
+def _tweede_verpleegkunde(monkeypatch) -> None:
+    """De proefexport met een tweede aanbieder van studie 34560: de HU noemt haar opleiding "Verpleegkunde", de
+    Proefhogeschool "Opleiding tot Verpleegkundige" (#1484)."""
+    plaats = {"opleidingSkdb": 32, "instellingCode": "99XX"}
+    _met_tabellen(
+        monkeypatch,
+        # Kopie van HU Verpleegkunde (studie 34560), bij de Proefhogeschool en onder een andere naam.
+        opleidingen=[
+            _opleiding(
+                1, "Opleiding tot Verpleegkundige", **plaats, instellingSkdb=3, bezoekAdresStad="'S-HERTOGENBOSCH"
+            )
+        ],
+        opleidingvormen=[_vorm(2, **plaats, **_cijfers(3.7, 45, 300, 80, 72.5, 55.0))],
+    )
+
+
+def test_een_opleidingsnaam_geeft_alle_aanbieders_van_dezelfde_landelijke_studie(monkeypatch):
+    """#1484: "Verpleegkunde" vond alleen de opleidingen die zo heten; de HU noemt haar opleiding zo, een andere
+    hogeschool "Opleiding tot Verpleegkundige". Beide horen bij studiecode 34560."""
+    _tweede_verpleegkunde(monkeypatch)
+    uit = _uit(opleiding="Verpleegkunde", soort_ho="hbo", graad="bachelor")
+    assert sorted((r["instelling"], r["opleiding"]) for r in uit["rijen"]) == [
+        ("Hogeschool Utrecht", "Verpleegkunde"),
+        ("Proefhogeschool Particulier", "Opleiding tot Verpleegkundige"),
+    ]
+    assert {r["studiecode"] for r in uit["rijen"]} == {34560}
+    assert uit["opleiding_opgelost"] == {
+        "zoekterm": "Verpleegkunde",
+        "studie": "Opleiding tot Verpleegkundige",
+        "studiecode": 34560,
+        "op_naam": 1,
+        "totaal": 2,
+    }
+    assert "1 van de 2" in uit["opleiding_opgelost_toelichting"]
+    assert uit["selectie"]["opleiding"] == "34560"
+
+
+def test_een_naam_bij_meer_landelijke_studies_geeft_de_keuzemelding_van_de_weergave_studie(monkeypatch):
+    """#1484: past een naam bij twee studies met opleidingen, dan kiest de gebruiker, met dezelfde melding als bij de
+    weergave studie; de tool gokt niet."""
+    # Kopie van Psychologie (bachelor, Leiden) als master met een eigen studiecode.
+    master = _opleiding(2, opleidingSkdb=23, opleidingCode=60260, studieOpleidingCodeSkdb=60260, graad="Master")
+    _met_tabellen(monkeypatch, opleidingen=[master])
+    melding = studiekeuze.get_studiekeuze(opleiding="Psychologie")
+    assert melding.startswith("Meer studies passen bij 'Psychologie'")
+    assert studiekeuze.KIES_EERST in melding
+    assert melding == studiekeuze.get_studiekeuze(weergave="studie", opleiding="Psychologie")
+    # Met de graad erbij is het één studie.
+    assert {r["studiecode"] for r in _uit(opleiding="Psychologie", graad="bachelor")["rijen"]} == {56604}
+
+
+def test_een_naam_zonder_landelijke_studie_valt_terug_op_het_naamfilter(monkeypatch):
+    """#1484: een opleiding zonder studiecode in de export blijft vindbaar op haar eigen naam."""
+    # Kopie van de Proefuniversiteit-opleiding (98ZZ), zonder studiecode.
+    sleutels = {"opleidingSkdb": 42, "opleidingCode": 61111, "studieOpleidingCodeSkdb": None}
+    zonder = _opleiding(5, "Zeevaartkunde", **sleutels, graad="Bachelor")
+    vorm = _vorm(0, **sleutels, instellingCode="98ZZ", **_cijfers(3.5, 40, 100, 20, 66.0, 50.0))
+    _met_tabellen(monkeypatch, opleidingen=[zonder], opleidingvormen=[vorm])
+    uit = _uit(opleiding="Zeevaartkunde")
+    assert [r["opleiding"] for r in uit["rijen"]] == ["Zeevaartkunde"]
+    assert uit["selectie"]["opleiding"] == "Zeevaartkunde"
+    assert "opleiding_opgelost" not in uit
+
+
+def test_met_een_instelling_blijft_de_naam_bij_die_instelling(monkeypatch):
+    _tweede_verpleegkunde(monkeypatch)
+    uit = _uit(instelling="HU", opleiding="Verpleegkunde")
+    assert [r["instelling"] for r in uit["rijen"]] == ["Hogeschool Utrecht"]
+    assert uit["opleiding_opgelost"]["studiecode"] == 34560
+
+
+# --- #1486: een vergelijking zonder rangorde -----------------------------------------------------------------------
+
+
+def test_de_vergelijking_zet_per_opleiding_de_eigen_naast_de_landelijke_waarde(monkeypatch):
+    """#1486: per opleiding de eigen waarde, de landelijke waarde van LCSK en het aantal aanbieders per vorm, op naam;
+    geen rang, top-n of gemiddelde. De selectie noemt de studiecode en het aantal aanbieders."""
+    _tweede_verpleegkunde(monkeypatch)
+    uit = _uit(weergave="vergelijking", instelling="HU", opleiding="Verpleegkunde", vorm="voltijd")
+    assert uit["weergave"] == "vergelijking"
+    rijen = uit["rijen"]
+    assert [r["instelling"] for r in rijen] == ["Hogeschool Utrecht", "Proefhogeschool Particulier"]  # op naam
+    hu = rijen[0]
+    assert (hu["doorstroom_jaar2_pct"], hu["doorstroom_jaar2_landelijk_pct"]) == (80.0, 75.5)
+    assert (hu["diploma_opleiding_pct"], hu["diploma_opleiding_landelijk_pct"]) == (60.0, 50.0)
+    assert (hu["nse_oordeel"], hu["nse_oordeel_landelijk"]) == (3.9, 3.8)
+    assert {r["aantal_aanbieders"] for r in rijen} == {2}
+    assert not {k for r in rijen for k in r} & {"rang", "gemiddelde", "top"}
+    assert uit["vergelijking"]["studiecode"] == 34560
+    assert uit["vergelijking"]["studie"] == "Opleiding tot Verpleegkundige"
+    assert uit["vergelijking"]["per_vorm"] == {
+        "voltijd": {"aanbieders": 2, "met_nse_oordeel": 2, "met_doorstroom_jaar2": 2, "met_diplomarendement": 2}
+    }
+    assert uit["selectie"] == {
+        "weergave": "vergelijking",
+        "instelling": "25DW",
+        "opleiding": "34560",
+        "vorm": "voltijd",
+    }
+    assert uit["instelling"] == {"naam": "Hogeschool Utrecht", "brin": "25DW"}
+    assert studiekeuze.VERGELIJKING in uit["voorbehouden"]
+    assert studiekeuze.RANGORDE not in uit["voorbehouden"]
+    assert "geen rangorde" in studiekeuze.VERGELIJKING.lower()
+
+
+def test_de_vergelijking_telt_de_aanbieders_zonder_cijfer():
+    uit = _uit(weergave="vergelijking", opleiding="ICT", vorm="voltijd")
+    assert uit["vergelijking"]["per_vorm"]["voltijd"] == {
+        "aanbieders": 2,
+        "met_nse_oordeel": 2,
+        "met_doorstroom_jaar2": 1,
+        "met_diplomarendement": 1,
+    }
+
+
+def test_de_vergelijking_vraagt_een_opleiding_en_sorteert_niet():
+    assert "vraagt een opleiding" in studiekeuze.get_studiekeuze(weergave="vergelijking", instelling="HU")
+    uit = _uit(weergave="vergelijking", opleiding="30020", sorteer="oordeel")
+    assert "sorteer" not in uit["selectie"] and studiekeuze.RANGORDE not in uit["voorbehouden"]
+    assert "Geen studie" in studiekeuze.get_studiekeuze(weergave="vergelijking", opleiding="Sterrenkunde")
+
+
+def test_de_vergelijking_staat_in_het_schema_en_de_pakketaanroep():
+    assert "vergelijking" in studiekeuze.WEERGAVEN
+    assert studiekeuze.pakketaanroep({"weergave": "vergelijking", "instelling": "25DW", "opleiding": "34560"}) == (
+        "vergelijking",
+        {"studiecode": 34560},
+    )
+
+
+# --- #1517: leesbare kolomtitels -----------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        {"instelling": "HU", "opleiding": "ICT", "vorm": "voltijd"},
+        {"weergave": "studie", "opleiding": "ICT"},
+        {"weergave": "toelating", "opleiding": "ICT"},
+        {"weergave": "numerus_fixus", "instelling": "21PB"},
+        {"weergave": "doorstroom_mbo_hbo", "mbo_opleiding": "verpleeg"},
+        {"weergave": "doorstroom_bachelor_master", "opleiding": "56604"},
+        {"weergave": "vergelijking", "opleiding": "Verpleegkunde"},
+    ],
+)
+def test_elke_kolom_van_elke_weergave_heeft_een_titel_zonder_underscore(args):
+    """#1517: de kolomtitels staan in de store bij de tabel, zodat een grafiek leesbare astitels krijgt."""
+    key = _uit(**args)["data_key"]
+    meta, df = store.meta(key), store.get(key)
+    assert meta is not None and meta.kolomtitels is not None and df is not None
+    titels = meta.kolomtitels
+    kolommen = list(df.columns)
+    assert [k for k in kolommen if k not in titels] == []
+    assert [titels[k] for k in kolommen if "_" in titels[k]] == []
 
 
 def test_veel_rijen_worden_afgekapt_met_de_hele_tabel_in_de_store(monkeypatch):
@@ -422,6 +635,7 @@ def _snippet_df(args: dict, monkeypatch):
         {"weergave": "numerus_fixus", "instelling": "Universiteit Leiden"},
         {"weergave": "doorstroom_mbo_hbo", "mbo_opleiding": "verpleeg"},
         {"weergave": "doorstroom_bachelor_master", "opleiding": "56604"},
+        {"weergave": "vergelijking", "opleiding": "ICT"},
     ],
 )
 def test_de_snippet_geeft_dezelfde_tabel_als_de_app(args, monkeypatch):
@@ -432,6 +646,28 @@ def test_de_snippet_geeft_dezelfde_tabel_als_de_app(args, monkeypatch):
     assert "geheim" not in code
     if uit["selectie"].get("instelling"):
         assert f'brin="{uit["selectie"]["instelling"]}"' in code  # de BRIN van de app, niet de naam uit de vraag
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        {"opleiding": "Verpleegkunde", "soort_ho": "hbo", "graad": "bachelor"},
+        {"weergave": "vergelijking", "instelling": "HU", "opleiding": "Verpleegkunde"},
+    ],
+)
+def test_de_snippet_lost_een_naam_op_zoals_de_tool(args, monkeypatch):
+    """#1484: de app maakt van de naam de studiecode; de snippet krijgt die code en geeft dezelfde rijen, ook van de
+    aanbieder die de opleiding anders noemt."""
+    _tweede_verpleegkunde(monkeypatch)
+    code, df, uit = _snippet_df(args, monkeypatch)
+    pd.testing.assert_frame_equal(df, store.get(uit["data_key"]))
+    assert len(df) == 2 and set(df["opleiding"]) == {"Verpleegkunde", "Opleiding tot Verpleegkundige"}
+    assert uit["selectie"]["opleiding"] == "34560" and "34560" in code
+    assert studiekeuze.pakketaanroep(uit["selectie"]) == (
+        ("vergelijking", {"studiecode": 34560})
+        if uit["weergave"] == "vergelijking"
+        else ("opleidingen", {"croho": 34560, "soort_ho": "HBO", "graad": "bachelor"})
+    )
 
 
 def test_de_snippet_noemt_de_export_van_de_app_en_waarschuwt_bij_een_andere(monkeypatch, capsys):
@@ -521,3 +757,10 @@ def test_de_sleutel_staat_op_test_en_playground_en_nergens_anders():
         blok = sleutel(omgeving)
         assert blok and "key: STUDIEKEUZEDATABASE_API_KEY" in blok and "optional: true" in blok
     assert sleutel("production") is None and sleutel("development") is None
+
+
+def test_de_prompt_verbiedt_een_eigen_rangorde_op_lcsk_cijfers():
+    """#1486: over LCSK-cijfers geen rangorde, geen top-lijst en geen eigen gemiddelde; de weergave vergelijking wel."""
+    assert "geen rangorde, geen top-lijst en geen eigen gemiddelde" in SYSTEM_PROMPT
+    regel = next(r for r in SYSTEM_PROMPT.splitlines() if "geen top-lijst en geen eigen gemiddelde" in r)
+    assert "get_studiekeuze" in regel and "vergelijking" in regel

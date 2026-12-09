@@ -6,6 +6,7 @@ van de data afhangt (`afhankelijkheid`, CH-27), bewaart rijen als nieuwe key en 
 stap die de analyse kan stoppen, zegt dat met `_Afgebroken`; de melding is de tekst voor het model.
 """
 
+import ast
 import contextvars
 import hashlib
 import json
@@ -42,6 +43,19 @@ logger = logging.getLogger(__name__)
 _MAX_WAARDEN = 2000
 
 SCRIPTCONSTANTEN = afhankelijkheid.SCRIPTCONSTANTEN
+
+# #1486: een eigen rangorde, top-lijst of gemiddelde op cijfers van de Studiekeuzedatabase. Art. 5 van de
+# leveringsvoorwaarden van LCSK vraagt een publieke verantwoording van elke rangorde, en die bestaat alleen voor wat
+# get_studiekeuze zelf doet (docs/databronnen.md). Een melding bij het resultaat, geen weigering: een script met mean of
+# head kan ook iets anders doen.
+LCSK_RANGORDE = (
+    "Dit script maakt op cijfers uit de Studiekeuzedatabase (LCSK) een eigen rangorde, top-lijst of gemiddelde: art. 5 "
+    "van de leveringsvoorwaarden van LCSK vraagt een publieke verantwoording van elke rangorde; die bestaat alleen "
+    "voor wat get_studiekeuze zelf doet. Presenteer deze uitkomst niet als rangorde, top-lijst of eigen gemiddelde: "
+    "noem per opleiding de eigen en de landelijke waarde, met get_studiekeuze en weergave vergelijking."
+)
+_RANGORDE_AANROEPEN = frozenset({"rank", "mean", "nlargest", "nsmallest"})
+_AGGREGATIES = frozenset({"agg", "aggregate", "transform"})
 
 
 class _Afgebroken(Exception):
@@ -129,6 +143,28 @@ def _gedeelde_sleutels(links: str, rechts: str) -> list[str]:
         return []
     links_namen, rechts_namen = ([s.sleutel.naam for s in relaties.sleutelkolommen(t)] for t in tabellen)
     return [s for s in dict.fromkeys(links_namen) if s in rechts_namen]
+
+
+def _is_skdb(key: str) -> bool:
+    """Een tabel van de Studiekeuzedatabase of een selectie daarop (een afgeleide key erft bron skdb)."""
+    meta = store.meta(key)
+    return store.canoniek(key).startswith("skdb:") or (meta is not None and meta.bron == "skdb")
+
+
+def _lcsk_melding(code: str, bronnen: tuple[str, ...]) -> str | None:
+    """De melding van #1486 als het script een SKDB-key las en `rank`, `mean`, `nlargest`/`nsmallest` of
+    `sort_values` met `head` aanroept (ook als tekst in agg/aggregate/transform); anders None."""
+    if not any(_is_skdb(k) for k in bronnen):
+        return None
+    aanroepen: set[str] = set()
+    for node in ast.walk(ast.parse(code)):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+            aanroepen.add(node.func.attr)
+            if node.func.attr in _AGGREGATIES:
+                aanroepen.update(a.value for a in node.args if isinstance(a, ast.Constant) and isinstance(a.value, str))
+    if aanroepen & _RANGORDE_AANROEPEN or {"sort_values", "head"} <= aanroepen:
+        return LCSK_RANGORDE
+    return None
 
 
 def _invoer(data_key: str | None) -> pd.DataFrame | None:
@@ -331,11 +367,12 @@ def run_analysis(code: str, data_key: str | None = None) -> str | tuple[str, go.
     if teruggerekend:
         logger.info("TERUGREKENEN geweigerd  bronnen=%s", ",".join(run.bronnen))
         return terugrekenen.MELDING
+    lcsk = _lcsk_melding(run.code, run.bronnen)
     if run.figure is None:
-        return _tekst(run, _bewaar(run, controle), controle)
+        return _met_veld(_tekst(run, _bewaar(run, controle), controle), "lcsk", lcsk)
     # Vóór de exportrijen: een categorie zonder naam (#1016) staat dan ook niet in de grafiek-CSV.
     figuur, zonder_naam = plot.zonder_lege_categorieen(run.figure)
-    text = _tekst(run, _bewaar(run, controle), controle, zonder_naam)
+    text = _met_veld(_tekst(run, _bewaar(run, controle), controle, zonder_naam), "lcsk", lcsk)
     known = store.meta(run.bronnen[0]) if run.bronnen else None
     figuur = plot.leesbare_titels(plot.with_export_rows(figuur), known)
     # Dezelfde grafiekregels als create_plot (#1264): een tweede y-as gaat niet naar de chat; de uitkomst wel.
@@ -348,11 +385,18 @@ def run_analysis(code: str, data_key: str | None = None) -> str | tuple[str, go.
 
 def _met_grafiekmelding(text: str, melding: str) -> str:
     """Het toolresultaat met wat de grafiekregels aan de figuur deden of waarom er geen figuur is, onder "grafiek"."""
+    return _met_veld(text, "grafiek", melding)
+
+
+def _met_veld(text: str, veld: str, melding: str | None) -> str:
+    """Het toolresultaat met `melding` onder `veld`, achter wat er al stond; zonder melding ongewijzigd."""
+    if not melding:
+        return text
     try:
         text_obj = json.loads(text)
     except ValueError:
         return f"{text}\n{melding}"
     if not isinstance(text_obj, dict):
         return f"{text}\n{melding}"
-    text_obj["grafiek"] = " ".join(m for m in (text_obj.get("grafiek"), melding) if m)
+    text_obj[veld] = " ".join(m for m in (text_obj.get(veld), melding) if m)
     return json.dumps(text_obj, ensure_ascii=False, default=str)
