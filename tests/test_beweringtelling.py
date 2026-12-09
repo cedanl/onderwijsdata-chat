@@ -482,3 +482,178 @@ def test_een_telling_tegen_de_key_die_blijft_is_zacht(monkeypatch):
     assert events[-1]["controle"] == [
         "10 van de 12 hogescholen is gedaald, maar in de opgehaalde data zijn het er 9 van de 12."
     ]
+
+
+# --- #1485: een rangzin tegen de tabel, de key of de rang uit de berekening ------------------------------------------
+
+# DUO p02ho1ejrs 2025, CROHO 34560 (persona p2, k23-rang): HU is 5e van 17, achter HAN, Avans, Rotterdam en Hanze.
+_EERSTEJAARS = {
+    "Hogeschool van Arnhem en Nijmegen": 568,
+    "Avans Hogeschool": 529,
+    "Hogeschool Rotterdam": 474,
+    "Hanzehogeschool Groningen": 466,
+    "Hogeschool Utrecht": 404,
+    "Hogeschool Leiden": 401,
+    "Christelijke Hogeschool Windesheim": 375,
+    "Saxion Hogeschool": 367,
+    "Hogeschool van Amsterdam": 323,
+    "Fontys Hogeschool": 315,
+    "Hogeschool Inholland": 265,
+    "NHL Stenden Hogeschool": 198,
+    "Zuyd Hogeschool": 177,
+    "Christelijke Hogeschool Ede": 175,
+    "Hogeschool Viaa": 172,
+    "De Haagse Hogeschool": 166,
+    "HZ University of Applied Sciences": 100,
+}
+
+# Gesprek 51c0add3, beurt 1: de alinea met de rangzin en de tabel eronder (zonder rij per hogeschool).
+_51C0ADD3 = (
+    "Ja, de instroom van Verpleegkunde bij Hogeschool Utrecht ligt hoger dan bij de meeste andere hogescholen. In "
+    "2025/26 begonnen er 404 eerstejaars aan de bachelor, tegen gemiddeld 316,9 bij de 16 andere hogescholen die de "
+    "opleiding aanbieden. Alleen Hogeschool van Arnhem en Nijmegen (568), Hogeschool Rotterdam (474) en "
+    "Hanzehogeschool Groningen (466) hebben meer eerstejaars. Dat zijn er drie, dus Hogeschool Utrecht staat op de "
+    "vierde plaats van 17.\n\n"
+    "### Vergelijking 2025/26\n\n"
+    "| Maat | Eerstejaars |\n|---|---|\n| Hogeschool Utrecht | 404 |\n"
+    "| Gemiddelde van de 16 andere hogescholen | 316,9 |\n| Mediaan van de 16 andere hogescholen | 319 |\n"
+    "| Laagste (HZ University of Applied Sciences) | 100 |\n| Hoogste (Hogeschool van Arnhem en Nijmegen) | 568 |"
+)
+# De run_analysis van die beurt: de rang zonder tabel.
+_RANG_HU = json.dumps(
+    {
+        "gelezen": ["duo:p02ho1ejrs:2:6ec22be9:e1dd3f75"],
+        "resultaat": {
+            "aantal_andere": 16,
+            "gemiddelde_andere": 316.9,
+            "mediaan_andere": 319.0,
+            "min": 100.0,
+            "max": 568.0,
+            "hu": 404.0,
+            "rang_hu": 5,
+            "totaal_instellingen": 17,
+        },
+    }
+)
+
+
+def _eerstejaars_df() -> pd.DataFrame:
+    return pd.DataFrame(
+        {
+            "INSTELLINGSNAAM_ACTUEEL": list(_EERSTEJAARS),
+            "AANTAL_EERSTEJAARS_INGESCHREVENEN": list(_EERSTEJAARS.values()),
+        }
+    )
+
+
+def _eerstejaarstabel(namen: list[str] | None = None) -> str:
+    rijen = "\n".join(f"| {naam} | {_EERSTEJAARS[naam]} |" for naam in namen or _EERSTEJAARS)
+    return f"| Hogeschool | Eerstejaars 2025/26 |\n|---|---:|\n{rijen}"
+
+
+def test_de_rangzin_van_gesprek_51c0add3_tegen_de_rang_uit_de_berekening():
+    [probleem] = onjuiste_tabelbeweringen([_51C0ADD3], [_RANG_HU])
+
+    assert probleem.melding == (
+        "Het antwoord zegt 'vierde plaats van 17', maar de berekening van de beurt geeft rang_hu = 5."
+    )
+    assert not probleem.hard
+
+
+def test_de_rangzin_van_gesprek_51c0add3_tegen_de_eerstejaarstabel():
+    [probleem] = onjuiste_tabelbeweringen([_51C0ADD3], _key(_eerstejaars_df()))
+
+    assert probleem.melding == (
+        "Het antwoord zegt 'vierde plaats van 17', maar in de opgehaalde data staat Hogeschool Utrecht op plaats 5 "
+        "van 17."
+    )
+    assert not probleem.hard
+
+
+@pytest.mark.parametrize(
+    "zin",
+    [
+        "Hogeschool Utrecht staat 5e van de 17.",
+        "Hogeschool Utrecht staat op de vijfde plaats van de 17 hogescholen.",
+        "Daarmee staat Hogeschool Utrecht op plaats 5 van 17.",
+        "Vier hogescholen hebben meer eerstejaars dan Hogeschool Utrecht.",
+        "12 hogescholen hebben minder eerstejaars dan Hogeschool Utrecht.",
+    ],
+)
+def test_een_juiste_rangzin_is_in_orde(zin):
+    assert _controle(zin, _eerstejaarstabel()) == []
+    assert onjuiste_tabelbeweringen([zin], _key(_eerstejaars_df())) == []
+
+
+@pytest.mark.parametrize(
+    ("zin", "melding"),
+    [
+        ("Hogeschool Utrecht staat 4e van de 17.", "staat Hogeschool Utrecht op plaats 5 van 17"),
+        ("Drie hogescholen hebben meer eerstejaars dan Hogeschool Utrecht.", "hebben 4 hogescholen meer"),
+        ("Avans Hogeschool staat derde van 17.", "staat Avans Hogeschool op plaats 2 van 17"),
+    ],
+)
+def test_een_foute_rangzin_tegen_de_tabel_in_het_antwoord(zin, melding):
+    [probleem] = _controle(zin, _eerstejaarstabel())
+
+    assert melding in probleem.melding and "in de tabel" in probleem.melding
+    assert not probleem.hard
+
+
+@pytest.mark.parametrize(
+    "zin",
+    [
+        "Hogeschool Utrecht staat niet vierde van 17.",  # ontkenning
+        "Staat Hogeschool Utrecht vierde van 17?",  # vraag
+        "Hogeschool Utrecht staat ongeveer vierde van 17.",  # benadering
+        "Hogeschool Utrecht staat vierde van 20.",  # M past bij geen rijtelling
+        "Hogeschool Utrecht staat vierde van onderen van 17.",  # van onderen geteld
+        "Hogeschool Utrecht staat op de vierde plaats van 17 bij de laagste uitval.",
+    ],
+)
+def test_twijfelgevallen_van_een_rangzin_blijven_stil(zin):
+    assert _controle(zin, _eerstejaarstabel()) == []
+    assert onjuiste_tabelbeweringen([zin], [_RANG_HU]) == []
+
+
+def test_een_afkorting_wijst_geen_rij_aan_maar_wel_de_rang_uit_de_berekening():
+    """Gesprek 5e7a6af7 schreef "HU": geen rij heeft dat label, maar rang_hu gaat over HU (de initialen)."""
+    assert _controle("HU staat vierde van 17.", _eerstejaarstabel()) == []
+    [probleem] = onjuiste_tabelbeweringen(["HU staat vierde van 17."], [_RANG_HU])
+    assert "rang_hu = 5" in probleem.melding
+
+
+def test_twee_tabellen_die_elkaar_tegenspreken_geven_geen_rangmelding():
+    andere = _eerstejaarstabel().replace("| Avans Hogeschool | 529 |", "| Avans Hogeschool | 300 |")
+    tekst = f"Hogeschool Utrecht staat 4e van de 17.\n\n{_eerstejaarstabel()}\n\n{andere}"
+    assert onjuiste_tabelbeweringen([tekst], []) == []
+
+
+def test_een_tabel_met_twee_maten_geeft_geen_rangmelding():
+    rijen = "\n".join(f"| {naam} | {n} | {1000 - n} |" for naam, n in _EERSTEJAARS.items())
+    tabel = f"| Hogeschool | Eerstejaars | Uitval |\n|---|---:|---:|\n{rijen}"
+    assert _controle("Hogeschool Utrecht staat 4e van de 17.", tabel) == []
+
+
+def test_gelijke_waarden_laten_elke_plaats_in_hun_bereik_toe():
+    namen = ["Hogeschool Rotterdam", "Hanzehogeschool Groningen", "Hogeschool Utrecht"]
+    rijen = "\n".join(f"| {naam} | 466 |" for naam in namen) + "\n| Hogeschool Leiden | 401 |"
+    tabel = f"| Hogeschool | Eerstejaars |\n|---|---:|\n{rijen}"
+
+    for plaats in ("1e", "2e", "3e"):
+        assert _controle(f"Hogeschool Utrecht staat {plaats} van 4.", tabel) == []
+    [probleem] = _controle("Hogeschool Utrecht staat 4e van 4.", tabel)
+    assert "op plaats 1 tot en met 3 van 4" in probleem.melding
+
+
+def test_een_rang_uit_de_berekening_over_een_andere_instelling_blijft_stil():
+    assert onjuiste_tabelbeweringen(["Avans Hogeschool staat vierde van 17."], [_RANG_HU]) == []
+
+
+def test_een_juiste_rang_uit_de_berekening_is_in_orde():
+    assert onjuiste_tabelbeweringen(["Hogeschool Utrecht staat vijfde van de 17."], [_RANG_HU]) == []
+
+
+def test_een_rangzin_telt_mee_in_het_maximum_aan_beweringen():
+    zinnen = " ".join(["Hogeschool Utrecht staat 4e van de 17."] * 26)
+    assert _controle(zinnen, _eerstejaarstabel()) == []
