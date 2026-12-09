@@ -17,7 +17,7 @@ RUN npm run build
 # Stage 2: Python-afhankelijkheden. De compiler staat alleen hier; het runtime-image krijgt alleen de .venv (#681).
 # git is er niet meer bij nodig: het bronpakket onderwijsbronnen staat als workspace-lid in packages/ en komt
 # niet meer als git-afhankelijkheid van GitHub (#885, #910).
-FROM python:3.14-slim@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604 AS python-builder
+FROM python:3.14-slim@sha256:38252129834048ebaf378a26f982717f92dc6328708291e8638eb3d9c5940e58 AS python-builder
 
 # uv gepind op versie en digest, zodat de build reproduceerbaar is; Renovate werkt hem bij.
 COPY --from=ghcr.io/astral-sh/uv:0.13.13@sha256:b22461f453ec935bce4a4c3f81f6a0b108868936a28d19ba268187a561bb27af /uv /usr/local/bin/uv
@@ -46,7 +46,7 @@ RUN UV_PYTHON_DOWNLOADS=never uv sync --frozen --no-dev --no-install-project --n
     && .venv/bin/python -c "import mcp.types"
 
 # Stage 3: runtime, zonder compiler, git, pip-uv of uv (#681)
-FROM python:3.14-slim@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604
+FROM python:3.14-slim@sha256:38252129834048ebaf378a26f982717f92dc6328708291e8638eb3d9c5940e58
 
 # De gebruiker eerst, zodat elke COPY hieronder de bestanden meteen aan hem geeft (--chown). Een `chown -R /app`
 # aan het eind deed er op de CI-runner 11 minuten over (650 s van een build van 13,5 min) en zette elk bestand
