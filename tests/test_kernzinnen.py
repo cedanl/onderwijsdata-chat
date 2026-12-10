@@ -29,7 +29,7 @@ from agent.loop import LoopResult
 from agent.telprofielen.vacatures import _ARCHIEF, is_archiefvraag
 from core import actualiteit
 from data import arbeidsmarkt
-from tools.arbeidsmarkt import get_uwv_vacatures
+from tools.arbeidsmarkt import get_roa_benchmark, get_uwv_vacatures
 from tools.schemas import TOOL_GET_ROA_BENCHMARK, TOOL_GET_UWV_VACATURES
 
 _UWV = pd.DataFrame(
@@ -375,6 +375,90 @@ def test_een_getal_dat_ook_in_een_mborij_staat_telt_niet_als_ho_cijfer():
         )
         == []
     )
+
+
+# Zoals de echte ROA-cijfers van Twente en landelijk: 4 staat alleen in een ho-rij (Master), niet bij een mbo-niveau.
+_ROA_VIER_IS_HO = json.dumps(
+    {
+        "dataset": "ais2030",
+        "regio": "Twente",
+        "schoolverlaters": {
+            "Mbo2": {"werkloosheid": {"perc": 5}},
+            "Mbo3": {"werkloosheid": {"perc": 3}},
+            "Mbo4": {"werkloosheid": {"perc": 2}},
+            "Bachelor": {"werkloosheid": {"perc": 3}},
+            "Master, doctor": {"werkloosheid": {"perc": 4}},
+        },
+    }
+)
+# De p7-tekst (k43_kernzin.py): een antwoord over mbo-4 dat hbo en wo alleen als uitleg noemt.
+_K43_VRAAG = "Ik heb het per opleiding nodig. Wat zijn de prognoses voor mbo-4 elektrotechniek en logistiek?"
+_K43_TEKST = (
+    "Voor mbo-4 in Twente is de prognose matig. Opleidingstypen geeft de bron alleen bij hbo- en wo-opleidingen; voor "
+    "het mbo alleen niveau en sector."
+)
+
+
+@pytest.mark.parametrize(
+    "tekst",
+    [
+        _K43_TEKST,
+        "Voor mbo 4 is het perspectief matig. Het hbo valt erbuiten.",
+        "Voor Mbo4 is het perspectief matig; het hbo valt erbuiten.",
+        "Voor mbo-3 en mbo-4 is het perspectief matig; het hbo valt erbuiten.",
+        "Voor mbo 3 en 4 is het perspectief matig; het hbo valt erbuiten.",
+        "Op mbo-niveau 4 is het perspectief matig; het hbo valt erbuiten.",
+        "Op niveau 2 t/m 4 is het perspectief matig; het hbo valt erbuiten.",
+        "Voor mbo 3-4 is de werkloosheid 3%; het hbo valt erbuiten.",
+    ],
+)
+def test_het_cijfer_van_een_mboniveau_is_geen_ho_cijfer(tekst):
+    """#1502, audit ronde 1: de 4 in "mbo-4" is een niveau, geen cijfer, ook als 4 in de ROA-data alleen bij een
+    ho-niveau staat."""
+    assert kernzinnen(_K43_VRAAG, tekst, [(TOOL_GET_ROA_BENCHMARK, _ROA_VIER_IS_HO)]) == []
+
+
+def _roa_bronrij(niveau: str, perc: str | None = None, typering: str | None = None) -> dict:
+    sis = perc is not None
+    return {
+        "regionaam": "Nederland",
+        "thema": "Schoolverlatersinformatie (SIS 2025)"
+        if sis
+        else "Risicoindicatoren en arbeidsmarktprognoses tot 2030, actualisering",
+        "aggregatieniveau": arbeidsmarkt._ROA_NIVEAU,
+        "detailniveau": niveau,
+        "onderwerp": "werkloosheid" if sis else "ITA toekomstige arbeidsmarktsituatie in 2030",
+        "perc": perc,
+        "aantal": None,
+        "typering": typering,
+        "versie": "v20251218",
+    }
+
+
+def test_de_p7_tekst_met_het_roa_resultaat_van_de_tool_krijgt_geen_hbo_wo_zin():
+    """#1502 met wat get_roa_benchmark zonder sector maakt (alle niveaus); de werkloosheid zoals in de echte cijfers:
+    4% alleen bij Master, doctor."""
+    bron = pd.DataFrame(
+        [_roa_bronrij(n, p) for n, p in (("Mbo2", "5"), ("Mbo3", "3"), ("Mbo4", "2"), ("Bachelor", "3"))]
+        + [_roa_bronrij("Master, doctor", "4"), _roa_bronrij("Mbo4", typering="matig")]
+    )
+    with (
+        patch.object(arbeidsmarkt, "_roa", return_value=bron),
+        patch("tools.arbeidsmarkt.scope_blokkade", return_value=None),
+    ):
+        roa = get_roa_benchmark()
+    assert json.loads(roa)["schoolverlaters"]["Master, doctor"] == {"werkloosheid": {"perc": 4}}
+    assert kernzinnen(_K43_VRAAG, _K43_TEKST, [(TOOL_GET_ROA_BENCHMARK, roa)]) == []
+
+
+def test_een_ho_cijfer_naast_een_mboniveau_telt_wel():
+    """Alleen het niveaucijfer valt weg: een ho-cijfer in dezelfde tekst krijgt de zin nog (#1298)."""
+    [(naam, _)] = kernzinnen(
+        "Hoe is het na mbo 4 en na het hbo?",
+        "Na mbo 4 is de werkloosheid 2%; na het hbo of de universiteit is die 4%.",
+        [(TOOL_GET_ROA_BENCHMARK, _ROA_VIER_IS_HO)],
+    )
+    assert naam == "roa_hbo_wo"
 
 
 # ── #1300: correlatie op weinig punten ───────────────────────────────────────

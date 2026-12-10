@@ -6,7 +6,7 @@
   een telefoon buiten het eerste scherm. Een deelantwoordmelding en de premissezin staan nog bovenaan; opent het
   antwoord met een tabel, kop of lijst, dan blijven de regels erboven (#1536).
 - De zin "De ROA-cijfers gelden voor bacheloropleidingen, hbo en wo samen" komt alleen nog als het antwoord ho-cijfers
-  van ROA geeft (het noemt een bachelor of master, of een getal uit hun rijen), niet meer bij een antwoord over mbo 4
-  dat het hbo alleen noemt (#1502).
+  van ROA geeft (het noemt een bachelor of master, of een getal uit hun rijen; de 4 in "mbo-4" telt niet), niet
+  meer bij een antwoord over mbo 4 dat het hbo alleen noemt (#1502).
 - De systeemprompt zegt nu dat de app een grafiek onder de tekst toont, en dat het antwoord geen plaats noemt
   ("hierboven", "bovenstaande grafiek"): "De grafiek staat hierboven" klopte niet (#1529).

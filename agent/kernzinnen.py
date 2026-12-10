@@ -261,16 +261,26 @@ def _roa_getallen(parsed: dict) -> tuple[set[float], set[float]]:
 # Een getal in de tekst: 287.000, 3, of 2,5 (Nederlandse notatie, #326).
 _TEKSTGETAL = re.compile(r"(?<![\d.,])\d{1,3}(?:\.\d{3})+(?![\d,])|(?<![\d.,])\d+(?:,\d+)?(?![\d.]\d)")
 _HO_WOORD = re.compile(r"bachelor|master", re.IGNORECASE)
+# Het cijfer van een mbo-niveau is geen cijfer uit de data: "mbo 4", "mbo-4", "Mbo4", "mbo-niveau 4", "niveau 2 t/m 4",
+# "mbo 3 en 4", "mbo-3 en mbo-4", "mbo 3-4". Een procent of decimaal erachter ("niveau 4%") blijft een getal.
+_NIVEAUCIJFER = r"[1-4](?![\d%]|[.,]\d)"
+_MBO_NIVEAU = re.compile(
+    rf"\b(?:mbo(?:[- ]?niveau)?|niveau)[- ]?{_NIVEAUCIJFER}"
+    rf"(?:\s*(?:,|/|-|–|en|of|t/m|tot en met)\s*(?:mbo[- ]?|niveau[- ]?)?{_NIVEAUCIJFER})*",
+    re.IGNORECASE,
+)
 
 
 def _tekstgetallen(tekst: str) -> set[float]:
+    """De getallen in `tekst`, zonder het cijfer van een mbo-niveau."""
+    tekst = _MBO_NIVEAU.sub(" ", tekst)
     return {float(m.group(0).replace(".", "").replace(",", ".")) for m in _TEKSTGETAL.finditer(tekst)}
 
 
 def noemt_ho_cijfer(model: str, resultaten: list[dict]) -> bool:
     """Noemt de tekst een ho-cijfer van ROA (#1502): het woord bachelor of master, of een getal dat alleen in een
     bachelor- of masterrij staat. Een getal dat ook bij een mbo-niveau staat, beslist niets: dan is het niet aan het ho
-    te koppelen."""
+    te koppelen. Het cijfer in "mbo 4" of "niveau 3" is een niveau, geen getal uit de data."""
     if _HO_WOORD.search(model):
         return True
     ho: set[float] = set()
