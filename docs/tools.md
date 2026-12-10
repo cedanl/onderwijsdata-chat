@@ -667,8 +667,8 @@ uit DUO's indicatoren per instelling (`tools/mbo_indicatoren.py`).
 
 Diploma's na 3 jaar per eerstejaars van een mbo-instelling, zoals op het dashboard Mijn instelling
 (`tools/rendement_mbo.py`).
-- **Route:** de tool vraagt dezelfde lader als het dashboard (`data.dashboard.load_dashboard_rendement`) en rekent zelf
-  niets. Het model roept haar aan bij een vraag naar het rendement of de diploma's na 3 jaar per eerstejaars van een
+- **Route:** de tool vraagt dezelfde lader als het dashboard, zonder het jaardocument van DUO
+  (`data.dashboard.load_cohortrendement`), en rekent zelf niets. Het model roept haar aan bij een vraag naar het rendement of de diploma's na 3 jaar per eerstejaars van een
   mbo-instelling; koos de gebruiker het diplomaresultaat, dan is het `get_mbo_indicatoren`.
 - **Resultaat:** per cohort (het schooljaar van de eerstejaars) de verhouding in `rendement_per_jaar`, en in
   `weggelaten` elk cohort zonder verhouding met zijn reden. Verder `definitie` (naam, termijn, definitie,
