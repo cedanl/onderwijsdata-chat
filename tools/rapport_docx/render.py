@@ -22,9 +22,16 @@ from docxtpl import DocxTemplate, InlineImage
 from jinja2 import Environment, StrictUndefined
 
 from .afbeeldingen import Grafiek
-from .uit_html import Blok, Definitie, Rapport, Visualisatie, conclusie_blokken
+from .uit_html import Blok, Chattabel, Definitie, Rapport, Visualisatie, conclusie_blokken
 
 SJABLOON = Path(__file__).resolve().parents[2] / "templates" / "rapport.docx"
+
+# De secties na de onderzoeksvraag per rapportvorm (#997), zoals VOLGORDE in frontend/src/rapportvorm.js voor de HTML en
+# de Markdown; tests/fixtures/rapport_docx/volgorde.json houdt ze gelijk. Het sjabloon loopt ze in deze volgorde af.
+VOLGORDE = {
+    "uitgebreid": ("reikwijdte", "definities", "visualisaties", "tabellen", "conclusie", "bronnen"),
+    "kort": ("conclusie", "visualisaties", "tabellen", "reikwijdte", "definities", "bronnen"),
+}
 
 # De breedte van een grafiek op A4 (de tekstkolom is 166 mm) en de hoogste grafiek die op een pagina past.
 BEELD_BREEDTE_MM = 160
@@ -175,6 +182,17 @@ def _visualisatie(tpl: DocxTemplate, i: int, v: Visualisatie, grafiek: Grafiek |
     }
 
 
+def _chattabel(i: int, t: Chattabel) -> dict:
+    """Een tabel uit het gesprek (#1535): elke cel als tekst, zonder Markdown, zoals in het rapport."""
+    return {
+        "titel": t.titel or f"Tabel {i + 1}",
+        "kop": [Runs().tekst(cel, vet=True) for cel in t.kop],
+        "rijen": [[Runs().tekst(cel) for cel in rij] for rij in t.rijen],
+        "bron": t.bron,
+        "toelichting": t.toelichting,
+    }
+
+
 def context(tpl: DocxTemplate, rapport: Rapport, grafieken: Mapping[int, Grafiek]) -> dict:
     """Alle velden die het sjabloon gebruikt. Een lege sectie is leeg, en het sjabloon laat haar dan weg."""
     r = rapport
@@ -188,9 +206,11 @@ def context(tpl: DocxTemplate, rapport: Rapport, grafieken: Mapping[int, Grafiek
         "beantwoordt_niet": list(r.beantwoordt_niet),
         "definities": [_definitie(d) for d in r.definities],
         "visualisaties": [_visualisatie(tpl, i, v, grafieken.get(i)) for i, v in enumerate(r.visualisaties)],
+        "tabellen": [_chattabel(i, t) for i, t in enumerate(r.tabellen)],
         "conclusie": [_blok(b) for b in conclusie_blokken(r.conclusie)],
         "bronnen": list(r.bronnen),
         "herkomst": list(r.herkomst),
+        "volgorde": list(VOLGORDE.get(r.vorm, VOLGORDE["uitgebreid"])),
     }
 
 

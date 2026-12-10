@@ -114,6 +114,27 @@ de instelling **Geavanceerd** (hieronder) staat bij de datastappen ook een repro
 
 ---
 
+## Een rapport maken: Kort of Uitgebreid
+
+Met **Maak rapport** (bij een gesprek met data) open je het rapportvenster. Daar kies je eerst de **vorm van het rapport**:
+
+| Vorm | Wat erin staat |
+|---|---|
+| **Kort** | De conclusie direct onder je onderzoeksvraag, dan de figuren (standaard hooguit 2) en de tabellen, en daarna compact de reikwijdte met de voorbehouden, de definities, de bronnen en de verantwoording. Afgedrukt past het op twee A4'tjes. |
+| **Uitgebreid** | Eerst de reikwijdte en de definities, dan de figuren en tabellen met toelichting, de conclusie en de bronnen. |
+
+Met de functie **Bestuurder** of **Directeur** in je profiel staat de keuze op Kort, anders op Uitgebreid. Een andere
+keuze geldt alleen voor dat rapport; je profiel verandert niet. In beide vormen staan dezelfde bronnen, voorbehouden,
+definities en verantwoording; Kort zet ze kleiner achteraan.
+
+Daaronder vink je aan welke vragen met data in het rapport horen, en per vraag de figuren en de **tabellen** uit het
+antwoord ("Tabel: <kop>"). Tabellen staan bij Uitgebreid standaard aan, bij Kort uit; wat je zelf aan- of uitzet, blijft
+staan als je van vorm wisselt. Een gekozen tabel komt in het rapport zoals in de chat, maar pas nadat de app elke cel
+opnieuw tegen de data heeft gecontroleerd. Klopt één cel niet, dan valt die tabel weg en zegt het rapport dat bij "Wat dit
+rapport niet beantwoordt" (zie [Kwaliteit en veiligheid](kwaliteit-en-veiligheid.md#welke-tabellen-uit-het-gesprek-in-het-rapport-komen)).
+
+---
+
 ## Instelling "Geavanceerd"
 
 In **Instellingen** (je naam rechtsboven) staat de schakelaar **Geavanceerd**, standaard uit. Hij is voor wie de

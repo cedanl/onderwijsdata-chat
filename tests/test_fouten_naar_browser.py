@@ -32,6 +32,8 @@ def test_rapportfout_lekt_geen_exceptietekst(monkeypatch, caplog):
         beurten=None,
         figuren=(),
         soorten=None,
+        vorm=None,
+        tabellen=(),
     ):
         raise LEKKENDE_FOUT
 
@@ -55,6 +57,8 @@ def test_rapport_gebruikersfout_bereikt_de_gebruiker(monkeypatch):
         beurten=None,
         figuren=(),
         soorten=None,
+        vorm=None,
+        tabellen=(),
     ):
         raise RapportGeweigerd
 

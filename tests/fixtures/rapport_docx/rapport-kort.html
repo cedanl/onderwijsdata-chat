@@ -1,0 +1,385 @@
+<!DOCTYPE html><html lang="nl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Instroom Radboud Universiteit &lt;b&gt;kort&lt;/b&gt;</title>
+<script src="/@plotly-rapport/plotly-rapport.min.js"></script><script>(function(){var P=window.Plotly;if(!P||P.__kaartAlsSvg)return;P.__kaartAlsSvg=true;
+var A=window.PlotlyGeoAssets=window.PlotlyGeoAssets||{},T=A.topojson=A.topojson||{},leeg={type:'GeometryCollection',geometries:[]};
+T.world_110m=T.world_110m||{type:'Topology',arcs:[],objects:{land:leeg,ocean:leeg,lakes:leeg,rivers:leeg,countries:leeg,coastlines:leeg,subunits:leeg}};
+function mee(r){var s=0;for(var i=0;i<r.length-1;i++)s+=(r[i+1][0]-r[i][0])*(r[i+1][1]+r[i][1]);return s>0}
+function vlak(v){return v.map(function(r,i){return (i===0)!==mee(r)?r.slice().reverse():r})}
+function d3vorm(gj){return Object.assign({},gj,{features:(gj&&gj.features||[]).map(function(f){var g=f&&f.geometry;if(!g)return f;
+var c=g.type==='Polygon'?vlak(g.coordinates):g.type==='MultiPolygon'?g.coordinates.map(vlak):g.coordinates;
+return Object.assign({},f,{geometry:Object.assign({},g,{coordinates:c})})})})}
+function geo(d,l){if(!Array.isArray(d)||!d.some(function(t){return t&&t.type==='choroplethmap'}))return;
+d.forEach(function(t){if(t&&t.type==='choroplethmap'){t.type='choropleth';t.geo='geo';t.geojson=d3vorm(t.geojson);delete t.subplot;delete t.below}});
+l.geo=Object.assign({fitbounds:'locations',visible:false,projection:{type:'mercator'},bgcolor:'rgba(0,0,0,0)'},l.geo,{scope:'world',resolution:110});delete l.map;return true}
+function tik(gd){if(!gd||typeof gd.on!=='function'||gd.__kaartTik)return;gd.__kaartTik=true;var q=null,t=0;
+gd.on('plotly_click',function(e){var v=e&&e.event;q=v?{x:v.clientX,y:v.clientY}:null;t=Date.now()});
+gd.on('plotly_unhover',function(){if(!q||Date.now()-t>500)return;var p=q;q=null;setTimeout(function(){
+var el=document.elementFromPoint(p.x,p.y);if(el)el.dispatchEvent(new MouseEvent('mousemove',{clientX:p.x,clientY:p.y,bubbles:true}))},0)})}
+['newPlot','react'].forEach(function(n){var f=P[n];if(typeof f!=='function')return;P[n]=function(gd,d,l,c){var k;
+try{if(d&&!Array.isArray(d)&&d.data){d.layout=d.layout||{};k=geo(d.data,d.layout)}else{l=l||{};k=geo(d,l)}}catch(e){}
+var r=f.call(this,gd,d,l,c);if(k&&r&&typeof r.then==='function')r.then(tik);return r}})})()</script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,sans-serif;font-size:14px;color:#111827;background:#F3F4F6;min-height:100vh}
+  .header{background:#fff;border-bottom:1px solid #E5E7EB;padding:28px 32px}
+  .header-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+  .print-merk{display:none}
+  .header-label{font-size:.7rem;font-weight:700;color:#2563EB;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+  .header h1{font-size:1.35rem;font-weight:800;color:#111827;line-height:1.3}
+  .meta{margin-top:8px;display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+  .meta-chip{font-size:.74rem;color:#6B7280}
+  .meta-chip b{color:#374151;font-weight:600}
+  .instelling-badge{display:flex;align-items:center;gap:6px;background:#DCFCE7;color:#15803D;font-size:.75rem;font-weight:700;padding:5px 10px;border-radius:6px;width:fit-content;flex-shrink:0}
+  .body{padding:28px 32px;max-width:1100px;margin:0 auto}
+  .card{background:#fff;border-radius:10px;padding:24px;box-shadow:0 1px 3px rgba(0,0,0,.07);margin-bottom:20px}
+  .section-label{font-size:.7rem;font-weight:700;color:#6B7280;text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px}
+  .afwijking{border-left:4px solid #D97706;background:#FFFBEB;border-radius:0 10px 10px 0;padding:16px 24px;margin-bottom:20px}
+  .afwijking ul{margin:0;padding-left:1.1em}
+  .afwijking li{color:#78350F;font-weight:600;line-height:1.5}
+  .vraag{border-left:4px solid #2563EB;background:#EFF6FF;border-radius:0 10px 10px 0;padding:20px 24px;margin-bottom:20px}
+  .vraag .section-label{color:#1D4ED8;margin-bottom:6px}
+  .vraag .vraag-text{font-size:1.05rem;font-weight:700;color:#1E3A8A;line-height:1.5}
+  .scope-row{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  .scope-col ul{list-style:none}
+  .scope-col li{position:relative;padding:8px 0 8px 24px;border-bottom:1px solid #F3F4F6;font-size:.9rem;color:#4B5563}
+  .scope-col li:last-child{border-bottom:none}
+  .scope-col li::before{content:'';position:absolute;left:4px;top:14px;width:7px;height:7px;border-radius:50%}
+  .scope-title{font-size:.8rem;font-weight:700;margin-bottom:4px}
+  .scope-yes{color:#15803D}.scope-yes::before{content:'✓ '}
+  .scope-no{color:#B91C1C}.scope-no::before{content:'✗ '}
+  .scope-col.yes li::before{background:#22C55E}.scope-col.no li::before{background:#EF4444}
+  .def{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid #F3F4F6}
+  .def:last-child{border-bottom:none}
+  .def-term{flex:0 0 34%;font-weight:700;color:#111827;font-size:.92rem}
+  .def-desc{flex:1;color:#4B5563;font-size:.9rem;line-height:1.5}
+  .def-lijst{margin:0;padding-left:1.1em}
+  .def-lijst li{margin:0 0 .25em}
+  .vis-title{font-size:1.05rem;font-weight:700;color:#111827;margin-bottom:12px}
+  .tab+.tab{margin-top:20px}
+  .plot-auto{height:360px}
+  .vis-noot{margin-top:8px;color:#6B7280;font-size:.8rem;line-height:1.45}
+  .vis-bron{margin-top:8px;color:#6B7280;font-size:.8rem;line-height:1.5}
+  .vis-bron a{color:#2563EB;text-decoration:underline}
+  .vis-note{margin-top:14px;color:#4B5563;line-height:1.6;font-size:.92rem;background:#F9FAFB;border-left:3px solid #DBEAFE;padding:12px 16px;border-radius:0 6px 6px 0}
+  .conf{background:#fff}
+  .prose{line-height:1.7;color:#374151}
+  .prose h1,.prose h2,.prose h3{font-weight:700;margin:1em 0 .4em;color:#111827}
+  .prose ul,.prose ol{margin:.5em 0;padding-left:1.4em}
+  .prose li{margin:.3em 0}
+  .tabel-scroll{overflow-x:auto;margin:.75em 0}
+  .prose table{border-collapse:collapse;width:100%;font-size:.88rem;line-height:1.45}
+  .prose th,.prose td{border:1px solid #E5E7EB;padding:6px 10px;text-align:left;vertical-align:top;overflow-wrap:normal}
+  .prose th{font-weight:700;color:#111827;background:#F9FAFB}
+  .prose strong{color:#111827}
+  .prose p{margin:.5em 0}
+  .bronnen{margin-left:20px}
+  .bronnen li{color:#4B5563;font-size:.88rem;line-height:1.6;margin:.3em 0}
+  .manifest{color:#4B5563;font-size:.7rem;line-height:1.6;padding:12px 32px 0;border-top:1px solid #F3F4F6;margin-top:8px}
+  .footer{text-align:center;color:#4B5563;font-size:.72rem;padding:20px 32px 32px;border-top:1px solid #F3F4F6;margin-top:8px}
+  .header h1,.vraag-text,.scope-col li,.def-desc,.vis-note,.vis-noot,.vis-bron,.prose,.bronnen li,.manifest{overflow-wrap:anywhere}
+  .compact{padding:16px 24px}
+  .compact .section-label{margin-bottom:6px}
+  .compact .scope-col li{padding:3px 0 3px 18px;font-size:.8rem}
+  .compact .scope-col li::before{top:9px}
+  .compact .def{padding:3px 0}
+  .compact .def-term,.compact .def-desc,.compact .bronnen li{font-size:.8rem;line-height:1.45}
+  @media(max-width:640px){.scope-row{grid-template-columns:1fr}.body{padding:16px}.header{padding:20px 16px}.header-top{flex-direction:column}.def{flex-direction:column;gap:4px}.card{padding:16px}.vis .card{padding:0;margin:0 -16px}.plot-auto{height:420px}.header-label,.section-label,.manifest,.footer{font-size:.75rem}}
+  @media print{
+    @page{size:A4;margin:14mm}
+    @page kort{size:A4;margin:10mm 12mm}
+    .vorm-kort{page:kort}
+    html,body{background:#fff!important;min-height:0}
+    body{font-size:12px;font-family:"General Sans",Inter,Arial,sans-serif;font-weight:400;color:#000000}
+    .header{padding:0 0 16px;border-bottom:2px solid #DD784B;break-after:avoid}
+    .print-merk{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:14px;font-weight:600;color:#000000}
+    .print-merk svg{width:28px;height:28px;flex-shrink:0}
+    .header-label{color:#3D68EC}
+    .header h1{font-size:24px;font-weight:600;color:#DD784B}
+    .meta-chip,.instelling-badge,.vis-bron,.manifest{background:#F4D9DC;color:#000000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .meta-chip{padding:2px 8px;border-radius:4px}
+    .vis-bron{margin-top:4px;padding:4px 8px;border-radius:4px}
+    .manifest{padding:8px 12px;border-top:none;margin-top:16px}
+    .meta-chip b,.vis-bron a{color:#000000}
+    .section-label,.vraag .section-label,.afwijking .section-label{color:#000000;font-weight:600;padding-bottom:3px;border-bottom:2px solid #DD784B}
+    .vis-title,.scope-title,.def-term,.prose h1,.prose h2,.prose h3{font-weight:600}
+    .vraag .vraag-text,.def-term,.def-desc,.scope-col li,.vis-title,.vis-note,.prose,.prose h1,.prose h2,.prose h3,.bronnen li,.footer{color:#000000}
+    .body{padding:16px 0 0;max-width:none}
+    .card,.vraag,.header{box-shadow:none;break-inside:avoid;page-break-inside:avoid}
+    .vis{break-inside:avoid;page-break-inside:avoid}
+    .vis .card{margin:0;padding:0}
+    .card{border:1px solid #F4D9DC}
+    .plot,.plot-auto{max-height:330px}
+    .scope-row{grid-template-columns:1fr 1fr}
+    .manifest,.footer{break-inside:avoid}
+    a,strong,.prose strong{color:#3D68EC}
+    .tabel-scroll{overflow:visible}
+    .prose th,.prose td{border-color:#000000}
+    .prose th{color:#000000;font-weight:600;background:#FFFFFF}
+    .prose thead{display:table-header-group}
+    .prose tr{break-inside:avoid;page-break-inside:avoid}
+    .vorm-kort .card{margin-bottom:10px;break-inside:auto;page-break-inside:auto}
+    .vorm-kort .section-label{break-after:avoid;page-break-after:avoid}
+    .vorm-kort .header{padding-bottom:8px}
+    .vorm-kort .print-merk{margin-bottom:6px}
+    .vorm-kort .body{padding-top:10px}
+    .vorm-kort .vraag{padding:8px 12px;margin-bottom:10px}
+    .vorm-kort .vraag .vraag-text{font-size:12px}
+    .vorm-kort .conf{padding:10px 12px}
+    .vorm-kort .vis{margin-bottom:8px}
+    .vorm-kort .vis-title{font-size:11px;margin-bottom:2px}
+    .vorm-kort .vis-bron,.vorm-kort .vis-noot{font-size:8px;margin-top:2px;padding:2px 6px}
+    .vorm-kort .vis-note{margin-top:4px;padding:3px 8px;font-size:11px;line-height:1.4}
+    .vorm-kort .manifest{font-size:8px;line-height:1.4;padding:4px 8px;margin-top:4px}
+    .vorm-kort .footer{padding:2px 0 0;margin-top:0;border-top:0;font-size:8px}
+    .vorm-kort .plot,.vorm-kort .plot-auto{max-height:170px}
+    .compact{padding:6px 10px;margin-bottom:6px}
+    .compact .section-label{margin-bottom:4px}
+    .compact .scope-row{gap:12px}
+    .compact .scope-col li{padding:1px 0 1px 14px;border:0}
+    .compact .scope-col li::before{top:6px;width:5px;height:5px}
+    .compact .scope-title{font-size:9px;margin-bottom:1px}
+    .compact .scope-col li,.compact .def-term,.compact .def-desc,.compact .bronnen li{font-size:8px;line-height:1.25}
+    .compact .def{display:block;padding:1px 0;border:0}
+    .compact .def-term{display:inline;margin-right:4px}
+    .compact .def-desc,.compact .def-lijst,.compact .def-lijst li{display:inline;margin:0;padding:0}
+    .compact .def-lijst li+li::before{content:' '}
+    .compact .bronnen li{margin:0}
+  }
+  html[data-print-thema] .body{padding:16px 0 0;max-width:none}
+  html[data-print-thema] .vis .card{margin:0;padding:0}
+  html[data-print-thema] .card{padding:24px;border:1px solid #F4D9DC}
+  html[data-print-thema] .vorm-kort .plot,html[data-print-thema] .vorm-kort .plot-auto{max-height:170px}
+  html[data-print-thema] .vorm-kort .card{padding:10px 12px}
+  html[data-print-thema] .vorm-kort .vis .card{padding:0}
+  html.dark body{color:#F9FAFB;background:#111827}
+    html.dark .header{background:#1F2937;border-bottom-color:#374151}
+    html.dark .header h1{color:#F9FAFB}
+    html.dark .header-label{color:#93C5FD}
+    html.dark .scope-yes{color:#4ADE80}
+    html.dark .scope-no{color:#F87171}
+    html.dark .meta-chip,html.dark .meta-chip b{color:#9CA3AF}
+    html.dark .card{background:#1F2937}
+    html.dark .vraag{background:#1E3A5F;border-left-color:#3B82F6}
+    html.dark .vraag .vraag-text{color:#DBEAFE}
+    html.dark .vraag .section-label{color:#93C5FD}
+    html.dark .afwijking{background:#3B2A0B;border-left-color:#F59E0B}
+    html.dark .afwijking li{color:#FDE68A}
+    html.dark .afwijking .section-label{color:#FCD34D}
+    html.dark .section-label{color:#9CA3AF}
+    html.dark .def-term,html.dark .vis-title,html.dark .prose h1,html.dark .prose h2,html.dark .prose h3,html.dark .prose strong{color:#F9FAFB}
+    html.dark .def-desc,html.dark .vis-note,html.dark .scope-col li,html.dark .prose,html.dark .bronnen li{color:#D1D5DB}
+    html.dark .vis-bron{color:#9CA3AF}
+    html.dark .vis-noot{color:#9CA3AF}
+    html.dark .vis-bron a{color:#60A5FA}
+    html.dark .scope-col li{border-bottom-color:#374151}
+    html.dark .def{border-bottom-color:#374151}
+    html.dark .vis-note{background:#111827;border-left-color:#1D4ED8}
+    html.dark .manifest,html.dark .footer{color:#9CA3AF;border-top-color:#374151}
+    html.dark .prose th,html.dark .prose td{border-color:#374151}
+    html.dark .prose th{color:#F9FAFB;background:#111827}
+  @media(prefers-color-scheme:dark){
+    html:not(.light) body{color:#F9FAFB;background:#111827}
+    html:not(.light) .header{background:#1F2937;border-bottom-color:#374151}
+    html:not(.light) .header h1{color:#F9FAFB}
+    html:not(.light) .header-label{color:#93C5FD}
+    html:not(.light) .scope-yes{color:#4ADE80}
+    html:not(.light) .scope-no{color:#F87171}
+    html:not(.light) .meta-chip,html:not(.light) .meta-chip b{color:#9CA3AF}
+    html:not(.light) .card{background:#1F2937}
+    html:not(.light) .vraag{background:#1E3A5F;border-left-color:#3B82F6}
+    html:not(.light) .vraag .vraag-text{color:#DBEAFE}
+    html:not(.light) .vraag .section-label{color:#93C5FD}
+    html:not(.light) .afwijking{background:#3B2A0B;border-left-color:#F59E0B}
+    html:not(.light) .afwijking li{color:#FDE68A}
+    html:not(.light) .afwijking .section-label{color:#FCD34D}
+    html:not(.light) .section-label{color:#9CA3AF}
+    html:not(.light) .def-term,html:not(.light) .vis-title,html:not(.light) .prose h1,html:not(.light) .prose h2,html:not(.light) .prose h3,html:not(.light) .prose strong{color:#F9FAFB}
+    html:not(.light) .def-desc,html:not(.light) .vis-note,html:not(.light) .scope-col li,html:not(.light) .prose,html:not(.light) .bronnen li{color:#D1D5DB}
+    html:not(.light) .vis-bron{color:#9CA3AF}
+    html:not(.light) .vis-noot{color:#9CA3AF}
+    html:not(.light) .vis-bron a{color:#60A5FA}
+    html:not(.light) .scope-col li{border-bottom-color:#374151}
+    html:not(.light) .def{border-bottom-color:#374151}
+    html:not(.light) .vis-note{background:#111827;border-left-color:#1D4ED8}
+    html:not(.light) .manifest,html:not(.light) .footer{color:#9CA3AF;border-top-color:#374151}
+    html:not(.light) .prose th,html:not(.light) .prose td{border-color:#374151}
+    html:not(.light) .prose th{color:#F9FAFB;background:#111827}
+  }
+</style>
+</head><body data-vorm="kort" class="vorm-kort">
+<div class="header">
+  <div class="print-merk"><svg viewBox="0 0 72 72" aria-hidden="true" focusable="false"><g fill="#000000"><circle cx="36.0" cy="29.0" r="3.0"/><circle cx="42.1" cy="32.5" r="3.0"/><circle cx="42.1" cy="39.5" r="3.0"/><circle cx="36.0" cy="43.0" r="3.0"/><circle cx="29.9" cy="39.5" r="3.0"/><circle cx="29.9" cy="32.5" r="3.0"/><circle cx="36.0" cy="23.0" r="2.5"/><circle cx="43.6" cy="25.5" r="2.5"/><circle cx="48.4" cy="32.0" r="2.5"/><circle cx="48.4" cy="40.0" r="2.5"/><circle cx="43.6" cy="46.5" r="2.5"/><circle cx="36.0" cy="49.0" r="2.5"/><circle cx="28.4" cy="46.5" r="2.5"/><circle cx="23.6" cy="40.0" r="2.5"/><circle cx="23.6" cy="32.0" r="2.5"/><circle cx="28.4" cy="25.5" r="2.5"/><circle cx="36.0" cy="17.0" r="2.0"/><circle cx="44.2" cy="18.9" r="2.0"/><circle cx="50.9" cy="24.2" r="2.0"/><circle cx="54.5" cy="31.8" r="2.0"/><circle cx="54.5" cy="40.2" r="2.0"/><circle cx="50.9" cy="47.8" r="2.0"/><circle cx="44.2" cy="53.1" r="2.0"/><circle cx="36.0" cy="55.0" r="2.0"/><circle cx="27.8" cy="53.1" r="2.0"/><circle cx="21.1" cy="47.8" r="2.0"/><circle cx="17.5" cy="40.2" r="2.0"/><circle cx="17.5" cy="31.8" r="2.0"/><circle cx="21.1" cy="24.2" r="2.0"/><circle cx="27.8" cy="18.9" r="2.0"/><circle cx="36.0" cy="11.0" r="1.6"/><circle cx="44.6" cy="12.5" r="1.6"/><circle cx="52.1" cy="16.8" r="1.6"/><circle cx="57.7" cy="23.5" r="1.6"/><circle cx="60.6" cy="31.7" r="1.6"/><circle cx="60.6" cy="40.3" r="1.6"/><circle cx="57.7" cy="48.5" r="1.6"/><circle cx="52.1" cy="55.2" r="1.6"/><circle cx="44.6" cy="59.5" r="1.6"/><circle cx="36.0" cy="61.0" r="1.6"/><circle cx="27.4" cy="59.5" r="1.6"/><circle cx="19.9" cy="55.2" r="1.6"/><circle cx="14.3" cy="48.5" r="1.6"/><circle cx="11.4" cy="40.3" r="1.6"/><circle cx="11.4" cy="31.7" r="1.6"/><circle cx="14.3" cy="23.5" r="1.6"/><circle cx="19.9" cy="16.8" r="1.6"/><circle cx="27.4" cy="12.5" r="1.6"/><circle cx="36.0" cy="5.0" r="1.2"/><circle cx="44.7" cy="6.3" r="1.2"/><circle cx="52.8" cy="9.9" r="1.2"/><circle cx="59.4" cy="15.7" r="1.2"/><circle cx="64.2" cy="23.1" r="1.2"/><circle cx="66.7" cy="31.6" r="1.2"/><circle cx="66.7" cy="40.4" r="1.2"/><circle cx="64.2" cy="48.9" r="1.2"/><circle cx="59.4" cy="56.3" r="1.2"/><circle cx="52.8" cy="62.1" r="1.2"/><circle cx="44.7" cy="65.7" r="1.2"/><circle cx="36.0" cy="67.0" r="1.2"/><circle cx="27.3" cy="65.7" r="1.2"/><circle cx="19.2" cy="62.1" r="1.2"/><circle cx="12.6" cy="56.3" r="1.2"/><circle cx="7.8" cy="48.9" r="1.2"/><circle cx="5.3" cy="40.4" r="1.2"/><circle cx="5.3" cy="31.6" r="1.2"/><circle cx="7.8" cy="23.1" r="1.2"/><circle cx="12.6" cy="15.7" r="1.2"/><circle cx="19.2" cy="9.9" r="1.2"/><circle cx="27.3" cy="6.3" r="1.2"/></g></svg><span>openEDUdata+</span></div>
+  <div class="header-top">
+    <div>
+      <div class="header-label">Rapport</div>
+      <h1>Instroom Radboud Universiteit &lt;b&gt;kort&lt;/b&gt;</h1>
+      <div class="meta">
+        <span class="meta-chip">Gegenereerd op <b>9 december 2026</b></span>
+        <span class="meta-chip">Opgesteld door <b>jansen</b> met openEDUdata+ (AI-assistent)</span>
+      </div>
+    </div>
+    <div class="instelling-badge">Radboud Universiteit Nijmegen</div>
+  </div>
+</div>
+<div class="body">
+  <div class="afwijking" role="note"><h2 class="section-label">Afwijking van je vraag</h2><ul><li>Je vroeg naar 2026; de laatste cijfers zijn van 2025.</li></ul></div>
+  <div class="vraag">
+    <h2 class="section-label">Onderzoeksvraag</h2>
+    <div class="vraag-text">Hoe ontwikkelt de instroom van de Radboud Universiteit zich?</div>
+  </div>
+  <div class="card conf">
+        <h2 class="section-label">Conclusie</h2>
+        <div class="prose"><p>De instroom daalde naar <strong>2.977</strong>.</p></div>
+      </div>
+  <div class="card"><h2 class="section-label">Visualisaties</h2><div class="vis">
+       <h3 class="vis-title">Eerstejaars per jaar</h3>
+       <div class="card"><div class="plot-img" role="img" aria-label="Staafdiagram. 2 punten, eerste 2024: 2.975, laatste 2025: 3.161."><div id="rp0" class="plot plot-auto"></div></div></div>
+    <script>(function(){function _o(v){return !!v&&typeof v==='object'&&!Array.isArray(v)}
+function _w(o,p){return Object.assign({},o,p)}
+function _c(v){return Array.isArray(v)?v.map(_c):typeof v==='string'&&/^(#000000|#000|black)$/i.test(v.trim())?'#F9FAFB':v}
+function _r(o,ks){o=_w(o);ks.forEach(function(k){if(k in o)o[k]=_c(o[k])});return o}
+function _dl(l){var t=l.title;if(_o(t))l.title=_w(t,{font:_w(t.font,{color:'#F9FAFB'})});
+Object.keys(l).forEach(function(k){if(/^[xy]axis\d*$/.test(k)&&_o(l[k]))l[k]=_w(l[k],{gridcolor:'#374151',linecolor:'#4B5563'})});
+if(_o(l.legend))l.legend=_w(l.legend,{bgcolor:'rgba(31,41,55,0.8)',bordercolor:'#374151'});return l}
+function _dd(d){return Array.isArray(d)?d.map(function(t){if(!_o(t))return t;t=_w(t);if(_o(t.marker))t.marker=_r(t.marker,['color','colors']);if(_o(t.line))t.line=_r(t.line,['color']);return t}):d}
+var _wr=function afbreken(s, n) {
+  var r = [];
+  var c = "";
+  String(s).split(" ").forEach(function(x) {
+    if (c && (c + " " + x).length > n) {
+      r.push(c);
+      c = x;
+    } else c = c ? c + " " + x : x;
+  });
+  if (c) r.push(c);
+  return r.join("<br>");
+},_ln=function liggendeNamen(data, breek, n) {
+  var isObject = function(t) {
+    return t !== null && typeof t === "object";
+  };
+  if (!Array.isArray(data) || !data.some(function(t) {
+    return isObject(t) && t.type === "bar" && t.orientation === "h";
+  })) return null;
+  var namen = [];
+  data.forEach(function(t) {
+    if (isObject(t) && Array.isArray(t.y)) {
+      t.y.forEach(function(v) {
+        if (typeof v === "string" && namen.indexOf(v) < 0) namen.push(v);
+      });
+    }
+  });
+  var tekst = namen.map(function(v) {
+    return breek(v, n);
+  });
+  var regels = Math.max.apply(null, [1].concat(tekst.map(function(v) {
+    return v.split("<br>").length;
+  })));
+  return { tickvals: namen, ticktext: tekst, regels };
+},_rt=function rapportTitel(layout, breedte, breek) {
+  var titel = layout ? layout.title : void 0;
+  var object = titel !== null && typeof titel === "object";
+  var tekst = typeof titel === "string" ? titel : object ? titel.text : void 0;
+  var marge = layout && layout.margin || {};
+  var boven = typeof marge.t === "number" ? marge.t : 48;
+  var zoals = { title: titel, boven };
+  if (typeof tekst !== "string" || !tekst || /<br/i.test(tekst) || !(breedte > 0)) return zoals;
+  var basis = object ? titel : {};
+  var grootte = basis.font && basis.font.size > 0 ? basis.font.size : 16;
+  var ruimte = breedte - (typeof marge.l === "number" ? marge.l : 60) - (typeof marge.r === "number" ? marge.r : 24);
+  var gebroken = breek(tekst, Math.max(1, Math.floor(ruimte / (grootte * 0.56))));
+  var regels = gebroken.split("<br>").length;
+  if (regels < 2) return zoals;
+  var nieuw = Object.assign({}, basis, { text: gebroken });
+  var pad = basis.pad || {};
+  if (basis.y == null || basis.y === "auto") {
+    Object.assign(nieuw, { yref: "container", y: 1, yanchor: "top", pad: Object.assign({}, pad, { t: 24 }) });
+  } else if (basis.yanchor === "top") {
+    nieuw.pad = Object.assign({}, pad, { t: (pad.t || 0) + 0.7 * grootte });
+  }
+  return { title: nieuw, boven: boven + Math.round((regels - 1) * grootte * 1.3) };
+},_lw=function meerLijnenZonderLabels(data) {
+  var lijnMetLabels = function(t) {
+    if (t === null || typeof t !== "object" || !(t.type == null || t.type === "scatter") || typeof t.mode !== "string") return false;
+    var delen = t.mode.split("+");
+    return delen.indexOf("text") >= 0 && delen.indexOf("lines") >= 0;
+  };
+  if (!Array.isArray(data) || data.filter(lijnMetLabels).length < 2) return data;
+  return data.map(function(t) {
+    if (!lijnMetLabels(t)) return t;
+    return Object.assign({}, t, { mode: t.mode.split("+").filter(function(m) {
+      return m !== "text";
+    }).join("+") });
+  });
+};
+function _tf(a){return _w(a,{tickfont:_w(a.tickfont,{size:11})})}
+function _nl(l){l=_w(l);var t=l.title;if(_o(t)&&typeof t.text==='string'&&t.text.indexOf('<br>')<0){var s=_wr(t.text,42),n=s.split('<br>').length;l.title=_w(t,{text:s,font:_w(t.font,{size:14})});if(n>1){l.margin=_w(l.margin,{t:(l.margin&&l.margin.t||48)+17*(n-1)});if(t.yref==='container'&&t.yanchor==='top')l.title.pad=_w(t.pad,{t:10})}}
+if(_o(l.legend)){var lt=l.legend.title;l.legend=_w(l.legend,{font:_w(l.legend.font,{size:11})});if(_o(lt)&&lt.text||typeof lt==='string')l.legend.title=_w(_o(lt)?lt:{text:lt},{side:'top'})}
+Object.keys(l).forEach(function(k){if(/^[xy]axis\d*$/.test(k)&&_o(l[k]))l[k]=_tf(l[k])});return l}
+function _ny(l,d){var y=_o(l.yaxis)?l.yaxis:{},a=y.tickvals?null:_ln(d,_wr,24);if(!a||a.regels<2)return{layout:l,rij:0};
+return{layout:_w(l,{yaxis:_w(y,{tickvals:a.tickvals,ticktext:a.ticktext})}),rij:a.tickvals.length*(a.regels*14+4)}}
+function _tw(l,w){var t=_rt(l,w,_wr);return t.title===l.title?l:_w(l,{title:t.title,margin:_w(l.margin,{t:t.boven})})}
+function _to(l){return function(w){var t=_rt(l,w,_wr),u={};if(t.title!==undefined){u.title=t.title;u['margin.t']=t.boven}return u}}
+function _nx(l,d,w){var a=l.xaxis,c=[];if(!_o(a)||a.type!=='category'||a.tickvals||a.dtick||!Array.isArray(d))return l;
+d.forEach(function(t){if(_o(t)&&t.orientation!=='h'&&Array.isArray(t.x))t.x.forEach(function(v){v=String(v);if(c.indexOf(v)<0)c.push(v)})});
+if(c.length<3||!c.every(function(v){return /^\d{4}/.test(v)}))return l;
+var m=l.margin||{},p=Math.max(w-(m.l||60)-(m.r||24),1),n=Math.max.apply(null,c.map(function(v){return v.length})),k=Math.min(Math.ceil(c.length*(n*6.5+10)/p),c.length-1);
+return k>1?_w(l,{xaxis:_w(a,{tickmode:'linear',tick0:(c.length-1)%k,dtick:k})}):l}
+function _nd(d){return Array.isArray(d)?d.map(function(t){return _o(t)&&t.text!=null?_w(t,{textfont:_w(t.textfont,{size:11})}):t}):d}
+function _ng(e,rij){var s=e._fullLayout&&e._fullLayout._size,tekort=s&&s.h>0?Math.max(220,rij)-s.h:0;if(tekort<1)return;var h=Math.round(e.getBoundingClientRect().height+tekort);e.style.height=h+'px';return Plotly.relayout(e,{height:h})}
+var f={"data":[{"type":"bar","x":["2024","2025"],"y":[2975,3161]}],"layout":{}},_h=document.documentElement.classList,_d=_h.contains('dark')||(!_h.contains('light')&&window.matchMedia('(prefers-color-scheme:dark)').matches),_n=window.innerWidth<=640,_e=document.getElementById('rp0'),_l=Object.assign({},f.layout,{paper_bgcolor:'transparent',plot_bgcolor:_d?'#111827':'#F9FAFB',margin:{t:48,r:24,b:48,l:60},font:{color:_d?'#D1D5DB':'#374151',family:'system-ui,sans-serif',size:12}}),_data=_lw(_d?_dd(f.data):f.data),_rij=0,_bw=_e.getBoundingClientRect().width||window.innerWidth-32;if(_d)_l=_dl(_l);if(_n){var _y=_ny(_nl(_l),_data);_l=_nx(_y.layout,_data,_bw);_l.dragmode=false;_rij=_y.rij;_data=_nd(_data);if(Array.isArray(_l.annotations))_l.annotations=_l.annotations.filter(function(a){return !a||a.name!=='trendbreuk'})}_e.__titelOp=_to(_l);_l=_tw(_l,_bw);var _p=Plotly.newPlot(_e,_data,_l,{responsive:true,displayModeBar:false}),_pr=function(){Array.prototype.forEach.call(_e.querySelectorAll('*'),function(n){n.setAttribute('role','none')})};if(_p&&typeof _p.then==='function')_p.then(function(){_pr();if(_e.on)_e.on('plotly_afterplot',_pr)});if(_n&&_p&&typeof _p.then==='function')_p.then(function(){return _ng(_e,_rij)});})()</script>
+       
+       <p class="vis-bron">Bron: DUO · Eerstejaars (p02ho1ejrs) · <a href="https://duo.nl/open_onderwijsdata/" target="_blank" rel="noopener noreferrer">Bekijk de bron bij DUO</a></p>
+       <p class="vis-note">De instroom daalde.</p>
+     </div></div>
+  <div class="card"><h2 class="section-label">Tabellen</h2><div class="tab">
+       <h3 class="vis-title tab-title">Ontwikkeling</h3>
+       <div class="tabel-scroll prose"><table><thead><tr><th>Studiejaar</th><th>Eerstejaars</th><th>Ingeschreven</th><th>Landelijk</th></tr></thead><tbody><tr><td>2021/22</td><td>3.163</td><td>24.134</td><td>342.053</td></tr><tr><td>2022/23</td><td>3.320</td><td>24.020</td><td>340.100</td></tr><tr><td>2023/24</td><td>≥ 3.410</td><td>23.800</td><td>338.700</td></tr><tr><td>2024/25</td><td>ten minste 3.147</td><td>23.450</td><td>336.900</td></tr><tr><td>2025/26</td><td>2.977</td><td>23.091 | &lt;i&gt;x&lt;/i&gt;</td><td>333.800</td></tr></tbody></table></div>
+       <p class="vis-bron tab-bron">Bron: DUO — Ingeschrevenen hoger onderwijs (p01hoinges)</p>
+       <p class="vis-note tab-note">Het totaal daalde met 4,3%.</p>
+     </div></div>
+  <div class="card compact">
+        <h2 class="section-label">Reikwijdte</h2>
+        <div class="scope-row"><div class="scope-col">
+        <h3 class="scope-title scope-yes">Wat dit rapport wel beantwoordt</h3>
+        <ul><li>De instroom per jaar</li></ul>
+      </div><div class="scope-col">
+        <h3 class="scope-title scope-no">Wat dit rapport niet beantwoordt</h3>
+        <ul><li>Een gekozen tabel uit het gesprek is weggelaten: niet elk getal erin kwam terug in de data van het rapport.</li><li>De oorzaken</li></ul>
+      </div></div>
+      </div>
+  <div class="card compact"><h2 class="section-label">Gekozen definities</h2><div class="def">
+       <span class="def-term">Eerstejaars</span>
+       <div class="def-desc"><ul class="def-lijst"><li>Voor het eerst ingeschreven.</li><li>Telling op 1 oktober.</li></ul></div>
+     </div></div>
+  <div class="card compact">
+        <h2 class="section-label">Bronnen</h2>
+        <ol class="bronnen"><li>DUO — Ingeschrevenen hoger onderwijs (p01hoinges)</li></ol>
+      </div>
+</div>
+<div class="manifest">
+    <div>Verantwoording: model default · app 3.0.1 · rapportvorm kort</div>
+    
+  </div>
+<div class="footer">Gegenereerd door openEDUdata+ · Gebaseerd op open onderwijsdata</div>
+<script>(function(){
+  var H=document.documentElement,B=document.body;
+  function plots(){return Array.prototype.slice.call(document.querySelectorAll('.js-plotly-plot'))}
+  function kader(e){var p=e.closest&&e.closest('.plot-img');return p&&p.clientWidth||0}
+  function metTitel(e,u,w){return e.__titelOp&&w>0?Object.assign(u,e.__titelOp(w)):u}
+  function voorbereiden(){
+    H.setAttribute('data-print-thema',H.classList.contains('dark')?'dark':H.classList.contains('light')?'light':'');
+    H.classList.remove('dark');H.classList.add('light');
+    B.style.width='680px';
+    if(window.Plotly)plots().forEach(function(e){var w=Math.min(kader(e)||680,680);Plotly.relayout(e,metTitel(e,{width:w,height:Math.min(e.getBoundingClientRect().height||330,330)},w))});
+  }
+  function herstellen(){
+    var t=H.getAttribute('data-print-thema');H.classList.remove('light');if(t)H.classList.add(t);H.removeAttribute('data-print-thema');
+    B.style.width='';
+    if(window.Plotly)plots().forEach(function(e){Plotly.relayout(e,metTitel(e,{width:null,height:null,autosize:true},kader(e)))});
+  }
+  window.__edudataPrint={voorbereiden:voorbereiden,herstellen:herstellen};
+  window.addEventListener('afterprint',herstellen);
+  window.addEventListener('message',function(ev){if(ev.source!==window.parent||ev.data!=='edudata:print')return;voorbereiden();setTimeout(function(){window.print()},150)});
+})()</script>
+</body></html>

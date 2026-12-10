@@ -97,7 +97,8 @@ describe('herstel na een geweigerd rapport (#515)', () => {
 
     const genereer = [...container.querySelectorAll('.onderzoeksvraag-dialoog button')].find(b => b.textContent === 'Maak')
     await act(async () => { genereer.click() })
-    expect(chat.generateReport).toHaveBeenCalledWith('tester', VRAAG)
+    // Zonder functie in het profiel is de vorm Uitgebreid; zonder checklist gaan er geen beurten, figuren of tabellen mee.
+    expect(chat.generateReport).toHaveBeenCalledExactlyOnceWith('tester', VRAAG, undefined, undefined, undefined, { vorm: 'uitgebreid' })
     expect(chat.send).not.toHaveBeenCalled()
   })
 

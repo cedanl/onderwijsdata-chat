@@ -5,6 +5,7 @@
 // De server heeft een Python-tweeling voor "Download als Word" (tools/rapport_docx/uit_html.py, #1038): een wijziging
 // hier hoort daar ook; tests/fixtures/rapport_docx houdt beide gelijk (rapportDocxPariteit.test.js).
 import { veiligeBronUrl } from './bronLink'
+import { vormVan } from './rapportvorm'
 
 const tekst = el => (el?.textContent || '').replace(/\s+/g, ' ').trim()
 const alle = (root, selector) => [...root.querySelectorAll(selector)]
@@ -41,6 +42,20 @@ function visualisatie(el) {
     noot: tekst(el.querySelector('.vis-noot')),
     bron: bronregel(el.querySelector('.vis-bron')),
     toelichting: tekst(el.querySelector('.vis-note')),
+  }
+}
+
+// Een tabel uit het gesprek (#1535): titel, kop, rijen (elke cel als tekst), de bronregel en de toelichting.
+function chattabel(el) {
+  const tabel = el.querySelector('table')
+  const cellen = tr => [...tr.children].filter(c => c.tagName === 'TH' || c.tagName === 'TD').map(tekst)
+  const [kop, ...rijen] = tabel ? alle(tabel, 'tr') : []
+  return {
+    titel: tekst(el.querySelector('.tab-title')),
+    kop: kop ? cellen(kop) : [],
+    rijen: rijen.map(cellen),
+    bron: tekst(el.querySelector('.tab-bron')),
+    toelichting: tekst(el.querySelector('.tab-note')),
   }
 }
 
@@ -103,6 +118,8 @@ export function rapportUitHtml(html) {
   const doc = new window.DOMParser().parseFromString(String(html || ''), 'text/html')
   const prose = doc.querySelector('.conf .prose')
   return {
+    // De vorm (#997) staat op <body>; een rapport van vóór de keuze is Uitgebreid.
+    vorm: vormVan(doc.body?.getAttribute('data-vorm')),
     title: tekst(doc.querySelector('.header h1')),
     meta: teksten(doc, '.meta-chip'),
     instelling: tekst(doc.querySelector('.instelling-badge')),
@@ -112,6 +129,7 @@ export function rapportUitHtml(html) {
     beantwoordtNiet: teksten(doc, '.scope-no + ul li'),
     definities: alle(doc, '.def').map(definitie),
     visualisaties: alle(doc, '.vis').map(visualisatie),
+    tabellen: alle(doc, '.tab').map(chattabel),
     conclusie: prose ? netjes(proseMarkdown(prose)) : '',
     bronnen: teksten(doc, '.bronnen li'),
     herkomst: teksten(doc, '.manifest > div'),

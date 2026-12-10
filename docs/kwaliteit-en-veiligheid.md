@@ -70,6 +70,11 @@ hetzelfde bevroren antwoord met de instelling uit en aan en faalt als een besche
 `tests/test_geavanceerd.py` doet hetzelfde voor wat de server uitzendt. Een nieuwe beschermende functie komt in de
 lijst `BESCHERMEND` van beide tests en in de tabel hieronder.
 
+**De rapportvorm valt niet onder Geavanceerd** (besluit 09-12-2026). Kort en Uitgebreid zijn er voor iedereen,
+met en zonder Geavanceerd. De functie in het profiel geeft alleen de standaard van die keuze in de rapportdialoog
+(Bestuurder en Directeur: Kort); ze zet Geavanceerd nooit aan of uit, en de server leest haar niet. Kort laat geen
+beschermend onderdeel weg: zie [De vorm van het rapport](#de-vorm-van-het-rapport-kort-of-uitgebreid).
+
 | Functie | Indeling | Waar |
 |---|---|---|
 | Controle na het antwoord: een antwoord met een getal dat niet in de data staat, wordt ingehouden of aangepast, met "Let op: …" eronder | Altijd aan | `agent/controles.py`, `Message.jsx` |
@@ -127,6 +132,32 @@ Bij "Genereer rapport" toont de app boven het veld met de onderzoeksvraag een ch
 - **Geen checklist** zonder bewijs per beurt: heeft een dataset van het gesprek geen vraagnummer (een ouder gesprek, of een antwoord dat de geschiedenis niet meer haalt), of is er één beurt met data, dan toont de app alleen het veld en rust het rapport op het hele gesprek. Een heropend gesprek met bewijs per beurt (`beurtbewijs`, ADR-009) geeft dezelfde lijst als een levend gesprek.
 - **Privacy:** de selectie wordt nergens bewaard; ze reist mee in het rapportverzoek. De vragen in de checklist komen uit het gesprek van de gebruiker zelf en staan niet in het log (alleen aantallen).
 
+### De vorm van het rapport: Kort of Uitgebreid
+
+In de rapportdialoog kiest de gebruiker de vorm van het rapport, Kort of Uitgebreid. De functie uit het profiel
+vult alleen de beginkeuze in: Bestuurder en Directeur krijgen Kort, elke andere functie en geen functie Uitgebreid. Een
+andere keuze geldt voor dat ene rapport; het profiel en de volgende dialoog veranderen niet. De keuze staat niet achter
+"Geavanceerd".
+
+| Vorm | Volgorde na de onderzoeksvraag | Figuren standaard aan | Tabellen uit het gesprek standaard |
+|---|---|---|---|
+| Kort | conclusie, figuren, tabellen, dan compact de reikwijdte (met de voorbehouden), definities en bronnen | hooguit 2 (meer kan, tot 4) | uit |
+| Uitgebreid | reikwijdte, definities, figuren, tabellen, conclusie, bronnen (zoals vóór de keuze) | alle (hooguit 4) | aan |
+
+- **De vorm leeft in code.** De server krijgt de vorm in het verzoek (`generate_report`, veld `vorm`) en leest de functie
+  niet. Het model krijgt per vorm alleen een regel over de lengte van zijn tekst (`agent/rapportvorm.py`); welke secties
+  er zijn en in welke volgorde staat in `frontend/src/rapportvorm.js` (HTML en Markdown) en `tools/rapport_docx/render.py`
+  (Word), gelijk gehouden door `tests/fixtures/rapport_docx/volgorde.json`.
+- **Wat beschermt, staat in beide vormen.** De afwijking van je vraag, de bronnen (met de verplichte zin van LCSK), de
+  harde voorbehouden (afkapping, voorlopige cijfers, een figuur of tabel uit het gesprek die wegviel, "ten minste" bij een
+  ondergrens), de definities en de verantwoording staan in Kort precies zo als in Uitgebreid; Kort zet ze alleen kleiner
+  achteraan. De controles (`agent/report_checks.py`) zijn voor beide vormen dezelfde: een getal dat Uitgebreid
+  tegenhoudt, houdt Kort ook tegen (`tests/test_rapportvorm.py`).
+- **Twee A4'tjes.** Afgedrukt past een kort rapport van de vaste casus uit de persona-audit (een bestuurder, instroom en
+  marktaandeel van een universiteit, zes pagina's in Uitgebreid) op hooguit twee A4'tjes
+  (`tests/e2e/rapport-kort-print.spec.js`).
+- De vorm staat in het manifest en in de verantwoordingsregel ("rapportvorm kort").
+
 ### Welke figuren in het rapport komen
 
 Het rapport toont wat de gebruiker in de chat zag, en niets anders (besluit 18-11): het rapportmodel heeft geen grafiek- of kaarttool en tekent zelf niets. De checklist noemt per beurt de figuren die op haar data rusten, standaard aan; het rapport bevat precies de figuren die aanstaan, hoogstens vier. Zonder gekozen figuren, of in een gesprek zonder figuren, heeft het rapport alleen tekst.
@@ -136,7 +167,33 @@ Het rapport toont wat de gebruiker in de chat zag, en niets anders (besluit 18-1
 - **Het model krijgt de figuren als gegeven.** De prompt beschrijft elke figuur uit code (titel, soort, reeksen of knopen en waarden); het model schrijft per figuur een titel en toelichting en de conclusie. De waarden van de figuren tellen als bewijs voor de controles; hun titels niet, want die schreef het model in de chat. Net als bij een toolresultaat telt een getal dat niet van de data afhangt niet mee (CH-27): bij een figuur uit een script draait de server dat script nog twee keer op verstoorde invoer en meet welke waarden in de figuur dan blijven staan (`analysis.figuurtoets`); bij een grafiek of kaart telt niet wat haar key als eigen berekening meedraagt (`scriptconstanten`). Een figuur zonder bron (een script dat geen data las, een key zonder bekende herkomst) bewijst niets. Alle controles (getallen, percentages, figuurverwijzing, bronregel onder de figuur, periode in de titel) gelden voor deze figuren.
 - **Lukt een figuur niet meer** (data niet te herstellen, een fout in het script, een lege figuur), dan valt ze weg met de regel "Deze figuur uit het gesprek kon niet opnieuw gemaakt worden." vooraan in wat het rapport niet beantwoordt. Het rapport wordt daarom niet geweigerd.
 - **Een figuur blijft zoals ze was.** Het rapport snijdt een figuur niet meer bij tot een periode in een titel (dat deed eerder een figuur van het rapportmodel). Herladen data kan afwijken van de chat; de melding "data is herladen" en de bronregel blijven.
+- **Kort zet er standaard twee aan.** Met de vorm Kort staan in de dialoog standaard de eerste twee figuren aan; de
+  gebruiker kan er meer aanzetten, tot vier. Een figuur die de gebruiker zelf aan- of uitzette, houdt die keuze als hij
+  van vorm wisselt.
 - **Soort grafiek: een ander passend type.** Onder elke figuur met een keuze kan de gebruiker in de keuzelijst "Soort grafiek" een ander grafiektype kiezen dat bij haar data past; standaard staat het type uit de chat, en het aanbevolen type staat erbij met de reden. Welke typen passen, zegt één regel in code (`tools/plot.py::grafiekregel`), dezelfde die `chart_type="auto"` in de chat volgt: een tijdreeks een lijn of staven (nooit een taart), een aandeel in hooguit vijf delen staven of een taart, stromen een sankey of staven, een kaart een kaart of staven. Een figuur uit een script of met maar één passend type is een vaste figuur. De server controleert het gekozen type tegen die opties (`rapportselectie.kies`) en tekent de figuur opnieuw via `tools.dispatch` met de eigen stap: dezelfde key en kolommen, alleen het type anders (`agent/figuursoort.py`). Bewijs en beschrijving komen uit de nieuwe figuur; lukt ze niet, dan valt ze weg zoals hierboven.
+
+### Welke tabellen uit het gesprek in het rapport komen
+
+Een tabel uit het chatantwoord mag mee naar het rapport als de gebruiker haar kiest (besluit 09-12-2026). De
+checklist noemt per beurt elke tabel uit het antwoord ("Tabel: <kop>"), standaard aan bij Uitgebreid en uit bij Kort; een
+eigen keuze blijft staan als de gebruiker van vorm wisselt. Hoogstens vier.
+
+- **Alleen tekst die de server schreef.** Een chattabel komt niet uit één tool, zoals een figuur; het model stelde haar
+  samen. De server leest haar daarom uit het antwoord dat hij zelf in de sessie zette (`agent/mdtabel.py`, een tabel in
+  een codeblok telt niet); na heropenen alleen uit een antwoord met een rij in `beurtbewijs`, dezelfde regel als
+  `eerdere_antwoorden` (ADR-009). De client stuurt alleen ids; tabeltekst van de client telt nooit, en een afgebroken
+  antwoord levert geen tabel.
+- **Elke cel door de controles.** Vóór een gekozen tabel het rapport in gaat, toetst `report_checks.tabelproblemen` elke
+  cel tegen het bewijs van de gekozen beurten (hun data, rekenbewijs, de datasetcontext en de waarden van de vaste
+  figuren): de getallen, de percentages, de tabelbinding en de rijbinding, dezelfde controles als op de tekst van het
+  rapport. De chatcontrole van toen is geen bewijs dat de data van het rapport dezelfde is.
+- **Faalt een cel, dan valt de tabel weg**, met de regel "Een gekozen tabel uit het gesprek is weggelaten: niet elk getal
+  erin kwam terug in de data van het rapport." vooraan in wat het rapport niet beantwoordt. Het rapport wordt daarom niet
+  geweigerd.
+- **Ongewijzigd in het rapport.** Een geslaagde tabel staat in HTML, Word en Markdown met dezelfde rijen, kolommen en
+  getallen als in de chat, ook "≥" en "ten minste". Het model krijgt haar als "Vaste tabellen" en schrijft er alleen een
+  titel en een toelichting bij; die toelichting gaat door de gewone controles. Een gekozen tabel trekt haar beurt mee in de
+  selectie, en haar bron staat onder de tabel.
 
 ### Taal, decimale komma en aanspreekvorm
 

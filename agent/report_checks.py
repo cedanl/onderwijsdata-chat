@@ -11,6 +11,10 @@ grafieken, is met code te controleren, voor elk model gelijk:
 - een oorzaak rust op een eigen bron of staat er als niet vast te stellen (#225);
 - de modeltekst spreekt de lezer aan met je, niet met u (#536);
 - de tekst wijst niet naar het gesprek en noemt geen grafieksoort die het rapport niet heeft (#994).
+
+Een tabel uit het gesprek (#1535) is modeltekst uit de chat: vóór ze in het rapport komt, gaat elke cel door dezelfde
+controles (`tabelproblemen`): de getallen, de percentages, de tabelbinding en de rijbinding, tegen het bewijs van de
+gekozen beurten. De titel en de toelichting die het rapportmodel bij een tabel schrijft, toetsen de gewone controles.
 """
 
 from __future__ import annotations
@@ -33,6 +37,7 @@ from agent.labels import (
     verkeerde_opleidingsvormen,
 )
 from agent.probleem import Probleem, hard, veilig
+from agent.tabelbinding import verkeerde_tabeljaren
 from tools.getal import nl_getal
 
 if TYPE_CHECKING:
@@ -60,18 +65,23 @@ def _claims(spec: ReportSpec) -> list[str]:
         spec.conclusie,
         *spec.beantwoordt,
         *(v.get("toelichting", "") for v in spec.visualisaties),
+        *(t.get("toelichting", "") for t in spec.tabellen),
     ]
 
 
+def _titels(spec: ReportSpec) -> list[str]:
+    """De titels die het model bij de figuren en de tabellen uit het gesprek schreef."""
+    return [*(v.get("titel", "") for v in spec.visualisaties), *(t.get("titel", "") for t in spec.tabellen)]
+
+
 def _modeltekst(spec: ReportSpec) -> str:
-    """Wat het model schreef: reikwijdte, grafiektitels, toelichting en conclusie."""
-    titels = (v.get("titel", "") for v in spec.visualisaties)
-    return "\n".join([*spec.beantwoordt_niet, *titels, *_claims(spec)])
+    """Wat het model schreef: reikwijdte, titels van figuren en tabellen, toelichting en conclusie."""
+    return "\n".join([*spec.beantwoordt_niet, *_titels(spec), *_claims(spec)])
 
 
 def _beschrijving(spec: ReportSpec) -> str:
     """Wat het model over de figuren en de bevindingen schreef; beantwoordt_niet mag een ontbrekende kaart noemen."""
-    return "\n".join([*(v.get("titel", "") for v in spec.visualisaties), *_claims(spec)])
+    return "\n".join([*_titels(spec), *_claims(spec)])
 
 
 def _all_text(spec: ReportSpec) -> str:
@@ -148,6 +158,21 @@ def resource_verwijzing(text: str) -> list[Probleem]:
             )
         ]
     return []
+
+
+def tabelproblemen(tabel: str, sources: list[str]) -> list[str]:
+    """Wat een tabel uit het gesprek tegenspreekt aan het bewijs van het rapport; leeg als elke cel klopt (#1535).
+
+    `tabel` is de markdown van de tabel zoals de server haar in de chat schreef. Dezelfde controles als op de tekst van
+    het rapport, op elke cel: getallen en percentages die niet in de data staan, een decimaal bij het verkeerde
+    schooljaar (tabelbinding) en een getal bij een andere rij (rijbinding). Ook een zachte melding telt: een tabel komt
+    alleen ongewijzigd in het rapport, of niet.
+    """
+    problems: list[str] = [*veilig(ongedekte_getallen, tabel, sources)]
+    problems += veilig(ongedekte_percentages, tabel, sources)
+    problems += veilig(verkeerde_tabeljaren, [tabel], sources)
+    problems += veilig(verkeerd_gebonden, tabel, sources)
+    return problems
 
 
 def report_problems(spec: ReportSpec, figures_json: list[str], sources: list[str]) -> list[str]:

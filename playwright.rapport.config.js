@@ -1,6 +1,7 @@
 /**
- * Playwright-config voor het HTML-rapport in de browser (tests/e2e/rapport-toegankelijkheid.spec.js, en de maat van
- * rapport- en chatgrafieken in rapport-grafiekmaat.spec.js): geen app en geen webServer. De specs bouwen het rapport
+ * Playwright-config voor het HTML-rapport in de browser (tests/e2e/rapport-toegankelijkheid.spec.js, de maat van
+ * rapport- en chatgrafieken in rapport-grafiekmaat.spec.js en de printmeting van de rapportvorm Kort in
+ * rapport-kort-print.spec.js, #997): geen app en geen webServer. De specs bouwen het rapport
  * zelf uit frontend/src/reportHtml.js en openen het in Chromium.
  * Eerst `cd frontend && npm install` en `npm install` in de root. Draaien:
  * npx playwright test --config=playwright.rapport.config.js
@@ -10,7 +11,7 @@ import { defineConfig } from 'playwright/test'
 
 export default defineConfig({
   testDir: './tests/e2e',
-  testMatch: ['rapport-toegankelijkheid.spec.js', 'rapport-grafiekmaat.spec.js'],
+  testMatch: ['rapport-toegankelijkheid.spec.js', 'rapport-grafiekmaat.spec.js', 'rapport-kort-print.spec.js'],
   timeout: 120_000,
   retries: 0,
   workers: 1,

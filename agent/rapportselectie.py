@@ -47,17 +47,27 @@ in de checklist uit staat.
 het aanbevolen type met de reden (`aanbevolen`), uit `agent.figuursoort`. De gebruiker kiest er een (`soorten`, per
 figuur-id); `kies` laat alleen een type door dat in de opties van een gekozen figuur staat, met dezelfde functie als de
 checklist, zodat ze het eens zijn.
+
+**Tabellen** (#1535): per beurt ook elke markdowntabel uit het antwoord (`tabellen`, `{id, kop}`, in tekstvolgorde, uit
+`agent.mdtabel.tabellen`). Alleen tekst die de server zelf schreef telt: in een levend gesprek het antwoord uit de sessie,
+na heropenen alleen een antwoord met een rij in `beurtbewijs` (`beurtbewijs.is_eigen_antwoord`, dezelfde regel als
+`eerdere_antwoorden`); een afgebroken antwoord niet. Tabeltekst van de client telt nooit: de server leest de tabel zelf
+uit de sessie (`vaste_tabellen`), de client stuurt alleen ids. Een gekozen tabel trekt haar beurt mee, zoals een figuur;
+het rapport neemt hoogstens `MAX_TABELLEN` tabellen over, en pas na een eigen controle van elke cel (agent/report.py).
 """
 
 from __future__ import annotations
 
+import hashlib
 from dataclasses import dataclass, field
 
 from core.errors import Gebruikersfout
 
-from . import figuursoort, figuurstappen
+from . import beurtbewijs, figuursoort, figuurstappen
 from .bronvermelding import bronnen_van
 from .datasetcontext import build_recipe, sources_from_recipe
+from .history import AFGEBROKEN
+from .mdtabel import tabellen as md_tabellen
 from .selectie import stapkeys
 from .session_data import (
     data_lineage,
@@ -79,6 +89,12 @@ MAX_FIGUREN = 4
 TE_VEEL_FIGUREN = f"Kies hoogstens {MAX_FIGUREN} figuren voor het rapport."
 ZONDER_TITEL = "Figuur zonder titel"
 
+# Zoveel tabellen uit het gesprek neemt een rapport hoogstens over (#1535).
+MAX_TABELLEN = 4
+TE_VEEL_TABELLEN = f"Kies hoogstens {MAX_TABELLEN} tabellen voor het rapport."
+# De kop van een tabel in de checklist: genoeg om haar te herkennen, op één regel.
+MAX_KOP_TEKENS = 120
+
 
 @dataclass(frozen=True)
 class Keuze:
@@ -88,16 +104,32 @@ class Keuze:
     beurten: frozenset[int] | None = None
     figuren: tuple[str, ...] = ()
     soorten: dict[str, str] = field(default_factory=dict)
+    tabellen: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class ChatTabel:
+    """Een tabel uit een antwoord dat de server schreef (#1535): de kop, de datarijen en de markdown zoals in de chat."""
+
+    id: str
+    beurt: int
+    kop: tuple[str, ...]
+    rijen: tuple[tuple[str, ...], ...]
+    tekst: str
+    bronnen: tuple[str, ...] = ()
+    keys: tuple[str, ...] = ()  # de keys van haar beurt: waar het rapport voor deze tabel op rust
 
 
 def beurten_met_data(session: dict) -> list[dict]:
-    """De checklist van een gesprek: per beurt met data `beurt`, `vraag`, `bronnen`, `bouwt_voort_op` en `figuren`.
+    """De checklist van een gesprek: per beurt met data `beurt`, `vraag`, `bronnen`, `bouwt_voort_op`, `figuren` en
+    `tabellen`.
 
     `bronnen` zijn de bronregels van de data van die beurt, zoals het rapport ze noemt (catalogustitel en dataset-ID,
     uit code). `figuren` zijn de figuren van die beurt als `{id, titel, beurten, soort, opties, aanbevolen}`, in de
     volgorde waarin ze ontstonden; `beurten` zijn de gesorteerde nummers van de beurten van al haar keys, haar eigen
-    beurt inbegrepen (#1045); de rest is het grafiektype (`figuursoort.velden`, #996). Leeg als het gesprek geen beurten
-    met data heeft, of als niet elke key bij een beurt te plaatsen is.
+    beurt inbegrepen (#1045); de rest is het grafiektype (`figuursoort.velden`, #996). `tabellen` zijn de tabellen uit
+    het antwoord van die beurt als `{id, kop}` (#1535, zie boven). Leeg als het gesprek geen beurten met data heeft, of
+    als niet elke key bij een beurt te plaatsen is.
     """
     nummers = _vraagnummers(session)
     per_beurt: dict[int, list[str]] = {}
@@ -115,6 +147,7 @@ def beurten_met_data(session: dict) -> list[dict]:
                 }
             )
     zonder_tabel = _bewijs_zonder_tabel(session) if nummers else {}
+    tabellen = _tabellen_per_beurt(session) if nummers else {}
     vragen = gebruikersvragen(session)
     return [
         {
@@ -130,12 +163,15 @@ def beurten_met_data(session: dict) -> list[dict]:
                 }
             ),
             "figuren": figuren.get(nummer, []),
+            "tabellen": [{"id": t.id, "kop": _kop(t.kop)} for t in tabellen.get(nummer, [])],
         }
         for nummer in sorted({*per_beurt, *zonder_tabel})
     ]
 
 
-def kies(session: dict, beurten: object, figuren: object = None, soorten: object = None) -> Keuze:
+def kies(
+    session: dict, beurten: object, figuren: object = None, soorten: object = None, tabellen: object = None
+) -> Keuze:
     """De beurten en figuren die de gebruiker koos, gecontroleerd tegen het gesprek; de client wordt niet vertrouwd.
 
     `beurten` None betekent het hele gesprek: er is geen selectie gestuurd, of alle beurten staan aan (ook doordat een
@@ -145,23 +181,26 @@ def kies(session: dict, beurten: object, figuren: object = None, soorten: object
     zonder checklist worden geweigerd (`Gebruikersfout`). Onbekende nummers negeren zou stil een ander rapport geven dan
     de gebruiker op zijn scherm kiest. `soorten` (#996) is per gekozen figuur een type uit haar opties; zonder blijft
     elke figuur zoals in de chat. Een id die niet bij de gekozen figuren hoort, een type buiten haar opties of iets dat
-    geen object is, wordt net zo geweigerd.
+    geen object is, wordt net zo geweigerd. `tabellen` (#1535) zijn ids van tabellen uit de checklist, hoogstens
+    `MAX_TABELLEN`; een onbekende of dubbele id wordt geweigerd, en een gekozen tabel trekt haar beurt mee.
     """
-    items = beurten_met_data(session) if beurten is not None or figuren else []
+    items = beurten_met_data(session) if beurten is not None or figuren or tabellen else []
     gekozen_figuren = _gekozen_figuren(items, figuren)
     gekozen_soorten = _gekozen_soorten(items, gekozen_figuren, soorten)
+    gekozen_tabellen = _gekozen_tabellen(items, tabellen)
     if beurten is None:
-        return Keuze(None, gekozen_figuren, gekozen_soorten)
+        return Keuze(None, gekozen_figuren, gekozen_soorten, gekozen_tabellen)
     if not isinstance(beurten, list) or not all(type(n) is int for n in beurten):
         raise Gebruikersfout(VEROUDERDE_SELECTIE)
     bekend = {item["beurt"] for item in items}
     if not set(beurten) <= bekend:
         raise Gebruikersfout(VEROUDERDE_SELECTIE)
-    # Een gekozen figuur trekt de beurten van haar keys mee (besluit 10-11).
+    # Een gekozen figuur trekt de beurten van haar keys mee (besluit 10-11), een gekozen tabel haar beurt (#1535).
     gekozen = set(beurten) | _beurten_van_figuren(session, gekozen_figuren)
+    gekozen |= {item["beurt"] for item in items for t in item["tabellen"] if t["id"] in gekozen_tabellen}
     if not gekozen:
         raise Gebruikersfout(LEGE_SELECTIE)
-    return Keuze(None if gekozen == bekend else frozenset(gekozen), gekozen_figuren, gekozen_soorten)
+    return Keuze(None if gekozen == bekend else frozenset(gekozen), gekozen_figuren, gekozen_soorten, gekozen_tabellen)
 
 
 def _gekozen_figuren(items: list[dict], figuren: object) -> tuple[str, ...]:
@@ -176,6 +215,72 @@ def _gekozen_figuren(items: list[dict], figuren: object) -> tuple[str, ...]:
     if len(set(figuren)) != len(figuren) or not set(figuren) <= bekend:
         raise Gebruikersfout(VEROUDERDE_SELECTIE)
     return tuple(figuren)
+
+
+def _gekozen_tabellen(items: list[dict], tabellen: object) -> tuple[str, ...]:
+    """De gekozen tabel-ids, gecontroleerd tegen de checklist; leeg zonder keuze."""
+    if tabellen is None or tabellen == []:
+        return ()
+    if not isinstance(tabellen, list) or not all(isinstance(t, str) for t in tabellen):
+        raise Gebruikersfout(VEROUDERDE_SELECTIE)
+    if len(tabellen) > MAX_TABELLEN:
+        raise Gebruikersfout(TE_VEEL_TABELLEN)
+    bekend = {t["id"] for item in items for t in item["tabellen"]}
+    if len(set(tabellen)) != len(tabellen) or not set(tabellen) <= bekend:
+        raise Gebruikersfout(VEROUDERDE_SELECTIE)
+    return tuple(tabellen)
+
+
+def vaste_tabellen(session: dict, ids: tuple[str, ...]) -> list[ChatTabel]:
+    """De gekozen tabellen uit het gesprek, in de volgorde van de keuze, gelezen uit de tekst die de server schreef.
+
+    De ids zijn al gecontroleerd (`kies`); een id die hier niet (meer) bestaat, valt weg. Met de bronregels van de data
+    van haar beurt, zoals de checklist ze noemt: die komen onder de tabel in het rapport."""
+    if not ids:
+        return []
+    nummers = _vraagnummers(session)
+    per_beurt = _tabellen_per_beurt(session) if nummers else {}
+    zonder_tabel = _bewijs_zonder_tabel(session)
+    keys: dict[int, list[str]] = {}
+    for key, nummer in nummers.items():
+        keys.setdefault(nummer, []).append(key)
+    op_id = {t.id: t for lijst in per_beurt.values() for t in lijst}
+    gekozen = []
+    for i in ids:
+        if (t := op_id.get(i)) is not None:
+            bronnen = _bronnen(session, keys.get(t.beurt, []), zonder_tabel.get(t.beurt, []))
+            eigen = tuple(keys.get(t.beurt, []))
+            gekozen.append(ChatTabel(t.id, t.beurt, t.kop, t.rijen, t.tekst, tuple(bronnen), eigen))
+    return gekozen
+
+
+def _tabellen_per_beurt(session: dict) -> dict[int, list[ChatTabel]]:
+    """Per beurt (de oorspronkelijke vraag) de tabellen uit de antwoorden die de server schreef, in tekstvolgorde."""
+    wortels = oorspronkelijke_vragen(session)
+    per_beurt: dict[int, list[ChatTabel]] = {}
+    nummer = 0
+    for bericht in session.get("messages") or []:
+        if is_vraag(bericht):
+            nummer += 1
+            continue
+        tekst = bericht.get("content")
+        if bericht.get("role") != "assistant" or not isinstance(tekst, str) or nummer not in wortels:
+            continue
+        if AFGEBROKEN in tekst or not beurtbewijs.is_eigen_antwoord(tekst, session):
+            continue
+        regels = tekst.split("\n")
+        beurt = wortels[nummer]
+        for tabel in md_tabellen(regels):
+            markdown = "\n".join(regels[tabel.begin : tabel.einde + 1]).strip()
+            lijst = per_beurt.setdefault(beurt, [])
+            kenmerk = hashlib.sha256(markdown.encode("utf-8", errors="replace")).hexdigest()[:10]
+            lijst.append(ChatTabel(f"t{beurt}-{len(lijst) + 1}-{kenmerk}", beurt, tabel.kop, tabel.rijen, markdown))
+    return per_beurt
+
+
+def _kop(kop: tuple[str, ...]) -> str:
+    tekst = " · ".join(c for c in kop if c) or "Tabel"
+    return tekst if len(tekst) <= MAX_KOP_TEKENS else tekst[: MAX_KOP_TEKENS - 1] + "…"
 
 
 def _gekozen_soorten(items: list[dict], figuren: tuple[str, ...], soorten: object) -> dict[str, str]:

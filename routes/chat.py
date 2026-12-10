@@ -9,7 +9,7 @@ from typing import TypeGuard
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
-from agent import beurtbewijs, formulier, plankaart, rapportselectie, recepten, verschilverklaring
+from agent import beurtbewijs, formulier, plankaart, rapportselectie, rapportvorm, recepten, verschilverklaring
 from agent import run as agent_run
 from agent.history import afgebroken_beurt, trim, zonder_vaste_blokken
 from agent.onder_antwoord import is_verschilverklaring
@@ -242,6 +242,8 @@ async def _generate_report(
     beurten: frozenset[int] | None = None,
     figuren: tuple[str, ...] = (),
     soorten: dict[str, str] | None = None,
+    vorm: str = rapportvorm.STANDAARD,
+    tabellen: tuple[str, ...] = (),
 ) -> None:
     await emit({"type": "report_generating"})
     stop_event = asyncio.Event()
@@ -260,6 +262,8 @@ async def _generate_report(
                 beurten=beurten,
                 figuren=figuren,
                 soorten=soorten,
+                vorm=vorm,
+                tabellen=tabellen,
             )
         await emit({"type": "report_ready", "spec": spec.to_dict()})
     except TimeoutError as e:
@@ -716,11 +720,16 @@ async def _handle_generate_report(
     onderzoeksvraag = _invoer(msg, "onderzoeksvraag")
     if await _weiger_te_lang(onderzoeksvraag, emit):
         return current_task
-    # De beurten met data die de gebruiker in het rapport hield (#908) en de figuren uit het gesprek die erin komen
-    # (#993), met een ander grafiektype per figuur (#996): de client wordt niet vertrouwd, dus de selectie wordt tegen
-    # het gesprek gecontroleerd, vóór er een run of een berichtlimiet aan te pas komt.
+    # De beurten met data die de gebruiker in het rapport hield (#908), de figuren uit het gesprek die erin komen
+    # (#993), met een ander grafiektype per figuur (#996), en de tabellen uit het gesprek (#1535, alleen ids: de tekst
+    # leest de server zelf uit het gesprek): de client wordt niet vertrouwd, dus de selectie wordt tegen
+    # het gesprek gecontroleerd, vóór er een run of een berichtlimiet aan te pas komt. De vorm (#997) komt uit het
+    # verzoek, nooit uit de functie in het profiel: die vulde in de dialoog alleen de beginkeuze in.
     try:
-        keuze = rapportselectie.kies(session, msg.get("beurten"), msg.get("figuren"), msg.get("soorten"))
+        vorm = rapportvorm.kies_vorm(msg.get("vorm"))
+        keuze = rapportselectie.kies(
+            session, msg.get("beurten"), msg.get("figuren"), msg.get("soorten"), msg.get("tabellen")
+        )
     except Gebruikersfout as e:
         await emit({"type": "error", "message": str(e), "modelafhankelijk": False})
         return current_task
@@ -740,6 +749,8 @@ async def _handle_generate_report(
                 beurten=keuze.beurten,
                 figuren=keuze.figuren,
                 soorten=keuze.soorten,
+                vorm=vorm,
+                tabellen=keuze.tabellen,
             ),
             emit,
         )
@@ -756,7 +767,12 @@ async def _handle_report_checklist(
     In het log staan alleen aantallen: een vraag van de gebruiker hoort daar op INFO niet.
     """
     items = rapportselectie.beurten_met_data(session)
-    logger.info("RAPPORT checklist  beurten=%d  figuren=%d", len(items), sum(len(i["figuren"]) for i in items))
+    logger.info(
+        "RAPPORT checklist  beurten=%d  figuren=%d  tabellen=%d",
+        len(items),
+        sum(len(i["figuren"]) for i in items),
+        sum(len(i["tabellen"]) for i in items),
+    )
     await emit({"type": "report_checklist", "items": items})
     return current_task
 

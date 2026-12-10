@@ -21,7 +21,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import date, datetime
 from pathlib import Path
 
-from agent import manifest, rapportselectie
+from agent import manifest, rapportselectie, rapportvorm, report_tabellen
 from agent.aanspreekvorm import in_je_vorm
 from agent.afkapping import afkappingsregels
 from agent.antwoordtaal import taal
@@ -126,6 +126,11 @@ class ReportSpec:
     manifest: dict = field(default_factory=dict)
     # Waar het rapport meetbaar afwijkt van de vraag (periode, prognose), uit code; vooraan in het rapport (#734).
     afwijkingen: list[str] = field(default_factory=list)
+    # De vorm die de gebruiker koos (#997): de volgorde van de secties in het rapport (reportHtml.js).
+    vorm: str = rapportvorm.STANDAARD
+    # De gekozen tabellen uit het gesprek die de controle doorstonden (#1535): per tabel `titel` en `toelichting` van het
+    # model, en `kop`, `rijen` en `bron` uit code, ongewijzigd zoals in de chat.
+    tabellen: list[dict] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -241,11 +246,13 @@ Deze uitkomsten kwamen uit de data; je mag ze in het rapport gebruiken, met deze
 ## Beschikbare datasets in deze sessie
 
 {datasets_section}
-{berekeningen_section}{_vaste_figuren_sectie(context.get("vaste_figuren"))}{_vragen_sectie(context.get("vragen") or [])}
+{berekeningen_section}{_vaste_figuren_sectie(context.get("vaste_figuren"))}{context.get("vaste_tabellen") or ""}{_vragen_sectie(context.get("vragen") or [])}
 
 ## Gebruikerscontext
 - Instelling: {instelling or "niet opgegeven"}
 - {onderwerp}: {topic or "niet opgegeven"}
+
+{rapportvorm.lengteregel(context.get("vorm") or rapportvorm.STANDAARD)}
 """
     return base + injected
 
@@ -260,6 +267,8 @@ async def generate(
     beurten: frozenset[int] | None = None,
     figuren: tuple[str, ...] = (),
     soorten: dict[str, str] | None = None,
+    vorm: str = rapportvorm.STANDAARD,
+    tabellen: tuple[str, ...] = (),
 ) -> ReportSpec:
     """Generate a report from the loaded session data.
 
@@ -271,14 +280,23 @@ async def generate(
     The report then rests on a view of the conversation without the others, so nothing of them reaches it.
     `figuren` are the ids of the figures from the conversation the user chose (#993): they are the report's figures.
     `soorten` maps a figure id to another chart type the user chose (#996, checked in `rapportselectie.kies`).
+    `vorm` is the form the user chose (#997, `rapportvorm.kies_vorm`): the model gets only its length rule, the order of
+    the sections is code (reportHtml.js), and the checks are the same for both forms.
+    `tabellen` are the ids of the tables from the conversation the user chose (#1535, checked in `rapportselectie.kies`):
+    read here from the text the server wrote, before the view without the other turns, and checked cell by cell.
     """
+    chattabellen = rapportselectie.vaste_tabellen(session, tabellen) if tabellen else None
     if beurten is None:
-        return await _genereer(session, emit, model, stop_event, author, onderzoeksvraag, figuren, soorten)
+        return await _genereer(
+            session, emit, model, stop_event, author, onderzoeksvraag, figuren, soorten, vorm, chattabellen
+        )
     uitgave = rapportselectie.beperk(session, beurten)
     logger.info("RAPPORT selectie  beurten=%d  keys=%d", len(beurten), len(uitgave["data_keys"]))
     # Ook wat een tool over "beschikbare data" zegt (tools/fouten.py) gaat alleen over wat in het rapport mag.
     with store.gesprek(lambda: uitgave["data_keys"]):
-        return await _genereer(uitgave, emit, model, stop_event, author, onderzoeksvraag, figuren, soorten)
+        return await _genereer(
+            uitgave, emit, model, stop_event, author, onderzoeksvraag, figuren, soorten, vorm, chattabellen
+        )
 
 
 async def _genereer(
@@ -290,6 +308,8 @@ async def _genereer(
     onderzoeksvraag: str | None,
     figuren: tuple[str, ...] = (),
     soorten: dict[str, str] | None = None,
+    vorm: str = rapportvorm.STANDAARD,
+    chattabellen: list[rapportselectie.ChatTabel] | None = None,
 ) -> ReportSpec:
     await herstel_data(session, emit)
     context = build_dataset_context(session)
@@ -307,13 +327,30 @@ async def _genereer(
     vast = await maak_figuren(session, figuren, stop_event, soorten)
     if stop_event is not None and stop_event.is_set():
         raise RapportGeannuleerd
-    # De beschrijving van de figuren noemt hun titels (modeltekst uit de chat) en de vragen zijn wat de gebruiker zei:
-    # alleen in de prompt, niet in `context`, dat de controles als bewijs lezen (#211, #733).
+    # De waarden van de figuren uit code zijn bewijs, zoals een toolresultaat; hun titels niet (#211).
+    figuurbewijs = [b for f in vast.figuren for b in f.bewijs]
+    # De vraag van de gebruiker is een bewering om te toetsen, geen bewijs (#211): een getal erin dekt geen getal
+    # in het rapport, ook niet als de gebruiker haar als onderzoeksvraag bevestigde (#750).
+    dataset_context = json.dumps({k: v for k, v in context.items() if k != "topic"}, default=str)
+    # De gekozen tabellen uit het gesprek (#1535): elke cel door de controles, tegen het bewijs van de gekozen beurten.
+    # Hun data telt daarna ook als bewijs voor de toelichting, want de getallen van een geslaagde tabel staan erin.
+    datakeys = [ds["data_key"] for ds in context["datasets"] if ds.get("data_key")]
+    databewijs = report_tabellen.databewijs(datakeys) if chattabellen else []
+    tabellen, tabelvoorbehoud = report_tabellen.controleer(
+        list(chattabellen or []), [dataset_context, *(b["resultaat"] for b in bewijs), *figuurbewijs, *databewijs]
+    )
+    tabelbewijs = databewijs if tabellen else []
+    # De beschrijving van de figuren noemt hun titels (modeltekst uit de chat), de tabellen zijn tekst uit de chat en de
+    # vragen zijn wat de gebruiker zei: alleen in de prompt, niet in `context`, dat de controles als bewijs lezen.
     prompt_context = {
         **context,
         "vaste_figuren": [f.beschrijving for f in vast.figuren] if figuren else None,
+        "vaste_tabellen": report_tabellen.vaste_tabellen_sectie(
+            tabellen if chattabellen else None, len(tabelvoorbehoud)
+        ),
         "vragen": gebruikersvragen(session),
         "vraag_per_key": dict(session.get("data_vraag") or {}),
+        "vorm": vorm,
     }
     messages: list[dict] = [
         {"role": "system", "content": _build_system_prompt(prompt_context)},
@@ -325,13 +362,8 @@ async def _genereer(
     figuurbronnen = [figuurbron(f.data_key, f.indeling) for f in vast.figuren]
     # Per figuur de periode van haar rijen (startjaren), voor de rapporttitel (#893).
     figuurperioden = [figuurperiode(f.data_key) for f in vast.figuren]
-    # De keys die de rapportrun las: haar bevragingen en de figuren die in het rapport komen (#738).
-    gelezen: list = [k for f in vast.figuren for k in f.keys]
-    # De waarden van de figuren uit code zijn bewijs, zoals een toolresultaat; hun titels niet (#211).
-    figuurbewijs = [b for f in vast.figuren for b in f.bewijs]
-    # De vraag van de gebruiker is een bewering om te toetsen, geen bewijs (#211): een getal erin dekt geen getal
-    # in het rapport, ook niet als de gebruiker haar als onderzoeksvraag bevestigde (#750).
-    dataset_context = json.dumps({k: v for k, v in context.items() if k != "topic"}, default=str)
+    # De keys die de rapportrun las: haar bevragingen, de figuren en de tabellen die in het rapport komen (#738).
+    gelezen: list = [*(k for f in vast.figuren for k in f.keys), *(k for t in tabellen for k in t.keys)]
 
     async def lees_stap(call: ToolCall, result: str, figure) -> None:
         # Een figuur van het model telt niet: het heeft geen grafiektool, en noemt het er toch een, dan valt ze weg.
@@ -341,9 +373,16 @@ async def _genereer(
     def check(text: str, tool_results: list[str]) -> list[str]:
         # De controles oordelen over wat het model schreef, niet over het voorbehoud uit code (#578).
         spec = _parse_spec_from_response(
-            text, figures, context, author, figuurbronnen, met_voorbehoud=False, periode=figuurperioden
+            text,
+            figures,
+            context,
+            author,
+            figuurbronnen,
+            met_voorbehoud=False,
+            periode=figuurperioden,
+            tabellen=tabellen,
         )
-        bronnen = [*tool_results, dataset_context, *(b["resultaat"] for b in bewijs), *figuurbewijs]
+        bronnen = [*tool_results, dataset_context, *(b["resultaat"] for b in bewijs), *figuurbewijs, *tabelbewijs]
         return report_problems(spec, figures, bronnen)
 
     result = await tool_loop(
@@ -392,7 +431,14 @@ async def _genereer(
     # Bronnen, definities, voorbehoud en dataversie van wat het rapport gebruikte, niet van het hele gesprek (#738).
     gebruikt = {**context, "datasets": gebruikte_datasets(context["datasets"], gelezen, bewijs, result.text)}
     spec = _parse_spec_from_response(
-        result.text, figures, gebruikt, author, figuurbronnen, periode=figuurperioden, voorbehoud=vast.voorbehoud
+        result.text,
+        figures,
+        gebruikt,
+        author,
+        figuurbronnen,
+        periode=figuurperioden,
+        voorbehoud=[*vast.voorbehoud, *tabelvoorbehoud],
+        tabellen=tabellen,
     )
     # Na de controles: "ten minste" bij een getal dat in een stap of berekening een ondergrens is (#1482).
     stappen = list(getattr(result, "tool_results", None) or [])
@@ -401,8 +447,13 @@ async def _genereer(
     spec.bronnen = [*spec.bronnen, *(b for b in bewijsbronnen(bewijs, result.text) if b not in spec.bronnen)]
     keys = [ds["data_key"] for ds in gebruikt["datasets"] if ds.get("data_key")]
     spec.manifest = manifest.bouw(
-        model or MODEL, keys, model_versie=getattr(result, "model_versie", None), username=session.get("username")
+        model or MODEL,
+        keys,
+        model_versie=getattr(result, "model_versie", None),
+        username=session.get("username"),
+        vorm=vorm,
     )
+    spec.vorm = vorm
     # Wat gevraagd was, in de woorden van de gebruiker: de bevestigde vraag, anders de laatste vraag eerst (#734).
     onderwerp = str(context.get("topic") or "")
     vragen = [onderwerp] if context.get("bevestigd") else [*reversed(gebruikersvragen(session)), onderwerp]
@@ -492,6 +543,7 @@ def _parse_spec_from_response(
     met_voorbehoud: bool = True,
     periode: list[tuple[int, int] | None] | None = None,
     voorbehoud: list[str] | None = None,
+    tabellen: list[rapportselectie.ChatTabel] | None = None,
 ) -> ReportSpec:
     """Parse the LLM response into a ReportSpec.
 
@@ -501,6 +553,9 @@ def _parse_spec_from_response(
     in `generate` zet het uit. `periode` is per figuur de periode van haar rijen (startjaren): de titel noemt die (#893).
     `voorbehoud` zijn regels uit code die erachter komen, zoals een figuur die niet terugkwam (#993). De figuren
     blijven zoals ze in het gesprek waren: geen bijsnijden op een periode uit een titel (#385 gold voor eigen figuren).
+    `tabellen` zijn de tabellen uit het gesprek die de controle doorstonden (#1535): kop, rijen en bron komen uit code,
+    ongewijzigd; van het model alleen per tabel een titel en een toelichting (`tabellen` in zijn JSON, in dezelfde
+    volgorde).
     """
     spec_data: dict = {}
     with contextlib.suppress(json.JSONDecodeError, ValueError):
@@ -532,6 +587,22 @@ def _parse_spec_from_response(
             }
         )
 
+    ruw = spec_data.get("tabellen")
+    tab_meta: list = ruw if isinstance(ruw, list) else []
+    spec_tabellen: list[dict] = []
+    for idx, tabel in enumerate(tabellen or []):
+        meta = tab_meta[idx] if idx < len(tab_meta) and isinstance(tab_meta[idx], dict) else {}
+        spec_tabellen.append(
+            {
+                "titel": in_je_vorm(str(meta.get("titel") or "").strip()) or f"Tabel {idx + 1}",
+                "toelichting": _in_vorm(str(meta.get("toelichting") or "").strip()),
+                # Cel voor cel zoals in de chat: geen je-vorm of getalnotatie, ook "≥" en "ten minste" blijven (#1482).
+                "kop": list(tabel.kop),
+                "rijen": [list(rij) for rij in tabel.rijen],
+                "bron": "; ".join(tabel.bronnen),
+            }
+        )
+
     # De modeltekst in de je-vorm (#536); de onderzoeksvraag en de titel citeren de gebruiker en blijven.
     beantwoordt = _lijst_in_je_vorm(spec_data.get("beantwoordt") or [])
     beantwoordt_niet = _lijst_in_je_vorm(spec_data.get("beantwoordt_niet") or [])
@@ -556,6 +627,10 @@ def _parse_spec_from_response(
             conclusie,
             *map(str, beantwoordt),
             *(f"{v['titel']} {v['toelichting']} {v['figure_json']}" for v in visualisaties),
+            *(
+                f"{t['titel']} {t['toelichting']}\n{tabel.tekst}"
+                for t, tabel in zip(spec_tabellen, tabellen or [], strict=True)
+            ),
         ]
     )
     # Na de rapporttekst: het voorbehoud is geen modeltekst en haalt geen definitie binnen.
@@ -580,6 +655,7 @@ def _parse_spec_from_response(
         beantwoordt_niet=beantwoordt_niet,
         conclusie=conclusie,
         visualisaties=visualisaties,
+        tabellen=spec_tabellen,
         bronnen=bronnen,
         auteur=(author or "").strip(),
         datum=_nl_datum(),

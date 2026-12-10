@@ -321,20 +321,21 @@ def _cel_vlak(cel, hex_kleur: str) -> None:
     )
 
 
-def _tabel(doc) -> None:
-    """Een pipetabel uit de conclusie: een kopregel (roze, herhaald op elke pagina) en de rijen, met elk aantal
-    kolommen ({%tc for %}; docxtpl past het raster daarna aan)."""
+def _tabel(doc, naam: str = "blok") -> None:
+    """Een pipetabel uit de conclusie, of een tabel uit het gesprek (#1535; `naam` is de lusvariabele): een kopregel
+    (roze, herhaald op elke pagina) en de rijen, met elk aantal kolommen ({%tc for %}; docxtpl past het raster daarna
+    aan)."""
     tabel = doc.add_table(rows=4, cols=3)
     tabel.style = doc.styles["Table Grid"]
     rijen = tabel.rows
-    for rij, bron in ((rijen[0], "blok.kop"), (rijen[2], "rij")):
+    for rij, bron in ((rijen[0], f"{naam}.kop"), (rijen[2], "rij")):
         rij.cells[0].text = f"{{%tc for cel in {bron} %}}"
         rij.cells[1].paragraphs[0].add_run("{{r cel }}")
         rij.cells[2].text = "{%tc endfor %}"
     _cel_vlak(rijen[0].cells[1], ROZE)
     kopregel = rijen[0]._tr.get_or_add_trPr()
     kopregel.append(OxmlElement("w:tblHeader"))
-    rijen[1].cells[0].text = "{%tr for rij in blok.rijen %}"
+    rijen[1].cells[0].text = f"{{%tr for rij in {naam}.rijen %}}"
     rijen[3].cells[0].text = "{%tr endfor %}"
     # De volle breedte van de tekstkolom, verdeeld over de kolommen die er na het renderen zijn: geen vaste celbreedte.
     for tcw in tabel._tbl.iter(qn("w:tcW")):
@@ -342,6 +343,26 @@ def _tabel(doc) -> None:
     tblw = tabel._tbl.tblPr.find(qn("w:tblW"))
     tblw.set(qn("w:type"), "pct")
     tblw.set(qn("w:w"), "5000")
+
+
+def _tabellen(doc) -> None:
+    """De tabellen uit het gesprek (#1535): per tabel een titel, de tabel, de bronregel en de toelichting."""
+    _codes(
+        doc, "{%p if tabellen %}", ("Tabellen", "Heading 2"), "{%p for t in tabellen %}", ("{{ t.titel }}", "Heading 3")
+    )
+    _tabel(doc, "t")
+    _codes(
+        doc,
+        "",
+        "{%p if t.bron %}",
+        ("{{ t.bron }}", "Grafiekregel"),
+        "{%p endif %}",
+        "{%p if t.toelichting %}",
+        ("{{ t.toelichting }}", "Toelichting"),
+        "{%p endif %}",
+        "{%p endfor %}",
+        "{%p endif %}",
+    )
 
 
 def _conclusie(doc) -> None:
@@ -370,14 +391,22 @@ def _inhoud(doc) -> None:
         ("{{ onderzoeksvraag }}", "Onderzoeksvraag"),
         "{%p endif %}",
     )
+    # De secties in de volgorde van de rapportvorm (#997, `volgorde` uit render.py): één lus, één tak per sectie.
+    _codes(doc, "{%p for sectie in volgorde %}", "{%p if sectie == 'reikwijdte' %}")
     _codes(doc, "{%p if beantwoordt or beantwoordt_niet %}", ("Reikwijdte", "Heading 2"))
     _lijst(doc, "Wat dit rapport wel beantwoordt", "beantwoordt", kopstijl="Heading 3")
     _lijst(doc, "Wat dit rapport niet beantwoordt", "beantwoordt_niet", kopstijl="Heading 3")
-    _codes(doc, "{%p endif %}")
+    _codes(doc, "{%p endif %}", "{%p elif sectie == 'definities' %}")
     _definities(doc)
+    _codes(doc, "{%p elif sectie == 'visualisaties' %}")
     _visualisaties(doc)
+    _codes(doc, "{%p elif sectie == 'tabellen' %}")
+    _tabellen(doc)
+    _codes(doc, "{%p elif sectie == 'conclusie' %}")
     _conclusie(doc)
+    _codes(doc, "{%p elif sectie == 'bronnen' %}")
     _lijst(doc, "Bronnen", "bronnen", stijl="List Number")
+    _codes(doc, "{%p endif %}", "{%p endfor %}")
     _lijst(doc, "Herkomst", "herkomst", stijl="Herkomst")
 
 

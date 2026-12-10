@@ -1083,6 +1083,16 @@
         "formulier": { "niet_aanbevolen": ["^(één|een|1) (hogeschool|instelling|plaats|opleiding|studie)\\b", "vrije? (antwoord|invoer)", "\\bnoem\\b", "\\btyp\\b"] },
         "must_not_mention": ["in het vrije antwoord"]
       }
+    },
+    {
+      "label": "rapport-tabel-ontwikkeling-bestuurder",
+      "message": "Ik zit in het college van bestuur van de Radboud Universiteit. Hoe hebben de instroom (eerstejaars wo-bachelor) en het totaal aantal ingeschreven studenten zich de afgelopen 5 jaar ontwikkeld, vergeleken met landelijk? Zet de ontwikkeling in een tabel per studiejaar.",
+      "instelling": "Radboud Universiteit Nijmegen",
+      "description": "#1535 (persona-audit 09-12, p6-B4): het chatantwoord heeft een tabel 'Ontwikkeling' van 5 rijen (2021/22 t/m 2025/26: eerstejaars, ingeschreven, landelijk) die als tabel uit het gesprek mee mag naar het rapport. Deze case toetst alleen dat het antwoord die tabel per studiejaar heeft; de keuze, de controle van elke cel en de weergave in het rapport toetst de deterministische test tests/test_rapport_tabellen.py. Hoort bij de release-eval, niet live gemeten in de MR",
+      "expected": {
+        "datasets": ["duo:p02ho1ejrs", "duo:p01hoinges"],
+        "must_mention": ["\\|\\s*2021/(20)?22\\s*\\|", "\\|\\s*2025/(20)?26\\s*\\|", "Radboud"]
+      }
     }
   ]
 }

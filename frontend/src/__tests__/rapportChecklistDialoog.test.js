@@ -48,7 +48,8 @@ afterEach(async () => {
   delete window.matchMedia
 })
 
-const set = () => container.querySelector('fieldset')
+// De checklist; de keuze van de vorm (#997) is een eigen fieldset.
+const set = () => container.querySelector('fieldset.rapport-keuze-set')
 const vakjes = () => [...container.querySelectorAll('input[type="checkbox"]')]
 const genereer = () => [...container.querySelectorAll('button')].find(b => b.textContent === 'Maak')
 const veld = () => container.querySelector('textarea')
@@ -107,7 +108,7 @@ describe('de checklist in de dialoog (#908)', () => {
     expect(container.querySelector('summary').textContent).toBe('Vragen in het rapport: 2 van 3')
     await klik(genereer())
 
-    expect(onGenereer).toHaveBeenCalledExactlyOnceWith(VOORSTEL, [1, 3], [])
+    expect(onGenereer).toHaveBeenCalledExactlyOnceWith(VOORSTEL, { vorm: 'uitgebreid', beurten: [1, 3], figuren: [] })
   })
 
   it('alles aan stuurt alle beurten mee (de server leest dat als het hele gesprek)', async () => {
@@ -115,7 +116,7 @@ describe('de checklist in de dialoog (#908)', () => {
 
     await klik(genereer())
 
-    expect(onGenereer).toHaveBeenCalledExactlyOnceWith(VOORSTEL, [1, 2, 3], [])
+    expect(onGenereer).toHaveBeenCalledExactlyOnceWith(VOORSTEL, { vorm: 'uitgebreid', beurten: [1, 2, 3], figuren: [] })
   })
 
   it('een beurt weer aanzetten kan', async () => {
@@ -144,7 +145,7 @@ describe('de checklist in de dialoog (#908)', () => {
     expect(container.querySelector('[role="alert"]')).toBeNull()
     expect(genereer().hasAttribute('aria-disabled')).toBe(false)
     await klik(genereer())
-    expect(onGenereer).toHaveBeenCalledExactlyOnceWith(VOORSTEL, [1], [])
+    expect(onGenereer).toHaveBeenCalledExactlyOnceWith(VOORSTEL, { vorm: 'uitgebreid', beurten: [1], figuren: [] })
   })
 
   it('Enter in het veld genereert met de gekozen beurten', async () => {
@@ -152,7 +153,7 @@ describe('de checklist in de dialoog (#908)', () => {
     await klik(vakjes()[2])
 
     await act(async () => { veld().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })) })
-    expect(onGenereer).toHaveBeenCalledExactlyOnceWith(VOORSTEL, [1, 2], [])
+    expect(onGenereer).toHaveBeenCalledExactlyOnceWith(VOORSTEL, { vorm: 'uitgebreid', beurten: [1, 2], figuren: [] })
   })
 
   it('het veld wordt niet herschreven door de keuze', async () => {
@@ -210,7 +211,7 @@ describe('het voorstel volgt de keuze (#1522)', () => {
     expect(veld().value).toBe(ITEMS[0].vraag)
 
     await klik(genereer())
-    expect(onGenereer).toHaveBeenCalledExactlyOnceWith(ITEMS[0].vraag, [1, 3], [])
+    expect(onGenereer).toHaveBeenCalledExactlyOnceWith(ITEMS[0].vraag, { vorm: 'uitgebreid', beurten: [1, 3], figuren: [] })
   })
 
   it('volgt de checklist die binnenkomt nadat de dialoog openging', async () => {
@@ -231,7 +232,7 @@ describe('het voorstel volgt de keuze (#1522)', () => {
 
     expect(veld().value).toBe('Mijn eigen vraag')
     await klik(genereer())
-    expect(onGenereer).toHaveBeenCalledExactlyOnceWith('Mijn eigen vraag', [3], [])
+    expect(onGenereer).toHaveBeenCalledExactlyOnceWith('Mijn eigen vraag', { vorm: 'uitgebreid', beurten: [3], figuren: [] })
   })
 
   it('een leeggemaakt veld blijft leeg', async () => {
@@ -253,7 +254,7 @@ describe('zonder keuze te maken (#908)', () => {
 
     expect(set()).toBeNull()
     await klik(genereer())
-    expect(onGenereer).toHaveBeenCalledExactlyOnceWith(VOORSTEL, undefined)
+    expect(onGenereer).toHaveBeenCalledExactlyOnceWith(VOORSTEL, { vorm: 'uitgebreid' })
   })
 
   it('tijdens het laden wacht Genereer, met een melding', async () => {
@@ -271,7 +272,7 @@ describe('zonder keuze te maken (#908)', () => {
     expect(container.querySelector('[role="status"]').textContent)
       .toBe('De vragen met data konden niet worden opgehaald. Het rapport gebruikt het hele gesprek, zonder figuren.')
     await klik(genereer())
-    expect(onGenereer).toHaveBeenCalledExactlyOnceWith(VOORSTEL, undefined)
+    expect(onGenereer).toHaveBeenCalledExactlyOnceWith(VOORSTEL, { vorm: 'uitgebreid' })
   })
 
   it('de lijst die na het openen binnenkomt staat ook helemaal aan', async () => {
@@ -307,7 +308,7 @@ describe('figuren in de checklist (#993)', () => {
     expect(container.querySelector('summary').textContent).toBe('Vragen in het rapport: 3 van 3 · figuren: 3 van 3')
     // Het rapport tekent zelf niets meer (besluit 18-11): de dialoog zegt dat alleen de aangevinkte figuren meegaan.
     expect(container.textContent)
-      .toContain('Het rapport toont alleen de aangevinkte figuren uit het gesprek en tekent er zelf geen.')
+      .toContain('Het rapport toont alleen de aangevinkte figuren en tabellen uit het gesprek en tekent er zelf geen.')
   })
 
   it('zonder figuren in het gesprek noemt de dialoog geen figuren', async () => {
@@ -322,7 +323,7 @@ describe('figuren in de checklist (#993)', () => {
 
     await klik(genereer())
 
-    expect(onGenereer).toHaveBeenCalledExactlyOnceWith(VOORSTEL, [1, 2, 3], ['f1', 'f3'])
+    expect(onGenereer).toHaveBeenCalledExactlyOnceWith(VOORSTEL, { vorm: 'uitgebreid', beurten: [1, 2, 3], figuren: ['f1', 'f3'] })
   })
 
   it('een vraag uit zet haar figuren uit', async () => {
@@ -331,7 +332,7 @@ describe('figuren in de checklist (#993)', () => {
 
     expect(figuurvakjes().map(v => v.checked)).toEqual([false, false, true])
     await klik(genereer())
-    expect(onGenereer).toHaveBeenCalledExactlyOnceWith(VOORSTEL, [2, 3], ['f3'])
+    expect(onGenereer).toHaveBeenCalledExactlyOnceWith(VOORSTEL, { vorm: 'uitgebreid', beurten: [2, 3], figuren: ['f3'] })
   })
 
   it('een figuur aan zet haar vraag weer aan', async () => {
@@ -343,7 +344,7 @@ describe('figuren in de checklist (#993)', () => {
 
     expect(vraagvakjes()[2].checked).toBe(true)
     await klik(genereer())
-    expect(onGenereer).toHaveBeenCalledExactlyOnceWith(VOORSTEL, [1, 2, 3], ['f1', 'f2', 'f3'])
+    expect(onGenereer).toHaveBeenCalledExactlyOnceWith(VOORSTEL, { vorm: 'uitgebreid', beurten: [1, 2, 3], figuren: ['f1', 'f2', 'f3'] })
   })
 
   it('één vraag met een figuur is al een keuze', async () => {
@@ -351,7 +352,7 @@ describe('figuren in de checklist (#993)', () => {
 
     expect(set()).not.toBeNull()
     await klik(genereer())
-    expect(onGenereer).toHaveBeenCalledExactlyOnceWith(VOORSTEL, [3], ['f3'])
+    expect(onGenereer).toHaveBeenCalledExactlyOnceWith(VOORSTEL, { vorm: 'uitgebreid', beurten: [3], figuren: ['f3'] })
   })
 
   it('meer dan vier figuren kan niet worden verstuurd, en de melding zegt het', async () => {
@@ -369,7 +370,7 @@ describe('figuren in de checklist (#993)', () => {
     await klik(figuurvakjes()[4])
     expect(container.querySelector('[role="alert"]')).toBeNull()
     await klik(genereer())
-    expect(onGenereer).toHaveBeenCalledExactlyOnceWith(VOORSTEL, [1], ['a', 'b', 'c', 'd'])
+    expect(onGenereer).toHaveBeenCalledExactlyOnceWith(VOORSTEL, { vorm: 'uitgebreid', beurten: [1], figuren: ['a', 'b', 'c', 'd'] })
   })
 
   it('op een telefoon staat de lijst open zolang er te veel figuren aan staan', async () => {
@@ -441,7 +442,7 @@ describe('restpunten van de checklist (#1045)', () => {
 
     expect(vraagvakjes().map(v => v.checked)).toEqual([true, true, true])
     await klik(genereer())
-    expect(onGenereer).toHaveBeenCalledExactlyOnceWith(VOORSTEL, [1, 2, 3], ['samen'])
+    expect(onGenereer).toHaveBeenCalledExactlyOnceWith(VOORSTEL, { vorm: 'uitgebreid', beurten: [1, 2, 3], figuren: ['samen'] })
   })
 
   it('de meegetrokken beurt zegt voor welke figuur ze nodig is, alleen zolang die figuur aanstaat', async () => {
@@ -462,7 +463,7 @@ describe('restpunten van de checklist (#1045)', () => {
 
     expect(figuurvakjes()[0].checked).toBe(false)
     await klik(genereer())
-    expect(onGenereer).toHaveBeenCalledExactlyOnceWith(VOORSTEL, [2, 3], [])
+    expect(onGenereer).toHaveBeenCalledExactlyOnceWith(VOORSTEL, { vorm: 'uitgebreid', beurten: [2, 3], figuren: [] })
   })
 
   it('een ouder antwoord zonder beurten bij de figuur valt terug op haar eigen beurt', async () => {
@@ -571,7 +572,7 @@ describe('grafiektype per figuur (#996)', () => {
 
     await klik(genereer())
 
-    expect(onGenereer).toHaveBeenCalledExactlyOnceWith(VOORSTEL, [1, 2, 3], ['f1', 'f2', 'f3'])
+    expect(onGenereer).toHaveBeenCalledExactlyOnceWith(VOORSTEL, { vorm: 'uitgebreid', beurten: [1, 2, 3], figuren: ['f1', 'f2', 'f3'] })
   })
 
   it('een ander type gaat mee, alleen voor de figuren die anders zijn', async () => {
@@ -581,7 +582,7 @@ describe('grafiektype per figuur (#996)', () => {
     await klik(genereer())
 
     expect(keuzes()[1].value).toBe('bar')
-    expect(onGenereer).toHaveBeenCalledExactlyOnceWith(VOORSTEL, [1, 2, 3], ['f1', 'f2', 'f3'], { f2: 'bar' })
+    expect(onGenereer).toHaveBeenCalledExactlyOnceWith(VOORSTEL, { vorm: 'uitgebreid', beurten: [1, 2, 3], figuren: ['f1', 'f2', 'f3'], soorten: { f2: 'bar' } })
   })
 
   it('terug naar het type uit de chat, of de figuur uit: dan gaat het type niet mee', async () => {
@@ -593,7 +594,7 @@ describe('grafiektype per figuur (#996)', () => {
     await klik(figuurvakjes()[1])
     await klik(genereer())
 
-    expect(onGenereer).toHaveBeenCalledExactlyOnceWith(VOORSTEL, [1, 2, 3], ['f1', 'f3'])
+    expect(onGenereer).toHaveBeenCalledExactlyOnceWith(VOORSTEL, { vorm: 'uitgebreid', beurten: [1, 2, 3], figuren: ['f1', 'f3'] })
   })
 
   it('een type dat niet in de opties staat, gaat nooit mee', async () => {
@@ -602,7 +603,7 @@ describe('grafiektype per figuur (#996)', () => {
     await kies(keuzes()[0], 'pie')
     await klik(genereer())
 
-    expect(onGenereer).toHaveBeenCalledExactlyOnceWith(VOORSTEL, [1, 2, 3], ['f1', 'f2', 'f3'])
+    expect(onGenereer).toHaveBeenCalledExactlyOnceWith(VOORSTEL, { vorm: 'uitgebreid', beurten: [1, 2, 3], figuren: ['f1', 'f2', 'f3'] })
   })
 })
 

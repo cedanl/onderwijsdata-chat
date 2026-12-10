@@ -202,6 +202,31 @@ describe('de gekozen beurten meesturen (#908)', () => {
 
     expect(rapportFrame(ws)).toEqual({ action: 'generate_report', author: 'tester', onderzoeksvraag: 'Mijn vraag' })
   })
+
+  it('de gekozen vorm gaat mee (#997), ook zonder checklist', async () => {
+    const ws = await mount()
+
+    await act(async () => { chat.generateReport('tester', 'Mijn vraag', undefined, undefined, undefined, { vorm: 'kort' }) })
+
+    expect(rapportFrame(ws)).toEqual({ action: 'generate_report', author: 'tester', onderzoeksvraag: 'Mijn vraag', vorm: 'kort' })
+  })
+
+  it('de gekozen tabellen gaan mee als ids (#1535); geen gekozen tabel, geen veld', async () => {
+    const ws = await mount()
+
+    await act(async () => { chat.generateReport('tester', 'Mijn vraag', [1], [], undefined, { vorm: 'uitgebreid', tabellen: ['t1-1-a'] }) })
+    expect(rapportFrame(ws)).toEqual({
+      action: 'generate_report', author: 'tester', onderzoeksvraag: 'Mijn vraag', beurten: [1], figuren: [], vorm: 'uitgebreid',
+      tabellen: ['t1-1-a'],
+    })
+  })
+
+  it('zonder gekozen tabel gaat er geen tabelveld mee', async () => {
+    const ws = await mount()
+
+    await act(async () => { chat.generateReport('tester', 'Mijn vraag', [1], [], undefined, { vorm: 'kort', tabellen: [] }) })
+    expect(rapportFrame(ws)).not.toHaveProperty('tabellen')
+  })
 })
 
 describe('de helpers (#908)', () => {

@@ -130,12 +130,19 @@ def _catalogus() -> str:
     return catalogus_digest()
 
 
-def bouw(model: str, data_keys, model_versie: str | None = None, username: str | None = None) -> dict:
+def bouw(
+    model: str,
+    data_keys,
+    model_versie: str | None = None,
+    username: str | None = None,
+    vorm: str | None = None,
+) -> dict:
     """Het manifest van één antwoord of rapport.
 
     `model` is wat de app koos, `model_naam` hoe de gebruiker het kent; `model_versie` is wat de
     provider terugmeldde (bijv. een gedateerde modelnaam) en staat erbij zodra hij afwijkt. Of data herladen is,
-    geldt voor `username` (#788).
+    geldt voor `username` (#788). `vorm` is de rapportvorm die de gebruiker koos (kort of uitgebreid, #997): zo is te
+    zien waarom een rapport kort is. Een antwoord heeft geen vorm; dan blijft de sleutel weg.
     """
     m = {
         "model": model,
@@ -150,6 +157,8 @@ def bouw(model: str, data_keys, model_versie: str | None = None, username: str |
     }
     if model_versie and model_versie != model:
         m["model_versie"] = model_versie
+    if vorm:
+        m["vorm"] = vorm
     # Zonder GIT_COMMIT (lokaal) blijft de sleutel weg: de leesregel zegt dan niets, geen "onbekend" (#1123).
     if commit := korte_commit(Config.GIT_COMMIT):
         m["commit"] = commit
