@@ -231,7 +231,7 @@ describe('vaste kop en eerste kolom (#1525)', () => {
     expect(css).toMatch(/\.tabel-scroll--vast tbody td:first-child \{[^}]*position: sticky;[^}]*left: 0;[^}]*background: var\(--white\)/)
     const print = css.slice(css.indexOf('@media print {'))
     expect(print).toMatch(/\.dashboard-content \.tabel-scroll--vast \{[^}]*max-height: none;/)
-    expect(print).toMatch(/\.dashboard-content \.tabel-scroll--vast :is\(th, td\) \{[^}]*position: static;/)
+    expect(print).toMatch(/\.dashboard-content \.tabel-scroll--vast :is\(thead th, tbody td:first-child\) \{[^}]*position: static;/)
   })
 })
 

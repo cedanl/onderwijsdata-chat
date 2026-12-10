@@ -1619,7 +1619,7 @@ html.dark .db-momentopname--verouderd { background: rgba(180, 83, 9, 0.25); bord
   /* Op papier plakt niets (#1525): geen maximale hoogte, de kop herhaalt per pagina via table-header-group en de
      eerste kolom staat gewoon. */
   .dashboard-content .tabel-scroll--vast { max-height: none; }
-  .dashboard-content .tabel-scroll--vast :is(th, td) { position: static; box-shadow: none; }
+  .dashboard-content .tabel-scroll--vast :is(thead th, tbody td:first-child) { position: static; box-shadow: none; }
   .dashboard-content .tabel-scroll table { font-size: 8pt !important; }
   .dashboard-content .tabel-scroll :is(th, td) { white-space: normal !important; padding: 3px 4px !important; }
   .dashboard-content .tabel-scroll thead { display: table-header-group; }
