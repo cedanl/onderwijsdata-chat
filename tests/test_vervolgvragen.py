@@ -1289,3 +1289,89 @@ def test_een_eerder_getoonde_vraag_komt_ook_met_de_instelling_erin_niet_terug(mo
     gekozen = vervolgvragen.kies(steps, telvraag.vraag, [_ZONDER_ALBEDA[0]], afbakening=telvraag)
 
     assert gekozen == ["Wat is de meest voorkomende vooropleiding bij mbo-instromers bij Albeda?"]
+
+
+# --- een deelcategorie "Totaal niet in onderwijs" is geen totaal (#1479) ---
+
+_NIET_IN_ONDERWIJS = vervolgvragen.SCHEIDING.join(
+    [
+        "Perioden: 2024/'25 naar 2025/'26",
+        "Sectorkamer: Sectorkamer zorg, welzijn en sport",
+        "OnderwijspositieBasisjaar: Mbo zonder diploma (excl.extranei)",
+        "PositieInVolgendStudiejaar: Totaal niet in onderwijs",
+    ]
+)
+
+
+def test_totaal_niet_in_onderwijs_blijft_in_de_selectiedelen():
+    jaren, delen = vervolgvragen._selectiedelen(_NIET_IN_ONDERWIJS)
+    assert jaren == {2024, 2025}
+    assert delen == [
+        "Sectorkamer zorg, welzijn en sport",
+        "Mbo zonder diploma (excl.extranei)",
+        "Totaal niet in onderwijs",
+    ]
+
+
+@pytest.mark.parametrize(
+    "waarde",
+    [
+        "Totaal",
+        "Totaal mannen en vrouwen",
+        "Totaal leeftijd",
+        "Opleidingsfase totaal",
+        "Totaal mbo (incl. extranei)",
+        "Totaal met of zonder uitkering",
+        "Totaal met en zonder inkomsten",
+        "Totaal wel/niet onderwijsvolgend",
+    ],
+)
+def test_een_echt_totaal_valt_nog_weg(waarde):
+    assert vervolgvragen._selectiedelen(f"Perioden: 2024/'25 · Dimensie: {waarde}") == ({2024}, [])
+
+
+@pytest.mark.parametrize(
+    "waarde", ["Totaal in onderwijs", "Totaal niet-internationale studenten", "Totaal met een of meerdere uitkeringen"]
+)
+def test_een_totaal_over_een_deelcategorie_blijft(waarde):
+    assert vervolgvragen._selectiedelen(f"Perioden: 2024/'25 · Dimensie: {waarde}") == ({2024}, [waarde])
+
+
+def test_de_contextknop_noemt_niet_in_onderwijs():
+    meta = KeyMeta(bron="cbs", dataset="85519NED", schooljaren=_JAREN, kolomtitels={"Studenten_1": "Studenten mbo"})
+    cite = _cite(selectie=_NIET_IN_ONDERWIJS, maat="Studenten_1", data_key="cbs:85519NED:x")
+    vragen = vervolgvragen.kandidaten_uit_context([cite], lambda key: meta)
+    assert vragen and all("niet in onderwijs" in v for v in vragen)
+
+
+# --- geen voorbeeldvraag belooft een significantietoets (#1480) ---
+
+
+def _catalogusvragen(pad) -> list[str]:
+    return [v for record in json.loads(pad.read_text(encoding="utf-8")) for v in record.get("voorbeeldvragen") or []]
+
+
+@pytest.mark.parametrize("naam", ["cbs_datasets_ai.json", "cbs_datasets_enriched.json"])
+@pytest.mark.parametrize("map_", ["data/02-prepared", "src/onderwijsbronnen/cbs/catalogusdata"])
+def test_geen_catalogusvraag_belooft_een_significantietoets(map_, naam):
+    from pathlib import Path
+
+    pad = Path(__file__).parent.parent / "packages/onderwijsbronnen" / map_ / naam
+    vragen = _catalogusvragen(pad)
+    assert vragen
+    assert [v for v in vragen if "significant" in v.casefold()] == []
+
+
+def test_de_herschreven_vragen_staan_in_de_catalogus():
+    vragen = {v for lijst in catalog.voorbeeldvragen().values() for v in lijst}
+    assert "Hoe verschilt de uitstroom naar herkomst?" in vragen
+    assert not any("significant" in v.casefold() for v in vragen)
+
+
+@pytest.mark.parametrize(
+    "vraag",
+    ["Verschilt uitstroom significant naar herkomst?", "Is er een significant verschil tussen mannen en vrouwen?"],
+)
+def test_een_vraag_naar_significantie_is_geen_vervolgknop(vraag):
+    """Een vangnet als een regeneratie van de catalogus zo'n vraag terugbrengt: de chat toetst niet."""
+    assert not vervolgvragen._leesbaar(vraag)

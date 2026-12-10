@@ -25,9 +25,9 @@ laatste kolom zegt wie beslist: **code** (deterministisch) of **model**.
 | 6 | Einde zonder gewoon antwoord: afgebroken, een verduidelijkingskaart, of de loop is uitgeput (dan een vaste tekst met wat al is opgehaald). | `_vroeg_einde` | code |
 | 7 | Blijven alleen zinnen met een ongedekt getal over, dan vervalt alleen die zin, niet het antwoord. | `zonder_ongedekte_zinnen` | code |
 | 8 | Eindtekst: zelfcorrectie naar de redeneerkaart (ook een tabel die het antwoord zelf herziet), bronnen en links uit de toolstappen, vaste teleenheidsregel, regels uit code op één plek in vaste volgorde: de premisse, de kernzin van het model met de voorbehouden erachter in dezelfde alinea, dan de lezing, het uitgangspunt en wat de telling niet meetelt (opent het antwoord met een tabel, kop of lijst, dan alles erboven). | `_eindtekst`, `_met_kopregels`, `agent/telling.py` | code |
-| 9 | Herkomst en publicatie: manifest met model, prompt-, catalogus- en dataversie, vervolgvragen, het label "Vaste maat", het slotbericht naar de gebruiker. | `manifest.bouw`, `log_publicatie`, `vaste_maat`, `_slotbericht` | code (vervolgvragen: uit de catalogus, `agent/vervolgvragen.py`) |
+| 9 | Herkomst en publicatie: manifest met model, prompt-, catalogus- en dataversie, vervolgvragen, het label "Vaste maat", het slotbericht naar de gebruiker. | `manifest.bouw`, `log_publicatie`, `vaste_maat`, `_slotbericht` | code (vervolgvragen: uit de vraagcontext en de catalogus, `agent/vervolgvragen.py`) |
 
-Het model formuleert dus in stap 4; de vervolgvragen in stap 9 kiest code uit de voorbeeldvragen van de catalogus, het model beslist er niets over. Alles waarop een getal, bron of selectie rust,
+Het model formuleert dus in stap 4; de vervolgvragen in stap 9 kiest code, het model beslist er niets over: twee komen uit de vraagcontext en houden de selectie van het geciteerde getal (dezelfde maat en groep, een ander schooljaar of de reeks), de rest uit de voorbeeldvragen van de catalogus. Alles waarop een getal, bron of selectie rust,
 komt uit code. Een rapport heeft eigen poorten in plaats van stap 5 (`agent/report_checks.py`, zie laag 3).
 
 **Het label "Vaste maat".** Rust een antwoord alleen op `get_maat`, dan staat onder de tekst "Vaste maat:

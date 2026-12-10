@@ -1496,15 +1496,20 @@ model als maker (geen `vast`). Tekst die het model vóór de aanroep schreef, ko
 ## Vervolgvragen
 
 Onder elk gewoon antwoord met data zet de app tot drie klikbare vervolgvragen. Dat is geen tool: het model beslist er
-niets over en schrijft zelf geen vervolgvragen. De app (`agent/vervolgvragen.py`) neemt voorbeeldvragen uit de
-catalogus van de datasets die de beurt laadde, om en om per dataset. Een voorbeeldvraag komt alleen in aanmerking als
-de chat haar kan beantwoorden:
+niets over en schrijft zelf geen vervolgvragen. De eerste twee komen uit het antwoord zelf (`agent/vervolgvragen.py`):
+dezelfde maat en selectie als het geciteerde getal, voor het nieuwste schooljaar dat het antwoord niet noemt en als
+ontwikkeling over de jaren. Een totaal in die selectie ("Totaal", "Totaal mannen en vrouwen") valt daarbij weg; een
+deelcategorie als "Totaal niet in onderwijs" blijft, zodat de knop over dezelfde groep gaat. Voor de rest neemt de app
+voorbeeldvragen uit de catalogus van de datasets die de beurt laadde, om en om per dataset. Een voorbeeldvraag komt
+alleen in aanmerking als de chat haar kan beantwoorden:
 
 - de dataset valt binnen het profiel (mbo, hbo, wo) en de chat kan hem ophalen met `get_*_data`;
 - de vraag staat niet in de eerste persoon ("mijn regio", "onze instelling");
 - ze noemt geen ruwe veldnaam, codewaarde of technische term (`AANGEBODENBOOPLEIDING`, `eindeAanmeldperiode`,
   code `C0001`, "sub-resource") en geen dataset bij zijn ID (`aangeboden-opleidingen`, `85423NED`);
 - ze staat op zichzelf: een sjabloonvraag als "Hoe verhoudt dit zich tot andere jaren?" of "… in de data?" valt af;
+- ze vraagt niet naar significantie ("Verschilt uitstroom significant naar herkomst?"): de chat doet geen
+  statistische toets;
 - ze gaat niet over po, so of vo ("BO-opleidingen", vmbo, havo); bij een vo-bron uit `VO_CONTEXT` blijft een vraag
   over vervolgonderwijs (`opent_vo_context`, dezelfde regel als de zoekpoort: het ho, of doorstroom uit het vo);
 - ze vraagt geen aantal uit een RIO-register: `get_rio_data` levert één pagina en geen totaal;
