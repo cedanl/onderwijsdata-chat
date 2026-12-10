@@ -510,7 +510,11 @@ en het herladen/verversen van oudere gesprekken, maar zit niet meer in de modeli
 
 ## get_cbs_dimension
 
-Haalt de mogelijke waarden op van een dimensie in een CBS-dataset. Handig om te zien welke filterwaarden beschikbaar zijn.
+Haalt de mogelijke waarden op van een dimensie in een CBS-dataset: code → titel en omschrijving. Handig om te zien welke
+filterwaarden beschikbaar zijn. Een code zonder CBS-omschrijving, of met een omschrijving die alleen de titel herhaalt,
+blijft een korte titel (`{"3000": "Mannen"}`); met een omschrijving wordt het `{titel, omschrijving}`, zoals
+`{"T001038": {"titel": "Totaal mannen en vrouwen", "omschrijving": "… (inclusief geslacht onbekend)."}}` (#1494). Bij
+de tijddimensie (Perioden) is het `{titel, status}` met de officiële CBS-status, plus `omschrijving` als die er is.
 
 | Parameter | Type | Beschrijving |
 |-----------|------|-------------|

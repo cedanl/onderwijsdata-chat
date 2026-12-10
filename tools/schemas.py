@@ -258,7 +258,7 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": TOOL_GET_CBS_DIMENSION,
-            "description": "Haal de mogelijke waarden op van een dimensie in een CBS dataset: code → titel. Voor de tijddimensie (Perioden) code → {titel, status} met de officiële CBS-status; er is geen aparte dimensie 'Status'.",
+            "description": "Haal de mogelijke waarden op van een dimensie in een CBS dataset: code → titel en omschrijving. Zonder omschrijving alleen de titel; met een CBS-omschrijving {titel, omschrijving}: lees die, daar staat wat een totaal omvat (zoals 'inclusief geslacht onbekend'). Voor de tijddimensie (Perioden) code → {titel, status} met de officiële CBS-status; er is geen aparte dimensie 'Status'.",
             "parameters": {
                 "type": "object",
                 "properties": {

@@ -64,4 +64,5 @@ def test_get_cbs_dimension_toont_de_volledige_naam():
     ):
         waarden = json.loads(get_cbs_dimension("85421NED", "Studierichting"))
 
-    assert waarden["A010290"] == "04 Recht, administratie, handel en zakelijke dienstverlening"
+    # De omschrijving zegt meer dan de titel en komt dus mee (#1494).
+    assert waarden["A010290"]["titel"] == "04 Recht, administratie, handel en zakelijke dienstverlening"
