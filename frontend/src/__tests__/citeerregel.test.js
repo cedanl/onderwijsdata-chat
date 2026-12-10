@@ -11,7 +11,7 @@ vi.mock('../api', async importOriginal => ({ ...await importOriginal(), fetchVer
 
 import { fetchVersion } from '../api'
 import { Message } from '../components/Message'
-import { PRODUCTNAAM } from '../constants'
+import { PRODUCTNAAM, REPOSITORY_URL } from '../constants'
 import { bewerkingRegel, bronLagen, citeerbaar, citeerDatum, citeerTekst } from '../citeerregel'
 import { vergeetAppVersie } from '../hooks/useAppVersie'
 
@@ -24,6 +24,9 @@ const DUO_BRON = 'DUO · Ingeschrevenen hbo (p01hoinges), versie van 30-10-2026'
 const CBS = { bron: 'cbs', dataset: '85423NED', periodestatus: ['Definitief', 'Voorlopig'], inhoudshash: ['3f2a9c01be77'] }
 const DUO = { bron: 'duo', dataset: 'p01hoinges', peilmoment: 'versie van 30-10-2026', bronhash: ['9e107d9d372bb6826bd81d3542a419d6'] }
 const MANIFEST = { model: 'azure/gpt-4.1', app: '2.8.0', commit: '487d8d3', data_as_of: [CBS, DUO] }
+
+const CODE = 'https://github.com/cedanl/onderwijsdata-chat'
+const CODE_487 = `${CODE}/tree/487d8d3`
 
 const antwoord = (extra = {}) => ({
   id: 1, role: 'assistant', content: 'De HU had **38.000** studenten.', done: true, bronnen: [CBS_BRON], ...extra,
@@ -42,7 +45,7 @@ describe('citeerTekst (#1245)', () => {
     expect(regels[0]).toBe(`${CBS_BRON}, inhoudshash 3f2a9c01be77.`)
     expect(regels[0]).toContain('voorlopig')
     expect(regels[1]).toBe(
-      `Bewerkt met ${PRODUCTNAAM} v2.8.0 (commit 487d8d3), CEDA/Npuls, 26-11-2026; inhoudshash 3f2a9c01be77.`,
+      `Bewerkt met ${PRODUCTNAAM} v2.8.0 (commit 487d8d3), CEDA/Npuls, 26-11-2026; inhoudshash 3f2a9c01be77. ${CODE_487}`,
     )
   })
 
@@ -72,16 +75,16 @@ describe('citeerTekst (#1245)', () => {
     expect(regels[1]).toContain('md5 9e107d9d372bb6826bd81d3542a419d6')
     expect(regels[1]).not.toContain('inhoudshash')
     expect(regels[2]).toBe(`Bewerkt met ${PRODUCTNAAM} v2.8.0 (commit 487d8d3), CEDA/Npuls, 26-11-2026; `
-      + 'inhoudshash 3f2a9c01be77; md5 9e107d9d372bb6826bd81d3542a419d6.')
+      + `inhoudshash 3f2a9c01be77; md5 9e107d9d372bb6826bd81d3542a419d6. ${CODE_487}`)
   })
 
   it('zonder manifest: laag 2 zonder commit, met de versie uit /version als die bekend is', () => {
     const msg = antwoord()
     expect(citeerTekst(msg, { datum: DATUM, versie: '2.8.1' }).split('\n')).toEqual([
       `${CBS_BRON}.`,
-      `Bewerkt met ${PRODUCTNAAM} v2.8.1, CEDA/Npuls, 26-11-2026.`,
+      `Bewerkt met ${PRODUCTNAAM} v2.8.1, CEDA/Npuls, 26-11-2026. ${CODE}`,
     ])
-    expect(bewerkingRegel(msg, { datum: DATUM })).toBe(`Bewerkt met ${PRODUCTNAAM}, CEDA/Npuls, 26-11-2026.`)
+    expect(bewerkingRegel(msg, { datum: DATUM })).toBe(`Bewerkt met ${PRODUCTNAAM}, CEDA/Npuls, 26-11-2026. ${CODE}`)
     expect(bewerkingRegel(msg, { datum: DATUM })).not.toContain('commit')
   })
 
@@ -155,6 +158,52 @@ describe('citeerTekst (#1245)', () => {
   })
 })
 
+// #1544: een bronregel met een link eindigt op die link, en laag 2 op het adres van de code bij de commit van het antwoord;
+// nooit het adres van deze pagina of het gesprek.
+describe('citeerTekst met links (#1544)', () => {
+  const STATLINE = 'https://opendata.cbs.nl/statline/#/CBS/nl/dataset/85423NED/table'
+  // Zoals p4 g1: één CBS-bron met haar link onder het antwoord.
+  const p4g1 = (extra = {}) => antwoord({ manifest: { ...MANIFEST, data_as_of: [CBS] }, bronlinks: { [CBS_BRON]: STATLINE }, ...extra })
+
+  it('een CBS-bronregel met een link eindigt op die link', () => {
+    const [bron, bewerking] = citeerTekst(p4g1(), { datum: DATUM }).split('\n')
+    expect(bron).toBe(`${CBS_BRON}, inhoudshash 3f2a9c01be77. ${STATLINE}`)
+    expect(bron.endsWith(STATLINE)).toBe(true)
+    expect(bewerking).toContain(CODE_487)
+  })
+
+  it('een bronregel zonder link of met een link die geen http(s) is, blijft zoals hij was', () => {
+    const zonder = `${CBS_BRON}, inhoudshash 3f2a9c01be77.`
+    expect(bronLagen(p4g1({ bronlinks: undefined }))).toEqual([zonder])
+    expect(bronLagen(p4g1({ bronlinks: { anders: STATLINE } }))).toEqual([zonder])
+    expect(bronLagen(p4g1({ bronlinks: { [CBS_BRON]: 'javascript:alert(1)' } }))).toEqual([zonder])
+    expect(bronLagen(p4g1({ bronlinks: { [CBS_BRON]: '/api/bron' } }))).toEqual([zonder])
+    expect(bronLagen(p4g1({ bronlinks: 'kapot' }))).toEqual([zonder])
+  })
+
+  it('laag 2 noemt de code bij de commit uit het manifest, zonder commit de repository zelf', () => {
+    expect(bewerkingRegel(p4g1(), { datum: DATUM }).endsWith(` ${CODE_487}`)).toBe(true)
+    const zonderCommit = bewerkingRegel(antwoord({ manifest: { ...MANIFEST, commit: undefined } }), { datum: DATUM })
+    expect(zonderCommit.endsWith(` ${CODE}`)).toBe(true)
+    expect(zonderCommit).not.toContain('/tree/')
+  })
+
+  it('noemt geen adres van deze pagina en geen gespreks-id', () => {
+    const tekst = citeerTekst(p4g1({ conv_id: 'gesprek-7f3a9c', id: 'bericht-42' }), { datum: DATUM })
+    expect(tekst).not.toContain(window.location.origin)
+    expect(tekst).not.toContain(window.location.href)
+    expect(tekst).not.toContain('gesprek-7f3a9c')
+    expect(tekst).not.toContain('bericht-42')
+  })
+
+  it('het adres van de code is gelijk aan repository-code in CITATION.cff', () => {
+    const cff = readFileSync(join(__dirname, '..', '..', '..', 'CITATION.cff'), 'utf8')
+    const code = cff.match(/^repository-code:\s*(.+)$/m)[1].trim().replace(/^["']|["']$/g, '')
+    expect(REPOSITORY_URL).toBe(code)
+    expect(CODE).toBe(code)
+  })
+})
+
 describe('de knop Citeer in het antwoord (#1245)', () => {
   let root
   let container
@@ -208,7 +257,7 @@ describe('de knop Citeer in het antwoord (#1245)', () => {
 
     await act(async () => knop('Citeer').click())
     const tekst = writeText.mock.calls[0][0]
-    expect(tekst.split('\n').at(-1)).toBe(`Bewerkt met ${PRODUCTNAAM} v2.8.1, CEDA/Npuls, 26-11-2026.`)
+    expect(tekst.split('\n').at(-1)).toBe(`Bewerkt met ${PRODUCTNAAM} v2.8.1, CEDA/Npuls, 26-11-2026. ${CODE}`)
     expect(tekst).not.toContain('abcdef12')
     expect(fetchVersion).toHaveBeenCalledTimes(1)
   })

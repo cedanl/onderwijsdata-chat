@@ -5,8 +5,12 @@
 // inhoudshash van een CBS- of RIO-tabel (#715) en "voorlopig" bij voorlopige CBS-cijfers (#1097). Laag 2: de
 // bewerking, met de productnaam uit constants.js (#1183), de appversie en de commit uit het manifest.
 // Alleen velden uit het bericht en de appversie; geen nieuwe API (#1245).
-import { PRODUCTNAAM } from './constants'
+// Een bronregel met een link (`bronlinks`, dezelfde als onder het antwoord) eindigt op die link, en laag 2 op het
+// adres van de code bij die commit (#1544), zoals APA een URL achteraan zet. Nooit het adres van deze pagina of een
+// gespreks-id: die zijn niet openbaar en verschillen per omgeving.
+import { PRODUCTNAAM, REPOSITORY_URL } from './constants'
 import { bronnenTekst } from './answerBlocks'
+import { bronLink } from './bronLink'
 
 export const ORGANISATIE = 'CEDA/Npuls'
 
@@ -75,18 +79,25 @@ function eigenMd5(regel, d) {
   return md5.length === 1 ? md5 : []
 }
 
-// Laag 1: per bronregel één regel.
+// Laag 1: per bronregel één regel, met de link van de bron erachter als de server er een gaf (alleen http(s)).
 export function bronLagen(msg) {
   const dataAsOf = Array.isArray(msg?.manifest?.data_as_of) ? msg.manifest.data_as_of : []
   return bronnenTekst(msg?.bronnen).map(bron => {
     const regel = zonderPunt(bron)
     const extra = aanvulling(regel, datasetsIn(regel, dataAsOf))
-    return `${regel}${extra.length ? `, ${extra.join(', ')}` : ''}.`
+    const link = bronLink(msg?.bronlinks, bron)
+    return `${regel}${extra.length ? `, ${extra.join(', ')}` : ''}.${link ? ` ${link}` : ''}`
   })
 }
 
+// Het adres van de code: bij de commit van het antwoord, anders de repository zelf.
+export function codeUrl(commit) {
+  return commit ? `${REPOSITORY_URL}/tree/${encodeURIComponent(commit)}` : REPOSITORY_URL
+}
+
 // Laag 2: de bewerking. De versie komt uit het manifest (de versie die het antwoord maakte), anders uit /version
-// (`versie`); de commit alleen uit het manifest, want de commit van nu hoeft niet die van het antwoord te zijn.
+// (`versie`); de commit alleen uit het manifest, want de commit van nu hoeft niet die van het antwoord te zijn. Achteraan
+// het adres van de code (codeUrl).
 export function bewerkingRegel(msg, { versie = null, datum = new Date() } = {}) {
   const manifest = msg?.manifest || {}
   const app = typeof manifest.app === 'string' && manifest.app.trim() ? manifest.app.trim()
@@ -101,7 +112,7 @@ export function bewerkingRegel(msg, { versie = null, datum = new Date() } = {}) 
   ].filter(Boolean)
   const versieTekst = app ? ` ${app.startsWith('v') ? app : `v${app}`}` : ''
   return `Bewerkt met ${PRODUCTNAAM}${versieTekst}${commit ? ` (commit ${commit})` : ''}, ${ORGANISATIE}, `
-    + `${citeerDatum(datum)}${hashes.length ? `; ${hashes.join('; ')}` : ''}.`
+    + `${citeerDatum(datum)}${hashes.length ? `; ${hashes.join('; ')}` : ''}. ${codeUrl(commit)}`
 }
 
 // De hele bronvermelding: laag 1 en daaronder laag 2, elke regel apart. Leeg als het antwoord geen bronnen heeft.
