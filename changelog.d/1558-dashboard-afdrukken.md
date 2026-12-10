@@ -5,6 +5,9 @@
   Arbeidsmarkt de gediplomeerden en vacatures per sector en op Opleidingen de overzichtstegels; het bronblok staat in
   beide afdrukken onderaan (#1540).
 - De afdrukbalk heeft twee knoppen: "Afdrukken (kort)" en "Volledig afdrukken" (#1540).
+- Een hoge staafgrafiek met sectornamen staat op papier lager, met de namen op één regel en de letters op
+  schermgrootte. Zo past de korte afdruk van Arbeidsmarkt ook voor een roc met 16 sectoren op 2 pagina's (#1540).
+  Ook een grafiek die nog aan het opbouwen was toen de afdruk begon, staat op papier op zijn nieuwe maat.
 - Een grafiekkaart breekt op papier niet meer tussen kop en grafiek (#1512).
 - "Toon de waarden" staat niet meer op papier, ook niet in de volledige afdruk; op het scherm werkt de waardentabel
   als voorheen (#1513).
