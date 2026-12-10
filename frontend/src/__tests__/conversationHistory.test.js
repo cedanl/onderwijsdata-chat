@@ -166,3 +166,128 @@ describe('conversation history: rename', () => {
     expect(document.activeElement).toBe(gespreksKnop())
   })
 })
+
+// #1533: met 20 gesprekken kostte de lijst 60 Tab-stops (gesprek, Hernoem, Verwijder). Nu is de lijst één stop (roving
+// tabindex): pijl omhoog/omlaag en Home/End kiezen het gesprek, pijl rechts gaat naar zijn actieknoppen.
+describe('conversation history: keyboard (#1533)', () => {
+  const twintig = Array.from({ length: 20 }, (_, i) => ({ id: `c${i + 1}`, title: `Gesprek ${i + 1}`, timestamp: Date.now() }))
+  const knop = id => container.querySelector(`.history-btn[data-conv-id="${id}"]`)
+  const actie = (soort, id) => container.querySelector(`[aria-label="${soort} gesprek Gesprek ${id.slice(1)}"]`)
+  // De elementen van de lijst die Tab bereikt: focusbaar, niet uitgeschakeld en niet uit de tabvolgorde.
+  const tabStops = () => [...container.querySelectorAll('.history-list button, .history-list input, .history-more-btn')]
+    .filter(el => !el.disabled && el.tabIndex >= 0)
+  const toets = (key, el = document.activeElement) => act(async () => {
+    el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+  })
+
+  it('has one Tab stop for twenty conversations, plus "Meer laden"', async () => {
+    await renderHistory({ history: twintig, hasMore: true, onLoadMore: vi.fn() })
+    expect(container.querySelectorAll('.history-btn[data-conv-id]')).toHaveLength(20)
+    expect(tabStops()).toEqual([knop('c1'), moreButton()])
+  })
+
+  it('makes the open conversation the stop', async () => {
+    await renderHistory({ history: twintig, activeId: 'c7' })
+    expect(tabStops()).toEqual([knop('c7')])
+  })
+
+  it('keeps the search field a stop of its own', async () => {
+    await renderHistory({ history: twintig, search: { query: '', setQuery: vi.fn(), results: null } })
+    expect(container.querySelector('input[type="search"]').tabIndex).toBe(0)
+    expect(tabStops()).toEqual([knop('c1')])
+  })
+
+  it('moves with the arrow keys, Home and End, and the stop moves along', async () => {
+    await renderHistory({ history: twintig })
+    await act(async () => { knop('c1').focus() })
+    await toets('ArrowDown')
+    expect(document.activeElement).toBe(knop('c2'))
+    await toets('ArrowDown')
+    await toets('ArrowUp')
+    expect(document.activeElement).toBe(knop('c2'))
+    expect(tabStops()).toEqual([knop('c2')])
+    await toets('End')
+    expect(document.activeElement).toBe(knop('c20'))
+    await toets('ArrowDown')
+    expect(document.activeElement).toBe(knop('c20'))
+    await toets('Home')
+    expect(document.activeElement).toBe(knop('c1'))
+    await toets('ArrowUp')
+    expect(document.activeElement).toBe(knop('c1'))
+    expect(tabStops()).toEqual([knop('c1')])
+  })
+
+  it('stops the page from scrolling on a handled key', async () => {
+    await renderHistory({ history: twintig })
+    await act(async () => { knop('c1').focus() })
+    const ev = new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true })
+    await act(async () => { knop('c1').dispatchEvent(ev) })
+    expect(ev.defaultPrevented).toBe(true)
+  })
+
+  it('reaches Hernoem and Verwijder with arrow right, labelled, and goes back with arrow left', async () => {
+    await renderHistory({ history: twintig })
+    await act(async () => { knop('c3').focus() })
+    await toets('ArrowRight')
+    expect(document.activeElement).toBe(actie('Hernoem', 'c3'))
+    await toets('ArrowRight')
+    expect(document.activeElement).toBe(actie('Verwijder', 'c3'))
+    await toets('ArrowRight')
+    expect(document.activeElement).toBe(actie('Verwijder', 'c3'))
+    // Vanaf een actieknop blijft de lijst één stop: het gesprek zelf.
+    expect(tabStops()).toEqual([knop('c3')])
+    await toets('ArrowLeft')
+    expect(document.activeElement).toBe(actie('Hernoem', 'c3'))
+    await toets('ArrowLeft')
+    expect(document.activeElement).toBe(knop('c3'))
+    await toets('ArrowRight')
+    await toets('ArrowDown')
+    expect(document.activeElement).toBe(knop('c4'))
+  })
+
+  it('tells a screen reader about the arrow keys', async () => {
+    await renderHistory({ history: twintig })
+    const uitleg = document.getElementById(knop('c1').getAttribute('aria-describedby'))
+    expect(uitleg.textContent).toContain('pijl rechts')
+    expect(knop('c1').getAttribute('aria-keyshortcuts')).toBe('ArrowUp ArrowDown Home End ArrowRight')
+  })
+
+  it('deletes from the keyboard', async () => {
+    const onDelete = vi.fn()
+    await renderHistory({ history: twintig, onDelete })
+    await act(async () => { knop('c2').focus() })
+    await toets('ArrowRight')
+    await toets('ArrowRight')
+    await act(async () => { document.activeElement.click() })
+    expect(onDelete).toHaveBeenCalledWith('c2')
+  })
+
+  it('renames from the keyboard and lands back on the conversation, the stop of the list (#776)', async () => {
+    await renderHistory({ history: twintig })
+    await act(async () => { knop('c5').focus() })
+    await toets('ArrowRight')
+    await act(async () => { document.activeElement.click() })
+    await act(async () => { await new Promise(r => setTimeout(r, 0)) })
+    const veld = container.querySelector('.title-edit-input')
+    expect(document.activeElement).toBe(veld)
+    // De pijltjes horen in het veld bij de tekst, niet bij de lijst.
+    const pijl = new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true })
+    await act(async () => { veld.dispatchEvent(pijl) })
+    expect(pijl.defaultPrevented).toBe(false)
+    expect(document.activeElement).toBe(veld)
+    await toets('Escape', veld)
+    expect(document.activeElement).toBe(knop('c5'))
+    expect(tabStops()).toEqual([knop('c5')])
+  })
+
+  it('falls back to the first conversation when the stop is gone from the list', async () => {
+    await renderHistory({ history: twintig })
+    await act(async () => { knop('c4').focus() })
+    await act(async () => {
+      root.render(createElement(ConversationHistory, {
+        history: twintig.filter(c => c.id !== 'c4'), onLoad: vi.fn(), onDelete: vi.fn(), onRename: vi.fn(),
+      }))
+    })
+    expect(tabStops()).toEqual([knop('c1')])
+  })
+})

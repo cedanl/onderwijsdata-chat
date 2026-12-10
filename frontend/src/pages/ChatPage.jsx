@@ -41,6 +41,7 @@ import { GesprekNietBewaard, RapportNietBewaard } from '../components/NietBewaar
 import ScrollToBottom from '../components/ScrollToBottom'
 import useAutoScroll from '../hooks/useAutoScroll'
 import Composer from '../components/Composer'
+import { GESPREK_ID } from '../components/SkipLink'
 import { offersRetryAt } from '../components/ErrorRetry'
 import RunProgress, { countRunSteps, currentRunStep, heavyRun } from '../components/RunProgress'
 import ReportProgress from '../components/ReportProgress'
@@ -845,6 +846,7 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
             onDelete={handleDeleteConversation}
             onRename={handleRenameConversation}
             search={historySearch}
+            activeId={conversationId}
           />
         </aside>
 
@@ -868,7 +870,7 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
           <div className="sr-only" aria-live="polite">
             {busy ? '' : lastAnswerText(messages) || (geopendGesprek && !messages.length ? `Gesprek geopend: ${geopendGesprek}` : '')}
           </div>
-          <div className="chat-messages" ref={messagesContainerRef} role="region" aria-label="Gesprek" tabIndex={-1}>
+          <div className="chat-messages" id={GESPREK_ID} ref={messagesContainerRef} role="region" aria-label="Gesprek" tabIndex={-1}>
             {!hasMessages && (
               <WelcomeScreen instelling={settings.instelling} functie={settings.functie}>
                 {/* The conversation this browser opened last (#603), only if it is one of this account. */}
@@ -1107,9 +1109,15 @@ function GesprekIcoon() {
   )
 }
 
-export function ConversationHistory({ history, hasMore = false, loadingMore = false, openingId = null, onLoadMore, onLoad, onDelete, onRename, search = null }) {
+// De lijst is één Tab-stop (#1533, roving tabindex): met 20 gesprekken waren het er 60 (gesprek, Hernoem, Verwijder).
+// Pijl omhoog/omlaag en Home/End kiezen het gesprek, pijl rechts/links loopt langs zijn actieknoppen. De stop is het
+// gesprek waar de focus het laatst stond, anders het open gesprek (`activeId`), anders het eerste.
+const LIJSTTOETSEN_ID = 'gesprekkenlijst-toetsen'
+
+export function ConversationHistory({ history, hasMore = false, loadingMore = false, openingId = null, onLoadMore, onLoad, onDelete, onRename, search = null, activeId = null }) {
   const [editingId, setEditingId] = useState(null)
   const [editDraft, setEditDraft] = useState('')
+  const [stopId, setStopId] = useState(null)
   const titleInputRef = useRef(null)
   const focusNa = useFocusNaRender()
 
@@ -1145,6 +1153,31 @@ export function ConversationHistory({ history, hasMore = false, loadingMore = fa
   else if (searchActive && !shown.length) searchNote = 'Geen gesprekken gevonden'
   else if (searchActive && search.full) searchNote = `De ${SEARCH_LIMIT} nieuwste treffers staan hier. Maak je zoekterm preciezer om oudere te vinden.`
 
+  const inLijst = id => id != null && shown.some(c => String(c.id) === String(id))
+  const stop = String([stopId, activeId].find(inLijst) ?? shown[0]?.id)
+
+  // Een toets op een gesprek of zijn actieknop; het hernoemveld houdt zijn eigen toetsen.
+  const opToets = (e) => {
+    if (e.target.tagName === 'INPUT') return
+    const rij = e.target.closest('.history-item-row')
+    if (!rij) return
+    const knoppen = [...e.currentTarget.querySelectorAll(GESPREKSKNOP)]
+    const rijKnoppen = [...rij.querySelectorAll('button')]
+    const hier = rijKnoppen.indexOf(e.target)
+    const i = knoppen.indexOf(rij.querySelector(GESPREKSKNOP))
+    const doel = {
+      ArrowDown: knoppen[Math.min(i + 1, knoppen.length - 1)],
+      ArrowUp: knoppen[Math.max(i - 1, 0)],
+      Home: knoppen[0],
+      End: knoppen[knoppen.length - 1],
+      ArrowRight: rijKnoppen[Math.min(hier + 1, rijKnoppen.length - 1)],
+      ArrowLeft: rijKnoppen[Math.max(hier - 1, 0)],
+    }[e.key]
+    if (!doel || i < 0) return
+    e.preventDefault()
+    doel.focus()
+  }
+
   return (
     <div style={{ marginTop: 24 }}>
       <h2 className="sidebar-section-title" style={{ marginBottom: 10 }}>Eerdere gesprekken</h2>
@@ -1159,10 +1192,14 @@ export function ConversationHistory({ history, hasMore = false, loadingMore = fa
         />
       )}
       {searchNote && <p className="history-search-note" role="status">{searchNote}</p>}
-      <div className="history-list">
+      {/* Alleen als beschrijving van de gesprekken (aria-describedby), niet als losse tekst in de leesvolgorde. */}
+      <p id={LIJSTTOETSEN_ID} hidden>
+        Kies een gesprek met pijl omhoog en omlaag; met pijl rechts hernoem of verwijder je het.
+      </p>
+      <div className="history-list" onKeyDown={opToets}>
         {shown.map(conv => (
           <div key={conv.id} className="history-item">
-            <div className="history-item-row">
+            <div className="history-item-row" onFocus={() => setStopId(conv.id)}>
               {editingId === conv.id ? (
                 // While renaming the row is no button: an input inside a <button> is invalid HTML, and browsers
                 // handle its focus and keys differently (#779).
@@ -1188,6 +1225,9 @@ export function ConversationHistory({ history, hasMore = false, loadingMore = fa
                 <button type="button"
                   className="history-btn"
                   data-conv-id={conv.id}
+                  tabIndex={String(conv.id) === stop ? 0 : -1}
+                  aria-describedby={LIJSTTOETSEN_ID}
+                  aria-keyshortcuts="ArrowUp ArrowDown Home End ArrowRight"
                   onClick={() => onLoad(conv)}
                   disabled={openingId !== null}
                   aria-busy={openingId === conv.id}
@@ -1204,6 +1244,7 @@ export function ConversationHistory({ history, hasMore = false, loadingMore = fa
                   className="history-action-icon"
                   title="Hernoemen"
                   aria-label={`Hernoem gesprek ${conv.title}`}
+                  tabIndex={-1}
                   onClick={e => startEditing(conv, e)}
                 >
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -1215,6 +1256,7 @@ export function ConversationHistory({ history, hasMore = false, loadingMore = fa
                   className="history-action-icon history-action-icon-delete"
                   title="Verwijderen"
                   aria-label={`Verwijder gesprek ${conv.title}`}
+                  tabIndex={-1}
                   onClick={e => { e.stopPropagation(); onDelete(conv.id) }}
                 >
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

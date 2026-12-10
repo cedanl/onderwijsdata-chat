@@ -2,6 +2,7 @@ import { useRef, useEffect, useLayoutEffect, useState, useCallback } from 'react
 import ChatInputFooter from './ChatInputFooter'
 import SendNotice from './SendNotice'
 import { MESSAGE_COUNTER_ID } from './MessageCounter'
+import { CHAT_INVOER_ID } from './SkipLink'
 import { messageLengthState } from '../messageLength'
 import { MAX_TEXTAREA_HEIGHT } from '../constants'
 import { persoonsgegevensMelding } from '../persoonsgegevens'
@@ -175,6 +176,7 @@ export default function Composer({
         )}
         <textarea
           ref={textareaRef}
+          id={CHAT_INVOER_ID}
           className="chat-input"
           aria-label="Chatbericht"
           rows={1}

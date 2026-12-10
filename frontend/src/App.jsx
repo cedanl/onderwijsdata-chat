@@ -27,7 +27,7 @@ import { wisPwaCaches } from './pwaCaches'
 import { wisRecent } from './recentBekeken'
 import { NavSlotContext } from './navSlot'
 import { BronnenAan } from './bronnenAan'
-import SkipLink, { MAIN_ID } from './components/SkipLink'
+import SkipLink, { CHAT_INVOER_ID, GESPREK_ID, MAIN_ID } from './components/SkipLink'
 import { useVraagUitLink, wachtVoorgevuldeVraag } from './voorgevuldeVraag'
 import { RunBewaking, useBewaak } from './runBewaking'
 
@@ -342,6 +342,8 @@ function AppShell() {
   return (
     <GeavanceerdContext.Provider value={geavanceerd}>
       <SkipLink />
+      {/* Alleen op de chat, direct na de eerste: daar ligt het invoerveld achter de hele zijbalk (#1533). */}
+      {location.pathname === '/chat' && <SkipLink doelen={[CHAT_INVOER_ID, GESPREK_ID]}>Naar het invoerveld</SkipLink>}
       <Nav
         user={user}
         onLogout={authRequired ? handleLogout : null}
