@@ -16,10 +16,10 @@ from core import actualiteit, brongebruik
 from core.logging_util import foutkenmerk, tekst_kenmerk
 from core.plaatsnaam import plaatsnaam
 from core.sentinels import mask_sentinels
-from tools import duo_bestandskeuze, periode
+from tools import duo_bestandskeuze, mbo_indicatoren, periode
 
 from . import arbeidsmarkt, bronblok, kaart_regio, sbi_koppeling, vacatures_cbs
-from .instellingen import get_adres_lookup, resolve_alias
+from .instellingen import get_adres_lookup, instellingsprofiel, resolve_alias
 from .instellingen import get_all as get_all_instellingen
 
 logger = logging.getLogger(__name__)
@@ -61,6 +61,7 @@ _ONDERDEEL_GEDIPLOMEERDEN = _Onderdeel("Gediplomeerden", "DUO")
 _ONDERDEEL_VACATURES = _Onderdeel("Vacatures (CBS)", "CBS")
 _ONDERDEEL_ROA_SCHOOLVERLATERS = _Onderdeel("Arbeidsmarktpositie schoolverlaters (ROA)", "ROA")
 _ONDERDEEL_ROA_PROGNOSE = _Onderdeel("Arbeidsmarktprognose (ROA)", "ROA")
+_ONDERDEEL_JAARDOCUMENT = _Onderdeel("Jaarresultaat, diplomaresultaat en nieuwe vsv'ers (DUO)", "DUO")
 
 
 class BronNietBeschikbaar(Exception):
@@ -1856,11 +1857,60 @@ def _mbo_dipl_reeks(df_dipl: pd.DataFrame, filter_col: str, filter_val: str) -> 
     return _reeks(_mbo_dipl_lang(rows), "JAAR", "AANTAL")
 
 
-@_dashboardlading
-def load_dashboard_rendement(instelling: str) -> dict:
+def _laad_rendement(instelling: str) -> dict:
     instelling = resolve_alias(instelling)
     result: dict = {"instelling": instelling, "gevonden": False}
     return _poging(_rendement_ho, instelling) or _rendement_mbo(instelling) or result
+
+
+@_dashboardlading
+def load_cohortrendement(instelling: str) -> dict:
+    """De rendementlading zonder het jaardocument: voor de chattool get_rendement_mbo, die alleen de cohortmaat geeft."""
+    return _laad_rendement(instelling)
+
+
+@_dashboardlading
+def load_dashboard_rendement(instelling: str) -> dict:
+    """De rendementlading van Mijn instelling: bij het mbo ook het jaardocument van DUO (#1537)."""
+    result = _laad_rendement(instelling)
+    if result.get("type") == "mbo" and (jaardocument := _jaardocument(result["instelling"])):
+        result["jaardocument"] = jaardocument
+    return result
+
+
+def _jaardocument(instelling: str) -> dict | None:
+    """Jaarresultaat, diplomaresultaat en nieuwe vsv'ers uit DUO's indicatoren per instelling (#1537), uit dezelfde
+    functie als de chattool get_mbo_indicatoren: dezelfde getallen, definities, vergelijkingsgroep en bron.
+
+    De vergelijkingsgroep is de landelijke groep van DUO (alle roc's of alle beroepscolleges), niet de regionale groep
+    van het dashboard. De noot van de tool is een aanwijzing aan het taalmodel en gaat niet mee. Staat de instelling niet
+    in het bestand, dan None zonder gat; laadt het bestand niet, dan None en een gat in `niet_beschikbaar` (#901), en
+    de rest van de rendementlading blijft staan.
+    """
+    try:
+        profiel = instellingsprofiel(instelling)
+        if profiel is None or profiel.get("sector") != "mbo":
+            return None
+        uit = mbo_indicatoren.indicatoren_van(profiel)
+    except Exception as e:
+        oorzaak = e.__cause__ if isinstance(e.__cause__, Exception) else e
+        _niet_beschikbaar(oorzaak, "rendement-mbo: jaardocument niet beschikbaar", onderdeel=_ONDERDEEL_JAARDOCUMENT)
+        return None
+    if uit is None:
+        return None
+    bron = uit["bron"]
+    brongebruik.meld(
+        {
+            "bron": mbo_indicatoren.BRONNAAM,
+            "dataset": mbo_indicatoren.DATASET,
+            "titel": mbo_indicatoren.BRONTITEL,
+            "url": bron["url"],
+            "editie": bron["editie"],
+            "peildatum": bron["peildatum"],
+            "opgehaald_op": actualiteit.nu().isoformat(),
+        }
+    )
+    return {k: v for k, v in uit.items() if k not in ("noot", "dataset")}
 
 
 def _rendement_ho(instelling: str) -> dict | None:

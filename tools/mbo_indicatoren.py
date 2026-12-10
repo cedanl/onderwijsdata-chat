@@ -326,6 +326,8 @@ def _regel(jaar: str, eigen: float | None, groep: float | None, voorlopig: bool)
 
 
 def _uitkomst(profiel: dict, inst: Instelling, e: Editie) -> dict:
+    """De cijfers van één instelling uit één editie: per indicator de reeks met de groepswaarde, de definities, de
+    vergelijkingsgroep en de bron. De chattool en het dashboard Mijn instelling (#1537) lezen allebei deze dict."""
     voorlopig = e.schooljaren.get(VSV, ())[-1:]
 
     def reeks(indicator: str) -> list[dict]:
@@ -372,6 +374,15 @@ def _uitkomst(profiel: dict, inst: Instelling, e: Editie) -> dict:
     return uit
 
 
+def indicatoren_van(profiel: dict) -> dict | None:
+    """De uitkomst van een mbo-instelling (een profiel van `instellingen.instellingsprofiel`) uit de nieuwste editie;
+    None als haar instellingscode niet in het bestand staat. Een onbereikbaar of afwijkend bestand gaat als
+    IndicatorenOnbereikbaar of IndicatorenAfwijkend naar de aanroeper: geen cijfers is beter dan een gok."""
+    gelezen = editie()
+    inst = gelezen.instellingen.get(profiel["instellingscode"])
+    return None if inst is None else _uitkomst(profiel, inst, gelezen)
+
+
 def get_mbo_indicatoren(instelling: str) -> str:
     """Jaarresultaat, diplomaresultaat en nieuwe vsv'ers van een mbo-instelling, met vergelijkingsgroep (#727)."""
     profiel = instellingen.instellingsprofiel(str(instelling or ""))
@@ -387,7 +398,7 @@ def get_mbo_indicatoren(instelling: str) -> str:
             f"in deze app. {ALLEEN_AANBIEDEN}"
         )
     try:
-        gelezen = editie()
+        uit = indicatoren_van(profiel)
     except IndicatorenOnbereikbaar as e:
         oorzaak = e.__cause__ if isinstance(e.__cause__, Exception) else e
         return fouten.bronfout(BRONNAAM, oorzaak, f" Indicatoren per instelling, instelling '{profiel['naam']}'.")
@@ -397,10 +408,9 @@ def get_mbo_indicatoren(instelling: str) -> str:
             f"{BRONNAAM}: het bestand met indicatoren per instelling wijkt af van de bekende opbouw ({e}). Geen "
             "cijfers; noem geen schatting.",
         )
-    inst = gelezen.instellingen.get(profiel["instellingscode"])
-    if inst is None:
+    if uit is None:
         return (
             f"{profiel['naam']} ({profiel['instellingscode']}) staat niet in DUO's indicatoren per instelling, editie "
-            f"{gelezen.jaar}. Noem geen cijfers. {ALLEEN_AANBIEDEN}"
+            f"{editie().jaar}. Noem geen cijfers. {ALLEEN_AANBIEDEN}"
         )
-    return json.dumps(_uitkomst(profiel, inst, gelezen), ensure_ascii=False, separators=(",", ":"))
+    return json.dumps(uit, ensure_ascii=False, separators=(",", ":"))
