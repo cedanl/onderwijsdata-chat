@@ -4,6 +4,7 @@ import logging
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from functools import partial
+from typing import Any, TypeVar, cast
 
 import plotly.io as pio
 
@@ -118,18 +119,26 @@ _WEIGERREDENEN = frozenset({"content_filter", "refusal"})
 _TOOL_LIMITS: dict[str, int] = {"search_catalog": SEARCH_CATALOG_LIMIT}
 _MAX_TOOL_RESULT_CHARS = TOOL_RESULT_MAX_CHARS
 
+_F = TypeVar("_F", bound=Callable[..., Any])
+
+
 # LiteLLM bug: transform_request for ollama_chat converts tool_calls in history
 # messages but never writes them to the output Ollama message, causing orphaned
 # tool-result messages on the second LLM call. Patch it here.
-if MODEL.startswith(("ollama_chat/", "ollama/")):
-    from litellm.llms.ollama.chat.transformation import OllamaChatConfig
+def _ollama_patched_transform(orig_transform: _F) -> _F:
+    """Wikkel OllamaChatConfig.transform_request zodat history-tool_calls in het uitvoerbericht komen.
 
-    _orig_transform = OllamaChatConfig.transform_request
+    Het resultaat van LiteLLM is niet nauw getypeerd (in 1.113 `object`): een uitvoer zonder berichtenlijst blijft
+    ongewijzigd, net als een lege lijst.
+    """
 
     def _patched_transform(self, model, messages, optional_params, litellm_params, headers):
-        result = _orig_transform(self, model, messages, optional_params, litellm_params, headers)
-        for orig, out in zip(messages, result.get("messages", []), strict=False):
-            if not isinstance(orig, dict):
+        result = orig_transform(self, model, messages, optional_params, litellm_params, headers)
+        out_messages = result.get("messages") if isinstance(result, dict) else None
+        if not isinstance(out_messages, list):
+            return result
+        for orig, out in zip(messages, out_messages, strict=False):
+            if not isinstance(orig, dict) or not isinstance(out, dict):
                 continue
             raw_tools = orig.get("tool_calls")
             if raw_tools and "tool_calls" not in out:
@@ -145,7 +154,14 @@ if MODEL.startswith(("ollama_chat/", "ollama/")):
                 out["tool_calls"] = converted
         return result
 
-    OllamaChatConfig.transform_request = _patched_transform
+    # Zelfde signatuur als het origineel, zodat de toewijzing aan OllamaChatConfig klopt.
+    return cast(_F, _patched_transform)
+
+
+if MODEL.startswith(("ollama_chat/", "ollama/")):
+    from litellm.llms.ollama.chat.transformation import OllamaChatConfig
+
+    OllamaChatConfig.transform_request = _ollama_patched_transform(OllamaChatConfig.transform_request)
 
 
 async def _handle_figure(name: str, figure, session: dict, emit: Emit) -> None:
