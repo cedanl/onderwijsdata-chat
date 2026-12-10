@@ -565,7 +565,8 @@ def test_de_bronregel_noemt_de_oorspronkelijke_bron_van_de_weergave(args, herkom
 
 def test_elk_getal_is_een_citatie_met_instelling_opleiding_en_vorm():
     resultaat = studiekeuze.get_studiekeuze(instelling="HU", opleiding="ICT", vorm="voltijd")
-    assert {"70", "45"} <= bewijs_getallen(resultaat)  # doorstroom jaar 2 en diplomarendement
+    # Doorstroom jaar 2 (70.0) en diplomarendement (45.5, half naar boven 46; het afgekapte 45 niet, #1563).
+    assert {"70", "46"} <= bewijs_getallen(resultaat)
     waarden = {w.maat: w for w in meetwaarden(resultaat, TOOL_GET_STUDIEKEUZE)}
     oordeel = waarden["nse_oordeel"]
     assert oordeel.selectie == ("Instelling: Hogeschool Utrecht", "Opleiding: ICT", "Vorm: voltijd", "Plaats: Utrecht")

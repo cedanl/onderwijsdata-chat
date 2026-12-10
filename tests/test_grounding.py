@@ -2,8 +2,16 @@
 
 import json
 
+import pytest
+
 from agent.controles import maak_getalcontrole
-from agent.grounding import afgeleide_verschillen, unsourced_numbers, unsourced_percentages, unverified
+from agent.grounding import (
+    afgeleide_verschillen,
+    bewijs_getallen,
+    unsourced_numbers,
+    unsourced_percentages,
+    unverified,
+)
 
 _CBS_RESULT = json.dumps(
     {
@@ -198,3 +206,34 @@ def test_een_afgeronde_scriptconstante_is_geen_bewijs():
 
 def test_een_afgerond_getal_uit_een_bronloos_resultaat_is_geen_bewijs():
     assert unverified("gemiddeld 26.342", [json.dumps({"bron": None, "resultaat": 26341.5})]) == ["26.342"]
+
+
+# ── Een decimaal is één getal: het afgekapte deel en de cijfers achter de punt dekken niets (#1563) ──
+
+
+def test_een_afgekapt_gemiddelde_is_niet_gedekt():
+    assert unverified("gemiddeld 26.341 studenten", ['{"x": 26341.5}']) == ["26.341"]
+    assert unverified("gemiddeld 26.342 studenten", ['{"x": 26341.5}']) == []
+
+
+@pytest.mark.parametrize(
+    ("tekst", "data"),
+    [
+        ("Er zijn 123.456 studenten.", '{"aandeel": 0.123456}'),
+        ("Er zijn 4.567 studenten.", '{"pct": 12.4567}'),
+    ],
+)
+def test_de_cijfers_achter_de_punt_zijn_geen_los_getal(tekst, data):
+    assert unverified(tekst, [data]) == [tekst.split()[2]]
+
+
+@pytest.mark.parametrize("data", ['{"n": 26341}', '{"n": 26341.0}', '{"n": 26341.00}', '{"n": [26341, 12]}'])
+def test_een_heel_getal_en_een_decimaal_met_nullen_blijven_gedekt(data):
+    assert unverified("Er zijn 26.341 studenten.", [data]) == []
+
+
+def test_het_bewijs_van_een_decimaal_is_zijn_afronding_niet_zijn_delen():
+    """bewijs_getallen (ook voor de telregel en het Uitgangspunt) volgt dezelfde regel als de getalcontrole."""
+    assert bewijs_getallen('{"x": 26341.5}') == {"26342"}
+    assert bewijs_getallen('{"fte": 6184.36, "pct": 12.4567}') == {"6184", "12"}
+    assert bewijs_getallen('{"n": 26341, "m": 26341.0}') == {"26341"}

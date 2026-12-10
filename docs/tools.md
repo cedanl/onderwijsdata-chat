@@ -1319,11 +1319,14 @@ of `concat` die tabellen van twee of meer keys samenvoegt (`df` plus `store_get`
 tussenliggende namen). Die melding noemt de keys, `relatie` en `koppel_data`. Het is een patroonwacht: `map`,
 `isin` of een opzoeking in een dict over twee keys ziet ze niet. Het script draait daarna in een eigen proces zonder geheimen, netwerk of schrijfrechten, met limieten op CPU-tijd en geheugen en een time-out van 10 seconden. Beschikbare namen: `pd`, `np`, `math`, `px`, `go`, `df` en `store_get`. De afscherming is geen beveiligingsgrens: het model kan willekeurige Python laten uitvoeren binnen de sandbox.
 
-Leest het script een tabel van de Studiekeuzedatabase (een `skdb:`-key of een selectie daarop) en roept het `rank`,
-`mean` (ook als `agg("mean")`), `nlargest`, `nsmallest` of `sort_values` met `head` aan, dan komt het resultaat met een
-vaste melding onder `lcsk`: geen eigen rangorde, top-lijst of gemiddelde op LCSK-cijfers (art. 5 van de
-leveringsvoorwaarden), en de verwijzing naar `get_studiekeuze` met weergave `vergelijking`. De melding blokkeert niet:
-een script met `mean` of `head` kan ook iets anders doen.
+Leest het script een tabel van de Studiekeuzedatabase (een `skdb:`-key of een selectie daarop) en maakt het een
+rangorde, top-lijst of gemiddelde (`rank`, `mean`, `median`, `np.average`, `describe`, `nlargest`, `nsmallest`,
+`idxmax`, `idxmin`, `sorted(...)`, ook als tekst in `agg`; `sort_values` met `head`, `tail` of `iloc[...]`; een rang
+via `(allv > h).sum() + 1`; een som gedeeld door een aantal; de volledige lijst staat in `docs/databronnen.md`), dan
+komt het resultaat met een vaste melding onder `lcsk`: geen eigen rangorde, top-lijst of gemiddelde op LCSK-cijfers
+(art. 5 van de leveringsvoorwaarden), en de verwijzing naar `get_studiekeuze` met weergave `vergelijking`. De melding
+blokkeert niet: een script met `mean` of `head` kan ook iets anders doen. Alleen filteren of één rij kiezen geeft geen
+melding.
 
 De 10 seconden gelden per script, niet voor de hele aanroep. Na het script volgen de afhankelijkheidstoets (het script
 nog twee keer, op verstoorde invoer, elk met dezelfde time-out) en de terugrekencontrole. De hele aanroep heeft geen

@@ -15,7 +15,8 @@ rekenen zonder tool. Dat getal staat niet in de data, maar is niet verzonnen.
 
 Een heel getal dat de afronding (half naar boven) is van een decimaal in de data, is ook
 gedekt (#1476): een gemiddelde van 26.341,5 studenten mag als 26.342 in de tekst staan,
-zoals een percentage afgerond op zijn eigen decimalen.
+zoals een percentage afgerond op zijn eigen decimalen. Een decimaal is daarbij één getal (#1563): het
+afgekapte 26.341 en de cijfers achter de punt (123.456 bij 0.123456) zijn geen bewijs.
 """
 
 import json
@@ -42,7 +43,8 @@ _TEXT_PERCENT = re.compile(
     + "|".join(re.escape(teken) + (r"\b" if teken[-1].isalnum() else "") for teken in _PROCENTTEKENS)
     + ")"
 )
-_TOOL_NUMBER = re.compile(r"\d+")
+# Een getal in tooluitvoer, een decimaal als geheel (#1563): in 26341.5 zijn 26341 en 5 geen losse getallen.
+_TOOL_NUMBER = re.compile(r"(?<![\d.])\d+(?:\.\d+)?")
 # Decimalen in tooluitvoer: JSON schrijft 9.55, compute_kpi's weergave 9,6.
 _TOOL_DECIMAL = re.compile(r"\d+(?:[.,]\d+)?")
 # Een decimaal zoals JSON hem schrijft (26341.5); een komma staat in JSON ook tussen twee getallen van een lijst.
@@ -98,13 +100,26 @@ def _scriptconstanten(result: str) -> list:
     return constanten if isinstance(constanten, list) else []
 
 
+def _gehele_getallen(tekst: str) -> set[str]:
+    """De gehele getallen (cijfers) in tooluitvoer. Een decimaal telt alleen met nullen achter de punt (26341.0); het
+    afgekapte deel van 26341.5 en de cijfers achter de punt van 12.4567 zijn geen bewijs (#1563). De afronding van een
+    decimaal dekt _afgerond."""
+    getallen = set()
+    for getal in _TOOL_NUMBER.findall(tekst):
+        geheel, _, breuk = getal.partition(".")
+        if not breuk.strip("0"):
+            getallen.add(geheel)
+    return getallen
+
+
 def bewijs_getallen(result: str) -> set[str]:
-    """De gehele getallen (cijfers) die één toolresultaat als bewijs levert; leeg bij een bronloos resultaat."""
+    """De gehele getallen (cijfers) die één toolresultaat als bewijs levert: wat er als heel getal staat en elk decimaal
+    half naar boven afgerond (#1476, #1563: 6184 bij 6184.36, 26342 bij 26341.5); leeg bij een bronloos resultaat."""
     result = str(result)
     if bronloos(result):
         return set()
-    eigen = {n for c in _scriptconstanten(result) for n in _TOOL_NUMBER.findall(str(c))}
-    return set(_TOOL_NUMBER.findall(result)) - eigen
+    eigen = {n for c in _scriptconstanten(result) for n in _gehele_getallen(str(c))}
+    return (_gehele_getallen(result) - eigen) | _afgerond(result)
 
 
 def _bewijs_decimalen(result: str) -> set[Decimal]:
@@ -164,7 +179,7 @@ def gehele_getallen_met_positie(text: str) -> list[tuple[str, str, int]]:
 
 def gedekte_gehele_getallen(result: str) -> set[str]:
     """De gehele getallen (cijfers) die één toolresultaat dekt: wat er staat en elk decimaal afgerond (#1476)."""
-    return bewijs_getallen(result) | _afgerond(result)
+    return bewijs_getallen(result)
 
 
 def decimalen_met_positie(text: str) -> list[tuple[str, Decimal, int]]:
@@ -256,11 +271,9 @@ def unverified(text: str, tool_results: list[str], conversation: list[str] = ())
     Een heel getal mag de afronding (half naar boven) zijn van een decimaal in een
     toolresultaat (#1476): 26.342 bij 26341.5 in de data.
     """
-    integers = (
-        _tool_integers(tool_results)
-        | {n for result in tool_results for n in _afgerond(result)}
-        | {_digits(m.group(1)) for said in conversation for m in _TEXT_NUMBER.finditer(said)}
-    )
+    integers = _tool_integers(tool_results) | {
+        _digits(m.group(1)) for said in conversation for m in _TEXT_NUMBER.finditer(said)
+    }
     found = _ongedekte_percentages(text, _percentage_bewijs(tool_results, conversation))
     percent_spans = [m.span() for m in _TEXT_PERCENT.finditer(text)]
     for m in _TEXT_NUMBER.finditer(text):

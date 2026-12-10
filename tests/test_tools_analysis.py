@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 from typing import Any
 
 import pandas as pd
@@ -440,6 +441,57 @@ def test_een_andere_key_of_een_script_zonder_rangorde_krijgt_de_melding_niet():
     uit = run_analysis(code="result = df[df['brin'] == '25DW']", data_key="skdb:opleidingen:proef1486c")
     assert isinstance(uit, str)
     assert "lcsk" not in json.loads(uit)
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "h = df.loc[df.brin == '25DW', 'diploma_opleiding_pct'].iloc[0]\nallv = df['diploma_opleiding_pct']\n"
+        "result = {'rang': int((allv > h).sum() + 1), 'van': int(allv.notna().sum())}",
+        "h = 60.0\nresult = sum(v > h for v in df['diploma_opleiding_pct'])",
+        "result = float(df['diploma_opleiding_pct'].median())",
+        "v = df['diploma_opleiding_pct'].dropna()\nresult = float(v.sum() / len(v))",
+        "v = df['diploma_opleiding_pct'].dropna()\nresult = float(sum(v) / v.count())",
+        "import numpy as np\nresult = float(np.average(df['diploma_opleiding_pct'].dropna()))",
+        "result = df['diploma_opleiding_pct'].describe()",
+        "result = df.agg({'diploma_opleiding_pct': ['mean']})",
+        "result = df.groupby('brin').agg(m=('diploma_opleiding_pct', 'median'))",
+        "result = df.sort_values('diploma_opleiding_pct', ascending=False).iloc[:3]",
+        "result = df.sort_values('diploma_opleiding_pct').tail(3)",
+        "result = sorted(df['diploma_opleiding_pct'].dropna(), reverse=True)[:3]",
+        "result = df.loc[df['diploma_opleiding_pct'].idxmax()]",
+        "result = df.loc[df['diploma_opleiding_pct'].idxmin()]",
+        "result = df['diploma_opleiding_pct'].rank()",
+    ],
+)
+def test_elke_vorm_van_rang_top_of_gemiddelde_geeft_de_melding(code, monkeypatch):
+    """#1564: de rang uit het bewijs van #1486 en andere vormen van rang, top en gemiddelde."""
+    monkeypatch.setattr(analysis, "_is_skdb", lambda key: key.startswith("skdb:"))
+    assert analysis._lcsk_melding(code, ("skdb:x",)) == analysis.LCSK_RANGORDE
+    assert analysis._lcsk_melding(code, ("duo:x",)) is None
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "result = df[df['brin'] == '25DW']",
+        "result = df.loc[df['brin'] == '25DW', 'diploma_opleiding_pct'].iloc[0]",
+        "result = df.query(\"brin == '25DW'\")[['instelling', 'diploma_opleiding_pct']]",
+        "result = df[df['diploma_opleiding_pct'] > 55].to_dict(orient='records')",
+        "result = df.sort_values('instelling')",
+        "result = int(df['diploma_opleiding_pct'].sum())",
+    ],
+)
+def test_filteren_of_een_rij_kiezen_geeft_geen_melding(code, monkeypatch):
+    monkeypatch.setattr(analysis, "_is_skdb", lambda key: key.startswith("skdb:"))
+    assert analysis._lcsk_melding(code, ("skdb:x",)) is None
+
+
+def test_de_docs_noemen_de_herkende_vormen():
+    """#1564 crit. 3: docs/databronnen.md noemt wat _lcsk_melding herkent."""
+    tekst = (Path(__file__).parent.parent / "docs" / "databronnen.md").read_text(encoding="utf-8")
+    for vorm in sorted(analysis._RANGORDE_AANROEPEN | analysis._NA_SORTERING | analysis._AGGREGATIES):
+        assert f"`{vorm}" in tekst, vorm
 
 
 def test_de_melding_noemt_de_vergelijking_en_art_5():

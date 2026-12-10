@@ -54,8 +54,14 @@ LCSK_RANGORDE = (
     "voor wat get_studiekeuze zelf doet. Presenteer deze uitkomst niet als rangorde, top-lijst of eigen gemiddelde: "
     "noem per opleiding de eigen en de landelijke waarde, met get_studiekeuze en weergave vergelijking."
 )
-_RANGORDE_AANROEPEN = frozenset({"rank", "mean", "nlargest", "nsmallest"})
+# De aanroepen (methode, functie of tekst in agg/aggregate/transform) die een rangorde, top-lijst of gemiddelde maken
+# (#1564): ook median, np.average, describe, idxmax/idxmin en sorted().
+_RANGORDE_AANROEPEN = frozenset(
+    {"rank", "mean", "median", "average", "describe", "nlargest", "nsmallest", "idxmax", "idxmin", "sorted"}
+)
 _AGGREGATIES = frozenset({"agg", "aggregate", "transform"})
+# Na sort_values maakt een stuk van de kop of de staart een top-lijst: head, tail, iloc[...] of nth.
+_NA_SORTERING = frozenset({"head", "tail", "iloc", "nth"})
 
 
 class _Afgebroken(Exception):
@@ -151,11 +157,66 @@ def _is_skdb(key: str) -> bool:
     return store.canoniek(key).startswith("skdb:") or (meta is not None and meta.bron == "skdb")
 
 
+def _naam(func: ast.expr) -> str | None:
+    """De naam van een aanroep: `rank` in df.rank(), `sorted` in sorted(...); None voor iets anders."""
+    if isinstance(func, ast.Attribute):
+        return func.attr
+    return func.id if isinstance(func, ast.Name) else None
+
+
+def _roept_aan(node: ast.AST, namen: set[str]) -> bool:
+    """Roept `node` (of iets erin) een van `namen` aan?"""
+    return any(isinstance(n, ast.Call) and _naam(n.func) in namen for n in ast.walk(node))
+
+
+def _telt_wie_erboven_staat(node: ast.Call) -> bool:
+    """Een rang via een som over een vergelijking: (allv > h).sum() of sum(v > h for v in allv) (#1564)."""
+    if _naam(node.func) != "sum":
+        return False
+    if isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Compare):
+        return True
+    return any(isinstance(a, ast.GeneratorExp | ast.ListComp) and isinstance(a.elt, ast.Compare) for a in node.args)
+
+
+def _deelt_som_door_aantal(node: ast.BinOp) -> bool:
+    """Een eigen gemiddelde: v.sum() / len(v), sum(v) / v.count() of v.sum() / v.size (#1564)."""
+    aantal = _roept_aan(node.right, {"len", "count"}) or any(
+        isinstance(n, ast.Attribute) and n.attr == "size" for n in ast.walk(node.right)
+    )
+    return isinstance(node.op, ast.Div) and _roept_aan(node.left, {"sum"}) and aantal
+
+
 def _lcsk_melding(code: str, bronnen: tuple[str, ...]) -> str | None:
-    """De melding van #1486 als het script een SKDB-key las en `rank`, `mean`, `nlargest`/`nsmallest` of
-    `sort_values` met `head` aanroept (ook als tekst in agg/aggregate/transform); anders None."""
+    """De melding van #1486 als het script een SKDB-key las en een rangorde, top-lijst of gemiddelde maakt; anders None.
+
+    Herkend (#1564): een aanroep uit _RANGORDE_AANROEPEN (ook als tekst in agg/aggregate/transform, zoals
+    `agg({'k': ['mean']})`), sort_values met head, tail, iloc[...] of nth, een rang via een som over een vergelijking
+    (`(allv > h).sum() + 1`) en een som gedeeld door een aantal (`v.sum() / len(v)`). Filteren of één rij kiezen niet.
+    """
     if not any(_is_skdb(k) for k in bronnen):
         return None
+    aanroepen: set[str] = set()
+    attributen: set[str] = set()
+    for node in ast.walk(ast.parse(code)):
+        if isinstance(node, ast.Attribute):
+            attributen.add(node.attr)
+        if isinstance(node, ast.Call) and (naam := _naam(node.func)):
+            aanroepen.add(naam)
+            if naam in _AGGREGATIES:
+                argumenten = [*node.args, *(k.value for k in node.keywords)]
+                aanroepen.update(
+                    c.value
+                    for a in argumenten
+                    for c in ast.walk(a)
+                    if isinstance(c, ast.Constant) and isinstance(c.value, str)
+                )
+            if _telt_wie_erboven_staat(node):
+                return LCSK_RANGORDE
+        if isinstance(node, ast.BinOp) and _deelt_som_door_aantal(node):
+            return LCSK_RANGORDE
+    if aanroepen & _RANGORDE_AANROEPEN or ("sort_values" in aanroepen and (aanroepen | attributen) & _NA_SORTERING):
+        return LCSK_RANGORDE
+    return None
     aanroepen: set[str] = set()
     for node in ast.walk(ast.parse(code)):
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):

@@ -616,11 +616,99 @@ def test_twijfelgevallen_van_een_rangzin_blijven_stil(zin):
     assert onjuiste_tabelbeweringen([zin], [_RANG_HU]) == []
 
 
-def test_een_afkorting_wijst_geen_rij_aan_maar_wel_de_rang_uit_de_berekening():
-    """Gesprek 5e7a6af7 schreef "HU": geen rij heeft dat label, maar rang_hu gaat over HU (de initialen)."""
-    assert _controle("HU staat vierde van 17.", _eerstejaarstabel()) == []
+def test_een_afkorting_wijst_de_rij_en_de_rang_uit_de_berekening_aan():
+    """Gesprek 5e7a6af7 schreef "HU": de initialen van het label Hogeschool Utrecht (#1562) en van rang_hu."""
+    [probleem] = _controle("HU staat vierde van 17.", _eerstejaarstabel())
+    assert "staat Hogeschool Utrecht op plaats 5 van 17" in probleem.melding
     [probleem] = onjuiste_tabelbeweringen(["HU staat vierde van 17."], [_RANG_HU])
     assert "rang_hu = 5" in probleem.melding
+
+
+# --- #1562: een afkorting, "N hebben meer dan Y" tegen de berekening, een #-kolom ------------------------------------
+
+# Gesprek 5e7a6af7: de rangzin klopt, de "meer dan"-zin erna niet (vier hogescholen hebben meer dan HU).
+_5E7A6AF7 = (
+    "HU staat daarmee 5e van de 17. Drie hogescholen hebben meer eerstejaars dan HU: Hogeschool van Arnhem en "
+    "Nijmegen (568), Hanzehogeschool Groningen (466) en Hogeschool Rotterdam (474)."
+)
+
+
+def test_de_meer_dan_zin_van_gesprek_5e7a6af7_met_een_afkorting_tegen_de_tabel():
+    [probleem] = _controle(_5E7A6AF7, _eerstejaarstabel())
+    assert "hebben 4 hogescholen meer dan Hogeschool Utrecht" in probleem.melding
+    assert "in de tabel" in probleem.melding
+
+
+@pytest.mark.parametrize(
+    "zin",
+    ["HU staat op de vierde plaats van 17.", "Daarmee staat de HU vierde van de 17 hogescholen."],
+)
+def test_een_foute_rangzin_met_een_afkorting_tegen_de_tabel(zin):
+    [probleem] = _controle(zin, _eerstejaarstabel())
+    assert "staat Hogeschool Utrecht op plaats 5 van 17" in probleem.melding
+
+
+@pytest.mark.parametrize(
+    "zin",
+    [
+        "HU staat op de vijfde plaats van 17.",
+        "Vier hogescholen hebben meer eerstejaars dan HU.",
+        "De HvA staat 9e van 17.",
+    ],
+)
+def test_een_juiste_rangzin_met_een_afkorting_is_in_orde(zin):
+    assert _controle(zin, _eerstejaarstabel()) == []
+
+
+def test_een_afkorting_die_bij_twee_rijen_past_blijft_stil():
+    tabel = _eerstejaarstabel() + "\n| Hogeschool Uithoorn | 450 |"
+    assert _controle("HU staat op de vierde plaats van 18.", tabel) == []
+    assert _controle("Drie hogescholen hebben meer eerstejaars dan HU.", tabel) == []
+
+
+def test_een_afkorting_van_een_deel_van_een_label_wijst_niets_aan():
+    """Het label "HZ University of Applied Sciences" begint met de initialen HU, maar zijn afkorting is HUAS."""
+    namen = ["Hogeschool van Arnhem en Nijmegen", "Avans Hogeschool", "HZ University of Applied Sciences"]
+    assert _controle("HU staat op de eerste plaats van 3.", _eerstejaarstabel(namen)) == []
+
+
+@pytest.mark.parametrize("kop", ["#", "Nr.", "nr", "Nr"])
+def test_een_rangkolom_naast_een_maat_telt_niet_als_maat(kop):
+    rijen = "\n".join(f"| {i} | {naam} | {n} |" for i, (naam, n) in enumerate(_EERSTEJAARS.items(), start=1))
+    tabel = f"| {kop} | Hogeschool | Eerstejaars 2025 |\n|---:|---|---:|\n{rijen}"
+    [probleem] = _controle("Hogeschool Utrecht staat op de vierde plaats van 17.", tabel)
+    assert "staat Hogeschool Utrecht op plaats 5 van 17" in probleem.melding
+    assert _controle("Hogeschool Utrecht staat op de vijfde plaats van 17.", tabel) == []
+
+
+def _rang(resultaat: dict) -> str:
+    return json.dumps({"gelezen": ["duo:p02ho1ejrs:2:6ec22be9:e1dd3f75"], "resultaat": resultaat})
+
+
+def test_meer_dan_y_tegen_de_rang_uit_de_berekening():
+    """#1562 crit. 4: rang 5 betekent vier erboven."""
+    [probleem] = onjuiste_tabelbeweringen(
+        ["Drie hogescholen hebben meer eerstejaars dan HU."], [_rang({"rang_hu": 5, "aantal": 17})]
+    )
+    assert probleem.melding == (
+        "Het antwoord zegt 'Drie hogescholen hebben meer eerstejaars dan HU.', maar de berekening van de beurt geeft "
+        "rang_hu = 5: 4 hogescholen hebben meer."
+    )
+    assert not probleem.hard
+
+
+@pytest.mark.parametrize(
+    ("zin", "resultaat"),
+    [
+        ("Vier hogescholen hebben meer eerstejaars dan HU.", {"rang_hu": 5, "aantal": 17}),  # klopt
+        ("Drie hogescholen hebben meer eerstejaars dan Avans Hogeschool.", {"rang_hu": 5, "aantal": 17}),  # ander
+        ("Drie hogescholen hebben meer eerstejaars dan HU.", {"rang": 5, "aantal": 17}),  # zegt niet over wie
+        ("Drie hogescholen hebben minder eerstejaars dan HU.", {"rang_hu": 5, "aantal": 17}),  # alleen tegen een tabel
+        ("Drie hogescholen hebben meer eerstejaars dan HU.", {"rang_hu": 5, "rang_han": 1}),  # twee rangen
+    ],
+)
+def test_meer_dan_y_tegen_de_berekening_blijft_stil_bij_twijfel(zin, resultaat):
+    assert onjuiste_tabelbeweringen([zin], [_rang(resultaat)]) == []
 
 
 def test_twee_tabellen_die_elkaar_tegenspreken_geven_geen_rangmelding():
