@@ -720,13 +720,34 @@ def _bestandskeuze(p: Plan) -> _Gekozen | str:
     regel = "; ".join(f"{jaar} uit {titels}" for jaar, titels in tekst["per_schooljaar"].items())
     jaren = f":{'-'.join(map(str, p.jaren))}" if p.jaren else ""
     key = f"{hoofdkey}:bestandskeuze:{'+'.join(codes)}{jaren}"
-    stap = f"bestandskeuze {r.naam}: {duo_bestandskeuze.KEUZEREGEL}; {regel}"
+    # De CSV-kop noemt per jaar het bestand met resource en md5, zodat elk getal na te rekenen is (#1491).
+    herkomst = "; ".join(
+        f"{periode.label(jaar)} uit {' + '.join(_bestandsherkomst(r.dataset, i, geladen[i]) for i in indexen)}"
+        for jaar, indexen in per_jaar.items()
+    )
+    stap = f"bestandskeuze {r.naam}: {duo_bestandskeuze.KEUZEREGEL}; {herkomst}"
     telregel = f"{r.dataset}, bestand per schooljaar ({duo_bestandskeuze.KEUZEREGEL}): {regel}."
+    # Elk ander gebruikt bestand hoort in de keten (#1491): de kop noemt dan elk bestand met zijn resource, versie en md5,
+    # niet alleen dat van het laatste jaar. `ook_van`, niet `gelezen`: de onderdrukte cellen blijven die van de keuze.
+    andere = tuple(str(geladen[i]["data_key"]) for i in gebruikt if i in geladen and i != hoofd)
     store.derive(
-        hoofdkey, key, keuze.rijen, stap=stap, telregels=(telregel,), **dekking.van(keuze.rijen, store.meta(hoofdkey))
+        hoofdkey,
+        key,
+        keuze.rijen,
+        stap=stap,
+        telregels=(telregel,),
+        ook_van=andere,
+        **dekking.van(keuze.rijen, store.meta(hoofdkey)),
     )
     duo.record_sentinel_cells(key, keuze.cellen)  # de -1 van elk gekozen bestand reist mee
     return _Gekozen(replace(p, bestand=hoofd), key, geladen[hoofd], tekst)
+
+
+def _bestandsherkomst(dataset: str, index: int, geladen: dict) -> str:
+    """Eén gekozen bestand voor de CSV-kop: titel, resource en, als DUO hem levert, de md5 (#1491)."""
+    known = store.meta(str(geladen["data_key"]))
+    md5 = f", md5 {known.bronhash}" if known is not None and known.bronhash else ""
+    return f"'{duo_bestandskeuze.titel(dataset, index)}' (resource {index}{md5})"
 
 
 def _duo(p: Plan) -> dict | str:

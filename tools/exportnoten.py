@@ -28,11 +28,13 @@ _BRONHASH = {
 }
 
 
-def _hashregels(bron: str, known: store.KeyMeta, meerdere: bool) -> list[str]:
+def _hashregels(bron: str, known: store.KeyMeta, meerdere: bool, met_resource: bool = False) -> list[str]:
     """De inhoudshash of de hash van het bronbestand (DUO-md5, SKDB-sha256) van één geladen tabel; bij meer bronnen
-    met de dataset erbij, anders zijn ze niet uit elkaar te houden. Een hash die bij het afleiden is vastgelegd, gaat
-    voor (#985): de tabel kan al weg zijn."""
-    welke = f" ({known.dataset})" if meerdere else ""
+    met de dataset erbij, anders zijn ze niet uit elkaar te houden, en met de resource als twee bronnen dezelfde dataset
+    zijn (de bestanden van een keuze per jaar, #1491). Een hash die bij het afleiden is vastgelegd, gaat voor (#985):
+    de tabel kan al weg zijn."""
+    resource = f", resource {known.resource}" if met_resource and known.resource is not None else ""
+    welke = f" ({known.dataset}{resource})" if meerdere else ""
     regels = []
     if inhoud := known.inhoudshash or inhoudshash.hash_van(bron):
         regels.append(
@@ -54,8 +56,9 @@ def herkomstregels(key: str) -> list[str]:
     """
     regels = store.herkomst(key)
     bronnen = store.bronnen(key)
+    datasets = [known.dataset for _, known in bronnen]
     for bron, known in bronnen:
-        regels += _hashregels(bron, known, len(bronnen) > 1)
+        regels += _hashregels(bron, known, len(bronnen) > 1, datasets.count(known.dataset) > 1)
     known = store.meta(key)
     if known is not None and not known.volledig:
         regels.append(ONVOLLEDIG_EXPORT)

@@ -96,6 +96,10 @@ class KeyMeta:
     kenmerk: str | None = field(default=None, compare=False)
     # The keys an own computation (run_analysis) read: its selection, which it inherits suppression from (#414).
     gelezen: tuple[str, ...] | None = field(default=None, compare=False)
+    # De andere keys waar deze afgeleide key naast afgeleid_van op rust, zonder eigen berekening: de bestanden van een
+    # bestandskeuze per jaar (#1491). Alleen herkomst: de keten en de CSV-kop noemen ze, de onderdrukte cellen blijven
+    # die van de key zelf (anders dan `gelezen`, #414). Een afleiding erft ze niet: ze staan al in de keten.
+    ook_van: tuple[str, ...] = field(default=(), compare=False)
     # Column -> title from the source, for axis and legend titles (CBS DataProperties, #418).
     kolomtitels: Mapping[str, str] | None = field(default=None, compare=False)
     # Getallen in deze data die een eigen berekening zelf maakte, niet uit de bron: ze blijven
@@ -260,7 +264,8 @@ def derive(parent: str, key: str, value, **changes) -> None:
         put(key, value, None)
         return
     known = replace(
-        parent_meta, **{"afgeleid_van": parent, "laad": None, "stap": None, "kenmerk": None, "keten": (), **changes}
+        parent_meta,
+        **{"afgeleid_van": parent, "laad": None, "stap": None, "kenmerk": None, "keten": (), "ook_van": (), **changes},
     )
     put(key, value, replace(known, keten=_leg_vast(key, known)))
 
@@ -342,7 +347,8 @@ def _keten(key: str, known: KeyMeta | None = None) -> list[tuple[str, KeyMeta]]:
     """`key` en elke key waar hij op rust, oudste eerst en elk één keer; alleen keys waarvan de meta bekend is.
 
     Een afgeleide key rust op zijn ouder (`afgeleid_van`) en, bij een eigen berekening, op elke tabel die ze las
-    (`gelezen`, #201): ook een tabel die het script via store_get las, niet alleen de eerste (#977). Een selectie op
+    (`gelezen`, #201): ook een tabel die het script via store_get las, niet alleen de eerste (#977), en op elk bestand
+    van een bestandskeuze per jaar (`ook_van`, #1491). Een selectie op
     zo'n berekening erft `gelezen` van haar; die keys staan dan al in de keten. De meta van een ouder komt uit de
     keten die bij het afleiden is vastgelegd (#985), en alleen zonder vastlegging uit de store: die kan de ouder kwijt
     zijn of opnieuw geladen hebben. `known` is de meta van `key` als die nog niet in de store staat.
@@ -356,7 +362,7 @@ def _keten(key: str, known: KeyMeta | None = None) -> list[tuple[str, KeyMeta]]:
         for ouder, vast in m.keten:
             vastgelegd.setdefault(ouder, vast)
         if m.afgeleid_van:
-            for ouder in (m.afgeleid_van, *(m.gelezen or ())):
+            for ouder in (m.afgeleid_van, *(m.gelezen or ()), *m.ook_van):
                 if ouder not in gezien and (om := vastgelegd.get(ouder) or _meta.get(ouder)) is not None:
                     loop(ouder, om)
         keten.append((k, m))
