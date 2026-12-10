@@ -813,6 +813,29 @@ def test_resource_titel_geeft_none_bij_onbekende_substring():
         assert resource_titel("p02ho1ejrs", "bestaat-niet") is None
 
 
+def test_resource_titel_leest_een_tekst_getal_als_index_zoals_het_laden():
+    """Het model geeft `resource` vaak als tekst ("1"); het laden leest dat als index (#944), de bronregel ook (#1483)."""
+    rio_entries = [{"_ckan_id": "p02ho1ejrs", "_resources": [{"naam": "2021 a"}, {"naam": "2021 b"}, {"naam": "c"}]}]
+    with patch("tools.catalog._cbs", return_value=[]), patch("tools.catalog._rio_duo", return_value=rio_entries):
+        assert resource_titel("p02ho1ejrs", "1") == "2021 b"
+        assert resource_titel("p02ho1ejrs", " 2 ") == "c"
+        assert resource_titel("p02ho1ejrs", "7") is None
+
+
+def test_resource_titel_leest_een_tekst_getal_bij_rio_als_naam():
+    """riodata leest een tekst nooit als index: bij RIO blijft "1" een naamdeel."""
+    rio_entries = [{"_rio_resource": "x", "_resources": [{"naam": "A"}, {"naam": "versie 1"}]}]
+    with patch("tools.catalog._cbs", return_value=[]), patch("tools.catalog._rio_duo", return_value=rio_entries):
+        assert resource_titel("x", "1") == "versie 1"
+
+
+def test_cijferresource_staat_in_de_catalogus_en_duo_gebruikt_dezelfde():
+    from tools import catalog, duo
+
+    assert duo.cijferresource is catalog.cijferresource
+    assert catalog.cijferresource("4") == 4 and catalog.cijferresource("Geslacht") == "Geslacht"
+
+
 def test_resource_titel_geeft_none_voor_onbekende_dataset():
     with patch("tools.catalog._cbs", return_value=[]), patch("tools.catalog._rio_duo", return_value=[]):
         assert resource_titel("onbekend-id") is None
