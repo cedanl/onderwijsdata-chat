@@ -162,7 +162,10 @@ export function verdeelCohorten(cohorten) {
 // De kolommen zijn alle diploma's van de instelling in het jaar 3, 4 en 5 jaar na het cohort, niet die van het cohort
 // zelf (#1542): daarom zegt de kop "jaar later" en staat het diplomajaar klein onder het getal.
 const COHORT_TABEL_ONDERTITEL = "Per cohort de eerstejaars, en alle mbo-diploma's van de instelling in het jaar 3, 4 en 5 jaar later. Die diploma's zijn niet alleen van dit cohort: een later jaar kan lager zijn, en hetzelfde diplomajaar staat bij meer cohorten."
-const KOPPEN = ["Alle diploma's van de instelling, 3 jaar later", '4 jaar later', '5 jaar later']
+// Eén groepskop boven de drie termijnen: zo leest een schermlezer bij elk getal "alle diploma's van de instelling" en
+// de termijn, en blijft de kop op een telefoon smal.
+const GROEPSKOP = "Alle diploma's van de instelling"
+const TERMIJNKOPPEN = ['3 jaar later', '4 jaar later', '5 jaar later']
 
 // Ook als geen cohort overblijft, zegt de tabel welke er afvielen: de noten staan dan zonder kaart (#898).
 export function CohortenTable({ data, dark }) {
@@ -183,10 +186,13 @@ export function CohortenTable({ data, dark }) {
       <TabelScroll label="Eerstejaars en diploma's per cohort" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.85rem', color: tick }}>
         <caption className="sr-only">{COHORT_TABEL_ONDERTITEL}</caption>
         <thead>
+          <tr>
+            <th scope="col" rowSpan={2} style={{ textAlign: 'left', padding: '6px 8px', verticalAlign: 'bottom', borderBottom: '2px solid var(--gray-200)' }}>Cohort</th>
+            <th scope="col" rowSpan={2} style={{ textAlign: 'right', padding: '6px 8px', verticalAlign: 'bottom', borderBottom: '2px solid var(--gray-200)' }}>Eerstejaars</th>
+            <th scope="colgroup" colSpan={3} style={{ textAlign: 'center', padding: '6px 8px 2px', borderBottom: '1px solid var(--gray-200)' }}>{GROEPSKOP}</th>
+          </tr>
           <tr style={{ borderBottom: '2px solid var(--gray-200)' }}>
-            <th scope="col" style={{ textAlign: 'left', padding: '6px 8px' }}>Cohort</th>
-            <th scope="col" style={{ textAlign: 'right', padding: '6px 8px' }}>Eerstejaars</th>
-            {KOPPEN.map(kop => <th key={kop} scope="col" style={{ textAlign: 'right', padding: '6px 8px' }}>{kop}</th>)}
+            {TERMIJNKOPPEN.map(kop => <th key={kop} scope="col" style={{ textAlign: 'right', padding: '4px 8px 6px' }}>{kop}</th>)}
           </tr>
         </thead>
         <tbody>
@@ -220,7 +226,7 @@ function GeenRendement({ reden, instelling }) {
       <p className="dashboard-noot" role="note" style={{ ...NOOT, margin: '0 0 16px' }}>{reden}</p>
       {studiekeuze && (
         <p className="dashboard-noot" style={{ ...NOOT, margin: '0 0 16px' }}>
-          Het diplomarendement per opleiding staat op het dashboard <a href={href}>Opleidingen</a>. Dat komt uit de
+          Het diplomarendement per opleiding staat op het dashboard <a href={href} style={{ color: 'var(--accent-text)', textDecoration: 'underline' }}>Opleidingen</a>. Dat komt uit de
           Studiekeuzedatabase (LCSK) en is een andere maat: per opleiding, niet per instelling.
         </p>
       )}

@@ -178,6 +178,8 @@ describe('de kolomkoppen van de cohorttabel (#1542)', () => {
     await tabel()
     for (const kop of koppen()) expect(kop.startsWith("Diploma's na")).toBe(false)
     expect(koppen()[2]).toContain("Alle diploma's van de instelling")
+    // Een groepskop boven de drie termijnen, zodat een schermlezer hem bij elk getal noemt.
+    expect(container.querySelectorAll('thead th')[2].getAttribute('scope')).toBe('colgroup')
     const alles = koppen().join(' | ')
     for (const n of [3, 4, 5]) expect(alles).toContain(`${n} jaar later`)
   })
