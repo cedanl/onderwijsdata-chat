@@ -16,13 +16,15 @@ Deze controle leest precies drie zinsvormen en rekent ze na tegen één eenduidi
    kolomkop aan (de jaren staan dan in de rijlabels) of precies één rijlabel (de jaren staan dan in de kolomkoppen).
    Fout is de zin alleen als hij in elk genoemd jaar niet klopt.
 3. Rang (#1485): "<Y> staat op de vierde plaats van 17", "5e van de 17", "plaats 5 van 17", of "N <eenheden> hebben
-   meer/minder <X> dan <Y>". Y is het label van precies één rij (een langer label dat ook in de zin staat, wint) en
-   de tabel heeft precies één kolom met verschillende getallen die geen code, jaar of rang is (bij meer: de kolom van
-   het genoemde schooljaar). De plaats telt van groot naar klein, zonder totaalrij; gelijke waarden laten elke plaats
+   meer/minder <X> dan <Y>". Y is het label van precies één rij (een langer label dat ook in de zin staat, wint), of
+   een afkorting van de initialen van precies één label ("HU" bij Hogeschool Utrecht, #1562), en de tabel heeft
+   precies één kolom met verschillende getallen die geen code, jaar of rang (ook "#" of "Nr.") is (bij meer: de kolom
+   van het genoemde schooljaar). De plaats telt van groot naar klein, zonder totaalrij; gelijke waarden laten elke plaats
    in hun bereik toe, en M moet gelijk zijn aan het aantal rijen met een waarde. Past geen tabel, dan geldt de rang
    uit een `run_analysis`-uitkomst van de beurt (`rang_hu: 5`), als er precies één is, haar achtervoegsel bij het
    onderwerp van de zin past (een woord of de initialen: hu bij Hogeschool Utrecht) en M een getal uit dezelfde
-   uitkomst is. Een zin die van onderen telt ("laagste", "van onderen") blijft stil.
+   uitkomst is. "N <eenheden> hebben meer <X> dan Y" toetst de controle ook tegen zo'n rang (rang 5: 4 erboven, #1562);
+   "minder dan Y" alleen tegen een tabel. Een zin die van onderen telt ("laagste", "van onderen") blijft stil.
 
 De tabel is een markdowntabel in hetzelfde antwoord, of, als geen enkele tabel past, de data van een afgeleide key van
 de beurt met dezelfde kolommen. Streng en stil: meer dan één passende tabel of key, een kolom of label dat niet
@@ -133,11 +135,13 @@ _MEER_DAN = re.compile(
 )
 # Een plaats van onderen geteld: de controle telt van groot naar klein en zwijgt hierbij.
 _VAN_ONDEREN = re.compile(r"\b(?:laagste|kleinste|minste|onderste|onderaan|achteraan|van\s+onderen)\b", re.IGNORECASE)
-# Een kolom die geen maat is om op te rangschikken: een code, een jaar, een periode of de rang zelf.
+# Een kolom die geen maat is om op te rangschikken: een code, een jaar, een periode of de rang zelf (ook "#", "Nr.").
 _GEEN_MAAT = re.compile(
-    r"code|nummer|brin|(?:^|[_\s])(?:id|nr|key)(?:$|[_\s])|^(?:studie)?jaar$|^perioden?$|rang|positie|plaats",
+    r"code|nummer|brin|(?:^|[_\s])(?:id|nr|key)\.?(?:$|[_\s])|^\s*#\s*$|^(?:studie)?jaar$|^perioden?$|rang|positie|plaats",
     re.IGNORECASE,
 )
+# Een afkorting in de zin: alleen letters, twee tot zes, waarvan minstens twee hoofdletters (HU, HAN, HvA).
+_AFKORTING = re.compile(r"(?<![\w-])(?=(?:[^\W\d_]*[A-Z]){2})[^\W\d_]{2,6}(?![\w-])")
 # De rang in een run_analysis-uitkomst: rang_hu, rang, Rang_instelling.
 _RANGSLEUTEL = re.compile(r"^rang(?:[_\s-]+(?P<wie>.+))?$", re.IGNORECASE)
 _VERBINDWOORDEN = frozenset({"van", "en", "de", "der", "den", "het", "of", "voor"})
@@ -603,9 +607,14 @@ def _zoek(tekst: str) -> str:
 
 def _onderwerprij(raster: _Raster, onderwerp: str) -> tuple[int, str] | None:
     """De ene rij waarvan een label in `onderwerp` staat, met dat label; een label binnen een langer label dat ook in de
-    zin staat ("Utrecht" in "Hogeschool Utrecht"), telt niet. Een schooljaar is geen onderwerp."""
+    zin staat ("Utrecht" in "Hogeschool Utrecht"), telt niet. Een schooljaar is geen onderwerp.
+
+    Een afkorting in de zin ("HU") wijst de rij aan waarvan het label die initialen heeft ("Hogeschool Utrecht", #1562).
+    Wijzen de labels en afkortingen samen meer dan één rij aan (ook een afkorting die bij twee rijen past), dan geen."""
     tekst = _zoek(onderwerp)
+    afkortingen = {a.lower() for a in _AFKORTING.findall(onderwerp)}
     treffers: list[tuple[int, str, str]] = []
+    via_afkorting: list[tuple[int, str]] = []
     for i, rij in enumerate(raster.rijen):
         for label in _labels(rij):
             gezocht = _zoek(label.strip(_OPMAAK))
@@ -613,11 +622,13 @@ def _onderwerprij(raster: _Raster, onderwerp: str) -> tuple[int, str] | None:
                 continue
             if re.search(rf"(?<!\w){re.escape(gezocht)}(?!\w)", tekst):
                 treffers.append((i, gezocht, label.strip(_OPMAAK)))
+            elif afkortingen & _afkortingen(label):
+                via_afkorting.append((i, label.strip(_OPMAAK)))
     langste = [t for t in treffers if not any(t[1] != a[1] and t[1] in a[1] for a in treffers)]
-    rijen = {i for i, _, _ in langste}
-    if len(rijen) != 1:
+    gevonden = [(i, label) for i, _, label in langste] + via_afkorting
+    if len({i for i, _ in gevonden}) != 1:
         return None
-    i, _, label = langste[0]
+    i, label = gevonden[0]
     return None if _totaalrij(raster.rijen[i]) else (i, label)
 
 
@@ -688,6 +699,18 @@ def _initialen(tekst: str) -> set[str]:
     return uit
 
 
+def _afkortingen(label: str) -> set[str]:
+    """De afkortingen van een label van meer woorden: de initialen van de woorden met een hoofdletter, en met de kleine
+    verbindwoorden erbij (Hogeschool Utrecht: hu; Hogeschool van Amsterdam: ha en hva). Over het hele label, niet over
+    een deel: "HZ University of Applied Sciences" is geen HU."""
+    woorden = re.findall(r"[^\W\d_][\w'’-]*", label)
+    hoofd = [w[0].lower() for w in woorden if w[0].isupper()]
+    if len(hoofd) < 2:
+        return set()
+    met_verbindwoorden = [w[0].lower() for w in woorden if w[0].isupper() or w.lower() in _VERBINDWOORDEN]
+    return {"".join(hoofd), "".join(met_verbindwoorden)}
+
+
 def _uitkomstrangen(tool_results: list[str]) -> list[tuple[str, int, str, dict]]:
     """Elke rang in een run_analysis-uitkomst van de beurt: (sleutel, rang, voor wie, de uitkomst)."""
     rangen = []
@@ -712,20 +735,31 @@ def _geheel(waarde) -> int | None:
 
 
 def _uitkomstfout(rang: _Rang, tool_results: list[str]) -> list[Probleem]:
-    """Een plaats tegen de ene rang uit een berekening van de beurt, als die over het onderwerp van de zin gaat."""
+    """Een plaats tegen de ene rang uit een berekening van de beurt, als die over het onderwerp van de zin gaat.
+
+    "N <eenheden> hebben meer <X> dan Y" telt ook (#1562): rang R betekent R - 1 rijen erboven. "Minder dan Y" toetst
+    alleen een tabel: hoeveel er onder Y staan, volgt niet eenduidig uit de rang."""
     rangen = _uitkomstrangen(tool_results)
-    if rang.vorm != "plaats" or len(rangen) != 1:
+    if rang.vorm == "minder" or len(rangen) != 1:
         return []
     sleutel, waarde, wie, uitkomst = rangen[0]
     onderwerp = _zoek(rang.onderwerp)
     if wie and wie.replace("_", " ") not in onderwerp and wie not in _initialen(rang.onderwerp):
         return []
-    andere = {_geheel(w) for k, w in uitkomst.items() if k != sleutel}
-    if rang.m not in andere or waarde == rang.n or not 1 <= waarde <= (rang.m or 0):
-        return []
+    if rang.vorm == "meer":
+        # Alleen een rang die zegt over wie hij gaat (rang_hu): zonder M is er geen andere toets dat hij bij Y hoort.
+        if not wie or waarde < 1 or rang.n == waarde - 1:
+            return []
+        erboven = f": {waarde - 1} {rang.eenheid} hebben meer"
+    else:
+        andere = {_geheel(w) for k, w in uitkomst.items() if k != sleutel}
+        if rang.m not in andere or waarde == rang.n or not 1 <= waarde <= (rang.m or 0):
+            return []
+        erboven = ""
     return [
         Probleem(
-            f"Het antwoord zegt '{rang.fragment}', maar de berekening van de beurt geeft {sleutel} = {waarde}.",
+            f"Het antwoord zegt '{rang.fragment}', maar de berekening van de beurt geeft {sleutel} = {waarde}"
+            f"{erboven}.",
             "Neem de plaats over uit de berekening, of laat de rangzin weg.",
         )
     ]
