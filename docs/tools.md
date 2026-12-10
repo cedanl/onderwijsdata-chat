@@ -1480,7 +1480,10 @@ Het maximum is het grootste aantal schooljaren van de data die bij deze vraag ge
 geen langere periode dan `beschikbare_schooljaren`.
 
 **"Anders" komt van code.** Het model levert geen optie "Anders" (ook niet "Iets anders" of "Anders, namelijk"): zo'n
-optie keurt code af. Het formulier zet onder elke vraag zelf een vrij antwoord, net als bij de vragen uit code.
+optie keurt code af. Het formulier zet bij elke vraag zelf een optie "Anders" met een tekstveld, net als bij de vragen
+uit code; alleen daar kan de gebruiker vrij typen. Een optie die vrije invoer vraagt ("noem de naam in het vrije
+antwoord", "typ de studie bij je antwoord", "vul de regio zelf in") keurt code daarom ook af: elke optie van het model
+geeft zonder extra invoer een antwoord, en wie een naam wil noemen, kiest "Anders".
 
 **Afgekeurd** betekent: geen formulier in beeld, geen `clarification`-event; het model krijgt de reden als
 toolresultaat en de beurt gaat door, met een nieuwe aanroep of zonder formulier. **Goedgekeurd** eindigt de beurt als

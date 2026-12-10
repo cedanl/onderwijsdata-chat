@@ -8,6 +8,8 @@ het model af met `formulier_voorleggen`: het levert een lijst vragen in het form
   uniek label, waarvan precies één `aanbevolen`;
 - geen optie "Anders": dat vrije antwoord voegt code toe (het formulier biedt het altijd). Een modeloptie die alleen
   "Anders" is, keurt code af, zodat het formulier er nooit twee heeft;
+- geen optie die vrije invoer vraagt ("noem de naam in het vrije antwoord", "typ de studie bij je antwoord", #1501):
+  alleen "Anders" heeft een tekstveld, dus zo'n optie geeft zonder dat veld geen antwoord;
 - geen vraag naar een dimensie die de vraag of het profiel van de gebruiker al vastlegt (de sector, de instelling, het
   schooljaar), of in een gesprek het vorige antwoord met data (agent/gespreksafbakening.py, #1353). Bewust smal (`_DIMENSIES`): alleen een duidelijke treffer keurt af, want een te strenge toets laat het
   model nooit een formulier tonen;
@@ -65,8 +67,10 @@ SCHEMA = {
             "zonder die keuzes niet goed te beantwoorden is en de app voor deze vraag nog geen formulier gaf: geen "
             "formulier van de app zelf en geen eerder formulier van jou. Een heldere vraag krijgt direct een "
             "antwoord. Zet alle open keuzes in dit ene formulier, hoogstens 4 vragen. Per vraag 2 tot 4 opties, "
-            "waarvan precies één met aanbevolen: true (de beste default). Geef geen optie 'Anders': de app zet onder "
-            "elke vraag zelf een vrij antwoord. Vraag niet naar wat de vraag of het profiel van de gebruiker al "
+            "waarvan precies één met aanbevolen: true (de beste default). Geef geen optie 'Anders': de app zet zelf "
+            "bij elke vraag een optie 'Anders' met een tekstveld; alleen bij 'Anders' kan de gebruiker vrij typen. "
+            "Een optie vraagt dus geen vrije invoer (niet 'noem de naam in het vrije antwoord'): elke optie geeft "
+            "zonder extra invoer een antwoord. Vraag niet naar wat de vraag of het profiel van de gebruiker al "
             "vastlegt (de sector, de instelling, het schooljaar). Roep de tool direct aan, zonder tekst vooraf. Na "
             "deze tool is de beurt klaar; de app toont het formulier. Een vraag krijgt hoogstens één formulier: "
             "daarna ga je door met aannames, die je onder 'Uitgangspunt' noemt."
@@ -235,6 +239,18 @@ def dimensies(vraag: dict) -> set[str]:
 
 # Een optie die alleen "Anders" is ("Anders", "Iets anders", "Anders, namelijk…"): dat voegt code toe.
 _ANDERS = re.compile(r"^\W*(?:iets\s+)?anders\W*(?:namelijk\W*)?$", re.IGNORECASE)
+# Een optie die vrije invoer vraagt (#1501): het formulier heeft alleen bij "Anders" een tekstveld, dus de gebruiker kan
+# "noem de naam in het vrije antwoord" niet doen. Smal: een vraag om te noemen, typen, invullen of opgeven, met waar
+# ("in het vrije antwoord", "bij je antwoord", "in het tekstveld", "zelf"). "Kies Anders als …", "Kies Anders voor
+# een vrij antwoord" of "de naam zoals de bron hem noemt" vraagt niets in te voeren en mag.
+_VRIJE_INVOER = re.compile(
+    r"\b(?:in|bij|via|met)\s+(?:het|een|je|jouw|uw)\s+(?:vrije?\s+(?:antwoord|invoer|tekst)|tekstveld)\b"
+    r"|\b(?:noem|typ|tik|vul|geef|schrijf)(?:en)?\b[^.;:]{0,40}?\b(?:in|bij|op)\s+(?:het|je|uw|jouw)\s+"
+    r"(?:antwoord|reactie)\b"
+    r"|\b(?:vul|typ|tik|geef|noem)\b[^.;:]{0,30}?\bzelf\b"
+    r"|\bzelf\s+(?:in\s*vullen|invullen|in\s+te\s+vullen|typen|noemen|opgeven)\b",
+    re.IGNORECASE,
+)
 
 
 def _tekst(waarde: object, maximum: int) -> str | None:
@@ -252,10 +268,16 @@ def _optie(ruw: object, nr: int) -> dict | str:
     if label is None:
         return f"vraag {nr}: elke optie heeft een niet-leeg `label` van hoogstens {MAX_LABEL} tekens"
     if _ANDERS.match(label):
-        return f"vraag {nr}: geef geen optie '{label}'; de app zet onder elke vraag zelf een vrij antwoord"
+        return f"vraag {nr}: geef geen optie '{label}'; de app zet zelf een vrij antwoord bij 'Anders'"
     uit: dict = {"label": label}
     if (beschrijving := _tekst(ruw.get("beschrijving"), MAX_BESCHRIJVING)) is not None:
         uit["beschrijving"] = beschrijving
+    if any(_VRIJE_INVOER.search(t) for t in (label, beschrijving or "")):
+        return (
+            f"vraag {nr}: de optie '{label}' vraagt vrije invoer, maar het formulier heeft alleen bij 'Anders' een "
+            "tekstveld; geef opties die zonder extra invoer een antwoord geven, of laat de gebruiker het via 'Anders' "
+            "noemen"
+        )
     if ruw.get("aanbevolen") is True:
         uit["aanbevolen"] = True
     return uit

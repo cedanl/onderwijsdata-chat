@@ -140,6 +140,67 @@ def test_een_optie_anders_van_het_model_wordt_afgekeurd(label):
     assert melding is not None and "vrij antwoord" in melding
 
 
+# ── Een optie vraagt geen vrije invoer: die kan alleen bij "Anders" (#1501) ──
+
+
+def _met_beschrijving(beschrijving: str, label: str = "Eén hogeschool") -> dict:
+    return {
+        "vragen": [
+            {
+                "vraag": "De Studiekeuzedatabase geeft geen landelijke ranglijst. Hoe wil je het afbakenen?",
+                "opties": [_optie(label, True, beschrijving=beschrijving), _optie("Alle hbo-opleidingen")],
+            }
+        ]
+    }
+
+
+@pytest.mark.parametrize(
+    ("label", "beschrijving"),
+    [
+        (
+            "Eén hogeschool",
+            "Rangschikking van alle opleidingen van één hogeschool; noem de naam in het vrije antwoord.",
+        ),
+        ("Eén plaats", "Alle opleidingen in één plaats; noem de plaats in het vrije antwoord."),
+        ("Eén opleiding", "Alle aanbieders van één studie; typ de studie bij je antwoord."),
+        ("Eén opleiding", "Typ de naam van de opleiding in het tekstveld."),
+        ("Eén hogeschool (noem de naam in je antwoord)", "Rangschikking binnen één hogeschool."),
+        ("Eén regio", "Vul de regio zelf in."),
+    ],
+)
+def test_een_optie_die_om_vrije_invoer_vraagt_wordt_afgekeurd(label, beschrijving):
+    melding = _afgekeurd(_met_beschrijving(beschrijving, label))
+
+    assert melding is not None and "Anders" in melding
+    assert "onder elke vraag" not in melding
+
+
+@pytest.mark.parametrize(
+    "beschrijving",
+    [
+        "Rangschikking van de opleidingen van de grootste hogeschool.",
+        "Alle hbo-opleidingen; een antwoord per opleiding.",
+        "Kies Anders als je een andere hogeschool bedoelt.",
+        "Kies Anders voor een vrij antwoord.",
+        "Geeft per opleiding het aantal, door de bron zelf berekend.",
+        "De naam van de opleiding zoals de Studiekeuzedatabase hem noemt.",
+    ],
+)
+def test_een_gewone_optie_blijft_geaccepteerd(beschrijving):
+    assert _afgekeurd(_met_beschrijving(beschrijving)) is None
+
+
+def test_de_melding_en_de_toolbeschrijving_zeggen_dat_het_vrije_antwoord_bij_anders_staat():
+    melding = _afgekeurd({"vragen": [{"vraag": "Welk aspect?", "opties": [_optie("Slaap", True), _optie("Anders")]}]})
+    functie = modelformulier.SCHEMA["function"]
+    assert isinstance(functie, dict)
+    tekst = functie["description"]
+
+    assert melding is not None and "bij 'Anders'" in melding and "onder elke vraag" not in melding
+    assert "bij 'Anders'" in tekst and "onder elke vraag" not in tekst
+    assert "vrije invoer" in tekst
+
+
 def test_een_optie_met_anders_in_een_langer_label_mag():
     args = {
         "vragen": [{"vraag": "Welk aspect?", "opties": [_optie("Zoals nu", True), _optie("Anders dan vorig jaar")]}]
