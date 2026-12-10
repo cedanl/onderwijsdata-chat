@@ -8,6 +8,7 @@ regex achteraf (#239): elke parafrase van de DUO-tekst gold als een fout.
 
 import json
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from core.sentinels import BETEKENIS, CBS_BETEKENIS
@@ -94,8 +95,15 @@ class Getalgrens:
     waarde: Meetwaarde | None
 
 
-def getalgrenzen(tool_results: list[str], tekst: str) -> list[Getalgrens]:
+def getalgrenzen(
+    tool_results: list[str],
+    tekst: str,
+    getallen: Callable[[str], list[tuple[str, str, int]]] = getallen_met_positie,
+) -> list[Getalgrens]:
     """Per getal in `tekst` dat op een selectie rust, de grenzen van die selectie (#414).
+
+    `getallen` zijn de getallen die meedoen: standaard die van de getalcontrole (vier of meer cijfers); het rapport
+    geeft ook de kleine mee (#1482), de binding zelf is dezelfde.
 
     Een getal rust op de toolstappen waarin het staat, net als bij de citaties (#365).
     Wijst de zin één selectie aan (instelling, jaar, maat), dan gelden haar grenzen: een
@@ -105,7 +113,7 @@ def getalgrenzen(tool_results: list[str], tekst: str) -> list[Getalgrens]:
     """
     stappen = [(keys, bewijs_getallen(r), meetwaarden(r)) for r in tool_results if (keys := stapkeys(r))]
     uit: list[Getalgrens] = []
-    for _, cijfers, positie in getallen_met_positie(tekst):
+    for _, cijfers, positie in getallen(tekst):
         kandidaten = [
             (tuple(keys), w)
             for keys, getallen, ws in stappen

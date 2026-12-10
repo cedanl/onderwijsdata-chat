@@ -38,6 +38,7 @@ from agent.report_bronnen import bewijsbronnen, gebruikte_datasets
 from agent.report_checks import report_problems
 from agent.report_definities import definities_uit_bron, mbo_definities
 from agent.report_figuren import maak_figuren
+from agent.report_ondergrens import met_ondergrenzen
 from agent.report_periode import titelperiode
 from agent.report_titel import rapporttitel, rapportvraag
 from agent.report_vergelijken import vergelijken
@@ -393,6 +394,9 @@ async def _genereer(
     spec = _parse_spec_from_response(
         result.text, figures, gebruikt, author, figuurbronnen, periode=figuurperioden, voorbehoud=vast.voorbehoud
     )
+    # Na de controles: "ten minste" bij een getal dat in een stap of berekening een ondergrens is (#1482).
+    stappen = list(getattr(result, "tool_results", None) or [])
+    spec = met_ondergrenzen(spec, [*stappen, *(b["resultaat"] for b in bewijs)])
     # Een bron zonder tabel in de store (de mbo-indicatoren) staat erbij als het rapport een getal uit haar uitvoer noemt (#1077).
     spec.bronnen = [*spec.bronnen, *(b for b in bewijsbronnen(bewijs, result.text) if b not in spec.bronnen)]
     keys = [ds["data_key"] for ds in gebruikt["datasets"] if ds.get("data_key")]
