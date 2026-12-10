@@ -678,6 +678,26 @@ p.prompt-library-tip { max-width: none; margin: 14px 0 0; padding: 0 8px; font-s
 .message-bubble :is(th, td) { overflow-wrap: normal; }
 /* A wide table scrolls inside the answer instead of widening the message list (#626). */
 .tabel-scroll { max-width: 100%; overflow-x: auto; }
+/* Een tabel in een antwoord (#1514): zonder eigen celpadding plakten de kolommen aan elkaar ("Jaar Studenten").
+   Ruimte tussen de kolommen en een dunne lijn onder elke rij; de eerste en laatste kolom houden hun padding. De
+   waardentabel (.figuur-tabel) heeft haar eigen maat en houdt die (regel eronder). */
+.message-bubble .tabel-scroll :is(th, td) { padding: 4px 12px; border-bottom: 1px solid var(--gray-200); }
+.message-bubble .tabel-scroll .figuur-tabel :is(th, td) { padding: 4px 16px 4px 0; }
+.message-bubble .tabel-scroll .figuur-tabel :is(th, td):last-child { padding-right: 0; }
+/* Een tabel breder dan het antwoord (#1515): een schaduw aan de rand waar nog kolommen achter liggen, zodat ook op een
+   telefoon zichtbaar is dat de tabel zijwaarts scrolt. Pure CSS: twee afdekkingen die met de inhoud meeschuiven
+   (local) liggen boven twee schaduwen die aan de box vastzitten (scroll). Zonder overloop dekt de afdekking de
+   schaduw af; aan het eind van de tabel ook. De afdekking heeft de kleur van de grond onder het antwoord (#525: geen
+   bubbel, de paginagrond); de schaduw grijs uit het thema, zodat hij ook in het donkere thema te zien is. */
+.message-bubble-assistant .tabel-scroll {
+  --tabel-grond: var(--gray-50);
+  --tabel-schaduw: color-mix(in srgb, var(--gray-500) 45%, transparent);
+  background:
+    linear-gradient(to right, var(--tabel-grond) 30%, transparent) left center / 24px 100% no-repeat local,
+    linear-gradient(to left, var(--tabel-grond) 30%, transparent) right center / 24px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, var(--tabel-schaduw), transparent) left center / 10px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, var(--tabel-schaduw), transparent) right center / 10px 100% no-repeat scroll;
+}
 /* The scroll box also clips vertically (overflow-y computes to auto), so the open source note of a figure in the
    table was cut off at the bottom and scrolled inside the table (#657). In a table the note takes the bubble as its
    containing block, outside the box, and keeps its place under the figure through its static position. That place
