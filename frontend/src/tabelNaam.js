@@ -2,6 +2,15 @@
 // landmark-unique, en een schermlezer kon ze in de lijst met regio's niet uit elkaar houden. De naam komt nu uit het
 // onderschrift of de eerste kolomkop ("Tabel: Jaar"); binnen één antwoord krijgt een dubbele naam een volgnummer
 // ("Tabel: Jaar (2)"). Zonder tekst: "Tabel". De rehype-stap zet de naam op de knoop; TabelScroll leest hem.
+// Twee antwoorden met elk een tabel "Jaar" gaven nog steeds twee regio's met dezelfde naam (#1534): in de chat zet het
+// bericht zijn vraagnummer in `VraagNummer`, en de naam krijgt ", bij vraag N" erachter.
+import { createContext } from 'react'
+
+export const VraagNummer = createContext(null)
+
+export function metVraagNummer(naam, nummer) {
+  return nummer ? `${naam}, bij vraag ${nummer}` : naam
+}
 
 const tekstVan = knoop => {
   if (knoop.type === 'text') return knoop.value
