@@ -67,9 +67,11 @@ def test_roc_midden_nederland_krijgt_de_acceptatiewaarden_van_727(editie_2026):
 
 def test_dezelfde_getallen_als_de_chattool(editie_2026):
     profiel = instellingen.instellingsprofiel(_ROC_MN)
+    assert profiel is not None
     uit = dashboard.load_dashboard_rendement(_ROC_MN)["jaardocument"]
 
     chat = mbo_indicatoren.indicatoren_van(profiel)
+    assert chat is not None
     for indicator in mbo_indicatoren.DEFINITIES:
         assert uit[indicator] == chat[indicator]
 
