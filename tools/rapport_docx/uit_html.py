@@ -46,6 +46,17 @@ class Visualisatie:
 
 
 @dataclass(frozen=True)
+class Chattabel:
+    """Een tabel uit het gesprek in het rapport (#1535): elke cel als tekst, zoals chattabel in de JS."""
+
+    titel: str
+    kop: tuple[str, ...]
+    rijen: tuple[tuple[str, ...], ...]
+    bron: str
+    toelichting: str
+
+
+@dataclass(frozen=True)
 class Blok:
     """Eén blok van de conclusie. Een alinea heeft één of meer regels; kop en punt één; een tabel kop en rijen."""
 
@@ -73,6 +84,8 @@ class Rapport:
     opsteller: str = ""
     # De rapportvorm (#997), van <body data-vorm>; een rapport van vóór de keuze is Uitgebreid (vormVan in de JS).
     vorm: str = "uitgebreid"
+    # De tabellen uit het gesprek (#1535); een ouder rapport heeft er geen.
+    tabellen: tuple[Chattabel, ...] = ()
 
 
 def kan_docx(html: object) -> TypeGuard[str]:
@@ -135,6 +148,22 @@ def _visualisatie(el) -> Visualisatie:
         noot=_tekst(_eerste(el, f".//*[{_klasse('vis-noot')}]")),
         bron=_bronregel(_eerste(el, f".//*[{_klasse('vis-bron')}]")),
         toelichting=_tekst(_eerste(el, f".//*[{_klasse('vis-note')}]")),
+    )
+
+
+def _chattabel(el) -> Chattabel:
+    tabel = _eerste(el, ".//table")
+    rijen = list(tabel.iter("tr")) if tabel is not None else []
+
+    def cellen(tr) -> tuple[str, ...]:
+        return tuple(_tekst(c) for c in tr if isinstance(c.tag, str) and c.tag.lower() in ("th", "td"))
+
+    return Chattabel(
+        titel=_tekst(_eerste(el, f".//*[{_klasse('tab-title')}]")),
+        kop=cellen(rijen[0]) if rijen else (),
+        rijen=tuple(cellen(tr) for tr in rijen[1:]),
+        bron=_tekst(_eerste(el, f".//*[{_klasse('tab-bron')}]")),
+        toelichting=_tekst(_eerste(el, f".//*[{_klasse('tab-note')}]")),
     )
 
 
@@ -308,4 +337,5 @@ def rapport_uit_html(html: str) -> Rapport:
             _eerste(doc, f"//*[{_klasse('meta-chip')}][starts-with(normalize-space(.), 'Opgesteld door')]/b")
         ),
         vorm=_vorm(doc),
+        tabellen=tuple(_chattabel(el) for el in _alle(doc, f"//*[{_klasse('tab')}]")),
     )

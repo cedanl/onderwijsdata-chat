@@ -12,21 +12,33 @@
 // The form of the report (#997, rapportvorm.js) sets which figures are on to begin with: all of them for Uitgebreid,
 // the first KORT_FIGUREN for Kort. What the user switched by hand stays as it is when the form changes: a figure the
 // user switched on (`figurenAan`) or off (`figurenUit`) keeps that choice; the others follow the form.
+//
+// The tables of each turn's answer (#1535) work like its figures: on to begin with for Uitgebreid, off for Kort; a table
+// the user switched by hand (`tabellenAan`, `tabellenUit`) keeps that choice when the form changes. A table rests on its
+// own turn: switching it on switches the turn on, switching the turn off switches its tables off. At most MAX_TABELLEN.
 
-import { KORT as VORM_KORT, KORT_FIGUREN, UITGEBREID } from './rapportvorm'
+import { KORT as VORM_KORT, KORT_FIGUREN, UITGEBREID } from './rapportvorm.js'
 
 export const MAX_FIGUREN = 4
+export const MAX_TABELLEN = 4
 
-export const GEEN_KEUZE = Object.freeze({ beurtenUit: new Set(), figurenUit: new Set(), figurenAan: new Set() })
+export const GEEN_KEUZE = Object.freeze({
+  beurtenUit: new Set(), figurenUit: new Set(), figurenAan: new Set(), tabellenUit: new Set(), tabellenAan: new Set(),
+})
 const LEEG = new Set()
 
 // The figures of a turn as the server sent them; anything without an id or a title is left out.
 export const figurenVan = item =>
   (Array.isArray(item?.figuren) ? item.figuren : []).filter(f => typeof f?.id === 'string' && typeof f.titel === 'string')
 
-// A checklist is only worth showing with a choice to make: two turns with data, or at least one figure.
+// The tables of a turn as the server sent them (#1535); anything without an id or a header is left out.
+export const tabellenVan = item =>
+  (Array.isArray(item?.tabellen) ? item.tabellen : []).filter(t => typeof t?.id === 'string' && typeof t.kop === 'string')
+
+// A checklist is only worth showing with a choice to make: two turns with data, or at least one figure or table.
 export const metKeuze = checklist =>
-  checklist?.status === 'klaar' && (checklist.items.length >= 2 || checklist.items.some(i => figurenVan(i).length > 0))
+  checklist?.status === 'klaar' &&
+  (checklist.items.length >= 2 || checklist.items.some(i => figurenVan(i).length > 0 || tabellenVan(i).length > 0))
 
 export const aanBeurten = (items, keuze) => items.map(i => i.beurt).filter(b => !keuze.beurtenUit.has(b))
 
@@ -56,12 +68,48 @@ export function aanFiguren(items, keuze, vorm = UITGEBREID) {
     .map(({ figuur }) => figuur.id)
 }
 
-// A turn off switches off every figure that rests on it, its own and those of other turns. A turn on switches its own
-// figures on again, as far as their other turns are on; a figure of another turn stays as it is.
+// The ids of the tables that are on, in the order of the checklist (#1535): a table of a turn that is off is off; a
+// table the user did not switch follows the form (on for Uitgebreid, off for Kort).
+export function aanTabellen(items, keuze, vorm = UITGEBREID) {
+  const handAan = keuze.tabellenAan ?? LEEG
+  const handUit = keuze.tabellenUit ?? LEEG
+  return items.flatMap(item => (keuze.beurtenUit.has(item.beurt) ? [] : tabellenVan(item)))
+    .filter(t => !handUit.has(t.id) && (handAan.has(t.id) || vorm !== VORM_KORT))
+    .map(t => t.id)
+}
+
+// A table on switches its turn on; off is the user's own choice and stays when the form changes.
+export function wisselTabel(keuze, item, id, aan) {
+  const beurtenUit = new Set(keuze.beurtenUit)
+  const tabellenUit = new Set(keuze.tabellenUit ?? LEEG)
+  const tabellenAan = new Set(keuze.tabellenAan ?? LEEG)
+  if (aan) {
+    tabellenUit.delete(id)
+    tabellenAan.add(id)
+    beurtenUit.delete(item.beurt)
+  } else {
+    tabellenUit.add(id)
+    tabellenAan.delete(id)
+  }
+  return { ...keuze, beurtenUit, tabellenUit, tabellenAan }
+}
+
+// A turn off switches off every figure that rests on it, its own and those of other turns, and its own tables. A turn
+// on switches its own figures on again, as far as their other turns are on, and its tables back to the form's default;
+// a figure of another turn stays as it is.
 export function wisselBeurt(keuze, item, aan, items = [item]) {
   const beurtenUit = new Set(keuze.beurtenUit)
   const figurenUit = new Set(keuze.figurenUit)
   const figurenAan = new Set(keuze.figurenAan ?? LEEG)
+  const tabellenUit = new Set(keuze.tabellenUit ?? LEEG)
+  const tabellenAan = new Set(keuze.tabellenAan ?? LEEG)
+  // Its tables: off with the turn (as if switched off by hand, so a table switched on later comes alone), and back to the
+  // form's default with the turn.
+  for (const tabel of tabellenVan(item)) {
+    tabellenAan.delete(tabel.id)
+    if (aan) tabellenUit.delete(tabel.id)
+    else tabellenUit.add(tabel.id)
+  }
   if (aan) {
     beurtenUit.delete(item.beurt)
     for (const figuur of figurenVan(item)) {
@@ -76,7 +124,7 @@ export function wisselBeurt(keuze, item, aan, items = [item]) {
       }
     }
   }
-  return { ...keuze, beurtenUit, figurenUit, figurenAan }
+  return { ...keuze, beurtenUit, figurenUit, figurenAan, tabellenUit, tabellenAan }
 }
 
 // A figure on switches all of its turns on (the figure rests on that data); other figures stay as they were.

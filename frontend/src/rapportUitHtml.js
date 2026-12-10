@@ -45,6 +45,20 @@ function visualisatie(el) {
   }
 }
 
+// Een tabel uit het gesprek (#1535): titel, kop, rijen (elke cel als tekst), de bronregel en de toelichting.
+function chattabel(el) {
+  const tabel = el.querySelector('table')
+  const cellen = tr => [...tr.children].filter(c => c.tagName === 'TH' || c.tagName === 'TD').map(tekst)
+  const [kop, ...rijen] = tabel ? alle(tabel, 'tr') : []
+  return {
+    titel: tekst(el.querySelector('.tab-title')),
+    kop: kop ? cellen(kop) : [],
+    rijen: rijen.map(cellen),
+    bron: tekst(el.querySelector('.tab-bron')),
+    toelichting: tekst(el.querySelector('.tab-note')),
+  }
+}
+
 // De conclusie terug naar Markdown: reportHtml.js maakte van koppen h3, van **vet** <strong>, van een opsomming
 // <ul>/<ol> met <li> (een ouder rapport: <li> zonder lijst), van een pipetabel een <table> (#1075; een ouder rapport:
 // tekstregels) en van regels <br>/<p>. Alleen die vormen komen terug; de rest is tekst.
@@ -115,6 +129,7 @@ export function rapportUitHtml(html) {
     beantwoordtNiet: teksten(doc, '.scope-no + ul li'),
     definities: alle(doc, '.def').map(definitie),
     visualisaties: alle(doc, '.vis').map(visualisatie),
+    tabellen: alle(doc, '.tab').map(chattabel),
     conclusie: prose ? netjes(proseMarkdown(prose)) : '',
     bronnen: teksten(doc, '.bronnen li'),
     herkomst: teksten(doc, '.manifest > div'),

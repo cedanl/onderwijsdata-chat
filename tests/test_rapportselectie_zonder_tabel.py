@@ -45,7 +45,14 @@ def test_de_checklist_toont_de_beurt_met_alleen_de_mbo_indicatoren_met_haar_bron
     items = beurten_met_data(sessie)
 
     assert [i["beurt"] for i in items] == [1, 2]
-    assert items[1] == {"beurt": 2, "vraag": _V2, "bronnen": [_MBO_BRON], "bouwt_voort_op": [], "figuren": []}
+    assert items[1] == {
+        "beurt": 2,
+        "vraag": _V2,
+        "bronnen": [_MBO_BRON],
+        "bouwt_voort_op": [],
+        "figuren": [],
+        "tabellen": [],
+    }
 
 
 def test_een_beurt_met_een_key_en_de_mbo_indicatoren_noemt_beide_bronnen(sessie):

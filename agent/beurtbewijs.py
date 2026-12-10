@@ -246,6 +246,15 @@ def eerdere_antwoorden(berichten: list[dict], session: dict) -> list[str]:
     return [t for t in teksten if tekst_hash(t) not in zonder_rij]
 
 
+def is_eigen_antwoord(tekst: str, session: dict) -> bool:
+    """Schreef de server deze antwoordtekst zelf? Dezelfde regel als `eerdere_antwoorden`: in een levende sessie elk
+    antwoord, na heropenen alleen een antwoord met een rij; de uitkomst bij een eigen getal nooit (#1258). Voor de
+    tabellen uit het gesprek die mee mogen naar het rapport (#1535)."""
+    if is_verschilverklaring(tekst):
+        return False
+    return tekst_hash(tekst) not in (session.get(_ZONDER_RIJ) or ())
+
+
 def vergeet(username: str, hashes) -> None:
     """Een verwijderd gesprek laat ook in het geheugen geen rij achter (zoals `recepten.vergeet`)."""
     for h in hashes:

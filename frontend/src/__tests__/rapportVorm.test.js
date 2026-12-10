@@ -177,6 +177,7 @@ const SPEC = {
     { titel: 'Eerstejaars per jaar', figure_json: figuur, toelichting: 'Ten minste 2.975 in 2024.', bron: { tekst: 'DUO · Ingeschrevenen' } },
     { titel: 'Totaal per jaar', figure_json: figuur, toelichting: '', bron: { tekst: 'DUO · Ingeschrevenen' } },
   ],
+  tabellen: [{ titel: 'Ontwikkeling', toelichting: '', bron: 'DUO', kop: ['Jaar', 'Aantal'], rijen: [['2024', '≥ 2.975']] }],
   conclusie: 'De instroom daalde naar ten minste 2.975.',
   bronnen: ['DUO · Ingeschrevenen hoger onderwijs (p01hoinges)', LCSK],
   manifest: { model: 'mock/default', app: '3.0.1', vorm: KORT },
@@ -185,7 +186,8 @@ const SPEC = {
 const doc = html => new window.DOMParser().parseFromString(html, 'text/html')
 const kopjes = html => [...doc(html).querySelectorAll('.body h2.section-label')].map(h => h.textContent)
 const KOPJE = {
-  reikwijdte: 'Reikwijdte', definities: 'Gekozen definities', visualisaties: 'Visualisaties', conclusie: 'Conclusie', bronnen: 'Bronnen',
+  reikwijdte: 'Reikwijdte', definities: 'Gekozen definities', visualisaties: 'Visualisaties', tabellen: 'Tabellen',
+  conclusie: 'Conclusie', bronnen: 'Bronnen',
 }
 const VERWACHT = JSON.parse(fixture('volgorde.json'))
 
@@ -213,7 +215,8 @@ describe('de volgorde van het rapport per vorm', () => {
       const html = buildReportHtml(spec)
       expect(doc(html).body.getAttribute('data-vorm')).toBe(UITGEBREID)
       expect(kopjes(html)).toEqual([
-        'Afwijking van je vraag', 'Onderzoeksvraag', 'Reikwijdte', 'Gekozen definities', 'Visualisaties', 'Conclusie', 'Bronnen',
+        'Afwijking van je vraag', 'Onderzoeksvraag', 'Reikwijdte', 'Gekozen definities', 'Visualisaties', 'Tabellen',
+        'Conclusie', 'Bronnen',
       ])
       expect(doc(html).querySelector('.compact')).toBeNull()
     }

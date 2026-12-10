@@ -1,4 +1,4 @@
-"""Word volgt per rapportvorm dezelfde volgorde als de HTML en de Markdown (#997).
+"""Word volgt per rapportvorm dezelfde volgorde als de HTML en de Markdown (#997), met de tabellen uit het gesprek (#1535).
 
 De volgorde staat in frontend/src/rapportvorm.js (HTML en Markdown) en in tools/rapport_docx/render.py (Word);
 tests/fixtures/rapport_docx/volgorde.json houdt de twee gelijk (frontend/src/__tests__/rapportVorm.test.js toetst de
@@ -21,19 +21,26 @@ KOPJE = {
     "reikwijdte": "Reikwijdte",
     "definities": "Gekozen definities",
     "visualisaties": "Visualisaties",
+    "tabellen": "Tabellen",
     "conclusie": "Conclusie",
     "bronnen": "Bronnen",
 }
+# Een kort rapport met elke sectie, ook een tabel uit het gesprek (gemaakt met buildReportHtml).
+KORT_HTML = (FIXTURES / "rapport-kort.html").read_text(encoding="utf-8")
+_KORT_BODY = '<body data-vorm="kort" class="vorm-kort">'
 
 
 def _in_vorm(vorm: str) -> str:
-    assert "</head><body>" in RAPPORT_HTML
-    return RAPPORT_HTML.replace("</head><body>", f'</head><body data-vorm="{vorm}" class="vorm-{vorm}">')
+    assert _KORT_BODY in KORT_HTML
+    return KORT_HTML.replace(_KORT_BODY, f'<body data-vorm="{vorm}" class="vorm-{vorm}">')
+
+
+def _document(html: str):
+    return Document(BytesIO(render_docx(rapport_uit_html(html), {0: Grafiek(png=png(), breedte_px=4, hoogte_px=3)})))
 
 
 def _koppen(html: str) -> list[str]:
-    data = render_docx(rapport_uit_html(html), {0: Grafiek(png=png(), breedte_px=4, hoogte_px=3)})
-    return [p.text for p in Document(BytesIO(data)).paragraphs if p.style.name == "Heading 2"]
+    return [p.text for p in _document(html).paragraphs if p.style.name == "Heading 2"]
 
 
 def test_de_volgorde_is_die_van_de_html():
@@ -58,7 +65,24 @@ def test_kort_zet_de_conclusie_voor_de_figuren_en_houdt_alles():
     assert sorted(kort) == sorted(lang)
 
 
-@pytest.mark.parametrize("html", [RAPPORT_HTML, _in_vorm("iets anders")])
-def test_een_rapport_zonder_vorm_is_uitgebreid(html):
-    assert rapport_uit_html(html).vorm == "uitgebreid"
-    assert _koppen(html) == _koppen(_in_vorm("uitgebreid"))
+def test_een_rapport_zonder_vorm_is_uitgebreid():
+    assert rapport_uit_html(RAPPORT_HTML).vorm == "uitgebreid"
+    assert rapport_uit_html(_in_vorm("iets anders")).vorm == "uitgebreid"
+    assert _koppen(_in_vorm("iets anders")) == _koppen(_in_vorm("uitgebreid"))
+
+
+@pytest.mark.parametrize("vorm", ["kort", "uitgebreid"])
+def test_de_tabel_uit_het_gesprek_staat_in_word_met_dezelfde_cellen(vorm):
+    """#1535: titel, kop en rijen zoals in het rapport, ook "≥" en "ten minste" (#1482); daarna bron en toelichting."""
+    doc = _document(_in_vorm(vorm))
+    [tabel] = doc.tables
+    rijen = [[c.text for c in rij.cells] for rij in tabel.rows]
+
+    assert rijen[0] == ["Studiejaar", "Eerstejaars", "Ingeschreven", "Landelijk"]
+    assert rijen[3] == ["2023/24", "≥ 3.410", "23.800", "338.700"]
+    assert rijen[4] == ["2024/25", "ten minste 3.147", "23.450", "336.900"]
+    assert rijen[5][2] == "23.091 | <i>x</i>" and len(rijen) == 6
+    alineas = [(p.style.name, p.text) for p in doc.paragraphs]
+    assert ("Heading 3", "Ontwikkeling") in alineas
+    assert ("Grafiekregel", "Bron: DUO — Ingeschrevenen hoger onderwijs (p01hoinges)") in alineas
+    assert ("Toelichting", "Het totaal daalde met 4,3%.") in alineas

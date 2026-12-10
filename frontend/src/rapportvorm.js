@@ -27,8 +27,8 @@ export const vormVan = vorm => (vorm === KORT ? KORT : UITGEBREID)
 // De secties na de onderzoeksvraag, per vorm. De afwijking van de vraag (#734) en de onderzoeksvraag staan in beide
 // vormen vooraan, de verantwoording in beide achteraan.
 export const VOLGORDE = Object.freeze({
-  [UITGEBREID]: Object.freeze(['reikwijdte', 'definities', 'visualisaties', 'conclusie', 'bronnen']),
-  [KORT]: Object.freeze(['conclusie', 'visualisaties', 'reikwijdte', 'definities', 'bronnen']),
+  [UITGEBREID]: Object.freeze(['reikwijdte', 'definities', 'visualisaties', 'tabellen', 'conclusie', 'bronnen']),
+  [KORT]: Object.freeze(['conclusie', 'visualisaties', 'tabellen', 'reikwijdte', 'definities', 'bronnen']),
 })
 
 // Wat de gebruiker in de dialoog ziet, met één regel over wat de vorm doet.

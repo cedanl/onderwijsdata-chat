@@ -63,6 +63,7 @@
       "toelichting": ""
     }
   ],
+  "tabellen": [],
   "conclusie": "### Kern\n\nDe instroom is **stabiel** {{ geheim }}.\n\n- 2023: 475.460\n- 2024: 476.000\n\n| Jaar | Instroom |\n|---|---:|\n| 2023 | **475.460** |\n| 2024 | 476.000 |\n\nMeer is er niet & <b>niet</b> vet.",
   "bronnen": [
     "CBS StatLine 85353NED",

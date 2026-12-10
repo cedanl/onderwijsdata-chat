@@ -873,7 +873,8 @@ export function useChat({ maxHistory, geavanceerd = false } = {}) {
   // figuren: the ids of the figures from the conversation the user kept (#993); the report shows exactly those.
   // soorten: per figure id another chart type than the chat's (#996); sent only when there is one.
   // vorm: the form the user chose, kort or uitgebreid (#997); without it the server makes Uitgebreid.
-  const generateReport = useCallback((author, onderzoeksvraag, beurten, figuren, soorten, { vorm } = {}) => {
+  // tabellen: the ids of the tables from the conversation the user kept (#1535); sent only when there is one.
+  const generateReport = useCallback((author, onderzoeksvraag, beurten, figuren, soorten, { vorm, tabellen } = {}) => {
     if (!checkReportStart()) return false
     reportingRef.current = true
     reportRequestedRef.current = true
@@ -889,6 +890,7 @@ export function useChat({ maxHistory, geavanceerd = false } = {}) {
       ...(Array.isArray(figuren) && { figuren }),
       ...(soorten && typeof soorten === 'object' && Object.keys(soorten).length > 0 && { soorten }),
       ...(typeof vorm === 'string' && { vorm }),
+      ...(Array.isArray(tabellen) && tabellen.length > 0 && { tabellen }),
     }))
     clearTimeout(reportTimeoutRef.current)
     reportTimeoutRef.current = setTimeout(() => {

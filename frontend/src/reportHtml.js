@@ -103,6 +103,23 @@ function mdToHtml(src) {
   return blokken.join('')
 }
 
+// Een tabel uit het gesprek (#1535): kop en rijen zoals de server ze in de chat schreef en controleerde, cel voor cel
+// letterlijk (ge-escapet, geen Markdown); een rij krijgt de breedte van de kop, zoals mdTabel.
+const tekstcellen = cellen => (Array.isArray(cellen) ? cellen.map(c => String(c ?? '')) : [])
+
+function chattabelHtml(t, i) {
+  const kop = tekstcellen(t.kop)
+  const rijen = (Array.isArray(t.rijen) ? t.rijen : []).map(tekstcellen)
+  const rij = (tag, cellen) => `<tr>${kop.map((_, k) => `<${tag}>${escapeHtml(cellen[k] ?? '')}</${tag}>`).join('')}</tr>`
+  const body = rijen.map(r => rij('td', r)).join('')
+  return `<div class="tab">
+       <h3 class="vis-title tab-title">${escapeHtml(t.titel || `Tabel ${i + 1}`)}</h3>
+       <div class="tabel-scroll prose"><table><thead>${rij('th', kop)}</thead>${body ? `<tbody>${body}</tbody>` : ''}</table></div>
+       ${t.bron ? `<p class="vis-bron tab-bron">Bron: ${escapeHtml(t.bron)}</p>` : ''}
+       ${t.toelichting ? `<p class="vis-note tab-note">${escapeHtml(t.toelichting)}</p>` : ''}
+     </div>`
+}
+
 function bullets(items) {
   return items.map(item => `<li>${escapeHtml(item)}</li>`).join('')
 }
@@ -432,11 +449,14 @@ export function buildReportHtml(spec, { instelling = '' } = {}) {
       `, compact)
     : ''
 
+  const tabellen = (Array.isArray(s.tabellen) ? s.tabellen : []).map(chattabelHtml).join('')
+
   // Elke sectie na de onderzoeksvraag; de volgorde komt uit de vorm (rapportvorm.js), een lege sectie valt weg.
   const secties = {
     reikwijdte: scopeHtml,
     definities: definitionHtml ? kaart(`<h2 class="section-label">Gekozen definities</h2>${definitionHtml}`, compact) : '',
     visualisaties: visualisaties ? kaart(`<h2 class="section-label">Visualisaties</h2>${visualisaties}`, false) : '',
+    tabellen: tabellen ? kaart(`<h2 class="section-label">Tabellen</h2>${tabellen}`, false) : '',
     conclusie: conclusieHtml,
     bronnen: bronnenHtml,
   }
@@ -486,6 +506,7 @@ ${(s.visualisaties || []).length ? plotlyScript() : ''}
   .def-lijst{margin:0;padding-left:1.1em}
   .def-lijst li{margin:0 0 .25em}
   .vis-title{font-size:1.05rem;font-weight:700;color:#111827;margin-bottom:12px}
+  .tab+.tab{margin-top:20px}
   .plot-auto{height:360px}
   .vis-noot{margin-top:8px;color:#6B7280;font-size:.8rem;line-height:1.45}
   .vis-bron{margin-top:8px;color:#6B7280;font-size:.8rem;line-height:1.5}

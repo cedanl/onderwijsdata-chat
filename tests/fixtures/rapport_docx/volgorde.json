@@ -1,4 +1,4 @@
 {
-  "uitgebreid": ["reikwijdte", "definities", "visualisaties", "conclusie", "bronnen"],
-  "kort": ["conclusie", "visualisaties", "reikwijdte", "definities", "bronnen"]
+  "uitgebreid": ["reikwijdte", "definities", "visualisaties", "tabellen", "conclusie", "bronnen"],
+  "kort": ["conclusie", "visualisaties", "tabellen", "reikwijdte", "definities", "bronnen"]
 }

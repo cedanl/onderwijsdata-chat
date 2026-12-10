@@ -4,6 +4,8 @@ Hetzelfde vaste rapport als de JS-test (tests/fixtures/rapport_docx): beide leze
 conclusie gaat daarna naar blokken, met een pipetabel als echte tabel.
 """
 
+import json
+
 import pytest
 
 from tests.rapport_docx_hulp import FIXTURES, RAPPORT_HTML, RAPPORT_JS
@@ -31,6 +33,16 @@ def _als_js(r) -> dict:
             }
             for v in r.visualisaties
         ],
+        "tabellen": [
+            {
+                "titel": t.titel,
+                "kop": list(t.kop),
+                "rijen": [list(rij) for rij in t.rijen],
+                "bron": t.bron,
+                "toelichting": t.toelichting,
+            }
+            for t in r.tabellen
+        ],
         "conclusie": r.conclusie,
         "bronnen": list(r.bronnen),
         "herkomst": list(r.herkomst),
@@ -39,6 +51,14 @@ def _als_js(r) -> dict:
 
 def test_leest_hetzelfde_als_de_js_tweeling():
     assert _als_js(rapport_uit_html(RAPPORT_HTML)) == RAPPORT_JS
+
+
+def test_leest_ook_een_kort_rapport_met_een_tabel_uit_het_gesprek_als_de_js_tweeling():
+    """#997, #1535: de vorm en de tabellen, ook een cel met "≥", "ten minste" en een | (rapport-kort.html)."""
+    html = (FIXTURES / "rapport-kort.html").read_text(encoding="utf-8")
+    verwacht = json.loads((FIXTURES / "rapport-kort.json").read_text(encoding="utf-8"))
+
+    assert _als_js(rapport_uit_html(html)) == verwacht
 
 
 def test_de_opsteller_staat_uit_de_meta_regel_en_is_leeg_zonder_opsteller():

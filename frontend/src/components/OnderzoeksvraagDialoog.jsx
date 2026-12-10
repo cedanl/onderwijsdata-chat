@@ -2,9 +2,9 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { useDialog } from '../hooks/useDialog'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import {
-  GEEN_KEUZE, MAX_FIGUREN, aanBeurten, aanFiguren, aanbevolenRegel, figuurLabels, figurenVan, gekozenSoort,
-  heeftSoortkeuze, metKeuze, metSoort, nodigVoor, soortOpties, teVersturenSoorten, voortbouwNotitie, wisselBeurt,
-  wisselFiguur,
+  GEEN_KEUZE, MAX_FIGUREN, MAX_TABELLEN, aanBeurten, aanFiguren, aanTabellen, aanbevolenRegel, figuurLabels, figurenVan,
+  gekozenSoort, heeftSoortkeuze, metKeuze, metSoort, nodigVoor, soortOpties, tabellenVan, teVersturenSoorten,
+  voortbouwNotitie, wisselBeurt, wisselFiguur, wisselTabel,
 } from '../rapportKeuze'
 import { VORM_OPTIES, standaardVorm } from '../rapportvorm'
 
@@ -34,13 +34,21 @@ import { VORM_OPTIES, standaardVorm } from '../rapportvorm'
 // function in the profile (`functie`) only sets the first choice (rapportvorm.js); a change holds for this report alone,
 // so the profile and the next dialog keep that first choice. Kort switches on the first KORT_FIGUREN figures to begin
 // with; a figure the user switched keeps its choice when the form changes (rapportKeuze.js).
+//
+// Under each turn, after its figures, the tables of its answer (#1535): "Tabel: <kop>", on to begin with for Uitgebreid
+// and off for Kort; a table the user switched keeps that choice when the form changes. The server reads the table from
+// the text it wrote and checks every cell before it goes into the report; only the ids are sent. The summary counts the
+// tables too, and more than MAX_TABELLEN on cannot be sent.
 
 // On a phone the list starts collapsed, so the field is not pushed off the screen (keep in step with styles.css).
 const KLEIN_SCHERM = '(max-width: 600px)'
 const NIETS_GEKOZEN = 'Kies minstens één vraag met data voor het rapport. Zonder data kan er geen rapport komen.'
 const teVeelFiguren = n =>
   `Kies hoogstens ${MAX_FIGUREN} figuren voor het rapport. Nu staan er ${n} aan: zet er figuren uit in de lijst.`
-const ALLEEN_AANGEVINKT = 'Het rapport toont alleen de aangevinkte figuren uit het gesprek en tekent er zelf geen.'
+const teVeelTabellen = n =>
+  `Kies hoogstens ${MAX_TABELLEN} tabellen voor het rapport. Nu staan er ${n} aan: zet er tabellen uit in de lijst.`
+const ALLEEN_AANGEVINKT =
+  'Het rapport toont alleen de aangevinkte figuren en tabellen uit het gesprek en tekent er zelf geen.'
 const GEEN_LIJST = 'De vragen met data konden niet worden opgehaald. Het rapport gebruikt het hele gesprek, zonder figuren.'
 const VASTE_FIGUUR = 'Vaste figuur uit het gesprek'
 
@@ -71,11 +79,17 @@ export default function OnderzoeksvraagDialoog({ voorstel, max, checklist, funct
   const tekst = eigenTekst ?? voorgesteld
   const figurenAan = aanFiguren(items, gekozen, vorm)
   const aantalFiguren = items.reduce((n, i) => n + figurenVan(i).length, 0)
+  const tabellenAan = aanTabellen(items, gekozen, vorm)
+  const aantalTabellen = items.reduce((n, i) => n + tabellenVan(i).length, 0)
   const labels = figuurLabels(items)
   const nietsGekozen = keuze && aan.length === 0
-  const teVeel = keuze && figurenAan.length > MAX_FIGUREN
+  const teVeelFig = keuze && figurenAan.length > MAX_FIGUREN
+  const teVeelTab = keuze && tabellenAan.length > MAX_TABELLEN
+  const teVeel = teVeelFig || teVeelTab
   const [open, setOpen] = useState(!klein || teVeel)
-  const fout = nietsGekozen ? NIETS_GEKOZEN : teVeel ? teVeelFiguren(figurenAan.length) : null
+  const fout = nietsGekozen ? NIETS_GEKOZEN
+    : teVeelFig ? teVeelFiguren(figurenAan.length)
+      : teVeelTab ? teVeelTabellen(tabellenAan.length) : null
   // Until the list is in, Maak would send the whole conversation: it comes in a moment, or the request fails.
   const wacht = checklist?.status === 'laden'
 
@@ -107,6 +121,7 @@ export default function OnderzoeksvraagDialoog({ voorstel, max, checklist, funct
     const anders = teVersturenSoorten(items, figurenAan, soorten)
     onGenereer(tekst.trim(), {
       vorm, beurten: aan, figuren: figurenAan, ...(Object.keys(anders).length ? { soorten: anders } : {}),
+      ...(aantalTabellen > 0 ? { tabellen: tabellenAan } : {}),
     })
   }
 
@@ -138,6 +153,7 @@ export default function OnderzoeksvraagDialoog({ voorstel, max, checklist, funct
               <summary className="rapport-keuze-samenvatting">
                 Vragen in het rapport: {aan.length} van {items.length}
                 {aantalFiguren > 0 && ` · figuren: ${figurenAan.length} van ${aantalFiguren}`}
+                {aantalTabellen > 0 && ` · tabellen: ${tabellenAan.length} van ${aantalTabellen}`}
               </summary>
               <fieldset className="rapport-keuze-set" aria-describedby={fout ? foutId : undefined}>
                 <legend className="rapport-keuze-legend">Welke vragen met data horen in het rapport?</legend>
@@ -146,6 +162,7 @@ export default function OnderzoeksvraagDialoog({ voorstel, max, checklist, funct
                     const bron = [...(item.bronnen ?? []), voortbouwNotitie(item, items), nodigVoor(item, items, figurenAan)]
                       .filter(Boolean).join(' · ')
                     const figuren = figurenVan(item)
+                    const tabellen = tabellenVan(item)
                     return (
                       <li key={item.beurt}>
                         <label>
@@ -200,6 +217,19 @@ export default function OnderzoeksvraagDialoog({ voorstel, max, checklist, funct
                             })}
                           </ul>
                         )}
+                        {tabellen.length > 0 && (
+                          <ul className="rapport-keuze-figuren rapport-keuze-tabellen">
+                            {tabellen.map(t => (
+                              <li key={t.id}>
+                                <label>
+                                  <input type="checkbox" checked={tabellenAan.includes(t.id)}
+                                    onChange={e => { const aangevinkt = e.target.checked; setGekozen(k => wisselTabel(k, item, t.id, aangevinkt)) }} />
+                                  <span className="rapport-keuze-figuur">Tabel: {t.kop}</span>
+                                </label>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
                       </li>
                     )
                   })}
@@ -207,7 +237,7 @@ export default function OnderzoeksvraagDialoog({ voorstel, max, checklist, funct
               </fieldset>
             </details>
           )}
-          {keuze && aantalFiguren > 0 && <p className="onderzoeksvraag-uitleg">{ALLEEN_AANGEVINKT}</p>}
+          {keuze && aantalFiguren + aantalTabellen > 0 && <p className="onderzoeksvraag-uitleg">{ALLEEN_AANGEVINKT}</p>}
           {fout && <p className="rapport-keuze-fout" id={foutId} role="alert">{fout}</p>}
           {wacht && <p className="onderzoeksvraag-uitleg" role="status">De vragen met data worden opgehaald…</p>}
           {checklist?.status === 'fout' && (

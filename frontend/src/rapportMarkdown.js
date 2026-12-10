@@ -31,12 +31,21 @@ function visualisatieMarkdown(v, i) {
     .filter(Boolean).join('\n\n')
 }
 
+// Een tabel uit het gesprek (#1535) als pipetabel, cel voor cel zoals in het rapport; een | in een cel breekt de tabel.
+const pipecel = cel => String(cel).replace(/\|/g, '/')
+function chattabelMarkdown(t, i) {
+  const regel = cellen => `| ${t.kop.map((_, k) => pipecel(cellen[k] ?? '')).join(' | ')} |`
+  const tabel = t.kop.length ? [regel(t.kop), `|${t.kop.map(() => '---').join('|')}|`, ...t.rijen.map(regel)].join('\n') : ''
+  return [`### ${t.titel || `Tabel ${i + 1}`}`, tabel, t.bron, t.toelichting].filter(Boolean).join('\n\n')
+}
+
 export function rapportMarkdown(rapport) {
   const r = rapport
   const secties = {
     reikwijdte: () => sectie('Reikwijdte', deel('Wat dit rapport wel beantwoordt', r.beantwoordt), deel('Wat dit rapport niet beantwoordt', r.beantwoordtNiet)),
     definities: () => sectie('Gekozen definities', r.definities.map(definitieRegels).join('\n')),
     visualisaties: () => sectie('Visualisaties', ...r.visualisaties.map(visualisatieMarkdown)),
+    tabellen: () => sectie('Tabellen', ...(r.tabellen ?? []).map(chattabelMarkdown)),
     conclusie: () => sectie('Conclusie', r.conclusie),
     bronnen: () => sectie('Bronnen', r.bronnen.map((b, i) => `${i + 1}. ${b}`).join('\n')),
   }

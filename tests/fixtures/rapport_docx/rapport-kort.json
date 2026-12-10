@@ -1,0 +1,93 @@
+{
+  "vorm": "kort",
+  "title": "Instroom Radboud Universiteit <b>kort</b>",
+  "meta": [
+    "Gegenereerd op 9 december 2026",
+    "Opgesteld door jansen met openEDUdata+ (AI-assistent)"
+  ],
+  "instelling": "Radboud Universiteit Nijmegen",
+  "afwijkingen": [
+    "Je vroeg naar 2026; de laatste cijfers zijn van 2025."
+  ],
+  "onderzoeksvraag": "Hoe ontwikkelt de instroom van de Radboud Universiteit zich?",
+  "beantwoordt": [
+    "De instroom per jaar"
+  ],
+  "beantwoordtNiet": [
+    "Een gekozen tabel uit het gesprek is weggelaten: niet elk getal erin kwam terug in de data van het rapport.",
+    "De oorzaken"
+  ],
+  "definities": [
+    {
+      "begrip": "Eerstejaars",
+      "delen": [
+        "Voor het eerst ingeschreven.",
+        "Telling op 1 oktober."
+      ]
+    }
+  ],
+  "visualisaties": [
+    {
+      "titel": "Eerstejaars per jaar",
+      "noot": "",
+      "bron": {
+        "regel": "Bron: DUO · Eerstejaars (p02ho1ejrs)",
+        "url": "https://duo.nl/open_onderwijsdata/",
+        "linkTekst": "Bekijk de bron bij DUO"
+      },
+      "toelichting": "De instroom daalde."
+    }
+  ],
+  "tabellen": [
+    {
+      "titel": "Ontwikkeling",
+      "kop": [
+        "Studiejaar",
+        "Eerstejaars",
+        "Ingeschreven",
+        "Landelijk"
+      ],
+      "rijen": [
+        [
+          "2021/22",
+          "3.163",
+          "24.134",
+          "342.053"
+        ],
+        [
+          "2022/23",
+          "3.320",
+          "24.020",
+          "340.100"
+        ],
+        [
+          "2023/24",
+          "≥ 3.410",
+          "23.800",
+          "338.700"
+        ],
+        [
+          "2024/25",
+          "ten minste 3.147",
+          "23.450",
+          "336.900"
+        ],
+        [
+          "2025/26",
+          "2.977",
+          "23.091 | <i>x</i>",
+          "333.800"
+        ]
+      ],
+      "bron": "Bron: DUO — Ingeschrevenen hoger onderwijs (p01hoinges)",
+      "toelichting": "Het totaal daalde met 4,3%."
+    }
+  ],
+  "conclusie": "De instroom daalde naar **2.977**.",
+  "bronnen": [
+    "DUO — Ingeschrevenen hoger onderwijs (p01hoinges)"
+  ],
+  "herkomst": [
+    "Verantwoording: model default · app 3.0.1 · rapportvorm kort"
+  ]
+}

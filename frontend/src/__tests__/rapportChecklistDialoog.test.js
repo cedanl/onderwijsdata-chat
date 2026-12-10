@@ -308,7 +308,7 @@ describe('figuren in de checklist (#993)', () => {
     expect(container.querySelector('summary').textContent).toBe('Vragen in het rapport: 3 van 3 · figuren: 3 van 3')
     // Het rapport tekent zelf niets meer (besluit 18-11): de dialoog zegt dat alleen de aangevinkte figuren meegaan.
     expect(container.textContent)
-      .toContain('Het rapport toont alleen de aangevinkte figuren uit het gesprek en tekent er zelf geen.')
+      .toContain('Het rapport toont alleen de aangevinkte figuren en tabellen uit het gesprek en tekent er zelf geen.')
   })
 
   it('zonder figuren in het gesprek noemt de dialoog geen figuren', async () => {
