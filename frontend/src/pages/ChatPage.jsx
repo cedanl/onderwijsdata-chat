@@ -1156,14 +1156,12 @@ export function ConversationHistory({ history, hasMore = false, loadingMore = fa
   const inLijst = id => id != null && shown.some(c => String(c.id) === String(id))
   const stop = String([stopId, activeId].find(inLijst) ?? shown[0]?.id)
 
-  // Een toets op een gesprek of zijn actieknop; het hernoemveld houdt zijn eigen toetsen.
+  // Een toets op een gesprek of zijn actieknop (alleen die knoppen luisteren; het hernoemveld houdt zijn eigen toetsen).
   const opToets = (e) => {
-    if (e.target.tagName === 'INPUT') return
-    const rij = e.target.closest('.history-item-row')
-    if (!rij) return
-    const knoppen = [...e.currentTarget.querySelectorAll(GESPREKSKNOP)]
+    const rij = e.currentTarget.closest('.history-item-row')
+    const knoppen = [...e.currentTarget.closest('.history-list').querySelectorAll(GESPREKSKNOP)]
     const rijKnoppen = [...rij.querySelectorAll('button')]
-    const hier = rijKnoppen.indexOf(e.target)
+    const hier = rijKnoppen.indexOf(e.currentTarget)
     const i = knoppen.indexOf(rij.querySelector(GESPREKSKNOP))
     const doel = {
       ArrowDown: knoppen[Math.min(i + 1, knoppen.length - 1)],
@@ -1196,7 +1194,7 @@ export function ConversationHistory({ history, hasMore = false, loadingMore = fa
       <p id={LIJSTTOETSEN_ID} hidden>
         Kies een gesprek met pijl omhoog en omlaag; met pijl rechts hernoem of verwijder je het.
       </p>
-      <div className="history-list" onKeyDown={opToets}>
+      <div className="history-list">
         {shown.map(conv => (
           <div key={conv.id} className="history-item">
             <div className="history-item-row" onFocus={() => setStopId(conv.id)}>
@@ -1228,6 +1226,7 @@ export function ConversationHistory({ history, hasMore = false, loadingMore = fa
                   tabIndex={String(conv.id) === stop ? 0 : -1}
                   aria-describedby={LIJSTTOETSEN_ID}
                   aria-keyshortcuts="ArrowUp ArrowDown Home End ArrowRight"
+                  onKeyDown={opToets}
                   onClick={() => onLoad(conv)}
                   disabled={openingId !== null}
                   aria-busy={openingId === conv.id}
@@ -1245,6 +1244,7 @@ export function ConversationHistory({ history, hasMore = false, loadingMore = fa
                   title="Hernoemen"
                   aria-label={`Hernoem gesprek ${conv.title}`}
                   tabIndex={-1}
+                  onKeyDown={opToets}
                   onClick={e => startEditing(conv, e)}
                 >
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -1257,6 +1257,7 @@ export function ConversationHistory({ history, hasMore = false, loadingMore = fa
                   title="Verwijderen"
                   aria-label={`Verwijder gesprek ${conv.title}`}
                   tabIndex={-1}
+                  onKeyDown={opToets}
                   onClick={e => { e.stopPropagation(); onDelete(conv.id) }}
                 >
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
