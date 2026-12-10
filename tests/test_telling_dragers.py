@@ -11,6 +11,7 @@ Drie nepbestanden van p01hoinges (hbo) voor Hogeschool Utrecht:
 """
 
 import json
+from collections.abc import Iterator
 from unittest.mock import patch
 
 import pandas as pd
@@ -79,7 +80,7 @@ _BESTANDEN = {
 
 
 @pytest.fixture
-def beurt() -> list[str]:
+def beurt() -> Iterator[list[str]]:
     """De toolresultaten van de beurt: get_maat met bestandskeuze, get_duo_data op resource 2, query_data daarop."""
 
     def laad(dataset_id: str, resource: int = 0, **_) -> pd.DataFrame:

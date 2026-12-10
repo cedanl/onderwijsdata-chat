@@ -137,7 +137,9 @@ def test_de_getallen_zijn_na_te_rekenen_uit_de_bestanden_in_de_kop():
     assert any("25DW" in r for r in kop), kop
     nagerekend = {}
     for jaar, startjaar in (("2022/23", 2022), ("2024/25", 2024)):
-        resource = int(re.search(rf"{jaar} uit [^;]*?resource (\d+)", regel).group(1))
+        gevonden = re.search(rf"{jaar} uit [^;]*?resource (\d+)", regel)
+        assert gevonden is not None, regel
+        resource = int(gevonden.group(1))
         df = _BESTANDEN[resource]
         rijen = df[(df["INSTELLINGSCODE_ACTUEEL"] == "25DW") & (df["STUDIEJAAR"] == startjaar)]
         nagerekend[jaar] = int(rijen[_KOLOM].sum())
