@@ -99,11 +99,16 @@ def vaste_waarden(key: str) -> list[str]:
 
 
 def _selecties(tool_results: list[str]) -> dict[str, dict[str, tuple[str | None, str]]]:
+    """Per CBS-dataset de selectie waarop de getallen rusten: die van de laatste volledige blad-key (#1490).
+
+    Een afgekapte eerste pagina (alleen startjaar 2008, `volledig: false`) is geen keuze van het antwoord; een
+    gerichte selectie die later in de beurt komt, wel.
+    """
     selecties: dict[str, dict[str, tuple[str | None, str]]] = {}
     for key in _bladeren(tool_results):
         known = store.meta(key)
-        if known and (gekozen := _gekozen(key)):
-            selecties.setdefault(known.dataset, gekozen)
+        if known and store.volledig(key) and (gekozen := _gekozen(key)):
+            selecties[known.dataset] = gekozen
     return selecties
 
 

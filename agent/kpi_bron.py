@@ -70,8 +70,8 @@ def _kpi(data: dict) -> Kpi:
 
 
 def _kaal(waarde: str) -> str:
-    """De waarde zonder teken of procent: +29.040 → 29.040, +9,5% → 9,5."""
-    return waarde.lstrip("+-−").rstrip("%")
+    """De waarde zonder teken, procent of procentpunt: +29.040 → 29.040, +9,5% → 9,5, +10 procentpunt → 10 (#1496)."""
+    return waarde.removesuffix(" procentpunt").lstrip("+-−").rstrip("%")
 
 
 def _cijfers(waarde: str) -> str | None:

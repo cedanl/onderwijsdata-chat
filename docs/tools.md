@@ -510,7 +510,11 @@ en het herladen/verversen van oudere gesprekken, maar zit niet meer in de modeli
 
 ## get_cbs_dimension
 
-Haalt de mogelijke waarden op van een dimensie in een CBS-dataset. Handig om te zien welke filterwaarden beschikbaar zijn.
+Haalt de mogelijke waarden op van een dimensie in een CBS-dataset: code → titel en omschrijving. Handig om te zien welke
+filterwaarden beschikbaar zijn. Een code zonder CBS-omschrijving, of met een omschrijving die alleen de titel herhaalt,
+blijft een korte titel (`{"3000": "Mannen"}`); met een omschrijving wordt het `{titel, omschrijving}`, zoals
+`{"T001038": {"titel": "Totaal mannen en vrouwen", "omschrijving": "… (inclusief geslacht onbekend)."}}`. Bij
+de tijddimensie (Perioden) is het `{titel, status}` met de officiële CBS-status, plus `omschrijving` als die er is.
 
 | Parameter | Type | Beschrijving |
 |-----------|------|-------------|
@@ -1283,9 +1287,11 @@ Berekent één KPI-waarde deterministisch in code over data die al in de store s
 |-----------|------|-------------|
 | `data_key` | string | Sleutel van een `query_data`-resultaat |
 | `value_column` | string | Kolom met de numerieke waarden |
-| `metric` | string | `last`, `first`, `sum`, `mean`, `min`, `max`, `delta` (laatste − eerste), `pct_change` (procentuele verandering eerste → laatste) of `index` (laatste waarde met eerste = 100), `max_drop` of `max_rise` (grootste daling of stijging tussen twee opeenvolgende rijen; het antwoord noemt in `tussen` welke twee) |
+| `metric` | string | `last`, `first`, `sum`, `mean`, `min`, `max`, `delta` (laatste − eerste), `pct_change` (procentuele verandering eerste → laatste) of `index` (laatste waarde met eerste = 100), `max_drop` of `max_rise` (grootste daling of stijging tussen twee opeenvolgende rijen; het antwoord noemt in `tussen` welke twee). Op een percentagekolom (naam eindigt op `_pct`, `%` in de naam, of CBS-eenheid `%`) is de uitkomst van `delta`, `max_drop` en `max_rise` een verschil tussen percentages: `value` noemt de eenheid (`"+10 procentpunt"`), `raw` blijft het getal, en `let_op` verwijst voor een procentuele stijging naar `pct_change` of `max_rise` op de telkolom |
 | `sort_column` | string | Optioneel: kolom om op te sorteren voor `last`/`first`/`delta`/`pct_change`/`index`/`max_drop`/`max_rise`, bijv. `STUDIEJAAR`. Zonder deze kolom telt de rijvolgorde. |
 | `label` | string | Label van de KPI, bijv. "Voltijd 2025/26" |
+| `van` | integer | Optioneel: eerste startjaar (inclusief), bijv. `2015`; werkt op `sort_column`. Een schooljaar in de notatie van de bron (`2015SJ00`, `STUDIEJAAR` 2015) of een eigen kolom met gehele jaartallen, ook bij CBS-data; een CBS-kalenderjaar (`2015JJ00`) is geen schooljaar en valt af |
+| `tot` | integer | Optioneel: laatste startjaar (inclusief), bijv. `2024`; zie `van` |
 
 ---
 

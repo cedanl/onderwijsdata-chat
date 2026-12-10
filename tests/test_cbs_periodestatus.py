@@ -67,7 +67,8 @@ def test_get_cbs_dimension_geeft_status_bij_perioden():
         waarden = json.loads(get_cbs_dimension("85423NED", "Perioden"))
 
     assert waarden["2024SJ00"] == {"titel": "2024/'25", "status": "Definitief"}
-    assert waarden["2025SJ00"] == {"titel": "2025/'26", "status": "Voorlopig"}
+    # De omschrijving komt erbij als CBS er een geeft (#1494).
+    assert waarden["2025SJ00"] == {"titel": "2025/'26", "omschrijving": "Voorlopige cijfers", "status": "Voorlopig"}
 
 
 def test_get_cbs_dimension_zonder_status_blijft_code_naar_titel():

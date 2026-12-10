@@ -658,8 +658,31 @@ def _dimensierijen(dataset_id: str, dimension_name: str) -> tuple[dict, ...]:
         return _dimension_rows(dataset_id, sleutel)
 
 
+def _omschrijving(rij: dict) -> str | None:
+    """De CBS-Description op één regel, als ze iets toevoegt: niet leeg en niet de titel zelf (#1494)."""
+    tekst = " ".join(str(rij.get("Description") or "").split())
+    titel = " ".join(str(rij.get("Title") or "").split())
+    if not tekst or tekst.rstrip(".").casefold() == titel.rstrip(".").casefold():
+        return None
+    return tekst
+
+
+def _dimensiewaarde(rij: dict) -> str | dict:
+    """De titel; met omschrijving of status een dict {titel, omschrijving?, status?}."""
+    omschrijving, status = _omschrijving(rij), rij.get("Status")
+    if not omschrijving and not status:
+        return rij["Title"]
+    waarde = {"titel": rij["Title"]}
+    if omschrijving:
+        waarde["omschrijving"] = omschrijving
+    if status:
+        waarde["status"] = status
+    return waarde
+
+
 def get_cbs_dimension(dataset_id: str, dimension_name: str) -> str:
-    """Code → titel; bij een dimensie met status (Perioden) code → {titel, status} (#180)."""
+    """Code → titel en omschrijving (#1494): de titel, of {titel, omschrijving} als CBS een omschrijving geeft die
+    iets toevoegt; bij een dimensie met status (Perioden) {titel, status} plus de omschrijving als die er is (#180)."""
     dataset_id = cbs_tabel_id(dataset_id)
     if blokkade := scope_blokkade(dataset_id):
         return blokkade
@@ -678,5 +701,5 @@ def get_cbs_dimension(dataset_id: str, dimension_name: str) -> str:
             "De status van een periode is geen dimensie: die staat bij Perioden en als "
             f"kolom {_PERIODESTATUS} in get_cbs_data.",
         )
-    values = {r["Key"]: {"titel": r["Title"], "status": r["Status"]} if r.get("Status") else r["Title"] for r in rows}
+    values = {r["Key"]: _dimensiewaarde(r) for r in rows}
     return json.dumps(values, ensure_ascii=False, separators=(",", ":"))

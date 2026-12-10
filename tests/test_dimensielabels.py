@@ -254,3 +254,48 @@ def test_is_totaal(code, label):
 )
 def test_is_geen_totaal(code, label):
     assert not is_totaal(code, label)
+
+
+# --- de selectie waarop de getallen rusten (#1490) ---
+
+
+def _doorstroom(key: str, startjaren: list[str], peilmoment: str, volledig: bool) -> str:
+    """Een CBS-key van 85700NED met deze startjaren op één peilmoment."""
+    df = pd.DataFrame(
+        {
+            "Startjaar": startjaren,
+            "Startjaar_label": startjaren,
+            "Peilmoment": ["P05"] * len(startjaren),
+            "Peilmoment_label": [peilmoment] * len(startjaren),
+            "Perioden": ["2024JJ00"] * len(startjaren),
+            "Aantal_1": [100 + i for i in range(len(startjaren))],
+        }
+    )
+    cbs.register_dimensions("85700NED", ["Startjaar", "Peilmoment", "Perioden"])
+    store.put(key, df, KeyMeta(bron="cbs", dataset="85700NED", periodekolom="Perioden", volledig=volledig))
+    return key
+
+
+def test_selectieregel_noemt_niet_de_afgekapte_eerste_key_maar_de_gerichte_selectie():
+    afgekapt = _doorstroom("cbs:85700NED", ["2008"], "1 jaar na startjaar", volledig=False)
+    gericht = _doorstroom("cbs:85700NED:gericht", ["2014", "2016", "2018"], "5 jaar na startjaar", volledig=True)
+
+    [regel] = [r for r in selectie_regels(_beurt(afgekapt, gericht)) if "85700NED" in r]
+
+    assert "Startjaar: 2008" not in regel
+    assert "Peilmoment: 5 jaar na startjaar" in regel
+
+
+def test_een_onvolledige_key_levert_geen_selectieregel():
+    afgekapt = _doorstroom("cbs:85700NED", ["2008"], "1 jaar na startjaar", volledig=False)
+
+    assert not [r for r in selectie_regels(_beurt(afgekapt)) if "85700NED" in r]
+
+
+def test_bij_meerdere_volledige_keys_wint_de_laatste():
+    eerste = _doorstroom("cbs:85700NED:a", ["2010"], "1 jaar na startjaar", volledig=True)
+    laatste = _doorstroom("cbs:85700NED:b", ["2014", "2016"], "5 jaar na startjaar", volledig=True)
+
+    [regel] = [r for r in selectie_regels(_beurt(eerste, laatste)) if "85700NED" in r]
+
+    assert "Peilmoment: 5 jaar na startjaar" in regel and "Startjaar: 2010" not in regel
