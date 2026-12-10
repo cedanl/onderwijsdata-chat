@@ -146,3 +146,83 @@ def test_een_berekening_uit_het_gesprek_die_het_rapport_citeert_telt_mee(sessie,
 def test_zonder_herleidbare_key_blijven_de_datasets_van_het_gesprek():
     datasets = [{"data_key": _GETOOND}, {"data_key": _OPGEVRAAGD}]
     assert gebruikte_datasets(datasets, [None, "bestaat:niet"], [], "") == datasets
+
+
+# #1481: een rapport over de instroom van één opleiding citeert alleen getallen onder 1.000.
+_INSTROOM = "duo:instromende-mbo-studenten:0"
+_INSTROOM_SEL = f"{_INSTROOM}:9f8e7d6c"
+
+
+def _instroom_per_jaar(key: str = _INSTROOM_SEL) -> dict:
+    """Een berekening uit het gesprek: de instroom per jaar van één opleiding, met de jaartallen ernaast."""
+    rijen = [
+        {"STUDIEJAAR": "2021", "AANTAL": 46},
+        {"STUDIEJAAR": "2022", "AANTAL": 17},
+        {"STUDIEJAAR": "2023", "AANTAL": 14},
+        {"STUDIEJAAR": "2025", "AANTAL": 20},
+    ]
+    resultaat = json.dumps({"data_key": key, "totaal_rijen": 4, "rijen": rijen})
+    return {"tool": TOOL_QUERY_DATA, "argumenten": {"data_key": _INSTROOM, "aggregate": {}}, "resultaat": resultaat}
+
+
+def _ander(getal: int, key: str = "cbs:83282NED") -> dict:
+    """Een berekening op een andere bron die toevallig hetzelfde kleine getal levert."""
+    kpi = {"waarde": getal, "bron": {"data_key": key}}
+    return {"tool": TOOL_COMPUTE_KPI, "argumenten": {"data_key": key}, "resultaat": json.dumps(kpi)}
+
+
+_INSTROOMTEKST = "De instroom daalde van 46 in 2021 naar 20 in 2025, met 17 en 14 ertussen."
+_DATASETS = [{"data_key": _GETOOND}, {"data_key": _OPGEVRAAGD}, {"data_key": _INSTROOM}]
+
+
+def test_een_berekening_waaruit_het_rapport_alleen_kleine_getallen_citeert_telt_mee():
+    gebruikt = gebruikte_datasets(_DATASETS, [_GETOOND], [_instroom_per_jaar()], _INSTROOMTEKST)
+
+    assert [ds["data_key"] for ds in gebruikt] == [_GETOOND, _INSTROOM]
+
+
+def test_een_berekening_waaruit_het_rapport_niets_citeert_telt_niet_ook_niet_om_een_jaartal():
+    tekst = "In 2021 en 2025 bleef de instroom gelijk."
+
+    assert gebruikte_datasets(_DATASETS, [_GETOOND], [_instroom_per_jaar()], tekst) == [{"data_key": _GETOOND}]
+
+
+def test_een_getal_dat_ook_in_een_berekening_op_een_andere_bron_staat_telt_voor_geen_van_beide():
+    berekeningen = [_instroom_per_jaar(), _ander(14)]
+
+    assert gebruikte_datasets(_DATASETS, [_GETOOND], berekeningen, "Er waren er 14.") == [{"data_key": _GETOOND}]
+    # Een getal dat alleen de instroom levert, wijst haar nog wel aan; het gedeelde getal de andere bron niet.
+    assert [ds["data_key"] for ds in gebruikte_datasets(_DATASETS, [_GETOOND], berekeningen, "Eerst 46, dan 14.")] == [
+        _GETOOND,
+        _INSTROOM,
+    ]
+
+
+def test_de_cijfers_in_een_key_zijn_geen_citaat():
+    """De resource (0) en de hash van de selectie (9, 8, 7, 6) staan in het resultaat, maar zijn geen getal eruit."""
+    tekst = "Er zijn 9 opleidingen en 0 nieuwe."
+
+    assert gebruikte_datasets(_DATASETS, [_GETOOND], [_instroom_per_jaar()], tekst) == [{"data_key": _GETOOND}]
+
+
+def test_bronnen_en_dataversie_van_een_rapport_met_alleen_kleine_getallen(sessie, monkeypatch):
+    store.put(
+        _INSTROOM,
+        pd.DataFrame({"STUDIEJAAR": ["2021", "2025"], "AANTAL": [46, 20]}),
+        KeyMeta("duo", "instromende-mbo-studenten", resource=0),
+    )
+    store.derive(_INSTROOM, _INSTROOM_SEL, pd.DataFrame({"STUDIEJAAR": ["2021", "2025"], "AANTAL": [46, 20]}))
+    sessie["data_keys"].append(_INSTROOM)
+    sessie["data_provenance"][_INSTROOM] = {
+        "name": TOOL_GET_DUO_DATA,
+        "arguments": {"dataset_id": "instromende-mbo-studenten", "resource": 0},
+    }
+    sessie["rekenbewijs"] = [_instroom_per_jaar()]
+    geciteerd = json.dumps({**json.loads(_ANTWOORD), "conclusie": _INSTROOMTEKST})
+
+    spec = _rapport(sessie, monkeypatch, [], geciteerd, (_GETOOND,))
+
+    assert _datasets_in(spec) == {"83285NED", "instromende-mbo-studenten"}
+    assert [b for b in spec.bronnen if "instromende-mbo-studenten" in b]
+    assert [b for b in spec.bronnen if "83285NED" in b]
+    assert not [b for b in spec.bronnen if "83282NED" in b or "p01hoinges" in b]

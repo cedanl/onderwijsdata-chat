@@ -154,6 +154,19 @@ def kleine_getallen_met_positie(text: str) -> list[tuple[str, str, int]]:
     ]
 
 
+def gehele_getallen_met_positie(text: str) -> list[tuple[str, str, int]]:
+    """Elk geheel getal behalve een jaartal, ook onder 1.000: (zoals geschreven, cijfers, positie in de tekst).
+
+    De gecontroleerde getallen en de kleine samen, in tekstvolgorde. Buiten de getalcontrole van de chat; het rapport
+    leest er de bronnen (#1481) en de ondergrenzen (#1482) mee, ook bij een getal als 46."""
+    return sorted([*getallen_met_positie(text), *kleine_getallen_met_positie(text)], key=lambda getal: getal[2])
+
+
+def gedekte_gehele_getallen(result: str) -> set[str]:
+    """De gehele getallen (cijfers) die één toolresultaat dekt: wat er staat en elk decimaal afgerond (#1476)."""
+    return bewijs_getallen(result) | _afgerond(result)
+
+
 def decimalen_met_positie(text: str) -> list[tuple[str, Decimal, int]]:
     """Elk getal met een decimale komma: (zoals geschreven, waarde zonder teken, positie in de tekst).
 
