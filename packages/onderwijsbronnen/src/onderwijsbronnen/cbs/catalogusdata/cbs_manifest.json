@@ -4,18 +4,18 @@
     "naam": "catalogus/bouw_artefact.py",
     "package_versie": "0.11.2"
   },
-  "catalogusrevisie": "96b19f68134b2de9",
+  "catalogusrevisie": "334bb381a563d047",
   "bestanden": {
     "cbs_datasets.json": {
       "sha256": "d41e3e30632ac74c70854f7604946a34f0a663a10fe6defb0ca77e0d4d970368",
       "records": 279
     },
     "cbs_datasets_ai.json": {
-      "sha256": "b7320e7da1ca6a0c0c2d138cf4cee001c02fc329b2591690894e2d2794b37d64",
+      "sha256": "ec5faa73e23aaec4c684109a06ad95262ceec89e7c2e4784e05bc9f0ff537db9",
       "records": 279
     },
     "cbs_datasets_enriched.json": {
-      "sha256": "069d5beb47bdc8e90ff1ff544e3902c5aaa2b9539089bb7079e01f2b39b5103b",
+      "sha256": "73cd6f581843971f30337c2d959d4d523b46c9447aef7601534fa7aa40196c72",
       "records": 279
     },
     "cbs_tableinfo.json": {

@@ -37,6 +37,9 @@ blijven.
   de zichtbare delen (differencing), ook niet als het totaal in een ander bestand staat: de rekentools geven dan de
   vaste melding "Deze cel is door de bron onderdrukt; terugrekenen geven we niet." en een antwoord dat het getal zelf
   uitrekent, houdt de controle in (`tools/terugrekenen.py`).
+- Gegevens over één persoon zoekt de app niet op: de bronnen zijn geaggregeerd en bevatten geen gegevens per student.
+  Weigert het model zo'n vraag, dan krijg je een vast antwoord dat dit zegt en geaggregeerde cijfers als context
+  aanbiedt, niet de algemene weigering voor een vraag buiten het onderwerp van de app (`agent/vaste_antwoorden.py`).
 
 ## Wat de server bewaart
 

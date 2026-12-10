@@ -1,12 +1,12 @@
 {
-  "catalogus_digest": "6737cb6173f5",
+  "catalogus_digest": "112e9d723539",
   "catalogusversie": [
     {
       "pakket": "onderwijsbronnen",
       "versie": "0.11.2",
       "commit": null,
       "manifest": {
-        "catalogusrevisie": "96b19f68134b2de9",
+        "catalogusrevisie": "334bb381a563d047",
         "consistent": true,
         "aantal": 279,
         "laatste_succesvolle_controle": "2026-12-05",
@@ -197,7 +197,7 @@
     "uwv-open-match-data",
     "voprognoses"
   ],
-  "gemeten_op": "2026-12-05",
+  "gemeten_op": "2026-12-10",
   "metingen": {
     "mbo/ontwikkel": {
       "n": 22,

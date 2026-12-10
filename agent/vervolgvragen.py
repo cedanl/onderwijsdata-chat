@@ -9,6 +9,8 @@ chat ze kan beantwoorden. Een voorbeeldvraag valt af als ze
 - een ruwe veldnaam, codewaarde of technische term noemt (AANGEBODENBOOPLEIDING, eindeAanmeldperiode,
   code C0001, sub-resource), of een dataset bij zijn ID (aangeboden-opleidingen, 85423NED);
 - naar het antwoord ervoor wijst ("hoe verhoudt dit zich …", "de data"): als knop zegt ze dan niets;
+- naar significantie vraagt ("Verschilt uitstroom significant naar herkomst?"): de chat doet geen statistische toets
+  (#1480);
 - over po, so of vo gaat ("BO-opleidingen", vmbo, havo): buiten de scope van de chat (#355). Een vo-contextrecord
   (`scopeprofiel.VO_CONTEXT`) houdt zo'n vraag als ze over vervolgonderwijs gaat (`opent_vo_context`: het ho, of
   doorstroom uit het vo): dezelfde regel als de zoekpoort voor die records (#557, #558, #877);
@@ -50,7 +52,7 @@ from tools import catalog, instelling, periode, scopeprofiel, store
 from tools.ho_markers import opent_vo_context
 from tools.verklaring_markers import vraagt_verklaring
 
-from . import gespreksafbakening
+from . import dimensielabels, gespreksafbakening
 from .citaties import citaties
 from .gespreksafbakening import Gespreksafbakening
 from .selectie import SCHEIDING, laadkey, stapkeys
@@ -67,6 +69,8 @@ _VELDNAAM = re.compile(r"\w_\w|\b[A-Z]{6,}\b|\b[a-z]+[A-Z]\w*|\b[A-Z]+\d{3,}\b|\
 # Een sjabloonvraag die naar het antwoord erboven wijst.
 _VERWIJZEND = re.compile(r"\b(?:dit|de data)\b", re.IGNORECASE)
 _AANTAL = re.compile(r"\b(?:hoeveel|aantal)\b", re.IGNORECASE)
+# Een vraag naar significantie belooft een statistische toets die de chat niet doet (#1480).
+_SIGNIFICANT = re.compile(r"\bsignifican\w*", re.IGNORECASE)
 
 
 def _noemt_dataset_id(vraag: str) -> bool:
@@ -90,6 +94,7 @@ def _leesbaar(vraag: str, dataset_id: str | None = None) -> bool:
         _EERSTE_PERSOON.search(vraag)
         or _VELDNAAM.search(vraag)
         or _VERWIJZEND.search(vraag)
+        or _SIGNIFICANT.search(vraag)
         or _buiten_scope(vraag, dataset_id)
         or _noemt_dataset_id(vraag)
     )
@@ -143,10 +148,30 @@ _SCHOOLJAAR = re.compile(r"\b(20\d{2})(?:/'?\d{2,4})?\b")
 # De periode en wat erbij hoort (Perioden_label, Periodestatus): geen onderwerp. De status ("Voorlopig") hoort bij het
 # geciteerde jaar, niet bij het jaar of de reeks waar de vervolgvraag over gaat (#1080).
 _TIJDDIMENSIE = re.compile(r"^(?:period\w*|studiejaar|jaar)$", re.IGNORECASE)
+# "Totaal" vooraan een deelcategorie: "Totaal niet in onderwijs", "Totaal in onderwijs", "Totaal niet-internationale
+# studenten", "Totaal met een of meerdere uitkeringen" (#1479). Geen deelcategorie: een totaal dat beide kanten noemt
+# ("Totaal met of zonder uitkering", "Totaal met en zonder inkomsten", "Totaal met/zonder uitkering").
+_TOTAAL_DEELCATEGORIE = re.compile(r"^totaal\s+(?:niet\b|in\s+(?!%)|met\s+)", re.IGNORECASE)
+_BEIDE_KANTEN = re.compile(r"\b(?:en|of)\s+zonder\b|/", re.IGNORECASE)
+
+
+def _is_totaal(waarde: str) -> bool:
+    """Is deze selectiewaarde het totaal van haar dimensie (`dimensielabels.is_totaal`), en geen deelcategorie?
+
+    Grens (#1479): "Totaal", "Totaal mannen en vrouwen", "Opleidingsfase totaal" en "Totaal mbo (incl. extranei)" zijn
+    totalen en vallen weg, net als "Totaal met of zonder uitkering" (beide kanten). "Totaal" vooraan een deelcategorie
+    (gevolgd door "niet", "in" of "met") is er geen: "Totaal niet in onderwijs" blijft, want de vervolgvraag moet over
+    dezelfde groep gaan als het geciteerde getal. Een deeltotaal als "Totaal hbo" of "Totaal mbo (excl. extranei)" is
+    volgens `is_totaal` ook geen totaal en blijft.
+    """
+    if _TOTAAL_DEELCATEGORIE.match(waarde):
+        return bool(_BEIDE_KANTEN.search(waarde))
+    return dimensielabels.is_totaal(None, waarde)
 
 
 def _selectiedelen(selectie: str) -> tuple[set[int], list[str]]:
-    """De schooljaren in een geciteerde selectie, en de andere delen die geen totaal zijn ("Vrouwen")."""
+    """De schooljaren in een geciteerde selectie, en de andere delen die geen totaal zijn ("Vrouwen", "Totaal niet
+    in onderwijs"; zie `_is_totaal`)."""
     jaren: set[int] = set()
     delen: list[str] = []
     for deel in selectie.split(SCHEIDING):
@@ -154,7 +179,7 @@ def _selectiedelen(selectie: str) -> tuple[set[int], list[str]]:
         waarde = waarde.strip()
         if _TIJDDIMENSIE.match(naam.strip()) or _SCHOOLJAAR.search(waarde):
             jaren.update(int(m.group(1)) for m in _SCHOOLJAAR.finditer(waarde))
-        elif waarde and "totaal" not in waarde.casefold():
+        elif waarde and not _is_totaal(waarde):
             delen.append(waarde)
     return jaren, delen
 

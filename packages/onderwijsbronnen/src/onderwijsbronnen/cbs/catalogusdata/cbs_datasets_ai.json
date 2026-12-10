@@ -3644,7 +3644,7 @@
     "voorbeeldvragen": [
       "Welk percentage van een VO-cohort behaalt uiteindelijk een diploma?",
       "Hoe beïnvloedt het oorspronkelijk schooladvies het uiteindelijke diploma?",
-      "Verschilt studiesucces significant naar inkomen ouders?"
+      "Hoe verschilt het studiesucces naar inkomen van de ouders?"
     ],
     "tags": [
       "vo",
@@ -3775,7 +3775,7 @@
     "voorbeeldvragen": [
       "Wat is het aandeel studenten met niet-westerse achtergrond per MBO-niveau?",
       "Hoe heeft de herkomstsamenstelling zich ontwikkeld in BBL?",
-      "Verschilt herkomst significant tussen niveau 2 en niveau 4?"
+      "Hoe verschilt de herkomst tussen niveau 2 en niveau 4?"
     ],
     "tags": [
       "mbo",
@@ -4210,7 +4210,7 @@
     "publieke_producten": [],
     "voorbeeldvragen": [
       "Hoeveel MBO-studenten verlaten de opleiding zonder diploma?",
-      "Verschilt uitstroom significant naar herkomst?",
+      "Hoe verschilt de uitstroom naar herkomst?",
       "Welk deel stroomt door naar een hoger niveau?"
     ],
     "tags": [
@@ -28540,7 +28540,7 @@
     "samenvatting": "Dataset over de Cito-eindtoetsscore in het basisonderwijs, uitgesplitst naar gezinskenmerken zoals inkomen, herkomst en aanwezigheid van ouders (2005–2013). Relevant voor onderzoek naar de invloed van gezinsachtergrond op leerprestaties.",
     "voorbeeldvragen": [
       "Hoe hangen gezinskenmerken samen met de Cito-score?",
-      "Is er een significant inkomensverschil in de Cito-scores van leerlingen?",
+      "Hoe verschillen de Cito-scores van leerlingen naar inkomen?",
       "Hoe presteren leerlingen met één ouder thuis op de eindtoets?"
     ],
     "tags": [
