@@ -120,11 +120,20 @@ def _zonder_losse_functiewoorden(tekst: str) -> str:
 # "landelijk", "Nederland", "alle (mbo-)instellingen": een landelijke vraag gaat niet over de ingestelde instelling,
 # dus de titel noemt haar niet (#1380). Alleen hele woorden: "Nederlandse studenten" is geen landelijke vraag.
 _LANDELIJK = re.compile(r"\b(?:landelijke?|nederland|alle\s+(?:(?:mbo|hbo|wo|ho)-)?instellingen)\b", re.IGNORECASE)
+# "ons aandeel landelijk", "tegenover landelijk", "hoe verhoudt onze uitval zich tot landelijk": landelijk als
+# vergelijking voor de eigen instelling maakt de vraag niet landelijk (#1520). Hooguit drie kleine woorden ertussen
+# ("aandeel in het landelijke totaal").
+_LANDELIJK_ALS_VERGELIJKING = re.compile(
+    r"\b(?:aandeel|tegenover|vergeleken\s+met|ten\s+opzichte\s+van|t\.o\.v\.|tot)\s+"
+    r"(?:(?:in|aan|van|met|het|de|dat|dit)\s+){0,3}landelijke?\b",
+    re.IGNORECASE,
+)
 
 
 def is_landelijk(vraag: str) -> bool:
-    """Of de vraag landelijk is: ze noemt "landelijk", "Nederland" of "alle instellingen" (#1380)."""
-    return bool(_LANDELIJK.search(vraag or ""))
+    """Of de vraag landelijk is: ze noemt "landelijk", "Nederland" of "alle instellingen" (#1380), niet alleen als
+    vergelijking ("ons aandeel landelijk", "tegenover landelijk", #1520)."""
+    return bool(_LANDELIJK.search(_LANDELIJK_ALS_VERGELIJKING.sub(" ", vraag or "")))
 
 
 def rapporttitel(

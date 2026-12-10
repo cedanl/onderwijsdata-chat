@@ -9,7 +9,7 @@ import pytest
 
 from agent.report import ReportSpec, _parse_spec_from_response
 from agent.report_checks import report_problems
-from agent.report_titel import rapporttitel
+from agent.report_titel import is_landelijk, rapporttitel
 
 
 @pytest.mark.parametrize(
@@ -116,6 +116,49 @@ def test_een_landelijke_vraag_krijgt_de_instelling_niet_erachter(vraag):
     titel = rapporttitel(vraag, "Albeda", (2021, 2025))
 
     assert "Albeda" not in titel
+
+
+# De onderzoeksvraag van persona p6 (persona-audit 2026-12-09): over de eigen instelling, met landelijk als vergelijking.
+_VRAAG_P6 = (
+    "Hoe ontwikkelden de eerstejaars ho (wo-bachelor) en het totaal aantal ingeschrevenen van de Radboud Universiteit "
+    "zich over de vijf beschikbare studiejaren (2021/22 t/m 2025/26), wat is ons aandeel landelijk en in Gelderland, "
+    "en welke signalen zijn er, waaronder de internationale instroom?"
+)
+
+
+def test_landelijk_als_vergelijking_houdt_de_instelling_in_de_titel():
+    """"ons aandeel landelijk" gaat over de eigen instelling: de titel noemt haar (#1520)."""
+    assert rapporttitel(_VRAAG_P6, "Radboud Universiteit Nijmegen", (2021, 2025)).endswith(
+        "– Radboud Universiteit Nijmegen"
+    )
+
+
+@pytest.mark.parametrize(
+    "vraag",
+    [
+        "Wat is ons aandeel landelijk?",
+        "Hoe staat onze uitval tegenover landelijk?",
+        "Hoe is onze instroom vergeleken met landelijk?",
+        "Hoe verhoudt onze uitval zich tot landelijk?",
+        "Hoe ontwikkelt onze instroom zich ten opzichte van landelijk?",
+        "Hoe groot is ons aandeel in het landelijke totaal?",
+    ],
+)
+def test_landelijk_als_vergelijking_maakt_een_vraag_niet_landelijk(vraag):
+    assert not is_landelijk(vraag)
+    assert rapporttitel(vraag, "Albeda").endswith(" – Albeda")
+
+
+@pytest.mark.parametrize(
+    "vraag",
+    [
+        "Hoeveel mbo-studenten zijn er landelijk?",
+        "Landelijk aantal gediplomeerden",
+        "Hoe is de verdeling landelijk, en wat is het aandeel per sector?",
+    ],
+)
+def test_een_landelijke_vraag_blijft_landelijk(vraag):
+    assert is_landelijk(vraag)
 
 
 def test_een_nederlandse_vraag_zonder_landelijk_woord_houdt_de_instelling():
