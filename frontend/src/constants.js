@@ -3,6 +3,11 @@
 // en aan core/productnaam.py (tests/test_productnaam.py, productnaam.test.js).
 export const PRODUCTNAAM = 'openEDUdata+'
 
+// Het vaste openbare adres van de code (#1544), voor laag 2 van de citeertekst (citeerregel.js): met `/tree/<commit>`
+// wijst het naar de code die het antwoord maakte. Gelijk aan `repository-code` in CITATION.cff (citeerregel.test.js).
+// Geen adres van de omgeving: test en playground wisselen van URL, en een gesprek is niet openbaar.
+export const REPOSITORY_URL = 'https://github.com/cedanl/onderwijsdata-chat'
+
 // ─── localStorage / sessionStorage keys ─────────────────────────────────────
 export const STORAGE_WORKBOOKS = 'edudata_workbooks'
 export const STORAGE_CONVERSATIONS = 'openEDUdata_conversations'

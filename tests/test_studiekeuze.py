@@ -145,8 +145,9 @@ def test_de_toolmelding_wijst_naar_de_csv_knop_in_plaats_van_geen_bestand():
     assert uit["bestand"] == studiekeuze.BESTAND.format(n=uit["aantal_rijen"])
     assert csv_export.KNOP in uit["bestand"] and "niet dat je geen bestand kunt geven" in uit["bestand"]
     assert "bestand" not in _uit(instelling="21PB", opleiding="ICT")  # geen rijen, geen tabel, geen knop
-    # Het label is dat van de knop in de frontend, en de prompt noemt dezelfde knop.
-    assert f"'{csv_export.KNOP}'" in (ROOT / "frontend/src/components/DataExport.jsx").read_text()
+    # Het label is dat van de knop in de frontend, en de prompt noemt dezelfde knop. De knopnamen staan sinds #1543
+    # in dataExport.js (exportLabels), niet meer in DataExport.jsx.
+    assert f"'{csv_export.KNOP}'" in (ROOT / "frontend/src/dataExport.js").read_text()
     assert csv_export.KNOP in SYSTEM_PROMPT and "geen bestand" in SYSTEM_PROMPT
 
 
