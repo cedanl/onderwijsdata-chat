@@ -40,6 +40,26 @@ const LIVE = ['ROC Midden Nederland', 'Hogeschool Utrecht', 'Radboud Universitei
 
 // Een bron in het bronblok: de fixtures hebben er geen.
 const metBron = (payload, bron = 'DUO') => ({ ...payload, bronnen: [{ bron, dataset: `${bron.toLowerCase()}-set`, titel: `Testbron ${bron}` }] })
+// Een roc met de 16 mbo-sectoren (namen zoals bij ROC Midden Nederland, aantallen verzonnen): elke sector met
+// onderdrukte diplomacellen, zodat de noot "Ten minste bij ..." zo lang is als op echte data.
+const MBO_SECTOREN = [
+  'Zorg en welzijn', 'Economie en administratie', 'Veiligheid en sport', 'Techniek en procesindustrie', 'Entree',
+  'Mobiliteit en voertuigen', 'Bouw en infra', 'Informatie en communicatietechnologie', 'Uiterlijke verzorging',
+  'Handel en ondernemerschap', 'Horeca en bakkerij', 'Afbouw, hout en onderhoud', 'Media en vormgeving',
+  'Ambacht, laboratorium en gezondheidstechniek', 'Transport, scheepvaart en logistiek', 'Toerisme en recreatie',
+]
+const perSector = waarde => Object.fromEntries(MBO_SECTOREN.map((sector, i) => [sector, waarde(i)]))
+const ARBEIDSMARKT_ROC = metBron({
+  ...DASHBOARDS.arbeidsmarktmatch,
+  type: 'mbo',
+  gediplomeerden_per_sector: perSector(i => 1900 - i * 110),
+  vacatures_per_sector: perSector(i => 7600 - i * 420),
+  onderdrukt: { gediplomeerden_per_sector: perSector(i => 10 + i) },
+  match_duiding: {
+    drempel: 1.2, min_gediplomeerden: 30, diplomajaren: [2023, 2024, 2025], peildatum_ouderdom_maanden: 2, verouderd: false,
+    vacatures: { periode: '2025 4e kwartaal t/m 2026 3e kwartaal', kwartalen: 4, voorlopig: true },
+  },
+}, 'CBS')
 const LADINGEN = {
   regio: metBron(DASHBOARDS.regio),
   rendement: DASHBOARDS.rendement,
@@ -226,14 +246,31 @@ test.describe('een afgedrukt dashboard (#1412, #1444)', () => {
   })
 })
 
-// De maat van elk dashboardcanvas: de inline maat van Chart.js en de hoogte van de houder eromheen.
+// De maat van elk dashboardcanvas: de inline maat van Chart.js, de hoogte van de houder eromheen, de breedte van de
+// tekening (de canvasbitmap in css-px: gelijk aan de inline breedte als Chart.js op die maat tekende, groter als het
+// canvas als plaatje verkleind is) en de titel van de kaart.
 function meetCanvassen() {
   return [...document.querySelectorAll('.dashboard-content .chart-card canvas')].map(c => ({
     breedte: parseFloat(c.style.width),
     hoogte: parseFloat(c.style.height),
     houder: c.parentElement.getBoundingClientRect().height,
+    tekening: c.width / window.devicePixelRatio,
+    titel: c.closest('.chart-card').querySelector('.chart-title')?.textContent ?? '',
   }))
 }
+
+// Arbeidsmarkt met de lading van een roc; elke afdruk legt bij `afterprint` de canvasmaten vast in `window.__afdruk`.
+async function openArbeidsmarktRoc(page) {
+  await page.addInitScript(`(${() => {
+    window.__afdruk = []
+    window.addEventListener('afterprint', () => { window.__afdruk.push(window.__meetCanvassen()) })
+  }})()`)
+  await page.addInitScript(`window.__meetCanvassen = ${meetCanvassen.toString()}`)
+  await page.route(/\/api\/dashboard\/arbeidsmarktmatch\?/, route => route.fulfill({ json: ARBEIDSMARKT_ROC }))
+  await openDashboard(page, '__builtin_arbeidsmarkt__')
+}
+
+const sectoren = papier => papier.find(c => c.titel.includes('Gediplomeerden en vacatures per sector'))
 
 test.describe('kort en volledig afdrukken (#1512, #1513, #1540)', () => {
   test.use({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
@@ -356,6 +393,54 @@ test.describe('kort en volledig afdrukken (#1512, #1513, #1540)', () => {
       test.info().annotations.push({ type: 'pagina\'s', description: `${naam} (fixture): kort ${kort.paginas.length}, volledig ${volledig.paginas.length}` })
     })
   }
+
+  // Een roc heeft 16 mbo-sectoren; op het scherm breekt "Ambacht, laboratorium en gezondheidstechniek" over vier
+  // regels, dus de grafiek gediplomeerden en vacatures is 1276 px hoog. Op echte data (ROC Midden Nederland) schoof die
+  // kaart naar pagina 2 en het bronblok naar pagina 3. Op papier staan de namen op één regel en is de grafiek lager.
+  test('Arbeidsmarkt van een roc (16 sectoren): kort op hoogstens 2 pagina\'s, de letters van de grafiek op ware grootte', async ({ page }) => {
+    await openArbeidsmarktRoc(page)
+    const scherm = await page.evaluate(() => window.__meetCanvassen())
+    expect(Math.max(...scherm.map(c => c.hoogte)), 'de grafiek met 16 sectoren op het scherm').toBeGreaterThan(1200)
+
+    const kort = await afdruk(page)
+    expect(kort.paginas.length).toBeLessThanOrEqual(2)
+    verwachtTekst(kort.tekst, ['Afgedrukt op', AFDRUKREGEL, 'Gediplomeerden en vacatures per sector', 'Ten minste bij', 'Bronnen'])
+    verwachtBronblokOnderaan(kort.tekst, 'Gediplomeerden en vacatures per sector')
+    verwachtKopBijGrafiek(kort)
+    // Op papier: de grafiek is hoogstens 440 px, vult zijn houder en is opnieuw getekend (canvas zo breed als zijn
+    // tekening), niet als plaatje verkleind: de letters houden hun schermgrootte.
+    const papierKort = sectoren((await page.evaluate(() => window.__afdruk))[0])
+    expect(papierKort.hoogte).toBeLessThanOrEqual(440)
+    expect(papierKort.houder - papierKort.hoogte).toBeLessThanOrEqual(1)
+    expect(Math.abs(papierKort.tekening - papierKort.breedte)).toBeLessThanOrEqual(1)
+
+    // Volledig: dezelfde grafiek opnieuw getekend op hoogstens 780 px, ook op ware grootte.
+    const volledig = await afdruk(page, { volledig: true })
+    verwachtTekst(volledig.tekst, ['Gediplomeerden en vacatures per sector', 'Bronnen'])
+    verwachtKopBijGrafiek(volledig, { heel: false })
+    const papierVolledig = sectoren((await page.evaluate(() => window.__afdruk))[1])
+    expect(papierVolledig.hoogte).toBeLessThanOrEqual(780)
+    expect(Math.abs(papierVolledig.tekening - papierVolledig.breedte)).toBeLessThanOrEqual(1)
+    // Daarna weer de schermmaat.
+    await expect.poll(() => page.evaluate(() => window.__meetCanvassen().map(c => [c.breedte, c.hoogte])))
+      .toEqual(scherm.map(c => [c.breedte, c.hoogte]))
+    test.info().annotations.push({ type: 'pagina\'s', description: `Arbeidsmarkt roc (fixture): kort ${kort.paginas.length}, volledig ${volledig.paginas.length}` })
+  })
+
+  // Een grafiek die nog beweegt (de opbouw na het laden duurt 1 s), zette Chart.js pas bij het volgende beeld op zijn
+  // nieuwe maat; dat beeld kwam niet vóór de afdruk, dus het schermcanvas stond uitgerekt in zijn nieuwe kader.
+  test.describe('met beweging aan', () => {
+    test.use({ reducedMotion: 'no-preference' })
+
+    test('Arbeidsmarkt van een roc, meteen na het laden afgedrukt: de grafiek is opnieuw getekend', async ({ page }) => {
+      await openArbeidsmarktRoc(page)
+      const kort = await afdruk(page)
+      expect(kort.paginas.length).toBeLessThanOrEqual(2)
+      const papier = sectoren((await page.evaluate(() => window.__afdruk))[0])
+      expect(papier.hoogte).toBeLessThanOrEqual(440)
+      expect(Math.abs(papier.tekening - papier.breedte), `canvas ${papier.breedte} px breed, tekening ${papier.tekening} px`).toBeLessThanOrEqual(1)
+    })
+  })
 })
 
 // Op de echte data van de app (AFDRUK_LIVE=1): de drie instellingen van #1540.

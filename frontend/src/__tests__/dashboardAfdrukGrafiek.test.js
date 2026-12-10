@@ -6,7 +6,10 @@ import { describe, it, expect, afterEach } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { Chart } from 'chart.js'
-import { openUitklappenBijAfdrukken, PRINT_HALVE_KAART, PRINT_MAX_GRAFIEK } from '../afdrukUitklap'
+import {
+  openUitklappenBijAfdrukken, printLabelBreedte, PRINT_HALVE_KAART, PRINT_KORT_MAX_GRAFIEK, PRINT_MAX_GRAFIEK,
+} from '../afdrukUitklap'
+import { categorieTicks, labelRegels, staafHoogte, LABEL_BREEDTE } from '../components/dashboards/shared/chart-opts'
 
 // De tekstbreedte van A4 met 10 mm marge, in px.
 const A4_TEKST = 718
@@ -24,8 +27,11 @@ function maat(el, breedte, padding = 0) {
 }
 
 // Een dashboard met één kaart en een nepgrafiek die bijhoudt hoe hij geschaald wordt, zoals Chart.js zelf.
-// `naast`: de kaart staat in een blok `naast` (Kort in shell.jsx, #1540); `volledig`: het dashboard drukt volledig af.
-function dashboardMetGrafiek({ dashboardBreedte, kaartBreedte, padding = 16, w, h, binnen = true, naast = false, volledig = false }) {
+// `naast`: de kaart staat in een blok `naast` (Kort in shell.jsx, #1540); `kort`: in een kort blok; `volledig`: het
+// dashboard drukt volledig af; `labels`: een liggende staaf met namen op de as (categorieTicks).
+function dashboardMetGrafiek({
+  dashboardBreedte, kaartBreedte, padding = 16, w, h, binnen = true, naast = false, kort = naast, volledig = false, labels,
+}) {
   const dashboard = document.createElement('div')
   if (binnen) dashboard.className = 'dashboard-content'
   if (volledig) dashboard.setAttribute('data-afdruk', 'volledig')
@@ -35,6 +41,7 @@ function dashboardMetGrafiek({ dashboardBreedte, kaartBreedte, padding = 16, w, 
   kaart.appendChild(canvas)
   const blok = document.createElement('div')
   if (naast) blok.className = 'db-kort db-kort--naast'
+  if (kort) blok.setAttribute('data-afdruk-kort', '')
   blok.appendChild(kaart)
   dashboard.appendChild(blok)
   document.body.appendChild(dashboard)
@@ -42,9 +49,12 @@ function dashboardMetGrafiek({ dashboardBreedte, kaartBreedte, padding = 16, w, 
   maat(kaart, kaartBreedte, padding)
   const scherm = { w, h }
   const chart = {
-    canvas, width: w, height: h, aanroepen: [],
+    canvas, width: w, height: h, aanroepen: [], volgorde: [],
+    stop() { this.volgorde.push('stop') },
+    ...(labels && { data: { labels }, options: { indexAxis: 'y', scales: { y: { ticks: categorieTicks('#000') } } } }),
     resize(nw, nh) {
       this.aanroepen.push([nw, nh])
+      this.volgorde.push('resize')
       this.width = nw ?? scherm.w
       this.height = nh ?? scherm.h
     },
@@ -106,6 +116,18 @@ describe('grafieken op paginabreedte bij afdrukken (#1412)', () => {
     expect(buiten.chart.aanroepen).toEqual([])
   })
 
+  // Chart.js stelt de nieuwe maat van een grafiek die nog beweegt uit tot het volgende beeld, en dat komt niet vóór de
+  // afdruk; stilgezet tekent hij meteen. Een grafiek die al past, blijft bewegen.
+  it('zet een grafiek eerst stil en schaalt hem dan; een grafiek die al past, blijft ongemoeid', () => {
+    const breed = dashboardMetGrafiek({ dashboardBreedte: 1382, kaartBreedte: 1382, w: 1350, h: 400 })
+    const past = dashboardMetGrafiek({ dashboardBreedte: 700, kaartBreedte: 700, w: 300, h: 200 })
+    ruimOp.push(openUitklappenBijAfdrukken())
+    afdrukken()
+    expect(breed.chart.volgorde).toEqual(['stop', 'resize'])
+    expect(past.chart.volgorde).toEqual([])
+    klaar()
+  })
+
   it('luistert niet meer na het opruimen', () => {
     const { chart } = dashboardMetGrafiek({ dashboardBreedte: 1382, kaartBreedte: 1382, w: 1350, h: 400 })
     openUitklappenBijAfdrukken()()
@@ -157,5 +179,87 @@ describe('grafieken op paginabreedte bij afdrukken (#1412)', () => {
     const print = css.slice(css.indexOf('@media print'))
     expect(print).toContain('.dashboard-content .chart-card canvas { max-width: 100% !important; }')
     expect(print).not.toMatch(/chart-card canvas \{[^}]*height: auto/)
+  })
+
+  // #1540: de 16 mbo-sectoren van een roc. Op het scherm breekt de langste naam over vier regels (1276 px); op papier
+  // past hij op één regel en tekent Chart.js de grafiek opnieuw, lager, met letters van schermgrootte.
+  const MBO_SECTOREN = [
+    'Zorg en welzijn', 'Economie en administratie', 'Veiligheid en sport', 'Techniek en procesindustrie', 'Entree',
+    'Mobiliteit en voertuigen', 'Bouw en infra', 'Informatie en communicatietechnologie', 'Uiterlijke verzorging',
+    'Handel en ondernemerschap', 'Horeca en bakkerij', 'Afbouw, hout en onderhoud', 'Media en vormgeving',
+    'Ambacht, laboratorium en gezondheidstechniek', 'Transport, scheepvaart en logistiek', 'Toerisme en recreatie',
+  ]
+  const schermHoogte = staafHoogte(MBO_SECTOREN, { perRij: 50, kader: 60, minimum: 200 })
+
+  it('breekt de namen op papier af op de breedte van de grafiek, nooit smaller dan op het scherm', () => {
+    expect(schermHoogte).toBe(1276)
+    // Een grafiek over de hele breedte van A4 (692 px in de kaart): de langste mbo-sector (44 tekens) op één regel.
+    expect(printLabelBreedte(692, LABEL_BREEDTE)).toBe(44)
+    expect(labelRegels('Ambacht, laboratorium en gezondheidstechniek', printLabelBreedte(692, LABEL_BREEDTE)))
+      .toBe('Ambacht, laboratorium en gezondheidstechniek')
+    expect(printLabelBreedte(200, LABEL_BREEDTE)).toBe(LABEL_BREEDTE)
+    // De as van categorieTicks volgt de breedte die afdrukUitklap.js op de grafiek zet, en anders die van het scherm.
+    const { callback, labelBreedte } = categorieTicks('#000')
+    expect(labelBreedte).toBe(LABEL_BREEDTE)
+    const as = afdruk => ({ getLabelForValue: () => 'Ambacht, laboratorium en gezondheidstechniek', chart: { afdrukLabelBreedte: afdruk } })
+    expect(callback.call(as(undefined), 0)).toEqual(['Ambacht,', 'laboratorium en', 'gezondheidstechni-', 'ek'])
+    expect(callback.call(as(44), 0)).toBe('Ambacht, laboratorium en gezondheidstechniek')
+  })
+
+  it('tekent de sectoren van een roc in de korte afdruk opnieuw op hoogstens PRINT_KORT_MAX_GRAFIEK, en zet ze daarna terug', () => {
+    const roc = dashboardMetGrafiek({ dashboardBreedte: 1382, kaartBreedte: 1382, w: 1350, h: schermHoogte, kort: true, labels: MBO_SECTOREN })
+    const { chart } = roc
+    const houder = chart.canvas.parentElement
+    houder.style.height = `${schermHoogte}px`
+    ruimOp.push(openUitklappenBijAfdrukken())
+    afdrukken()
+    expect(chart.afdrukLabelBreedte).toBe(printLabelBreedte(chart.width, LABEL_BREEDTE))
+    // 16 rijen van één regel (25 px) en de waardeas: 440 px, precies het maximum.
+    expect(chart.height).toBe(PRINT_KORT_MAX_GRAFIEK)
+    expect(chart.aanroepen.at(-1)).toEqual([chart.width, PRINT_KORT_MAX_GRAFIEK])
+    expect(houder.style.height).toBe(`${PRINT_KORT_MAX_GRAFIEK}px`)
+    // Opnieuw getekend, niet als plaatje verkleind: geen inline maat van verkleinHoog.
+    expect(chart.canvas.style.height).toBe('')
+    klaar()
+    expect(chart.afdrukLabelBreedte).toBeUndefined()
+    expect(houder.style.height).toBe(`${schermHoogte}px`)
+    expect(chart.aanroepen.at(-1)).toEqual([undefined, undefined])
+    expect([chart.width, chart.height]).toEqual([1350, schermHoogte])
+  })
+
+  it('in de volledige afdruk krijgt dezelfde grafiek PRINT_MAX_GRAFIEK, ook opnieuw getekend', () => {
+    const { chart } = dashboardMetGrafiek({ dashboardBreedte: 1382, kaartBreedte: 1382, w: 1350, h: schermHoogte, kort: true, volledig: true, labels: MBO_SECTOREN })
+    ruimOp.push(openUitklappenBijAfdrukken())
+    afdrukken()
+    expect(chart.height).toBe(PRINT_MAX_GRAFIEK)
+    expect(chart.afdrukLabelBreedte).toBeGreaterThan(LABEL_BREEDTE)
+    expect(chart.canvas.style.height).toBe('')
+    klaar()
+    expect(chart.afdrukLabelBreedte).toBeUndefined()
+  })
+
+  it('laat een grafiek buiten een kort blok in de korte afdruk op PRINT_MAX_GRAFIEK', () => {
+    const { chart } = dashboardMetGrafiek({ dashboardBreedte: 1382, kaartBreedte: 1382, w: 1350, h: schermHoogte, labels: MBO_SECTOREN })
+    ruimOp.push(openUitklappenBijAfdrukken())
+    afdrukken()
+    expect(chart.height).toBe(PRINT_MAX_GRAFIEK)
+    klaar()
+  })
+
+  it('verkleint een staaf met te veel rijen na het opnieuw tekenen alsnog als geheel, en zet de houder terug', () => {
+    const veel = Array.from({ length: 40 }, (_, i) => `Sector ${i}`)
+    const { chart } = dashboardMetGrafiek({ dashboardBreedte: 1382, kaartBreedte: 1382, w: 1350, h: 2060, kort: true, labels: veel })
+    const houder = chart.canvas.parentElement
+    houder.style.height = '2060px'
+    ruimOp.push(openUitklappenBijAfdrukken())
+    afdrukken()
+    // 40 rijen van 25 px en de waardeas: 1040 px, opnieuw getekend en daarna als geheel naar 440 px.
+    expect(chart.aanroepen.at(-1)).toEqual([chart.width, 1040])
+    expect(chart.canvas.style.height).toBe(`${PRINT_KORT_MAX_GRAFIEK}px`)
+    expect(chart.canvas.style.width).toBe(`${Math.floor((chart.width * PRINT_KORT_MAX_GRAFIEK) / 1040)}px`)
+    expect(houder.style.height).toBe(`${PRINT_KORT_MAX_GRAFIEK}px`)
+    klaar()
+    expect(houder.style.height).toBe('2060px')
+    expect(chart.afdrukLabelBreedte).toBeUndefined()
   })
 })
