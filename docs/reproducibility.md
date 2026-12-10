@@ -329,6 +329,12 @@ aan. Met de inhoudshash en de md5 controleer je later of het dezelfde data is
 - Laat collega's ze draaien ter verificatie
 - Archiveer ze met je onderzoeksgegevens
 
+Een rapport noemt alleen gebruikte bronnen: bij Bronnen en in de dataversie van het manifest (`data_as_of`) staan
+dezelfde datasets, namelijk wat de rapportrun las (de gekozen figuren) en elke berekening uit het gesprek waaruit het
+rapport een getal citeert (`agent/report_bronnen.py`). Ook getallen onder 1.000 tellen mee: een rapport over de
+instroom van één opleiding (46, 20, 17) noemt zijn DUO-bron. Een jaartal telt niet, en een getal dat ook een
+berekening op een andere bron levert, telt voor geen van beide.
+
 ## Anti-hallucinatie
 
 Een snippet maakt een getal controleerbaar, maar voorkomt niet dat het model een getal verzint. Daarvoor zijn de

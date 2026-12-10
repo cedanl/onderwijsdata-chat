@@ -15,6 +15,7 @@ import re
 
 from tools import duo
 
+from .grounding import gehele_getallen_met_positie, getallen_met_positie
 from .telling import Getalgrens, getalgrenzen
 
 _ZIN = "ten minste "
@@ -74,9 +75,13 @@ def _ondergrens(grens: Getalgrens) -> bool:
     return waarde.rij is None or (waarde.data_key is not None and duo.is_groepstotaal(waarde.data_key))
 
 
-def met_ondergrens(tekst: str, tool_results: list[str]) -> str:
-    """`tekst` met "ten minste" (zin) of "≥ " (tabelcel) voor elk getal dat zijn binding een ondergrens maakt."""
-    posities = [g.positie for g in getalgrenzen(tool_results, tekst) if _ondergrens(g)]
+def met_ondergrens(tekst: str, tool_results: list[str], *, ook_klein: bool = False) -> str:
+    """`tekst` met "ten minste" (zin) of "≥ " (tabelcel) voor elk getal dat zijn binding een ondergrens maakt.
+
+    `ook_klein`: ook een getal onder 1.000 (het rapport, #1482: "≥ 46" in de chat werd daar "46"); de chat houdt de
+    getallen van de getalcontrole."""
+    getallen = gehele_getallen_met_positie if ook_klein else getallen_met_positie
+    posities = [g.positie for g in getalgrenzen(tool_results, tekst, getallen) if _ondergrens(g)]
     stukken, vorige = [], 0
     for positie in posities:
         if _overslaan(tekst, positie):
