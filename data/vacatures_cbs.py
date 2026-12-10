@@ -1,9 +1,10 @@
 """Openstaande vacatures per provincie en SBI-sectie uit CBS 83599NED (#1223), voor de arbeidsmarktdashboards en
 get_vacatures; landelijk (de rij Nederland, NL01) alleen voor get_vacatures (#1390).
 
-Besluit #1221: de dashboards stappen voor vacatureaanbod en matchscore over van UWV Open Match (een momentopname van
-mei 2023, die UWV niet meer bijwerkt) naar CBS-tabel 83599NED "Openstaande vacatures; SBI 2008, regio": open OData,
-licentie CC BY 4.0, per kwartaal sinds 2011, per provincie en per sectie van de Standaard Bedrijfsindeling.
+Besluit #1221: de dashboards stappen voor vacatureaanbod en vacatures per sector over van UWV Open Match (een
+momentopname van mei 2023, die UWV niet meer bijwerkt) naar CBS-tabel 83599NED "Openstaande vacatures; SBI 2008,
+regio": open OData, licentie CC BY 4.0, per kwartaal sinds 2011, per provincie en per sectie van de Standaard
+Bedrijfsindeling.
 
 - Eén lading voor de 12 provincies, Nederland en alle kwartalen (`_tabel`, met de TTL van `actualiteit`): de dimensies
   via `client.dimension`, de status per periode uit de Perioden-dimensie (`client.get`), de cijfers via `client.data`
@@ -36,7 +37,7 @@ LICENTIE = "CC BY 4.0"
 API_URL = f"https://opendata.cbs.nl/ODataApi/odata/{DATASET}"
 # De tabel in StatLine, voor de bronlink: daar leest een mens haar, met toelichting.
 STATLINE_URL = f"https://opendata.cbs.nl/#/CBS/nl/dataset/{DATASET}/table"
-GEMIDDELD_OVER = 4  # kwartalen in het gemiddelde van de matchscore
+GEMIDDELD_OVER = 4  # kwartalen in het gemiddelde van de vacatures per sector (dashboard Arbeidsmarkt)
 GEEN_GEGEVENS = "geen gegevens"
 VOORLOPIG = "voorlopig"
 DEFINITIEF = "definitief"
