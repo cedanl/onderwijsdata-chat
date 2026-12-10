@@ -476,9 +476,9 @@ peers en hetzelfde peergemiddelde geven.
   Een blok in de korte afdruk heet in de code `Kort` (`shared/shell.jsx`, attribuut `data-afdruk-kort`); de print-CSS
   verbergt de rest, tenzij het dashboard `data-afdruk="volledig"` heeft. Dat attribuut zet de knop "Volledig
   afdrukken" (`drukAf` in `afdrukUitklap.js`) en haalt het bij `afterprint` weer weg. Het bronblok staat in beide
-  afdrukken onderaan, in twee kolommen, met de links uitgeschreven. Op papier staan geen knoppen en geen
-  "Toon de waarden" (de waardentabel onder een grafiek blijft dicht). Een grafiekkaart breekt niet tussen kop en
-  grafiek; een kaart met een zichtbare datatabel mag breken.
+  afdrukken onderaan, in twee kolommen, met de links uitgeschreven.
+  Geen knoppen en geen "Toon de waarden" op papier: de waardentabel onder een grafiek blijft dicht.
+  Een grafiekkaart breekt niet tussen kop en grafiek; een kaart met een zichtbare datatabel mag breken.
 
   Grafieken worden bij afdrukken op paginabreedte geschaald: `afdrukUitklap.js` verkleint elke Chart.js-grafiek bij
   `beforeprint` naar de breedte die zijn kaart op papier heeft (in de korte afdruk van Mijn instelling de halve
