@@ -86,22 +86,51 @@ _AFKORTINGEN = frozenset(
         "max",
     }
 )
+# Afkortingen die ook een zin kunnen afsluiten ("… 12,3 mln. Daarna daalde het."): alleen geen zinseinde als er een
+# cijfer of een kleine letter op volgt ("1 okt. 2025", "12,3 mln. euro") (#1565).
+_AFKORTINGEN_MET_CONTEXT = frozenset(
+    {
+        "jan",
+        "feb",
+        "febr",
+        "mrt",
+        "apr",
+        "jun",
+        "jul",
+        "aug",
+        "sep",
+        "sept",
+        "okt",
+        "nov",
+        "dec",
+        "mln",
+        "mld",
+        "mrd",
+        "blz",
+        "art",
+        "min",
+    }
+)
 # Minstens twee letters met een punt ertussen ("o.a", "n.a.b"); één losse letter voor een punt ("niveau b.") is een
 # zinseinde.
 _LETTERS_MET_PUNTEN = re.compile(r"(?:[a-z]\.)+[a-z]")
 
 
-def _is_afkorting(voor: str) -> bool:
-    """Eindigt `voor` (de tekst vóór een punt) op een afkorting?"""
+def _is_afkorting(voor: str, na: str = "") -> bool:
+    """Eindigt `voor` (de tekst vóór een punt) op een afkorting? `na` is de tekst na de punt."""
     woord = re.search(r"[^\s(\[\"'«]*$", voor)
     token = woord.group(0).lower() if woord else ""
+    if token in _AFKORTINGEN_MET_CONTEXT:
+        # De zin loopt door als het volgende woord met een cijfer of een kleine letter begint.
+        volgend = na.lstrip()[:1]
+        return volgend.isdigit() or volgend.islower()
     return token in _AFKORTINGEN or _LETTERS_MET_PUNTEN.fullmatch(token) is not None
 
 
 def _zinseinden(regel: str) -> Iterator[re.Match[str]]:
     """De zinseinden in `regel`, zonder de punt achter een afkorting."""
     for einde in _ZINSEINDE.finditer(regel):
-        if einde.group(0) != "." or not _is_afkorting(regel[: einde.start()]):
+        if einde.group(0) != "." or not _is_afkorting(regel[: einde.start()], regel[einde.end() :]):
             yield einde
 
 

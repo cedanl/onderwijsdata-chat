@@ -119,6 +119,37 @@ def test_de_kernzin_breekt_niet_op_een_afkorting_of_een_getal(tekst, kern):
     assert kernzin_en_rest(tekst) == (kern, "Daarna meer.")
 
 
+@pytest.mark.parametrize(
+    ("tekst", "na"),
+    [
+        ("De baten waren 12,3 mln. euro in 2024. Dat is meer.", "2024."),
+        ("Per 1 okt. 2025 telde de HU 35.120 studenten. Daarna meer.", "studenten."),
+    ],
+)
+def test_het_voorbehoud_komt_niet_tussen_getal_en_eenheid(tekst, na):
+    """#1565: "mln." en "okt." midden in de zin breken de kernzin niet."""
+    uit = kernzin_eerst(tekst, voorbehoud=["[V]"])
+    assert uit.split("\n\n")[0].endswith(f"{na} [V]")
+
+
+@pytest.mark.parametrize(
+    "afkorting",
+    ["jan", "feb", "mrt", "apr", "jun", "jul", "aug", "sep", "sept", "okt", "nov", "dec", "mln", "mld", "blz", "art"],
+)
+@pytest.mark.parametrize("vervolg", ["2025 telde", "euro telde"])
+def test_een_afkorting_met_een_cijfer_of_kleine_letter_erna_is_geen_zinseinde(afkorting, vervolg):
+    tekst = f"Op 3 {afkorting}. {vervolg} de HU 12 studenten. Daarna meer."
+    assert eerste_zin(tekst) == f"Op 3 {afkorting}. {vervolg} de HU 12 studenten."
+
+
+@pytest.mark.parametrize("afkorting", ["mln", "mld", "okt", "blz", "sept"])
+def test_een_afkorting_met_een_hoofdletter_erna_sluit_de_zin(afkorting):
+    """#1565 crit. 3: een zin die echt op zo'n woord eindigt, eindigt daar."""
+    tekst = f"De baten waren 12,3 {afkorting}. Daarna daalde het."
+    assert eerste_zin(tekst) == f"De baten waren 12,3 {afkorting}."
+    assert kernzin_en_rest(tekst) == (f"De baten waren 12,3 {afkorting}.", "Daarna daalde het.")
+
+
 def test_zinnen_splitst_niet_op_een_afkorting():
     assert zinnen("Er zijn bijv. 12 hogescholen. Volgens UWV 1.108!") == [
         "Er zijn bijv. 12 hogescholen",
