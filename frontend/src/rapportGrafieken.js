@@ -19,7 +19,8 @@ export const GRAFIEK_TIMEOUT_MS = 20000
 const MAX_HOOGTE = 900
 const PNG_DATA_URL = 'data:image/png;base64,'
 
-// Op de breedte van een A4-kolom, zoals bij afdrukken; scale 2 voor een scherpe afbeelding in Word.
+// Op de breedte van een A4-kolom, zoals bij afdrukken; scale 2 voor een scherpe afbeelding in Word. De titel breekt eerst
+// af op die breedte (#1503, `__titelOp` van reportHtml.js); een rapport van vóór die build kent dat niet en tekent zoals het was.
 const GRAFIEK_JS = `<script>window.addEventListener('message', function (ev) {
   var d = ev.data
   if (ev.source !== window.parent || !d || d.bron !== '${FRAME_BRON}' || d.vraag !== '${GRAFIEK_VRAAG}') return
@@ -28,7 +29,11 @@ const GRAFIEK_JS = `<script>window.addEventListener('message', function (ev) {
     var e = vis.querySelector('.js-plotly-plot')
     if (!e || !window.Plotly) return null
     var h = Math.min(Math.round(e.getBoundingClientRect().height) || 360, ${MAX_HOOGTE})
-    return Plotly.toImage(e, { format: 'png', scale: 2, width: ${PRINT_BREEDTE}, height: h }).catch(function () { return null })
+    var titel = e.__titelOp ? e.__titelOp(${PRINT_BREEDTE}) : {}
+    var klaar = titel.title ? Promise.resolve(Plotly.relayout(e, titel)) : Promise.resolve()
+    return klaar.then(function () {
+      return Plotly.toImage(e, { format: 'png', scale: 2, width: ${PRINT_BREEDTE}, height: h })
+    }).catch(function () { return null })
   }
   function maak() {
     Promise.all(Array.prototype.map.call(document.querySelectorAll('.vis'), beeld)).then(antwoord, function () { antwoord([]) })

@@ -48,6 +48,20 @@ describe('het script in het grafiekframe', () => {
     expect(toImage.mock.calls[0][1]).toMatchObject({ format: 'png', scale: 2, width: PRINT_BREEDTE })
   })
 
+  // #1503: de titel breekt eerst af op de breedte van de afbeelding; een rapport zonder __titelOp tekent zoals het was.
+  it('breekt de titel af voor PRINT_BREEDTE voordat Plotly de afbeelding maakt', async () => {
+    const volgorde = []
+    const toImage = vi.fn(() => (volgorde.push('toImage'), Promise.resolve(PNG)))
+    const win = frameMet('<div class="vis"><div id="a" class="js-plotly-plot"></div></div><div class="vis"><div id="b" class="js-plotly-plot"></div></div>', toImage)
+    win.Plotly.relayout = vi.fn((el, update) => (volgorde.push(['relayout', el.id, update]), Promise.resolve(el)))
+    win.document.getElementById('a').__titelOp = b => ({ title: { text: `afgebroken op ${b}` }, 'margin.t': 69 })
+    win.document.getElementById('b').__titelOp = () => ({})
+    expect((await vraag(win, { bron: FRAME_BRON, vraag: GRAFIEK_VRAAG, id: 'v3' })).grafieken).toEqual([PNG, PNG])
+    expect(volgorde).toEqual([
+      ['relayout', 'a', { title: { text: `afgebroken op ${PRINT_BREEDTE}` }, 'margin.t': 69 }], 'toImage', 'toImage',
+    ])
+  })
+
   it('geeft null voor een grafiek die niet lukt', async () => {
     const win = frameMet('<div class="vis"><div class="js-plotly-plot"></div></div>', () => Promise.reject(new Error('x')))
     expect((await vraag(win, { bron: FRAME_BRON, vraag: GRAFIEK_VRAAG, id: 'v2' })).grafieken).toEqual([null])

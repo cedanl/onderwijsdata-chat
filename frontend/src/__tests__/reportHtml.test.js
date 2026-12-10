@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildReportHtml, PRINT_CSS } from '../reportHtml.js'
+import { buildReportHtml, PRINT_BREEDTE, PRINT_CSS, PRINT_JS, PRINT_MAAT_CSS } from '../reportHtml.js'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { PLOTLY_URL } from '../plotlyBron'
@@ -987,5 +987,107 @@ describe('contrast van het rapport (#1411)', () => {
       .map(r => r.body).join(';')
     expect(print('.manifest')).toContain(`background:${NPULS.roze};color:${NPULS.zwart}`)
     expect(print('.footer')).toContain(`color:${NPULS.zwart}`)
+  })
+})
+
+// Bundel #1549: grafieken in het rapport passen in hun kader. De meting met de echte Plotly in Chromium staat in
+// tests/e2e/rapport-grafiekmaat.spec.js; hier wat het rapport aan Plotly geeft.
+describe('grafiek past in haar kader (#1503, #1504, #1505)', () => {
+  const LANG = 'Landelijk: mbo-studenten zonder diploma die een jaar later niet meer in het onderwijs staan (% van alle mbo-studenten in het basisjaar)'
+  const lijn = (name, mode = 'lines+markers+text') => ({ type: 'scatter', mode, name, x: ['2021', '2022'], y: [9.8, 8.9], text: ['9,8', '8,9'] })
+  const fig = (data, title = { text: LANG, font: { size: 16, color: '#222' } }) => ({ data, layout: { title } })
+  const rapport = (kop, figuur) => buildReportHtml({ ...fullSpec, visualisaties: [{ titel: kop, figure_json: JSON.stringify(figuur) }] })
+  const getekend = (html, width) => {
+    const seen = runPage(html, { width })
+    expect(seen.errors).toEqual([])
+    return { data: seen.plots[0][1], layout: seen.plots[0][2] }
+  }
+
+  it('#1503: breekt een lange titel ook op een breed scherm af, op de breedte van de grafiek', () => {
+    // jsdom kent geen opmaak: de grafiek is er innerWidth - 32 px breed. 1000 px geeft hier 968 px, zoals de 940 px
+    // die de grafiek op een scherm van 1400 px heeft (.body hoogstens 1100 px, min padding en kaart).
+    const { layout: l } = getekend(rapport('Zonder diploma', fig([lijn('A')])), 1000)
+    const regels = l.title.text.split('<br>')
+    expect(regels.length).toBeGreaterThan(1)
+    expect(regels.join(' ')).toBe(LANG)
+    // Per regel past (breedte - marges) / (0,56 × 16) tekens.
+    for (const r of regels) expect(r.length).toBeLessThanOrEqual(Math.floor((1000 - 32 - 84) / (16 * 0.56)))
+    expect(l.title).toMatchObject({ yref: 'container', y: 1, yanchor: 'top', font: { size: 16, color: '#222' } })
+    expect(l.margin.t).toBe(48 + Math.round((regels.length - 1) * 16 * 1.3))
+  })
+
+  it('#1503: een titel gelijk aan de kop valt weg, ook als hij lang is; een afwijkende blijft en breekt af', () => {
+    expect(getekend(rapport(LANG, fig([lijn('A')])), 1000).layout).not.toHaveProperty('title')
+    expect(getekend(rapport('Zonder diploma', fig([lijn('A')])), 1000).layout.title.text).toContain('<br>')
+  })
+
+  it('#1503: laat een korte titel op één regel', () => {
+    expect(getekend(rapport('G', fig([lijn('A')], { text: 'Kort' })), 1400).layout.title).toEqual({ text: 'Kort' })
+  })
+
+  it('#1504: haalt bij twee lijnen met waardelabels de labels weg, op elke breedte; text blijft voor de hover', () => {
+    for (const width of [1400, 390]) {
+      const { data: d } = getekend(rapport('G', fig([lijn('A'), lijn('B', 'lines+text')], { text: 'T' })), width)
+      expect(d.map(t => t.mode)).toEqual(['lines+markers', 'lines'])
+      expect(d.map(t => t.text)).toEqual([['9,8', '8,9'], ['9,8', '8,9']])
+    }
+  })
+
+  it('#1504: laat de labels van één lijn staan', () => {
+    const { data: d } = getekend(rapport('G', fig([lijn('A'), { type: 'bar', x: ['2021'], y: [1] }], { text: 'T' })), 1400)
+    expect(d[0].mode).toBe('lines+markers+text')
+  })
+
+  // PRINT_JS in een document met een nep-Plotly: .plot-img meet 628 px (de printopmaak), de plot draagt __titelOp.
+  function afdrukken() {
+    const seen = { relayout: [], titelOp: [] }
+    const dom = new JSDOM('<html><body><div class="plot-img"><div class="js-plotly-plot"></div></div></body></html>', {
+      runScripts: 'outside-only',
+      beforeParse(window) { window.Plotly = { relayout: (el, update) => seen.relayout.push(update) } },
+    })
+    const w = dom.window
+    const kader = w.document.querySelector('.plot-img')
+    let breedte = 628
+    Object.defineProperty(kader, 'clientWidth', { get: () => breedte })
+    w.document.querySelector('.js-plotly-plot').__titelOp = b => (seen.titelOp.push(b), { title: { text: `t${b}` }, 'margin.t': b })
+    w.eval(PRINT_JS)
+    return { seen, w, opScherm: b => { breedte = b } }
+  }
+
+  it('#1505: voorbereiden() geeft Plotly de breedte van .plot-img, met de titel voor die breedte', () => {
+    const { seen, w } = afdrukken()
+    w.__edudataPrint.voorbereiden()
+    expect(seen.relayout).toEqual([{ width: 628, height: 330, title: { text: 't628' }, 'margin.t': 628 }])
+    expect(w.document.documentElement.hasAttribute('data-print-thema')).toBe(true)
+    expect(w.document.body.style.width).toBe(`${PRINT_BREEDTE}px`)
+  })
+
+  it('#1505: voorbereiden() gaat nooit breder dan PRINT_BREEDTE, ook zonder maat', () => {
+    const { seen, w, opScherm } = afdrukken()
+    opScherm(900)
+    w.__edudataPrint.voorbereiden()
+    expect(seen.relayout[0].width).toBe(PRINT_BREEDTE)
+    opScherm(0)
+    w.__edudataPrint.voorbereiden()
+    expect(seen.relayout[1].width).toBe(PRINT_BREEDTE)
+  })
+
+  it('#1505: herstellen() zet de breedte terug (autosize) en breekt de titel af voor het scherm', () => {
+    const { seen, w, opScherm } = afdrukken()
+    w.__edudataPrint.voorbereiden()
+    opScherm(940)
+    w.__edudataPrint.herstellen()
+    expect(seen.relayout[1]).toEqual({ width: null, height: null, autosize: true, title: { text: 't940' }, 'margin.t': 940 })
+    expect(w.document.documentElement.hasAttribute('data-print-thema')).toBe(false)
+    expect(w.document.body.style.width).toBe('')
+  })
+
+  it('#1505: de maten van de printopmaak gelden ook zolang het rapport voor afdrukken klaarstaat', () => {
+    const html = buildReportHtml(fullSpec)
+    expect(html).toContain(PRINT_MAAT_CSS)
+    const regels = parseRules(PRINT_MAAT_CSS)
+    expect(regels.every(r => r.media === null && r.selectors.every(sel => sel.startsWith('html[data-print-thema] ')))).toBe(true)
+    const printBody = parseRules(PRINT_CSS).find(r => r.media === '@media print' && r.selectors.includes('.body'))
+    expect(regels.find(r => r.selectors.includes('html[data-print-thema] .body')).body).toBe(printBody.body)
   })
 })

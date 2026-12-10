@@ -1,4 +1,5 @@
-import { figureHeightOfJson } from './figureLayout'
+import { figureHeightOfJson, meerLijnenZonderLabels } from './figureLayout'
+import { afbreken, liggendeNamen, rapportTitel } from './figuurAfbreken'
 import { zonderDubbeleTitel } from './figureKop'
 import { figuurNotenJson, metBronregelJson, scheidNootJson } from './figuurNoot'
 import { scriptSafe } from './scriptSafe'
@@ -169,15 +170,17 @@ const darkCss = voorvoegsel => DARK_RULES.map(([sel, decl]) => `${metVoorvoegsel
 // van de langste naam.
 // Alleen kopieën, zoals DARK_FIGURE_JS (darkFigure.js); _o en _w van daar.
 const NARROW_PX = 640
-const NARROW_FIGURE_JS = `function _wr(s,n){var r=[],c='';String(s).split(' ').forEach(function(x){if(c&&(c+' '+x).length>n){r.push(c);c=x}else c=c?c+' '+x:x});if(c)r.push(c);return r.join('<br>')}
+// Afbreken, de namen van liggende staven, de titel op de breedte van de grafiek en de waardelabels bij meer lijnen
+// komen als tekst uit dezelfde functies als de chat (figuurAfbreken.js, figureLayout.js; #1503, #1504, #1516).
+const NARROW_FIGURE_JS = `var _wr=${afbreken},_ln=${liggendeNamen},_rt=${rapportTitel},_lw=${meerLijnenZonderLabels};
 function _tf(a){return _w(a,{tickfont:_w(a.tickfont,{size:11})})}
 function _nl(l){l=_w(l);var t=l.title;if(_o(t)&&typeof t.text==='string'&&t.text.indexOf('<br>')<0){var s=_wr(t.text,42),n=s.split('<br>').length;l.title=_w(t,{text:s,font:_w(t.font,{size:14})});if(n>1){l.margin=_w(l.margin,{t:(l.margin&&l.margin.t||48)+17*(n-1)});if(t.yref==='container'&&t.yanchor==='top')l.title.pad=_w(t.pad,{t:10})}}
 if(_o(l.legend)){var lt=l.legend.title;l.legend=_w(l.legend,{font:_w(l.legend.font,{size:11})});if(_o(lt)&&lt.text||typeof lt==='string')l.legend.title=_w(_o(lt)?lt:{text:lt},{side:'top'})}
 Object.keys(l).forEach(function(k){if(/^[xy]axis\\d*$/.test(k)&&_o(l[k]))l[k]=_tf(l[k])});return l}
-function _ny(l,d){var y=_o(l.yaxis)?l.yaxis:{},c=[];if(y.tickvals||!Array.isArray(d)||!d.some(function(t){return _o(t)&&t.type==='bar'&&t.orientation==='h'}))return{layout:l,rij:0};
-d.forEach(function(t){if(_o(t)&&Array.isArray(t.y))t.y.forEach(function(v){if(typeof v==='string'&&c.indexOf(v)<0)c.push(v)})});
-var tt=c.map(function(v){return _wr(v,24)}),r=Math.max.apply(null,[1].concat(tt.map(function(v){return v.split('<br>').length})));if(r<2)return{layout:l,rij:0};
-return{layout:_w(l,{yaxis:_w(y,{tickvals:c,ticktext:tt})}),rij:c.length*(r*14+4)}}
+function _ny(l,d){var y=_o(l.yaxis)?l.yaxis:{},a=y.tickvals?null:_ln(d,_wr,24);if(!a||a.regels<2)return{layout:l,rij:0};
+return{layout:_w(l,{yaxis:_w(y,{tickvals:a.tickvals,ticktext:a.ticktext})}),rij:a.tickvals.length*(a.regels*14+4)}}
+function _tw(l,w){var t=_rt(l,w,_wr);return t.title===l.title?l:_w(l,{title:t.title,margin:_w(l.margin,{t:t.boven})})}
+function _to(l){return function(w){var t=_rt(l,w,_wr),u={};if(t.title!==undefined){u.title=t.title;u['margin.t']=t.boven}return u}}
 function _nx(l,d,w){var a=l.xaxis,c=[];if(!_o(a)||a.type!=='category'||a.tickvals||a.dtick||!Array.isArray(d))return l;
 d.forEach(function(t){if(_o(t)&&t.orientation!=='h'&&Array.isArray(t.x))t.x.forEach(function(v){v=String(v);if(c.indexOf(v)<0)c.push(v)})});
 if(c.length<3||!c.every(function(v){return /^\\d{4}/.test(v)}))return l;
@@ -200,6 +203,9 @@ const TOP_ZONDER_TITEL = 16
 // role="img" draagt de naam; wat Plotly tekent krijgt na elke tekenbeurt role="none" (_pr). Alleen role="img" volstond
 // niet: een getagde PDF van Chromium maakte van de SVG-delen van Plotly elk een /Figure zonder /Alt. aria-hidden op de
 // plot haalde ook de wrapper uit de PDF, en daarmee de naam.
+// Op elke breedte (#1503, #1504): de titel breekt af op de breedte van de grafiek, en bij meer lijnen met waardelabels
+// gaan die labels weg (ze lagen over elkaar; de waarden blijven in de hover). `__titelOp(w)` op de plot geeft de titel
+// en bovenmarge voor een andere breedte: voor afdrukken (PRINT_JS) en de Word-afbeelding (rapportGrafieken.js).
 function plotlyHtml(figureJson, id, { titelWeg = false, extraBoven = 0, naam = '' } = {}) {
   const eigen = figureHeightOfJson(figureJson, 0)
   const div = eigen
@@ -209,7 +215,7 @@ function plotlyHtml(figureJson, id, { titelWeg = false, extraBoven = 0, naam = '
   return `<div class="card"><div class="plot-img" role="img" aria-label="${escapeHtml(naam)}">${div}</div></div></div>
     <script>(function(){${DARK_FIGURE_JS}
 ${NARROW_FIGURE_JS}
-var f=${scriptSafe(figureJson)},_h=document.documentElement.classList,_d=_h.contains('dark')||(!_h.contains('light')&&window.matchMedia('(prefers-color-scheme:dark)').matches),_n=window.innerWidth<=${NARROW_PX},_e=document.getElementById('${id}'),_l=Object.assign({},f.layout,{paper_bgcolor:'transparent',plot_bgcolor:_d?'#111827':'#F9FAFB',margin:{t:${boven},r:24,b:48,l:60},font:{color:_d?'#D1D5DB':'#374151',family:'system-ui,sans-serif',size:12}}),_data=_d?_dd(f.data):f.data,_rij=0;if(_d)_l=_dl(_l);if(_n){var _y=_ny(_nl(_l),_data);_l=_nx(_y.layout,_data,_e.getBoundingClientRect().width||window.innerWidth-32);_l.dragmode=false;_rij=_y.rij;_data=_nd(_data);if(Array.isArray(_l.annotations))_l.annotations=_l.annotations.filter(function(a){return !a||a.name!=='trendbreuk'})}var _p=Plotly.newPlot(_e,_data,_l,{responsive:true,displayModeBar:false}),_pr=function(){Array.prototype.forEach.call(_e.querySelectorAll('*'),function(n){n.setAttribute('role','none')})};if(_p&&typeof _p.then==='function')_p.then(function(){_pr();if(_e.on)_e.on('plotly_afterplot',_pr)});if(_n&&_p&&typeof _p.then==='function')_p.then(function(){return _ng(_e,_rij)});})()</script>`
+var f=${scriptSafe(figureJson)},_h=document.documentElement.classList,_d=_h.contains('dark')||(!_h.contains('light')&&window.matchMedia('(prefers-color-scheme:dark)').matches),_n=window.innerWidth<=${NARROW_PX},_e=document.getElementById('${id}'),_l=Object.assign({},f.layout,{paper_bgcolor:'transparent',plot_bgcolor:_d?'#111827':'#F9FAFB',margin:{t:${boven},r:24,b:48,l:60},font:{color:_d?'#D1D5DB':'#374151',family:'system-ui,sans-serif',size:12}}),_data=_lw(_d?_dd(f.data):f.data),_rij=0,_bw=_e.getBoundingClientRect().width||window.innerWidth-32;if(_d)_l=_dl(_l);if(_n){var _y=_ny(_nl(_l),_data);_l=_nx(_y.layout,_data,_bw);_l.dragmode=false;_rij=_y.rij;_data=_nd(_data);if(Array.isArray(_l.annotations))_l.annotations=_l.annotations.filter(function(a){return !a||a.name!=='trendbreuk'})}_e.__titelOp=_to(_l);_l=_tw(_l,_bw);var _p=Plotly.newPlot(_e,_data,_l,{responsive:true,displayModeBar:false}),_pr=function(){Array.prototype.forEach.call(_e.querySelectorAll('*'),function(n){n.setAttribute('role','none')})};if(_p&&typeof _p.then==='function')_p.then(function(){_pr();if(_e.on)_e.on('plotly_afterplot',_pr)});if(_n&&_p&&typeof _p.then==='function')_p.then(function(){return _ng(_e,_rij)});})()</script>`
 }
 
 // Afdrukken als PDF (#622): de browser drukt af, het rapport zorgt dat het op A4 past. Licht thema (de
@@ -253,6 +259,13 @@ export const PRINT_CSS = `@media print{
     .prose thead{display:table-header-group}
     .prose tr{break-inside:avoid;page-break-inside:avoid}
   }`
+// De grafiek past in haar kader (#1505): voorbereiden() geeft Plotly de breedte van .plot-img, niet die van de body. Dat
+// meet het nog op het scherm; daarom gelden de maten van de printopmaak (rand en padding van de kaarten) ook zolang het
+// rapport voor afdrukken klaarstaat (data-print-thema). Zo is .plot-img bij het meten even breed als op papier. Ook de
+// titel breekt opnieuw af, op die breedte (#1503); herstellen() breekt hem weer af voor het scherm.
+export const PRINT_MAAT_CSS = `html[data-print-thema] .body{padding:16px 0 0;max-width:none}
+  html[data-print-thema] .vis .card{margin:0;padding:0}
+  html[data-print-thema] .card{padding:24px;border:1px solid ${roze}}`
 // Het bericht van de app ('edudata:print', WorkbookPrint.jsx): het rapport staat in een sandbox-frame met een
 // opaque origin, dus de app kan print() niet zelf aanroepen. Alleen een bericht van de app zelf telt (#634). Vóór het afdrukken: licht thema en grafieken op
 // A4-breedte; erna alles terug. Een rapport van vóór deze build kent het bericht niet: de app toont dan geen knop.
@@ -260,16 +273,18 @@ export const PRINT_BERICHT = 'edudata:print'
 export const PRINT_JS = `(function(){
   var H=document.documentElement,B=document.body;
   function plots(){return Array.prototype.slice.call(document.querySelectorAll('.js-plotly-plot'))}
+  function kader(e){var p=e.closest&&e.closest('.plot-img');return p&&p.clientWidth||0}
+  function metTitel(e,u,w){return e.__titelOp&&w>0?Object.assign(u,e.__titelOp(w)):u}
   function voorbereiden(){
     H.setAttribute('data-print-thema',H.classList.contains('dark')?'dark':H.classList.contains('light')?'light':'');
     H.classList.remove('dark');H.classList.add('light');
     B.style.width='${PRINT_BREEDTE}px';
-    if(window.Plotly)plots().forEach(function(e){Plotly.relayout(e,{width:${PRINT_BREEDTE},height:Math.min(e.getBoundingClientRect().height||330,330)})});
+    if(window.Plotly)plots().forEach(function(e){var w=Math.min(kader(e)||${PRINT_BREEDTE},${PRINT_BREEDTE});Plotly.relayout(e,metTitel(e,{width:w,height:Math.min(e.getBoundingClientRect().height||330,330)},w))});
   }
   function herstellen(){
     var t=H.getAttribute('data-print-thema');H.classList.remove('light');if(t)H.classList.add(t);H.removeAttribute('data-print-thema');
     B.style.width='';
-    if(window.Plotly)plots().forEach(function(e){Plotly.relayout(e,{width:null,height:null,autosize:true})});
+    if(window.Plotly)plots().forEach(function(e){Plotly.relayout(e,metTitel(e,{width:null,height:null,autosize:true},kader(e)))});
   }
   window.__edudataPrint={voorbereiden:voorbereiden,herstellen:herstellen};
   window.addEventListener('afterprint',herstellen);
@@ -442,6 +457,7 @@ ${(s.visualisaties || []).length ? plotlyScript() : ''}
   .header h1,.vraag-text,.scope-col li,.def-desc,.vis-note,.vis-noot,.vis-bron,.prose,.bronnen li,.manifest{overflow-wrap:anywhere}
   @media(max-width:640px){.scope-row{grid-template-columns:1fr}.body{padding:16px}.header{padding:20px 16px}.header-top{flex-direction:column}.def{flex-direction:column;gap:4px}.card{padding:16px}.vis .card{padding:0;margin:0 -16px}.plot-auto{height:420px}.header-label,.section-label,.manifest,.footer{font-size:.75rem}}
   ${PRINT_CSS}
+  ${PRINT_MAAT_CSS}
   ${darkCss('html.dark')}
   @media(prefers-color-scheme:dark){
     ${darkCss('html:not(.light)')}
