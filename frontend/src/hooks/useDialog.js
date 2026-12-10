@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { focusEerste } from '../focusNa'
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
@@ -11,12 +12,26 @@ function onDocumentKeyDown(e) {
   openDialogs.at(-1)?.(e)
 }
 
+// Zet de focus op het terugvaldoel: een ref, of kiezers waarvan het eerste element dat de focus aanneemt hem krijgt.
+function focusTerugval(doel) {
+  if (!doel) return
+  if (typeof doel === 'string' || Array.isArray(doel)) focusEerste(...[doel].flat())
+  else doel.current?.focus?.()
+}
+
 // Modal behaviour for the element the returned ref is attached to: focus moves in on open,
 // Tab stays inside, Escape closes, and focus returns to whatever opened it.
-export function useDialog(onClose) {
+// Een dialoog die vanzelf opent (de welkomstdialoog) heeft <body> als opener; ook een opener die weg of uitgeschakeld
+// is neemt de focus niet terug. Dan gaat hij naar `fallbackFocus` (kiezer, lijst kiezers of ref), anders bleef hij op
+// <body> en begon een toetsenbordgebruiker weer bovenaan (#1531, WCAG 2.4.3).
+export function useDialog(onClose, { fallbackFocus } = {}) {
   const ref = useRef(null)
   const onCloseRef = useRef(onClose)
-  useEffect(() => { onCloseRef.current = onClose })
+  const fallbackRef = useRef(fallbackFocus)
+  useEffect(() => {
+    onCloseRef.current = onClose
+    fallbackRef.current = fallbackFocus
+  })
 
   useEffect(() => {
     const dialog = ref.current
@@ -53,7 +68,10 @@ export function useDialog(onClose) {
     return () => {
       openDialogs.splice(openDialogs.indexOf(onKeyDown), 1)
       if (!openDialogs.length) document.removeEventListener('keydown', onDocumentKeyDown)
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus()
+      if (opener instanceof HTMLElement && opener !== document.body && opener.isConnected) opener.focus()
+      if (document.activeElement === opener && opener !== document.body) return
+      if (document.activeElement && document.activeElement !== document.body && !dialog.contains(document.activeElement)) return
+      focusTerugval(fallbackRef.current)
     }
   }, [])
 

@@ -203,6 +203,22 @@ describe('het veld met de onderzoeksvraag (#751)', () => {
     expect(chat.generateReport).not.toHaveBeenCalled()
   })
 
+  // #1526: de knop die het veld opende staat uit zolang het rapport loopt; de focus viel na Maak op <body>. Nu gaat
+  // hij naar Annuleer van de voortgang, zodat toetsenbord en schermlezer weten waar ze zijn.
+  it('na Maak staat de focus op Annuleer van de voortgang, niet op <body>', async () => {
+    chat.generateReport = vi.fn(() => {
+      chat.staat = { ...chat.staat, reportBusy: true }
+      return true
+    })
+    await mountChat({ messages: BIJGESTUURD })
+    await act(async () => { knop().click() })
+    await act(async () => { dialoogKnop('Maak').click() })
+    expect(dialoog()).toBeNull()
+    expect(document.activeElement).not.toBe(document.body)
+    expect(document.activeElement.className).toBe('report-cancel-btn')
+    expect(document.activeElement.textContent).toBe('Annuleer')
+  })
+
   it('start het rapport toch niet (verbinding net weg), dan blijft het veld open met de tekst', async () => {
     chat.generateReport = vi.fn(() => false)
     await mountChat({ messages: BIJGESTUURD })

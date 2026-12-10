@@ -11,6 +11,7 @@ import { useDocumentTitle, pageTitle } from '../hooks/useDocumentTitle'
 import { groupByMonth } from '../workbookGroups'
 import { filterWorkbooks } from '../workbookFilter'
 import { inVolgorde, noteerRapport, useRecent, wisselFavoriet } from '../recentBekeken'
+import { focusEerste } from '../focusNa'
 
 // A star to mark a favourite (#603): kept in this browser only, like "recent bekeken".
 function FavorietKnop({ wb, aan }) {
@@ -149,20 +150,34 @@ export default function RapportenPage({ settings, feedbackEnabled = false }) {
     }
   }, [selected, opening, pendingId, missingId, openFout, setSearchParams])
 
+  // Een rapport dat net in de chat klaar is (#1527): de focus naar de kop van de viewer, en een statusregio zegt het.
+  // Zonder dit merkte een schermlezergebruiker de wissel van pagina niet op, en lag de focus op <body>. De regio
+  // staat er eerst leeg; zijn tekst komt een render later, zodat een schermlezer de wijziging voorleest.
+  const [klaarMelding, setKlaarMelding] = useState('')
+  const klaarTitel = navWorkbook ? navWorkbook.title || 'Rapport' : null
+  useEffect(() => {
+    if (!klaarTitel) return
+    focusEerste('.wb-viewer-heading')
+    setKlaarMelding(`Rapport klaar: ${klaarTitel}`)
+  }, [klaarTitel])
+
   const instelling = settings?.instelling?.trim() || ''
 
   if (selected) {
     return (
-      <WorkbookViewer
-        workbook={selected}
-        instelling={instelling}
-        gekozenInstelling={settings?.instelling?.trim() || ''}
-        onBack={() => { setSelected(null); setSearchParams({}, { replace: true }) }}
-        onUpdate={handleUpdate}
-        backLabel="Rapporten"
-        feedbackEnabled={feedbackEnabled}
-        mode={mode}
-      />
+      <>
+        <p className="sr-only rapport-klaar" role="status">{selected.id === navWorkbook?.id ? klaarMelding : ''}</p>
+        <WorkbookViewer
+          workbook={selected}
+          instelling={instelling}
+          gekozenInstelling={settings?.instelling?.trim() || ''}
+          onBack={() => { setSelected(null); setSearchParams({}, { replace: true }) }}
+          onUpdate={handleUpdate}
+          backLabel="Rapporten"
+          feedbackEnabled={feedbackEnabled}
+          mode={mode}
+        />
+      </>
     )
   }
 

@@ -2173,6 +2173,7 @@ html.dark .suggested-btn:hover {
 @media (max-width: 768px) { .run-progress, .run-progress-note { margin-left: 8px; } }
 .report-progress { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-bottom: 8px; }
 .report-progress-row { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.report-progress--leeg { margin: 0; }
 .report-progress-note { margin: 0; color: var(--muted-text); font-size: .78rem; }
 .report-progress .run-progress { margin: 0; }
 /* 44px tap target on every screen, not only in the mobile block (CH-36). */

@@ -13,6 +13,7 @@ import { aantalBronnen, heeftGelicentieerd, onderwijsdata, useBronnenLijst } fro
 import { useAppVersie } from '../hooks/useAppVersie'
 import { citeerReferentie } from '../citeerregel'
 import { NIEUW_TABBLAD, promptLibraryStart } from '../promptLibrary'
+import { zetFocusNaWissel } from '../focusNa'
 
 const EUPL_URL = 'https://eupl.eu/1.2/nl/'
 const CC_BY_URL = 'https://creativecommons.org/licenses/by/4.0/deed.nl'
@@ -30,6 +31,11 @@ const VOORDEEL_ICONEN = {
 export default function HomePage({ dashboardsEnabled = false, feedbackEnabled = false, functie = '', promptLibraryBaseUrl = '' }) {
   useDocumentTitle(APP_NAME)
   const navigate = useNavigate()
+  // De knop verdwijnt met deze pagina: de chat zet de focus in het invoerveld, of anders op zijn kop (#1532).
+  const naarChat = () => {
+    zetFocusNaWissel('.chat-input', '.chat-main h1')
+    navigate('/chat')
+  }
   const [showSources, setShowSources] = useState(false)
   const [counts, setCounts] = useState({})
   useEffect(() => {
@@ -51,7 +57,7 @@ export default function HomePage({ dashboardsEnabled = false, feedbackEnabled = 
             <h1>{kopBegin}<em>{kopNadruk}</em></h1>
             <p>{tekst.intro(bronnenLijst)}</p>
             <div className="hero-actions">
-              <button type="button" className="btn-primary" onClick={() => navigate('/chat')}>Probeer de chat →</button>
+              <button type="button" className="btn-primary" onClick={naarChat}>Probeer de chat →</button>
               {dashboardsEnabled && (
                 <>
                   <span style={{ color: 'rgba(255,255,255,.5)', fontSize: '0.9rem', alignSelf: 'center' }}>of</span>
@@ -134,7 +140,7 @@ export default function HomePage({ dashboardsEnabled = false, feedbackEnabled = 
         <div className="container">
           <h2>Klaar om te beginnen?</h2>
           <p>{tekst.cta(bronnenLijst)}</p>
-          <button type="button" className="btn-primary" onClick={() => navigate('/chat')}>Start de chat →</button>
+          <button type="button" className="btn-primary" onClick={naarChat}>Start de chat →</button>
         </div>
       </section>
 

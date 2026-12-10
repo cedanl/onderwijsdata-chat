@@ -15,6 +15,7 @@ vi.mock('../workbooks', () => ({
 }))
 vi.mock('../components/WorkbookViewer', () => ({
   default: ({ workbook, onBack, mode }) => createElement(Fragment, null,
+    createElement('h1', { className: 'wb-viewer-heading', tabIndex: -1 }, 'Kop'),
     createElement('div', { 'data-testid': 'viewer', 'data-mode': mode }, workbook.title),
     createElement('button', { type: 'button', 'data-testid': 'back', onClick: onBack }, 'Rapporten'),
   ),
@@ -147,6 +148,25 @@ describe('RapportenPage tab title', () => {
     const pendingWorkbook = { id: 'wb-3', type: 'report', title: 'Instroom hbo', createdAt: '2026-10-01T00:00:00Z' }
     await render({ pathname: '/rapporten', state: { pendingWorkbook } })
     expect(document.title).toBe('Instroom hbo — openEDUdata+')
+  })
+
+  // #1527: een rapport uit de chat is klaar. De focus gaat naar de kop van de viewer en een statusregio zegt het,
+  // anders merkte een schermlezergebruiker niets van de wissel van pagina.
+  it('zet de focus op de kop en meldt "Rapport klaar" met de titel bij een rapport uit de chat', async () => {
+    const pendingWorkbook = { id: 'wb-3', type: 'report', title: 'Instroom hbo', createdAt: '2026-10-01T00:00:00Z' }
+    await render({ pathname: '/rapporten', state: { pendingWorkbook } })
+    expect(document.activeElement).toBe(container.querySelector('.wb-viewer-heading'))
+    const status = container.querySelector('.rapport-klaar[role="status"]')
+    expect(status.textContent).toBe('Rapport klaar: Instroom hbo')
+  })
+
+  it('meldt niets en laat de focus bij een rapport dat via de lijst of een link opent', async () => {
+    server.local = [{ id: 'wb-2', type: 'report', title: 'Uitval mbo', createdAt: '2026-10-02T00:00:00Z' }]
+    await render('/rapporten?id=wb-2')
+    await act(async () => { server.resolve(server.local) })
+    expect(container.querySelector('[data-testid="viewer"]')).not.toBeNull()
+    expect(container.querySelector('.rapport-klaar')?.textContent ?? '').toBe('')
+    expect(document.activeElement).not.toBe(container.querySelector('.wb-viewer-heading'))
   })
 })
 

@@ -18,7 +18,7 @@ import { getToken, sessionEndedSince } from '../auth'
 import { bijUitloggen, isOpgeslagen, noteerOpgeslagen, volgOpslag } from '../gesprekOpslag'
 import { uitgesteldeVerwijdering, terugInLijst } from '../verwijderenMetUitstel'
 import { haalUitWachtrij, verstuurWachtrij, verwijderGesprek, zetInWachtrij, zonderTeVerwijderen } from '../verwijderWachtrij'
-import { buurVan, focusEerste, idsInDocument, kiezerMetId } from '../focusNa'
+import { buurVan, focusEerste, idsInDocument, kiezerMetId, neemFocusNaWissel } from '../focusNa'
 import { useFocusNaRender } from '../hooks/useFocusNaRender'
 import ToastStack from '../components/ToastStack'
 import { isVerwijderd, markeerVerwijderd } from '../verwijderdGesprek'
@@ -127,6 +127,12 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
   // welcome block carries the suggestions instead, so they are never in the page twice (#341).
   const narrowScreen = useMediaQuery(NARROW_SCREEN)
   const focusNa = useFocusNaRender()
+  // Kwam de gebruiker hier met een knop die met zijn pagina verdween ("Probeer de chat →"), dan de focus naar het doel
+  // dat die knop zette (#1532); via het menu of na herladen blijft hij waar hij is.
+  useEffect(() => {
+    const doel = neemFocusNaWissel()
+    if (doel) focusEerste(...doel)
+  }, [])
   const [initialChat] = useState(loadCurrentChat)
   // Uitloggen en sessie-einde wissen de opslag vóór deze pagina unmount. Een save of
   // fetch-resultaat dat React daarna nog uitvoert, mag het gesprek van de vorige
@@ -134,6 +140,9 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
   const [tokenAtMount] = useState(getToken)
   const [conversationId, setConversationId] = useState(initialChat.id)
   const [restoredMessages, setRestoredMessages] = useState(initialChat.messages)
+  // De titel van het gesprek dat net uit de lijst geopend is, voor de live-regio (#1530): die zegt "Gesprek geopend",
+  // niet het hele laatste antwoord alsof het net binnenkwam.
+  const [geopendGesprek, setGeopendGesprek] = useState(null)
   // Een gesprek in de verwijderwachtrij (#801) staat er ook in de lokale kopie niet in.
   const [conversationHistory, setConversationHistory] = useState(() => zonderTeVerwijderen(loadConversationHistory()))
   const historySearch = useConversationSearch()
@@ -359,6 +368,7 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
   const handleClear = useCallback(() => {
     saveConversation()
     setRestoredMessages([])
+    setGeopendGesprek(null)
     setSidebarOpen(false)
     clearCurrentChat()
     setConversationId(newConversationId())
@@ -378,6 +388,7 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
     savedJsonRef.current = JSON.stringify(restored)
     verwijderdRef.current = null
     setRestoredMessages(restored)
+    setGeopendGesprek(conv.title || 'Gesprek')
     // A follow-up continues on the model the conversation used, not on whatever the picker showed (#242).
     setSelectedModel(current => pickModel(models, conversationModel(restored), current))
     // Leeg, naar de server, en tot zijn antwoord geen events meer van een run die nog liep (#761).
@@ -675,8 +686,12 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
   // waar de gebruiker dat koos (#996).
   const handleGenereer = useCallback((onderzoeksvraag, beurten, figuren, soorten) => {
     const keuze = beurten ? [beurten, figuren, ...(soorten ? [soorten] : [])] : []
-    if (generateReport(user, onderzoeksvraag, ...keuze)) setVraagVoorRapport(false)
-  }, [generateReport, user])
+    if (!generateReport(user, onderzoeksvraag, ...keuze)) return
+    setVraagVoorRapport(false)
+    // De knop die het veld opende staat uit zolang het rapport loopt, dus de dialoog kan de focus niet teruggeven: die
+    // viel op <body>. Nu naar Annuleer van de voortgang, anders het invoerveld (#1526).
+    focusNa('.report-cancel-btn', '.chat-input')
+  }, [generateReport, user, focusNa])
 
   // Save the generated report as a workbook when the spec arrives
   useEffect(() => {
@@ -719,6 +734,11 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
   const modelLabels = answerModels(displayMessages, models)
   const hasMessages = displayMessages.length > 0
   const userTurnCount = displayMessages.filter(m => m.role === 'user' && !m.isError).length
+  // Per bericht het nummer van de laatste vraag ervoor (#1534): een tabel in een antwoord noemt het in zijn naam.
+  const vraagNummers = displayMessages.reduce((nummers, m, i) => {
+    nummers.push((nummers[i - 1] ?? 0) + (m.role === 'user' && !m.formulierAntwoord ? 1 : 0))
+    return nummers
+  }, [])
   // Both limits come from the server via /api/config (#789); the banners count questions, not messages.
   const atContextLimit = userTurnCount >= maxChatTurns
   const nearContextLimit = userTurnCount >= warnChatTurns(maxChatTurns)
@@ -829,7 +849,7 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
 
         {/* Main */}
         <div className="chat-main">
-          <h1 className="sr-only">Chat</h1>
+          <h1 className="sr-only" tabIndex={-1}>Chat</h1>
           {/* Op een telefoon staan de knoppen van de chat in de navbar, geen tweede balk eronder (#596). */}
           <ChatNavActies
             sidebarOpen={sidebarOpen}
@@ -842,7 +862,11 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
             maxVragen={maxChatTurns}
           />
 
-          <div className="sr-only" aria-live="polite">{busy ? '' : lastAnswerText(displayMessages)}</div>
+          {/* Alleen antwoorden uit deze sessie (`messages`): een geopend of bij het laden teruggezet gesprek las anders zijn
+              laatste antwoord voor alsof het net binnenkwam (#1530). Daarvoor één korte zin, tot er een vraag bij komt. */}
+          <div className="sr-only" aria-live="polite">
+            {busy ? '' : lastAnswerText(messages) || (geopendGesprek && !messages.length ? `Gesprek geopend: ${geopendGesprek}` : '')}
+          </div>
           <div className="chat-messages" ref={messagesContainerRef} role="region" aria-label="Gesprek" tabIndex={-1}>
             {!hasMessages && (
               <WelcomeScreen instelling={settings.instelling} functie={settings.functie}>
@@ -872,6 +896,7 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
               <Message
                 key={msg.id} msg={msg} figures={figures} verbinding={connected} gesprekId={conversationId}
                 vraag={msg.role === 'assistant' ? questionBefore(displayMessages, i)?.content ?? null : null}
+                vraagNummer={vraagNummers[i] || null}
                 onClarification={verstuurKeuze} onSend={verstuur} busy={busy}
                 onVervolgvraag={i === vervolgIndex && !atContextLimit ? prefillComposer : null}
                 onEigenGetal={sendEigenGetal}
@@ -899,7 +924,7 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
             ))}
             {thinking && (
               <div className="message assistant">
-                <div className="message-avatar">AI</div>
+                <div className="message-avatar" aria-hidden="true">AI</div>
                 <div className="message-body">
                   <div className="message-bubble message-bubble-assistant">
                     <div className="ai-thinking">

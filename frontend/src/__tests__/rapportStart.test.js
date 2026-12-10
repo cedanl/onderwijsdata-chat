@@ -310,7 +310,8 @@ describe('een rapport dat langer duurt dan normaal (#1050)', () => {
     return FakeWebSocket.last
   }
 
-  const notitie = () => container.querySelector('.report-progress-note[role="status"]')?.textContent ?? null
+  // De statusregel staat er ook zonder rapport, leeg (#1526): leeg telt als geen melding.
+  const notitie = () => container.querySelector('.report-progress-note[role="status"]')?.textContent || null
   const langer = () => /Dit duurt langer dan normaal/.test(notitie() ?? '')
 
   async function rapportOpWeg() {
