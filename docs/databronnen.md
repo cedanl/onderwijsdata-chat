@@ -803,10 +803,15 @@ doet de code, en het model neemt de getallen letterlijk over.
   waarde van LCSK en het aantal aanbieders in die vorm. Geen rang, geen top-lijst en geen gemiddelde van de rijen; de
   uitkomst noemt de studiecode en telt per vorm hoeveel aanbieders elk cijfer hebben.
 - **Geen eigen rangorde van het taalmodel:** de systeemprompt verbiedt een eigen rangorde, top-lijst of gemiddelde op
-  deze cijfers. Rekent het model toch in `run_analysis` op een tabel van de Studiekeuzedatabase met `rank`, `mean`,
-  `nlargest`, `nsmallest` of `sort_values` met `head`, dan zet de app een vaste melding bij het resultaat dat het
-  geen rangorde mag presenteren en de vergelijking moet gebruiken. Die melding blokkeert niet, want zulke aanroepen
-  kunnen ook iets anders doen; een rangorde die toch in een antwoord staat, rust dan niet op deze verantwoording.
+  deze cijfers. Rekent het model toch in `run_analysis` op een tabel van de Studiekeuzedatabase een rangorde, top-lijst
+  of gemiddelde uit, dan zet de app een vaste melding bij het resultaat dat het geen rangorde mag presenteren en de
+  vergelijking moet gebruiken. De app herkent: `rank`, `mean`, `median`, `average` (`np.average`), `describe`,
+  `nlargest`, `nsmallest`, `idxmax`, `idxmin` en `sorted(...)`, ook als tekst in `agg`, `aggregate` of `transform`
+  (`agg({'k': ['mean']})`); `sort_values` met `head`, `tail`, `iloc[...]` of `nth`; een rang via een som over een
+  vergelijking (`(allv > h).sum() + 1`, `sum(v > h for v in allv)`); en een som gedeeld door een aantal
+  (`v.sum() / len(v)`, `/ v.count()` of `/ v.size`). Alleen filteren of één rij kiezen geeft geen melding. Die
+  melding blokkeert niet, want zulke aanroepen kunnen ook iets anders doen; een rangorde die toch in een antwoord
+  staat, rust dan niet op deze verantwoording.
 - **Toelating:** de weergave `toelating` geeft per opleiding (CROHO-code) de wettelijke vooropleidingseisen zoals LCSK
   ze uit de regeling (RATHO) overneemt, één rij per gelijke set eisen met de instellingen die haar noemen: meestal één
   rij per opleiding, twee als één instelling andere eisen noemt. Ze vraagt een opleiding of een instelling. Op naam
