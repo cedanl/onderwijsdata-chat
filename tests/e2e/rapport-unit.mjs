@@ -146,7 +146,7 @@ test('het verslag telt per scenario de geslaagde runs en bewaart de redenen', ()
 test('elk scenario is een gesprek met een verwachting die de controles kennen', () => {
   const bekend = new Set([
     'min_visualisaties', 'onderzoeksvraag_is_voorstel', 'onderzoeksvraag_noemt', 'onderzoeksvraag_niet',
-    'bron_wel', 'bron_niet', 'reeksen_niet', 'spec_niet',
+    'bron_wel', 'bronnen_wel', 'bron_niet', 'reeksen_niet', 'spec_niet',
   ])
   assert.ok(SCENARIOS.length >= 2)
   for (const s of SCENARIOS) {
@@ -177,4 +177,24 @@ test('figuurIdsVoor: de figuren van de beurten die aanstaan, zoals de app ze aan
   assert.deepEqual(figuurIdsVoor([{ beurt: 1, figuren: [] }]), [])
   assert.deepEqual(figuurIdsVoor(undefined), [])
   assert.deepEqual(figuurIdsVoor([{ beurt: 1 }, null]), [])
+})
+
+// #1522: met twee losse aangevinkte beurten is het voorstel de eerste vraag, en het rapport noemt de bronnen van beide.
+const TWEE_BRONNEN = SCENARIOS.find(s => s.label === 'rapport-twee-bronnen')
+
+test('met twee aangevinkte beurten stelt de harness de eerste vraag voor, zoals de app', () => {
+  const beurten = TWEE_BRONNEN.berichten.map((vraag, i) => ({ vraag, antwoord: geldig(`**Onderzoeksvraag:** deelvraag ${i + 1}`) }))
+  const items = TWEE_BRONNEN.berichten.map((vraag, i) => ({ beurt: i + 1, vraag }))
+  assert.equal(voorstel(beurten, items, [1, 2]), TWEE_BRONNEN.berichten[0])
+  assert.equal(voorstel(beurten, items, [2]), 'deelvraag 2')
+  assert.equal(voorstel(beurten), 'deelvraag 2')
+})
+
+const UU1 = TWEE_BRONNEN.berichten[0]
+
+test('bronnen_wel toetst de bronnen van het rapport', () => {
+  const beide = { spec: { onderzoeksvraag: UU1, visualisaties: [grafiek(['a'])], bronnen: ['DUO — Eerstejaars (p02ho1ejrs)', 'CBS — Rendement (83285NED)'] } }
+  assert.deepEqual(rapportFouten(beide, TWEE_BRONNEN.verwachting, UU1), [])
+  const alleenCbs = { spec: { onderzoeksvraag: UU1, visualisaties: [grafiek(['a'])], bronnen: ['CBS — Rendement (83285NED)'] } }
+  assert.deepEqual(rapportFouten(alleenCbs, TWEE_BRONNEN.verwachting, UU1), ['geen bron /DUO/ in de bronnen van het rapport'])
 })

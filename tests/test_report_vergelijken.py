@@ -96,8 +96,24 @@ def test_wat_niet_meetelt_is_de_regel_van_het_chatantwoord(dataset):
 def test_de_opleidingsvorm_bij_de_datasets_die_hem_per_rij_hebben():
     for dataset in sorted(OPLEIDINGSVORM_DATASETS):
         store.clear()
-        [item, _slot] = vergelijken([_duo(dataset)])
+        [item, _slot] = vergelijken([_duo(dataset)], "Eerstejaars in voltijd")
         assert OPLEIDINGSVORM in _zinnen(item)
+
+
+# ── De opleidingsvormzin alleen als het rapport over opleidingsvorm gaat (#1519) ─────────────
+
+
+def test_zonder_opleidingsvorm_in_het_rapport_geen_opleidingsvormzin():
+    """Dezelfde regel als de codelijst (#422): een rapport zonder vorm krijgt de zin niet."""
+    items = vergelijken([_duo("p02ho1ejrs"), _duo("p01hoinges")], "Eerstejaars en ingeschrevenen van de Radboud")
+    assert not any(OPLEIDINGSVORM in _zinnen(i) for i in items)
+    assert vergelijken([_duo("p02ho1ejrs")]) and OPLEIDINGSVORM not in _zinnen(vergelijken([_duo("p02ho1ejrs")])[0])
+
+
+@pytest.mark.parametrize("tekst", ["Eerstejaars per opleidingsvorm", "Eerstejaars in voltijd", "Alleen DT"])
+def test_met_opleidingsvorm_de_zin_hoogstens_een_keer(tekst):
+    items = vergelijken([_duo("p02ho1ejrs"), _duo("p01hoinges")], tekst)
+    assert sum(_zinnen(i).count(OPLEIDINGSVORM) for i in items) == 1
 
 
 # ── Vorm van het blok ────────────────────────────────────────────────────────────────────────
@@ -219,3 +235,28 @@ def test_het_rapport_van_een_mbo_dataset_noemt_de_vereniging_hogescholen_niet():
     spec = _parse_spec_from_response(antwoord, [], {"datasets": [_cbs("85354NED", 10)], "topic": "Mbo-studenten"})
 
     assert _VH not in " ".join(d["definitie"] for d in spec.definities)
+
+
+# ── In het rapport: alleen wat het rapport beantwoordt telt voor de opleidingsvorm (#1519) ───
+
+
+def _rapport_definities(beantwoordt_niet: list[str], conclusie: str = "De instroom daalde.") -> list[dict]:
+    datasets = [_duo("p02ho1ejrs"), _duo("p01hoinges")]
+    antwoord = json.dumps({"conclusie": conclusie, "beantwoordt_niet": beantwoordt_niet})
+    context = {"datasets": datasets, "topic": "Eerstejaars en ingeschrevenen van de Radboud"}
+    return _parse_spec_from_response(antwoord, [], context, met_voorbehoud=False).definities
+
+
+def test_opleidingsvorm_alleen_in_beantwoordt_niet_haalt_geen_definitie_binnen():
+    definities = _rapport_definities(["Ontwikkeling per opleiding, studierichting of opleidingsvorm"])
+
+    assert "Opleidingsvorm" not in [d["begrip"] for d in definities]
+    assert not any(OPLEIDINGSVORM in d["definitie"] for d in definities)
+
+
+def test_een_rapport_dat_voltijd_kiest_houdt_codelijst_en_zin():
+    """Geen regressie van #422: wie voltijd kiest, krijgt de codes en de zin, die laatste een keer."""
+    definities = _rapport_definities([], conclusie="In voltijd daalde de instroom.")
+
+    assert "Opleidingsvorm" in [d["begrip"] for d in definities]
+    assert sum(d["definitie"].count(OPLEIDINGSVORM) for d in definities) == 1

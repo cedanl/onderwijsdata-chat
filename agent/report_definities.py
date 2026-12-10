@@ -21,6 +21,11 @@ _OVER_OPLEIDINGSVORM = re.compile(
 )
 
 
+def over_opleidingsvorm(rapporttekst: str) -> bool:
+    """Of het rapport over opleidingsvorm gaat: de kolom, een code of een vorm staat in de tekst (#422, #1519)."""
+    return bool(_OVER_OPLEIDINGSVORM.search(rapporttekst or ""))
+
+
 def definities_uit_bron(datasets: list[dict], rapporttekst: str = "") -> list[dict]:
     """De teldefinitie van de geladen datasets en, als het rapport erover gaat, de opleidingsvormcodes."""
     definities: list[dict] = []
@@ -35,7 +40,7 @@ def definities_uit_bron(datasets: list[dict], rapporttekst: str = "") -> list[di
         ):
             definities.append(telling)
         vormen = vormen or known.dataset in OPLEIDINGSVORM_DATASETS
-    if vormen and _OVER_OPLEIDINGSVORM.search(rapporttekst):
+    if vormen and over_opleidingsvorm(rapporttekst):
         codes = ", ".join(f"{code} = {vorm}" for code, vorm in OPLEIDINGSVORMEN.items())
         definities.append({"begrip": "Opleidingsvorm", "definitie": codes})
     return definities

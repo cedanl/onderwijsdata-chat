@@ -148,3 +148,23 @@ def test_een_tussenzin_met_een_jaar_blijft_ook_in_een_lange_titel():
     titel = rapporttitel(vraag, None, (2024, 2024))
 
     assert "(cohort 2024)" in titel and "2024/25" not in titel and len(titel) <= 80
+
+
+# #1521: kent geen figuur haar periode (een key zonder `schooljaren` in `store.meta`), dan noemt de titel de periode
+# van de onderzoeksvraag in plaats van geen.
+_VRAAG_P6 = (
+    "Hoe ontwikkelden de eerstejaars ho (wo-bachelor) en het totaal aantal ingeschrevenen van de Radboud Universiteit "
+    "zich over de vijf beschikbare studiejaren (2021/22 t/m 2025/26), wat is ons aandeel landelijk en in Gelderland, "
+    "en welke signalen zijn er, waaronder de internationale instroom?"
+)
+
+
+def test_zonder_bekende_figuurperiode_de_periode_van_de_onderzoeksvraag():
+    assert titelperiode([None], _VRAAG_P6) == (2021, 2025)
+    assert titelperiode([], "Instroom van 2020/21 t/m 2022/23") == (2020, 2022)
+
+
+def test_de_titel_noemt_dan_de_periode_van_de_vraag():
+    titel = rapporttitel(_VRAAG_P6, "Radboud Universiteit Nijmegen", titelperiode([None], _VRAAG_P6))
+
+    assert "2021/22–2025/26" in titel

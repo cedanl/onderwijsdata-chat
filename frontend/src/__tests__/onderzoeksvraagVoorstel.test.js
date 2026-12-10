@@ -88,3 +88,55 @@ describe('onderzoeksvraagVoorstel (#751)', () => {
     expect(onderzoeksvraagVoorstel([antwoord('Welkom'), { role: 'assistant', figures: [{}] }])).toBe('')
   })
 })
+
+// #1522: met twee of meer aangevinkte beurten met data, waarvan een losse vraag, dekt de regel uit het laatste antwoord
+// alleen de laatste deelvraag; het voorstel is dan de vraag van de eerste aangevinkte beurt. Een vernauwing die op de
+// eerdere beurten voortbouwt (#733) houdt de regel.
+describe('onderzoeksvraagVoorstel met de checklist (#1522)', () => {
+  const HOOFD = 'Hoe ontwikkelt de instroom bij ROC van Twente zich in logistiek en techniek?'
+  const VACATURES = 'Hoeveel vacatures ontstonden er per jaar, landelijk?'
+  const berichten = [
+    vraag(HOOFD),
+    antwoord(`**Onderzoeksvraag:** ${HOOFD}\n\nDe instroom stijgt.`),
+    vraag(VACATURES),
+    antwoord(`**Onderzoeksvraag:** ${VACATURES}\n\nRuim een miljoen.`),
+  ]
+  const items = [{ beurt: 1, vraag: HOOFD }, { beurt: 2, vraag: VACATURES }]
+
+  it('met twee aangevinkte beurten niet de regel van de laatste, maar de eerste vraag', () => {
+    const voorstel = onderzoeksvraagVoorstel(berichten, items, [1, 2])
+    expect(voorstel).not.toBe(VACATURES)
+    expect(voorstel).toBe(HOOFD)
+  })
+
+  it('met één aangevinkte beurt, of zonder keuze, blijft het #751', () => {
+    expect(onderzoeksvraagVoorstel(berichten, items, [2])).toBe(VACATURES)
+    expect(onderzoeksvraagVoorstel(berichten, items, null)).toBe(VACATURES)
+    expect(onderzoeksvraagVoorstel(berichten)).toBe(VACATURES)
+  })
+
+  it('de eerste aangevinkte beurt in de volgorde van de checklist', () => {
+    const drie = [...items, { beurt: 3, vraag: 'En de CBS-cijfers?' }]
+    const meer = [...berichten, vraag('En de CBS-cijfers?'), antwoord('**Onderzoeksvraag:** Iets anders')]
+    expect(onderzoeksvraagVoorstel(meer, drie, [3, 2])).toBe(VACATURES)
+  })
+
+  it('bouwt de laatste aangevinkte beurt voort op alle andere, dan blijft de regel van het laatste antwoord (#733)', () => {
+    const keten = [{ beurt: 1, vraag: HOOFD }, { beurt: 2, vraag: VACATURES, bouwt_voort_op: [1] }]
+    expect(onderzoeksvraagVoorstel(berichten, keten, [1, 2])).toBe(VACATURES)
+    // Ook via een beurt ertussen.
+    const drie = [...keten, { beurt: 3, vraag: 'Alleen 2024', bouwt_voort_op: [2] }]
+    const meer = [...berichten, vraag('Alleen 2024'), antwoord('**Onderzoeksvraag:** Vacatures in 2024')]
+    expect(onderzoeksvraagVoorstel(meer, drie, [1, 2, 3])).toBe('Vacatures in 2024')
+    // Een losse beurt ertussen maakt het weer de eerste vraag.
+    const los = [{ beurt: 1, vraag: HOOFD }, { beurt: 2, vraag: VACATURES }, { beurt: 3, vraag: 'Alleen 2024', bouwt_voort_op: [2] }]
+    expect(onderzoeksvraagVoorstel(meer, los, [1, 2, 3])).toBe(HOOFD)
+  })
+
+  it('een ingekorte vraag uit de checklist wordt de volledige vraag uit het gesprek', () => {
+    const lang = `${HOOFD} ${'En verder nog veel meer tekst. '.repeat(10)}`.trim()
+    const kort = `${lang.slice(0, 199)}…`
+    const gesprek = [vraag(lang), antwoord(`**Onderzoeksvraag:** ${HOOFD}`), vraag(VACATURES), antwoord('Ruim een miljoen.')]
+    expect(onderzoeksvraagVoorstel(gesprek, [{ beurt: 1, vraag: kort }, { beurt: 2, vraag: VACATURES }], [1, 2])).toBe(lang)
+  })
+})

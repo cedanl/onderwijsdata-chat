@@ -543,14 +543,14 @@ def _parse_spec_from_response(
         topic, context.get("instelling"), titelperiode(periode or [], onderzoeksvraag), landelijk=buiten_scope
     )
     conclusie = _conclusie((spec_data.get("conclusie") or "").strip())
-    # Wat het rapport toont, om te bepalen welke brondefinities erbij horen (#422).
+    # Wat het rapport toont, om te bepalen welke brondefinities erbij horen (#422). Zonder `beantwoordt_niet`: wat
+    # het rapport niet beantwoordt ("per opleidingsvorm") haalt geen definitie binnen (#1519).
     rapporttekst = "\n".join(
         [
             title,
             onderzoeksvraag,
             conclusie,
             *map(str, beantwoordt),
-            *map(str, beantwoordt_niet),
             *(f"{v['titel']} {v['toelichting']} {v['figure_json']}" for v in visualisaties),
         ]
     )
@@ -565,7 +565,7 @@ def _parse_spec_from_response(
         # Na de teldefinities: wat een verschil met eigen cijfers kan verklaren, ook uit code (#736).
         definities=[
             *definities_uit_bron(context.get("datasets", []), rapporttekst),
-            *vergelijken(context.get("datasets", [])),
+            *vergelijken(context.get("datasets", []), rapporttekst),
             # De regels onder de antwoorden waarop het rapport rust, uit het bewijs: andere definities en de
             # kruiscontrole met de tweede bron (#1256, #1259).
             *rapportdefinities(context.get("berekeningen") or []),

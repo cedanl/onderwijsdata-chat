@@ -784,7 +784,7 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
     <>
       <ToastStack toasts={toasts} />
       {vraagVoorRapport && (
-        <OnderzoeksvraagDialoog voorstel={onderzoeksvraagVoorstel(displayMessages)} max={maxMessageChars}
+        <OnderzoeksvraagDialoog voorstel={aan => onderzoeksvraagVoorstel(displayMessages, reportChecklist?.items, aan)} max={maxMessageChars}
           checklist={reportChecklist} onGenereer={handleGenereer} onClose={() => setVraagVoorRapport(false)} />
       )}
       <div className="chat-layout">

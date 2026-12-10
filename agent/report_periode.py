@@ -36,10 +36,16 @@ def gevraagd_bereik(*teksten: str) -> tuple[int, int] | None:
 def titelperiode(figuurperioden: list[tuple[int, int] | None], onderzoeksvraag: str) -> tuple[int, int] | None:
     """De periode die de rapporttitel noemt (#893): wat de figuren samen dekken (startjaren), begrensd tot het bereik
     van de onderzoeksvraag als die er een noemt.
-    None als geen figuur haar periode kent."""
+    Kent geen figuur haar periode, dan de periode die de onderzoeksvraag noemt (#1521); None zonder die ook.
+
+    Een figuurperiode is onbekend als de key van de figuur geen `schooljaren` in `store.meta` heeft
+    (`agent/figuurbron.figuurperiode`). Zo'n key is meestal afgeleid (`run_analysis`, `tools/analysis.py`): haar
+    schooljaren komen uit `dekking.van`, dat ze leest in de periodekolom van de bron, en een script dat die kolom
+    hernoemt, de jaren tot kolommen draait of ze wegtelt, laat haar zonder; een analyse zonder bronnen krijgt geen meta.
+    Dat blijft zo: de periode van de vraag is dan de beste die de titel kent (#1521)."""
     bekend = [p for p in figuurperioden if p]
     if not bekend:
-        return None
+        return gevraagd_bereik(onderzoeksvraag)
     data = (min(p[0] for p in bekend), max(p[1] for p in bekend))
     if not (gevraagd := gevraagd_bereik(onderzoeksvraag)):
         return data

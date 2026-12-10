@@ -266,7 +266,8 @@ describe('de checklist van beurten met data (#908)', () => {
     })
     await act(async () => { dialoogKnop('Maak').click() })
 
-    expect(chat.generateReport).toHaveBeenCalledExactlyOnceWith('tester', WO, [1, 2], ['f1'], { f1: 'bar' })
+    // Both turns ticked, and turn 2 does not build on turn 1: the proposal is the first ticked question (#1522).
+    expect(chat.generateReport).toHaveBeenCalledExactlyOnceWith('tester', VRAAG, [1, 2], ['f1'], { f1: 'bar' })
   })
 
   it('zonder beurten met data is het veld alles wat er is', async () => {

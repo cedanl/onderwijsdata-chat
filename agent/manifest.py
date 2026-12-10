@@ -72,12 +72,15 @@ def _sampling(model: str) -> dict:
 def _bronbestand(known: store.KeyMeta) -> dict:
     """Bij welk bestand een bronhash hoort: de resource en de bestandsnaam uit de catalogus, zoals de bronregel hem
     noemt ("bestand <naam>"). Zo kan de citeerregel per bronregel de md5 van haar eigen bestand noemen; de lijst
-    `bronhash` blijft voor wie hem al las."""
+    `bronhash` blijft voor wie hem al las. Met de versie van dat bestand (`versie`, "versie van 10-07-2026") als DUO
+    er een geeft: elk bestand van een dataset heeft zijn eigen versie (#1492)."""
     bestand: dict = {"md5": known.bronhash}
     if known.resource is not None:
         bestand["resource"] = known.resource
         if naam := resource_titel(known.dataset, known.resource):
             bestand["bestand"] = naam
+    if known.peilmoment:
+        bestand["versie"] = known.peilmoment
     return bestand
 
 

@@ -141,6 +141,25 @@ def test_data_as_of_koppelt_elke_md5_aan_zijn_eigen_duo_bestand():
     ]
 
 
+def test_bronbestanden_noemen_per_bestand_zijn_versie():
+    """Elk DUO-bestand heeft zijn eigen versie; de dataversie noemt per md5 het bestand en die versie (#1492)."""
+    df = pd.DataFrame({"AANTAL": [1]})
+    oud = store.KeyMeta(
+        bron="duo", dataset="p01hoinges", resource=1, bronhash="a" * 32, peilmoment="versie van 08-04-2026"
+    )
+    nieuw = store.KeyMeta(
+        bron="duo", dataset="p01hoinges", resource=3, bronhash="b" * 32, peilmoment="versie van 10-07-2026"
+    )
+    store.put("duo:p01hoinges:1", df, oud)
+    store.put("duo:p01hoinges:3", df, nieuw)
+    with patch("agent.manifest.resource_titel", lambda _id, r: f"bestand {r}"):
+        [entry] = _bouw(["duo:p01hoinges:1", "duo:p01hoinges:3"])["data_as_of"]
+    assert [(b["md5"], b["versie"]) for b in entry["bronbestanden"]] == [
+        ("a" * 32, "versie van 08-04-2026"),
+        ("b" * 32, "versie van 10-07-2026"),
+    ]
+
+
 def test_bronbestanden_alleen_bij_duo():
     """Een sha256 van een andere bron (SKDB) is geen md5 van een DUO-bestand."""
     store.put("skdb:x", pd.DataFrame({"A": [1]}), store.KeyMeta(bron="skdb", dataset="skdb", bronhash="c" * 64))

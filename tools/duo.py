@@ -24,6 +24,7 @@ from . import (
 from .catalog import (
     bron_id,
     bron_titel,
+    cijferresource,
     eigen_tool,
     is_documentbestand,
     resource_titel,
@@ -376,17 +377,6 @@ def geladen_profielen(dataset_id: str) -> dict[str, dict]:
 
 class MeerdereResources(ValueError):
     """Een resourcenaam past op meer dan één bestand; kiezen is aan de aanroeper (#382)."""
-
-
-def cijferresource(resource: int | str) -> int | str:
-    """Een resource als tekst-getal ("4") is de index 4; al het andere blijft zoals gegeven.
-
-    riodata leest een tekst nooit als index (`_resolutie.kies`), dus wie "4" doorgeeft, zoekt een
-    bestandsnaam met "4" erin. De app en de snippet zetten het daarom allebei hier om (#944).
-    """
-    if isinstance(resource, str) and resource.strip().isdigit():
-        return int(resource)
-    return resource
 
 
 def _resource_index(dataset_id: str, resource: int | str) -> int | str:

@@ -1598,6 +1598,18 @@ def documentatie_url(dataset_id: str, resource: int | str | None = None) -> str 
     return url
 
 
+def cijferresource(resource: int | str) -> int | str:
+    """Een resource als tekst-getal ("4") is de index 4; al het andere blijft zoals gegeven.
+
+    riodata leest een tekst nooit als index (`_resolutie.kies`), dus wie "4" doorgeeft, zoekt een
+    bestandsnaam met "4" erin. De app en de snippet zetten het daarom allebei hier om (#944), en de bronregel van
+    een DUO-bestand ook (`resource_titel`, #1483).
+    """
+    if isinstance(resource, str) and resource.strip().isdigit():
+        return int(resource)
+    return resource
+
+
 def _kies_resource(resources: list, resource: int | str) -> dict | None:
     """Het bestand zoals het laden het kiest: index (int) of naam-substring (str); None als er geen is."""
     if isinstance(resource, int):
@@ -1612,10 +1624,14 @@ def resource_titel(dataset_id: str, resource: int | str = 0) -> str | None:
 
     Volgt dezelfde selectielogica als het laden zelf: index (int) of
     naam-substring (str). Geeft None als er geen resources zijn of niet gevonden.
+    Bij DUO is een tekst-getal ("1") de index, zoals bij het laden (`cijferresource`, #944): zo noemen de checklist,
+    de rapportbronnen en de plankaart het bestand dat geladen is, ook met `resource` uit modelargumenten (#1483).
     """
     for entry in _rio_duo():
         if (entry.get("_ckan_id") or entry.get("_rio_resource")) == dataset_id:
-            gekozen = _kies_resource(entry.get("_resources") or [], resource)
+            gekozen = _kies_resource(
+                entry.get("_resources") or [], cijferresource(resource) if entry.get("_ckan_id") else resource
+            )
             return gekozen.get("naam") if gekozen else None
     return None
 
