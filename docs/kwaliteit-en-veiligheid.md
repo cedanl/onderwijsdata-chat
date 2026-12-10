@@ -70,7 +70,7 @@ hetzelfde bevroren antwoord met de instelling uit en aan en faalt als een besche
 `tests/test_geavanceerd.py` doet hetzelfde voor wat de server uitzendt. Een nieuwe beschermende functie komt in de
 lijst `BESCHERMEND` van beide tests en in de tabel hieronder.
 
-**De rapportvorm valt niet onder Geavanceerd** (#997, besluit 09-12-2026). Kort en Uitgebreid zijn er voor iedereen,
+**De rapportvorm valt niet onder Geavanceerd** (besluit 09-12-2026). Kort en Uitgebreid zijn er voor iedereen,
 met en zonder Geavanceerd. De functie in het profiel geeft alleen de standaard van die keuze in de rapportdialoog
 (Bestuurder en Directeur: Kort); ze zet Geavanceerd nooit aan of uit, en de server leest haar niet. Kort laat geen
 beschermend onderdeel weg: zie [De vorm van het rapport](#de-vorm-van-het-rapport-kort-of-uitgebreid).
@@ -134,7 +134,7 @@ Bij "Genereer rapport" toont de app boven het veld met de onderzoeksvraag een ch
 
 ### De vorm van het rapport: Kort of Uitgebreid
 
-In de rapportdialoog kiest de gebruiker de vorm van het rapport, Kort of Uitgebreid (#997). De functie uit het profiel
+In de rapportdialoog kiest de gebruiker de vorm van het rapport, Kort of Uitgebreid. De functie uit het profiel
 vult alleen de beginkeuze in: Bestuurder en Directeur krijgen Kort, elke andere functie en geen functie Uitgebreid. Een
 andere keuze geldt voor dat ene rapport; het profiel en de volgende dialoog veranderen niet. De keuze staat niet achter
 "Geavanceerd".
@@ -174,7 +174,7 @@ Het rapport toont wat de gebruiker in de chat zag, en niets anders (besluit 18-1
 
 ### Welke tabellen uit het gesprek in het rapport komen
 
-Een tabel uit het chatantwoord mag mee naar het rapport als de gebruiker haar kiest (#1535, besluit 09-12-2026). De
+Een tabel uit het chatantwoord mag mee naar het rapport als de gebruiker haar kiest (besluit 09-12-2026). De
 checklist noemt per beurt elke tabel uit het antwoord ("Tabel: <kop>"), standaard aan bij Uitgebreid en uit bij Kort; een
 eigen keuze blijft staan als de gebruiker van vorm wisselt. Hoogstens vier.
 

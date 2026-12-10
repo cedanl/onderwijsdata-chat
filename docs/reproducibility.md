@@ -335,7 +335,7 @@ gesprek) en elke berekening uit het gesprek waaruit het rapport een getal citeer
 getallen onder 1.000 tellen mee: een rapport over de instroom van één opleiding (46, 20, 17) noemt zijn DUO-bron. Een
 jaartal telt niet, en een getal dat ook een berekening op een andere bron levert, telt voor geen van beide.
 
-Het manifest van een rapport noemt ook de vorm die de gebruiker koos (`vorm`: `kort` of `uitgebreid`, #997), en de
+Het manifest van een rapport noemt ook de vorm die de gebruiker koos (`vorm`: `kort` of `uitgebreid`), en de
 verantwoordingsregel zegt het ("rapportvorm kort"). Zo is te zien waarom een rapport kort is: de vorm verandert de
 volgorde van de secties en de lengte van de modeltekst, niet de data, de bronnen of de controles. Een antwoord in de chat
 heeft geen vorm; daar ontbreekt de sleutel.
