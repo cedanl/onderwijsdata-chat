@@ -19,7 +19,9 @@ in elke herhaling op dezelfde plek terugkomt (dezelfde sleutel; in een lijst dez
 labels, of anders dezelfde index bij een even lange lijst). Een afgerond percentage dat in de herhaling
 toevallig in een andere rij staat, is dus geen constante. Een rij zonder tegenhanger (een top-n of sortering
 gaf in de herhaling andere rijen) telt een getal alleen als vast als het in die kolom in elke rij van de
-herhaling staat, zoals een constante die het script in elke rij zet. Een tekst is één plek: zijn getallen
+herhaling staat, zoals een constante die het script in elke rij zet; een sleutel zonder tegenhanger in een dict
+per label net zo, tegen de waarde onder elke sleutel van de herhaling (#1561). Een lijst van losse getallen met
+een andere lengte lijnt vanaf het begin en vanaf het eind uit (#1561). Een tekst is één plek: zijn getallen
 tellen als verzameling, zoals voorheen (de waarden van een figuur, #993).
 
 Drie uitkomsten, niet twee (#456): onafhankelijk (de getallen erbij), afhankelijk, of niet
@@ -287,12 +289,23 @@ def _uniek(labels: list[tuple | None]) -> dict[tuple, int]:
 
 def _uitlijning(eigen: list | tuple, ander: list | tuple) -> list[tuple[int, int]]:
     """Welke rij van de herhaling bij welke rij van de uitkomst hoort: op het label als elke rij er een eigen heeft (een
-    sortering of top-n zet ze op een andere index), anders op de index als de lijsten even lang zijn."""
+    sortering of top-n zet ze op een andere index), anders op de index als de lijsten even lang zijn.
+
+    Een lijst van losse getallen met een andere lengte (een filter gaf in de herhaling meer of minder getallen) lijnt
+    vanaf het begin en vanaf het eind uit (#1561): een getypt getal voor of na het deel uit de data (`[a + b] + [...]`)
+    staat in de herhaling op dezelfde plek vanaf die kant."""
     labels = [_label(rij) for rij in eigen]
     if None not in labels and len(set(labels)) == len(labels):
         daar = _uniek([_label(rij) for rij in ander])
         return [(i, daar[label]) for i, label in enumerate(labels) if label in daar]
-    return list(zip(range(len(eigen)), range(len(ander)), strict=True)) if len(eigen) == len(ander) else []
+    if len(eigen) == len(ander):
+        return list(zip(range(len(eigen)), range(len(ander)), strict=True))
+    if not any(isinstance(deel, dict | list | tuple) for deel in [*eigen, *ander]):
+        kort = min(len(eigen), len(ander))
+        vooraan = [(i, i) for i in range(kort)]
+        achteraan = [(len(eigen) - 1 - k, len(ander) - 1 - k) for k in range(kort)]
+        return list(dict.fromkeys(vooraan + achteraan))
+    return []
 
 
 def _op(waarde: Any, pad: _Plek) -> set[Decimal]:
@@ -317,24 +330,36 @@ def _gebleven(eigen: Any, ander: Any, pad: _Plek = ()) -> Iterator[tuple[_Plek, 
                     for getal in _uit(sleutel):
                         yield (*pad, ("sleutel", sleutel)), getal
                     yield from _gebleven(deel, ander[sleutel], (*pad, sleutel))
+            # Een sleutel zonder tegenhanger (een top-n per label gaf in de herhaling andere sleutels, #1561): net als een
+            # rij zonder tegenhanger. Het getal in de sleutel zelf komt uit de data en blijft dus niet.
+            zonder = [(sleutel, deel) for sleutel, deel in eigen.items() if sleutel not in ander]
+            yield from _in_elke_rij(zonder, list(ander.values()), pad)
     elif isinstance(eigen, list | tuple):
         if not isinstance(ander, list | tuple):
             return
         paren = _uitlijning(eigen, ander)
         for i, j in paren:
             yield from _gebleven(eigen[i], ander[j], (*pad, i))
-        # Een rij zonder tegenhanger: alleen wat in die kolom in elke rij van de herhaling staat.
         gekoppeld = {i for i, _ in paren}
-        overal: dict[_Plek, set[Decimal]] = {}
-        for i in (i for i in range(len(eigen)) if i not in gekoppeld and ander):
-            for plek, getal in _plekken(eigen[i]):
-                if plek not in overal:
-                    overal[plek] = set.intersection(*(_op(rij, plek) for rij in ander))
-                if getal in overal[plek]:
-                    yield (*pad, i, *plek), getal
+        yield from _in_elke_rij([(i, deel) for i, deel in enumerate(eigen) if i not in gekoppeld], ander, pad)
     elif not isinstance(ander, dict | list | tuple):
         for getal in _uit(eigen) & _uit(ander):
             yield pad, getal
+
+
+def _in_elke_rij(zonder: list[tuple[Any, Any]], rijen: list | tuple, pad: _Plek) -> Iterator[tuple[_Plek, Decimal]]:
+    """De (plek, getal) van de delen zonder tegenhanger (stap, deel) die in die kolom in elke rij van de herhaling
+    staan, zoals een constante die het script in elke rij zet. Een berekend getal dat in de herhaling in één andere rij
+    terugkomt, blijft dus geen constante (#1475)."""
+    if not rijen:
+        return
+    overal: dict[_Plek, set[Decimal]] = {}
+    for stap, deel in zonder:
+        for plek, getal in _plekken(deel):
+            if plek not in overal:
+                overal[plek] = set.intersection(*(_op(rij, plek) for rij in rijen))
+            if getal in overal[plek]:
+                yield (*pad, stap, *plek), getal
 
 
 def _vaste_getallen(result: Any, herhalingen: list[Any]) -> set[Decimal]:

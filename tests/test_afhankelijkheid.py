@@ -4,6 +4,8 @@ Een mislukte verstoringsproef gaf hetzelfde signaal als 'alles hangt van de data
 en dus bronbewijs. Nu is 'niet vast te stellen' een eigen uitkomst, en fail-closed.
 """
 
+import json
+
 import pandas as pd
 import pytest
 
@@ -239,3 +241,67 @@ def test_alleen_een_getypte_constante_blijft_onafhankelijk_naast_een_codefilter(
     code = "d = df[df.OPLEIDINGSCODE_ACTUEEL==34560]\nresult = {'n': len(d) * 0 + 987654}"
     uitkomst = toets(code, _P02, {}, _uitkomst(code, _P02))
     assert (uitkomst.soort, uitkomst.constanten) == (ONAFHANKELIJK, (987654,))
+
+
+# --- #1561: een sleutel zonder tegenhanger in een dict per label, een lijst van getallen met een andere lengte ----------
+
+_TOP = pd.DataFrame(
+    {
+        "instelling": [f"I{i:02d}" for i in range(20)],
+        "STUDIEJAAR": [2025] * 20,
+        "N": [1900 - 37 * i - (i % 3) * 11 for i in range(20)],
+    }
+)
+_LANDELIJK = "a = 120000\nb = 135000\n"
+
+
+@pytest.mark.parametrize(
+    "script",
+    [
+        "d = df.nlargest(3, 'N')\n"
+        "result = {r.instelling: {'N': int(r.N), 'landelijk': a + b} for r in d.itertuples()}",
+        "d = df.sort_values('N', ascending=False).iloc[:3].assign(landelijk=a + b)\n"
+        "result = d.set_index('instelling')[['N', 'landelijk']].to_dict('index')",
+        "result = [a + b] + [int(v) for v in df.loc[df['N'] > 1500, 'N']]",
+        "result = [int(v) for v in df.loc[df['N'] > 1500, 'N']] + [a + b]",
+        "result = {str(int(df['N'].max())): a + b}",
+    ],
+)
+def test_een_berekende_scriptconstante_in_een_dict_per_label_of_een_lijst_blijft_onafhankelijk(script):
+    """#1561: de sleutels of de lengte verschillen in de herhaling; 255000 staat er wel op de overeenkomende plek."""
+    code = _LANDELIJK + script
+    uitkomst = toets(code, _TOP, {}, _uitkomst(code, _TOP))
+    assert uitkomst.soort == ONAFHANKELIJK
+    assert 255000 in uitkomst.constanten
+
+
+def test_een_berekend_getal_in_een_dict_per_label_uit_de_data_blijft_bewijs():
+    """#1475 in een dict per label: een berekend aandeel dat in de herhaling onder een andere sleutel staat, is geen
+    constante."""
+    code = (
+        "d = df.assign(aandeel=(df['N'] / df['N'].sum() * 100).round(1)).nlargest(5, 'aandeel')\n"
+        "result = {r.instelling: {'aandeel': r.aandeel, 'N': int(r.N)} for r in d.itertuples()}"
+    )
+    assert toets(code, _TWINTIG, {}, _uitkomst(code, _TWINTIG)) == Toets(AFHANKELIJK)
+
+
+def test_een_berekend_getal_in_een_lijst_van_andere_lengte_blijft_bewijs():
+    code = "result = [round(float(v) / 7, 3) for v in df.loc[df['N'] > 1500, 'N']]"
+    assert toets(code, _TOP, {}, _uitkomst(code, _TOP)) == Toets(AFHANKELIJK)
+
+
+def test_de_getalcontrole_vindt_de_scriptconstante_in_een_dict_per_label():
+    """#1561 crit. 3: met het toolresultaat van script 1 (run_analysis) is 255.000 geen bewijs."""
+    from agent.grounding import unverified
+    from tools import store
+    from tools.analysis import SCRIPTCONSTANTEN, run_analysis
+
+    store.put("test:afh:1561", _TOP, store.KeyMeta(bron="test", dataset="test:afh:1561", volledig=True))
+    code = _LANDELIJK + (
+        "d = df.nlargest(3, 'N')\n"
+        "result = {r.instelling: {'N': int(r.N), 'landelijk': a + b} for r in d.itertuples()}"
+    )
+    toolresultaat = run_analysis(code=code, data_key="test:afh:1561")
+    assert isinstance(toolresultaat, str)
+    assert 255000 in json.loads(toolresultaat)[SCRIPTCONSTANTEN]
+    assert unverified("Landelijk waren er 255.000 studenten.", [toolresultaat]) == ["255.000"]
