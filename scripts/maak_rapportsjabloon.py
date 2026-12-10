@@ -370,14 +370,20 @@ def _inhoud(doc) -> None:
         ("{{ onderzoeksvraag }}", "Onderzoeksvraag"),
         "{%p endif %}",
     )
+    # De secties in de volgorde van de rapportvorm (#997, `volgorde` uit render.py): één lus, één tak per sectie.
+    _codes(doc, "{%p for sectie in volgorde %}", "{%p if sectie == 'reikwijdte' %}")
     _codes(doc, "{%p if beantwoordt or beantwoordt_niet %}", ("Reikwijdte", "Heading 2"))
     _lijst(doc, "Wat dit rapport wel beantwoordt", "beantwoordt", kopstijl="Heading 3")
     _lijst(doc, "Wat dit rapport niet beantwoordt", "beantwoordt_niet", kopstijl="Heading 3")
-    _codes(doc, "{%p endif %}")
+    _codes(doc, "{%p endif %}", "{%p elif sectie == 'definities' %}")
     _definities(doc)
+    _codes(doc, "{%p elif sectie == 'visualisaties' %}")
     _visualisaties(doc)
+    _codes(doc, "{%p elif sectie == 'conclusie' %}")
     _conclusie(doc)
+    _codes(doc, "{%p elif sectie == 'bronnen' %}")
     _lijst(doc, "Bronnen", "bronnen", stijl="List Number")
+    _codes(doc, "{%p endif %}", "{%p endfor %}")
     _lijst(doc, "Herkomst", "herkomst", stijl="Herkomst")
 
 

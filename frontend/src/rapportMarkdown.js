@@ -1,5 +1,8 @@
+import { VOLGORDE, vormVan } from './rapportvorm'
+
 // Het rapport als Markdown (#746): de tekst om in een eigen document aan te vullen, naast "Download als HTML" en
-// "Opslaan als PDF". Dezelfde volgorde als het rapport (reportHtml.js); een lege sectie valt weg. Een grafiek kan
+// "Opslaan als PDF". Dezelfde volgorde als het rapport (reportHtml.js), per vorm (rapportvorm.js, #997); een lege
+// sectie valt weg. Een grafiek kan
 // niet mee (die zit in "Download als Word", #1038): per visualisatie staat dat er een grafiek stond, met titel,
 // noot, bron en toelichting. De invoer komt uit rapportUitHtml.js; de server leest het rapport voor Word met een
 // Python-tweeling daarvan (tools/rapport_docx/uit_html.py).
@@ -30,16 +33,19 @@ function visualisatieMarkdown(v, i) {
 
 export function rapportMarkdown(rapport) {
   const r = rapport
+  const secties = {
+    reikwijdte: () => sectie('Reikwijdte', deel('Wat dit rapport wel beantwoordt', r.beantwoordt), deel('Wat dit rapport niet beantwoordt', r.beantwoordtNiet)),
+    definities: () => sectie('Gekozen definities', r.definities.map(definitieRegels).join('\n')),
+    visualisaties: () => sectie('Visualisaties', ...r.visualisaties.map(visualisatieMarkdown)),
+    conclusie: () => sectie('Conclusie', r.conclusie),
+    bronnen: () => sectie('Bronnen', r.bronnen.map((b, i) => `${i + 1}. ${b}`).join('\n')),
+  }
   const blokken = [
     `# ${r.title || 'Rapport'}`,
     [...r.meta, r.instelling && `Instelling: ${r.instelling}`].filter(Boolean).join(' · '),
     ...sectie('Afwijking van je vraag', opsomming(r.afwijkingen)),
     ...sectie('Onderzoeksvraag', r.onderzoeksvraag),
-    ...sectie('Reikwijdte', deel('Wat dit rapport wel beantwoordt', r.beantwoordt), deel('Wat dit rapport niet beantwoordt', r.beantwoordtNiet)),
-    ...sectie('Gekozen definities', r.definities.map(definitieRegels).join('\n')),
-    ...sectie('Visualisaties', ...r.visualisaties.map(visualisatieMarkdown)),
-    ...sectie('Conclusie', r.conclusie),
-    ...sectie('Bronnen', r.bronnen.map((b, i) => `${i + 1}. ${b}`).join('\n')),
+    ...VOLGORDE[vormVan(r.vorm)].flatMap(k => secties[k]()),
     ...sectie('Herkomst', ...r.herkomst),
   ]
   return blokken.filter(Boolean).join('\n\n') + '\n'

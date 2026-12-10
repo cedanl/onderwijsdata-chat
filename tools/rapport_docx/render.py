@@ -26,6 +26,13 @@ from .uit_html import Blok, Definitie, Rapport, Visualisatie, conclusie_blokken
 
 SJABLOON = Path(__file__).resolve().parents[2] / "templates" / "rapport.docx"
 
+# De secties na de onderzoeksvraag per rapportvorm (#997), zoals VOLGORDE in frontend/src/rapportvorm.js voor de HTML en
+# de Markdown; tests/fixtures/rapport_docx/volgorde.json houdt ze gelijk. Het sjabloon loopt ze in deze volgorde af.
+VOLGORDE = {
+    "uitgebreid": ("reikwijdte", "definities", "visualisaties", "conclusie", "bronnen"),
+    "kort": ("conclusie", "visualisaties", "reikwijdte", "definities", "bronnen"),
+}
+
 # De breedte van een grafiek op A4 (de tekstkolom is 166 mm) en de hoogste grafiek die op een pagina past.
 BEELD_BREEDTE_MM = 160
 BEELD_HOOGTE_MAX_MM = 200
@@ -191,6 +198,7 @@ def context(tpl: DocxTemplate, rapport: Rapport, grafieken: Mapping[int, Grafiek
         "conclusie": [_blok(b) for b in conclusie_blokken(r.conclusie)],
         "bronnen": list(r.bronnen),
         "herkomst": list(r.herkomst),
+        "volgorde": list(VOLGORDE.get(r.vorm, VOLGORDE["uitgebreid"])),
     }
 
 

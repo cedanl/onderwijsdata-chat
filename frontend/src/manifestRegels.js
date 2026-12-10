@@ -26,6 +26,8 @@ export function manifestRegels(manifest) {
     m.prompt_hash ? `prompt ${m.prompt_hash}` : '',
     m.catalogus ? `catalogus ${m.catalogus}` : '',
     m.app ? `app ${m.app}${m.commit ? ` (commit ${m.commit})` : ''}` : '',
+    // De vorm die de gebruiker koos (#997): zo is te zien waarom een rapport kort is. Een antwoord heeft er geen.
+    m.vorm === 'kort' || m.vorm === 'uitgebreid' ? `rapportvorm ${m.vorm}` : '',
   ].filter(Boolean).join(' · ')
   const dataversie = (m.data_as_of || []).map(d => {
     const bestanden = bronbestanden(d)

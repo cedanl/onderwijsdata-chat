@@ -71,6 +71,8 @@ class Rapport:
     herkomst: tuple[str, ...]
     # Alleen voor de documenteigenschappen van het Word-bestand (#1121); de JS-tweeling heeft geen Word-eigenschappen.
     opsteller: str = ""
+    # De rapportvorm (#997), van <body data-vorm>; een rapport van vóór de keuze is Uitgebreid (vormVan in de JS).
+    vorm: str = "uitgebreid"
 
 
 def kan_docx(html: object) -> TypeGuard[str]:
@@ -272,6 +274,11 @@ def conclusie_blokken(markdown: str) -> tuple[Blok, ...]:
     return tuple(blokken)
 
 
+def _vorm(doc) -> str:
+    body = _eerste(doc, "//body")
+    return "kort" if body is not None and body.get("data-vorm") == "kort" else "uitgebreid"
+
+
 def _document(html: str):
     """Een lege of onleesbare HTML is een leeg document (lxml geeft dan een ParserError of ValueError)."""
     try:
@@ -300,4 +307,5 @@ def rapport_uit_html(html: str) -> Rapport:
         opsteller=_tekst(
             _eerste(doc, f"//*[{_klasse('meta-chip')}][starts-with(normalize-space(.), 'Opgesteld door')]/b")
         ),
+        vorm=_vorm(doc),
     )

@@ -67,10 +67,14 @@ def rapporten(monkeypatch):
     """Elk rapport dat gestart wordt, zonder model: wat `_generate_report` kreeg."""
     gevraagd: list[dict] = []
 
-    async def opnemen(session, emit, model, author=None, onderzoeksvraag=None, beurten=None, figuren=(), soorten=None):
+    async def opnemen(
+        session, emit, model, author=None, onderzoeksvraag=None, beurten=None, figuren=(), soorten=None, vorm=None
+    ):
         gevraagd.append({"onderzoeksvraag": onderzoeksvraag, "beurten": beurten, "figuren": figuren})
         if soorten:
             gevraagd[-1]["soorten"] = soorten
+        # De vorm (#997) heeft eigen tests (test_rapportvorm.py); zonder veld is ze Uitgebreid.
+        assert vorm == "uitgebreid"
 
     monkeypatch.setattr(chat, "_generate_report", opnemen)
     return gevraagd

@@ -6,6 +6,7 @@ import {
   heeftSoortkeuze, metKeuze, metSoort, nodigVoor, soortOpties, teVersturenSoorten, voortbouwNotitie, wisselBeurt,
   wisselFiguur,
 } from '../rapportKeuze'
+import { VORM_OPTIES, standaardVorm } from '../rapportvorm'
 
 // Before a report (#751): the research question it answers, filled in and open to change (#732). Maak, or Enter
 // as in the chat input, sends the text along; an empty field sends none, and the server takes the first question.
@@ -28,6 +29,11 @@ import {
 // them, with the chat's own type as the default and the recommended one marked, its reason below. The server redraws a
 // figure in the chosen type; only a type that differs from the chat's is sent. A figure with nothing to choose (a
 // script, a scatter plot) says it is a fixed figure. The select is off while its figure is off.
+//
+// At the top, the form of the report (#997): Kort or Uitgebreid, as two radio buttons, outside any "Geavanceerd". The
+// function in the profile (`functie`) only sets the first choice (rapportvorm.js); a change holds for this report alone,
+// so the profile and the next dialog keep that first choice. Kort switches on the first KORT_FIGUREN figures to begin
+// with; a figure the user switched keeps its choice when the form changes (rapportKeuze.js).
 
 // On a phone the list starts collapsed, so the field is not pushed off the screen (keep in step with styles.css).
 const KLEIN_SCHERM = '(max-width: 600px)'
@@ -44,7 +50,7 @@ function pasHoogteAan(veld) {
   veld.style.height = `${veld.scrollHeight + veld.offsetHeight - veld.clientHeight}px`
 }
 
-export default function OnderzoeksvraagDialoog({ voorstel, max, checklist, onGenereer, onClose }) {
+export default function OnderzoeksvraagDialoog({ voorstel, max, checklist, functie, onGenereer, onClose }) {
   const dialogRef = useDialog(onClose)
   const veldRef = useRef(null)
   const labelId = useId()
@@ -52,6 +58,8 @@ export default function OnderzoeksvraagDialoog({ voorstel, max, checklist, onGen
   const uitlegId = useId()
   const keuzeId = useId()
   const foutId = useId()
+  const vormId = useId()
+  const [vorm, setVorm] = useState(() => standaardVorm(functie))
   const [eigenTekst, setEigenTekst] = useState(null)
   const [gekozen, setGekozen] = useState(GEEN_KEUZE)
   const [soorten, setSoorten] = useState(() => new Map())
@@ -61,7 +69,7 @@ export default function OnderzoeksvraagDialoog({ voorstel, max, checklist, onGen
   const aan = aanBeurten(items, gekozen)
   const voorgesteld = (typeof voorstel === 'function' ? voorstel(keuze ? aan : null) : voorstel).slice(0, max)
   const tekst = eigenTekst ?? voorgesteld
-  const figurenAan = aanFiguren(items, gekozen)
+  const figurenAan = aanFiguren(items, gekozen, vorm)
   const aantalFiguren = items.reduce((n, i) => n + figurenVan(i).length, 0)
   const labels = figuurLabels(items)
   const nietsGekozen = keuze && aan.length === 0
@@ -93,11 +101,13 @@ export default function OnderzoeksvraagDialoog({ voorstel, max, checklist, onGen
     e.preventDefault()
     if (wacht || fout) return
     if (!keuze) {
-      onGenereer(tekst.trim(), undefined)
+      onGenereer(tekst.trim(), { vorm })
       return
     }
     const anders = teVersturenSoorten(items, figurenAan, soorten)
-    onGenereer(tekst.trim(), aan, figurenAan, ...(Object.keys(anders).length ? [anders] : []))
+    onGenereer(tekst.trim(), {
+      vorm, beurten: aan, figuren: figurenAan, ...(Object.keys(anders).length ? { soorten: anders } : {}),
+    })
   }
 
   function onKeyDown(e) {
@@ -110,6 +120,19 @@ export default function OnderzoeksvraagDialoog({ voorstel, max, checklist, onGen
       <div className="confirm-dialog onderzoeksvraag-dialoog" ref={dialogRef} role="dialog" aria-modal="true"
         aria-labelledby={labelId} tabIndex={-1}>
         <form className="onderzoeksvraag-form" onSubmit={genereer}>
+          <fieldset className="rapport-vorm">
+            <legend className="rapport-keuze-legend">Vorm van het rapport</legend>
+            <div className="rapport-vorm-opties">
+              {VORM_OPTIES.map(o => (
+                <label key={o.vorm} className="rapport-vorm-optie">
+                  <input type="radio" name={vormId} value={o.vorm} checked={vorm === o.vorm}
+                    aria-describedby={`${vormId}-${o.vorm}`} onChange={() => setVorm(o.vorm)} />
+                  <span className="rapport-vorm-naam">{o.label}</span>
+                  <span className="rapport-vorm-uitleg" id={`${vormId}-${o.vorm}`}>{o.uitleg}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
           {keuze && (
             <details className="rapport-keuze" open={open} onToggle={e => setOpen(e.currentTarget.open)}>
               <summary className="rapport-keuze-samenvatting">

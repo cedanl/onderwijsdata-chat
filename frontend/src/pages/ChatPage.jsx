@@ -684,9 +684,9 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
   // Zonder checklist (geen keuze te maken) gaat er geen beurtenlijst mee: het rapport rust dan op het hele gesprek.
   // Met checklist gaan ook de gekozen figuren mee (#993); het rapport toont precies die, met een ander grafiektype
   // waar de gebruiker dat koos (#996).
-  const handleGenereer = useCallback((onderzoeksvraag, beurten, figuren, soorten) => {
-    const keuze = beurten ? [beurten, figuren, ...(soorten ? [soorten] : [])] : []
-    if (!generateReport(user, onderzoeksvraag, ...keuze)) return
+  // De keuze uit de dialoog: de vorm (#997) altijd, de beurten en figuren alleen met een checklist.
+  const handleGenereer = useCallback((onderzoeksvraag, { vorm, beurten, figuren, soorten } = {}) => {
+    if (!generateReport(user, onderzoeksvraag, beurten, figuren, soorten, { vorm })) return
     setVraagVoorRapport(false)
     // De knop die het veld opende staat uit zolang het rapport loopt, dus de dialoog kan de focus niet teruggeven: die
     // viel op <body>. Nu naar Annuleer van de voortgang, anders het invoerveld (#1526).
@@ -805,7 +805,8 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
       <ToastStack toasts={toasts} />
       {vraagVoorRapport && (
         <OnderzoeksvraagDialoog voorstel={aan => onderzoeksvraagVoorstel(displayMessages, reportChecklist?.items, aan)} max={maxMessageChars}
-          checklist={reportChecklist} onGenereer={handleGenereer} onClose={() => setVraagVoorRapport(false)} />
+          checklist={reportChecklist} functie={settings?.functie} onGenereer={handleGenereer}
+          onClose={() => setVraagVoorRapport(false)} />
       )}
       <div className="chat-layout">
         {/* Sidebar overlay (mobile) */}

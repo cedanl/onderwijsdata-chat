@@ -202,6 +202,14 @@ describe('de gekozen beurten meesturen (#908)', () => {
 
     expect(rapportFrame(ws)).toEqual({ action: 'generate_report', author: 'tester', onderzoeksvraag: 'Mijn vraag' })
   })
+
+  it('de gekozen vorm gaat mee (#997), ook zonder checklist', async () => {
+    const ws = await mount()
+
+    await act(async () => { chat.generateReport('tester', 'Mijn vraag', undefined, undefined, undefined, { vorm: 'kort' }) })
+
+    expect(rapportFrame(ws)).toEqual({ action: 'generate_report', author: 'tester', onderzoeksvraag: 'Mijn vraag', vorm: 'kort' })
+  })
 })
 
 describe('de helpers (#908)', () => {

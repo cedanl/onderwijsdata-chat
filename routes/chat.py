@@ -9,7 +9,7 @@ from typing import TypeGuard
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
-from agent import beurtbewijs, formulier, plankaart, rapportselectie, recepten, verschilverklaring
+from agent import beurtbewijs, formulier, plankaart, rapportselectie, rapportvorm, recepten, verschilverklaring
 from agent import run as agent_run
 from agent.history import afgebroken_beurt, trim, zonder_vaste_blokken
 from agent.onder_antwoord import is_verschilverklaring
@@ -242,6 +242,7 @@ async def _generate_report(
     beurten: frozenset[int] | None = None,
     figuren: tuple[str, ...] = (),
     soorten: dict[str, str] | None = None,
+    vorm: str = rapportvorm.STANDAARD,
 ) -> None:
     await emit({"type": "report_generating"})
     stop_event = asyncio.Event()
@@ -260,6 +261,7 @@ async def _generate_report(
                 beurten=beurten,
                 figuren=figuren,
                 soorten=soorten,
+                vorm=vorm,
             )
         await emit({"type": "report_ready", "spec": spec.to_dict()})
     except TimeoutError as e:
@@ -718,8 +720,10 @@ async def _handle_generate_report(
         return current_task
     # De beurten met data die de gebruiker in het rapport hield (#908) en de figuren uit het gesprek die erin komen
     # (#993), met een ander grafiektype per figuur (#996): de client wordt niet vertrouwd, dus de selectie wordt tegen
-    # het gesprek gecontroleerd, vóór er een run of een berichtlimiet aan te pas komt.
+    # het gesprek gecontroleerd, vóór er een run of een berichtlimiet aan te pas komt. De vorm (#997) komt uit het
+    # verzoek, nooit uit de functie in het profiel: die vulde in de dialoog alleen de beginkeuze in.
     try:
+        vorm = rapportvorm.kies_vorm(msg.get("vorm"))
         keuze = rapportselectie.kies(session, msg.get("beurten"), msg.get("figuren"), msg.get("soorten"))
     except Gebruikersfout as e:
         await emit({"type": "error", "message": str(e), "modelafhankelijk": False})
@@ -740,6 +744,7 @@ async def _handle_generate_report(
                 beurten=keuze.beurten,
                 figuren=keuze.figuren,
                 soorten=keuze.soorten,
+                vorm=vorm,
             ),
             emit,
         )

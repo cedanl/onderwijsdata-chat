@@ -11,6 +11,7 @@ import { NPULS, NPULS_LETTER, NPULS_LOGO_SVG, NPULS_PRODUCTNAAM } from './npulsH
 import { PRODUCTNAAM } from './constants'
 import { figuurBeschrijving } from './figuurBeschrijving'
 import { leesFiguur } from './figuurJson'
+import { KORT, VOLGORDE, vormVan } from './rapportvorm'
 
 export function escapeHtml(str) {
   return String(str)
@@ -226,9 +227,15 @@ var f=${scriptSafe(figureJson)},_h=document.documentElement.classList,_d=_h.cont
 // op roze alleen zwart, want blauw op roze haalt 3,6:1. Roze vlakken met print-color-adjust, anders laat de
 // browser ze weg. Het scherm verandert niet: daar staat het logoblok op display:none.
 export const PRINT_BREEDTE = 680
+// Bij Kort (#997) is een grafiek op papier lager, zodat twee figuren met de rest op twee A4'tjes passen
+// (tests/e2e/rapport-kort-print.spec.js). PRINT_MAAT_CSS zet dezelfde grens al vóór het afdrukken, zodat
+// voorbereiden() de grafiek op die hoogte overtekent.
+const KORT_PLOT_HOOGTE = 170
 const { oranje, zwart, roze, blauw } = NPULS
 export const PRINT_CSS = `@media print{
     @page{size:A4;margin:14mm}
+    @page kort{size:A4;margin:10mm 12mm}
+    .vorm-kort{page:kort}
     html,body{background:#fff!important;min-height:0}
     body{font-size:12px;font-family:${NPULS_LETTER};font-weight:400;color:${zwart}}
     .header{padding:0 0 16px;border-bottom:2px solid ${oranje};break-after:avoid}
@@ -258,6 +265,33 @@ export const PRINT_CSS = `@media print{
     .prose th{color:${zwart};font-weight:600;background:${NPULS.wit}}
     .prose thead{display:table-header-group}
     .prose tr{break-inside:avoid;page-break-inside:avoid}
+    .vorm-kort .card{margin-bottom:10px;break-inside:auto;page-break-inside:auto}
+    .vorm-kort .section-label{break-after:avoid;page-break-after:avoid}
+    .vorm-kort .header{padding-bottom:8px}
+    .vorm-kort .print-merk{margin-bottom:6px}
+    .vorm-kort .body{padding-top:10px}
+    .vorm-kort .vraag{padding:8px 12px;margin-bottom:10px}
+    .vorm-kort .vraag .vraag-text{font-size:12px}
+    .vorm-kort .conf{padding:10px 12px}
+    .vorm-kort .vis{margin-bottom:8px}
+    .vorm-kort .vis-title{font-size:11px;margin-bottom:2px}
+    .vorm-kort .vis-bron,.vorm-kort .vis-noot{font-size:8px;margin-top:2px;padding:2px 6px}
+    .vorm-kort .vis-note{margin-top:4px;padding:3px 8px;font-size:11px;line-height:1.4}
+    .vorm-kort .manifest{font-size:8px;line-height:1.4;padding:4px 8px;margin-top:4px}
+    .vorm-kort .footer{padding:2px 0 0;margin-top:0;border-top:0;font-size:8px}
+    .vorm-kort .plot,.vorm-kort .plot-auto{max-height:${KORT_PLOT_HOOGTE}px}
+    .compact{padding:6px 10px;margin-bottom:6px}
+    .compact .section-label{margin-bottom:4px}
+    .compact .scope-row{gap:12px}
+    .compact .scope-col li{padding:1px 0 1px 14px;border:0}
+    .compact .scope-col li::before{top:6px;width:5px;height:5px}
+    .compact .scope-title{font-size:9px;margin-bottom:1px}
+    .compact .scope-col li,.compact .def-term,.compact .def-desc,.compact .bronnen li{font-size:8px;line-height:1.25}
+    .compact .def{display:block;padding:1px 0;border:0}
+    .compact .def-term{display:inline;margin-right:4px}
+    .compact .def-desc,.compact .def-lijst,.compact .def-lijst li{display:inline;margin:0;padding:0}
+    .compact .def-lijst li+li::before{content:' '}
+    .compact .bronnen li{margin:0}
   }`
 // De grafiek past in haar kader (#1505): voorbereiden() geeft Plotly de breedte van .plot-img, niet die van de body. Dat
 // meet het nog op het scherm; daarom gelden de maten van de printopmaak (rand en padding van de kaarten) ook zolang het
@@ -265,7 +299,10 @@ export const PRINT_CSS = `@media print{
 // titel breekt opnieuw af, op die breedte (#1503); herstellen() breekt hem weer af voor het scherm.
 export const PRINT_MAAT_CSS = `html[data-print-thema] .body{padding:16px 0 0;max-width:none}
   html[data-print-thema] .vis .card{margin:0;padding:0}
-  html[data-print-thema] .card{padding:24px;border:1px solid ${roze}}`
+  html[data-print-thema] .card{padding:24px;border:1px solid ${roze}}
+  html[data-print-thema] .vorm-kort .plot,html[data-print-thema] .vorm-kort .plot-auto{max-height:${KORT_PLOT_HOOGTE}px}
+  html[data-print-thema] .vorm-kort .card{padding:10px 12px}
+  html[data-print-thema] .vorm-kort .vis .card{padding:0}`
 // Het bericht van de app ('edudata:print', WorkbookPrint.jsx): het rapport staat in een sandbox-frame met een
 // opaque origin, dus de app kan print() niet zelf aanroepen. Alleen een bericht van de app zelf telt (#634). Vóór het afdrukken: licht thema en grafieken op
 // A4-breedte; erna alles terug. Een rapport van vóór deze build kent het bericht niet: de app toont dan geen knop.
@@ -320,8 +357,14 @@ function definitieHtml(tekst) {
   return `<ul class="def-lijst">${delen.map(d => `<li>${escapeHtml(d)}</li>`).join('')}</ul>`
 }
 
+// Een sectie in een kaart. `compact`: bij Kort staan reikwijdte, definities en bronnen kleiner achteraan (#997).
+const kaart = (inhoud, compact, klasse = '') => `<div class="card${klasse}${compact ? ' compact' : ''}">${inhoud}</div>`
+
 export function buildReportHtml(spec, { instelling = '' } = {}) {
   const s = spec || {}
+  // De vorm die de gebruiker koos (#997): de volgorde van de secties (rapportvorm.js). Een ouder rapport is Uitgebreid.
+  const vorm = vormVan(s.vorm)
+  const compact = vorm === KORT
   const datum = s.datum || new Date().toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })
   const definitionHtml = (s.definities || []).map(d =>
     `<div class="def">
@@ -345,10 +388,10 @@ export function buildReportHtml(spec, { instelling = '' } = {}) {
     : ''
 
   const scopeHtml = (beantwoordt || beantwoordtNiet)
-    ? `<div class="card">
+    ? kaart(`
         <h2 class="section-label">Reikwijdte</h2>
         <div class="scope-row">${beantwoordt}${beantwoordtNiet}</div>
-      </div>`
+      `, compact)
     : ''
 
   const visualisaties = (s.visualisaties || []).map((v, i) => {
@@ -373,21 +416,30 @@ export function buildReportHtml(spec, { instelling = '' } = {}) {
 
   const conclusieProse = mdToHtml(escapeHtml(s.conclusie || ''))
   const conclusieHtml = conclusieProse
-    ? `<div class="card conf">
+    ? kaart(`
         <h2 class="section-label">Conclusie</h2>
         <div class="prose">${conclusieProse}</div>
-      </div>`
+      `, false, ' conf')
     : ''
 
   const verantwoording = manifestHtml(s.manifest)
 
   const bronnen = (s.bronnen || [])
   const bronnenHtml = bronnen.length
-    ? `<div class="card">
+    ? kaart(`
         <h2 class="section-label">Bronnen</h2>
         <ol class="bronnen">${bronnen.map(b => `<li>${escapeHtml(b)}</li>`).join('')}</ol>
-      </div>`
+      `, compact)
     : ''
+
+  // Elke sectie na de onderzoeksvraag; de volgorde komt uit de vorm (rapportvorm.js), een lege sectie valt weg.
+  const secties = {
+    reikwijdte: scopeHtml,
+    definities: definitionHtml ? kaart(`<h2 class="section-label">Gekozen definities</h2>${definitionHtml}`, compact) : '',
+    visualisaties: visualisaties ? kaart(`<h2 class="section-label">Visualisaties</h2>${visualisaties}`, false) : '',
+    conclusie: conclusieHtml,
+    bronnen: bronnenHtml,
+  }
 
   const instellingBadge = instelling
     ? `<div class="instelling-badge">${escapeHtml(instelling)}</div>`
@@ -455,6 +507,12 @@ ${(s.visualisaties || []).length ? plotlyScript() : ''}
   .manifest{color:#4B5563;font-size:.7rem;line-height:1.6;padding:12px 32px 0;border-top:1px solid #F3F4F6;margin-top:8px}
   .footer{text-align:center;color:#4B5563;font-size:.72rem;padding:20px 32px 32px;border-top:1px solid #F3F4F6;margin-top:8px}
   .header h1,.vraag-text,.scope-col li,.def-desc,.vis-note,.vis-noot,.vis-bron,.prose,.bronnen li,.manifest{overflow-wrap:anywhere}
+  .compact{padding:16px 24px}
+  .compact .section-label{margin-bottom:6px}
+  .compact .scope-col li{padding:3px 0 3px 18px;font-size:.8rem}
+  .compact .scope-col li::before{top:9px}
+  .compact .def{padding:3px 0}
+  .compact .def-term,.compact .def-desc,.compact .bronnen li{font-size:.8rem;line-height:1.45}
   @media(max-width:640px){.scope-row{grid-template-columns:1fr}.body{padding:16px}.header{padding:20px 16px}.header-top{flex-direction:column}.def{flex-direction:column;gap:4px}.card{padding:16px}.vis .card{padding:0;margin:0 -16px}.plot-auto{height:420px}.header-label,.section-label,.manifest,.footer{font-size:.75rem}}
   ${PRINT_CSS}
   ${PRINT_MAAT_CSS}
@@ -463,7 +521,7 @@ ${(s.visualisaties || []).length ? plotlyScript() : ''}
     ${darkCss('html:not(.light)')}
   }
 </style>
-</head><body>
+</head><body data-vorm="${vorm}" class="vorm-${vorm}">
 <div class="header">
   <div class="print-merk">${NPULS_LOGO_SVG}<span>${NPULS_PRODUCTNAAM}</span></div>
   <div class="header-top">
@@ -484,11 +542,7 @@ ${(s.visualisaties || []).length ? plotlyScript() : ''}
     <h2 class="section-label">Onderzoeksvraag</h2>
     <div class="vraag-text">${escapeHtml(s.onderzoeksvraag || '')}</div>
   </div>
-  ${scopeHtml}
-  ${definitionHtml ? `<div class="card"><h2 class="section-label">Gekozen definities</h2>${definitionHtml}</div>` : ''}
-  ${visualisaties ? `<div class="card"><h2 class="section-label">Visualisaties</h2>${visualisaties}</div>` : ''}
-  ${conclusieHtml}
-  ${bronnenHtml}
+  ${VOLGORDE[vorm].map(k => secties[k]).filter(Boolean).join('\n  ')}
 </div>
 ${verantwoording}
 <div class="footer">Gegenereerd door ${PRODUCTNAAM} · Gebaseerd op open onderwijsdata</div>
@@ -497,8 +551,8 @@ ${verantwoording}
 }
 
 // Herkomst van het rapport (#345), compact onder de bronnen: model, prompt-, catalogus-,
-// app- en dataversie, en of seed/temperature het model echt bereikten.
-function manifestHtml(manifest) {
+// app- en dataversie, en of seed/temperature het model echt bereikten, en de rapportvorm (#997).
+export function manifestHtml(manifest) {
   const regels = manifestRegels(manifest)
   if (!regels) return ''
   return `<div class="manifest">

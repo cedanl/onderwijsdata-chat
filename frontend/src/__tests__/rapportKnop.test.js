@@ -169,7 +169,7 @@ describe('het veld met de onderzoeksvraag (#751)', () => {
 
     await act(async () => { dialoogKnop('Maak').click() })
 
-    expect(chat.generateReport).toHaveBeenCalledExactlyOnceWith('tester', `${WO} Alleen voltijd.`)
+    expect(chat.generateReport).toHaveBeenCalledExactlyOnceWith('tester', `${WO} Alleen voltijd.`, undefined, undefined, undefined, { vorm: 'uitgebreid' })
     expect(dialoog()).toBeNull()
   })
 
@@ -181,7 +181,7 @@ describe('het veld met de onderzoeksvraag (#751)', () => {
     expect(chat.generateReport).not.toHaveBeenCalled()
 
     await toets('Enter')
-    expect(chat.generateReport).toHaveBeenCalledExactlyOnceWith('tester', WO)
+    expect(chat.generateReport).toHaveBeenCalledExactlyOnceWith('tester', WO, undefined, undefined, undefined, { vorm: 'uitgebreid' })
   })
 
   it('een leeg veld stuurt een lege vraag: de server neemt dan de eerste', async () => {
@@ -189,7 +189,7 @@ describe('het veld met de onderzoeksvraag (#751)', () => {
     await act(async () => { knop().click() })
     await typ('   ')
     await act(async () => { dialoogKnop('Maak').click() })
-    expect(chat.generateReport).toHaveBeenCalledExactlyOnceWith('tester', '')
+    expect(chat.generateReport).toHaveBeenCalledExactlyOnceWith('tester', '', undefined, undefined, undefined, { vorm: 'uitgebreid' })
   })
 
   it.each([
@@ -262,7 +262,7 @@ describe('de checklist van beurten met data (#908)', () => {
     await act(async () => { vakjes[0].click() })
     await act(async () => { dialoogKnop('Maak').click() })
 
-    expect(chat.generateReport).toHaveBeenCalledExactlyOnceWith('tester', WO, [2], [])
+    expect(chat.generateReport).toHaveBeenCalledExactlyOnceWith('tester', WO, [2], [], undefined, { vorm: 'uitgebreid' })
   })
 
   it('een ander grafiektype gaat mee naar het rapport (#996)', async () => {
@@ -283,14 +283,15 @@ describe('de checklist van beurten met data (#908)', () => {
     await act(async () => { dialoogKnop('Maak').click() })
 
     // Both turns ticked, and turn 2 does not build on turn 1: the proposal is the first ticked question (#1522).
-    expect(chat.generateReport).toHaveBeenCalledExactlyOnceWith('tester', VRAAG, [1, 2], ['f1'], { f1: 'bar' })
+    expect(chat.generateReport).toHaveBeenCalledExactlyOnceWith('tester', VRAAG, [1, 2], ['f1'], { f1: 'bar' }, { vorm: 'uitgebreid' })
   })
 
   it('zonder beurten met data is het veld alles wat er is', async () => {
     await mountChat({ messages: BIJGESTUURD, reportChecklist: { status: 'klaar', items: [] } })
     await act(async () => { knop().click() })
-    expect(dialoog().querySelector('fieldset')).toBeNull()
+    // Alleen de keuze van de vorm (#997), geen checklist.
+    expect(dialoog().querySelector('fieldset.rapport-keuze-set')).toBeNull()
     await act(async () => { dialoogKnop('Maak').click() })
-    expect(chat.generateReport).toHaveBeenCalledExactlyOnceWith('tester', WO)
+    expect(chat.generateReport).toHaveBeenCalledExactlyOnceWith('tester', WO, undefined, undefined, undefined, { vorm: 'uitgebreid' })
   })
 })

@@ -1,0 +1,137 @@
+{
+  "_bron": "Persona-audit 09-12-2026, p6 (bestuurder), vraag g2: het rapport over instroom en marktaandeel van de Radboud Universiteit (op 5875d360). Code-onderdelen (definities, reikwijdte, bronnen, verantwoording) zoals in dat rapport; de modeltekst per vorm, Kort volgens de lengteregel van agent/rapportvorm.py.",
+  "spec": {
+    "title": "Instroom en totaal aantal ingeschrevenen Radboud Universiteit Nijmegen, 2021/22 t/m 2025/26",
+    "onderzoeksvraag": "Hoe ontwikkelden de eerstejaars ho (wo-bachelor) en het totaal aantal ingeschrevenen van de Radboud Universiteit zich over de vijf beschikbare studiejaren (2021/22 t/m 2025/26), wat is ons aandeel landelijk en in Gelderland, en welke signalen zijn er, waaronder de internationale instroom?",
+    "beantwoordt": [
+      "Ontwikkeling van het aantal eerstejaars wo-bachelor aan de Radboud Universiteit, 2021/22 t/m 2025/26 (DUO, 1 oktober)",
+      "Ontwikkeling van het totaal aantal ingeschrevenen aan de Radboud Universiteit over dezelfde jaren",
+      "Aandeel van de Radboud Universiteit in het landelijke totaal en in het Gelderse totaal, voor zowel eerstejaars als alle ingeschrevenen",
+      "Landelijke signalen: de ontwikkeling van het aantal internationale eerstejaars wo-bachelor (CBS 85125NED) en van het landelijke aantal eerstejaars"
+    ],
+    "beantwoordt_niet": [
+      "Ten minste: onderdrukte cellen maken een getal in de eerste figuur een ondergrens.",
+      "Voorlopige cijfers: 2025/'26 van CBS 85125NED is voorlopig en kan nog wijzigen.",
+      "Internationale instroom specifiek voor de Radboud Universiteit: de internationale cijfers zijn landelijk voor het wo",
+      "Oorzaken van de ontwikkelingen in instroom, totaal aantal studenten, aandeel of internationale instroom",
+      "Ontwikkeling per opleiding, studierichting of opleidingsvorm",
+      "Prognoses voor de komende jaren"
+    ],
+    "definities": [
+      {
+        "begrip": "Telling (p02ho1ejrs)",
+        "definitie": "Eerstejaars ingeschrevenen: alleen de inschrijvingen op de peildatum 1 oktober die voor het eerst in het domein hoger onderwijs voorkomen worden meegenomen. Van deze inschrijvingen worden de hoofdinschrijvingen bepaald en geteld als eerstejaars ingeschrevenen. Het aantal eerstejaars ingeschrevenen binnen het domein hoger onderwijs wordt bepaald door de inschrijvingen in het hbo en het wo gezamenlijk te bekijken. Bij het domein hoger onderwijs is het uitgangspunt dat de natuurlijke personen binnen het gehele hoger onderwijs slechts één keer worden geteld. De inschrijvingen behorende bij opleidingen aan aangewezen instellingen worden niet meegeteld. De master inschrijvingen in het hoger beroepsonderwijs zijn eveneens buiten beschouwing gelaten."
+      },
+      {
+        "begrip": "Telling (p01hoinges)",
+        "definitie": "Ingeschrevenen: van alle inschrijvingen op de peildatum 1 oktober worden de hoofdinschrijvingen bepaald en geteld als ingeschrevenen (natuurlijke personen). Het aantal ingeschrevenen binnen het domein hoger onderwijs wordt bepaald door de inschrijvingen in het hbo en het wo gezamenlijk te bekijken. Bij het domein hoger onderwijs is het uitgangspunt dat de natuurlijke personen binnen het gehele hoger onderwijs slechts één keer worden geteld. Een ingeschrevene met een hoofdinschrijving in het hbo kan dus geen hoofdinschrijving in het wo hebben of andersom. De inschrijvingen behorende bij opleidingen aan aangewezen instellingen worden niet meegeteld."
+      },
+      {
+        "begrip": "Opleidingsvorm",
+        "definitie": "VT = voltijd, DT = deeltijd, DU = duaal"
+      },
+      {
+        "begrip": "Vergelijken met eigen cijfers (p02ho1ejrs)",
+        "definitie": "DUO telt op de peildatum 1 oktober, dus een telling op een andere datum of over een ander tijdvak komt op een ander aantal. DUO telt personen, met één hoofdinschrijving per student in het hele hoger onderwijs, dus wie inschrijvingen telt (ook neveninschrijvingen) komt hoger uit. Niet meegeteld: wie eerder in het hoger onderwijs stond ingeschreven, dus ook wie na een Nederlandse bachelor aan een master begint; hbo-masters; opleidingen aan aangewezen instellingen. Voltijd, deeltijd en duaal staan in aparte rijen en een totaal telt ze samen, tenzij het rapport één opleidingsvorm kiest."
+      },
+      {
+        "begrip": "Vergelijken met eigen cijfers (p01hoinges)",
+        "definitie": "DUO telt op de peildatum 1 oktober, dus een telling op een andere datum of over een ander tijdvak komt op een ander aantal. DUO telt personen, met één hoofdinschrijving per student in het hele hoger onderwijs, dus wie inschrijvingen telt (ook neveninschrijvingen) komt hoger uit. Niet meegeteld: een tweede inschrijving van dezelfde student (alleen de hoofdinschrijving telt), en opleidingen aan aangewezen instellingen. Voltijd, deeltijd en duaal staan in aparte rijen en een totaal telt ze samen, tenzij het rapport één opleidingsvorm kiest."
+      },
+      {
+        "begrip": "Vergelijken met eigen cijfers (85125NED)",
+        "definitie": "CBS rondt de aantallen af op 10-tallen, dus een optelling of een eigen telling wijkt iets af."
+      },
+      {
+        "begrip": "Vergelijken met eigen cijfers",
+        "definitie": "Leg bij een verschil met eigen cijfers of een andere publicatie, zoals die van de Vereniging Hogescholen en Universiteiten van Nederland, eerst de peildatum, de telwijze en de versie van de data naast elkaar; de versie staat bij de bronnen."
+      }
+    ],
+    "visualisaties": [
+      {
+        "titel": "Eerstejaars wo-bachelor Radboud Universiteit Nijmegen, 2021/22 t/m 2025/26 (DUO, 1 oktober)",
+        "figure_json": "{\"data\": [{\"type\": \"bar\", \"x\": [\"2021/2022\", \"2022/2023\", \"2023/2024\", \"2024/2025\", \"2025/2026\"], \"y\": [3163, 3320, 3410, 3147, 2977], \"text\": [\"3.163\", \"3.320\", \"3.410\", \"3.147\", \"2.977\"], \"textposition\": \"outside\"}], \"layout\": {\"title\": {\"text\": \"Eerstejaars wo-bachelor Radboud Universiteit Nijmegen, 2021/22 t/m 2025/26 (DUO, 1 oktober)\"}, \"xaxis\": {\"title\": {\"text\": \"Studiejaar\"}, \"type\": \"category\"}, \"yaxis\": {\"title\": {\"text\": \"Aantal eerstejaars ingeschrevenen\"}}}}",
+        "bron": {
+          "tekst": "DUO · Eerstejaars ingeschrevenen hoger onderwijs in het domein hoger onderwijs (p02ho1ejrs), versie van 08-04-2026, bestand Eerstejaarsingeschrevenen wetenschappelijk onderwijs inclusief geslacht in het domein hoger onderwijs",
+          "url": "https://onderwijsdata.duo.nl/datasets/p02ho1ejrs/resources/2e0a58a1-f7aa-4ed6-9a76-65bc569edcfc",
+          "bron": "DUO"
+        }
+      },
+      {
+        "titel": "Internationale eerstejaars wo-bachelor, landelijk, 2021/'22 t/m 2025/'26 (CBS 85125NED)",
+        "figure_json": "{\"data\": [{\"type\": \"bar\", \"x\": [\"2021/'22\", \"2022/'23\", \"2023/'24\", \"2024/'25\", \"2025/'26\"], \"y\": [18620, 19080, 18760, 17590, 16830], \"text\": [\"18.620\", \"19.080\", \"18.760\", \"17.590\", \"16.830\"], \"textposition\": \"outside\"}], \"layout\": {\"title\": {\"text\": \"Internationale eerstejaars wo-bachelor, landelijk, 2021/'22 t/m 2025/'26 (CBS 85125NED)\"}, \"xaxis\": {\"title\": {\"text\": \"Studiejaar\"}, \"type\": \"category\"}, \"yaxis\": {\"title\": {\"text\": \"Totaal internationale studenten\"}}}}",
+        "bron": {
+          "tekst": "CBS · Hoger onderwijs; internationale studenten, onderwijskenmerken (85125NED)",
+          "url": "https://opendata.cbs.nl/#/CBS/nl/dataset/85125NED/table",
+          "bron": "CBS"
+        }
+      }
+    ],
+    "bronnen": [
+      "DUO — Eerstejaars ingeschrevenen hoger onderwijs in het domein hoger onderwijs (p02ho1ejrs), Eerstejaarsingeschrevenen wetenschappelijk onderwijs inclusief geslacht in het domein hoger onderwijs",
+      "DUO — Eerstejaars ingeschrevenen hoger onderwijs in het domein hoger onderwijs (p02ho1ejrs)",
+      "DUO — Ingeschrevenen hoger onderwijs in het domein hoger onderwijs (p01hoinges)",
+      "CBS — Hoger onderwijs; internationale studenten, onderwijskenmerken (85125NED)"
+    ],
+    "auteur": "gast",
+    "datum": "9 december 2026",
+    "manifest": {
+      "model": "anthropic/claude-sonnet-5-5",
+      "model_naam": "Claude Sonnet 5.5",
+      "sampling": {
+        "seed_toegepast": false
+      },
+      "prompt_hash": "b4b623c544c9",
+      "catalogus": "2543f2c0fd3c",
+      "app": "3.0.1-rc.4069+5875d360",
+      "commit": "5875d360",
+      "data_as_of": [
+        {
+          "bron": "cbs",
+          "dataset": "85125NED",
+          "laatste_update": "2026-04-10",
+          "periodestatus": [
+            "Definitief",
+            "Voorlopig"
+          ],
+          "inhoudshash": [
+            "09027d810547"
+          ]
+        },
+        {
+          "bron": "duo",
+          "dataset": "p01hoinges",
+          "peilmoment": "versie van 08-04-2026",
+          "bronhash": [
+            "6770fd2b01c724451cae31a238f232a3"
+          ]
+        },
+        {
+          "bron": "duo",
+          "dataset": "p02ho1ejrs",
+          "peilmoment": "versie van 08-04-2026",
+          "bronhash": [
+            "2d34679ef91508041139e7cb28f6afe8",
+            "3d66378ed53d35a9687cb8c192dd1a11"
+          ]
+        }
+      ]
+    }
+  },
+  "tekst": {
+    "uitgebreid": {
+      "conclusie": "Het aantal eerstejaars wo-bachelor aan de Radboud Universiteit steeg van 3.163 in 2021/22 naar 3.410 in 2023/24 en daalde daarna naar 2.977 in 2025/26. Over 2021/22 tot 2025/26 is dat -186 eerstejaars (-5,9%), tegen -10,1% landelijk in dezelfde periode. Het landelijke aandeel in de eerstejaars was 6,2% in 2021/22 en 6,4% in 2025/26. Het totaal aantal ingeschrevenen veranderde van 2021/22 tot 2025/26 met -4,3% (van 24.134 naar 23.091), landelijk met -2,4%. Het aandeel van de Radboud Universiteit in het landelijke aantal ingeschrevenen was 7,1% in 2021/22 en 6,9% in 2025/26. Het aandeel in Gelderland was 65,2% in 2021/22 en 66,3% in 2025/26. Landelijk veranderde het aantal internationale eerstejaars wo-bachelor van 2021/'22 tot 2025/'26 met -9,6% (van 18.620 naar 16.830, waarvan 2025/'26 voorlopig). Voor de Radboud Universiteit zelf zijn de internationale instroom en de oorzaken van de ontwikkelingen met deze gegevens niet vast te stellen.",
+      "toelichtingen": [
+        "De figuur toont 3.163 eerstejaars in 2021/2022, 3.320 in 2022/2023, een hoogste waarde van 3.410 in 2023/2024, daarna 3.147 in 2024/2025 en 2.977 in 2025/2026. Van 2021/22 tot 2025/26 is dat een verschil van -186 eerstejaars (-5,9%). Het landelijke aantal eerstejaars wo-bachelor veranderde in dezelfde periode, 2021/2022 tot 2025/2026, met -10,1% (van 51.399 naar 46.209). Het aandeel van de Radboud Universiteit in dat landelijke totaal was 6,2% in 2021/2022, 6,9% in 2023/2024 en 6,4% in 2025/2026. Het aandeel in Gelderland lag tussen 71,4% en 73,5%.",
+        "De figuur toont 18.620 internationale eerstejaars in 2021/'22, 19.080 in 2022/'23, 18.760 in 2023/'24, 17.590 in 2024/'25 en 16.830 in 2025/'26. Van 2021/'22 tot 2025/'26 is dat een verandering van -9,6%. CBS rondt deze aantallen af op tientallen, dus het percentage is niet exact, en 2025/'26 is voorlopig. De cijfers gelden voor heel Nederland, niet voor de Radboud Universiteit. De internationale instroom van de Radboud Universiteit zelf is hiermee niet vast te stellen."
+      ]
+    },
+    "kort": {
+      "conclusie": "De instroom van eerstejaars wo-bachelor daalde van 3.163 in 2021/22 naar 2.977 in 2025/26 (-5,9%), minder sterk dan landelijk (-10,1%), waardoor het landelijke aandeel steeg van 6,2% naar 6,4%. Het totaal aantal ingeschrevenen daalde met -4,3% (van 24.134 naar 23.091), sneller dan landelijk (-2,4%); het aandeel in Gelderland steeg van 65,2% naar 66,3%. Landelijk daalde de internationale instroom met -9,6%; voor de Radboud Universiteit zelf is die met deze gegevens niet vast te stellen.",
+      "toelichtingen": [
+        "Na een piek van 3.410 in 2023/24 daalde het aantal eerstejaars twee jaar op rij, naar 2.977 in 2025/26.",
+        "Het aantal internationale eerstejaars wo-bachelor daalde landelijk van 18.620 in 2021/'22 naar 16.830 in 2025/'26 (voorlopig)."
+      ]
+    }
+  }
+}

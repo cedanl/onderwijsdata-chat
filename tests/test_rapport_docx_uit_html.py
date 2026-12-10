@@ -13,6 +13,7 @@ from tools.rapport_docx.uit_html import Blok, conclusie_blokken, kan_docx, rappo
 def _als_js(r) -> dict:
     """Het rapport in de vorm van rapportUitHtml.js, om met dezelfde verwachting te vergelijken."""
     return {
+        "vorm": r.vorm,
         "title": r.titel,
         "meta": list(r.meta),
         "instelling": r.instelling,

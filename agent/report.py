@@ -21,7 +21,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import date, datetime
 from pathlib import Path
 
-from agent import manifest, rapportselectie
+from agent import manifest, rapportselectie, rapportvorm
 from agent.aanspreekvorm import in_je_vorm
 from agent.afkapping import afkappingsregels
 from agent.antwoordtaal import taal
@@ -126,6 +126,8 @@ class ReportSpec:
     manifest: dict = field(default_factory=dict)
     # Waar het rapport meetbaar afwijkt van de vraag (periode, prognose), uit code; vooraan in het rapport (#734).
     afwijkingen: list[str] = field(default_factory=list)
+    # De vorm die de gebruiker koos (#997): de volgorde van de secties in het rapport (reportHtml.js).
+    vorm: str = rapportvorm.STANDAARD
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -246,6 +248,8 @@ Deze uitkomsten kwamen uit de data; je mag ze in het rapport gebruiken, met deze
 ## Gebruikerscontext
 - Instelling: {instelling or "niet opgegeven"}
 - {onderwerp}: {topic or "niet opgegeven"}
+
+{rapportvorm.lengteregel(context.get("vorm") or rapportvorm.STANDAARD)}
 """
     return base + injected
 
@@ -260,6 +264,7 @@ async def generate(
     beurten: frozenset[int] | None = None,
     figuren: tuple[str, ...] = (),
     soorten: dict[str, str] | None = None,
+    vorm: str = rapportvorm.STANDAARD,
 ) -> ReportSpec:
     """Generate a report from the loaded session data.
 
@@ -271,14 +276,16 @@ async def generate(
     The report then rests on a view of the conversation without the others, so nothing of them reaches it.
     `figuren` are the ids of the figures from the conversation the user chose (#993): they are the report's figures.
     `soorten` maps a figure id to another chart type the user chose (#996, checked in `rapportselectie.kies`).
+    `vorm` is the form the user chose (#997, `rapportvorm.kies_vorm`): the model gets only its length rule, the order of
+    the sections is code (reportHtml.js), and the checks are the same for both forms.
     """
     if beurten is None:
-        return await _genereer(session, emit, model, stop_event, author, onderzoeksvraag, figuren, soorten)
+        return await _genereer(session, emit, model, stop_event, author, onderzoeksvraag, figuren, soorten, vorm)
     uitgave = rapportselectie.beperk(session, beurten)
     logger.info("RAPPORT selectie  beurten=%d  keys=%d", len(beurten), len(uitgave["data_keys"]))
     # Ook wat een tool over "beschikbare data" zegt (tools/fouten.py) gaat alleen over wat in het rapport mag.
     with store.gesprek(lambda: uitgave["data_keys"]):
-        return await _genereer(uitgave, emit, model, stop_event, author, onderzoeksvraag, figuren, soorten)
+        return await _genereer(uitgave, emit, model, stop_event, author, onderzoeksvraag, figuren, soorten, vorm)
 
 
 async def _genereer(
@@ -290,6 +297,7 @@ async def _genereer(
     onderzoeksvraag: str | None,
     figuren: tuple[str, ...] = (),
     soorten: dict[str, str] | None = None,
+    vorm: str = rapportvorm.STANDAARD,
 ) -> ReportSpec:
     await herstel_data(session, emit)
     context = build_dataset_context(session)
@@ -314,6 +322,7 @@ async def _genereer(
         "vaste_figuren": [f.beschrijving for f in vast.figuren] if figuren else None,
         "vragen": gebruikersvragen(session),
         "vraag_per_key": dict(session.get("data_vraag") or {}),
+        "vorm": vorm,
     }
     messages: list[dict] = [
         {"role": "system", "content": _build_system_prompt(prompt_context)},
@@ -401,8 +410,13 @@ async def _genereer(
     spec.bronnen = [*spec.bronnen, *(b for b in bewijsbronnen(bewijs, result.text) if b not in spec.bronnen)]
     keys = [ds["data_key"] for ds in gebruikt["datasets"] if ds.get("data_key")]
     spec.manifest = manifest.bouw(
-        model or MODEL, keys, model_versie=getattr(result, "model_versie", None), username=session.get("username")
+        model or MODEL,
+        keys,
+        model_versie=getattr(result, "model_versie", None),
+        username=session.get("username"),
+        vorm=vorm,
     )
+    spec.vorm = vorm
     # Wat gevraagd was, in de woorden van de gebruiker: de bevestigde vraag, anders de laatste vraag eerst (#734).
     onderwerp = str(context.get("topic") or "")
     vragen = [onderwerp] if context.get("bevestigd") else [*reversed(gebruikersvragen(session)), onderwerp]

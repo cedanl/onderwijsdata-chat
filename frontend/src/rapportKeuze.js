@@ -8,10 +8,17 @@
 // turns with each figure (`beurten`, #1045) and pulls them into the report when the figure is chosen. So a figure is
 // only on while all of its turns are on, switching it on switches them on, and switching one of them off switches the
 // figure off: the report never rests on a turn that the checklist shows as off.
+//
+// The form of the report (#997, rapportvorm.js) sets which figures are on to begin with: all of them for Uitgebreid,
+// the first KORT_FIGUREN for Kort. What the user switched by hand stays as it is when the form changes: a figure the
+// user switched on (`figurenAan`) or off (`figurenUit`) keeps that choice; the others follow the form.
+
+import { KORT as VORM_KORT, KORT_FIGUREN, UITGEBREID } from './rapportvorm'
 
 export const MAX_FIGUREN = 4
 
-export const GEEN_KEUZE = Object.freeze({ beurtenUit: new Set(), figurenUit: new Set() })
+export const GEEN_KEUZE = Object.freeze({ beurtenUit: new Set(), figurenUit: new Set(), figurenAan: new Set() })
+const LEEG = new Set()
 
 // The figures of a turn as the server sent them; anything without an id or a title is left out.
 export const figurenVan = item =>
@@ -34,17 +41,27 @@ export function beurtenVanFiguur(item, figuur) {
 const alleFiguren = items =>
   items.flatMap(item => figurenVan(item).map(figuur => ({ item, figuur, beurten: beurtenVanFiguur(item, figuur) })))
 
-// The ids of the figures that are on, in the order of the checklist: a figure with one of its turns off is off.
-export const aanFiguren = (items, keuze) =>
-  alleFiguren(items)
-    .filter(({ figuur, beurten }) => !keuze.figurenUit.has(figuur.id) && beurten.every(b => !keuze.beurtenUit.has(b)))
+// The figures that the form switches off to begin with: none for Uitgebreid, all but the first KORT_FIGUREN for Kort.
+export const standaardUitFiguren = (items, vorm = UITGEBREID) =>
+  new Set(vorm === VORM_KORT ? alleFiguren(items).slice(KORT_FIGUREN).map(({ figuur }) => figuur.id) : [])
+
+// The ids of the figures that are on, in the order of the checklist: a figure with one of its turns off is off; a
+// figure the user did not switch follows the form.
+export function aanFiguren(items, keuze, vorm = UITGEBREID) {
+  const standaardUit = standaardUitFiguren(items, vorm)
+  const handAan = keuze.figurenAan ?? LEEG
+  return alleFiguren(items)
+    .filter(({ figuur, beurten }) => !keuze.figurenUit.has(figuur.id) &&
+      (handAan.has(figuur.id) || !standaardUit.has(figuur.id)) && beurten.every(b => !keuze.beurtenUit.has(b)))
     .map(({ figuur }) => figuur.id)
+}
 
 // A turn off switches off every figure that rests on it, its own and those of other turns. A turn on switches its own
 // figures on again, as far as their other turns are on; a figure of another turn stays as it is.
 export function wisselBeurt(keuze, item, aan, items = [item]) {
   const beurtenUit = new Set(keuze.beurtenUit)
   const figurenUit = new Set(keuze.figurenUit)
+  const figurenAan = new Set(keuze.figurenAan ?? LEEG)
   if (aan) {
     beurtenUit.delete(item.beurt)
     for (const figuur of figurenVan(item)) {
@@ -53,24 +70,30 @@ export function wisselBeurt(keuze, item, aan, items = [item]) {
   } else {
     beurtenUit.add(item.beurt)
     for (const { figuur, beurten } of alleFiguren(items.includes(item) ? items : [...items, item])) {
-      if (beurten.includes(item.beurt)) figurenUit.add(figuur.id)
+      if (beurten.includes(item.beurt)) {
+        figurenUit.add(figuur.id)
+        figurenAan.delete(figuur.id)
+      }
     }
   }
-  return { beurtenUit, figurenUit }
+  return { ...keuze, beurtenUit, figurenUit, figurenAan }
 }
 
 // A figure on switches all of its turns on (the figure rests on that data); other figures stay as they were.
 export function wisselFiguur(keuze, item, id, aan) {
   const beurtenUit = new Set(keuze.beurtenUit)
   const figurenUit = new Set(keuze.figurenUit)
+  const figurenAan = new Set(keuze.figurenAan ?? LEEG)
   if (aan) {
     figurenUit.delete(id)
+    figurenAan.add(id)
     const figuur = figurenVan(item).find(f => f.id === id)
     for (const b of beurtenVanFiguur(item, figuur)) beurtenUit.delete(b)
   } else {
     figurenUit.add(id)
+    figurenAan.delete(id)
   }
-  return { beurtenUit, figurenUit }
+  return { ...keuze, beurtenUit, figurenUit, figurenAan }
 }
 
 // The label of each figure (by id): its title, and a sequence number when another figure has the same title, so two

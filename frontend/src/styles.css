@@ -1761,6 +1761,18 @@ html.dark .db-momentopname--verouderd { background: rgba(180, 83, 9, 0.25); bord
 /* De vragen met data vóór het veld (#908): welke beurten het rapport dragen. Op een telefoon begint de lijst ingeklapt
    (open={!klein} in OnderzoeksvraagDialoog, 600px), zodat het veld in beeld blijft; de samenvatting is dan de knop. */
 .rapport-keuze { border: 1px solid var(--gray-200); border-radius: var(--radius); padding: 0 12px; }
+/* De vorm van het rapport (#997): twee keuzes naast elkaar, op een telefoon onder elkaar. */
+.rapport-vorm { border: 0; margin: 0 0 12px; padding: 0; min-width: 0; }
+.rapport-vorm-opties { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rapport-vorm-optie {
+  display: grid; grid-template-columns: 20px 1fr; column-gap: 10px; align-items: start; padding: 8px 12px;
+  min-height: var(--tap-min); cursor: pointer; border: 1px solid var(--gray-200); border-radius: var(--radius);
+}
+.rapport-vorm-optie:has(input:checked) { border-color: var(--focus-ring); }
+.rapport-vorm-optie input[type="radio"] { grid-row: span 2; width: 20px; height: 20px; margin: 2px 0 0; }
+.rapport-vorm-naam { font-size: .9rem; font-weight: 600; }
+.rapport-vorm-uitleg { margin-top: 2px; font-size: .78rem; color: var(--muted-text); overflow-wrap: anywhere; }
+@media (max-width: 600px) { .rapport-vorm-opties { grid-template-columns: 1fr; } }
 .rapport-keuze-samenvatting {
   display: flex; align-items: center; min-height: var(--tap-min); cursor: pointer;
   font-weight: 600; font-size: .95rem;

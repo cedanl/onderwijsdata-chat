@@ -5,6 +5,7 @@
 // De server heeft een Python-tweeling voor "Download als Word" (tools/rapport_docx/uit_html.py, #1038): een wijziging
 // hier hoort daar ook; tests/fixtures/rapport_docx houdt beide gelijk (rapportDocxPariteit.test.js).
 import { veiligeBronUrl } from './bronLink'
+import { vormVan } from './rapportvorm'
 
 const tekst = el => (el?.textContent || '').replace(/\s+/g, ' ').trim()
 const alle = (root, selector) => [...root.querySelectorAll(selector)]
@@ -103,6 +104,8 @@ export function rapportUitHtml(html) {
   const doc = new window.DOMParser().parseFromString(String(html || ''), 'text/html')
   const prose = doc.querySelector('.conf .prose')
   return {
+    // De vorm (#997) staat op <body>; een rapport van vóór de keuze is Uitgebreid.
+    vorm: vormVan(doc.body?.getAttribute('data-vorm')),
     title: tekst(doc.querySelector('.header h1')),
     meta: teksten(doc, '.meta-chip'),
     instelling: tekst(doc.querySelector('.instelling-badge')),
