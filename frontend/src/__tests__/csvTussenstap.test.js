@@ -116,7 +116,7 @@ describe('DataExport met tussenstappen (#1543)', () => {
   })
 
   it('de CSV van een tussenstap begint met de regel "# Tussenstap"; de andere #-regels blijven', async () => {
-    const server = '﻿# bron: DUO, dataset p01hoinges\nJAAR;AANTAL\n2024;1100'
+    const server = '\uFEFF# bron: DUO, dataset p01hoinges\nJAAR;AANTAL\n2024;1100'
     vi.stubGlobal('fetch', vi.fn(async () => new Response(server, {
       headers: { 'Content-Disposition': 'attachment; filename="x.csv"' },
     })))
@@ -129,13 +129,13 @@ describe('DataExport met tussenstappen (#1543)', () => {
     await act(async () => knoppen[0].click())
     click.mockRestore()
     const [tussenstap, tabel] = await Promise.all(blobs.map(b => b.text()))
-    expect(tussenstap.replace(/^﻿/, '').split('\n').slice(0, 3)).toEqual([
+    expect(tussenstap.replace(/^\uFEFF/, '').split('\n').slice(0, 3)).toEqual([
       '# Tussenstap: de getallen in deze tabel staan niet in het antwoord. Het Uitgangspunt hieronder hoort bij het antwoord.',
       '# Uitgangspunt: HU, voltijd.',
       '# bron: DUO, dataset p01hoinges',
     ])
     expect(tussenstap).toContain('JAAR;AANTAL\n2024;1100')
     expect(tabel).not.toContain('Tussenstap')
-    expect(tabel.replace(/^﻿/, '').split('\n')[0]).toBe('# Uitgangspunt: HU, voltijd.')
+    expect(tabel.replace(/^\uFEFF/, '').split('\n')[0]).toBe('# Uitgangspunt: HU, voltijd.')
   })
 })
