@@ -475,7 +475,8 @@ peers en hetzelfde peergemiddelde geven.
   afdrukken" (`drukAf` in `afdrukUitklap.js`) en haalt het bij `afterprint` weer weg. Het bronblok staat in beide
   afdrukken onderaan, in twee kolommen, met de links uitgeschreven. Op papier staan geen knoppen en geen "Toon de
   waarden" (de waardentabel onder een grafiek blijft dicht). Een grafiekkaart breekt niet tussen kop en grafiek; een
-  kaart met een zichtbare datatabel of een kaart hoger dan een pagina mag breken, met de kop bij het begin.
+  kaart met een zichtbare datatabel mag breken, en een grafiek hoger dan wat onder een kop op een pagina past, gaat
+  op papier als geheel naar 780 px hoogte (`PRINT_MAX_GRAFIEK` in `afdrukUitklap.js`), zodat hij bij zijn kop blijft.
   Grafieken worden bij afdrukken op paginabreedte geschaald: `afdrukUitklap.js` verkleint elke Chart.js-grafiek bij
   `beforeprint` naar de breedte die zijn kaart op papier heeft (in de korte afdruk van Mijn instelling de halve
   paginabreedte, in een dashboard op 90%) en houdt daarbij zijn schermhoogte, zodat astitels en labels even goed passen als op het scherm. Bij `afterprint`

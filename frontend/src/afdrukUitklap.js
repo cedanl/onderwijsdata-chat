@@ -65,10 +65,30 @@ function naastElkaar(canvas, dashboard) {
   return Boolean(canvas.closest('.db-kort--naast')) && dashboard.getAttribute('data-afdruk') !== AFDRUK_VOLLEDIG
 }
 
+// Een canvas is op papier één blok: een grafiek hoger dan wat er onder de kop van een pagina past (de marktpositie
+// van een grote hogeschool, de sectoren van een roc) schoof de browser naar de volgende pagina, weg van zijn kop
+// (#1512). Zo'n grafiek gaat op papier als geheel naar deze hoogte: het canvas en zijn houder krimpen even veel in
+// breedte en hoogte (letters ook), zodat niets over elkaar loopt; daarna weer zijn schermmaat.
+export const PRINT_MAX_GRAFIEK = 780
+
+function verkleinHoog(chart) {
+  if (!(chart.height > PRINT_MAX_GRAFIEK)) return null
+  const { canvas } = chart
+  const houder = canvas.parentElement
+  const terug = { chart, houder, hoogte: houder?.style.height ?? '' }
+  const schaal = PRINT_MAX_GRAFIEK / chart.height
+  canvas.style.width = `${Math.floor(chart.width * schaal)}px`
+  canvas.style.height = `${PRINT_MAX_GRAFIEK}px`
+  if (houder) houder.style.height = `${PRINT_MAX_GRAFIEK}px`
+  return terug
+}
+
 export function schaalGrafiekenBijAfdrukken(win = window, grafieken = () => Object.values(Chart.instances)) {
   let geschaald = []
+  let verkleind = []
   const voor = () => {
     geschaald = []
+    verkleind = []
     for (const chart of grafieken()) {
       const canvas = chart?.canvas
       const dashboard = canvas?.closest?.('.dashboard-content')
@@ -78,40 +98,19 @@ export function schaalGrafiekenBijAfdrukken(win = window, grafieken = () => Obje
       const factor = breed > PRINT_BREEDTE ? PRINT_BREEDTE / breed : 1
       const papier = naastElkaar(canvas, dashboard) ? PRINT_HALVE_KAART : kaart * factor
       const w = Math.floor(Math.min(kaart, papier))
-      if (!(w > 0) || !(chart.width > w)) continue
-      chart.resize(w, chart.height)
-      geschaald.push(chart)
+      if (w > 0 && chart.width > w) {
+        chart.resize(w, chart.height)
+        geschaald.push(chart)
+      }
+      const terug = verkleinHoog(chart)
+      if (terug) verkleind.push(terug)
     }
   }
   const na = () => {
-    for (const chart of geschaald) chart.resize()
+    for (const { houder, hoogte } of verkleind) if (houder) houder.style.height = hoogte
+    for (const chart of new Set([...geschaald, ...verkleind.map(v => v.chart)])) chart.resize()
     geschaald = []
-  }
-  win.addEventListener('beforeprint', voor)
-  win.addEventListener('afterprint', na)
-  return () => {
-    win.removeEventListener('beforeprint', voor)
-    win.removeEventListener('afterprint', na)
-  }
-}
-
-// De teksthoogte van een A4 met 10 mm marge (277 mm bij 96 dpi). Een grafiekkaart breekt op papier niet (#1512), maar
-// een kaart hoger dan een pagina (de marktpositie van een grote hogeschool, de sectoren van een roc) kan niet anders:
-// de browser schoof hem dan eerst naar een nieuwe pagina en liet een halve pagina leeg. Zo'n kaart krijgt bij
-// `beforeprint` `data-afdruk-breekt` (styles.css: `break-inside: auto`; zijn kop blijft bij het begin van de grafiek)
-// en raakt het bij `afterprint` weer kwijt.
-export const PRINT_HOOGTE = 1047
-
-export function hogeKaartenBreken(win = window) {
-  let gemarkeerd = []
-  const voor = () => {
-    gemarkeerd = [...win.document.querySelectorAll('.dashboard-content .chart-card')]
-      .filter(k => k.getBoundingClientRect().height > PRINT_HOOGTE)
-    for (const k of gemarkeerd) k.setAttribute('data-afdruk-breekt', '')
-  }
-  const na = () => {
-    for (const k of gemarkeerd) k.removeAttribute('data-afdruk-breekt')
-    gemarkeerd = []
+    verkleind = []
   }
   win.addEventListener('beforeprint', voor)
   win.addEventListener('afterprint', na)
@@ -134,11 +133,9 @@ export function openUitklappenBijAfdrukken(win = window) {
   win.addEventListener('beforeprint', voor)
   win.addEventListener('afterprint', na)
   const grafiekenWeg = schaalGrafiekenBijAfdrukken(win)
-  const hogeWeg = hogeKaartenBreken(win)
   return () => {
     win.removeEventListener('beforeprint', voor)
     win.removeEventListener('afterprint', na)
     grafiekenWeg()
-    hogeWeg()
   }
 }

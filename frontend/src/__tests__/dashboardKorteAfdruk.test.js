@@ -26,7 +26,7 @@ vi.mock('../api', async importOriginal => ({
 }))
 
 import { AfdrukKnop, DashboardShell, AFDRUKREGEL } from '../components/dashboards/shared/shell'
-import { drukAf, AFDRUK_VOLLEDIG, hogeKaartenBreken, PRINT_HOOGTE } from '../afdrukUitklap'
+import { drukAf, AFDRUK_VOLLEDIG } from '../afdrukUitklap'
 import { InlineDashboardMijnInstelling } from '../components/dashboards/mijn-instelling/index'
 import { InlineDashboardArbeidsmarkt } from '../components/dashboards/arbeidsmarkt-consolidated/index'
 import { InlineDashboardNationaal } from '../components/dashboards/nationaal/index'
@@ -145,35 +145,8 @@ describe('de afdrukknoppen (#1540)', () => {
 })
 
 describe('een kaart hoger dan een pagina (#1512)', () => {
-  it('mag breken tijdens het afdrukken: data-afdruk-breekt bij beforeprint, weg bij afterprint', () => {
-    const dashboard = document.createElement('div')
-    dashboard.className = 'dashboard-content'
-    const kaart = hoogte => {
-      const k = document.createElement('div')
-      k.className = 'chart-card'
-      k.getBoundingClientRect = () => ({ height: hoogte })
-      dashboard.appendChild(k)
-      return k
-    }
-    const hoog = kaart(PRINT_HOOGTE + 1)
-    const laag = kaart(400)
-    document.body.appendChild(dashboard)
-    const weg = hogeKaartenBreken()
-    act(() => { window.dispatchEvent(new Event('beforeprint')) })
-    expect(hoog.hasAttribute('data-afdruk-breekt')).toBe(true)
-    expect(laag.hasAttribute('data-afdruk-breekt')).toBe(false)
-    act(() => { window.dispatchEvent(new Event('afterprint')) })
-    expect(hoog.hasAttribute('data-afdruk-breekt')).toBe(false)
-    weg()
-    act(() => { window.dispatchEvent(new Event('beforeprint')) })
-    expect(hoog.hasAttribute('data-afdruk-breekt')).toBe(false)
-    dashboard.remove()
-  })
-
-  it('de print-CSS: zo\'n kaart breekt, zijn kop blijft bij het begin van de grafiek', () => {
-    const css = printCss()
-    expect(css).toContain('.dashboard-content .chart-card[data-afdruk-breekt] { break-inside: auto; }')
-    expect(css).toContain('.dashboard-content .chart-header { break-after: avoid; }')
+  it('de print-CSS: zijn kop blijft bij het begin van de grafiek', () => {
+    expect(printCss()).toContain('.dashboard-content .chart-header { break-after: avoid; }')
   })
 })
 

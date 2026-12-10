@@ -1641,10 +1641,8 @@ html.dark .db-momentopname--verouderd { background: rgba(180, 83, 9, 0.25); bord
   .dashboard-content .db-legenda .db-legenda-knop { display: inline-flex !important; border-color: transparent; min-height: 0; padding: 0 6px; }
   .db-voorbeeld button { display: none !important; }
   .dashboard-content .chart-card, .dashboard-content .kpi-card { break-inside: avoid; }
-  /* Een kaart hoger dan een pagina breekt toch (afdrukUitklap.js zet dan data-afdruk-breekt); zijn kop blijft bij het
-     begin van de grafiek (#1512). */
+  /* Een kaart hoger dan een pagina breekt toch; zijn kop blijft bij het begin van de grafiek (#1512). */
   .dashboard-content .chart-header { break-after: avoid; }
-  .dashboard-content .chart-card[data-afdruk-breekt] { break-inside: auto; }
   /* Het bronblok in twee kolommen en in kleinere letter; het mag tussen twee bronnen over een pagina breken, de titel
      blijft bij de eerste bron (#1540: een lang bronblok duwde de korte afdruk naar een derde pagina). */
   .dashboard-content .dashboard-sources { padding: 10px 12px; box-shadow: none; }

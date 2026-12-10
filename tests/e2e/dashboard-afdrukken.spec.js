@@ -88,8 +88,8 @@ async function openDashboard(page, id, instelling = INSTELLING) {
 // hoofdletters (text-transform).
 const zonderWit = tekst => tekst.replace(/\s+/g, '').toLowerCase()
 
-// Elke grafiekkaart (een kaart met een canvas) krijgt voor de afdruk een merkteken in zijn kop ("KOP<n>K"), een vlak
-// boven zijn eerste canvas ("BEGIN<n>B") en een onder zijn laatste ("EIND<n>E"). Staan ze op dezelfde pagina, dan
+// Elke grafiekkaart (een kaart met een canvas) krijgt voor de afdruk een merkteken in zijn kop ("KOP<n>K"), een in de
+// bovenrand van zijn eerste canvas ("BEGIN<n>B") en een in de onderrand van zijn laatste ("EIND<n>E"). Staan ze op dezelfde pagina, dan
 // staat de kaart met kop en grafiek op één pagina, of Chromium het canvas nu als afbeelding of als vectoren in de pdf
 // zet.
 async function merkGrafiekkaarten(page) {
@@ -101,16 +101,19 @@ async function merkGrafiekkaarten(page) {
       const kop = k.querySelector('.chart-title')
       const titel = kop.textContent
       kop.textContent = `KOP${n}K ${titel}`
-      const merk = tekst => {
+      // Absoluut in de houder van het canvas, bovenaan en onderaan: zo staat het merkteken op de pagina waar het canvas
+      // begint of eindigt, ook als de browser het canvas naar een volgende pagina schuift.
+      const merk = (houder, tekst, kant) => {
         const el = document.createElement('div')
         el.className = 'test-merk'
-        el.style.fontSize = '8px'
+        el.style.cssText = `position: absolute; left: 0; ${kant}: 0; font-size: 6px; line-height: 1;`
         el.textContent = tekst
-        return el
+        houder.style.position = 'relative'
+        houder.appendChild(el)
       }
       const canvassen = k.querySelectorAll('canvas')
-      canvassen[0].parentElement.before(merk(`BEGIN${n}B`))
-      canvassen[canvassen.length - 1].parentElement.after(merk(`EIND${n}E`))
+      merk(canvassen[0].parentElement, `BEGIN${n}B`, 'top')
+      merk(canvassen[canvassen.length - 1].parentElement, `EIND${n}E`, 'bottom')
       return { kop: `KOP${n}K`, begin: `BEGIN${n}B`, eind: `EIND${n}E`, titel }
     })
   })
@@ -118,7 +121,10 @@ async function merkGrafiekkaarten(page) {
 
 async function merkenWeg(page, kaarten) {
   await page.evaluate(kaarten => {
-    for (const el of document.querySelectorAll('.dashboard-content .test-merk')) el.remove()
+    for (const el of document.querySelectorAll('.dashboard-content .test-merk')) {
+      el.parentElement.style.position = ''
+      el.remove()
+    }
     for (const kop of document.querySelectorAll('.dashboard-content .chart-title')) {
       for (const k of kaarten) kop.textContent = kop.textContent.replace(`${k.kop} `, '')
     }

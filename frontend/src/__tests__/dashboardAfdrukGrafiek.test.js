@@ -6,7 +6,7 @@ import { describe, it, expect, afterEach } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { Chart } from 'chart.js'
-import { openUitklappenBijAfdrukken, PRINT_HALVE_KAART } from '../afdrukUitklap'
+import { openUitklappenBijAfdrukken, PRINT_HALVE_KAART, PRINT_MAX_GRAFIEK } from '../afdrukUitklap'
 
 // De tekstbreedte van A4 met 10 mm marge, in px.
 const A4_TEKST = 718
@@ -133,6 +133,23 @@ describe('grafieken op paginabreedte bij afdrukken (#1412)', () => {
     expect(vol.chart.width).toBeGreaterThan(PRINT_HALVE_KAART)
     expect(vol.chart.width).toBeLessThanOrEqual(A4_TEKST)
     klaar()
+  })
+
+  // #1512: een canvas hoger dan wat onder een kop op een pagina past, schoof naar de volgende pagina, weg van zijn kop.
+  it('verkleint een grafiek hoger dan een pagina als geheel tot PRINT_MAX_GRAFIEK, en zet hem daarna terug', () => {
+    const hoog = dashboardMetGrafiek({ dashboardBreedte: 700, kaartBreedte: 700, w: 600, h: 1200 })
+    const canvas = hoog.chart.canvas
+    const houder = canvas.parentElement
+    houder.style.height = '1200px'
+    ruimOp.push(openUitklappenBijAfdrukken())
+    afdrukken()
+    expect(canvas.style.height).toBe(`${PRINT_MAX_GRAFIEK}px`)
+    // Breedte en hoogte krimpen even veel: niets loopt over elkaar.
+    expect(canvas.style.width).toBe(`${Math.floor((600 * PRINT_MAX_GRAFIEK) / 1200)}px`)
+    expect(houder.style.height).toBe(`${PRINT_MAX_GRAFIEK}px`)
+    klaar()
+    expect(houder.style.height).toBe('1200px')
+    expect(hoog.chart.aanroepen.at(-1)).toEqual([undefined, undefined])
   })
 
   it('houdt een canvas in de print-CSS binnen zijn kaart als vangnet, zonder zijn hoogte te laten meekrimpen', () => {
