@@ -182,6 +182,19 @@ ongewijzigd. Bovenaan staat het voorbehoud van het antwoord, zoals onder het ant
 # Wat is gecontroleerd: 2 getallen tegen de opgehaalde data gelegd. … Niet gecontroleerd: …
 ```
 
+Leunt een antwoord op meer tabellen, dan staan onder het antwoord eerst de tabellen waar de getallen van het
+antwoord uit komen, als "Tabel 1 als CSV", "Tabel 2 als CSV", in de volgorde waarin de tekst ze voor het eerst
+citeert. Daarna de tabellen die het antwoord niet citeert, bijvoorbeeld de selectie die een eigen berekening las, als
+"Tussenstap 1 als CSV (niet in het antwoord)". De CSV van zo'n tussenstap begint met één regel extra, boven het
+voorbehoud:
+
+```text
+# Tussenstap: de getallen in deze tabel staan niet in het antwoord. Het Uitgangspunt hieronder hoort bij het antwoord.
+```
+
+Citeert geen getal een van de tabellen, dan heten ze allemaal "Tabel N als CSV", in de volgorde van de stappen; één
+tabel heet "Download data als CSV".
+
 Daarna de herkomst van de tabel zelf (`tools/exportnoten.py`): bron, selecties, afronding, de inhoudshash of de
 md5 van het DUO-bestand, afkap en de onderdrukte cellen per kolom. Een trendbreuk in een grafiek staat er als
 `# Trendbreuk vanaf 2020 (CBS, …): "…"` bij, met de passage letterlijk.
@@ -282,20 +295,27 @@ mislukt", zoals de kopieerknop.
   aangevuld uit het manifest van het antwoord. Een DUO-bestand krijgt zijn bestandsversie en md5: een bronregel
   alleen de md5 van haar eigen bestand, ook als het antwoord meer bestanden van dezelfde dataset las. Een ouder
   manifest zonder bestand per md5 noemt bij meer md5's per dataset geen md5 in de bronregel, alleen in laag 2. Een CBS- of
-  RIO-tabel haar inhoudshash, en een CBS-tabel met voorlopige jaren het woord "voorlopig". Een koppeling van
-  twee bronnen geeft twee regels.
+  RIO-tabel haar inhoudshash, en een CBS-tabel met voorlopige jaren het woord "voorlopig". Heeft de bron onder het
+  antwoord een link, dan eindigt de regel op die link (alleen een http(s)-adres). Een koppeling van twee bronnen geeft
+  twee regels.
 - **Laag 2, de bewerking.** Eén regel: "Bewerkt met openEDUdata+ v&lt;versie&gt; (commit &lt;commit&gt;), CEDA/Npuls,
-  &lt;datum van kopiëren&gt;", met de inhoudshashes en md5's erachter. Versie en commit komen uit het manifest: de versie
-  die het antwoord maakte. Een antwoord zonder manifest (een gesprek dat uit de database is teruggezet) noemt de
-  versie van nu uit `/version` en geen commit, want de commit van nu hoeft niet die van het antwoord te zijn. De naam
-  is dezelfde als `title` in `CITATION.cff`.
+  &lt;datum van kopiëren&gt;", met de inhoudshashes en md5's erachter, en als laatste het adres van de code bij die
+  commit: `https://github.com/cedanl/onderwijsdata-chat/tree/<commit>`. Versie en commit komen uit het manifest: de
+  versie die het antwoord maakte. Een antwoord zonder manifest (een gesprek dat uit de database is teruggezet) noemt de
+  versie van nu uit `/version` en geen commit, want de commit van nu hoeft niet die van het antwoord te zijn; het adres
+  is dan dat van de repository, zonder `/tree/`. De naam is dezelfde als `title` in `CITATION.cff`, het adres
+  hetzelfde als `repository-code` daar.
 
-Een voorbeeld, voor een antwoord dat CBS en DUO koppelt:
+De tekst noemt geen adres van de app en geen gesprek. Het adres van een omgeving (test, playground) verandert en is
+niet voor iedereen te openen, en een gesprek is van wie het voerde: een lezer van de bronvermelding kan er niets mee.
+De bronlink en de code bij de commit zijn openbaar en blijven gelijk.
+
+Een voorbeeld, voor een antwoord dat CBS en DUO koppelt (de CBS-bron met een link, de DUO-bron zonder):
 
 ```text
-CBS · Hoger onderwijs; ingeschrevenen (85423NED), 2023/24 t/m 2025/26, cijfers 2025/26 voorlopig, bijgewerkt door CBS op 10-04-2026, opgehaald op 25-11-2026, inhoudshash 3f2a9c01be77.
+CBS · Hoger onderwijs; ingeschrevenen (85423NED), 2023/24 t/m 2025/26, cijfers 2025/26 voorlopig, bijgewerkt door CBS op 10-04-2026, opgehaald op 25-11-2026, inhoudshash 3f2a9c01be77. https://opendata.cbs.nl/statline/#/CBS/nl/dataset/85423NED/table
 DUO · Ingeschrevenen hbo (p01hoinges), versie van 30-10-2026, md5 9e107d9d372bb6826bd81d3542a419d6.
-Bewerkt met openEDUdata+ v2.8.0 (commit 487d8d3), CEDA/Npuls, 26-11-2026; inhoudshash 3f2a9c01be77; md5 9e107d9d372bb6826bd81d3542a419d6.
+Bewerkt met openEDUdata+ v2.8.0 (commit 487d8d3), CEDA/Npuls, 26-11-2026; inhoudshash 3f2a9c01be77; md5 9e107d9d372bb6826bd81d3542a419d6. https://github.com/cedanl/onderwijsdata-chat/tree/487d8d3
 ```
 
 De tekst komt alleen uit het bericht en de appversie (`frontend/src/citeerregel.js`); de knop roept geen nieuwe API
