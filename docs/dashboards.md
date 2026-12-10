@@ -255,8 +255,7 @@ tegel onder de naam van wat hij telt, hbo en wo krijgen geen tegel tot er een ec
   "Niet meegeteld" in het rapport. Wat niet meetelt, staat in de teldefinities van DUO en de domeinregel
   `mbo-instroom-mbo`; `tests/test_dashboard_rendement.py` leest het na. De tabel "Eerstejaars en diploma's per cohort"
   zet per cohort alle diploma's van de instelling in het jaar 3, 4 en 5 jaar later, niet die van het cohort; onder elk
-  getal staat het diplomajaar. Een later jaar kan dus lager zijn, en hetzelfde diplomajaar staat bij meer cohorten
-  (#1542).
+  getal staat het diplomajaar. Een later jaar kan dus lager zijn, en hetzelfde diplomajaar staat bij meer cohorten.
 - **Eén regel** (`_rendement`): de instelling en elke peer gaan door dezelfde functie, over dezelfde cohorten (alle jaren
   van de eerstejaars waarvan DUO het diplomajaar + 3 al publiceert). Elk cohort krijgt een verhouding of een reden in
   `weggelaten` (de instelling) of `peers_weggelaten` (per peer): geen eerstejaars, geen diploma's bekend, of meer
@@ -279,7 +278,7 @@ tegel onder de naam van wat hij telt, hbo en wo krijgen geen tegel tot er een ec
   draagt geen getal en staat niet in het bronblok (`bronnen` is leeg). Het rendement per sector en de ho-peerberekening
   zijn weg. Staat de Studiekeuzedatabase aan (`bronnen.studiekeuze` van `/api/config`), dan wijst het blok naar het
   dashboard Opleidingen met de instelling (`/dashboards?id=__builtin_opleidingen__&instelling=…`): daar staat het
-  diplomarendement per opleiding uit LCSK, een andere maat dan een rendement per instelling (#1511).
+  diplomarendement per opleiding uit LCSK, een andere maat dan een rendement per instelling.
 - **In de chat**: de tool `get_rendement_mbo` vraagt dezelfde lader en geeft dezelfde verhoudingen, definitie,
   het regiogemiddelde en het bronblok, zonder de peers zelf (zie [Tools](tools.md#get_rendement_mbo)).
 

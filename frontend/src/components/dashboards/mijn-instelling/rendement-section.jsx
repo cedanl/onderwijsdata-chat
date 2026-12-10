@@ -4,6 +4,7 @@ import { CHART_COLORS } from '../../../constants'
 import { SectionHeader, ChartCard, Grafiek, fmt, darkColors, afgekapteAs, benchmarkColor, oordeelKleur, WeggelatenNoot } from '../shared/index'
 import { asJaar, jaarLabel } from '../../../schooljaar'
 import { useBronAan } from '../../../bronnenAan'
+import { bronNaam } from '../../../bronnenLijst'
 
 // Een cohortmaat heet niet "rendement" als er geen cohortmaat staat (#1135): bij hbo en wo is dit de kop boven de reden.
 export const DIPLOMA_COHORTEN = "Diploma's per cohort"
@@ -226,8 +227,8 @@ function GeenRendement({ reden, instelling }) {
       <p className="dashboard-noot" role="note" style={{ ...NOOT, margin: '0 0 16px' }}>{reden}</p>
       {studiekeuze && (
         <p className="dashboard-noot" style={{ ...NOOT, margin: '0 0 16px' }}>
-          Het diplomarendement per opleiding staat op het dashboard <a href={href} style={{ color: 'var(--accent-text)', textDecoration: 'underline' }}>Opleidingen</a>. Dat komt uit de
-          Studiekeuzedatabase (LCSK) en is een andere maat: per opleiding, niet per instelling.
+          Het diplomarendement per opleiding staat op het dashboard <a href={href} style={{ color: 'var(--accent-text)', textDecoration: 'underline' }}>Opleidingen</a>. Dat komt uit
+          {' '}{bronNaam('lcsk')} en is een andere maat: per opleiding, niet per instelling.
         </p>
       )}
     </>

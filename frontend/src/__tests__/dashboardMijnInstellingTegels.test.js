@@ -152,7 +152,7 @@ describe('het hbo/wo-blok wijst naar het dashboard Opleidingen (#1511)', () => {
     await renderIn(createElement(RendementSection, { data: { ...GEEN, instelling }, instelling, dark: false }), { studiekeuze: true })
     expect(link().getAttribute('href')).toBe(`/dashboards?id=__builtin_opleidingen__&instelling=${encodeURIComponent(instelling)}`)
     const zin = link().closest('p').textContent
-    expect(zin).toContain('Studiekeuzedatabase (LCSK)')
+    expect(zin).toContain('Dat komt uit de Studiekeuzedatabase (LCSK) en is een andere maat')
     expect(zin).toContain('per opleiding, niet per instelling')
     // De reden van de server blijft staan, ongewijzigd.
     expect(container.textContent).toContain(GEEN.geen_rendement)
