@@ -1,4 +1,5 @@
 import { titelOpBreedte } from './figureTitel'
+import { afbreken, liggendeNamen } from './figuurAfbreken'
 import { KAART_HOOGTE, kaartPassend, kaartStijl } from './kaartBeeld'
 
 // A chart that brings its own height gets it: horizontal bars grow with the number of
@@ -77,7 +78,21 @@ export const LABEL_WIDTH = 480
 const isLijnMetLabels = t => (t?.type ?? 'scatter') === 'scatter' && typeof t.mode === 'string' &&
   t.mode.split('+').includes('text') && t.mode.split('+').includes('lines')
 
-const zonderText = mode => mode.split('+').filter(m => m !== 'text').join('+')
+// Bij meer dan één lijn met waardelabels gaan de labels van die lijnen weg (#1382, #1504): die van verschillende lijnen
+// bij dezelfde x botsten. Zelfstandig en in ES5: het rapport neemt deze functie als tekst over (reportHtml.js) en doet
+// dat op elke breedte, ook in de pdf en de Word-afbeelding. De waarden blijven in `text`, dus in de tik/hover.
+export function meerLijnenZonderLabels(data) {
+  var lijnMetLabels = function (t) {
+    if (t === null || typeof t !== 'object' || !(t.type == null || t.type === 'scatter') || typeof t.mode !== 'string') return false
+    var delen = t.mode.split('+')
+    return delen.indexOf('text') >= 0 && delen.indexOf('lines') >= 0
+  }
+  if (!Array.isArray(data) || data.filter(lijnMetLabels).length < 2) return data
+  return data.map(function (t) {
+    if (!lijnMetLabels(t)) return t
+    return Object.assign({}, t, { mode: t.mode.split('+').filter(function (m) { return m !== 'text' }).join('+') })
+  })
+}
 
 // De traces van een grafiek in de chat, voor de breedte die ze echt heeft. Boven LABEL_WIDTH (of bij een nog
 // onbekende breedte) is dat figure.data zelf; eronder nieuwe traces, zodat de figuur (CSV, rapport) blijft zoals ze is.
@@ -86,9 +101,10 @@ export function chatFigureData(figure, width) {
   if (!Array.isArray(data) || !(width > 0 && width <= LABEL_WIDTH)) return data
   const lijnen = data.filter(isLijnMetLabels)
   if (!lijnen.length) return data
+  if (lijnen.length > 1) return meerLijnenZonderLabels(data)
   return data.map(t => {
     if (!isLijnMetLabels(t)) return t
-    if (lijnen.length > 1 || !Array.isArray(t.text)) return { ...t, mode: zonderText(t.mode) }
+    if (!Array.isArray(t.text)) return { ...t, mode: t.mode.split('+').filter(m => m !== 'text').join('+') }
     // Via texttemplate, niet via text: de tik/hover leest text, en die blijft per punt zoals hij was.
     const laatste = t.text.length - 1
     const sjabloon = i => (Array.isArray(t.texttemplate) ? t.texttemplate[i] : t.texttemplate) ?? '%{text}'
@@ -96,11 +112,39 @@ export function chatFigureData(figure, width) {
   })
 }
 
+// Onder TOUCH_WIDTH (een telefoon) lieten lange namen op de y-as van liggende staven 64 px plotvlak over, en liepen ze
+// links uit beeld (#1516): Plotly krimpt het plotvlak tot zijn minimum en laat de rest van de naam buiten de figuur.
+// Dan breken de namen af met dezelfde functie als het rapport (figuurAfbreken.js), zo kort dat het plotvlak minstens
+// NAMEN_PLOTVLAK px houdt, in 11 px zoals het rapport, en groeit de figuur met de regels mee. tickvals blijven de
+// volle namen, dus de tik toont de hele naam. Vanaf TOUCH_WIDTH verandert er niets.
+export const NAMEN_PLOTVLAK = 140
+const NAMEN_LETTER = 11
+// Ruimte per teken in em (gemeten in Chromium: 0,49 voor deze namen in 11 px; ruimer voor hoofdletters), en wat Plotly
+// links van de langste naam nog bij de marge telt (ticklabelafstand en de plek voor de astitel: gemeten 40 px).
+const NAMEN_TEKEN = 0.55
+const NAMEN_RAND = 44
+const NAMEN_RIJ = 14
+
+function liggendeNamenOpBreedte(figure, width, top) {
+  const yaxis = figure.layout?.yaxis
+  if (!(width > 0 && width < TOUCH_WIDTH) || yaxis?.tickvals) return null
+  const tekens = Math.max(10, Math.floor((width - CHART_MARGIN.r - NAMEN_PLOTVLAK - NAMEN_RAND) / (NAMEN_LETTER * NAMEN_TEKEN)))
+  const namen = liggendeNamen(figure.data, afbreken, tekens)
+  if (!namen || namen.ticktext.every((t, i) => t === namen.tickvals[i])) return null
+  const plotvlak = namen.tickvals.length * (namen.regels * NAMEN_RIJ + 4)
+  const hoogte = Math.max(figureHeight(figure.layout, 340), plotvlak + top + CHART_MARGIN.b + 40)
+  return {
+    yaxis: { ...yaxis, tickvals: namen.tickvals, ticktext: namen.ticktext, automargin: true, tickfont: { ...yaxis?.tickfont, size: NAMEN_LETTER } },
+    height: hoogte,
+  }
+}
+
 export function chatFigureLayout(figure, dark, width) {
   const isMap = isMapFigure(figure)
   const colours = dark ? DARK : LIGHT
   const top = BASE_TOP_MARGIN
   const { title, extra } = titelOpBreedte(figure.layout?.title, width - TITLE_SIDES, top)
+  const namen = !isMap && liggendeNamenOpBreedte(figure, width, top + extra)
   // Een kaart past op de breedte die ze heeft, met de achtergrond van het thema (#642).
   const kaart = isMap && figure.layout?.map && {
     map: {
@@ -126,6 +170,7 @@ export function chatFigureLayout(figure, dark, width) {
     },
     ...(legendRepeatsAxis(figure.data) && { showlegend: false }),
     ...(zonderBreuklabels(figure.layout?.annotations, width) && { annotations: zonderBreuklabels(figure.layout.annotations, width) }),
+    ...namen,
     // Op een telefoon is een tik de enige weg naar een waarde (#614): geen zoom-sleep die de tik opeet, het
     // dichtstbijzijnde punt binnen 40 px (tikdoel), en een tooltip in de kleuren van het thema.
     hovermode: 'closest',

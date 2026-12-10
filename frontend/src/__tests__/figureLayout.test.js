@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { LABEL_WIDTH, chatFigureData, chatFigureLayout, figureHeight, figureHeightOfJson, legendBelow, legendRepeatsAxis } from '../figureLayout'
+import { LABEL_WIDTH, NAMEN_PLOTVLAK, TOUCH_WIDTH, chatFigureData, chatFigureLayout, figureHeight, figureHeightOfJson, legendBelow, legendRepeatsAxis } from '../figureLayout'
+import STAVEN from './fixtures/liggendeStavenTelefoon.json'
 import { figuurTabel } from '../figuurTabel'
 import { figureCsvFilename } from '../figureCsv'
 
@@ -207,5 +208,46 @@ describe('chatFigureData: waardelabels van een lijn op een telefoon', () => {
     expect(chatFigureData(fig, 0)).toBe(fig.data)
     expect(chatFigureLayout(fig, false, 1280)).toEqual(chatFigureLayout(figuur(lijn()), false, 1280))
     expect(chatFigureLayout(fig, false, 1280)).not.toHaveProperty('uniformtext')
+  })
+})
+
+// #1516: op een telefoon liepen lange namen van liggende staven links uit beeld en bleef 64 px plotvlak over. De figuur
+// komt uit het gesprek van de audit (persona p5); de meting in Chromium staat in tests/e2e/rapport-grafiekmaat.spec.js.
+describe('namen van liggende staven op een telefoon (#1516)', () => {
+  const namen = STAVEN.data[0].y
+
+  it('breekt de namen af, houdt de volle naam als tickval en geeft de figuur hoogte voor de regels', () => {
+    const l = chatFigureLayout(STAVEN, false, 318)
+    expect(l.yaxis.tickvals).toEqual(namen)
+    expect(l.yaxis.ticktext.map(t => t.replace(/<br>/g, ' '))).toEqual(namen)
+    expect(l.yaxis.ticktext.some(t => t.includes('<br>'))).toBe(true)
+    // Zo kort dat bij 0,55 em per teken van 11 px, plus de rand, het plotvlak NAMEN_PLOTVLAK px houdt.
+    const langste = Math.max(...l.yaxis.ticktext.flatMap(t => t.split('<br>')).map(r => r.length))
+    expect(318 - 24 - 44 - langste * 11 * 0.55).toBeGreaterThanOrEqual(NAMEN_PLOTVLAK)
+    expect(l.yaxis).toMatchObject({ ...STAVEN.layout.yaxis, automargin: true, tickfont: { size: 11 } })
+    expect(l.height).toBeGreaterThan(STAVEN.layout.height)
+    expect(figureHeight(l, 340)).toBe(l.height)
+  })
+
+  it('laat de data heel: de tik/hover toont de volle naam', () => {
+    expect(chatFigureData(STAVEN, 318)).toBe(STAVEN.data)
+    expect(STAVEN.data[0].hovertext[8]).toContain('Opleiding tot leraar voortgezet onderwijs van de tweede graad in Geschiedenis')
+  })
+
+  it('verandert niets vanaf TOUCH_WIDTH, bij een eigen tickkeuze of bij staande staven', () => {
+    for (const breedte of [TOUCH_WIDTH, 1400]) {
+      const l = chatFigureLayout(STAVEN, false, breedte)
+      expect(l.yaxis).toEqual(STAVEN.layout.yaxis)
+      expect(l.height).toBe(STAVEN.layout.height)
+    }
+    const eigen = { ...STAVEN, layout: { ...STAVEN.layout, yaxis: { ...STAVEN.layout.yaxis, tickvals: ['Engineering'] } } }
+    expect(chatFigureLayout(eigen, false, 318).yaxis).toEqual(eigen.layout.yaxis)
+    const staand = { data: [{ type: 'bar', x: namen, y: namen.map((_, i) => i) }], layout: {} }
+    expect(chatFigureLayout(staand, false, 318)).not.toHaveProperty('yaxis')
+  })
+
+  it('laat korte namen, die al passen, zoals ze zijn', () => {
+    const kort = { data: [{ type: 'bar', orientation: 'h', x: [1, 2], y: ['HU', 'UU'] }], layout: { yaxis: { automargin: true } } }
+    expect(chatFigureLayout(kort, false, 318).yaxis).toEqual({ automargin: true })
   })
 })

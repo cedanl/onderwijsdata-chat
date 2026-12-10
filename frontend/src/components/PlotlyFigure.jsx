@@ -81,6 +81,7 @@ export const PlotlyFigure = memo(function PlotlyFigure({ figureJson, label, voor
       {/* The chart's accessible name (#588), on the chart only: role="img" makes its children
           presentational, and the CSV button above must stay a button. */}
       <div hidden={kaartMislukt} {...(beschrijving && { role: 'img', 'aria-label': beschrijving })}>
+        {/* De hoogte uit de chatlayout: op een telefoon groeit een liggende staafgrafiek met haar afgebroken namen (#1516). */}
         <Plot
           data={data || NO_TRACES}
           layout={layout}
@@ -88,7 +89,7 @@ export const PlotlyFigure = memo(function PlotlyFigure({ figureJson, label, voor
           useResizeHandler
           onInitialized={kaart.onInitialized}
           onError={kaart.onError}
-          style={{ width: '100%', height: isMap ? KAART_HOOGTE : figureHeight(figure.layout, 340) }}
+          style={{ width: '100%', height: isMap ? KAART_HOOGTE : figureHeight(layout, 340) }}
         />
       </div>
       {noot && <p className="figuur-noot">{noot}</p>}
