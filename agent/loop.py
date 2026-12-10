@@ -187,7 +187,9 @@ async def _execute_tool(
     """Voer één toolaanroep uit met haar events voor de redeneerkaart; `label` noemt een stap die code zette (#1256)."""
     label = label or LABELS.get(call.name, call.name)
     logger.debug("TOOL CALL  %-30s args=%s", call.name, call.arguments)
-    await emit({"type": "tool_start", "name": call.name, "label": label, "input": call.args})
+    # Het id van de aanroep gaat mee in begin en einde (#1489): twee aanroepen van dezelfde tool lopen tegelijk en
+    # eindigen in willekeurige volgorde; de redeneerkaart koppelt elk einde zo aan zijn eigen begin.
+    await emit({"type": "tool_start", "id": call.id, "name": call.name, "label": label, "input": call.args})
     # Met een afbreeksignaal: wordt de aanroep geannuleerd (stop), dan stopt een tool die dat kan, zoals de sandbox (#1087).
     result, figure = await afbreken.in_thread(dispatch, call.name, call.args)
     result = str(result)
@@ -212,6 +214,7 @@ async def _execute_tool(
         logger.debug("REPRODUCEER %-28s\n%s", call.name, snippet)
     end_event = {
         "type": "tool_end",
+        "id": call.id,
         "name": call.name,
         "output": result[:_EVENT_OUTPUT_CHARS],
         **uitkomst,

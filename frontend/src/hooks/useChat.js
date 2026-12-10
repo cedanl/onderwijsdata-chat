@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { chatSocket, checkSession, endSession, getToken } from '../auth'
 import { trimHistory } from '../contextLimits'
 import { zijnBronlinks } from '../bronLink'
-import { finishStep, stopOpenSteps } from '../toolSteps'
+import { endStep, stopOpenSteps } from '../toolSteps'
 import { closeWithoutText, metDeeltekst, withdrawText } from '../turnTrace'
 import { HERSTART, createHeartbeat, createRetry, opgevenBij, watchNetwork } from '../socketHealth'
 import { vervolgvragenTekst } from '../vervolgvragen'
@@ -350,20 +350,15 @@ export function useChat({ maxHistory, geavanceerd = false } = {}) {
         // The arguments as sent go with the step and the stored conversation: the evidence file of the answer names
         // them (#1244), also after reopening. Only a plain object; the tool's output never goes in.
         const args = ev.input && typeof ev.input === 'object' && !Array.isArray(ev.input) ? { arguments: ev.input } : {}
+        // The id of the call (#1489): its tool_end finds this step by it, also when calls of one tool end out of order.
+        const id = typeof ev.id === 'string' && ev.id ? { id: ev.id } : {}
         updateCurrentMsg(m => ({
-          ...m, tools: [...m.tools, { name: ev.name, label: ev.label, done: false, ...args }],
+          ...m, tools: [...m.tools, { name: ev.name, label: ev.label, done: false, ...id, ...args }],
         }))
       },
       tool_end(ev) {
-        updateCurrentMsg(m => ({
-          ...m,
-          // The first step of this name still running: the same tool can run twice in one card.
-          tools: m.tools.map((t, i, all) =>
-            t.name === ev.name && !t.done && all.findIndex(x => x.name === ev.name && !x.done) === i
-              ? finishStep(t, ev)
-              : t
-          ),
-        }))
+        // The same tool can run twice in one card: the step with this call's id, else the first open one of this name.
+        updateCurrentMsg(m => ({ ...m, tools: endStep(m.tools, ev) }))
       },
       figure(ev) {
         setMessages(prev => [...prev, {
