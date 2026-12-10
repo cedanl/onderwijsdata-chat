@@ -9,10 +9,11 @@ nemen, niet na te rekenen.
 
 import json
 
+import numpy as np
 import pandas as pd
 
 from . import cbs_afronding, fouten, optelbaar, periode, store, terugrekenen
-from .cbs import check_aggregation
+from .cbs import check_aggregation, column_unit
 from .getal import nl_getal
 
 # Toegestane maten. Gesloten set: een onbekende maat is een fout, geen
@@ -52,6 +53,11 @@ _PER_PERIODE_METRICS = _REEKS_METRICS | {"first", "last"}
 _DECIMAL_METRICS = frozenset({"pct_change", "index", "mean"})
 
 _DECIMALS = 1
+
+# Maten waarvan de uitkomst een verschil tussen twee waarden van de kolom is. Op een percentagekolom is dat een
+# verschil tussen twee percentages: procentpunt, geen procentuele stijging (#1496).
+_VERSCHIL_METRICS = frozenset({"delta", "max_drop", "max_rise"})
+_PROCENTPUNT = "procentpunt"
 
 
 def _error(message: str) -> str:
@@ -110,9 +116,26 @@ def _startjaar(waarde: int | float | str | None) -> int | None:
     raise ValueError(f"`van` en `tot` zijn startjaren, zoals 2020; '{waarde}' is er geen.")
 
 
+def _is_procentkolom(data_key: str, kolom: str) -> bool:
+    """Een kolom in procenten: `_pct` aan het eind, `%` in de naam, of eenheid % bij CBS (#1496)."""
+    naam = kolom.strip().casefold()
+    return naam.endswith("_pct") or "%" in naam or column_unit(data_key, kolom) == "%"
+
+
+def _jaar(bron: str, waarde) -> int | None:
+    """Het startjaar zoals de bron het noemt; anders een geheel jaartal als getal, zoals een eigen kolom STARTJAAR uit
+    run_analysis (#1497). Een CBS-kalenderjaar (2015JJ00) of een jaartal als tekst blijft None: periode.startjaar zelf
+    versoepelt niet."""
+    if (jaar := periode.startjaar(bron, waarde)) is not None:
+        return jaar
+    if isinstance(waarde, bool) or not isinstance(waarde, (int, float, np.integer, np.floating)):
+        return None
+    return int(waarde) if float(waarde).is_integer() and 1000 <= waarde <= 9999 else None
+
+
 def _binnen_bereik(df: pd.DataFrame, sort_column: str, van: int | None, tot: int | None, bron: str) -> pd.DataFrame:
     """De rijen waarvan het startjaar tussen `van` en `tot` (inclusief) ligt; rijen zonder jaar vallen af."""
-    jaren = pd.to_numeric(df[sort_column].map(lambda waarde: periode.startjaar(bron, waarde)), errors="coerce")
+    jaren = pd.to_numeric(df[sort_column].map(lambda waarde: _jaar(bron, waarde)), errors="coerce")
     return df[jaren.between(float("-inf") if van is None else van, float("inf") if tot is None else tot)]
 
 
@@ -213,15 +236,28 @@ def _waarde(metric: str, series: pd.Series, step) -> float:
     }[metric]
 
 
-def _opmaak(metric: str, value: float) -> tuple[str, str | None, str | None]:
-    """(waarde in Nederlandse notatie, trend, trendrichting); een trend alleen bij een verandering."""
+def _opmaak(metric: str, value: float, procentpunt: bool = False) -> tuple[str, str | None, str | None]:
+    """(waarde in Nederlandse notatie, trend, trendrichting); een trend alleen bij een verandering.
+
+    `procentpunt`: een verschil op een percentagekolom draagt zijn eenheid (#1496).
+    """
     formatted = nl_getal(value, _DECIMALS if metric in _DECIMAL_METRICS else 0)
     if metric not in _TREND_METRICS:
         return formatted, None, None
     if value > 0:
         formatted = f"+{formatted}"
     tekst = f"{formatted}%" if metric == "pct_change" else formatted
+    if procentpunt:
+        tekst = f"{tekst} {_PROCENTPUNT}"
     return tekst, tekst, "up" if value > 0 else "down" if value < 0 else None
+
+
+def _procentpunt_melding(value_column: str, metric: str) -> str:
+    return (
+        f"'{value_column}' is al een percentage: '{metric}' geeft het verschil tussen twee percentages, in "
+        f"{_PROCENTPUNT}, geen procentuele stijging of daling. Voor de procentuele verandering van een aantal: "
+        "pct_change, of max_rise/max_drop op de telkolom zelf."
+    )
 
 
 def compute_kpi(
@@ -272,7 +308,8 @@ def compute_kpi(
     # Een verschil dat een onderdrukte cel exact teruggeeft (totaal min de zichtbare delen), geven we niet (#1265).
     if terugrekenen.teruggerekend(value, [data_key]):
         return _error(terugrekenen.MELDING)
-    tekst, trend, trend_direction = _opmaak(metric, value)
+    procentpunt = metric in _VERSCHIL_METRICS and _is_procentkolom(data_key, value_column)
+    tekst, trend, trend_direction = _opmaak(metric, value, procentpunt)
     periode_van_kpi = _periode(reeks, value_column, sort_column, step, bron, metric)
     if foutief_label := _label_klopt_niet(label, periode_van_kpi):
         return _error(foutief_label)
@@ -284,6 +321,7 @@ def compute_kpi(
             "trend": trend,
             "trendDirection": trend_direction,
             **({"tussen": [str(step[1]), str(step[2])]} if step else {}),
+            **({"let_op": _procentpunt_melding(value_column, metric)} if procentpunt else {}),
             **periode_van_kpi,
             **({"afronding": noot} if (noot := cbs_afronding.van_key(data_key)) else {}),
             "bron": {

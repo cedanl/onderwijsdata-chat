@@ -1044,6 +1044,27 @@
         "must_have_plot": true,
         "must_not_mention": ["hierboven", "bovenstaande grafiek"]
       }
+    },
+    {
+      "label": "cbs-omschrijving-geslacht-onbekend",
+      "message": "Welke definitie hanteert CBS in tabel 85421NED voor de categorieën van 'Geboorteland (ouders)' en voor 'Totaal mannen en vrouwen'? Ik zie bij eerstejaars wo dat mannen plus vrouwen niet altijd het totaal geeft. Citeer de CBS-metadata letterlijk.",
+      "description": "#1494: get_cbs_dimension geeft nu per code ook de CBS-omschrijving (T001038: 'Totaal mannen en vrouwen (inclusief geslacht onbekend)'). Eerder zei het antwoord dat de metadata geen omschrijving bevat en verklaarde het het gat met afronding. Verwacht 3 van 3; de deterministische poort is tests/test_cbs_dimensie_omschrijving.py. Hoort bij de release-eval, niet live gemeten in de MR",
+      "expected": {
+        "datasets": ["cbs:85421NED"],
+        "must_call": [{ "tool": "get_cbs_dimension", "args": { "dimension_name": "Geslacht" } }],
+        "must_mention": ["geslacht onbekend"],
+        "must_not_mention": ["geen omschrijving", "bevat geen (omschrijving|definitie)"]
+      }
+    },
+    {
+      "label": "wo-instroom-grootste-jaarlijkse-stijging",
+      "message": "Wat is de grootste jaarlijkse stijging van de wo-instroom (eerstejaars, alle totalen) tussen 2015/16 en 2025/26 volgens CBS-tabel 85421NED? Noem de twee schooljaren.",
+      "description": "#1496: max_rise op een kolom die al een groeipercentage is, gaf '+10' zonder eenheid en het antwoord noemde 9,8% als jaarlijkse stijging. compute_kpi noemt nu de eenheid procentpunt bij een percentagekolom. CBS 85421NED, wo, alle totalen: 73.030 (2019/20) naar 81.430 (2020/21) is +11,5%, de grootste stap. De deterministische poort is tests/test_kpi_procentkolom.py. Hoort bij de release-eval, niet live gemeten in de MR",
+      "expected": {
+        "datasets": ["cbs:85421NED"],
+        "must_mention": ["11[,.]5\\s?%", "2019/'?(20)?20", "2020/'?(20)?21"],
+        "must_not_mention": ["9[,.]8\\s?%"]
+      }
     }
   ]
 }

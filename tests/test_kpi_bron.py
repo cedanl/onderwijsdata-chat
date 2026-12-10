@@ -247,3 +247,9 @@ def test_alleen_een_object_met_een_value_is_een_kpi():
     assert kpi({"rijen": []}) is None
     assert kpi("30.083") is None
     assert kpi(None) is None
+
+
+def test_een_waarde_in_procentpunt_wordt_als_getal_herkend():
+    """compute_kpi noemt bij een percentagekolom de eenheid (#1496); de controles lezen het getal ervoor."""
+    assert _cijfers("+10 procentpunt") == "10"
+    assert noemt("De grootste stijging was 10 procentpunt.", _kpi("+10 procentpunt"))
