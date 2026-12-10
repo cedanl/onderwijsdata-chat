@@ -39,14 +39,19 @@ def roa_twente():
         yield
 
 
+def _per_sector(onderwijs_type: str, arbeidsmarktregio: str | None, provincie: str | None) -> dict:
+    uit = dashboard._roa_per_sector(onderwijs_type, arbeidsmarktregio, provincie)
+    assert uit is not None
+    return uit
+
+
 def _rij(uit: dict, naam: str) -> dict:
     return next(r for r in uit["rijen"] if r["naam"] == naam)
 
 
 def test_roc_van_twente_krijgt_het_roa_oordeel_van_twente_en_nederland(roa_twente):
-    uit = dashboard._roa_per_sector("mbo", "Twente", "Overijssel")
+    uit = _per_sector("mbo", "Twente", "Overijssel")
 
-    assert uit is not None
     assert (uit["regio"], uit["regiotype"], uit["terugval"]) == ("Twente", "arbeidsmarktregio", None)
     assert uit["editie"] == "2026"
     techniek, handel = _rij(uit, _TECHNIEK), _rij(uit, _HANDEL)
@@ -58,7 +63,7 @@ def test_roc_van_twente_krijgt_het_roa_oordeel_van_twente_en_nederland(roa_twent
 
 
 def test_een_mbo_instelling_krijgt_alleen_mbo_sectoren_met_een_regionaal_cijfer(roa_twente):
-    uit = dashboard._roa_per_sector("mbo", "Twente", "Overijssel")
+    uit = _per_sector("mbo", "Twente", "Overijssel")
 
     assert {r["niveau"] for r in uit["rijen"]} == {"Mbo2", "Mbo3", "Mbo4"}
     assert all(r["naam"].startswith(r["niveau"] + " - ") for r in uit["rijen"])
@@ -74,7 +79,7 @@ def test_een_mbo_instelling_krijgt_alleen_mbo_sectoren_met_een_regionaal_cijfer(
 
 
 def test_een_ho_instelling_krijgt_bachelor_en_mastersectoren(roa_twente):
-    uit = dashboard._roa_per_sector("ho", "Twente", "Overijssel")
+    uit = _per_sector("ho", "Twente", "Overijssel")
 
     assert {r["niveau"] for r in uit["rijen"]} == {"Bachelor", "Master, doctor"}
     assert _rij(uit, "Bachelor - techniek en ict")["laag"] == "sector"
@@ -84,7 +89,7 @@ def test_een_ho_instelling_krijgt_bachelor_en_mastersectoren(roa_twente):
 
 def test_een_regio_zonder_roa_cijfer_valt_terug_op_de_provincie():
     with patch.object(arbeidsmarkt, "_roa", side_effect=lambda: _roa_frame(zonder=("Twente",))):
-        uit = dashboard._roa_per_sector("mbo", "Twente", "Overijssel")
+        uit = _per_sector("mbo", "Twente", "Overijssel")
 
     assert (uit["regio"], uit["regiotype"], uit["terugval"]) == ("provincie Overijssel", "provincie", "provincie")
     assert uit["arbeidsmarktregio"] == "Twente"
@@ -92,7 +97,7 @@ def test_een_regio_zonder_roa_cijfer_valt_terug_op_de_provincie():
 
 
 def test_zonder_regio_en_provincie_toont_het_dashboard_nederland(roa_twente):
-    uit = dashboard._roa_per_sector("mbo", "Nergensland", "Onbekend")
+    uit = _per_sector("mbo", "Nergensland", "Onbekend")
 
     assert (uit["regio"], uit["regiotype"], uit["terugval"]) == ("Nederland", "landelijk", "landelijk")
     techniek = _rij(uit, _TECHNIEK)
