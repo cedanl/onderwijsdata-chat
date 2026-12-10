@@ -225,7 +225,7 @@ De regels die code onder het antwoord zet ("Andere definities", "Ter controle", 
 (een andere telling als `vorm`, het bronpaar en het schooljaar), en hun getallen in `citaties`, met de stap waaruit ze
 komen. Het schema blijft daarmee `onderwijsdata-chat/bewijs/1`. De selectieregel per CBS-dataset in het
 Telling-blok noemt de gekozen dimensiewaarden van de laatste volledige selectie van de beurt, de selectie waarop de
-getallen rusten; een afgekapte pagina (`volledig: false`) noemt ze nooit (#1490). Een voorbeeld, ingekort:
+getallen rusten; een afgekapte pagina (`volledig: false`) noemt ze nooit, want die rijen zijn niet de hele selectie. Een voorbeeld, ingekort:
 
 ```json
 {
