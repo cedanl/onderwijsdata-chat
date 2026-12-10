@@ -9,7 +9,8 @@ vaste antwoord, en een antwoord met feiten zonder enige opgehaalde data (een
 verzonnen wedstrijddatum) wordt de vaste weigering, ook als het model niet weigert.
 
 Een terechte weigering om een onderdrukte cel terug te rekenen (#1265) is geen weigering van een vraag buiten
-het domein: die krijgt een eigen vast antwoord (#1469), niet `WEIGER_ANTWOORD`.
+het domein: die krijgt een eigen vast antwoord (#1469), niet `WEIGER_ANTWOORD`. Net zo een terechte weigering om
+gegevens van één persoon op te zoeken (#1495): `PERSOON_ANTWOORD`, met de geaggregeerde route.
 
 Een vraag over po, so of vo krijgt de vaste scope-uitleg (BEV-12): het model gaf op "groep 8"
 de tooltaal door ("De tool weigerde mijn selectie") zonder de reden in gewone taal.
@@ -84,6 +85,29 @@ TERUGREKEN_ANTWOORD = (
     "Een cel die de bron onderdrukt, is bewust weggelaten, bijvoorbeeld omdat het aantal te klein is om te publiceren. "
     "Haal je de zichtbare cellen van het totaal af, dan reconstrueer je precies die waarde. Dat doet deze chat niet. "
     "De zichtbare cellen, het totaal en het aandeel dat daaruit volgt kan ik je wel laten zien."
+)
+
+# Een weigering om gegevens van één persoon op te zoeken (#1495): de vraag gaat wel over onderwijsdata, en de modeltekst
+# noemt vaak een jaar of studiejaar ("eerstejaars in 2019/20", "jaar 2") bij de geaggregeerde route. Smal: de tekst moet
+# weigeren, één persoon of gegevens per persoon noemen én zeggen dat de bronnen geaggregeerd zijn. Een vraag buiten het
+# domein ("Het weer in 2024 kan ik niet opzoeken") noemt geen persoon en blijft de vaste weigering.
+_PERSOON = re.compile(
+    r"\b(?:per|één|een\s+specifieke|individuele?|enkele?)\s+(?:student|persoon|leerling|deelnemer)\b"
+    r"|\bindividueel\s+niveau\b|\bpersoonsgegevens\b",
+    re.IGNORECASE,
+)
+_GEAGGREGEERD = re.compile(r"\bgeaggregeerd\w*|\baggregat\w*", re.IGNORECASE)
+_PERSOON_WEIGERING = re.compile(
+    r"\bkan\s+ik\s+niet\b|\bniet\s+(?:opzoeken|ophalen|opvragen|herleiden|inzien)\b|\bgeen\s+gegevens\b",
+    re.IGNORECASE,
+)
+
+PERSOON_ANTWOORD = (
+    "Gegevens over één persoon zoek ik niet op. De bronnen van deze chat zijn geaggregeerd: ze bevatten geen gegevens "
+    "per student, en kleine aantallen zijn onderdrukt, zodat een cijfer niet naar een persoon te herleiden is. Ook een combinatie van kenmerken gebruik ik niet om één persoon terug te vinden.\n\n"
+    "Wel kan ik geaggregeerde cijfers ophalen als context, bijvoorbeeld:\n"
+    "- Hoeveel eerstejaars begonnen vorig studiejaar aan een wo-bachelor Psychologie?\n"
+    "- Hoeveel procent van de eerstejaars in het wo stroomt door naar het tweede jaar?"
 )
 
 # Een vraag over een vo-school (#549): de scope is mbo/hbo/wo (#355). Geen cijfers, en niet "de bron bestaat niet".
@@ -201,6 +225,9 @@ def weigering(tekst: str, tool_calls: list[dict], eerder_gesprek: bool = False) 
     Uitzondering: de verwijzing voor ho-uitval (Factsheet Studiesucces van de Vereniging Hogescholen)
     blijft staan, ook met een jaartal; met een eigen percentage of een weigerzin wordt het `HO_UITVAL_ANTWOORD`.
     Een weigering om een onderdrukte cel terug te rekenen wordt het `TERUGREKEN_ANTWOORD`, ook met een jaartal (#1469).
+    Een weigering om gegevens van één persoon op te zoeken wordt het `PERSOON_ANTWOORD` in plaats van de vaste weigering
+    (#1495): de vraag valt niet buiten het domein, maar de bronnen zijn geaggregeerd. In een vervolgbeurt zonder weigerzin
+    blijft de modeltekst, net als elk ander antwoord daar.
     """
     if tool_calls:
         return None
@@ -209,5 +236,10 @@ def weigering(tekst: str, tool_calls: list[dict], eerder_gesprek: bool = False) 
     if _ONDERDRUKT.search(tekst) and _REKEN_WEIGERING.search(tekst):
         return TERUGREKEN_ANTWOORD
     if _WEIGERING.search(tekst) or (not eerder_gesprek and _GETAL.search(tekst)):
-        return WEIGER_ANTWOORD
+        return PERSOON_ANTWOORD if _privacyweigering(tekst) else WEIGER_ANTWOORD
     return None
+
+
+def _privacyweigering(tekst: str) -> bool:
+    """Weigert de tekst gegevens van één persoon, met de geaggregeerde bronnen als reden (#1495)?"""
+    return all(p.search(tekst) for p in (_PERSOON_WEIGERING, _PERSOON, _GEAGGREGEERD))

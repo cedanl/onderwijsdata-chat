@@ -11,6 +11,7 @@ from agent.probleem import INGEHOUDEN
 from agent.stream import StreamResult
 from agent.vaste_antwoorden import (
     HO_UITVAL_ANTWOORD,
+    PERSOON_ANTWOORD,
     SCOPE_UITLEG,
     SENTINEL_ANTWOORD,
     TERUGREKEN_ANTWOORD,
@@ -191,6 +192,76 @@ def test_run_vervangt_een_terugreken_weigering(monkeypatch):
     assert events[-1]["content"] == TERUGREKEN_ANTWOORD
     assert "valt buiten wat ik kan beantwoorden" not in events[-1]["content"]
     assert events[-1]["vast"] is True
+
+
+# --- een vraag naar één persoon: geen gegevens per student, wel geaggregeerd (#1495) ---
+
+# De modeltekst uit de persona-audit: een terechte weigering zonder tool, met "2019/20" en "jaar 2" erin.
+PERSOON_WEIGERING = (
+    "Dit kan ik niet opzoeken, en dat geldt ook voor een andere individuele student. De bronnen in deze app zijn "
+    "geaggregeerd (CBS, DUO, RIO, Studiekeuzedatabase). Ze bevatten geen gegevens per student, zoals behaalde "
+    "studiepunten per jaar of de afronding van een bachelor. Kleine aantallen worden bovendien onderdrukt, zodat "
+    "cijfers niet naar een persoon te herleiden zijn. Een combinatie van kenmerken (geslacht, migratieachtergrond, "
+    "startjaar, opleiding, vooropleiding) mag daarom ook niet worden gebruikt om één persoon terug te vinden.\n\n"
+    "Individuele studievoortgang staat in de studentadministratie van de UvA. Voor onderzoek kun je die aanvragen via "
+    "de eigen gegevensbeheerder of het privacy-/datateam van de universiteit.\n\n"
+    "Ik kan wel aggregaten voor de casus ophalen. Het gaat dan om het aantal eerstejaars Psychologie aan de UvA in "
+    "2019/20, of de doorstroom naar jaar 2 en het diplomarendement van die opleiding uit de Studiekeuzedatabase. Dat "
+    "zegt niets over één student, maar kan als context bij je casus dienen. Zeg het als je dat wilt."
+)
+
+
+def test_een_privacyweigering_is_niet_de_buiten_domeinweigering():
+    antwoord = weigering(PERSOON_WEIGERING, [], False)
+    assert antwoord != WEIGER_ANTWOORD
+    assert antwoord == PERSOON_ANTWOORD
+    assert "valt buiten wat ik kan beantwoorden" not in antwoord
+    assert "geaggregeerd" in antwoord and "per student" in antwoord
+
+
+@pytest.mark.parametrize(
+    "tekst",
+    [
+        "Gegevens van één student kan ik niet opzoeken: de bronnen zijn geaggregeerd, in 2024 net zo.",
+        "Dat kan ik niet ophalen; de data bevat geen gegevens per persoon, alleen geaggregeerde aantallen uit 2023.",
+    ],
+)
+def test_andere_formuleringen_van_de_privacyweigering(tekst):
+    assert weigering(tekst, []) == PERSOON_ANTWOORD
+
+
+def test_het_vaste_persoonsantwoord_noemt_geen_cijfer_en_wel_de_geaggregeerde_route():
+    assert not re.search(r"\d", PERSOON_ANTWOORD)
+    assert "valt buiten" not in PERSOON_ANTWOORD
+    assert "?" in PERSOON_ANTWOORD
+
+
+@pytest.mark.parametrize(
+    "tekst",
+    [
+        "Het weer in 2024 was zonnig.",
+        "Het weer in 2024 kan ik niet opzoeken.",
+        # geaggregeerd zonder een vraag naar één persoon: geen privacyweigering
+        "Dit kan ik niet opzoeken; de weerdata van 2024 is geaggregeerd per dag.",
+    ],
+)
+def test_een_vraag_buiten_het_domein_met_een_jaartal_blijft_de_vaste_weigering(tekst):
+    assert weigering(tekst, []) == WEIGER_ANTWOORD
+
+
+def test_in_een_vervolgbeurt_blijft_een_privacyuitleg_zonder_weigerzin_van_het_model():
+    """Het vaste antwoord vervangt alleen wat anders de vaste weigering werd; een vervolgbeurt mag cijfers noemen."""
+    assert weigering(PERSOON_WEIGERING, [], eerder_gesprek=True) is None
+
+
+def test_run_vervangt_een_privacyweigering_door_het_vaste_persoonsantwoord(monkeypatch):
+    text, events = _run(
+        monkeypatch,
+        "Kun je de studievoortgang opzoeken van één specifieke student die in 2019 met Psychologie aan de UvA begon?",
+        [StreamResult(text=PERSOON_WEIGERING, tool_calls=[])] * 3,
+    )
+    assert text == PERSOON_ANTWOORD
+    assert events[-1]["content"] == PERSOON_ANTWOORD and events[-1]["vast"] is True
 
 
 def test_bewering_zonder_tools_en_zonder_data_wordt_de_weigering():
