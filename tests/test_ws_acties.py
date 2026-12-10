@@ -586,7 +586,18 @@ def test_een_teken_boven_de_cap_laat_de_oudste_beurten_vallen(monkeypatch):
 def _rapport_zonder_model(monkeypatch, maximum: int = 4000) -> list[dict]:
     gevraagd: list[dict] = []
 
-    async def opnemen(session, emit, model, author=None, onderzoeksvraag=None, beurten=None, figuren=(), soorten=None):
+    async def opnemen(
+        session,
+        emit,
+        model,
+        author=None,
+        onderzoeksvraag=None,
+        beurten=None,
+        figuren=(),
+        soorten=None,
+        vorm=None,
+        tabellen=(),
+    ):
         gevraagd.append({"author": author, "onderzoeksvraag": onderzoeksvraag})
 
     monkeypatch.setattr(chat, "MAX_MESSAGE_CHARS", maximum)
