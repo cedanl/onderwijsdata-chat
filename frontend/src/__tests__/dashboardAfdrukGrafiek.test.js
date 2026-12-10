@@ -6,7 +6,7 @@ import { describe, it, expect, afterEach } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { Chart } from 'chart.js'
-import { openUitklappenBijAfdrukken } from '../afdrukUitklap'
+import { openUitklappenBijAfdrukken, PRINT_HALVE_KAART } from '../afdrukUitklap'
 
 // De tekstbreedte van A4 met 10 mm marge, in px.
 const A4_TEKST = 718
@@ -24,14 +24,19 @@ function maat(el, breedte, padding = 0) {
 }
 
 // Een dashboard met één kaart en een nepgrafiek die bijhoudt hoe hij geschaald wordt, zoals Chart.js zelf.
-function dashboardMetGrafiek({ dashboardBreedte, kaartBreedte, padding = 16, w, h, binnen = true }) {
+// `naast`: de kaart staat in een blok `naast` (Kort in shell.jsx, #1540); `volledig`: het dashboard drukt volledig af.
+function dashboardMetGrafiek({ dashboardBreedte, kaartBreedte, padding = 16, w, h, binnen = true, naast = false, volledig = false }) {
   const dashboard = document.createElement('div')
   if (binnen) dashboard.className = 'dashboard-content'
+  if (volledig) dashboard.setAttribute('data-afdruk', 'volledig')
   const kaart = document.createElement('div')
   kaart.className = 'chart-card'
   const canvas = document.createElement('canvas')
   kaart.appendChild(canvas)
-  dashboard.appendChild(kaart)
+  const blok = document.createElement('div')
+  if (naast) blok.className = 'db-kort db-kort--naast'
+  blok.appendChild(kaart)
+  dashboard.appendChild(blok)
   document.body.appendChild(dashboard)
   maat(dashboard, dashboardBreedte)
   maat(kaart, kaartBreedte, padding)
@@ -107,6 +112,27 @@ describe('grafieken op paginabreedte bij afdrukken (#1412)', () => {
     afdrukken()
     klaar()
     expect(chart.aanroepen).toEqual([])
+  })
+
+  // #1540: in de korte afdruk staan de trendgrafieken van Mijn instelling twee aan twee, in een dashboard op 90%.
+  it('tekent een grafiek van een blok naast in de korte afdruk op de halve paginabreedte, met zijn schermhoogte', () => {
+    // (718 / 0,9 - 8) / 2, naar beneden afgerond, min (2 x 12 padding + 2 x 1 rand) = 368 px in het verkleinde dashboard.
+    expect(PRINT_HALVE_KAART).toBe(368)
+    const kort = dashboardMetGrafiek({ dashboardBreedte: 1382, kaartBreedte: 1382, w: 1350, h: 240, naast: true })
+    ruimOp.push(openUitklappenBijAfdrukken())
+    afdrukken()
+    expect([kort.chart.width, kort.chart.height]).toEqual([368, 240])
+    klaar()
+    expect([kort.chart.width, kort.chart.height]).toEqual([1350, 240])
+  })
+
+  it('in de volledige afdruk krijgt dezelfde grafiek de hele paginabreedte, zoals voorheen', () => {
+    const vol = dashboardMetGrafiek({ dashboardBreedte: 1382, kaartBreedte: 1382, w: 1350, h: 240, naast: true, volledig: true })
+    ruimOp.push(openUitklappenBijAfdrukken())
+    afdrukken()
+    expect(vol.chart.width).toBeGreaterThan(PRINT_HALVE_KAART)
+    expect(vol.chart.width).toBeLessThanOrEqual(A4_TEKST)
+    klaar()
   })
 
   it('houdt een canvas in de print-CSS binnen zijn kaart als vangnet, zonder zijn hoogte te laten meekrimpen', () => {

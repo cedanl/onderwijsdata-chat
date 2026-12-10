@@ -1611,15 +1611,23 @@ html.dark .db-momentopname--verouderd { background: rgba(180, 83, 9, 0.25); bord
 .db-uitklap { margin: 16px 0; }
 .db-uitklap > summary { cursor: pointer; font-weight: 700; font-size: .9rem; min-height: var(--tap-min-aa); }
 .db-uitklap[open] > summary { margin-bottom: 12px; }
-/* Afdrukken (#904): de knop rechts boven het dashboard; de noot onder de regio- en provinciebadges. */
+/* Afdrukken (#904): de knoppen rechts boven het dashboard, kort en volledig (#1540); de noot onder de regio- en
+   provinciebadges. De regel over de korte afdruk en de wrapper van een kort blok doen op het scherm niets. */
 .db-afdrukbalk { display: flex; justify-content: flex-end; padding: 12px 24px 0; }
-.db-afdrukbalk + .dashboard-content { padding-top: 12px !important; }
+.db-afdrukbalk ~ .dashboard-content { padding-top: 12px !important; }
+.db-afdrukknoppen { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.db-afdrukknoppen .db-schakel { margin-left: 0; }
+.db-afdrukregel { display: none; }
+.db-kort { display: contents; }
+.db-kort-kop { display: none; }
 .db-regionoot { font-size: 12.5px; color: var(--muted-text); margin: 6px 0 0; }
 /* De printkop van een vast dashboard (#1127): op het scherm uit, alleen in de afdruk (hieronder). */
 .db-printkop { display: none; }
-/* Een dashboard afgedrukt of als pdf (#904, besluit B): alleen de inhoud, over de volle lengte, zonder knoppen, met
-   het bronblok onderaan en de links ervan uitgeschreven. Een kaart breekt niet over twee pagina's. Boven de inhoud
-   staat de Npuls-printkop (#1127): de viewer is de afdrukwortel, want de printkop staat naast het dashboard. */
+/* Een dashboard afgedrukt of als pdf (#904, besluit B): alleen de inhoud, zonder knoppen, met het bronblok onderaan
+   en de links ervan uitgeschreven. Een kaart breekt niet over twee pagina's. Boven de inhoud staat de Npuls-printkop
+   (#1127): de viewer is de afdrukwortel, want de printkop staat naast het dashboard. Standaard (ook Ctrl+P) is de
+   afdruk kort (#1540): alleen de blokken met data-afdruk-kort, met eronder de regel hoe het volledig kan; met
+   data-afdruk="volledig" op het dashboard (de knop "Volledig afdrukken") het hele dashboard. */
 @media print {
   body:has(.dashboard-content) * { visibility: hidden; }
   body:has(.dashboard-content) .wb-viewer-content,
@@ -1630,10 +1638,52 @@ html.dark .db-momentopname--verouderd { background: rgba(180, 83, 9, 0.25); bord
   .db-printkop svg { width: 28px; height: 28px; flex-shrink: 0; }
   .dashboard-content button, .db-afdrukbalk { display: none !important; }
   /* De legenda van een grafiek (#1364) is een rij knoppen, maar op papier de enige legenda: zij blijft staan. */
-  .dashboard-content .db-legenda .db-legenda-knop { display: inline-flex !important; border-color: transparent; }
+  .dashboard-content .db-legenda .db-legenda-knop { display: inline-flex !important; border-color: transparent; min-height: 0; padding: 0 6px; }
   .db-voorbeeld button { display: none !important; }
-  .dashboard-content .chart-card, .dashboard-content .kpi-card, .dashboard-sources { break-inside: avoid; }
-  .dashboard-sources a[href]::after { content: " (" attr(href) ")"; font-size: 11px; overflow-wrap: anywhere; }
+  .dashboard-content .chart-card, .dashboard-content .kpi-card { break-inside: avoid; }
+  /* Een kaart hoger dan een pagina breekt toch (afdrukUitklap.js zet dan data-afdruk-breekt); zijn kop blijft bij het
+     begin van de grafiek (#1512). */
+  .dashboard-content .chart-header { break-after: avoid; }
+  .dashboard-content .chart-card[data-afdruk-breekt] { break-inside: auto; }
+  /* Het bronblok in twee kolommen en in kleinere letter; het mag tussen twee bronnen over een pagina breken, de titel
+     blijft bij de eerste bron (#1540: een lang bronblok duwde de korte afdruk naar een derde pagina). */
+  .dashboard-content .dashboard-sources { padding: 10px 12px; box-shadow: none; }
+  .dashboard-sources .dashboard-sources-title { break-after: avoid; }
+  .dashboard-sources .dashboard-sources-list { display: block; columns: 2; column-gap: 16px; }
+  .dashboard-sources .dashboard-sources-list li { break-inside: avoid; margin-bottom: 4px; }
+  .dashboard-sources .dashboard-sources-list :is(.dashboard-sources-naam, a, .dashboard-sources-meta) { font-size: 10px; }
+  /* Een sectiekop staat niet alleen onderaan een pagina. */
+  .dashboard-content .db-sectiekop { break-after: avoid; margin: 16px 0 8px !important; }
+  /* Compacter dan op het scherm, zodat de korte afdruk op 2 pagina's past (#1540): de kerncijfers op één rij, minder
+     witruimte in en tussen de kaarten. De grafieken houden hun hoogte (#1444). */
+  .dashboard-content .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .dashboard-content .kpi-card { padding: 10px 12px; box-shadow: none; }
+  .dashboard-content .kpi-value { font-size: 1.4rem; }
+  .dashboard-content .kpi-card :is(.kpi-trend, .kpi-sub) { font-size: 11px; }
+  /* Het icoon en de sparkline zijn versiering (aria-hidden); de trend staat in de grafieken eronder. */
+  .dashboard-content .kpi-card .kpi-icon, .dashboard-content .kpi-card > svg { display: none !important; }
+  .dashboard-content .chart-card { padding: 12px; box-shadow: none; }
+  .dashboard-content :is(.chart-sub, .dashboard-noot, .db-sectie-sub) { font-size: 11px !important; }
+  .dashboard-content .db-sectiekop { margin-top: 12px !important; }
+  /* Kort (#1540): wat niet als kort blok gemarkeerd is, valt weg; de regel onder de printkop zegt hoe het volledig kan. */
+  .dashboard-content:not([data-afdruk="volledig"]) > :not([data-afdruk-kort]) { display: none !important; }
+  .dashboard-content:not([data-afdruk="volledig"]) > .db-kort-kop { display: contents; }
+  /* Een korte afdruk met een blok `naast` (Mijn instelling): de grafiekkaarten daarvan staan twee aan twee (dense
+     vult de plek naast de vorige kaart), al het andere, ook de noten ertussen, over de hele breedte; het dashboard op
+     90%, zodat het op 2 pagina's past. afdrukUitklap.js rekent met dezelfde kolomruimte en zoom. */
+  .dashboard-content:not([data-afdruk="volledig"]):has(> .db-kort--naast) {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 8px; grid-auto-flow: row dense;
+    zoom: .9;
+  }
+  .dashboard-content:not([data-afdruk="volledig"]):has(> .db-kort--naast) > *,
+  .dashboard-content:not([data-afdruk="volledig"]):has(> .db-kort--naast) > .db-kort > * { grid-column: 1 / -1; }
+  .dashboard-content:not([data-afdruk="volledig"]) > .db-kort--naast > .charts-grid { grid-column: auto; }
+  .db-afdrukregel { display: block; margin: 0 0 12px; font-size: 10pt; color: var(--gray-700); }
+  .db-afdrukregel:has(~ .dashboard-content[data-afdruk="volledig"]) { display: none; }
+  /* "Toon de waarden" (#1513) is een knop voor het scherm: op papier geen kop en geen dichte uitklap. */
+  .dashboard-content .waarden-details > summary { display: none; }
+  .dashboard-content .waarden-details:not([open]) { display: none; }
+  .dashboard-sources a[href]::after { content: " (" attr(href) ")"; font-size: 9px; overflow-wrap: anywhere; }
   /* Een brede tabel scrolt op het scherm zijwaarts; op papier kan dat niet, dus hij past in de breedte (#973): geen
      scrollbox, kleinere letter, cellen die mogen afbreken. Een lange tabel loopt over meer pagina's (de kaart eromheen
      mag dan breken), met de kolomkoppen op elke pagina en zonder een rij te halveren. */
@@ -1646,7 +1696,9 @@ html.dark .db-momentopname--verouderd { background: rgba(180, 83, 9, 0.25); bord
   .dashboard-content .tabel-scroll :is(th, td) { white-space: normal !important; padding: 3px 4px !important; }
   .dashboard-content .tabel-scroll thead { display: table-header-group; }
   .dashboard-content .tabel-scroll tr { break-inside: avoid; }
-  .dashboard-content .chart-card:has(.tabel-scroll) { break-inside: auto; }
+  /* Alleen een kaart met een zichtbare datatabel mag breken (#1512); de ingeklapte waardentabel onder een grafiek
+     telt niet, anders brak elke grafiekkaart tussen kop en grafiek. */
+  .dashboard-content .chart-card:has(.tabel-scroll:not(.waarden-details .tabel-scroll)) { break-inside: auto; }
   /* Een grafiek past op de pagina (#1412): afdrukUitklap.js schaalt elk Chart.js-canvas bij `beforeprint`; lukt dat
      niet, dan houdt dit vangnet het canvas binnen de kaart. De hoogte blijft die van het scherm (#1444): geen
      `height: auto`, dat de grafiek met de breedte liet meekrimpen. */

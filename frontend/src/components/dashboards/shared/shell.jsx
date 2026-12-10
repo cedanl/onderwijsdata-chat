@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { COLOR_EIGEN } from '../../../constants'
-import { openUitklappenBijAfdrukken } from '../../../afdrukUitklap'
+import { drukAf, openUitklappenBijAfdrukken } from '../../../afdrukUitklap'
 import { opsomming } from '../../../bronnenLijst.js'
 import { datumsInTekst, langeDatum } from './datum'
 import { GrafiekTitel } from './grafiek'
@@ -37,7 +37,7 @@ export function DashboardShell({ instelling, children, loading, data, error, onO
   if (error || !data) {
     return (
       <div className="dashboard-content" style={{ padding: 24 }}>
-        <div className="chart-card" role="alert" style={{ background: '#FEF2F2', border: '1px solid #FECACA' }}>
+        <div className="chart-card" role="alert" data-afdruk-kort="" style={{ background: '#FEF2F2', border: '1px solid #FECACA' }}>
           <div style={{ fontSize: '.85rem', color: '#991B1B' }}>
             Kon geen data ophalen voor <strong>{instelling}</strong>. {error?.melding}
             {error?.herstelbaar && <OpnieuwKnop onOpnieuw={onOpnieuw} />}
@@ -51,7 +51,7 @@ export function DashboardShell({ instelling, children, loading, data, error, onO
     const suggesties = data.beschikbare_instellingen || []
     return (
       <div className="dashboard-content" style={{ padding: 24 }}>
-        <div className="chart-card" style={{ background: '#FFFBEB', border: '1px solid #FDE68A' }}>
+        <div className="chart-card" data-afdruk-kort="" style={{ background: '#FFFBEB', border: '1px solid #FDE68A' }}>
           <div style={{ fontSize: '.85rem', color: '#92400E', lineHeight: 1.6 }}>
             <strong>&ldquo;{instelling}&rdquo;</strong> staat niet in het DUO-bestand waarop dit dashboard steunt. Dat bestand
             heeft niet elke instelling, dus de naam hoeft niet fout te zijn.
@@ -68,20 +68,44 @@ export function DashboardShell({ instelling, children, loading, data, error, onO
   return (
     <>
       <div className="db-afdrukbalk"><AfdrukKnop /></div>
+      <p className="db-afdrukregel">{AFDRUKREGEL}</p>
       {children}
     </>
   )
 }
 
 // Afdrukken (#904, besluit B): de browser drukt af of bewaart een pdf; de print-CSS in styles.css toont alleen het
-// dashboard, over zijn volle lengte, met het bronblok onderaan. Geen CSV: wie verder wil rekenen, gebruikt chat of
-// rapport.
+// dashboard, met het bronblok onderaan. Geen CSV: wie verder wil rekenen, gebruikt chat of rapport. Kort is de standaard
+// (#1540, besluit K10c): de kerncijfers en trends, de blokken in <Kort>, op 1-2 pagina's A4; ook Ctrl+P geeft kort.
+// "Volledig afdrukken" drukt het hele dashboard af. De regel hieronder staat alleen in de korte afdruk, onder de printkop.
+export const AFDRUKREGEL = 'Korte afdruk: kerncijfers en trends. Alle onderdelen: kies Volledig afdrukken op het dashboard.'
+
 export function AfdrukKnop() {
   return (
-    <button type="button" className="db-schakel db-afdrukknop" onClick={() => window.print()}>
-      Afdrukken of als pdf bewaren
-    </button>
+    <div className="db-afdrukknoppen" role="group" aria-label="Afdrukken">
+      <button type="button" className="db-schakel db-afdrukknop" onClick={() => drukAf()}>
+        Afdrukken (kort)
+      </button>
+      <button type="button" className="db-schakel db-afdrukknop db-afdrukknop--volledig" onClick={() => drukAf(window, { volledig: true })}>
+        Volledig afdrukken
+      </button>
+    </div>
   )
+}
+
+// Een blok van de korte afdruk (#1540): op het scherm doet de wrapper niets (`display: contents`); op papier blijft
+// hij staan als de rest van het dashboard wegvalt. Een blok neemt zijn sectiekop en zijn noten (ondergrens, "ten
+// minste", weggelaten) mee, zodat geen voorbehoud wegvalt en geen kop alleen staat. `naast`: de grafiekkaarten erin
+// staan in de korte afdruk twee aan twee naast elkaar (de rest over de hele breedte), zodat vier trendgrafieken op
+// 2 pagina's passen; afdrukUitklap.js tekent hun canvas op die halve breedte.
+export function Kort({ naast = false, children }) {
+  return <div className={naast ? 'db-kort db-kort--naast' : 'db-kort'} data-afdruk-kort="">{children}</div>
+}
+
+// Een sectiekop die alleen in de korte afdruk staat (#1540), boven grafieken die op het scherm onder verschillende
+// koppen staan. Op het scherm en in de volledige afdruk staat hij uit.
+export function KortKop({ title, subtitle }) {
+  return <div className="db-kort db-kort-kop" data-afdruk-kort=""><SectionHeader title={title} subtitle={subtitle} /></div>
 }
 
 // De onderdelen die niet laadden (#901): het dashboard noemt ze en waarom, in plaats van ze stil weg te laten.
@@ -89,7 +113,7 @@ export function AfdrukKnop() {
 export function NietGeladen({ onderdelen, onOpnieuw }) {
   if (!onderdelen?.length) return null
   return (
-    <div className="dashboard-gaten" role="status">
+    <div className="dashboard-gaten" role="status" data-afdruk-kort="">
       <strong>Niet alles kon worden geladen.</strong>
       <ul>
         {onderdelen.map(({ onderdeel, reden }) => <li key={onderdeel}>{onderdeel}: {reden}.</li>)}
@@ -164,7 +188,7 @@ export function Sparkline({ values, color = COLOR_EIGEN, width = 80, height = 28
 // De kopjes van een dashboard volgen op de titel (h1, WorkbookViewer): een sectie is h2, een grafiek erin h3 (#905).
 export function SectionHeader({ title, subtitle }) {
   return (
-    <div style={{ margin: '28px 0 12px', borderBottom: '1px solid var(--gray-200)', paddingBottom: 8 }}>
+    <div className="db-sectiekop" style={{ margin: '28px 0 12px', borderBottom: '1px solid var(--gray-200)', paddingBottom: 8 }}>
       <h2 style={{ fontWeight: 700, fontSize: '.95rem', color: 'var(--gray-900)', margin: 0 }}>{title}</h2>
       {subtitle && <div className="db-sectie-sub">{subtitle}</div>}
     </div>
@@ -283,7 +307,7 @@ export function DashboardSources({ sources, bestandskeuze }) {
   if (!sources?.length) return null
   const bestanden = bestandsRegelsPerDataset(bestandskeuze)
   return (
-    <div className="dashboard-sources">
+    <div className="dashboard-sources" data-afdruk-kort="">
       <div className="dashboard-sources-title">Bronnen</div>
       <ul className="dashboard-sources-list">
         {sources.map(bron => {
@@ -341,7 +365,7 @@ export function RegioBadges({ instelling, provincie, arbeidsmarktregio, herkomst
   const metProvincie = Boolean(provincie && herkomst)
   const noot = regioNoot({ arbeidsmarktregio, herkomst: metProvincie ? herkomst : null, vacatures })
   return (
-    <div style={{ marginBottom: 20 }}>
+    <div style={{ marginBottom: 20 }} data-afdruk-kort="">
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <span className="meta-badge instelling">{instelling}</span>
         {arbeidsmarktregio && <span className="meta-badge date">Regio {arbeidsmarktregio}*</span>}

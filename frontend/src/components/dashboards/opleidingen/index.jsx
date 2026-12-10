@@ -1,7 +1,7 @@
 import { useId, useMemo, useState } from 'react'
 import TabelScroll from '../../TabelScroll'
 import {
-  useOpleidingenDashboardData, DashboardShell, SectionHeader, ChartCard, DashboardSources, bronnenVan, fmt, fmtProcent,
+  useOpleidingenDashboardData, DashboardShell, Kort, SectionHeader, ChartCard, DashboardSources, bronnenVan, fmt, fmtProcent,
 } from '../shared/index'
 
 // Het dashboard Opleidingen (#957): per opleiding van een hogeschool of universiteit de cijfers uit de
@@ -332,20 +332,23 @@ export function InlineDashboardOpleidingen({ instelling }) {
   return (
     <DashboardShell instelling={instelling} loading={loading} data={data} error={error} onOpnieuw={opnieuw}>
       <div className="dashboard-content" style={{ padding: 24 }}>
-        <div style={{ display: 'flex', gap: 8, marginBottom: 20, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: 8, marginBottom: 20, flexWrap: 'wrap' }} data-afdruk-kort="">
           <span className="meta-badge instelling">{data?.instelling || instelling}</span>
           {data?.brin && <span className="meta-badge date">{data.brin}</span>}
           {peilmoment && <span className="meta-badge date">Bron: LCSK Studiekeuzedatabase, {peilmoment}</span>}
         </div>
         {data?.melding && (
-          <div className="chart-card" role="status" style={{ background: '#FFFBEB', border: '1px solid #FDE68A' }}>
+          <div className="chart-card" role="status" data-afdruk-kort="" style={{ background: '#FFFBEB', border: '1px solid #FDE68A' }}>
             <div style={{ fontSize: '.85rem', color: '#92400E', lineHeight: 1.6 }}>{data.melding}</div>
           </div>
         )}
         {data?.aantallen && (
           <>
-            <SectionHeader title="Overzicht" subtitle="Aantallen uit de Studiekeuzedatabase" />
-            <OpleidingenKerncijfers data={data} />
+            {/* De korte afdruk (#1540): de tegels van het overzicht; de tabellen alleen in de volledige afdruk. */}
+            <Kort>
+              <SectionHeader title="Overzicht" subtitle="Aantallen uit de Studiekeuzedatabase" />
+              <OpleidingenKerncijfers data={data} />
+            </Kort>
 
             <SectionHeader title="Opleidingen" subtitle="Per opleiding en vorm, met het landelijke cijfer van LCSK ernaast" />
             <OpleidingenTabel rijen={data.opleidingen} uitleg={data.uitleg} />

@@ -2,7 +2,7 @@
 // #904, besluiten B en B: de regio- en provinciebadges krijgen een sterretje en één noot (adres van de hoofdvestiging
 // bij DUO; vestigingen elders tellen niet mee; bij de arbeidsmarkt: vacatures gaan over deze provincie). Zonder adres
 // zegt de noot dat de provincie uit de inschrijvingen komt; zonder herkomst staat er geen provinciebadge. Elk dashboard
-// heeft een afdrukknop; de print-CSS toont alleen het dashboard, met het bronblok.
+// heeft de afdrukknoppen kort en volledig (#1540); de print-CSS toont alleen het dashboard, met het bronblok.
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { createElement, act } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -126,11 +126,14 @@ describe('de dashboards', () => {
 })
 
 describe('afdrukken', () => {
-  it('de knop roept de afdrukdialoog van de browser aan', () => {
+  it('beide knoppen roepen de afdrukdialoog van de browser aan (kort en volledig, #1540)', () => {
     const print = vi.spyOn(window, 'print').mockImplementation(() => {})
     const el = render(createElement(AfdrukKnop))
-    act(() => el.querySelector('button').click())
-    expect(print).toHaveBeenCalledTimes(1)
+    const knoppen = [...el.querySelectorAll('button')]
+    expect(knoppen.map(b => b.textContent.trim())).toEqual(['Afdrukken (kort)', 'Volledig afdrukken'])
+    act(() => knoppen[0].click())
+    act(() => knoppen[1].click())
+    expect(print).toHaveBeenCalledTimes(2)
   })
 
   it('de print-CSS toont alleen het dashboard, zonder knoppen, met het bronblok', () => {
