@@ -5,6 +5,7 @@ import FeedbackLink from './FeedbackLink'
 import MijnGegevensExport from './MijnGegevensExport'
 import MijnGegevensVerwijderen from './MijnGegevensVerwijderen'
 import { useDialog } from '../hooks/useDialog'
+import { MAIN_ID } from './SkipLink'
 import { FUNCTIES, isFunctie } from '../functies'
 import { effectieveInstelling } from '../profiel'
 
@@ -57,7 +58,9 @@ export default function SettingsModal({ settings, onSave, onClose, onLogout, onG
   const [geavanceerdKeuze, setGeavanceerdKeuze] = useState(null)
   const geavanceerdAan = geavanceerdKeuze ?? geavanceerd === true
   const setGeavanceerdAan = aan => setGeavanceerdKeuze(aan)
-  const dialogRef = useDialog(onClose)
+  // De welkomstdialoog opent vanzelf, dus zonder knop die de focus terugkrijgt: na sluiten naar de kop of de inhoud
+  // van de pagina, niet naar <body> (#1531).
+  const dialogRef = useDialog(onClose, { fallbackFocus: [`#${MAIN_ID} h1`, `#${MAIN_ID}`] })
 
   const handleSave = () => {
     onSave({ instelling, functie, mode, geavanceerd: geavanceerdAan })

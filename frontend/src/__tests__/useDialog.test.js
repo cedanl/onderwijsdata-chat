@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { createElement, act } from 'react'
 import { createRoot } from 'react-dom/client'
 import ConfirmModal from '../components/ConfirmModal'
+import { useDialog } from '../hooks/useDialog'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -123,5 +124,62 @@ describe('stacked dialogs (#572)', () => {
     await press('Escape')
     expect(onCancel).toHaveBeenCalledOnce()
     expect(onUpperCancel).not.toHaveBeenCalled()
+  })
+})
+
+// #1531: een dialoog die vanzelf opent (de welkomstdialoog) heeft <body> als opener. Sluiten liet de focus daar,
+// en een toetsenbord- of schermlezergebruiker begon weer bovenaan. Dan gaat hij naar het opgegeven terugvaldoel.
+describe('terugvaldoel als niets de dialoog opende', () => {
+  let doelHost
+  let doelRoot
+  let main
+
+  function Dialoog({ fallbackFocus }) {
+    const ref = useDialog(() => {}, { fallbackFocus })
+    return createElement('div', { ref, role: 'dialog' }, createElement('button', { type: 'button' }, 'Sluiten'))
+  }
+
+  beforeEach(() => {
+    main = document.createElement('main')
+    main.id = 'hoofd'
+    main.tabIndex = -1
+    main.innerHTML = '<h1 tabindex="-1">Home</h1>'
+    document.body.appendChild(main)
+    doelHost = document.createElement('div')
+    document.body.appendChild(doelHost)
+    doelRoot = createRoot(doelHost)
+  })
+
+  afterEach(() => {
+    doelHost.remove()
+    main.remove()
+  })
+
+  async function openEnSluitVanafBody(props) {
+    document.activeElement?.blur()
+    expect(document.activeElement).toBe(document.body)
+    await act(async () => { doelRoot.render(createElement(Dialoog, props)) })
+    act(() => doelRoot.unmount())
+  }
+
+  it('zet de focus op het eerste terugvaldoel dat hem aanneemt', async () => {
+    await openEnSluitVanafBody({ fallbackFocus: ['#hoofd h1', '#hoofd'] })
+    expect(document.activeElement).toBe(main.querySelector('h1'))
+  })
+
+  it('slaat een doel over dat de focus niet aanneemt', async () => {
+    main.querySelector('h1').removeAttribute('tabindex')
+    await openEnSluitVanafBody({ fallbackFocus: ['#hoofd h1', '#hoofd'] })
+    expect(document.activeElement).toBe(main)
+  })
+
+  it('neemt ook een ref als doel', async () => {
+    await openEnSluitVanafBody({ fallbackFocus: { current: main } })
+    expect(document.activeElement).toBe(main)
+  })
+
+  it('zonder terugvaldoel blijft het gedrag zoals het was', async () => {
+    await openEnSluitVanafBody({})
+    expect(document.activeElement).toBe(document.body)
   })
 })
