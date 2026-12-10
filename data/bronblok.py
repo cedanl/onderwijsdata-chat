@@ -121,7 +121,12 @@ def _editie(meldingen: list[Mapping]) -> dict:
 
 _VERSIE: dict[str, Callable[[list[Mapping]], dict]] = {"DUO": _duo, "CBS": _cbs, "ROA": _roa, "LCSK": _lcsk}
 # Per dataset, vóór de regel van de bron: de financiën zijn DUO, maar zonder bestanden met een eigen versie.
-_VERSIE_PER_DATASET: dict[str, Callable[[list[Mapping]], dict]] = {"financien": _editie, "unl:wopi": _editie}
+_VERSIE_PER_DATASET: dict[str, Callable[[list[Mapping]], dict]] = {
+    "financien": _editie,
+    "unl:wopi": _editie,
+    # DUO's indicatoren per instelling (jaardocument mbo, #1537): een editie per jaar, geen bestand in de catalogus.
+    "duo:mbo_indicatoren": _editie,
+}
 
 
 def _http(url: object) -> str | None:

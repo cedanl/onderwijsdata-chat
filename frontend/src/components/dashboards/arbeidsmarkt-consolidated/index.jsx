@@ -8,12 +8,16 @@ import {
   DashboardSources, bronnenVan, bronBadge, buildSupplyDemandData, WeggelatenNoot, OndergrensCategorieen,
   NietGeladen, DeelLading, gatenVan, VacatureBron, MatchDuiding, cbsBron, jarenTekst, fmt,
   MatchVerhoudingChart, MatchWeggelaten, MATCH_OORDEEL, MATCH_LABELS, MATCH_GRAFIEK_VANAF,
+  heeftRoa, heeftPrognose, heeftVacatureaanbod,
+  DashboardSamenvatting, Inhoudsopgave, SECTIE, samenvattingArbeidsmarkt,
 } from '../shared/index'
 import { AANSLUITING_ARBEIDSMARKT } from '../../../dashboardNamen'
 
 // Van /api/dashboard/regio toont dit dashboard alleen de vacatures (CBS 83599NED, #1225) en de ROA-onderdelen en
 // -bronnen; de DUO-gaten en -bronnen daarvan horen bij mijn instelling.
 const REGIO_BRONNEN = ['CBS', 'ROA']
+const AANBOD_EN_VRAAG = 'Aanbod en vraag'
+const ARBEIDSMARKTPOSITIE = 'Arbeidsmarktpositie'
 
 function MatchTegels({ entries, dark }) {
   return (
@@ -36,15 +40,18 @@ function MatchTegels({ entries, dark }) {
 // zonder verhoudingen (een oudere payload) blijven het tegels. Een sector zonder label staat met zijn reden eronder
 // (`weggelaten`, #952: te weinig gediplomeerden, geen bedrijfstak in de koppeltabel); een payload zonder redenen noemt
 // de koppeling.
-export function MatchScoreSection({ matchScore, verhouding, weggelaten, duiding, dark }) {
-  if (!matchScore) return null
+// Of de sectie rendert: minstens één sector met een label (voor de inhoudsopgave, #1539).
+export const heeftMatch = matchScore => Object.values(matchScore || {}).some(v => v != null)
+
+// `sectieId`: het doel in de inhoudsopgave (#1539); de miniatuur in de galerij geeft het niet mee.
+export function MatchScoreSection({ matchScore, verhouding, weggelaten, duiding, dark, sectieId }) {
+  if (!heeftMatch(matchScore)) return null
   const entries = Object.entries(matchScore).filter(([, v]) => v != null)
-  if (entries.length === 0) return null
   const zonderScore = Object.keys(matchScore).filter(s => matchScore[s] == null).map(s => SECTOR_LABELS[s] || s)
   const alsGrafiek = entries.length >= MATCH_GRAFIEK_VANAF && entries.some(([s]) => typeof verhouding?.[s] === 'number')
   return (
     <>
-      <SectionHeader title={AANSLUITING_ARBEIDSMARKT} subtitle="Indicatie per sector: aandeel in de vacatures tegenover aandeel in de gediplomeerden" />
+      <SectionHeader id={sectieId} title={AANSLUITING_ARBEIDSMARKT} subtitle="Indicatie per sector: aandeel in de vacatures tegenover aandeel in de gediplomeerden" />
       {duiding && <VacatureBron periode={duiding.vacatures?.periode} voorlopig={duiding.vacatures?.voorlopig} gemiddelde ouderdomMaanden={duiding.peildatum_ouderdom_maanden} verouderd={duiding.verouderd} />}
       {alsGrafiek
         ? <MatchVerhoudingChart matchScore={matchScore} verhouding={verhouding} drempel={duiding?.drempel} dark={dark} />
@@ -132,18 +139,31 @@ export function InlineDashboardArbeidsmarkt({ instelling }) {
   const bronnen = bronnenVan([matchData, { bronnen: bronnenVan([regioData], REGIO_BRONNEN) }])
   // Provincie en haar herkomst uit dezelfde payload (#904): de match zodra die er is, anders de regio.
   const plaats = matchData?.provincie ? matchData : regioData
+  const samenvatting = useMemo(() => samenvattingArbeidsmarkt(matchData, regioData), [matchData, regioData])
+  // De inhoudsopgave (#1539): de zes secties, elk alleen als ze rendert. De ROA-secties en de vacatures komen uit de
+  // regiolading: hun links staan er zodra die er is.
+  const secties = [
+    { id: SECTIE.aansluiting, titel: AANSLUITING_ARBEIDSMARKT, toon: heeftMatch(matchData?.match_score) },
+    { id: SECTIE.aanbod, titel: AANBOD_EN_VRAAG, toon: buildSupplyDemandData(matchData?.gediplomeerden_per_sector, matchData?.vacatures_per_sector) != null },
+    { id: SECTIE.arbeidsmarktpositie, titel: ARBEIDSMARKTPOSITIE, toon: Object.keys(matchData?.roa_per_niveau || {}).length > 0 },
+    { id: SECTIE.roa, titel: 'Landelijk referentiekader (ROA)', toon: heeftRoa(regioData) },
+    { id: SECTIE.prognose, titel: 'Arbeidsmarktprognose tot 2030 (ROA)', toon: heeftPrognose(regioData) },
+    { id: SECTIE.vacatures, titel: 'Vacatureaanbod in de provincie', toon: heeftVacatureaanbod(regioData) },
+  ]
 
   return (
     <DashboardShell instelling={instelling} loading={loading} data={matchData} error={error} onOpnieuw={opnieuw}>
       <div className="dashboard-content" style={{ padding: 24 }}>
         <RegioBadges instelling={instelling} provincie={plaats?.provincie} herkomst={plaats?.provincie_herkomst} arbeidsmarktregio={matchData?.arbeidsmarktregio || regioData?.arbeidsmarktregio} vacatures bron={bronBadge(bronnen)} />
         <NietGeladen onderdelen={gaten} onOpnieuw={allesOpnieuw} />
+        <DashboardSamenvatting zinnen={samenvatting} />
+        <Inhoudsopgave secties={secties} />
 
-        <MatchScoreSection matchScore={matchData?.match_score} verhouding={matchData?.match_verhouding} weggelaten={matchData?.match_weggelaten} duiding={matchData?.match_duiding} dark={dark} />
+        <MatchScoreSection matchScore={matchData?.match_score} verhouding={matchData?.match_verhouding} weggelaten={matchData?.match_weggelaten} duiding={matchData?.match_duiding} dark={dark} sectieId={SECTIE.aansluiting} />
 
         {/* De korte afdruk (#1540): gediplomeerden en vacatures per sector, met kop, bronregel en noten. */}
         <Kort>
-          <SectionHeader title="Aanbod en vraag" subtitle="Gediplomeerden tegenover de vacatures in de bedrijfstakken van hun sector" />
+          <SectionHeader id={SECTIE.aanbod} title={AANBOD_EN_VRAAG} subtitle="Gediplomeerden tegenover de vacatures in de bedrijfstakken van hun sector" />
           <SupplyDemandChart
             gediplomeerdenPerSector={matchData?.gediplomeerden_per_sector}
             vacaturesPerSector={matchData?.vacatures_per_sector}
@@ -153,13 +173,13 @@ export function InlineDashboardArbeidsmarkt({ instelling }) {
           />
         </Kort>
 
-        <SectionHeader title="Arbeidsmarktpositie" subtitle="ROA-indicatoren per opleidingsniveau" />
+        <SectionHeader id={SECTIE.arbeidsmarktpositie} title={ARBEIDSMARKTPOSITIE} subtitle="ROA-indicatoren per opleidingsniveau" />
         <RoaNiveauTable roaPerNiveau={matchData?.roa_per_niveau} dark={dark} />
 
         <DeelLading titel="Vacatures en prognoses in de regio" loading={regio.loading} error={regio.error} onOpnieuw={regio.opnieuw} hoogte={480}>
-          <RoaSection data={regioData} dark={dark} />
-          <PrognoseSection data={regioData} />
-          <VacatureSection data={regioData} provincie={regioData?.provincie} dark={dark} />
+          <RoaSection data={regioData} dark={dark} sectieId={SECTIE.roa} />
+          <PrognoseSection data={regioData} sectieId={SECTIE.prognose} />
+          <VacatureSection data={regioData} provincie={regioData?.provincie} dark={dark} sectieId={SECTIE.vacatures} />
         </DeelLading>
 
         <DashboardSources sources={bronnen} />

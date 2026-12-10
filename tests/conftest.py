@@ -233,6 +233,7 @@ def duo_fixtures(monkeypatch):
     import data.dashboard
     import data.instellingen
     from scripts.duo_testfixtures import MAP, bestandsnaam
+    from tools import mbo_indicatoren
 
     tekst = json.loads((MAP / "tekstkolommen.json").read_text())
 
@@ -250,6 +251,11 @@ def duo_fixtures(monkeypatch):
                 functie.cache_clear()
 
     monkeypatch.setattr(duo, "load", load)
+    # DUO's indicatoren per instelling (het jaardocument op Mijn instelling, #1537) komen niet uit de DUO-portal maar van
+    # duo.nl: zonder netwerk een lege editie, dus geen jaardocument en geen gat. tests/test_dashboard_jaardocument.py
+    # zet de nagebouwde editie 2026.
+    leeg = mbo_indicatoren.Editie(2026, mbo_indicatoren.PAGINA, None, {}, {}, {})
+    monkeypatch.setattr(mbo_indicatoren, "editie", lambda: leeg)
     wis_caches()
     yield
     wis_caches()

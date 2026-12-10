@@ -115,7 +115,7 @@ def test_een_onbekende_instelling_is_niet_gevonden():
 
 
 def test_zonder_naam_geen_lading(monkeypatch):
-    monkeypatch.setattr(dashboard, "load_dashboard_rendement", lambda naam: pytest.fail("geen lading zonder naam"))
+    monkeypatch.setattr(dashboard, "load_cohortrendement", lambda naam: pytest.fail("geen lading zonder naam"))
 
     assert "Geef de mbo-instelling" in get_rendement_mbo("  ")
 
@@ -137,7 +137,7 @@ def test_de_storing_komt_ook_via_dispatch_als_foutmelding(monkeypatch):
     def storing(instelling):
         raise dashboard.BronNietBeschikbaar
 
-    monkeypatch.setattr(dashboard, "load_dashboard_rendement", storing)
+    monkeypatch.setattr(dashboard, "load_cohortrendement", storing)
 
     uit, figuur = tools.dispatch(TOOL_GET_RENDEMENT_MBO, {"instelling": _CURIO})
 
@@ -200,7 +200,7 @@ def test_de_bronregel_noemt_de_versie_van_elk_bestand(monkeypatch):
         "instromende-mbo-studenten": "versie van 03-04-2026",
     }
     bronnen = [{**b, "peilmoment": versies[b["dataset"]]} for b in geladen["bronnen"]]
-    monkeypatch.setattr(dashboard, "load_dashboard_rendement", lambda naam: {**geladen, "bronnen": bronnen})
+    monkeypatch.setattr(dashboard, "load_cohortrendement", lambda naam: {**geladen, "bronnen": bronnen})
 
     (regel,) = bronnen_van([(TOOL_GET_RENDEMENT_MBO, get_rendement_mbo(_CURIO))])
 

@@ -47,8 +47,9 @@ const iconGender = (color) => (
   <svg viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
 )
 
-// `c`: useRegioComputed van dezelfde payload.
-export function Kerncijfers({ data, instelling, c }) {
+// `c`: useRegioComputed van dezelfde payload. `sectieId`: het doel in de inhoudsopgave (#1507); de miniatuur geeft het
+// niet mee, zodat het id één keer op de pagina staat.
+export function Kerncijfers({ data, instelling, c, sectieId }) {
   const bm = c.bm || {}
   const { perioden } = c
   // Onderdrukte cellen per reeks en jaar (#902): een getal daarover is "ten minste".
@@ -70,7 +71,7 @@ export function Kerncijfers({ data, instelling, c }) {
   // De kop noemt de vergelijkingsgroep met regio, aantal, type en een eventuele terugval met reden (#926).
   return (
     <>
-      <SectionHeader title="Kerncijfers" subtitle={bm.label ? `${instelling} tegenover ${bm.label}` : `${instelling} — in één oogopslag`} />
+      <SectionHeader id={sectieId} title="Kerncijfers" subtitle={bm.label ? `${instelling} tegenover ${bm.label}` : `${instelling} — in één oogopslag`} />
       <div className="kpi-grid">
         {c.lastInges && (
           <SamenvattingTile

@@ -484,7 +484,8 @@ alleen als vo-context voor vervolgonderwijs: bij een vraag die de vo-context ope
 DUO publiceert elk voorjaar de indicatoren van het geïntegreerd jaardocument mbo
 (`…/images/{editie}-indicatoren-per-instelling.xlsx`, vindbaar via
 [indicatoren.jsp](https://duo.nl/open_onderwijsdata/middelbaar-beroepsonderwijs/indicatoren/indicatoren.jsp)). In de
-chat via `get_mbo_indicatoren`, alleen voor mbo-instellingen.
+chat via `get_mbo_indicatoren`, alleen voor mbo-instellingen; op het dashboard Mijn instelling als drie tegels uit
+dezelfde functie (`jaardocument` van `/api/dashboard/rendement`, zie [Dashboards](dashboards.md#diplomas-na-3-jaar-per-eerstejaars-mbo-en-geen-rendement-bij-hbo-en-wo)).
 - **Inhoud:** jaarresultaat, diplomaresultaat en het percentage nieuwe vsv'ers, drie schooljaren, elk naast de waarde
   van de vergelijkingsgroep: alle roc's (ROC) of alle beroepscolleges (BER), een gewogen gemiddelde op
   deelnemersaantallen. De code rondt af op één decimaal en berekent het verschil in procentpunt.

@@ -110,7 +110,13 @@ function GeslachtKpis({ pctVrouw, vrouw, man, fiveYearChange, lastJaar }) {
   )
 }
 
-export function GenderSection({ data, instelling, dark }) {
+// Of de sectie rendert: met een percentage vrouw of een trend van minstens twee jaren (voor de inhoudsopgave, #1507).
+export function heeftGender(data) {
+  if (!data) return false
+  return pctVrouwFromGeslacht(data.geslacht ?? {}) != null || buildTrendLineData(data.geslacht_trend ?? null, data.perioden?.ingeschrevenen) != null
+}
+
+export function GenderSection({ data, instelling, dark, sectieId }) {
   const { tick, grid } = darkColors(dark)
 
   const computed = useMemo(() => {
@@ -166,7 +172,7 @@ export function GenderSection({ data, instelling, dark }) {
 
   return (
     <>
-      <SectionHeader title="Gender en diversiteit" subtitle={`Verdeling vrouw/man — ${instelling}`} />
+      <SectionHeader id={sectieId} title="Gender en diversiteit" subtitle={`Verdeling vrouw/man — ${instelling}`} />
       <GeslachtKpis pctVrouw={pctVrouw} vrouw={vrouw} man={man} fiveYearChange={fiveYearChange} lastJaar={jaarLabel(data?.laatste_jaar, data?.perioden?.ingeschrevenen)} />
 
       {trendLineData && (

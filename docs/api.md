@@ -180,7 +180,7 @@ beurt niets meer, tot de client een nieuwe action stuurt.
 | `GET` | `/api/instellingen` | Lijst van onderwijsinstellingen, optioneel gefilterd op `type` (query param, komma-gescheiden) |
 | `GET` | `/api/dashboard/regio` | Dashboard-regiogegevens voor een instelling (`instelling` param) |
 | `GET` | `/api/dashboard/nationaal` | Dashboard-nationale gegevens voor een instelling (`instelling` param) |
-| `GET` | `/api/dashboard/rendement` | Dashboard-rendementsgegevens voor een instelling (`instelling` param) |
+| `GET` | `/api/dashboard/rendement` | Dashboard-rendementsgegevens voor een instelling (`instelling` param); bij het mbo ook `jaardocument` (jaarresultaat, diplomaresultaat en nieuwe vsv'ers van DUO) |
 | `GET` | `/api/dashboard/arbeidsmarktmatch` | Dashboard-arbeidsmarktmatch voor een instelling (`instelling` param) |
 | `GET` | `/api/dashboard/financien` | Financiën van het bestuur van een instelling, uit DUO's verantwoording uit XBRL (`instelling` param) |
 | `GET` | `/api/dashboard/personeel` | Personeel (fte zonder GEZO) van een universiteit uit WOPI (`instelling` param); alleen met `ENABLE_WO_PERSONEEL` |
