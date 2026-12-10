@@ -9,8 +9,9 @@ import { SectionHeader, fmt, fmtProcent, Sparkline, JaarNoot, eerstejaarsNoot, g
 const aantalInstellingen = n => `${n} ${n === 1 ? 'instelling' : 'instellingen'}`
 
 // `regioReden`: waarom er geen gemiddelde staat (te weinig peers met cijfers, #1007); dan staat de reden op de plek
-// van het getal.
-function SamenvattingTile({ label, eigenWaarde, regioWaarde, regioLabel, regioReden, sparkValues, color, icon, suffix, ondergrens, regioOndergrens, noot, nootId, opmaak = fmt }) {
+// van het getal. `delta`: de verandering ten opzichte van vorig jaar; die stond in de sectietegels, die weg zijn
+// omdat ze dezelfde getallen herhaalden (#1509).
+function SamenvattingTile({ label, eigenWaarde, delta = null, regioWaarde, regioLabel, regioReden, sparkValues, color, icon, suffix, ondergrens, regioOndergrens, noot, nootId, opmaak = fmt }) {
   return (
     <div className="kpi-card">
       <div className="kpi-card-header">
@@ -18,6 +19,7 @@ function SamenvattingTile({ label, eigenWaarde, regioWaarde, regioLabel, regioRe
         <div className="kpi-icon" style={{ background: `${color}18` }}>{icon}</div>
       </div>
       <div className="kpi-value"><TenMinste actief={ondergrens} />{opmaak(eigenWaarde)}{suffix}</div>
+      {delta != null && <div className={`kpi-trend ${delta >= 0 ? 'up' : 'down'}`}>{delta >= 0 ? '↑' : '↓'} {fmt(Math.abs(delta))} ten opzichte van vorig jaar</div>}
       {regioWaarde != null && (
         <div className="kpi-trend" style={{ color: 'var(--gray-500)' }}>
           {regioLabel}: <TenMinste actief={regioOndergrens} />{opmaak(regioWaarde)}
@@ -74,6 +76,7 @@ export function Kerncijfers({ data, instelling, c }) {
           <SamenvattingTile
             label={`Ingeschrevenen ${jaarLabel(c.lastInges[0], perioden?.ingeschrevenen)}`}
             eigenWaarde={c.lastInges[1]}
+            delta={c.ingesDelta}
             regioWaarde={gemiddelde('ingeschrevenen', bmInges)}
             regioLabel={gemLabel('ingeschrevenen', bmIngesJaar)}
             regioReden={reden('ingeschrevenen')}
@@ -88,6 +91,7 @@ export function Kerncijfers({ data, instelling, c }) {
           <SamenvattingTile
             label={`Eerstejaars ${jaarLabel(c.lastEj[0], perioden?.eerstejaars)}`}
             eigenWaarde={c.lastEj[1]}
+            delta={c.ejDelta}
             regioWaarde={gemiddelde('eerstejaars', bmEj)}
             regioLabel={gemLabel('eerstejaars', bmEjJaar)}
             regioReden={reden('eerstejaars')}
@@ -103,6 +107,7 @@ export function Kerncijfers({ data, instelling, c }) {
           <SamenvattingTile
             label={`Gediplomeerden ${jaarLabel(c.lastDipl[0], perioden?.gediplomeerden)}`}
             eigenWaarde={c.lastDipl[1]}
+            delta={c.diplDelta}
             regioWaarde={gemiddelde('gediplomeerden', bmDipl)}
             regioLabel={gemLabel('gediplomeerden', bmDiplJaar)}
             regioReden={reden('gediplomeerden')}

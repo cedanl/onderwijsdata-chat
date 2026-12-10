@@ -18,7 +18,7 @@ op `true` staat (standaard uit in de code; op test en playground staat hij aan, 
 
 | Dashboard in de UI | Eindpunten | Inhoud |
 |--------------------|------------|--------|
-| **Mijn instelling** | `/api/dashboard/regio`, `/api/dashboard/rendement`, `/api/dashboard/financien`, `/api/dashboard/personeel` | Kerncijfers, ingeschrevenen, sectoren, eerstejaars, gediplomeerden, bij ho geslacht, de regionale vergelijking en de kaart; mbo: leerwegen en ingeschrevenen per hoofdgroep, en diploma's na 3 jaar per eerstejaars; hbo en wo: een noot waarom daar geen rendement staat; de financiën van het bestuur; wo met `ENABLE_WO_PERSONEEL`: het personeel uit WOPI |
+| **Mijn instelling** | `/api/dashboard/regio`, `/api/dashboard/rendement`, `/api/dashboard/financien`, `/api/dashboard/personeel` | Kerncijfers (de enige tegels voor ingeschrevenen, eerstejaars en gediplomeerden, elk met de verandering ten opzichte van vorig jaar; de secties eronder tonen alleen het regiototaal, het geslacht en de diploma's per 100 ingeschrevenen als tegel), ingeschrevenen, sectoren, eerstejaars, gediplomeerden, bij ho geslacht, de regionale vergelijking en de kaart; mbo: leerwegen en ingeschrevenen per hoofdgroep, en diploma's na 3 jaar per eerstejaars; hbo en wo: een noot waarom daar geen rendement staat, en met de Studiekeuzedatabase (`STUDIEKEUZEDATABASE_API_KEY`) een verwijzing naar het dashboard Opleidingen voor het diplomarendement per opleiding; de financiën van het bestuur; wo met `ENABLE_WO_PERSONEEL`: het personeel uit WOPI |
 | **Arbeidsmarkt** | `/api/dashboard/arbeidsmarktmatch`, `/api/dashboard/regio` | Gediplomeerden tegen vacatures per sector, de matchscore, ROA (schoolverlaters en prognoses per opleidingsniveau) en de vacatures in de provincie |
 | **Landelijk** | `/api/dashboard/nationaal` | Positie per sector, marktaandeel, trend van de eigen sectoren en de ranking van alle instellingen van hetzelfde type; bij het mbo heten de koppen naar de leerwegen ("Positie per leerweg", "Marktaandeel per leerweg", "Eigen leerwegen over tijd"), bij hbo en wo naar de sectoren |
 | **Opleidingen** (alleen met de sleutel van LCSK) | `/api/dashboard/opleidingen` | Hbo en wo: per opleiding en vorm het NSE-oordeel, doorstroom, diplomarendement en numerus fixus naast het landelijke cijfer van LCSK (ook de landelijke doorstroom), met een zoekveld en een vaste kop en eerste kolom, de NSE-thema's, de arbeidsmarkt van de opleidingsrichting met het ROA-opleidingstype en de numerus-fixuslijst; zie [Opleidingen](#opleidingen-studiekeuzedatabase) |
@@ -253,7 +253,9 @@ tegel onder de naam van wat hij telt, hbo en wo krijgen geen tegel tot er een ec
   diploma's zijn niet die van dit cohort. De payload draagt de naam, de termijn, de definitie, wat niet meetelt en wat
   wel (`definitie`, `_RENDEMENT_MBO`); het dashboard toont dat boven de cijfers, zoals het definitieblok en
   "Niet meegeteld" in het rapport. Wat niet meetelt, staat in de teldefinities van DUO en de domeinregel
-  `mbo-instroom-mbo`; `tests/test_dashboard_rendement.py` leest het na.
+  `mbo-instroom-mbo`; `tests/test_dashboard_rendement.py` leest het na. De tabel "Eerstejaars en diploma's per cohort"
+  zet per cohort alle diploma's van de instelling in het jaar 3, 4 en 5 jaar later, niet die van het cohort; onder elk
+  getal staat het diplomajaar. Een later jaar kan dus lager zijn, en hetzelfde diplomajaar staat bij meer cohorten.
 - **Eén regel** (`_rendement`): de instelling en elke peer gaan door dezelfde functie, over dezelfde cohorten (alle jaren
   van de eerstejaars waarvan DUO het diplomajaar + 3 al publiceert). Elk cohort krijgt een verhouding of een reden in
   `weggelaten` (de instelling) of `peers_weggelaten` (per peer): geen eerstejaars, geen diploma's bekend, of meer
@@ -274,7 +276,9 @@ tegel onder de naam van wat hij telt, hbo en wo krijgen geen tegel tot er een ec
   degrees en eerdere cohorten, de eerstejaars van `p02ho1ejrs` geen hbo-masters en niemand die eerder in het ho stond;
   live kwam de verhouding tot 2,45 en viel elk cohort af. Of de naam in het ho staat, zegt `p01hoinges`; dat bestand
   draagt geen getal en staat niet in het bronblok (`bronnen` is leeg). Het rendement per sector en de ho-peerberekening
-  zijn weg.
+  zijn weg. Staat de Studiekeuzedatabase aan (`bronnen.studiekeuze` van `/api/config`), dan wijst het blok naar het
+  dashboard Opleidingen met de instelling (`/dashboards?id=__builtin_opleidingen__&instelling=…`): daar staat het
+  diplomarendement per opleiding uit LCSK, een andere maat dan een rendement per instelling.
 - **In de chat**: de tool `get_rendement_mbo` vraagt dezelfde lader en geeft dezelfde verhoudingen, definitie,
   het regiogemiddelde en het bronblok, zonder de peers zelf (zie [Tools](tools.md#get_rendement_mbo)).
 

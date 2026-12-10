@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { createElement, act } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
-  aantalBronnen, bronnenLijst, bronnamen, heeftGelicentieerd, onderwijsdata, opsomming, zetBronnenLijst, useBronnenLijst,
+  aantalBronnen, bronNaam, bronnenLijst, bronnamen, heeftGelicentieerd, onderwijsdata, opsomming, zetBronnenLijst, useBronnenLijst,
 } from '../bronnenLijst'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -84,6 +84,12 @@ describe('helpers voor open data en de teller (#1010)', () => {
 })
 
 describe('de lijst staat één keer in de bron', () => {
+  it('bronNaam geeft de naam uit de lijst, ook voor een bron die niet aan staat', () => {
+    expect(bronNaam('lcsk')).toBe('de Studiekeuzedatabase (LCSK)')
+    expect(bronNaam('wetten')).toBe('wetten.nl (collegegeld)')
+    expect(bronNaam('bestaat-niet')).toBe('')
+  })
+
   it('alleen bronnenLijst.js noemt de Studiekeuzedatabase (LCSK) en wetten.nl (collegegeld)', () => {
     const src = join(__dirname, '..')
     const files = readdirSync(src, { recursive: true })

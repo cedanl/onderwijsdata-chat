@@ -136,13 +136,14 @@ describe('"ten minste" en decimalen (#951)', () => {
     const totaal = tegels.find(t => t.startsWith('Regiototaal'))
     expect(totaal).toContain('ten minste 72.104')
     expect(totaal).toContain('Curio en 6 andere mbo-instellingen in provincie Noord-Brabant')
-    expect(tegels.find(t => t.startsWith('Ingeschrevenen'))).not.toContain('ten minste')
+    // De eigen ingeschrevenen staan alleen in de Kerncijfers (#1509).
+    expect(tegels.find(t => t.startsWith('Ingeschrevenen'))).toBeUndefined()
   })
 
-  it('de eigen ingeschrevenen krijgen hetzelfde label als in de kerncijfers', () => {
+  it('een lege cel in de eigen reeks maakt het totaal "ten minste"', () => {
     render(createElement(DemografieKpis, { ...basis, onderdrukt: { 2025: 2 } }))
 
-    expect(container.querySelectorAll('.kpi-ondergrens')).toHaveLength(2) // eigen en totaal
+    expect(container.querySelectorAll('.kpi-ondergrens')).toHaveLength(1) // het totaal; de eigen tegel is weg (#1509)
   })
 
   it('een aandeel heeft altijd één decimaal', () => {

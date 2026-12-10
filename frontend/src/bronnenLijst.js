@@ -33,6 +33,10 @@ export function bronnenLijst(bronnen) {
   return Object.freeze(BRONNEN.filter(b => !b.alleenMet || aan[b.alleenMet] === true))
 }
 
+// De naam van één bron op haar sleutel, voor een tekst die een bron noemt buiten de opsomming (de verwijzing naar het
+// dashboard Opleidingen op Mijn instelling): zo staat de naam alleen hier.
+export const bronNaam = sleutel => BRONNEN.find(b => b.sleutel === sleutel)?.naam ?? ''
+
 // "CBS, DUO en RIO".
 export const opsomming = namen => (namen.length < 2 ? (namen[0] ?? '') : `${namen.slice(0, -1).join(', ')} en ${namen.at(-1)}`)
 
