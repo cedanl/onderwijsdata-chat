@@ -31,3 +31,20 @@ export function focusEerste(...kiezers) {
   }
   return false
 }
+
+// Een knop die naar een andere pagina leidt, verdwijnt met zijn pagina; zonder doel viel de focus dan op <body>
+// (#1532, "Probeer de chat →"). Eén regel: zo'n knop zet vóór het navigeren een doel, en de nieuwe pagina zet de focus
+// daar bij het laden, één keer. Een navigatie zonder doel (het menu, wiens link blijft staan) en een herlaadbeurt
+// laten de focus waar hij is. Het doel leeft alleen in het geheugen, dus nooit na een herlaadbeurt.
+let focusNaWissel = null
+
+export function zetFocusNaWissel(...kiezers) {
+  focusNaWissel = kiezers
+}
+
+// De kiezers van het doel, of null; daarna is het doel weg.
+export function neemFocusNaWissel() {
+  const kiezers = focusNaWissel
+  focusNaWissel = null
+  return kiezers
+}

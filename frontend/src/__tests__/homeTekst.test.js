@@ -7,6 +7,7 @@ import { MemoryRouter } from 'react-router-dom'
 import HomePage from '../pages/HomePage'
 import { HOME_TEKST, doelgroepVan } from '../homeTekst'
 import { bronnenLijst, zetBronnenLijst } from '../bronnenLijst'
+import { neemFocusNaWissel } from '../focusNa'
 
 vi.mock('../api', () => ({ fetchCatalogCounts: () => new Promise(() => {}) }))
 
@@ -177,5 +178,16 @@ describe('jargon op de homepage (#1148)', () => {
     const teksten = [...b.kop(lijst), b.intro(lijst), b.voordelenTitel, b.cta(lijst),
       ...b.voordelen(lijst).flatMap(v => [v.title, v.desc])]
     for (const t of teksten) expect(t).not.toMatch(JARGON)
+  })
+})
+
+// #1532: de knoppen naar de chat verdwijnen met de homepagina; ze geven de chat het invoerveld als focusdoel mee.
+describe('de knoppen naar de chat (#1532)', () => {
+  it.each(['Probeer de chat →', 'Start de chat →'])('%s zet het invoerveld als focusdoel', async naam => {
+    await render('')
+    neemFocusNaWissel()
+    const knop = [...container.querySelectorAll('button')].find(b => b.textContent === naam)
+    await act(async () => { knop.click() })
+    expect(neemFocusNaWissel()).toEqual(['.chat-input', '.chat-main h1'])
   })
 })
