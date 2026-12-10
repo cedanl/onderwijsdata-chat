@@ -214,17 +214,19 @@ describe('landelijk: populatie en bron per type (#919, #928)', () => {
     positie_populatie: { zorg: n - 1 }, populatie: { soort, n }, bronnen: [bron],
   })
 
-  for (const [type, soort, n, populatie, bron] of [
-    ['ho', 'hbo', 36, 'alle 36 hogescholen (hbo)', P01],
-    ['ho', 'wo', 18, 'alle 18 universiteiten (wo)', P01],
-    ['mbo', 'mbo', 54, 'alle 54 mbo-instellingen', MBO_STUDENTEN],
+  // #1506: het mbo deelt in in leerwegen, het hbo en wo in sectoren; de ondertitel noemt er één.
+  for (const [type, soort, n, populatie, bron, eenheid] of [
+    ['ho', 'hbo', 36, 'alle 36 hogescholen (hbo)', P01, 'sector'],
+    ['ho', 'wo', 18, 'alle 18 universiteiten (wo)', P01, 'sector'],
+    ['mbo', 'mbo', 54, 'alle 54 mbo-instellingen', MBO_STUDENTEN, 'leerweg'],
   ]) {
     it(`toont voor ${soort} de populatie in beide ondertitels, de positie met populatie en de bron uit de payload`, async () => {
       await render(createElement(InlineDashboardNationaal, { instelling: 'X' }), { '/api/dashboard/nationaal': PAYLOAD(type, soort, n, bron) })
 
       const tekst = container.textContent
       expect(tekst).toContain(`Totaal ingeschrevenen — ${populatie}`)
-      expect(tekst).toContain(`Ranking binnen ${populatie} per sector/leerweg`)
+      expect(tekst).toContain(`Ranking binnen ${populatie} per ${eenheid}`)
+      expect(tekst).not.toContain('sector/leerweg')
       expect(tekst).toContain(`1e van ${n - 1} ${soort}`)
       expect(tekst).not.toContain('hbo + wo')
       const links = footer()
@@ -236,10 +238,10 @@ describe('landelijk: populatie en bron per type (#919, #928)', () => {
   }
 
   // #950: het marktaandeel rekent over het totaal van het eigen type; de pagina noemt die noemer.
-  for (const [type, soort, populatie, studenten] of [
-    ['ho', 'hbo', 'alle hogescholen (hbo)', 'alle hbo-studenten'],
-    ['ho', 'wo', 'alle universiteiten (wo)', 'alle wo-studenten'],
-    ['mbo', 'mbo', 'alle mbo-instellingen', 'alle mbo-studenten'],
+  for (const [type, soort, populatie, studenten, eenheid] of [
+    ['ho', 'hbo', 'alle hogescholen (hbo)', 'alle hbo-studenten', 'sector'],
+    ['ho', 'wo', 'alle universiteiten (wo)', 'alle wo-studenten', 'sector'],
+    ['mbo', 'mbo', 'alle mbo-instellingen', 'alle mbo-studenten', 'leerweg'],
   ]) {
     it(`noemt voor ${soort} de populatie van het marktaandeel`, async () => {
       const payload = {
@@ -250,8 +252,8 @@ describe('landelijk: populatie en bron per type (#919, #928)', () => {
       await render(createElement(InlineDashboardNationaal, { instelling: 'X' }), { '/api/dashboard/nationaal': payload })
 
       const tekst = container.textContent
-      expect(tekst).toContain(`Aandeel in het landelijke totaal van ${populatie} per sector`)
-      expect(tekst).toContain(`Aandeel van ${studenten} per sector, 2025`)
+      expect(tekst).toContain(`Aandeel in het landelijke totaal van ${populatie} per ${eenheid}`)
+      expect(tekst).toContain(`Aandeel van ${studenten} per ${eenheid}, 2025`)
       expect(tekst).not.toContain('Percentage van landelijk totaal')
     })
   }
