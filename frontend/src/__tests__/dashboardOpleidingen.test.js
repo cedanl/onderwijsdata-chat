@@ -7,12 +7,14 @@ import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
 import { createElement, act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import payloads from './fixtures/dashboardOpleidingen.json'
 
 const api = vi.hoisted(() => ({ fetchDashboardData: vi.fn(), fetchWorkbooks: vi.fn(async () => []) }))
 vi.mock('../api', async importOriginal => ({ ...(await importOriginal()), ...api }))
 
-import { InlineDashboardOpleidingen, sorteerOpleidingen, nseOnderschrift } from '../components/dashboards/opleidingen/index'
+import { InlineDashboardOpleidingen, sorteerOpleidingen, filterOpleidingen, nseOnderschrift } from '../components/dashboards/opleidingen/index'
 import { DashboardMiniatuur } from '../components/dashboards/miniatuur'
 import { DashboardLadingen } from '../components/dashboards/shared/hooks'
 import DashboardPage, { vasteDashboards, OPLEIDINGEN_NIET_HIER } from '../pages/DashboardPage'
@@ -54,6 +56,8 @@ async function dashboard(payload) {
 const tabel = naam => container.querySelector(`.tabel-scroll[aria-label="${naam}"] table`)
 const rijen = naam => [...tabel(naam).querySelectorAll('tbody tr')]
 const cellen = tr => [...tr.querySelectorAll('td')].map(td => td.textContent)
+// De naamcel noemt de vorm eronder (#1525): de naam is de eerste tekst, de vorm de regel eronder.
+const naam = tr => tr.querySelector('td').firstChild.textContent
 const kolom = naam => [...tabel(naam).querySelectorAll('thead th')].map(th => th.textContent.replace(/ [▲▼]$/, ''))
 
 describe('de opleidingentabel', () => {
@@ -62,27 +66,30 @@ describe('de opleidingentabel', () => {
     expect(api.fetchDashboardData.mock.calls[0][0]).toBe('/api/dashboard/opleidingen')
     expect(kolom('Opleidingen')).toEqual([
       'Opleiding', 'CROHO', 'Graad', 'Vorm', 'Plaats', 'NSE-oordeel', 'NSE landelijk',
-      'Doorstroom jaar 2', 'Diplomarendement', 'Rendement landelijk', 'Numerus fixus',
+      'Doorstroom jaar 2', 'Doorstroom landelijk', 'Diplomarendement', 'Rendement landelijk', 'Numerus fixus',
     ])
-    const ict = rijen('Opleidingen').map(cellen).find(c => c[0] === 'ICT' && c[3] === 'voltijd')
+    const ict = rijen('Opleidingen').map(cellen).find(c => c[0] === 'ICTvoltijd' && c[3] === 'voltijd')
     expect(ict.slice(1, 7)).toEqual(['30020', 'Bachelor', 'voltijd', 'Utrecht', '3,61n = 120', '3,53'])
     expect(ict[7]).toBe('70,0%')
-    expect(ict[9]).toBe('50,0%')
-    expect(ict[10]).toBe('nee')
+    expect(ict[8]).toBe('75,5%') // de landelijke doorstroom van dezelfde studie en vorm (#1523)
+    expect(ict[10]).toBe('50,0%')
+    expect(ict[11]).toBe('nee')
     // Aantallen studenten en eerstejaars staan op Mijn instelling (DUO), niet hier (#878).
     expect(kolom('Opleidingen')).not.toContain('Studenten')
   })
 
   it('zegt "geen cijfer" bij een leeg vak, nooit 0', async () => {
     await dashboard(payloads.hbo)
-    const deeltijd = rijen('Opleidingen').find(tr => cellen(tr)[0] === 'ICT' && cellen(tr)[3] === 'deeltijd')
-    const [doorstroom, rendement] = [...deeltijd.querySelectorAll('td')].slice(7, 9)
+    const deeltijd = rijen('Opleidingen').find(tr => naam(tr) === 'ICT' && cellen(tr)[3] === 'deeltijd')
+    const tds = [...deeltijd.querySelectorAll('td')]
+    const [doorstroom, rendement] = [tds[7], tds[9]]
     for (const td of [doorstroom, rendement]) {
       expect(td.textContent).toBe('—geen cijfer')
       expect(td.querySelector('.sr-only').textContent).toBe('geen cijfer')
     }
-    // Het landelijke rendement staat er wel, en de HU is daar de enige aanbieder.
-    expect(cellen(deeltijd)[9]).toBe('50,0%enige aanbieder')
+    // Het landelijke rendement en de landelijke doorstroom staan er wel, en de HU is daar de enige aanbieder.
+    expect(cellen(deeltijd)[10]).toBe('50,0%enige aanbieder')
+    expect(cellen(deeltijd)[8]).toBe('75,5%enige aanbieder')
   })
 
   it('noemt een oordeel op minder dan 30 respondenten onzeker, in woorden en niet als kleur', async () => {
@@ -106,10 +113,10 @@ describe('de opleidingentabel', () => {
     expect(sorteerbaar).toEqual(['Opleiding', 'Graad', 'Vorm', 'Plaats'])
     const kop = tabel('Opleidingen').querySelector('thead th')
     expect(kop.getAttribute('aria-sort')).toBe('ascending')
-    expect(rijen('Opleidingen').map(tr => cellen(tr)[0])).toEqual(['ICT', 'ICT', 'Verpleegkunde'])
+    expect(rijen('Opleidingen').map(naam)).toEqual(['ICT', 'ICT', 'Verpleegkunde'])
     await act(async () => { kop.querySelector('button').click() })
     expect(kop.getAttribute('aria-sort')).toBe('descending')
-    expect(rijen('Opleidingen').map(tr => cellen(tr)[0])).toEqual(['Verpleegkunde', 'ICT', 'ICT'])
+    expect(rijen('Opleidingen').map(naam)).toEqual(['Verpleegkunde', 'ICT', 'ICT'])
   })
 
   it('sorteert binnen een kolom verder op naam, plaats en vorm', () => {
@@ -121,6 +128,110 @@ describe('de opleidingentabel', () => {
     expect(sorteerOpleidingen(r).map(x => `${x.opleiding} ${x.plaats}`)).toEqual(['A Amersfoort', 'A Zwolle', 'B Utrecht'])
     expect(sorteerOpleidingen(r, 'graad').map(x => x.graad + x.opleiding)).toEqual(['BachelorA', 'MasterA', 'MasterB'])
     expect(sorteerOpleidingen(r, 'plaats', false).map(x => x.plaats)).toEqual(['Zwolle', 'Utrecht', 'Amersfoort'])
+  })
+})
+
+// #1524: een zoekveld boven de tabel; het laat rijen weg en verandert de sortering niet.
+describe('zoeken in de opleidingentabel (#1524)', () => {
+  const VERPLEEG = [
+    { opleiding: 'Opleiding tot Verpleegkundige', croho: 34560, vorm: 'voltijd', plaats: 'Utrecht', graad: 'Bachelor' },
+    { opleiding: 'Opleiding tot Verpleegkundige', croho: 34560, vorm: 'deeltijd', plaats: 'Utrecht', graad: 'Bachelor' },
+    { opleiding: 'Opleiding tot Verpleegkundige', croho: 34560, vorm: 'duaal', plaats: 'Utrecht', graad: 'Bachelor' },
+  ]
+  const ANDERE = [
+    { opleiding: 'ICT', croho: 30020, vorm: 'voltijd', plaats: 'Utrecht', graad: 'Bachelor' },
+    { opleiding: 'Bedrijfskunde', croho: 34035, vorm: 'voltijd', plaats: 'Amersfoort', graad: 'Bachelor' },
+  ]
+  const ALLE = [...ANDERE, ...VERPLEEG]
+
+  async function typ(tekst) {
+    const veld = container.querySelector('input[type="search"]')
+    const zet = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set
+    await act(async () => {
+      zet.call(veld, tekst)
+      veld.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+  }
+
+  it('vindt een deel van de naam, zonder op hoofdletters te letten, in alle vormen', () => {
+    expect(filterOpleidingen(ALLE, 'verpleeg')).toEqual(VERPLEEG)
+    expect(filterOpleidingen(ALLE, 'VERPLEEGKUNDIGE ')).toEqual(VERPLEEG)
+  })
+
+  it('vindt de CROHO-code, ook een deel ervan', () => {
+    expect(filterOpleidingen(ALLE, '34560')).toEqual(VERPLEEG)
+    expect(filterOpleidingen(ALLE, '34').map(r => r.croho)).toEqual([34035, 34560, 34560, 34560])
+  })
+
+  it('een leeg veld is alles', () => {
+    expect(filterOpleidingen(ALLE, '')).toEqual(ALLE)
+    expect(filterOpleidingen(ALLE, '   ')).toEqual(ALLE)
+    expect(filterOpleidingen(undefined, 'x')).toEqual([])
+  })
+
+  it('verandert de volgorde niet: de overgebleven rijen staan zoals sorteerOpleidingen ze zet', () => {
+    for (const [kolom, op] of [['opleiding', true], ['plaats', false], ['vorm', true]]) {
+      const gesorteerd = sorteerOpleidingen(ALLE, kolom, op)
+      const gevonden = filterOpleidingen(gesorteerd, 'o')
+      expect(gevonden).toEqual(gesorteerd.filter(r => gevonden.includes(r)))
+    }
+  })
+
+  it('heeft een benoemd zoekveld boven de tabel; de telling volgt het filter', async () => {
+    await dashboard(payloads.hbo)
+    const veld = container.querySelector('input[type="search"]')
+    expect(container.querySelector(`label[for="${veld.id}"]`).textContent).toBe('Zoek een opleiding')
+    const kaart = tabel('Opleidingen').closest('.chart-card')
+    expect(kaart.textContent).toContain('3 opleidingsvormen')
+    await typ('verpleeg')
+    expect(rijen('Opleidingen').map(naam)).toEqual(['Verpleegkunde'])
+    expect(kaart.textContent).toContain('1 van 3 opleidingsvormen')
+    await typ('')
+    expect(rijen('Opleidingen').map(naam)).toEqual(['ICT', 'ICT', 'Verpleegkunde'])
+  })
+
+  it('houdt de gekozen sortering vast tijdens het zoeken', async () => {
+    await dashboard(payloads.hbo)
+    // Op vorm, twee keer geklikt: aflopend, dus voltijd voor deeltijd.
+    const vorm = () => [...tabel('Opleidingen').querySelectorAll('thead th')].find(th => th.textContent.startsWith('Vorm'))
+    await act(async () => { vorm().querySelector('button').click() })
+    await act(async () => { vorm().querySelector('button').click() })
+    await typ('ict')
+    expect(rijen('Opleidingen').map(tr => cellen(tr)[3])).toEqual(['voltijd', 'deeltijd'])
+    expect(vorm().getAttribute('aria-sort')).toBe('descending')
+  })
+
+  it('zegt het als niets gevonden is', async () => {
+    await dashboard(payloads.hbo)
+    await typ('sterrenkunde')
+    expect(tabel('Opleidingen')).toBeNull()
+    expect(container.querySelector('[role="status"]').textContent).toMatch(/Geen opleidingen gevonden/)
+  })
+})
+
+// #1525: in de Opleidingentabel blijven kop en naam staan; de naamcel noemt de vorm. Alleen in deze tabel.
+describe('vaste kop en eerste kolom (#1525)', () => {
+  it('geeft alleen de hoofdtabel de vaste scrollbox, en de naamcel de vorm', async () => {
+    await dashboard(payloads.hbo)
+    const box = tabel('Opleidingen').parentElement
+    expect(box.className).toBe('tabel-scroll tabel-scroll--vast')
+    expect(box.getAttribute('tabindex')).toBe('0')
+    expect(box.getAttribute('aria-label')).toBe('Opleidingen')
+    for (const andere of ['Arbeidsmarkt van de opleidingsrichting', "NSE-thema's per opleidingsvorm"]) {
+      expect(tabel(andere).parentElement.className).toBe('tabel-scroll')
+    }
+    const rij = rijen('Opleidingen').find(tr => naam(tr) === 'ICT' && cellen(tr)[3] === 'deeltijd')
+    expect(cellen(rij)[0]).toBe('ICTdeeltijd')
+  })
+
+  it('zet kop en eerste kolom vast in styles.css, en op papier weer los', () => {
+    const css = readFileSync(join(__dirname, '..', 'styles.css'), 'utf8')
+    expect(css).toMatch(/\.tabel-scroll--vast \{[^}]*max-height: 70vh;[^}]*overflow: auto;/)
+    expect(css).toMatch(/\.tabel-scroll--vast thead th \{[^}]*position: sticky;[^}]*top: 0;[^}]*background: var\(--white\)/)
+    expect(css).toMatch(/\.tabel-scroll--vast tbody td:first-child \{[^}]*position: sticky;[^}]*left: 0;[^}]*background: var\(--white\)/)
+    const print = css.slice(css.indexOf('@media print {'))
+    expect(print).toMatch(/\.dashboard-content \.tabel-scroll--vast \{[^}]*max-height: none;/)
+    expect(print).toMatch(/\.dashboard-content \.tabel-scroll--vast :is\(thead th, tbody td:first-child\) \{[^}]*position: static;/)
   })
 })
 

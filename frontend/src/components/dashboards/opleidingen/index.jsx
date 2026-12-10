@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import TabelScroll from '../../TabelScroll'
 import {
   useOpleidingenDashboardData, DashboardShell, SectionHeader, ChartCard, DashboardSources, bronnenVan, fmt, fmtProcent,
@@ -7,7 +7,8 @@ import {
 // Het dashboard Opleidingen (#957): per opleiding van een hogeschool of universiteit de cijfers uit de
 // Studiekeuzedatabase van LCSK (/api/dashboard/opleidingen, data/dashboard_opleidingen.py). De backend rekent; hier
 // staat alleen hoe het eruitziet. Geen rangorde (art. 5 van de leveringsvoorwaarden): de tabel sorteert alleen op
-// naam, graad, vorm en plaats, en een cijfer naast landelijk krijgt geen label en geen kleur als oordeel.
+// naam, graad, vorm en plaats, en een cijfer naast landelijk krijgt geen label en geen kleur als oordeel. Het zoekveld
+// (#1524) laat rijen weg, maar verandert de volgorde niet.
 
 const NOOT = { fontSize: '12.5px', color: 'var(--muted-text)', margin: '0 0 12px' }
 const TABEL = { width: '100%', borderCollapse: 'collapse', fontSize: '.85rem' }
@@ -34,6 +35,15 @@ export function sorteerOpleidingen(rijen, kolom = 'opleiding', oplopend = true) 
     }
     return 0
   })
+}
+
+// Het zoekveld (#1524): een deel van de naam of de CROHO-code, hoofdletters maken niet uit; leeg is alles. Alleen
+// weglaten, nooit herordenen: de rijen blijven in de volgorde waarin ze binnenkomen (na sorteerOpleidingen).
+export function filterOpleidingen(rijen, zoek) {
+  const term = String(zoek ?? '').trim().toLocaleLowerCase('nl')
+  if (!term) return rijen || []
+  return (rijen || []).filter(r =>
+    String(r.opleiding ?? '').toLocaleLowerCase('nl').includes(term) || String(r.croho ?? '').includes(term))
 }
 
 // Een leeg vak is leeg in de bron: geen cijfer, nooit 0. Zichtbaar een streepje, voor de schermlezer de woorden.
@@ -119,19 +129,44 @@ export function OpleidingenKerncijfers({ data }) {
   )
 }
 
+function Zoekveld({ zoek, onZoek }) {
+  const id = useId()
+  return (
+    <div className="wb-gallery-search db-zoekveld">
+      <label htmlFor={id} className="wb-gallery-search-label">Zoek een opleiding</label>
+      <input
+        id={id}
+        type="search"
+        className="wb-gallery-search-input"
+        placeholder="Naam of CROHO-code"
+        autoComplete="off"
+        value={zoek}
+        onChange={e => onZoek(e.target.value)}
+      />
+    </div>
+  )
+}
+
 function OpleidingenTabel({ rijen, uitleg }) {
   const [sortering, setSortering] = useState({ kolom: 'opleiding', oplopend: true })
+  const [zoek, setZoek] = useState('')
   const gesorteerd = useMemo(
     () => sorteerOpleidingen(rijen, sortering.kolom, sortering.oplopend),
     [rijen, sortering],
   )
+  const getoond = useMemo(() => filterOpleidingen(gesorteerd, zoek), [gesorteerd, zoek])
   const sorteer = kolom => setSortering(s => ({ kolom, oplopend: s.kolom === kolom ? !s.oplopend : true }))
   if (!rijen?.length) return null
   const kop = { sortering, onSorteer: sorteer }
+  const telling = getoond.length === rijen.length
+    ? `${fmt(rijen.length)} opleidingsvormen, op naam`
+    : `${fmt(getoond.length)} van ${fmt(rijen.length)} opleidingsvormen, op naam`
   return (
-    <ChartCard title="Opleidingen" subtitle={`${fmt(rijen.length)} opleidingsvormen, op naam`}>
+    <ChartCard title="Opleidingen" subtitle={telling}>
       <Uitleg uitleg={uitleg} sleutels={['volgorde', 'nse', 'themas', 'landelijk', 'doorstroom', 'diplomarendement', 'aantallen', 'leeg']} />
-      <TabelScroll label="Opleidingen" style={TABEL}>
+      <Zoekveld zoek={zoek} onZoek={setZoek} />
+      {!getoond.length && <p role="status" style={NOOT}>Geen opleidingen gevonden voor &ldquo;{zoek.trim()}&rdquo;.</p>}
+      {getoond.length > 0 && <TabelScroll label="Opleidingen" vast style={TABEL}>
         <caption className="sr-only">Opleidingen van de instelling per vorm, met het landelijke cijfer ernaast</caption>
         <thead>
           <tr>
@@ -143,15 +178,16 @@ function OpleidingenTabel({ rijen, uitleg }) {
             <th scope="col" style={KOP_GETAL}>NSE-oordeel</th>
             <th scope="col" style={KOP_GETAL}>NSE landelijk</th>
             <th scope="col" style={KOP_GETAL}>Doorstroom jaar 2</th>
+            <th scope="col" style={KOP_GETAL}>Doorstroom landelijk</th>
             <th scope="col" style={KOP_GETAL}>Diplomarendement</th>
             <th scope="col" style={KOP_GETAL}>Rendement landelijk</th>
             <th scope="col" style={KOP_GETAL}>Numerus fixus</th>
           </tr>
         </thead>
         <tbody>
-          {gesorteerd.map((r, i) => (
+          {getoond.map((r, i) => (
             <tr key={`${r.croho}-${r.plaats}-${r.vorm}-${i}`} style={RIJ}>
-              <td style={CEL}>{r.opleiding}</td>
+              <td style={CEL}>{r.opleiding}<div style={KLEIN}>{r.vorm}</div></td>
               <td style={CEL}>{r.croho}</td>
               <td style={CEL}>{r.graad}</td>
               <td style={CEL}>{r.vorm}</td>
@@ -159,6 +195,7 @@ function OpleidingenTabel({ rijen, uitleg }) {
               <NseCel rij={r} />
               <LandelijkCel waarde={oordeelTekst(r.nse_oordeel_landelijk)} enige={r.aanbieders_landelijk === 1} />
               <td style={GETAL}><Waarde tekst={procentTekst(r.doorstroom_jaar2_pct)} /></td>
+              <LandelijkCel waarde={procentTekst(r.doorstroom_jaar2_pct_landelijk)} enige={r.aanbieders_landelijk === 1} />
               <td style={GETAL}><Waarde tekst={procentTekst(r.diploma_opleiding_pct)} /></td>
               <LandelijkCel waarde={procentTekst(r.diploma_opleiding_pct_landelijk)} enige={r.aanbieders_landelijk === 1} />
               <td style={GETAL}>
@@ -168,7 +205,7 @@ function OpleidingenTabel({ rijen, uitleg }) {
             </tr>
           ))}
         </tbody>
-      </TabelScroll>
+      </TabelScroll>}
     </ChartCard>
   )
 }

@@ -9,6 +9,13 @@ import { jaarLabel } from '../../../schooljaar'
 
 const sectorNaam = s => SECTOR_LABELS[s] || s
 
+// Het mbo deelt in in leerwegen (BOL, BBL), het hbo en wo in sectoren (#1506): de koppen noemen wat er staat.
+export function indelingNationaal(populatie) {
+  return populatie?.soort === 'mbo'
+    ? { enkel: 'leerweg', meer: 'leerwegen', kop: 'Leerweg' }
+    : { enkel: 'sector', meer: 'sectoren', kop: 'Sector' }
+}
+
 // De noemer van het marktaandeel in woorden (#950): de landelijke sectortotalen lopen over het eigen type, dus een
 // universiteit heeft een aandeel in "alle wo-studenten". Zonder type (een oudere payload) de algemene vorm.
 export function studentenTekst(populatie) {
@@ -160,13 +167,13 @@ export function buildEigenSectorenTrendData(eigenSectoren, soort) {
   }
 }
 
-function EigenSectorenTrendChart({ eigenSectoren, soort, dark }) {
+function EigenSectorenTrendChart({ eigenSectoren, soort, indeling, dark }) {
   const chartData = useMemo(() => buildEigenSectorenTrendData(eigenSectoren, soort), [eigenSectoren, soort])
 
   if (!chartData) return null
   const { tick, grid, label } = darkColors(dark)
   return (
-    <ChartCard title="Eigen sectoren over tijd" subtitle="Ingeschrevenen per sector/leerweg">
+    <ChartCard title={`Eigen ${indeling.meer} over tijd`} subtitle={`Ingeschrevenen per ${indeling.enkel}`}>
       <Grafiek soort="line" data={chartData} hoogte={280} options={{
           responsive: true, maintainAspectRatio: false,
           plugins: {
@@ -185,7 +192,7 @@ function EigenSectorenTrendChart({ eigenSectoren, soort, dark }) {
 
 // Een eigen naam: MarktaandeelChart in shared/ is de marktpositie per instelling in de regio (#907).
 // De noemer is het totaal van het eigen type (#950): "aandeel van alle wo-studenten in Recht".
-function MarktaandeelPerSectorChart({ eigenSectoren, sectorenLandelijk, populatie, soort, dark }) {
+function MarktaandeelPerSectorChart({ eigenSectoren, sectorenLandelijk, populatie, soort, indeling, dark }) {
   const uitkomst = useMemo(
     () => buildMarktaandeelPerSector(eigenSectoren, sectorenLandelijk, populatie),
     [eigenSectoren, sectorenLandelijk, populatie],
@@ -196,10 +203,10 @@ function MarktaandeelPerSectorChart({ eigenSectoren, sectorenLandelijk, populati
   const jaar = jaarLabel(uitkomst.jaar, soort)
   const studenten = studentenTekst(populatie)
   return (
-    <ChartCard title="Marktaandeel per sector" subtitle={`Aandeel van ${studenten} per sector, ${jaar}`}>
+    <ChartCard title={`Marktaandeel per ${indeling.enkel}`} subtitle={`Aandeel van ${studenten} per ${indeling.enkel}, ${jaar}`}>
       {/* Elke sector zijn naam op de as (categorieTicks, zonder autoSkip) en 44 px per sector: op 390 px sloeg
           Chart.js anders de helft over, en "Gedrag en maatschappij" breekt in twee regels. */}
-      <Grafiek soort="bar" categorie="Sector" hoogte={staafHoogte(chartData.labels, { perRij: 44, kader: 0 })} options={{
+      <Grafiek soort="bar" categorie={indeling.kop} hoogte={staafHoogte(chartData.labels, { perRij: 44, kader: 0 })} options={{
           ...baseOpts,
           plugins: {
             ...baseOpts.plugins,
@@ -220,6 +227,7 @@ export function InlineDashboardNationaal({ instelling }) {
   const dark = useDarkMode()
   const populatie = populatieTekst(data?.populatie)
   const bronnen = bronnenVan([data])
+  const indeling = indelingNationaal(data?.populatie)
 
   return (
     <DashboardShell instelling={instelling} loading={loading} data={data} error={error} onOpnieuw={opnieuw}>
@@ -231,18 +239,18 @@ export function InlineDashboardNationaal({ instelling }) {
         </div>
         <LandelijkDefinitie landelijk={data?.landelijk} />
 
-        <SectionHeader title="Positie per sector" subtitle={`Ranking binnen ${populatie} per sector/leerweg`} />
+        <SectionHeader title={`Positie per ${indeling.enkel}`} subtitle={`Ranking binnen ${populatie} per ${indeling.enkel}`} />
         <PositieKpis data={data} />
 
-        <SectionHeader title="Marktaandeel" subtitle={`Aandeel in het landelijke totaal van ${populatieTekst({ soort: data?.populatie?.soort })} per sector`} />
-        <MarktaandeelPerSectorChart eigenSectoren={data?.eigen_sectoren} sectorenLandelijk={data?.sectoren_landelijk} populatie={data?.populatie} soort={data?.perioden?.ingeschrevenen} dark={dark} />
+        <SectionHeader title="Marktaandeel" subtitle={`Aandeel in het landelijke totaal van ${populatieTekst({ soort: data?.populatie?.soort })} per ${indeling.enkel}`} />
+        <MarktaandeelPerSectorChart eigenSectoren={data?.eigen_sectoren} sectorenLandelijk={data?.sectoren_landelijk} populatie={data?.populatie} soort={data?.perioden?.ingeschrevenen} indeling={indeling} dark={dark} />
         <OndergrensNoot reeksen={[
           ...sectorReeksen(data?.onderdrukt?.sectoren_landelijk).map(r => ({ ...r, label: `Landelijk ${r.label}` })),
           ...sectorReeksen(data?.onderdrukt?.eigen_sectoren).map(r => ({ ...r, label: `Eigen ${r.label}` })),
         ]} />
 
-        <SectionHeader title="Trend" subtitle="Ingeschrevenen per sector over tijd" />
-        <EigenSectorenTrendChart eigenSectoren={data?.eigen_sectoren} soort={data?.perioden?.ingeschrevenen} dark={dark} />
+        <SectionHeader title="Trend" subtitle={`Ingeschrevenen per ${indeling.enkel} over tijd`} />
+        <EigenSectorenTrendChart eigenSectoren={data?.eigen_sectoren} soort={data?.perioden?.ingeschrevenen} indeling={indeling} dark={dark} />
 
         <SectionHeader title="Ranking" subtitle="Top instellingen naar totaal ingeschrevenen" />
         <RankingTable alleInstellingen={data?.alle_instellingen} instelling={instelling} populatie={populatie} dark={dark} />

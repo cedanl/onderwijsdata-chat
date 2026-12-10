@@ -171,6 +171,7 @@ def _per_studie(export: skdb.Export, studiecodes: set[int]) -> dict[tuple[int, s
 def _opleidingsrij(rij: dict, landelijk: dict) -> dict:
     uit = {veld: rij[veld] for veld in (*KOLOMMEN, *THEMANAMEN)}
     uit["diploma_opleiding_pct_landelijk"] = landelijk.get("diploma_opleiding_pct")
+    uit["doorstroom_jaar2_pct_landelijk"] = landelijk.get("doorstroom_jaar2_pct")
     uit["aanbieders_landelijk"] = landelijk.get("aantal_opleidingen")
     return studiekeuze.met_onzekerheid(uit)
 

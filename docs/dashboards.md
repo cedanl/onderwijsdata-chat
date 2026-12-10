@@ -20,8 +20,8 @@ op `true` staat (standaard uit in de code; op test en playground staat hij aan, 
 |--------------------|------------|--------|
 | **Mijn instelling** | `/api/dashboard/regio`, `/api/dashboard/rendement`, `/api/dashboard/financien`, `/api/dashboard/personeel` | Kerncijfers, ingeschrevenen, sectoren, eerstejaars, gediplomeerden, bij ho geslacht, de regionale vergelijking en de kaart; mbo: leerwegen en ingeschrevenen per hoofdgroep, en diploma's na 3 jaar per eerstejaars; hbo en wo: een noot waarom daar geen rendement staat; de financiën van het bestuur; wo met `ENABLE_WO_PERSONEEL`: het personeel uit WOPI |
 | **Arbeidsmarkt** | `/api/dashboard/arbeidsmarktmatch`, `/api/dashboard/regio` | Gediplomeerden tegen vacatures per sector, de matchscore, ROA (schoolverlaters en prognoses per opleidingsniveau) en de vacatures in de provincie |
-| **Landelijk** | `/api/dashboard/nationaal` | Positie per sector, marktaandeel, trend van de eigen sectoren en de ranking van alle instellingen van hetzelfde type |
-| **Opleidingen** (alleen met de sleutel van LCSK) | `/api/dashboard/opleidingen` | Hbo en wo: per opleiding en vorm het NSE-oordeel, doorstroom, diplomarendement en numerus fixus naast het landelijke cijfer van LCSK, de NSE-thema's, de arbeidsmarkt van de opleidingsrichting met het ROA-opleidingstype en de numerus-fixuslijst; zie [Opleidingen](#opleidingen-studiekeuzedatabase) |
+| **Landelijk** | `/api/dashboard/nationaal` | Positie per sector, marktaandeel, trend van de eigen sectoren en de ranking van alle instellingen van hetzelfde type; bij het mbo heten de koppen naar de leerwegen ("Positie per leerweg", "Marktaandeel per leerweg", "Eigen leerwegen over tijd"), bij hbo en wo naar de sectoren |
+| **Opleidingen** (alleen met de sleutel van LCSK) | `/api/dashboard/opleidingen` | Hbo en wo: per opleiding en vorm het NSE-oordeel, doorstroom, diplomarendement en numerus fixus naast het landelijke cijfer van LCSK (ook de landelijke doorstroom), met een zoekveld en een vaste kop en eerste kolom, de NSE-thema's, de arbeidsmarkt van de opleidingsrichting met het ROA-opleidingstype en de numerus-fixuslijst; zie [Opleidingen](#opleidingen-studiekeuzedatabase) |
 
 **Bronnen.** De dashboards rekenen met DUO (open onderwijsdata per instelling, en de financiële verantwoording per
 bestuur), CBS-tabel 83599NED (openstaande vacatures per kwartaal, per provincie en bedrijfstak, licentie CC BY 4.0;
@@ -500,12 +500,18 @@ hieronder wat voor het dashboard geldt.
 **Wat het toont:**
 
 - **Opleidingen** (tabel): naam, CROHO, graad, vorm, plaats, het NSE-oordeel met het aantal
-  respondenten, het landelijke NSE-oordeel, doorstroom naar jaar 2, diplomarendement, het landelijke rendement en
-  numerus fixus (capaciteit van het nieuwste studiejaar). Landelijk is het cijfer dat LCSK berekent voor dezelfde
+  respondenten, het landelijke NSE-oordeel, doorstroom naar jaar 2, de landelijke doorstroom
+  (`doorstroom_jaar2_pct_landelijk`), diplomarendement, het landelijke rendement en numerus fixus (capaciteit van het
+  nieuwste studiejaar). Onder de naam staat de vorm, zodat de vaste eerste kolom de vormen van één opleiding uit elkaar
+  houdt. Landelijk is het cijfer dat LCSK berekent voor dezelfde
   landelijke studie in dezelfde vorm over alle instellingen (`studievormen`), geen gemiddelde van de rijen; is de
   instelling de enige aanbieder (`aanbieders_landelijk` 1), dan staat dat erbij. Aantallen studenten en eerstejaars
   staan er niet in: daarvoor is DUO leidend, en die staan op Mijn instelling; de uitleg `aantallen`
-  zegt dat.
+  zegt dat. Een zoekveld boven de tabel zoekt op een deel van de naam of de CROHO-code (hoofdletters maken niet uit);
+  het laat rijen weg maar verandert de volgorde niet, en de telling boven de tabel noemt hoeveel er overblijven. Het
+  zoekveld werkt alleen op deze tabel, niet op de arbeidsmarkt of de numerus-fixuslijst. De tabel scrolt in een box
+  van hoogstens 70% van het venster, met de kolomkoppen en de eerste kolom (opleiding en vorm) vast; op papier plakt
+  niets en loopt de tabel over meer pagina's.
 - **NSE-thema's** per vorm, achter een uitklap: de tien thema's van `skdb.NSE_THEMAS`, met het aantal respondenten van
   het algemeen oordeel. Het aantal per thema is onbekend; de uitleg `themas` zegt dat.
 - **Arbeidsmarkt van de opleidingsrichting**: per opleiding (CROHO-code) de SOI-rubriek, het mediane bruto
@@ -522,7 +528,7 @@ hieronder wat voor het dashboard geldt.
 **Verantwoording (art. 5 van de leveringsvoorwaarden van LCSK):**
 
 - **Geen rangorde:** de opleidingen staan op naam (dan plaats en vorm). In de tabel kan de gebruiker sorteren op naam,
-  graad, vorm en plaats, niet op een cijfer. Het dashboard rangschikt geen opleidingen of instellingen, maakt geen
+  graad, vorm en plaats, niet op een cijfer, en met het zoekveld rijen weglaten zonder de volgorde te veranderen. Het dashboard rangschikt geen opleidingen of instellingen, maakt geen
   samengestelde score en geeft geen label "boven" of "onder landelijk" en geen kleur als oordeel: het eigen en het
   landelijke cijfer staan naast elkaar.
 - **Selectie:** alle opleidingen van de instelling in de export, ook zonder cijfers. Er wordt niets weggelaten om de
@@ -546,7 +552,7 @@ hieronder wat voor het dashboard geldt.
 **Payload** (`/api/dashboard/opleidingen`): `instelling`, `gevonden`, `type` (hbo, wo of mbo), `brin`, `melding` (mbo,
 niet in de export, of buiten het DUO-register), `jaren` (`nse`, `1cijferho`), `min_respondenten`, `themas` (veld en naam), `uitleg`,
 `opleidingen` (de velden van `KOLOMMEN` in `data/dashboard_opleidingen.py`, de thema's, `nse_onzeker`,
-`diploma_opleiding_pct_landelijk`, `aanbieders_landelijk`), `arbeidsmarkt`, `numerus_fixus`, `aantallen` en `bronnen`.
+`diploma_opleiding_pct_landelijk`, `doorstroom_jaar2_pct_landelijk`, `aanbieders_landelijk`), `arbeidsmarkt`, `numerus_fixus`, `aantallen` en `bronnen`.
 Een onbekende naam geeft `gevonden: false` met `beschikbare_instellingen`, zoals Mijn instelling. De tests staan in
 `tests/test_dashboard_opleidingen.py` (op de synthetische `onderwijsbronnen.skdb.proefbestand`, nooit echte data of een
 sleutel) en `frontend/src/__tests__/dashboardOpleidingen.test.js`, met een fixture die de backendtest gelijk houdt.
