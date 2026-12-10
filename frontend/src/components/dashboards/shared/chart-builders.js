@@ -37,6 +37,27 @@ export function buildSupplyDemandData(gediplomeerdenPerSector, vacaturesPerSecto
   }
 }
 
+// Het deel van een gedeelde bedrijfstak (#455, #1541): een bedrijfstak bij k sectoren telt per sector voor 1/k mee.
+export function deelWoord(aantal) {
+  return { 2: 'de helft', 3: 'een derde', 4: 'een kwart' }[aantal] ?? `1/${aantal}`
+}
+
+// De toelichting van de waardentabel van "Gediplomeerden en vacatures per sector" (Grafiek `toelichting`): per sector de
+// bedrijfstakken die hij deelt, met het deel en de andere sectoren, uit `gedeelde_bedrijfstakken` van de payload
+// ("G Handel: de helft, gedeeld met Techniek"). Null als geen sector een bedrijfstak deelt.
+export function gedeeldeBedrijfstakkenToelichting(gedeeld) {
+  const label = s => SECTOR_LABELS[s] || s
+  const perLabel = Object.fromEntries(
+    Object.entries(gedeeld || {})
+      .filter(([, lijst]) => lijst?.length)
+      .map(([sector, lijst]) => [
+        label(sector),
+        lijst.map(d => `${d.bedrijfstak}: ${deelWoord(d.aantal_sectoren)}, gedeeld met ${d.gedeeld_met.map(label).join(', ')}`).join('; '),
+      ]),
+  )
+  return Object.keys(perLabel).length ? { kolom: 'Gedeelde bedrijfstakken', perLabel } : null
+}
+
 export function sortedEntries(dict) {
   if (!dict) return []
   return Object.entries(dict).sort((a, b) => a[0] - b[0])

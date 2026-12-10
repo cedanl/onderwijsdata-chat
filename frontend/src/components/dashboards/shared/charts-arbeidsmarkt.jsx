@@ -4,120 +4,10 @@ import { useDarkMode } from './hooks'
 import { fmt } from './getal'
 import { SectionHeader, ChartCard, ROA_AIS, roaEditie, roaSis } from './shell'
 import { Grafiek } from './grafiek'
-import { darkColors, horizontalBarOpts, oordeelKleur, TIK_LIGGEND, categorieTicks, staafHoogte, SECTOR_LABELS, DREMPELLIJNEN } from './chart-opts'
+import { darkColors, horizontalBarOpts, oordeelKleur, TIK_LIGGEND, categorieTicks, staafHoogte } from './chart-opts'
 import { VacatureBron, cbsBron } from './vacatures'
 import { WeggelatenNoot } from './ondergrens'
-
-// ─── Arbeidsmarktmatch ───────────────────────────────────────────────────────
-// Tekst, dus 4,5:1 in beide thema's (#905): evenwicht #16A34A haalde op wit 3,3:1. Het woord staat er ook.
-export const MATCH_OORDEEL = { schaarste: 'slecht', overaanbod: 'neutraal', evenwicht: 'goed' }
-export const MATCH_LABELS = { schaarste: 'Schaarste', overaanbod: 'Overaanbod', evenwicht: 'Evenwicht' }
-// Vanaf zoveel sectoren met een score staat de match als staafgrafiek, daaronder als tegels (#949): Curio kreeg 17
-// gekleurde tegels als eerste onderdeel van het dashboard.
-export const MATCH_GRAFIEK_VANAF = 8
-// Een staaf is hoogstens zo lang (#952): één uitschieter (Tilburg University, Techniek: 52,15) maakte de rest
-// onleesbaar. De echte waarde staat in de tooltip, de waardentabel en een noot onder de grafiek.
-export const MATCH_KAP = 5
-
-const sectorNaam = s => SECTOR_LABELS[s] || s
-
-// De staven van de match (#949): per sector `match_verhouding` (vacature-aandeel gedeeld door diploma-aandeel, uit
-// data/dashboard.py), aflopend. Eén reeks per label, zodat legenda en waardentabel het label in woorden geven en de
-// kleur niet de enige drager is; een sector staat alleen in de reeks van zijn eigen label. Een sector met een label
-// maar zonder verhouding (geen gediplomeerden) staat in `zonderVerhouding`. `data` is de staaflengte, gekapt op
-// MATCH_KAP; `waarden` de echte verhouding, voor tooltip en waardentabel. `afgekapt` noemt de gekapte sectoren.
-export function buildMatchVerhoudingData(matchScore, verhouding, dark) {
-  const sectoren = Object.keys(matchScore || {}).filter(s => matchScore[s] != null)
-  const met = sectoren.filter(s => typeof verhouding?.[s] === 'number').sort((a, b) => verhouding[b] - verhouding[a])
-  if (!met.length) return null
-  return {
-    labels: met.map(sectorNaam),
-    datasets: ['schaarste', 'evenwicht', 'overaanbod'].map(score => {
-      const waarden = met.map(s => (matchScore[s] === score ? verhouding[s] : null))
-      return {
-        label: MATCH_LABELS[score],
-        data: waarden.map(v => (v == null ? null : Math.min(v, MATCH_KAP))),
-        waarden,
-        backgroundColor: oordeelKleur(MATCH_OORDEEL[score], dark),
-        borderWidth: 0,
-        borderRadius: 4,
-      }
-    }),
-    zonderVerhouding: sectoren.filter(s => !met.includes(s)).map(sectorNaam),
-    afgekapt: met.filter(s => verhouding[s] > MATCH_KAP).map(s => ({ sector: sectorNaam(s), waarde: verhouding[s] })),
-  }
-}
-
-// De drempels als waarden op de as: schaarste boven `drempel`, overaanbod onder 1 / `drempel` (_match_label).
-export function matchDrempels(drempel) {
-  return drempel > 0 ? [1 / drempel, drempel] : []
-}
-
-// Op 390 px is de as met sectornamen smal: een naam breekt af op MATCH_LABEL_BREEDTE tekens ("Ondernemerschap" past
-// nog); elke sector krijgt een eigen naam op de as en een rij voor zijn regels (staafHoogte, zoals elke liggende staaf).
-const MATCH_LABEL_BREEDTE = 15
-
-export function MatchVerhoudingChart({ matchScore, verhouding, drempel, dark }) {
-  const uitkomst = buildMatchVerhoudingData(matchScore, verhouding, dark)
-  if (!uitkomst) return null
-  const { zonderVerhouding, afgekapt, ...data } = uitkomst
-  const { tick, label } = darkColors(dark)
-  const baseOpts = horizontalBarOpts(dark)
-  const drempels = matchDrempels(drempel)
-  const grootste = Math.max(...data.datasets.flatMap(d => d.data).filter(v => v != null), ...drempels)
-  const echt = ctx => ctx.dataset.waarden?.[ctx.dataIndex] ?? ctx.raw
-  return (
-    <ChartCard
-      title="Aansluiting per sector"
-      subtitle="Vacature-aandeel gedeeld door diploma-aandeel: 1 is gelijk, hoger is meer vraag dan aanbod"
-    >
-      <Grafiek soort="bar" data={data} categorie="Sector" hoogte={staafHoogte(data.labels, { perRij: 30, kader: 110, minimum: 0, breedte: MATCH_LABEL_BREEDTE })} plugins={[DREMPELLIJNEN]} options={{
-          ...baseOpts,
-          plugins: {
-            ...baseOpts.plugins,
-            legend: { display: true, position: 'top', labels: { color: label, boxWidth: 14 } },
-            tooltip: {
-              filter: item => item.raw != null,
-              callbacks: { label: ctx => ` ${ctx.dataset.label}: ${fmt(echt(ctx))} keer` },
-            },
-            drempellijnen: { waarden: drempels, kleur: tick },
-          },
-          scales: {
-            x: {
-              ...baseOpts.scales.x,
-              stacked: true,
-              beginAtZero: true,
-              suggestedMax: Math.ceil(grootste * 1.1 * 10) / 10,
-              ...(afgekapt.length > 0 && { max: MATCH_KAP }),
-              title: { display: true, text: 'vacature-aandeel ÷ diploma-aandeel', color: tick },
-            },
-            y: { ...baseOpts.scales.y, stacked: true, ticks: { ...categorieTicks(tick, MATCH_LABEL_BREEDTE), autoSkip: false } },
-          },
-        }} />
-      {drempels.length > 0 && (
-        <p className="dashboard-noot" role="note" style={{ fontSize: '12.5px', color: 'var(--muted-text)', margin: '8px 0 0' }}>
-          Stippellijnen: de drempels. Boven {fmt(drempel)} is het schaarste, onder {fmt(Math.round(drempels[0] * 100) / 100)} overaanbod
-          (het diploma-aandeel is dan meer dan {fmt(drempel)} keer het vacature-aandeel), daartussen evenwicht.
-        </p>
-      )}
-      {afgekapt.length > 0 && (
-        <p className="dashboard-noot" role="note" style={{ fontSize: '12.5px', color: 'var(--muted-text)', margin: '8px 0 0' }}>
-          Staaf afgekapt bij {fmt(MATCH_KAP)}: {afgekapt.map(a => `${a.sector} (${fmt(a.waarde)})`).join(', ')}.
-        </p>
-      )}
-      <WeggelatenNoot namen={zonderVerhouding} reden="geen gediplomeerden om het vacature-aandeel tegen af te zetten" />
-    </ChartCard>
-  )
-}
-
-// Per reden de sectoren zonder label en verhouding (`match_weggelaten`, #952): te weinig gediplomeerden, geen
-// bedrijfstak in de koppeltabel (#1225), geen vacatures. De redenen komen uit de payload; een oudere payload zonder het
-// veld noemt niets.
-export function MatchWeggelaten({ weggelaten }) {
-  const perReden = new Map()
-  for (const [sector, reden] of Object.entries(weggelaten || {})) perReden.set(reden, [...(perReden.get(reden) || []), sectorNaam(sector)])
-  return [...perReden].map(([reden, namen]) => <WeggelatenNoot key={reden} namen={namen} reden={reden} />)
-}
+import { ROA_PER_SECTOR } from '../../../dashboardNamen'
 
 // ─── Arbeidsmarkt chart components ───────────────────────────────────────────
 
@@ -260,6 +150,91 @@ export function PrognoseSection({ data }) {
             Landelijk gemiddelde — niet specifiek voor deze instelling of regio · {roaNaam(ROA_AIS, data)}
           </div>
         </ChartCard>
+    </>
+  )
+}
+
+// ─── Het oordeel van ROA per opleidingssector (#1541) ────────────────────────
+// Het dashboard leidt zelf geen oordeel af: dit is de ITA-typering 2030 van ROA per sector en subsector, in de regio van
+// de instelling en landelijk, uit `roa_per_sector` (data/dashboard.py, _roa_per_sector). De typering staat er als woord,
+// in de kleur van haar oordeel (PrognoseWaarde, 4,5:1); een rij zonder regionaal cijfer laat de backend weg.
+
+// "arbeidsmarktregio Twente", "provincie Overijssel" of "Nederland": de regio zoals de bronregel en de kolom haar noemen.
+export function roaRegioNaam(roa) {
+  if (!roa?.regio) return null
+  return roa.regiotype === 'arbeidsmarktregio' ? `arbeidsmarktregio ${roa.regio}` : roa.regio
+}
+
+// Waarom de tabel niet de arbeidsmarktregio toont (`terugval`): ROA heeft daar geen typering per sector, of de regio van
+// de instelling is onbekend. Null zonder terugval.
+export function roaTerugvalTekst(roa) {
+  if (!roa?.terugval) return null
+  const waar = roa.arbeidsmarktregio
+    ? `ROA geeft geen typering per sector voor de arbeidsmarktregio ${roa.arbeidsmarktregio}`
+    : 'De arbeidsmarktregio van deze instelling is onbekend'
+  return roa.terugval === 'provincie'
+    ? `${waar}; de tabel toont daarom de ${roaRegioNaam(roa)}.`
+    : `${waar}, en ook niet voor de provincie; de tabel toont daarom alleen Nederland.`
+}
+
+const celStijl = { textAlign: 'center', padding: '6px 8px' }
+
+function KaleTabel({ label: _label, children, ...props }) {
+  return <table {...props}>{children}</table>
+}
+
+// `alleenKijken` (de galerijkaart): een gewone tabel, zonder de focusbare scrollbox van TabelScroll; de kaart is inert.
+export function RoaSectorSection({ data, alleenKijken = false }) {
+  const dark = useDarkMode()
+  const Tabel = alleenKijken ? KaleTabel : TabelScroll
+  const roa = data?.roa_per_sector
+  if (!roa?.rijen?.length) return null
+  const regionaal = roa.regio !== 'Nederland'
+  const regio = roaRegioNaam(roa)
+  const niveaus = [...new Set(roa.rijen.map(r => r.niveau))]
+  const terugval = roaTerugvalTekst(roa)
+  const bron = [`ROA ${ROA_AIS}`, roa.editie && `editie ${roa.editie}`].filter(Boolean).join(', ')
+  return (
+    <>
+      <SectionHeader
+        title={ROA_PER_SECTOR}
+        subtitle={`Typering van ROA per opleidingssector, ${regionaal ? `${regio} en Nederland` : 'Nederland'}`}
+      />
+      <ChartCard>
+        <p className="db-roa-bron" role="note">Bron: {bron}; regio: {regionaal ? `${regio} en Nederland` : 'Nederland'}.</p>
+        {terugval && <p className="db-roa-terugval" role="note">{terugval}</p>}
+        <Tabel label={ROA_PER_SECTOR} className="db-roa-sector" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.85rem' }}>
+          <caption className="sr-only">{`${ROA_PER_SECTOR}, ${regionaal ? `${regio} en Nederland` : 'Nederland'}`}</caption>
+          <thead>
+            <tr style={{ borderBottom: '2px solid var(--gray-200)' }}>
+              <th scope="col" style={{ textAlign: 'left', padding: '6px 8px', fontWeight: 600 }}>Opleidingssector</th>
+              {regionaal && <th scope="col" style={{ ...celStijl, fontWeight: 600 }}>{roa.regio}</th>}
+              <th scope="col" style={{ ...celStijl, fontWeight: 600 }}>Nederland</th>
+            </tr>
+          </thead>
+          {niveaus.map(niveau => (
+            <tbody key={niveau}>
+              <tr className="db-roa-niveau">
+                <th scope="colgroup" colSpan={regionaal ? 3 : 2} style={{ textAlign: 'left', padding: '10px 8px 4px', fontWeight: 700 }}>{niveau}</th>
+              </tr>
+              {roa.rijen.filter(r => r.niveau === niveau).map(rij => (
+                <tr key={rij.naam} className={rij.laag === 'subsector' ? 'db-roa-subsector' : 'db-roa-sectorrij'} style={{ borderBottom: '1px solid var(--gray-100)' }}>
+                  <th scope="row" style={{ textAlign: 'left', padding: rij.laag === 'subsector' ? '6px 8px 6px 24px' : '6px 8px', fontWeight: rij.laag === 'subsector' ? 400 : 600 }}>
+                    {rij.naam}
+                  </th>
+                  {regionaal && <td style={celStijl}><PrognoseWaarde waarde={rij.typering_regio} dark={dark} /></td>}
+                  <td style={celStijl}><PrognoseWaarde waarde={rij.typering_nederland} dark={dark} /></td>
+                </tr>
+              ))}
+            </tbody>
+          ))}
+        </Tabel>
+        <div className="db-noot">
+          Dit is het oordeel van ROA per opleidingssector, niet per instelling. ROA typeert de verwachte
+          arbeidsmarktsituatie in 2030 voor schoolverlaters, van zeer goed tot zeer slecht. Een subsector staat
+          ingesprongen onder zijn sector; een sector zonder typering in de regio staat er niet.
+        </div>
+      </ChartCard>
     </>
   )
 }

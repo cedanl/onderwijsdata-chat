@@ -55,8 +55,8 @@ const ARBEIDSMARKT_ROC = metBron({
   gediplomeerden_per_sector: perSector(i => 1900 - i * 110),
   vacatures_per_sector: perSector(i => 7600 - i * 420),
   onderdrukt: { gediplomeerden_per_sector: perSector(i => 10 + i) },
-  match_duiding: {
-    drempel: 1.2, min_gediplomeerden: 30, diplomajaren: [2023, 2024, 2025], peildatum_ouderdom_maanden: 2, verouderd: false,
+  aanbod_vraag_duiding: {
+    diplomajaren: [2023, 2024, 2025], peildatum_ouderdom_maanden: 2, verouderd: false,
     vacatures: { periode: '2025 4e kwartaal t/m 2026 3e kwartaal', kwartalen: 4, voorlopig: true },
   },
 }, 'CBS')

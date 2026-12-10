@@ -6,7 +6,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest'
 import { createElement, act } from 'react'
 import { createRoot } from 'react-dom/client'
 import dashboards from './fixtures/dashboards.json'
-import { MATCH_DUIDING } from './fixtures/matchDuiding'
+import { AANBOD_VRAAG_DUIDING } from './fixtures/aanbodVraagDuiding'
 
 vi.mock('react-chartjs-2', () => ({
   Bar: function BarStub() { return null },
@@ -22,7 +22,9 @@ vi.mock('../api', async importOriginal => ({
 
 import { NIET_GECONTROLEERD } from '../controleRegel'
 import { InlineDashboardArbeidsmarkt } from '../components/dashboards'
-import { MatchDuiding } from '../components/dashboards/shared/vacatures'
+import { KoppeltabelNoot } from '../components/dashboards/shared/vacatures'
+import { RoaSectorSection } from '../components/dashboards/shared/charts-arbeidsmarkt'
+import { ARBEIDSMARKT_MBO } from './fixtures/arbeidsmarktMbo'
 import MijnGegevensVerwijderen from '../components/MijnGegevensVerwijderen'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -74,10 +76,25 @@ describe('zinnen van hoogstens 25 woorden in vaste teksten (#1426)', () => {
     expect(NIET_GECONTROLEERD).toMatch(/^Niet gecontroleerd: of de bron zelf klopt\./)
   })
 
-  it('de noten van de matchduiding, met en zonder periode en diplomajaren', async () => {
-    for (const duiding of [MATCH_DUIDING, { ...MATCH_DUIDING, vacatures: {}, diplomajaren: [], koppeltabel: {} }]) {
-      await renderIn(createElement(MatchDuiding, { duiding }))
-      const teksten = tekstenVan(container.querySelectorAll('.db-match-duiding p, .db-match-duiding li'))
+  it('de noot over de koppeltabel, met en zonder datum', async () => {
+    const { koppeltabel } = AANBOD_VRAAG_DUIDING
+    for (const k of [koppeltabel, { ...koppeltabel, bijgewerkt: null }]) {
+      await renderIn(createElement(KoppeltabelNoot, { koppeltabel: k }))
+      const teksten = tekstenVan(container.querySelectorAll('.db-koppeltabel'))
+      expect(teksten).toHaveLength(1)
+      for (const tekst of teksten) expect(teLang(tekst)).toEqual([])
+      act(() => root.unmount())
+      container.remove()
+      root = container = undefined
+    }
+  })
+
+  it('de bronregel, de terugval en de noot van het ROA-oordeel per sector (#1541)', async () => {
+    const roa = ARBEIDSMARKT_MBO.roa_per_sector
+    for (const terugval of [null, 'provincie', 'landelijk']) {
+      const regio = { ...roa, terugval, ...(terugval === 'provincie' && { regio: 'provincie Overijssel', regiotype: 'provincie' }) }
+      await renderIn(createElement(RoaSectorSection, { data: { roa_per_sector: regio } }))
+      const teksten = tekstenVan(container.querySelectorAll('.db-roa-bron, .db-roa-terugval, .db-noot'))
       expect(teksten.length).toBeGreaterThan(1)
       for (const tekst of teksten) expect(teLang(tekst)).toEqual([])
       act(() => root.unmount())
@@ -87,7 +104,7 @@ describe('zinnen van hoogstens 25 woorden in vaste teksten (#1426)', () => {
   })
 
   it('de ondertitel van "Gediplomeerden en vacatures per sector"', async () => {
-    payloads['/api/dashboard/arbeidsmarktmatch'] = { ...dashboards.arbeidsmarktmatch, match_duiding: MATCH_DUIDING }
+    payloads['/api/dashboard/arbeidsmarktmatch'] = { ...dashboards.arbeidsmarktmatch, aanbod_vraag_duiding: AANBOD_VRAAG_DUIDING }
     payloads['/api/dashboard/regio'] = dashboards.regio
     await renderIn(createElement(InlineDashboardArbeidsmarkt, { instelling: dashboards.arbeidsmarktmatch.instelling }))
 

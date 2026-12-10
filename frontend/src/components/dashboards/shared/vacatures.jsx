@@ -1,11 +1,9 @@
 // De vacatures van de arbeidsmarktdashboards komen sinds #1225 uit CBS-tabel 83599NED: openstaande vacatures per
 // kwartaal, per provincie en per bedrijfstak (een sectie van de SBI), licentie CC BY 4.0. Tot #1225 was dat UWV Open
 // Match, een momentopname van mei 2023. Elk onderdeel dat de vacatures gebruikt, noemt bron en kwartaal uit de payload
-// en zegt "voorlopig" waar CBS dat zegt; de frontend rekent niets zelf uit. De arbeidsmarktmatch zegt daarbij wat haar
-// labels betekenen en wat ze niet zeggen; drempel, kwartalen, jaren en de koppeltabel komen uit `match_duiding`
-// (data/dashboard.py, _match_duiding).
+// en zegt "voorlopig" waar CBS dat zegt; de frontend rekent niets zelf uit. Kwartalen, jaren en de koppeltabel van de
+// grafiek gediplomeerden en vacatures per sector komen uit `aanbod_vraag_duiding` (data/dashboard.py).
 
-import { fmt } from './getal'
 import { langeDatum } from './datum'
 
 export const CBS_VACATURES = 'https://opendata.cbs.nl/#/CBS/nl/dataset/83599NED/table'
@@ -63,40 +61,16 @@ export function VacatureBron({ periode, voorlopig, gemiddelde = false, ouderdomM
   )
 }
 
-// Onder de aansluiting: bron en kwartalen, drempel, de drie labels en wat de indicatie niet zegt.
-export function MatchDuiding({ duiding }) {
-  if (!duiding) return null
-  const vacatures = duiding.vacatures || {}
-  const drempel = duiding.drempel != null ? fmt(duiding.drempel) : null
-  const jaren = jarenTekst(duiding.diplomajaren)
-  const kwartalen = vacatures.kwartalen ? `${vacatures.kwartalen} kwartalen` : 'meer kwartalen'
-  const koppeltabel = duiding.koppeltabel || {}
+// Onder de grafiek gediplomeerden en vacatures per sector: dat een vacature bij de bedrijfstak van de werkgever telt, en
+// waar de koppeling van bedrijfstakken aan sectoren vandaan komt (`aanbod_vraag_duiding.koppeltabel`, #1284). Feiten,
+// geen oordeel per sector (#1541).
+export function KoppeltabelNoot({ koppeltabel }) {
+  if (!koppeltabel) return null
   const bijgewerkt = koppeltabel.bijgewerkt ? ` (bijgewerkt op ${langeDatum(koppeltabel.bijgewerkt)})` : ''
-  const minimum = duiding.min_gediplomeerden != null ? fmt(duiding.min_gediplomeerden) : null
-  const periode = vacatures.periode ? `gemiddelde ${vacatures.periode}` : null
   return (
-    <div className="db-match-duiding dashboard-noot" role="note">
-      <p>
-        Per sector staat het aandeel in de vacatures van zijn bedrijfstakken tegenover het aandeel in de gediplomeerden
-        van deze instelling. De vacatures komen uit {cbsBron(periode, vacatures.voorlopig)}. De gediplomeerden komen uit
-        DUO, {jaren ? `gemiddeld over de diplomajaren ${jaren}` : 'gemiddeld per jaar'}. Beide aandelen gelden binnen de sectoren van deze instelling met vacaturegegevens per bedrijfstak.
-      </p>
-      {drempel && (
-        <ul>
-          <li><strong>Schaarste</strong>: het vacature-aandeel is meer dan {drempel} keer het diploma-aandeel.</li>
-          <li><strong>Overaanbod</strong>: het diploma-aandeel is meer dan {drempel} keer het vacature-aandeel.</li>
-          <li><strong>Evenwicht</strong>: geen van beide aandelen is meer dan {drempel} keer het andere.</li>
-        </ul>
-      )}
-      <p>
-        {duiding.uitleg || 'De vacatures tellen per bedrijfstak, niet per beroep: het label per sector is indicatief.'}{' '}
-        Teller en noemer verschillen: een gemiddelde voorraad vacatures over {kwartalen} in de hele provincie tegenover
-        een jaarlijkse stroom diploma&apos;s van deze ene instelling. De verhouding zegt dus niet hoeveel vacatures er
-        per gediplomeerde zijn. Een bedrijfstak die bij meer sectoren hoort, telt per sector naar rato mee. De
-        koppeltabel van bedrijfstakken en sectoren{bijgewerkt} is een indeling van deze app.
-        {koppeltabel.herkomst && ` ${koppeltabel.herkomst}`}
-        {minimum && ` Een sector met minder dan ${minimum} gediplomeerden per jaar krijgt geen label: daar verschuift één diploma de verhouding te sterk.`}
-      </p>
-    </div>
+    <p className="dashboard-noot db-koppeltabel" role="note" style={{ fontSize: '12.5px', color: 'var(--muted-text)', margin: '8px 0 0' }}>
+      Een vacature telt bij de bedrijfstak van de werkgever, niet bij het beroep. Welke bedrijfstakken bij een sector
+      horen, staat in een koppeltabel van deze app{bijgewerkt}.{koppeltabel.herkomst && ` ${koppeltabel.herkomst}`}
+    </p>
   )
 }
