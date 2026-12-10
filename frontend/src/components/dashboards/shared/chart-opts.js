@@ -162,12 +162,15 @@ export function labelRegels(label, breedte = LABEL_BREEDTE) {
 // sloeg bij veel categorieën elk tweede label over (autoSkip): Gediplomeerden vs. vacatures, Beroepencluster,
 // Rendement vergelijking, Ingeschrevenen per hoofdgroep (#951). Daarom staat autoSkip hier uit, voor elke liggende
 // staaf, en geeft staafHoogte elke categorie de ruimte voor haar regels.
+// Op papier is een grafiek breder dan op een smal scherm (#1540): afdrukUitklap.js zet dan `afdrukLabelBreedte` op de
+// grafiek, en de namen breken pas af op die breedte. `labelBreedte` zegt afdrukUitklap.js dat de as zo afbreekt.
 export function categorieTicks(kleur, breedte = LABEL_BREEDTE) {
   return {
     color: kleur,
     padding: 4,
     autoSkip: false,
-    callback(waarde) { return labelRegels(this.getLabelForValue(waarde), breedte) },
+    labelBreedte: breedte,
+    callback(waarde) { return labelRegels(this.getLabelForValue(waarde), this.chart?.afdrukLabelBreedte ?? breedte) },
   }
 }
 

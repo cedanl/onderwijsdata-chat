@@ -1,5 +1,8 @@
 import { defineConfig } from 'playwright/test'
 
+// Tegen een app die al draait, op een eigen poort (E2E_BASE_URL=http://127.0.0.1:<poort>): geen `make dev`.
+const BASE_URL = process.env.E2E_BASE_URL
+
 export default defineConfig({
   testDir: './tests/e2e',
   // Het nepmodel heeft een eigen server en config (playwright.mock.config.js, #1065).
@@ -9,11 +12,11 @@ export default defineConfig({
   retries: 0,
   workers: 1,
   use: {
-    baseURL: 'http://localhost:5173',
+    baseURL: BASE_URL || 'http://localhost:5173',
     headless: true,
     screenshot: 'only-on-failure',
   },
-  webServer: {
+  webServer: BASE_URL ? undefined : {
     command: 'make dev',
     url: 'http://localhost:5173',
     timeout: 30_000,

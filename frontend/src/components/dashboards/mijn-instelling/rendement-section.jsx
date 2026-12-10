@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import TabelScroll from '../../TabelScroll'
 import { CHART_COLORS } from '../../../constants'
-import { SectionHeader, ChartCard, Grafiek, fmt, darkColors, afgekapteAs, benchmarkColor, oordeelKleur, WeggelatenNoot } from '../shared/index'
+import { Kort, SectionHeader, ChartCard, Grafiek, fmt, darkColors, afgekapteAs, benchmarkColor, oordeelKleur, WeggelatenNoot } from '../shared/index'
 import { asJaar, jaarLabel } from '../../../schooljaar'
 import { useBronAan } from '../../../bronnenAan'
 import { bronNaam } from '../../../bronnenLijst'
@@ -241,10 +241,13 @@ export function RendementSection({ data, instelling, dark }) {
   const naam = data.definitie?.naam || DIPLOMA_COHORTEN
   return (
     <>
-      <SectionHeader title={naam} subtitle={`Een ruwe verhouding per cohort, geen cohortrendement; vergeleken met ${data.benchmark_populatie || 'de vergelijkingsgroep'}`} />
-      <RendementDefinitie definitie={data.definitie} />
-      <RendementKpis data={data} dark={dark} />
-      <div style={NOOT}><WeggelatenNoten weggelaten={data.weggelaten} jaar={j => cohortJaar(data, j)} /></div>
+      {/* De tegel van het laatste cohort, met kop, definitie en weggelaten cohorten, staat ook in de korte afdruk (#1540). */}
+      <Kort>
+        <SectionHeader title={naam} subtitle={`Een ruwe verhouding per cohort, geen cohortrendement; vergeleken met ${data.benchmark_populatie || 'de vergelijkingsgroep'}`} />
+        <RendementDefinitie definitie={data.definitie} />
+        <RendementKpis data={data} dark={dark} />
+        <div style={NOOT}><WeggelatenNoten weggelaten={data.weggelaten} jaar={j => cohortJaar(data, j)} /></div>
+      </Kort>
       <RendementTrendChart data={data} instelling={instelling} dark={dark} />
       <div style={NOOT}><WeggelatenNoten weggelaten={data.peers_weggelaten} peers label="niet in het gemiddelde van de vergelijkingsgroep" jaar={j => cohortJaar(data, j)} /></div>
       <CohortenTable data={data} dark={dark} />

@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import TabelScroll from '../../TabelScroll'
 import {
-  useNationaalDashboardData, useDarkMode, DashboardShell, SectionHeader, fmt,
+  useNationaalDashboardData, useDarkMode, DashboardShell, Kort, SectionHeader, fmt,
   SECTOR_LABELS, darkColors, horizontalBarOpts, staafHoogte, tellingAs, ChartCard, Grafiek, sectorKleuren, buildSectorTrendData,
   DashboardSources, bronnenVan, bronBadge, POPULATIE_NATIONAAL, TenMinste, OndergrensNoot, WeggelatenNoot,
 } from '../shared/index'
@@ -65,7 +65,7 @@ export function buildMarktaandeelPerSector(eigenSectoren, sectorenLandelijk, pop
 export function LandelijkDefinitie({ landelijk }) {
   if (!landelijk?.definitie) return null
   return (
-    <p className="dashboard-noot" role="note" style={{ fontSize: '12.5px', color: 'var(--muted-text)', margin: '0 0 16px' }}>
+    <p className="dashboard-noot" role="note" data-afdruk-kort="" style={{ fontSize: '12.5px', color: 'var(--muted-text)', margin: '0 0 16px' }}>
       Landelijk is hier {landelijk.definitie}. {landelijk.verschil_met_chat}
     </p>
   )
@@ -232,22 +232,25 @@ export function InlineDashboardNationaal({ instelling }) {
   return (
     <DashboardShell instelling={instelling} loading={loading} data={data} error={error} onOpnieuw={opnieuw}>
       <div className="dashboard-content" style={{ padding: 24 }}>
-        <div style={{ display: 'flex', gap: 8, marginBottom: 20, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: 8, marginBottom: 20, flexWrap: 'wrap' }} data-afdruk-kort="">
           <span className="meta-badge instelling">{instelling}</span>
           <span className="meta-badge date">Landelijk overzicht</span>
           {bronnen.length > 0 && <span className="meta-badge date">Bron: {bronBadge(bronnen)}, som per instelling</span>}
         </div>
         <LandelijkDefinitie landelijk={data?.landelijk} />
 
-        <SectionHeader title={`Positie per ${indeling.enkel}`} subtitle={`Ranking binnen ${populatie} per ${indeling.enkel}`} />
-        <PositieKpis data={data} />
+        {/* De korte afdruk (#1540): de posities en het marktaandeel per sector of leerweg, met kop en noten. */}
+        <Kort>
+          <SectionHeader title={`Positie per ${indeling.enkel}`} subtitle={`Ranking binnen ${populatie} per ${indeling.enkel}`} />
+          <PositieKpis data={data} />
 
-        <SectionHeader title="Marktaandeel" subtitle={`Aandeel in het landelijke totaal van ${populatieTekst({ soort: data?.populatie?.soort })} per ${indeling.enkel}`} />
-        <MarktaandeelPerSectorChart eigenSectoren={data?.eigen_sectoren} sectorenLandelijk={data?.sectoren_landelijk} populatie={data?.populatie} soort={data?.perioden?.ingeschrevenen} indeling={indeling} dark={dark} />
-        <OndergrensNoot reeksen={[
-          ...sectorReeksen(data?.onderdrukt?.sectoren_landelijk).map(r => ({ ...r, label: `Landelijk ${r.label}` })),
-          ...sectorReeksen(data?.onderdrukt?.eigen_sectoren).map(r => ({ ...r, label: `Eigen ${r.label}` })),
-        ]} />
+          <SectionHeader title="Marktaandeel" subtitle={`Aandeel in het landelijke totaal van ${populatieTekst({ soort: data?.populatie?.soort })} per ${indeling.enkel}`} />
+          <MarktaandeelPerSectorChart eigenSectoren={data?.eigen_sectoren} sectorenLandelijk={data?.sectoren_landelijk} populatie={data?.populatie} soort={data?.perioden?.ingeschrevenen} indeling={indeling} dark={dark} />
+          <OndergrensNoot reeksen={[
+            ...sectorReeksen(data?.onderdrukt?.sectoren_landelijk).map(r => ({ ...r, label: `Landelijk ${r.label}` })),
+            ...sectorReeksen(data?.onderdrukt?.eigen_sectoren).map(r => ({ ...r, label: `Eigen ${r.label}` })),
+          ]} />
+        </Kort>
 
         <SectionHeader title="Trend" subtitle={`Ingeschrevenen per ${indeling.enkel} over tijd`} />
         <EigenSectorenTrendChart eigenSectoren={data?.eigen_sectoren} soort={data?.perioden?.ingeschrevenen} indeling={indeling} dark={dark} />

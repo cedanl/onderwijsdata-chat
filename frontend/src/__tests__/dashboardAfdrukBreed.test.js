@@ -106,6 +106,7 @@ describe('brede tabellen op papier (#973)', () => {
   it('herhaalt de kolomkoppen en breekt geen rij of lange tabel verkeerd af', () => {
     expect(print).toContain('.dashboard-content .tabel-scroll thead { display: table-header-group; }')
     expect(print).toContain('.dashboard-content .tabel-scroll tr { break-inside: avoid; }')
-    expect(print).toContain('.dashboard-content .chart-card:has(.tabel-scroll) { break-inside: auto; }')
+    // Alleen een kaart met een zichtbare datatabel; de ingeklapte waardentabel onder een grafiek telt niet (#1512).
+    expect(print).toContain('.dashboard-content .chart-card:has(.tabel-scroll:not(.waarden-details .tabel-scroll)) { break-inside: auto; }')
   })
 })

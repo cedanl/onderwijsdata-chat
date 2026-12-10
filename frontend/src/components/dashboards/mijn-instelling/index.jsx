@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import {
   useRegioDashboardData, useRendementDashboardData,
-  DashboardShell, SectionHeader, RegioBadges, DashboardSources, KaartSection,
+  DashboardShell, Kort, KortKop, SectionHeader, RegioBadges, DashboardSources, KaartSection,
   bronnenVan, bronBadge,
   useRegioComputed, useDarkMode,
   buildMarktaandeelData, buildGroeiRankingData,
@@ -86,8 +86,9 @@ export function InlineDashboardMijnInstelling({ instelling, sector = null }) {
         <RegioBadges instelling={instelling} provincie={data?.provincie} herkomst={data?.provincie_herkomst} arbeidsmarktregio={data?.arbeidsmarktregio} bron={bronBadge(bronnen)} />
         <NietGeladen onderdelen={gaten} onOpnieuw={allesOpnieuw} />
 
-        {/* ── Kerncijfers ── eerst, zodat ze op het eerste scherm en vooraan op papier staan (#1078) */}
-        <Kerncijfers data={data} instelling={instelling} c={c} />
+        {/* ── Kerncijfers ── eerst, zodat ze op het eerste scherm en vooraan op papier staan (#1078). De korte afdruk
+            (#1540) houdt de kerncijfers en de vier trendgrafieken, twee aan twee onder één kop, met hun ondergrensnoten. */}
+        <Kort><Kerncijfers data={data} instelling={instelling} c={c} /></Kort>
 
         <KaartSection figureJson={data?.kaart_figure_json} landelijk={c.landelijk} />
 
@@ -104,26 +105,31 @@ export function InlineDashboardMijnInstelling({ instelling, sector = null }) {
           onderdrukt={od.ingeschrevenen}
           bmOnderdrukt={bmOd.totaal_regio}
         />
-        <OndergrensNoot reeksen={[...noot('ingeschrevenen', 'Ingeschrevenen'), { label: c.landelijk ? 'Landelijk totaal' : 'Regiototaal', onderdrukt: bmOd.totaal_regio }]} />
+        <KortKop title="Trends" subtitle="Ingeschrevenen, eerstejaars, marktaandeel en gediplomeerden per jaar" />
+        <Kort naast><OndergrensNoot reeksen={[...noot('ingeschrevenen', 'Ingeschrevenen'), { label: c.landelijk ? 'Landelijk totaal' : 'Regiototaal', onderdrukt: bmOd.totaal_regio }]} /></Kort>
         <PeersTable data={data} instelling={instelling} dark={c.dark} />
-        <PeerLinesChart
-          title="Ingeschrevenen per jaar"
-          subtitle={start => (c.hasPeers ? `${vanaf('ingeschrevenen')(start)} — ${instelling} (dikke lijn) tegenover de andere ${bm.populatie}` : `${vanaf('ingeschrevenen')(start)} — eigen instelling tegenover ${c.bmZin}`)}
-          data={c.ingesLineData}
-          opts={c.hasPeers ? c.peerOpts : c.indexOpts}
-        />
-        <OndergrensNoot reeksen={noot('eerstejaars', 'Eerstejaars')} />
-        <BenchmarkLineChart title="Eerstejaars instroom per jaar" subtitle={start => `${vanaf('eerstejaars')(start)} — ${tegen('eerstejaars')}`} data={c.ejLineData} indexOpts={c.indexOpts} />
+        <Kort naast>
+          <PeerLinesChart
+            title="Ingeschrevenen per jaar"
+            subtitle={start => (c.hasPeers ? `${vanaf('ingeschrevenen')(start)} — ${instelling} (dikke lijn) tegenover de andere ${bm.populatie}` : `${vanaf('ingeschrevenen')(start)} — eigen instelling tegenover ${c.bmZin}`)}
+            data={c.ingesLineData}
+            opts={c.hasPeers ? c.peerOpts : c.indexOpts}
+          />
+          <OndergrensNoot reeksen={noot('eerstejaars', 'Eerstejaars')} />
+          <BenchmarkLineChart title="Eerstejaars instroom per jaar" subtitle={start => `${vanaf('eerstejaars')(start)} — ${tegen('eerstejaars')}`} data={c.ejLineData} indexOpts={c.indexOpts} />
+        </Kort>
         <MarktaandeelChart data={marktData} dark={c.dark} landelijk={c.landelijk} />
-        <MarktaandeelTrendChart data={marktTrendData} dark={c.dark} landelijk={c.landelijk} />
+        <Kort naast><MarktaandeelTrendChart data={marktTrendData} dark={c.dark} landelijk={c.landelijk} /></Kort>
         <GroeiRankingChart data={groeiData} dark={c.dark} />
         <InstroomRatioChart data={ratioData} dark={c.dark} type={data?.type} />
 
         {/* ── Diplomering en rendement ── */}
         <SectionHeader title="Diplomering" subtitle={`Gediplomeerden per jaar, vergeleken met ${bm.populatie || 'de vergelijkingsgroep'}`} />
         <DiplomeringKpis ratio={ratio} perioden={perioden} />
-        <OndergrensNoot reeksen={noot('gediplomeerden', 'Gediplomeerden')} />
-        <BenchmarkLineChart title="Gediplomeerden per jaar" subtitle={start => `${vanaf('gediplomeerden')(start)} — ${tegen('gediplomeerden')}${diplNoot ? `. ${diplNoot}` : ''}`} data={c.diplLineData} indexOpts={c.indexOpts} />
+        <Kort naast>
+          <OndergrensNoot reeksen={noot('gediplomeerden', 'Gediplomeerden')} />
+          <BenchmarkLineChart title="Gediplomeerden per jaar" subtitle={start => `${vanaf('gediplomeerden')(start)} — ${tegen('gediplomeerden')}${diplNoot ? `. ${diplNoot}` : ''}`} data={c.diplLineData} indexOpts={c.indexOpts} />
+        </Kort>
         <DiplomaVerhoudingChart data={verhoudingData} dark={c.dark} />
 
         <DeelLading titel={DIPLOMA_COHORTEN} loading={rendement.loading} error={rendement.error} onOpnieuw={rendement.opnieuw} hoogte={320}>

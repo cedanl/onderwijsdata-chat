@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import TabelScroll from '../../TabelScroll'
 import {
   useArbeidsmarktmatchDashboardData, useRegioDashboardData,
-  useDarkMode, DashboardShell, SectionHeader, RegioBadges,
+  useDarkMode, DashboardShell, Kort, SectionHeader, RegioBadges,
   RoaSection, PrognoseSection, VacatureSection,
   darkColors, horizontalBarOpts, staafHoogte, SECTOR_LABELS, ChartCard, Grafiek, oordeelKleur,
   DashboardSources, bronnenVan, bronBadge, buildSupplyDemandData, WeggelatenNoot, OndergrensCategorieen,
@@ -141,14 +141,17 @@ export function InlineDashboardArbeidsmarkt({ instelling }) {
 
         <MatchScoreSection matchScore={matchData?.match_score} verhouding={matchData?.match_verhouding} weggelaten={matchData?.match_weggelaten} duiding={matchData?.match_duiding} dark={dark} />
 
-        <SectionHeader title="Aanbod en vraag" subtitle="Gediplomeerden tegenover de vacatures in de bedrijfstakken van hun sector" />
-        <SupplyDemandChart
-          gediplomeerdenPerSector={matchData?.gediplomeerden_per_sector}
-          vacaturesPerSector={matchData?.vacatures_per_sector}
-          onderdrukt={matchData?.onderdrukt?.gediplomeerden_per_sector}
-          duiding={matchData?.match_duiding}
-          dark={dark}
-        />
+        {/* De korte afdruk (#1540): gediplomeerden en vacatures per sector, met kop, bronregel en noten. */}
+        <Kort>
+          <SectionHeader title="Aanbod en vraag" subtitle="Gediplomeerden tegenover de vacatures in de bedrijfstakken van hun sector" />
+          <SupplyDemandChart
+            gediplomeerdenPerSector={matchData?.gediplomeerden_per_sector}
+            vacaturesPerSector={matchData?.vacatures_per_sector}
+            onderdrukt={matchData?.onderdrukt?.gediplomeerden_per_sector}
+            duiding={matchData?.match_duiding}
+            dark={dark}
+          />
+        </Kort>
 
         <SectionHeader title="Arbeidsmarktpositie" subtitle="ROA-indicatoren per opleidingsniveau" />
         <RoaNiveauTable roaPerNiveau={matchData?.roa_per_niveau} dark={dark} />

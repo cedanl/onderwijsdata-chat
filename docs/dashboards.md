@@ -458,15 +458,44 @@ peers en hetzelfde peergemiddelde geven.
   (`RegioBadges`, `regioNoot` in `shared/shell.jsx`). Zonder adres zegt de noot dat de provincie uit de inschrijvingen
   komt; zonder herkomst staat er geen provinciebadge. Op Arbeidsmarkt zegt de noot ook dat de vacatures (CBS) over deze
   provincie gaan.
-- **Afdrukken**: elk dashboard heeft een knop "Afdrukken of als pdf bewaren" (`AfdrukKnop` in de
-  `DashboardShell`). De print-CSS in `styles.css` toont alleen het dashboard over zijn volle lengte, zonder knoppen, met
-  het bronblok onderaan en de links ervan uitgeschreven. Grafieken worden bij afdrukken op paginabreedte geschaald:
-  `afdrukUitklap.js` verkleint elke Chart.js-grafiek bij `beforeprint` naar de breedte die zijn kaart op papier heeft
-  en houdt daarbij zijn schermhoogte, zodat astitels en labels even goed passen als op het scherm. Bij `afterprint`
-  zet het de grafiek terug op zijn schermmaat; de print-CSS houdt een canvas als vangnet binnen zijn kaart. Zo wordt een grafiek uit een breed venster op papier niet meer rechts afgekapt. Bovenaan staat dezelfde Npuls-printkop als in de rapport-PDF
-  (`DashboardPrintkop`; logo, productnaam en kleuren uit `npulsHuisstijl.js`): de naam van het dashboard, de
-  instelling en de datum van afdrukken. Op het scherm staat die kop uit. Er is geen CSV-export: wie verder wil rekenen,
-  gebruikt chat of rapport.
+- **Afdrukken**: elk dashboard heeft twee knoppen, "Afdrukken (kort)" en "Volledig afdrukken" (`AfdrukKnop` in de
+  `DashboardShell`). Kort is de standaard, ook met Ctrl+P, omdat de volledige afdruk van een instelling al gauw tien
+  pagina's A4 of meer telt: de korte zet de kerncijfers en trends op 1-2 pagina's A4, met onder de printkop de regel
+  "Korte afdruk: kerncijfers en trends. Alle onderdelen: kies Volledig afdrukken op het dashboard." Per dashboard
+  staat in de korte afdruk:
+
+  | Dashboard | Korte afdruk |
+  | --- | --- |
+  | Mijn instelling | badges met de regionoot, de kerncijfertegels en de vier trendgrafieken (Ingeschrevenen per jaar, Eerstejaars instroom per jaar, Marktaandeel over tijd, Gediplomeerden per jaar) twee aan twee onder de kop "Trends", met hun ondergrensnoten; bij het mbo ook de tegel diploma's na drie jaar per eerstejaars met haar definitie |
+  | Landelijk | badges, de definitie van landelijk, Positie per sector (of leerweg) en Marktaandeel per sector (of leerweg) |
+  | Arbeidsmarkt | badges met de regionoot, Gediplomeerden en vacatures per sector |
+  | Opleidingen | badges, de tegels van het Overzicht; de tabellen per opleiding alleen in de volledige afdruk |
+
+  Een samenvatting, de jaardocumenttegels van het mbo en een ROA-oordeel per sector staan nog op geen enkel dashboard,
+  dus ook niet in de korte afdruk.
+
+  Een blok in de korte afdruk heet in de code `Kort` (`shared/shell.jsx`, attribuut `data-afdruk-kort`); de print-CSS
+  verbergt de rest, tenzij het dashboard `data-afdruk="volledig"` heeft. Dat attribuut zet de knop "Volledig
+  afdrukken" (`drukAf` in `afdrukUitklap.js`) en haalt het bij `afterprint` weer weg. Het bronblok staat in beide
+  afdrukken onderaan, in twee kolommen, met de links uitgeschreven.
+  Geen knoppen en geen "Toon de waarden" op papier: de waardentabel onder een grafiek blijft dicht.
+  Een grafiekkaart breekt niet tussen kop en grafiek; een kaart met een zichtbare datatabel mag breken.
+
+  Grafieken worden bij afdrukken op paginabreedte geschaald: `afdrukUitklap.js` verkleint elke Chart.js-grafiek bij
+  `beforeprint` naar de breedte die zijn kaart op papier heeft (in de korte afdruk van Mijn instelling de halve
+  paginabreedte, in een dashboard op 90%). Een grafiek houdt daarbij zijn schermhoogte, zodat astitels en labels even
+  goed passen als op het scherm, behalve een grafiek die hoger is dan wat onder een kop op een pagina past. Die is op
+  papier hoogstens 780 px hoog (`PRINT_MAX_GRAFIEK`), en in de korte afdruk hoogstens 440 px
+  (`PRINT_KORT_MAX_GRAFIEK`), zodat hij bij zijn kop blijft en de korte afdruk op 2 pagina's past (Arbeidsmarkt van een
+  roc, met 16 sectoren). Een liggende staaf met namen op de as tekent Chart.js daarvoor opnieuw: op papier is de as
+  breder, dus een lange naam staat op minder regels (op een hele pagina breed tot 44 tekens op één regel) en de
+  letters houden hun grootte. Past hij dan nog niet, of is het een andere grafiek, dan krimpt hij als geheel. Bij
+  `afterprint` zet `afdrukUitklap.js` elke grafiek terug op zijn schermmaat; de print-CSS houdt een canvas als vangnet
+  binnen zijn kaart. Zo wordt een grafiek uit een breed venster op papier niet meer rechts afgekapt.
+
+  Bovenaan staat dezelfde Npuls-printkop als in de rapport-PDF (`DashboardPrintkop`; logo, productnaam en kleuren uit
+  `npulsHuisstijl.js`): de naam van het dashboard, de instelling en de datum van afdrukken. Op het scherm staat die
+  kop uit. Er is geen CSV-export: wie verder wil rekenen, gebruikt chat of rapport.
 
 ## Opleidingen: Studiekeuzedatabase
 
