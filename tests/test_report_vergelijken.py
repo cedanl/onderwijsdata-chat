@@ -260,4 +260,3 @@ def test_een_rapport_dat_voltijd_kiest_houdt_codelijst_en_zin():
 
     assert "Opleidingsvorm" in [d["begrip"] for d in definities]
     assert sum(d["definitie"].count(OPLEIDINGSVORM) for d in definities) == 1
-

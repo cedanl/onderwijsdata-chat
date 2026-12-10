@@ -127,7 +127,7 @@ _VRAAG_P6 = (
 
 
 def test_landelijk_als_vergelijking_houdt_de_instelling_in_de_titel():
-    """"ons aandeel landelijk" gaat over de eigen instelling: de titel noemt haar (#1520)."""
+    """ "ons aandeel landelijk" gaat over de eigen instelling: de titel noemt haar (#1520)."""
     assert rapporttitel(_VRAAG_P6, "Radboud Universiteit Nijmegen", (2021, 2025)).endswith(
         "– Radboud Universiteit Nijmegen"
     )

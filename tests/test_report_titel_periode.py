@@ -168,4 +168,3 @@ def test_de_titel_noemt_dan_de_periode_van_de_vraag():
     titel = rapporttitel(_VRAAG_P6, "Radboud Universiteit Nijmegen", titelperiode([None], _VRAAG_P6))
 
     assert "2021/22–2025/26" in titel
-
