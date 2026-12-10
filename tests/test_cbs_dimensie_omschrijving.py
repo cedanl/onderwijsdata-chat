@@ -64,7 +64,9 @@ def test_een_status_krijgt_alleen_een_omschrijving_als_die_er_is():
 
 
 def test_een_omschrijving_over_meer_regels_wordt_een_regel():
-    rijen = [{"Key": "A1", "Title": "Wo", "Description": "Wetenschappelijk onderwijs.\r\n\r\nInclusief open universiteit."}]
+    rijen = [
+        {"Key": "A1", "Title": "Wo", "Description": "Wetenschappelijk onderwijs.\r\n\r\nInclusief open universiteit."}
+    ]
 
     assert _dimensie(rijen, "Onderwijssoort")["A1"]["omschrijving"] == (
         "Wetenschappelijk onderwijs. Inclusief open universiteit."
