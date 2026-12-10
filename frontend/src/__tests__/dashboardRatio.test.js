@@ -188,9 +188,9 @@ describe('Mijn instelling met hbo/wo-data (diploma\'s 2024, inschrijvingen 2025)
     expect(tegel.textContent).not.toContain('2025/26')
   }, 30_000)  // eigen tijdsgrens: zwaar werk op een volle CI-runner (#1058)
 
-  it('de gediplomeerden-KPI en de kerncijfers-tegel zeggen tot en met welk jaar DUO publiceert', async () => {
+  it('de kerncijfers-tegel zegt tot en met welk jaar DUO publiceert, één keer (#1509)', async () => {
     await dashboard(HBO)
-    expect(noten()).toHaveLength(2)
+    expect(noten()).toHaveLength(1)
     for (const noot of noten()) {
       expect(noot.textContent).toContain('tot en met diplomajaar 2024')
       expect(noot.textContent).toContain('tot 2025/26')

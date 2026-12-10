@@ -214,7 +214,7 @@ describe('de kop en de teksten noemen de vergelijkingsgroep (#926)', () => {
 describe('de jaarnoot bij de Eerstejaars-KPI (#920)', () => {
   it('mbo: eerstejaars 2024 tegen ingeschrevenen 2025 krijgt een noot met schooljaar en bron', async () => {
     await dashboard(MBO)
-    expect(noten()).toHaveLength(2) // de KPI-kaart en de tegel in de kerncijfers
+    expect(noten()).toHaveLength(1) // alleen de tegel in de kerncijfers: de sectietegel is weg (#1509)
     for (const noot of noten()) {
       expect(noot.textContent).toContain('2024/25')
       expect(noot.textContent).toContain('laatst beschikbare jaar')

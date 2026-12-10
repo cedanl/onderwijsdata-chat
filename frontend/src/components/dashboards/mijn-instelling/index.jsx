@@ -7,7 +7,7 @@ import {
   buildMarktaandeelData, buildGroeiRankingData,
   buildMarktaandeelTrendData, buildInstroomRatioData,
   buildSectorTrendData, buildLeerwegenData, buildDiplomaVerhoudingData,
-  DemografieKpis, InstroomKpis, DiplomeringKpis, gediplomeerdenNoot, diplomaRatio, SECTOR_LABELS,
+  DemografieKpis, DiplomeringKpis, gediplomeerdenNoot, diplomaRatio, SECTOR_LABELS,
   BenchmarkLineChart, PeerLinesChart,
   MarktaandeelChart, GroeiRankingChart,
   MarktaandeelTrendChart, InstroomRatioChart,
@@ -91,7 +91,8 @@ export function InlineDashboardMijnInstelling({ instelling, sector = null }) {
 
         <KaartSection figureJson={data?.kaart_figure_json} landelijk={c.landelijk} />
 
-        {/* ── Instroom en demografie ── */}
+        {/* ── Instroom en demografie ── de eigen ingeschrevenen, eerstejaars en gediplomeerden staan alleen in de
+            Kerncijfers (#1509); hier het totaal, het geslacht en de grafieken. */}
         <SectionHeader title="Instroom en demografie" subtitle="Ingeschrevenen, eerstejaars en de vergelijking met andere instellingen" />
         <DemografieKpis
           {...c}
@@ -111,7 +112,6 @@ export function InlineDashboardMijnInstelling({ instelling, sector = null }) {
           data={c.ingesLineData}
           opts={c.hasPeers ? c.peerOpts : c.indexOpts}
         />
-        <InstroomKpis {...c} type={data?.type} />
         <OndergrensNoot reeksen={noot('eerstejaars', 'Eerstejaars')} />
         <BenchmarkLineChart title="Eerstejaars instroom per jaar" subtitle={start => `${vanaf('eerstejaars')(start)} — ${tegen('eerstejaars')}`} data={c.ejLineData} indexOpts={c.indexOpts} />
         <MarktaandeelChart data={marktData} dark={c.dark} landelijk={c.landelijk} />
@@ -121,7 +121,7 @@ export function InlineDashboardMijnInstelling({ instelling, sector = null }) {
 
         {/* ── Diplomering en rendement ── */}
         <SectionHeader title="Diplomering" subtitle={`Gediplomeerden per jaar, vergeleken met ${bm.populatie || 'de vergelijkingsgroep'}`} />
-        <DiplomeringKpis {...c} ratio={ratio} noot={diplNoot} />
+        <DiplomeringKpis ratio={ratio} perioden={perioden} />
         <OndergrensNoot reeksen={noot('gediplomeerden', 'Gediplomeerden')} />
         <BenchmarkLineChart title="Gediplomeerden per jaar" subtitle={start => `${vanaf('gediplomeerden')(start)} — ${tegen('gediplomeerden')}${diplNoot ? `. ${diplNoot}` : ''}`} data={c.diplLineData} indexOpts={c.indexOpts} />
         <DiplomaVerhoudingChart data={verhoudingData} dark={c.dark} />

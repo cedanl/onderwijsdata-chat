@@ -1505,6 +1505,8 @@ html.dark .kpi-trend.down { color: #F87171; }
   html:not(.dark):not(.light) .kpi-trend.down { color: #F87171; }
 }
 .kpi-sub { font-size: 12.5px; color: var(--gray-500); }
+/* Het diplomajaar onder een getal in de cohorttabel van Mijn instelling (#1542): klein, één regel. */
+.cohort-diplomajaar { display: block; font-size: 11.5px; color: var(--muted-text); white-space: nowrap; }
 .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .charts-grid-single { grid-template-columns: 1fr; }
 /* Een brede tabel scrolt in haar eigen TabelScroll (#905); zonder min-width: 0 rekte zij de kaart op tot buiten het scherm. */

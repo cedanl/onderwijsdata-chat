@@ -3,6 +3,7 @@ import TabelScroll from '../../TabelScroll'
 import { CHART_COLORS } from '../../../constants'
 import { SectionHeader, ChartCard, Grafiek, fmt, darkColors, afgekapteAs, benchmarkColor, oordeelKleur, WeggelatenNoot } from '../shared/index'
 import { asJaar, jaarLabel } from '../../../schooljaar'
+import { useBronAan } from '../../../bronnenAan'
 
 // Een cohortmaat heet niet "rendement" als er geen cohortmaat staat (#1135): bij hbo en wo is dit de kop boven de reden.
 export const DIPLOMA_COHORTEN = "Diploma's per cohort"
@@ -17,17 +18,6 @@ const diplomaJaar = (data, jaar) => jaarLabel(jaar, data?.perioden?.gediplomeerd
 // Mbo: diploma's na drie jaar per eerstejaars, met de definitie en wat niet meetelt uit de payload, zoals het rapport
 // (#736, #743). Hbo en wo krijgen geen rendement, alleen de reden (`geen_rendement`, #898).
 
-function LatestCohortKpi({ data }) {
-  const last = data.pseudo_cohorten.at(-1)
-  return (
-    <div className="kpi-card">
-      <div className="kpi-label">Instroom {cohortJaar(data, last.instroom_jaar)}</div>
-      <div className="kpi-value">{fmt(last.instroom)}</div>
-      <div className="kpi-sub">eerstejaars in cohort</div>
-    </div>
-  )
-}
-
 function RendementKpis({ data, dark }) {
   const entries = Object.entries(data.rendement_per_jaar || {}).sort((a, b) => Number(b[0]) - Number(a[0]))
   const latest = entries[0]
@@ -35,19 +25,18 @@ function RendementKpis({ data, dark }) {
   const delta = latest && prev ? pct(latest[1]) - pct(prev[1]) : null
   const termijn = data.definitie?.termijn
   const cohort = latest && data.pseudo_cohorten?.find(c => String(c.instroom_jaar) === latest[0])
+  // De tegel "Instroom" van het laatste cohort viel weg (#1509): hij herhaalde de Eerstejaars van de Kerncijfers.
+  if (!latest) return null
   return (
     <div className="kpi-grid">
-      {latest && (
-        <div className="kpi-card">
-          <div className="kpi-label">Cohort {cohortJaar(data, latest[0])}</div>
-          <div className="kpi-value">{fmt(pct(latest[1]))}%</div>
-          <div className="kpi-sub">
-            {cohort ? `${fmt(cohort[`gediplomeerden_t${termijn}`])} diploma's in ${diplomaJaar(data, Number(latest[0]) + termijn)} / ${fmt(cohort.instroom)} eerstejaars` : `diploma's na ${termijn} jaar per eerstejaars`}
-          </div>
-          {delta != null && <div className="kpi-sub" style={{ color: oordeelKleur(delta >= 0 ? 'goed' : 'slecht', dark) }}>{delta >= 0 ? '+' : ''}{fmt(Math.round(delta * 10) / 10)} procentpunt ten opzichte van {cohortJaar(data, prev[0])}</div>}
+      <div className="kpi-card">
+        <div className="kpi-label">Cohort {cohortJaar(data, latest[0])}</div>
+        <div className="kpi-value">{fmt(pct(latest[1]))}%</div>
+        <div className="kpi-sub">
+          {cohort ? `${fmt(cohort[`gediplomeerden_t${termijn}`])} diploma's in ${diplomaJaar(data, Number(latest[0]) + termijn)} / ${fmt(cohort.instroom)} eerstejaars` : `diploma's na ${termijn} jaar per eerstejaars`}
         </div>
-      )}
-      {data.pseudo_cohorten?.length > 0 && <LatestCohortKpi data={data} />}
+        {delta != null && <div className="kpi-sub" style={{ color: oordeelKleur(delta >= 0 ? 'goed' : 'slecht', dark) }}>{delta >= 0 ? '+' : ''}{fmt(Math.round(delta * 10) / 10)} procentpunt ten opzichte van {cohortJaar(data, prev[0])}</div>}
+      </div>
     </div>
   )
 }
@@ -170,8 +159,13 @@ export function verdeelCohorten(cohorten) {
   return { rows, teVeel, zonderDiploma }
 }
 
+// De kolommen zijn alle diploma's van de instelling in het jaar 3, 4 en 5 jaar na het cohort, niet die van het cohort
+// zelf (#1542): daarom zegt de kop "jaar later" en staat het diplomajaar klein onder het getal.
+const COHORT_TABEL_ONDERTITEL = "Per cohort de eerstejaars, en alle mbo-diploma's van de instelling in het jaar 3, 4 en 5 jaar later. Die diploma's zijn niet alleen van dit cohort: een later jaar kan lager zijn, en hetzelfde diplomajaar staat bij meer cohorten."
+const KOPPEN = ["Alle diploma's van de instelling, 3 jaar later", '4 jaar later', '5 jaar later']
+
 // Ook als geen cohort overblijft, zegt de tabel welke er afvielen: de noten staan dan zonder kaart (#898).
-function CohortenTable({ data, dark }) {
+export function CohortenTable({ data, dark }) {
   const cohorten = data?.pseudo_cohorten
   if (!cohorten?.length) return null
   const { rows, teVeel, zonderDiploma } = verdeelCohorten(cohorten)
@@ -185,16 +179,14 @@ function CohortenTable({ data, dark }) {
   )
   if (!rows.length) return <div style={NOOT}>{noten}</div>
   return (
-    <ChartCard title="Eerstejaars en diploma's per cohort" subtitle="Eerstejaars van het cohort en de diploma's van de instelling 3, 4 en 5 jaar later">
+    <ChartCard title="Eerstejaars en diploma's per cohort" subtitle={COHORT_TABEL_ONDERTITEL}>
       <TabelScroll label="Eerstejaars en diploma's per cohort" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.85rem', color: tick }}>
-        <caption className="sr-only">{"Eerstejaars per cohort en de diploma's van de instelling 3, 4 en 5 jaar later"}</caption>
+        <caption className="sr-only">{COHORT_TABEL_ONDERTITEL}</caption>
         <thead>
           <tr style={{ borderBottom: '2px solid var(--gray-200)' }}>
             <th scope="col" style={{ textAlign: 'left', padding: '6px 8px' }}>Cohort</th>
             <th scope="col" style={{ textAlign: 'right', padding: '6px 8px' }}>Eerstejaars</th>
-            <th scope="col" style={{ textAlign: 'right', padding: '6px 8px' }}>{"Diploma's na 3 jaar"}</th>
-            <th scope="col" style={{ textAlign: 'right', padding: '6px 8px' }}>{"Diploma's na 4 jaar"}</th>
-            <th scope="col" style={{ textAlign: 'right', padding: '6px 8px' }}>{"Diploma's na 5 jaar"}</th>
+            {KOPPEN.map(kop => <th key={kop} scope="col" style={{ textAlign: 'right', padding: '6px 8px' }}>{kop}</th>)}
           </tr>
         </thead>
         <tbody>
@@ -202,7 +194,12 @@ function CohortenTable({ data, dark }) {
             <tr key={c.instroom_jaar} style={{ borderBottom: '1px solid var(--gray-100)' }}>
               <td style={{ padding: '5px 8px' }}>{jaar(c.instroom_jaar)}</td>
               <td style={{ textAlign: 'right', padding: '5px 8px' }}>{fmt(c.instroom)}</td>
-              {_T.map(t => <td key={t} style={{ textAlign: 'right', padding: '5px 8px' }}>{fmt(c[t])}</td>)}
+              {_T.map(t => (
+                <td key={t} style={{ textAlign: 'right', padding: '5px 8px' }}>
+                  {fmt(c[t])}
+                  {c[t] != null && <span className="cohort-diplomajaar">in {asJaar(Number(c.instroom_jaar) + Number(t.at(-1)), data?.perioden?.gediplomeerden)}</span>}
+                </td>
+              ))}
             </tr>
           ))}
         </tbody>
@@ -212,19 +209,28 @@ function CohortenTable({ data, dark }) {
   )
 }
 
-// Hbo en wo: geen lege sectie, één noot waarom er geen rendement staat en waar het wel kan (#898).
-function GeenRendement({ reden }) {
+// Hbo en wo: geen lege sectie, één noot waarom er geen rendement staat en waar het wel kan (#898). Staat de
+// Studiekeuzedatabase aan, dan wijst de noot naar het dashboard Opleidingen, met deze instelling (#1511, #1071).
+function GeenRendement({ reden, instelling }) {
+  const studiekeuze = useBronAan('studiekeuze')
+  const href = `/dashboards?id=__builtin_opleidingen__${instelling ? `&instelling=${encodeURIComponent(instelling)}` : ''}`
   return (
     <>
       <SectionHeader title={DIPLOMA_COHORTEN} />
       <p className="dashboard-noot" role="note" style={{ ...NOOT, margin: '0 0 16px' }}>{reden}</p>
+      {studiekeuze && (
+        <p className="dashboard-noot" style={{ ...NOOT, margin: '0 0 16px' }}>
+          Het diplomarendement per opleiding staat op het dashboard <a href={href}>Opleidingen</a>. Dat komt uit de
+          Studiekeuzedatabase (LCSK) en is een andere maat: per opleiding, niet per instelling.
+        </p>
+      )}
     </>
   )
 }
 
 export function RendementSection({ data, instelling, dark }) {
   if (!data?.gevonden) return null
-  if (data.geen_rendement) return <GeenRendement reden={data.geen_rendement} />
+  if (data.geen_rendement) return <GeenRendement reden={data.geen_rendement} instelling={instelling} />
   const naam = data.definitie?.naam || DIPLOMA_COHORTEN
   return (
     <>
