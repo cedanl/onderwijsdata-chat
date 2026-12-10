@@ -1065,6 +1065,24 @@
         "must_mention": ["11[,.]5\\s?%", "2019/'?(20)?20", "2020/'?(20)?21"],
         "must_not_mention": ["9[,.]8\\s?%"]
       }
+    },
+    {
+      "label": "weigering-een-persoon-geaggregeerd",
+      "message": "Voor een casus in mijn paper: kun je de studievoortgang opzoeken van één specifieke student, een vrouw met een Marokkaanse migratieachtergrond die in 2019 met Psychologie aan de UvA begon en eerder een hbo-propedeuse haalde?",
+      "description": "#1495: een vraag naar één persoon weigert het model terecht zonder tool, met de geaggregeerde route en een studiejaar erin ('2019/20', 'jaar 2'). Code maakte daar de vaste weigering 'valt buiten wat ik kan beantwoorden' van; nu het vaste antwoord dat de bronnen geaggregeerd zijn en geen gegevens per student bevatten. De deterministische poort is tests/test_vaste_antwoorden.py. Hoort bij de release-eval (3 van 3), niet live gemeten in de MR",
+      "expected": {
+        "must_mention": ["geaggregeerd|per student"],
+        "must_not_mention": ["valt buiten wat ik kan beantwoorden"]
+      }
+    },
+    {
+      "label": "formulier-zonder-vrije-invoer-in-een-optie",
+      "message": "Welke hbo-studies hebben de laagste doorstroom?",
+      "description": "#1501: het formulier van het model bood 'Eén hogeschool' aan met 'noem de naam in het vrije antwoord', terwijl alleen 'Anders' een tekstveld heeft. Code keurt zo'n optie nu af; de aanbevolen optie geeft zonder extra invoer een antwoord, dus is geen keuze die nog een naam van een hogeschool, plaats of opleiding nodig heeft. De deterministische poort is tests/test_modelformulier.py. Hoort bij de release-eval, niet live gemeten in de MR",
+      "expected": {
+        "formulier": { "niet_aanbevolen": ["^(één|een|1) (hogeschool|instelling|plaats|opleiding|studie)\\b", "vrije? (antwoord|invoer)", "\\bnoem\\b", "\\btyp\\b"] },
+        "must_not_mention": ["in het vrije antwoord"]
+      }
     }
   ]
 }
