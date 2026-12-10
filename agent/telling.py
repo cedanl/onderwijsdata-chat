@@ -200,9 +200,23 @@ def _fusieregels(tool_results: list[str]) -> list[str]:
     return [f"- {regel}" for regel in regels]
 
 
-def _telregels(tool_results: list[str]) -> list[str]:
-    """Wat de getallen van een bron met een eigen tool tellen (#956), elk één keer; staat op de selectie."""
-    regels = {r: None for key in data_keys(tool_results) if (known := store.meta(key)) for r in known.telregels}
+def _dragers(tool_results: list[str], tekst: str) -> set[str] | None:
+    """De keys van de stappen waarin een getal van `tekst` staat (#1493): elke stap met dat getal, ook als de binding
+    er één kiest, zodat een regel bij twijfel blijft staan. None als geen getal op een stap rust: dan gelden alle
+    stappen van de beurt, zoals voor #1493."""
+    stappen = [(keys, bewijs_getallen(r)) for r in tool_results if (keys := stapkeys(r))]
+    dragers = {
+        k for _, cijfers, _ in getallen_met_positie(tekst) for keys, ge in stappen if cijfers in ge for k in keys
+    }
+    return dragers or None
+
+
+def _telregels(tool_results: list[str], dragers: set[str] | None = None) -> list[str]:
+    """Wat de getallen van een bron met een eigen tool tellen (#956), elk één keer; staat op de selectie. Met `dragers`
+    alleen van de stappen waarop een getal van het antwoord rust (#1493): de bestandskeuze per jaar van een vaste maat
+    hoort niet onder een antwoord met alleen getallen uit één bestand."""
+    keys = [k for k in data_keys(tool_results) if dragers is None or k in dragers]
+    regels = {r: None for key in keys if (known := store.meta(key)) for r in known.telregels}
     return [f"- {regel}" for regel in regels]
 
 
@@ -288,7 +302,7 @@ def telling_blok(tool_results: list[str], tekst: str = "") -> str:
     ]
     regels += [f"- {bron_naam(dataset)}: {noot}" for dataset, noot in _historienoten(tool_results).items()]
     regels += selectie_regels(tool_results)
-    regels += _telregels(tool_results)
+    regels += _telregels(tool_results, _dragers(tool_results, tekst))
     regels += _fusieregels(tool_results)
     regels += _nevenlocatieregels(tool_results)
     regels += _ondergrensregels(ondergrens)
