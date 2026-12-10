@@ -223,7 +223,9 @@ oud antwoord heeft per stap `"arguments": null` en kan `"controles": null` hebbe
 De regels die code onder het antwoord zet ("Andere definities", "Ter controle", "Vergelijkingsgroep") staan in
 `antwoord`, want ze horen bij de tekst. Hun stappen staan in `toolstappen` na die van het model, met hun argumenten
 (een andere telling als `vorm`, het bronpaar en het schooljaar), en hun getallen in `citaties`, met de stap waaruit ze
-komen. Het schema blijft daarmee `onderwijsdata-chat/bewijs/1`. Een voorbeeld, ingekort:
+komen. Het schema blijft daarmee `onderwijsdata-chat/bewijs/1`. De selectieregel per CBS-dataset in het
+Telling-blok noemt de gekozen dimensiewaarden van de laatste volledige selectie van de beurt, de selectie waarop de
+getallen rusten; een afgekapte pagina (`volledig: false`) noemt ze nooit (#1490). Een voorbeeld, ingekort:
 
 ```json
 {
