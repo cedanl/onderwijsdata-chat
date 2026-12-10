@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { downloadDataCsv } from '../api'
 import { bewijsBestandsnaam, bewijsJson, heeftBewijs } from '../bewijsJson'
 import { CITATIE_CSV_BESTAND, citatiesToCsv } from '../citatieCsv'
-import { exportKeys } from '../dataExport'
+import { exportLabels, exportTabellen, TUSSENSTAP_REGEL } from '../dataExport'
 import { saveFile } from '../saveFile'
 import { useGeavanceerd } from '../geavanceerd'
 import { metVoorbehoud } from '../voorbehoud'
@@ -11,6 +11,9 @@ import { metVoorbehoud } from '../voorbehoud'
 // A failed download says why and offers to ask the question again (CH-44): the table is
 // gone from the server's memory, and only a new answer brings it back. Data the server fetched
 // again after a restart says so (#472): its numbers may differ from the answer above.
+//
+// The tables the answer cites come first; a table it does not cite is a "Tussenstap" (#1543, dataExport.js), and its CSV
+// says so in its first '#'-line, above the caveats of the answer.
 //
 // Without a table from the server, the cited numbers are the export (#544): built here from the
 // citations the answer carries, so it works for every data answer and after a restart.
@@ -40,16 +43,18 @@ export default function DataExport({
   const [error, setError] = useState(null)
   const [notice, setNotice] = useState(null)
   const geavanceerd = useGeavanceerd()
-  const keys = geavanceerd ? exportKeys(tools) : []
+  const tabellen = geavanceerd ? exportTabellen(tools, citaties) : []
+  const labels = exportLabels(tabellen)
+  const keys = tabellen.map(t => t.key)
   const citatieCsv = !geavanceerd || keys.length ? null : metVoorbehoud(citatiesToCsv(citaties), voorbehoud)
   const metBewijs = heeftBewijs(bewijsVan)
   if (!settled || (!keys.length && !citatieCsv && !metBewijs)) return null
 
-  async function onClick(key) {
+  async function onClick({ key, onderAntwoord }) {
     setError(null)
     setNotice(null)
     try {
-      setNotice((await download(key, voorbehoud)) || null)
+      setNotice((await download(key, onderAntwoord ? voorbehoud : [TUSSENSTAP_REGEL, ...voorbehoud])) || null)
     } catch (e) {
       setError(e.message)
     }
@@ -57,9 +62,9 @@ export default function DataExport({
 
   return (
     <div className="data-export">
-      {keys.map((key, i) => (
-        <button key={key} type="button" className="data-export-btn" onClick={() => onClick(key)}>
-          {keys.length === 1 ? 'Download data als CSV' : `Tabel ${i + 1} als CSV`}
+      {tabellen.map((tabel, i) => (
+        <button key={tabel.key} type="button" className="data-export-btn" onClick={() => onClick(tabel)}>
+          {labels[i]}
         </button>
       ))}
       {citatieCsv && (
