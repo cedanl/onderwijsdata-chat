@@ -90,6 +90,7 @@
     "nse_opnieuw_kiezen": null,
     "nse_studiedruk": null,
     "diploma_opleiding_pct_landelijk": 50.0,
+    "doorstroom_jaar2_pct_landelijk": 75.5,
     "aanbieders_landelijk": 1
    },
    {
@@ -118,6 +119,7 @@
     "nse_opnieuw_kiezen": null,
     "nse_studiedruk": null,
     "diploma_opleiding_pct_landelijk": 50.0,
+    "doorstroom_jaar2_pct_landelijk": 75.5,
     "aanbieders_landelijk": 2
    },
    {
@@ -146,6 +148,7 @@
     "nse_opnieuw_kiezen": null,
     "nse_studiedruk": null,
     "diploma_opleiding_pct_landelijk": 50.0,
+    "doorstroom_jaar2_pct_landelijk": 75.5,
     "aanbieders_landelijk": 1
    }
   ],
@@ -290,6 +293,7 @@
     "nse_opnieuw_kiezen": null,
     "nse_studiedruk": null,
     "diploma_opleiding_pct_landelijk": 50.0,
+    "doorstroom_jaar2_pct_landelijk": 75.5,
     "aanbieders_landelijk": 1
    },
    {
@@ -318,6 +322,7 @@
     "nse_opnieuw_kiezen": null,
     "nse_studiedruk": null,
     "diploma_opleiding_pct_landelijk": 50.0,
+    "doorstroom_jaar2_pct_landelijk": 75.5,
     "aanbieders_landelijk": 1
    }
   ],
@@ -481,6 +486,7 @@
     "nse_opnieuw_kiezen": null,
     "nse_studiedruk": null,
     "diploma_opleiding_pct_landelijk": 50.0,
+    "doorstroom_jaar2_pct_landelijk": 75.5,
     "aanbieders_landelijk": 2,
     "nse_onzeker": true
    }

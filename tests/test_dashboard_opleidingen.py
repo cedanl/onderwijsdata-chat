@@ -110,6 +110,20 @@ def test_het_landelijke_diplomarendement_staat_ernaast_en_een_leeg_veld_blijft_l
     assert _rij(uit, "Verpleegkunde", "voltijd")["diploma_opleiding_pct_landelijk"] == 50.0
 
 
+def test_de_landelijke_doorstroom_staat_ernaast_en_zonder_landelijke_rij_blijft_ze_leeg():
+    # #1523: de doorstroom naar jaar 2 van dezelfde studie in dezelfde vorm over alle instellingen (skdb.studie).
+    uit = opleidingen.load_dashboard_opleidingen("Hogeschool Utrecht")
+
+    assert _rij(uit, "ICT", "voltijd")["doorstroom_jaar2_pct_landelijk"] == 75.5
+    deeltijd = _rij(uit, "ICT", "deeltijd")
+    assert deeltijd["doorstroom_jaar2_pct"] is None  # leeg bij de instelling, landelijk wel een cijfer
+    assert deeltijd["doorstroom_jaar2_pct_landelijk"] == 75.5
+    assert _rij(uit, "Verpleegkunde", "voltijd")["doorstroom_jaar2_pct_landelijk"] == 75.5
+    # Geen landelijke rij voor die studie en vorm: geen cijfer, nooit 0.
+    rij = next(r for r in skdb.opleidingen(skdb.lees(*proefbestand.standaard()), brin="25DW"))
+    assert opleidingen._opleidingsrij(rij, {})["doorstroom_jaar2_pct_landelijk"] is None
+
+
 def test_enige_aanbieder_zegt_dat_landelijk_deze_opleiding_zelf_is():
     uit = opleidingen.load_dashboard_opleidingen("Hogeschool Utrecht")
 
