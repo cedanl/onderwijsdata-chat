@@ -517,3 +517,33 @@ def test_engelse_lezing_blijft_snel(tekst):
     start = time.perf_counter()
     engels_gelezen(tekst)
     assert time.perf_counter() - start < 0.5
+
+
+# --- de sleutels van get_cbs_dimension zijn codes (#1498) ---
+
+
+def test_een_dimensiecode_uit_get_cbs_dimension_blijft_staan():
+    """'"Mannen" (3000)' werd '(3.000)': een ongeldige code in een filter, en het oogt als een aantal."""
+    stappen = [("get_cbs_dimension", '{"3000":"Mannen"}')]
+
+    assert nl_notatie('"Mannen" (3000)', stappen=stappen) == '"Mannen" (3000)'
+
+
+def test_een_dimensiecode_met_omschrijving_blijft_ook_staan():
+    stappen = [
+        (
+            "get_cbs_dimension",
+            json.dumps({"T001038": {"titel": "Totaal", "omschrijving": "Inclusief onbekend."}, "4000": "Vrouwen"}),
+        )
+    ]
+
+    assert nl_notatie('"Vrouwen" (4000)', stappen=stappen) == '"Vrouwen" (4000)'
+
+
+def test_een_aantal_3000_uit_een_datastap_krijgt_nog_de_notatie():
+    stappen = [
+        ("get_cbs_dimension", '{"3000":"Mannen"}'),
+        ("query_data", json.dumps({"rijen": [{"Geslacht_label": "Mannen", "Aantal": 3000}]})),
+    ]
+
+    assert nl_notatie("Er waren 3000 mannen.", stappen=stappen) == "Er waren 3.000 mannen."

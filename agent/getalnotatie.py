@@ -33,8 +33,11 @@ Alles loopt in lineaire tijd: de functie draait synchroon op het eindantwoord, e
 patroon dat terugzoekt over modeluitvoer bevriest elke sessie op de worker.
 """
 
+import json
 import re
 from collections.abc import Iterable
+
+from tools.schemas import TOOL_GET_CBS_DIMENSION
 
 from .beschermd import BESCHERMD, lopende_regels
 from .grounding import checked
@@ -168,14 +171,27 @@ def _ongepunt(eerder: Iterable[str]) -> set[str]:
     }
 
 
+def _dimensiecodes(tool: str, result: str) -> set[str]:
+    """De numerieke sleutels van een get_cbs_dimension-uitvoer (code → titel): Geslacht 3000 is een code (#1498)."""
+    if tool != TOOL_GET_CBS_DIMENSION:
+        return set()
+    try:
+        waarden = json.loads(result)
+    except (TypeError, ValueError):
+        return set()
+    return {code.strip() for code in waarden if code.strip().isdigit()} if isinstance(waarden, dict) else set()
+
+
 def _codes(stappen: Iterable[tuple[str, str]], eerder: Iterable[str]) -> frozenset[str]:
     """De cijfers die de tooluitvoer van de beurt of een eerder antwoord alleen als code geeft, nooit als meetwaarde.
 
     "Rechten (50800)" las met een punt als een aantal, naast "3.303 studenten" (#445). Een
-    vervolgvraag die de code herhaalt zonder haar opnieuw te laden, vindt haar in het eerdere antwoord."""
+    vervolgvraag die de code herhaalt zonder haar opnieuw te laden, vindt haar in het eerdere antwoord. De sleutels van
+    get_cbs_dimension zijn codes: "Mannen (3000)" (#1498)."""
     stappen = list(stappen)
     gemeten = {c for tool, result in stappen for w in meetwaarden(result, tool) for c in w.cijfers}
-    codes = {c for _, result in stappen for c in identificaties(result)} | _ongepunt(eerder)
+    codes = {c for tool, result in stappen for c in identificaties(result) | _dimensiecodes(tool, result)}
+    codes |= _ongepunt(eerder)
     return frozenset(codes - gemeten)
 
 
