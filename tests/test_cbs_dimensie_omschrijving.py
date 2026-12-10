@@ -78,4 +78,6 @@ def test_toolbeschrijving_noemt_titel_en_omschrijving():
 
     [schema] = [s for s in TOOL_SCHEMAS if s["function"]["name"] == TOOL_GET_CBS_DIMENSION]
     assert "code → titel en omschrijving" in schema["function"]["description"]
-    assert "code → titel en omschrijving" in get_cbs_dimension.__doc__.lower()
+    doc = get_cbs_dimension.__doc__
+    assert doc is not None
+    assert "code → titel en omschrijving" in doc.lower()
