@@ -459,9 +459,10 @@ peers en hetzelfde peergemiddelde geven.
   komt; zonder herkomst staat er geen provinciebadge. Op Arbeidsmarkt zegt de noot ook dat de vacatures (CBS) over deze
   provincie gaan.
 - **Afdrukken**: elk dashboard heeft twee knoppen, "Afdrukken (kort)" en "Volledig afdrukken" (`AfdrukKnop` in de
-  `DashboardShell`; besluit K10c, #1540). Kort is de standaard, ook met Ctrl+P: de kerncijfers en trends op 1-2
-  pagina's A4, met onder de printkop de regel "Korte afdruk: kerncijfers en trends. Alle onderdelen: kies Volledig
-  afdrukken op het dashboard." Per dashboard staat in de korte afdruk:
+  `DashboardShell`). Kort is de standaard, ook met Ctrl+P, omdat de volledige afdruk van een instelling al gauw tien
+  pagina's A4 of meer telt: de korte zet de kerncijfers en trends op 1-2 pagina's A4, met onder de printkop de regel
+  "Korte afdruk: kerncijfers en trends. Alle onderdelen: kies Volledig afdrukken op het dashboard." Per dashboard
+  staat in de korte afdruk:
 
   | Dashboard | Korte afdruk |
   | --- | --- |
