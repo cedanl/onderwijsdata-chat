@@ -78,10 +78,17 @@ _AFKORTINGEN = frozenset(
         "mevr",
         "dr",
         "drs",
+        "prof",
+        "mr",
+        "ir",
+        "ing",
+        "jl",
+        "max",
     }
-    | {"prof", "mr", "ir", "ing", "jl", "max"}
 )
-_LETTERS_MET_PUNTEN = re.compile(r"(?:[a-z]\.)*[a-z]")
+# Minstens twee letters met een punt ertussen ("o.a", "n.a.b"); één losse letter voor een punt ("niveau b.") is een
+# zinseinde.
+_LETTERS_MET_PUNTEN = re.compile(r"(?:[a-z]\.)+[a-z]")
 
 
 def _is_afkorting(voor: str) -> bool:

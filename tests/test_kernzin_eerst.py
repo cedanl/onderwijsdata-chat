@@ -110,6 +110,8 @@ def test_alleen_een_premisse_staat_boven_de_ongesplitste_tekst():
         ),
         ("Er stonden 1.108 vacatures open. Daarna meer.", "Er stonden 1.108 vacatures open."),
         ("Is dat veel? Daarna meer.", "Is dat veel?"),
+        # Eén letter voor de punt is geen afkorting (audit ronde 1); letters met punten wel ("o.a.").
+        ("Er zijn 12 studenten op niveau b. Daarna meer.", "Er zijn 12 studenten op niveau b."),
     ],
 )
 def test_de_kernzin_breekt_niet_op_een_afkorting_of_een_getal(tekst, kern):
