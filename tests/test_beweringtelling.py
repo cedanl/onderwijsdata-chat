@@ -650,7 +650,11 @@ def test_een_foute_rangzin_met_een_afkorting_tegen_de_tabel(zin):
 
 @pytest.mark.parametrize(
     "zin",
-    ["HU staat op de vijfde plaats van 17.", "Vier hogescholen hebben meer eerstejaars dan HU.", "De HvA staat 9e van 17."],
+    [
+        "HU staat op de vijfde plaats van 17.",
+        "Vier hogescholen hebben meer eerstejaars dan HU.",
+        "De HvA staat 9e van 17.",
+    ],
 )
 def test_een_juiste_rangzin_met_een_afkorting_is_in_orde(zin):
     assert _controle(zin, _eerstejaarstabel()) == []
@@ -663,7 +667,7 @@ def test_een_afkorting_die_bij_twee_rijen_past_blijft_stil():
 
 
 def test_een_afkorting_van_een_deel_van_een_label_wijst_niets_aan():
-    """"HZ University of Applied Sciences" begint met de initialen HU, maar zijn afkorting is HUAS."""
+    """Het label "HZ University of Applied Sciences" begint met de initialen HU, maar zijn afkorting is HUAS."""
     namen = ["Hogeschool van Arnhem en Nijmegen", "Avans Hogeschool", "HZ University of Applied Sciences"]
     assert _controle("HU staat op de eerste plaats van 3.", _eerstejaarstabel(namen)) == []
 

@@ -258,8 +258,7 @@ _LANDELIJK = "a = 120000\nb = 135000\n"
 @pytest.mark.parametrize(
     "script",
     [
-        "d = df.nlargest(3, 'N')\n"
-        "result = {r.instelling: {'N': int(r.N), 'landelijk': a + b} for r in d.itertuples()}",
+        "d = df.nlargest(3, 'N')\nresult = {r.instelling: {'N': int(r.N), 'landelijk': a + b} for r in d.itertuples()}",
         "d = df.sort_values('N', ascending=False).iloc[:3].assign(landelijk=a + b)\n"
         "result = d.set_index('instelling')[['N', 'landelijk']].to_dict('index')",
         "result = [a + b] + [int(v) for v in df.loc[df['N'] > 1500, 'N']]",
@@ -298,8 +297,7 @@ def test_de_getalcontrole_vindt_de_scriptconstante_in_een_dict_per_label():
 
     store.put("test:afh:1561", _TOP, store.KeyMeta(bron="test", dataset="test:afh:1561", volledig=True))
     code = _LANDELIJK + (
-        "d = df.nlargest(3, 'N')\n"
-        "result = {r.instelling: {'N': int(r.N), 'landelijk': a + b} for r in d.itertuples()}"
+        "d = df.nlargest(3, 'N')\nresult = {r.instelling: {'N': int(r.N), 'landelijk': a + b} for r in d.itertuples()}"
     )
     toolresultaat = run_analysis(code=code, data_key="test:afh:1561")
     assert isinstance(toolresultaat, str)
