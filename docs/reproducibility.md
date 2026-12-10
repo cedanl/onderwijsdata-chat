@@ -330,10 +330,15 @@ aan. Met de inhoudshash en de md5 controleer je later of het dezelfde data is
 - Archiveer ze met je onderzoeksgegevens
 
 Een rapport noemt alleen gebruikte bronnen: bij Bronnen en in de dataversie van het manifest (`data_as_of`) staan
-dezelfde datasets, namelijk wat de rapportrun las (de gekozen figuren) en elke berekening uit het gesprek waaruit het
-rapport een getal citeert (`agent/report_bronnen.py`). Ook getallen onder 1.000 tellen mee: een rapport over de
-instroom van één opleiding (46, 20, 17) noemt zijn DUO-bron. Een jaartal telt niet, en een getal dat ook een
-berekening op een andere bron levert, telt voor geen van beide.
+dezelfde datasets, namelijk wat de rapportrun las (de gekozen figuren en de data onder de gekozen tabellen uit het
+gesprek) en elke berekening uit het gesprek waaruit het rapport een getal citeert (`agent/report_bronnen.py`). Ook
+getallen onder 1.000 tellen mee: een rapport over de instroom van één opleiding (46, 20, 17) noemt zijn DUO-bron. Een
+jaartal telt niet, en een getal dat ook een berekening op een andere bron levert, telt voor geen van beide.
+
+Het manifest van een rapport noemt ook de vorm die de gebruiker koos (`vorm`: `kort` of `uitgebreid`, #997), en de
+verantwoordingsregel zegt het ("rapportvorm kort"). Zo is te zien waarom een rapport kort is: de vorm verandert de
+volgorde van de secties en de lengte van de modeltekst, niet de data, de bronnen of de controles. Een antwoord in de chat
+heeft geen vorm; daar ontbreekt de sleutel.
 
 ## Anti-hallucinatie
 

@@ -6,6 +6,10 @@ alleen bekende waarden door: een functie uit de vaste lijst, een sector van de a
 register (als de canonieke registernaam). De rest valt stil weg; `model` gaat ongewijzigd door, want `_model`
 in `routes/chat.py` begrenst dat al (#755). Ook een sleutel `geavanceerd` valt weg: die instelling komt alleen uit de
 database (core/geavanceerd.py, #1269), nooit uit wat de client meestuurt.
+
+De functie stemt het chatmodel af op de lezer en geeft in de rapportdialoog alleen de standaard van de rapportvorm
+(Bestuurder en Directeur: Kort, frontend/src/rapportvorm.js; besluit 09-12-2026, #997). Verder bepaalt ze niets: de
+server leest haar niet om de vorm te kiezen (agent/rapportvorm.py) en ze zet Geavanceerd niet aan.
 """
 
 from data.instellingen import instellingsprofiel

@@ -5,6 +5,9 @@ het zet nooit een beschermende functie uit (docs/kwaliteit-en-veiligheid.md). De
 komt alleen uit de tabel `geavanceerd` (persistence/db.py), nooit uit een SRAM-attribuut, de instelling of de functie
 in het profiel, en ook niet uit wat de client in `settings` meestuurt (core/profiel.py laat die sleutel weg).
 
+De rapportvorm (Kort of Uitgebreid, #997) hoort hier niet bij: ze is er voor iedereen, en de functie geeft alleen de
+standaard van die keuze in de rapportdialoog (besluit 09-12-2026). De functie zet Geavanceerd nooit aan of uit.
+
 Eén uitzondering op "de gebruiker kiest": de pilotlijst `GEAVANCEERD_PILOT` zet haar aan bij de eerste login van een
 account dat nog geen keuze heeft. Daarna beslist de gebruiker; een rij met "uit" blijft staan, dus de lijst zet een
 uitgezette instelling nooit terug. Zonder login (iedereen is de gedeelde `gast`) bewaart de server niets: de browser
