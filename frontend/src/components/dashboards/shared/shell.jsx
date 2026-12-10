@@ -93,6 +93,18 @@ export function AfdrukKnop() {
   )
 }
 
+// De samenvatting bovenaan een dashboard (#1538): de zinnen uit samenvatting.js, als gewone alinea's, boven de
+// inhoudsopgave en de kerncijfers. Code maakt de zinnen; er komt geen taalmodel en geen verzoek aan te pas. Zonder
+// zinnen geen blok. Ze staan ook bovenaan de korte afdruk.
+export function DashboardSamenvatting({ zinnen }) {
+  if (!zinnen?.length) return null
+  return (
+    <section className="db-samenvatting" aria-label="Samenvatting" data-afdruk-kort="">
+      {zinnen.map(zin => <p key={zin}>{zin}</p>)}
+    </section>
+  )
+}
+
 // Een blok van de korte afdruk (#1540): op het scherm doet de wrapper niets (`display: contents`); op papier blijft
 // hij staan als de rest van het dashboard wegvalt. Een blok neemt zijn sectiekop en zijn noten (ondergrens, "ten
 // minste", weggelaten) mee, zodat geen voorbehoud wegvalt en geen kop alleen staat. `naast`: de grafiekkaarten erin
@@ -186,10 +198,11 @@ export function Sparkline({ values, color = COLOR_EIGEN, width = 80, height = 28
 }
 
 // De kopjes van een dashboard volgen op de titel (h1, WorkbookViewer): een sectie is h2, een grafiek erin h3 (#905).
-export function SectionHeader({ title, subtitle }) {
+// `id`: het doel van een link in de inhoudsopgave (#1507); de kop neemt dan de focus aan na een sprong (tabIndex -1).
+export function SectionHeader({ title, subtitle, id }) {
   return (
     <div className="db-sectiekop" style={{ margin: '28px 0 12px', borderBottom: '1px solid var(--gray-200)', paddingBottom: 8 }}>
-      <h2 style={{ fontWeight: 700, fontSize: '.95rem', color: 'var(--gray-900)', margin: 0 }}>{title}</h2>
+      <h2 id={id} tabIndex={id ? -1 : undefined} style={{ fontWeight: 700, fontSize: '.95rem', color: 'var(--gray-900)', margin: 0 }}>{title}</h2>
       {subtitle && <div className="db-sectie-sub">{subtitle}</div>}
     </div>
   )

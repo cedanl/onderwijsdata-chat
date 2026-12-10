@@ -157,14 +157,17 @@ function Eenheid({ fin, eenheid, dark }) {
   )
 }
 
-const TITEL = 'Financiën van het bestuur'
+export const TITEL = 'Financiën van het bestuur'
 
-export function FinancienSection({ data, dark }) {
-  if (!data?.gevonden) return null
+// Of de sectie haar kop toont: een melding of de cijfers (voor de inhoudsopgave, #1507).
+export const toontFinancien = data => Boolean(data?.gevonden && (data.melding || data.financien))
+
+export function FinancienSection({ data, dark, sectieId }) {
+  if (!toontFinancien(data)) return null
   if (data.melding) {
     return (
       <>
-        <SectionHeader title={TITEL} />
+        <SectionHeader id={sectieId} title={TITEL} />
         <p className="dashboard-noot" role="note" style={{ ...NOOT, margin: '0 0 16px' }}>{data.melding}</p>
       </>
     )
@@ -175,7 +178,7 @@ export function FinancienSection({ data, dark }) {
   const jaren = fin.bron?.editie ? `, ${fin.bron.editie}` : ''
   return (
     <>
-      <SectionHeader title={TITEL} subtitle={`${bestuur.naam} (bestuur ${bestuur.nummer})${jaren}; DUO, financiële verantwoording`} />
+      <SectionHeader id={sectieId} title={TITEL} subtitle={`${bestuur.naam} (bestuur ${bestuur.nummer})${jaren}; DUO, financiële verantwoording`} />
       {(fin.meldingen || []).map(m => <p key={m} className="dashboard-noot" role="note" style={{ ...NOOT, margin: '0 0 8px' }}>{m}</p>)}
       {(fin.eenheden || []).map(e => <Eenheid key={e.eenheid} fin={fin} eenheid={e} dark={dark} />)}
       <Voorbehouden fin={fin} />

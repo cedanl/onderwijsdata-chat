@@ -1621,6 +1621,24 @@ html.dark .db-momentopname--verouderd { background: rgba(180, 83, 9, 0.25); bord
 .db-kort { display: contents; }
 .db-kort-kop { display: none; }
 .db-regionoot { font-size: 12.5px; color: var(--muted-text); margin: 6px 0 0; }
+/* De samenvatting bovenaan een dashboard (#1538): gewone zinnen als aanloop, met een lijn ervoor in de kleur van de
+   links, geen kaart. De inhoudsopgave eronder (#1507, #1539): één regel sprongkoppelingen naar de h2-koppen, die op een
+   telefoon afbreekt; elke link heeft een tikvlak van AA. Een kop die een sprongdoel is, houdt wat ruimte boven zich. */
+.db-samenvatting { margin: 0 0 16px; padding: 2px 0 2px 14px; border-left: 3px solid var(--accent-text); max-width: 78ch; }
+.db-samenvatting p { margin: 0 0 4px; font-size: .95rem; line-height: 1.55; color: var(--gray-800); }
+.db-samenvatting p:last-child { margin-bottom: 0; }
+.db-inhoud { margin: 0 0 8px; padding: 6px 0; border-top: 1px solid var(--gray-200); border-bottom: 1px solid var(--gray-200); }
+.db-inhoud-lijst { display: flex; flex-wrap: wrap; gap: 2px 18px; margin: 0; padding: 0; list-style: none; }
+.db-inhoud-lijst a {
+  display: inline-flex; align-items: center; min-height: var(--tap-min-aa);
+  font-size: .85rem; font-weight: 600; color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px;
+}
+@media (pointer: coarse) { .db-inhoud-lijst a { min-height: var(--tap-min); } }
+.db-sectiekop h2[id] { scroll-margin-top: 12px; }
+/* De definitie en bron in een tegel van het jaardocument (#1537): ingeklapt, zodat de rij niet hoger wordt. */
+.kpi-uitleg { margin-top: 6px; font-size: 12.5px; color: var(--gray-500); }
+.kpi-uitleg > summary { cursor: pointer; min-height: var(--tap-min-aa); color: var(--accent-text); }
+.kpi-uitleg p { margin: 4px 0 0; }
 /* De printkop van een vast dashboard (#1127): op het scherm uit, alleen in de afdruk (hieronder). */
 .db-printkop { display: none; }
 /* Een dashboard afgedrukt of als pdf (#904, besluit B): alleen de inhoud, zonder knoppen, met het bronblok onderaan
@@ -1681,6 +1699,11 @@ html.dark .db-momentopname--verouderd { background: rgba(180, 83, 9, 0.25); bord
   /* "Toon de waarden" (#1513) is een knop voor het scherm: op papier geen kop en geen dichte uitklap. */
   .dashboard-content .waarden-details > summary { display: none; }
   .dashboard-content .waarden-details:not([open]) { display: none; }
+  /* De inhoudsopgave is navigatie voor het scherm (#1507): niet op papier, ook niet in de volledige afdruk. De dichte
+     uitklap "Definitie en bron" in een tegel van het jaardocument (#1537) staat er ook niet. */
+  .dashboard-content .db-inhoud { display: none !important; }
+  .dashboard-content .kpi-uitleg:not([open]) { display: none; }
+  .dashboard-content .kpi-uitleg > summary { display: none; }
   .dashboard-sources a[href]::after { content: " (" attr(href) ")"; font-size: 9px; overflow-wrap: anywhere; }
   /* Een brede tabel scrolt op het scherm zijwaarts; op papier kan dat niet, dus hij past in de breedte (#973): geen
      scrollbox, kleinere letter, cellen die mogen afbreken. Een lange tabel loopt over meer pagina's (de kaart eromheen
