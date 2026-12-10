@@ -107,6 +107,34 @@ describe('skip-link (#687)', () => {
     expect(document.activeElement).toBe(main)
     expect(window.location.hash).toBe('') // geen navigatie via de router
   })
+
+  // #1533: op de chat begint <main> met de zijbalk; tot het invoerveld waren dat tientallen Tab-stops.
+  it('heeft op de chat een tweede sprong, direct na de eerste, naar het invoerveld', APP_TEST, async () => {
+    await render('/chat', { ingelogd: true })
+    const [eerste, tweede] = container.querySelectorAll('a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])')
+    expect(eerste.textContent).toBe('Naar de inhoud')
+    expect(tweede.className).toBe('skip-link')
+    expect(tweede.textContent).toBe('Naar het invoerveld')
+    const invoer = container.querySelector('textarea.chat-input')
+    expect(tweede.getAttribute('href')).toBe(`#${invoer.id}`)
+
+    await act(async () => { tweede.click() })
+    expect(document.activeElement).toBe(invoer)
+    expect(window.location.hash).toBe('')
+    expect(window.location.pathname).toBe('/chat')
+  })
+
+  it.each([
+    ['/', true],
+    ['/rapporten', true],
+    ['/privacy', true],
+    ['/privacy', false],
+  ])('heeft op %s (ingelogd: %s) geen sprong naar het invoerveld', APP_TEST, async (pad, ingelogd) => {
+    await render(pad, { ingelogd })
+    // Uitgelogd is /privacy de losse pagina buiten de shell (#1177): zonder navigatie.
+    expect(container.querySelector('nav') === null).toBe(!ingelogd)
+    expect([...container.querySelectorAll('.skip-link')].map(a => a.textContent)).toEqual(['Naar de inhoud'])
+  })
 })
 
 describe('axe-poort (#687)', () => {
