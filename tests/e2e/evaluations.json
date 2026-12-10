@@ -1025,6 +1025,25 @@
         "must_mention": ["Avans|vier hogescholen"],
         "must_not_mention": ["vierde plaats van (de )?17", "drie hogescholen hebben meer"]
       }
+    },
+    {
+      "label": "roa-hbo-zorg-kernzin-eerst",
+      "message": "Hoe is de arbeidsmarkt na een hbo-opleiding in de zorg?",
+      "description": "#1536: een data-antwoord opent met de kernzin van het model, met een getal; de voorbehouden uit code (hier ROA hbo en wo samen) staan direct erachter in dezelfde alinea, het Uitgangspunt en 'Niet meegeteld' daaronder. Eerder stonden die regels boven het antwoord en viel het eerste getal op een telefoon buiten het eerste scherm. De deterministische poort is tests/test_kernzin_eerst.py en tests/e2e/kernzin-eerst.spec.js",
+      "expected": {
+        "must_call": [{ "tool": "get_roa_benchmark" }],
+        "must_mention": ["^[^\\n]*\\d"],
+        "must_not_mention": ["^\\*\\*(Uitgangspunt|Niet meegeteld|Starting point)", "^De ROA-cijfers gelden"]
+      }
+    },
+    {
+      "label": "trend-grafiek-geen-plaats",
+      "message": "Hoe heeft het aantal mbo-studenten zich de afgelopen tien jaar ontwikkeld? Laat het zien in een grafiek.",
+      "description": "#1529: de app toont de grafiek onder de tekst. Het antwoord schreef 'De grafiek staat hierboven'; regel 8 van de systeemprompt verbiedt nu een plaatsaanduiding (de deterministische poort is tests/test_prompt_grafiekregels.py)",
+      "expected": {
+        "must_have_plot": true,
+        "must_not_mention": ["hierboven", "bovenstaande grafiek"]
+      }
     }
   ]
 }

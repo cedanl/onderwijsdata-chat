@@ -161,7 +161,7 @@ def _run(
     return tekst, events
 
 
-def test_een_beurt_op_een_vaag_thema_opent_met_de_lezing(monkeypatch):
+def test_een_beurt_op_een_vaag_thema_noemt_de_lezing_direct_onder_de_kernzin(monkeypatch):
     tekst, events = _run(
         monkeypatch,
         [
@@ -170,8 +170,10 @@ def test_een_beurt_op_een_vaag_thema_opent_met_de_lezing(monkeypatch):
         ],
         "studentenwelzijn",
     )
-    assert tekst.startswith("Ik ga uit van de lezing «Ingeschrevenen hbo» voor je vraag 'studentenwelzijn'.")
-    assert "Daar heb ik data over gevonden." in tekst
+    # De kernzin van het model eerst, de lezing als eigen alinea direct eronder (#1536).
+    kern, lezing = tekst.split("\n\n", 1)
+    assert kern == "Daar heb ik data over gevonden."
+    assert lezing.startswith("Ik ga uit van de lezing «Ingeschrevenen hbo» voor je vraag 'studentenwelzijn'.")
     [einde] = [e for e in events if e.get("type") == "message_end"]
     assert einde["content"] == tekst and einde["bronnen"]
 

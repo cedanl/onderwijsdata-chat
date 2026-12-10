@@ -83,14 +83,16 @@ def test_elke_uitsluiting_staat_in_de_teldefinitie_van_duo(dataset):
 
 
 def test_de_regel_staat_onder_het_uitgangspunt_en_boven_het_antwoord(monkeypatch):
-    monkeypatch.setattr(run, "met_uitgangspunt", lambda tekst, vraag, steps: f"**Uitgangspunt:** HvA\n\n{tekst}")
+    monkeypatch.setattr(run, "uitgangspunt_en_rest", lambda tekst, vraag, steps: ("**Uitgangspunt:** HvA", tekst))
     monkeypatch.setattr(run, "interpretatie_bij", lambda *a, **k: None)
     stap = ("get_maat", _stap("duo:p02ho1ejrs:5:d", "p02ho1ejrs"))
     messages = [{"role": "user", "content": "Wat is de instroom van de HvA?"}]
 
-    tekst = run._met_kopregels("Het waren er 7.000.", messages, {}, [stap])
+    tekst = run._met_kopregels("Het waren er 7.000. Dat is meer dan vorig jaar.", messages, {}, [stap])
 
+    # De kernzin eerst, dan het Uitgangspunt, dan deze regel, dan de rest (#1536).
     regels = tekst.split("\n\n")
-    assert regels[0] == "**Uitgangspunt:** HvA"
-    assert regels[1].startswith(KOP)
-    assert regels[2] == "Het waren er 7.000."
+    assert regels[0] == "Het waren er 7.000."
+    assert regels[1] == "**Uitgangspunt:** HvA"
+    assert regels[2].startswith(KOP)
+    assert regels[3] == "Dat is meer dan vorig jaar."

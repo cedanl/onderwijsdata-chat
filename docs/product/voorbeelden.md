@@ -13,7 +13,7 @@ Drie vragen, met wat de assistent erbij doet en waar je op let. De vragen komen 
 **Wat de assistent doet:**
 
 1. Zoekt een passende CBS-tabel in de catalogus en haalt hem op.
-2. Zet bovenaan het antwoord een regel "Uitgangspunt:" met wat er geteld is.
+2. Zet direct onder de eerste zin van het antwoord een regel "Uitgangspunt:" met wat er geteld is.
 3. Zet onder het antwoord het blok **Bronnen**, met titel, periode en dataset-ID, en een link naar de bronpagina.
 4. Voor mbo-studenten landelijk haalt de assistent ook DUO op, "Mbo-studenten per instelling" opgeteld over alle instellingen. De regel **Ter controle:** onder het antwoord noemt het getal van die tweede bron en het verschil ([Domeinregels, "Bronparen"](../domeinregels.md#bronparen)).
 

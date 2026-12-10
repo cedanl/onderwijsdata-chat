@@ -249,6 +249,7 @@ def test_gesprek_cb3040f1_de_vestigingsvraag_houdt_het_hbo_en_zegt_dat_ze_per_in
     # Geen onderwijsvraag en geen keuze alleen uit het vmbo: geen formulier, het model antwoordt.
     assert not {"sector", "definitie_mbo"} & {k.slot for k in kaarten}
     assert not [e for e in events if e["type"] == "clarification"]
-    eerste = tekst_2.split("\n\n")[0]
-    assert eerste.startswith(KOP) and VESTIGING in eerste
-    assert antwoord_2 in tekst_2
+    # De kernzin eerst, het Uitgangspunt direct eronder (#1536).
+    kern, regel = tekst_2.split("\n\n")[:2]
+    assert kern == antwoord_2
+    assert regel.startswith(KOP) and VESTIGING in regel

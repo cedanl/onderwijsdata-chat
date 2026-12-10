@@ -31,8 +31,8 @@ from tools.store import KeyMeta
 
 
 def _niet_meegeteld(dataset: str) -> str:
-    """De regel die een DUO-telling vooraan krijgt (#743)."""
-    return f"{NIET_KOP} {NIET_MEEGETELD[dataset]}.\n\n"
+    """De regel die een DUO-telling krijgt (#743), als eigen alinea direct onder de kernzin (#1536)."""
+    return f"\n\n{NIET_KOP} {NIET_MEEGETELD[dataset]}."
 
 
 run_module = importlib.import_module("agent.run")
@@ -676,7 +676,7 @@ def test_een_data_antwoord_krijgt_vervolgvragen_zonder_dat_het_model_een_tool_ki
     text, events, session = _beurt(monkeypatch, _antwoord(_LAAD))
 
     vragen = _slot(events)["vervolgvragen"]
-    assert text.startswith(f"{_niet_meegeteld('p02ho1ejrs')}Het hbo had veel eerstejaars.")
+    assert text.startswith(f"Het hbo had veel eerstejaars.{_niet_meegeteld('p02ho1ejrs')}")
     assert len(kies_aanroepen) == 1
     _aanbod_uit_de_lijst(vragen, "p02ho1ejrs")
     assert session["vervolgvragen_getoond"] == vragen

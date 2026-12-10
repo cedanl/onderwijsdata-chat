@@ -622,27 +622,29 @@ def _splits_telling(content: str) -> tuple[str, str | None]:
     return (content, None) if i < 0 else (content[:i], content[i + len(_KOP_TELLING) :].strip())
 
 
-def test_een_beurt_opent_met_de_regel_en_houdt_de_telling_als_laatste(monkeypatch):
+def test_een_beurt_zet_de_regel_onder_de_kernzin_en_houdt_de_telling_als_laatste(monkeypatch):
+    """De kernzin met het antwoordgetal eerst, de regel direct eronder (#1536)."""
     tekst, einde = _run(monkeypatch, _datastappen(), _G2_VRAAG)
 
-    assert tekst.startswith(f"{_REGEL}\n\n{_ANTWOORD}")
+    assert tekst.startswith(f"{_ANTWOORD}\n\n{_REGEL}")
     antwoord, telling = _splits_telling(tekst)
     assert telling is not None and "Informatica" in telling
-    assert antwoord == f"{_REGEL}\n\n{_ANTWOORD}"
+    assert antwoord == f"{_ANTWOORD}\n\n{_REGEL}"
     assert einde["bronnen"]
     # Geen citatie uit de regel: alleen de getallen van het model, in volgorde.
     assert checked_numbers(_REGEL) == []
     assert [c["getal"] for c in einde.get("citaties", [])] == ["12.340", "23.450"]
 
 
-def test_na_de_interpretatiezin_en_voor_het_antwoord(monkeypatch):
+def test_na_de_kernzin_en_de_interpretatiezin(monkeypatch):
+    """De kernzin eerst, dan de lezing (#514), dan de regel (#1536)."""
     with patch("agent.interpretatie.catalogus_titel", return_value="Hoger onderwijs; studierichting"):
         tekst, _ = _run(monkeypatch, _datastappen(), "studentenwelzijn")
 
-    zin, regel, rest = tekst.split("\n\n", 2)
+    kern, zin, regel, _rest = tekst.split("\n\n", 3)
+    assert kern == _ANTWOORD
     assert zin.startswith("Ik ga uit van de lezing «Hoger onderwijs; studierichting» voor je vraag 'studentenwelzijn'.")
     assert regel == _REGEL
-    assert rest.startswith(_ANTWOORD)
 
 
 def test_de_regel_verbergt_de_eigen_lezing_van_het_model_niet(monkeypatch):
@@ -650,7 +652,8 @@ def test_de_regel_verbergt_de_eigen_lezing_van_het_model_niet(monkeypatch):
     with patch("agent.interpretatie.catalogus_titel", return_value="Hoger onderwijs; studierichting"):
         tekst, _ = _run(monkeypatch, _datastappen(eigen), "studentenwelzijn")
 
-    assert tekst.startswith(f"{_REGEL}\n\n{eigen}")
+    # De eerste zin van het model is hier zijn eigen lezing: die blijft voorop, de regel volgt (#1536).
+    assert tekst.startswith(f"Ik ga uit van ingeschrevenen bij informatica.\n\n{_REGEL}\n\n{_ANTWOORD}")
     assert "Bedoel je iets anders" not in tekst
 
 
@@ -661,7 +664,7 @@ def test_een_vervolgvraag_krijgt_de_regel_ook(monkeypatch):
         {"role": "user", "content": "En informatica?"},
     ]
     tekst, _ = _run(monkeypatch, _datastappen(), gesprek)
-    assert tekst.startswith(f"{_REGEL}\n\n")
+    assert tekst.startswith(f"{_ANTWOORD}\n\n{_REGEL}\n\n")
 
 
 def test_een_gekozen_verduidelijkingsoptie_telt_als_genoemd(monkeypatch):
@@ -671,10 +674,10 @@ def test_een_gekozen_verduidelijkingsoptie_telt_als_genoemd(monkeypatch):
         {"role": "user", "content": "wo sinds 2015"},
     ]
     tekst, _ = _run(monkeypatch, _datastappen(), list(gesprek), session={"clarify_rondes": 1})
-    assert not tekst.startswith(KOP)
+    assert KOP not in tekst
     # Zonder verduidelijkingsronde is "wo sinds 2015" de hele vraag: informatica en Nederland noemde die niet.
     tekst, _ = _run(monkeypatch, _datastappen(), list(gesprek))
-    assert tekst.startswith(f"{_REGEL}\n\n")
+    assert tekst.startswith(f"{_ANTWOORD}\n\n{_REGEL}\n\n")
 
 
 def test_zonder_data_geen_regel(monkeypatch):

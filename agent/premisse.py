@@ -325,9 +325,14 @@ def reeks_uit_stappen(steps: list[tuple[str, str]]) -> Reeks | None:
     return Reeks(gevonden[0].maat, tuple(sorted(samen.values(), key=lambda p: p.jaar)))
 
 
+def premisse_bij(vraag: str, steps: list[tuple[str, str]]) -> str | None:
+    """De vaste zin als de reeks van de beurt de aangenomen richting tegenspreekt; anders None."""
+    if aangenomen_richting(vraag) is None or (reeks := reeks_uit_stappen(steps)) is None:
+        return None
+    return premissezin(vraag, reeks)
+
+
 def met_premissezin(tekst: str, vraag: str, steps: list[tuple[str, str]]) -> str:
     """Het antwoord met de vaste zin bovenaan als de reeks van de beurt de aangenomen richting tegenspreekt."""
-    if aangenomen_richting(vraag) is None or (reeks := reeks_uit_stappen(steps)) is None:
-        return tekst
-    zin = premissezin(vraag, reeks)
+    zin = premisse_bij(vraag, steps)
     return f"{zin}\n\n{tekst}" if zin else tekst

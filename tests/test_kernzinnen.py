@@ -29,7 +29,7 @@ from agent.loop import LoopResult
 from agent.telprofielen.vacatures import _ARCHIEF, is_archiefvraag
 from core import actualiteit
 from data import arbeidsmarkt
-from tools.arbeidsmarkt import get_uwv_vacatures
+from tools.arbeidsmarkt import get_roa_benchmark, get_uwv_vacatures
 from tools.schemas import TOOL_GET_ROA_BENCHMARK, TOOL_GET_UWV_VACATURES
 
 _UWV = pd.DataFrame(
@@ -133,10 +133,11 @@ def test_run_een_actuele_uwv_vraag_met_alleen_het_archief_noemt_de_cbs_stand_en_
     tekst = "Volgens UWV stonden er in de provincie Utrecht 1.508 vacatures open (peildatum 16-05-2023)."
     einde = _beurt(monkeypatch, _ACTUELE_VRAAG, tekst, [(TOOL_GET_UWV_VACATURES, uit)])
 
-    assert einde["content"].startswith("UWV heeft geen actuele vacaturestand")
-    assert "CBS" in einde["content"] and "niet gelijk aan het UWV-cijfer" in einde["content"]
-    assert "Wil je de actuele CBS-stand zien, of is het archief wat je zoekt?" in einde["content"]
-    assert tekst in einde["content"]
+    # De kernzin eerst, het voorbehoud direct erachter in dezelfde alinea (#1536).
+    eerste_alinea = einde["content"].split("\n\n")[0]
+    assert eerste_alinea.startswith(f"{tekst} UWV heeft geen actuele vacaturestand")
+    assert "CBS" in eerste_alinea and "niet gelijk aan het UWV-cijfer" in eerste_alinea
+    assert "Wil je de actuele CBS-stand zien, of is het archief wat je zoekt?" in eerste_alinea
 
 
 @pytest.mark.usefixtures("uwv", "zonder_scopekaart")
@@ -219,8 +220,10 @@ def test_run_de_eerste_zin_noemt_de_berekening_van_de_app_met_peildatum(monkeypa
     vraag = "Hoeveel vacatures waren er in mei 2023 in Zorg en welzijn in Utrecht volgens UWV?"
     einde = _beurt(monkeypatch, vraag, tekst, [(TOOL_GET_UWV_VACATURES, uit)])
 
-    eerste = eerste_zin(einde["content"])
-    assert "berekening van de app" in eerste and "peildatum 16-05-2023" in eerste
+    # De kernzin eerst, het voorbehoud direct erachter in dezelfde alinea (#1536).
+    eerste_alinea = einde["content"].split("\n\n")[0]
+    assert eerste_alinea.startswith(f"{tekst} Het UWV-cijfer voor de sector is een berekening van de app")
+    assert "peildatum 16-05-2023" in eerste_alinea
     assert any("sectorgetal: eigen weging van de app" in b for b in einde["bronnen"])  # ook de bronregel
 
 
@@ -261,9 +264,12 @@ _STELLIG = "Voor hbo-bachelors in de zorg is het arbeidsmarktperspectief volgens
 def test_run_een_stellige_hbo_kernzin_krijgt_het_voorbehoud_in_de_eerste_zin(monkeypatch):
     einde = _beurt(monkeypatch, _HBO_VRAAG, _STELLIG, [(TOOL_GET_ROA_BENCHMARK, _ROA)])
 
-    eerste = eerste_zin(einde["content"])
-    assert "bacheloropleidingen" in eerste and "hbo en wo samen" in eerste and "geen afzonderlijk hbo-cijfer" in eerste
-    assert _STELLIG in einde["content"]
+    # De kernzin eerst, het voorbehoud direct erachter in dezelfde alinea (#1536); de rest van de tekst eronder.
+    kern, rest = _STELLIG.split(". ", 1)
+    eerste_alinea, *verder = einde["content"].split("\n\n")
+    assert eerste_alinea.startswith(f"{kern}. De ROA-cijfers gelden voor bacheloropleidingen, hbo en wo samen")
+    assert eerste_alinea.endswith("geen afzonderlijk hbo-cijfer.")
+    assert verder[0] == rest
 
 
 @pytest.mark.parametrize(
@@ -281,7 +287,7 @@ def test_een_roa_antwoord_met_het_voorbehoud_in_de_eerste_zin_blijft_ongewijzigd
 def test_een_wo_vraag_noemt_het_wo_cijfer():
     [(_, zin)] = kernzinnen(
         "Hoe staan wo-afgestudeerden in de zorg ervoor?",
-        "Het perspectief is redelijk.",
+        "Het perspectief is redelijk, bij een werkloosheid van 2%.",
         [(TOOL_GET_ROA_BENCHMARK, _ROA)],
     )
     assert zin.endswith("geen afzonderlijk wo-cijfer.")
@@ -293,6 +299,166 @@ def test_roa_voor_mbo_krijgt_geen_hbo_zin():
         kernzinnen("Hoe staan mbo4-gediplomeerden ervoor?", "Het perspectief is goed.", [(TOOL_GET_ROA_BENCHMARK, mbo)])
         == []
     )
+
+
+# ── #1502: de zin alleen als het antwoord een ho-cijfer van ROA noemt ─────────
+
+# Zonder sector geeft get_roa_benchmark alle niveaus: mbo én bachelor en master (data/arbeidsmarkt.py, ROA_NIVEAUS).
+_ROA_ALLE_NIVEAUS = json.dumps(
+    {
+        "bron": "ROA, AIS tot 2030",
+        "dataset": "ais2030",
+        "regio": "Nederland",
+        "schoolverlaters": {
+            "Mbo4": {"werkloosheid": {"perc": 4}},
+            "Bachelor": {"werkloosheid": {"perc": 3}},
+            "Master, doctor": {"werkloosheid": {"perc": 5}},
+        },
+        "prognose_tot_2030": {
+            "Mbo4": {"baanopeningen": {"aantal": 412000}},
+            "Bachelor": {"baanopeningen": {"aantal": 287000}},
+            "Master, doctor": {"baanopeningen": {"aantal": 164000}},
+        },
+    }
+)
+
+
+@pytest.mark.parametrize(
+    ("vraag", "tekst"),
+    [
+        # De p7-mbo4-situatie: het antwoord gaat alleen over mbo 4, noemt het hbo alleen als vervolg.
+        (
+            "Hoe is de baankans na mbo 4?",
+            "Voor mbo 4 is de werkloosheid onder schoolverlaters 4% en zijn er tot 2030 412.000 baanopeningen. Wie "
+            "doorstroomt naar het hbo, valt buiten deze cijfers.",
+        ),
+        (
+            "Is de arbeidsmarkt na het hbo beter dan na mbo 4?",
+            "Na mbo 4 is de werkloosheid 4%; voor het hbo is een andere vraag nodig.",
+        ),
+    ],
+)
+def test_een_roa_antwoord_zonder_ho_cijfer_krijgt_geen_hbo_wo_zin(vraag, tekst):
+    """#1502: het ROA-resultaat heeft bachelor- en masterrijen en de tekst noemt het hbo, maar geen ho-cijfer."""
+    assert kernzinnen(vraag, tekst, [(TOOL_GET_ROA_BENCHMARK, _ROA_ALLE_NIVEAUS)]) == []
+
+
+@pytest.mark.parametrize(
+    "tekst",
+    [
+        "Voor hbo-bachelors is de werkloosheid onder schoolverlaters laag.",  # het niveauwoord
+        "Na het hbo is de werkloosheid onder schoolverlaters 3%.",  # een getal uit de bachelorrij
+        "Na het hbo komen er tot 2030 287.000 baanopeningen bij.",  # een getal uit de bachelorrij, met punt
+        "Voor een universitaire master is de werkloosheid 5%.",  # het niveauwoord en een getal uit de masterrij
+    ],
+)
+def test_een_roa_antwoord_met_een_ho_cijfer_krijgt_de_zin(tekst):
+    """#1298 blijft: noemt de tekst een bachelor of master, of een getal uit hun rijen, dan volgt de zin."""
+    [(naam, zin)] = kernzinnen(
+        "Hoe is de baankans na het hbo of de universiteit?", tekst, [(TOOL_GET_ROA_BENCHMARK, _ROA_ALLE_NIVEAUS)]
+    )
+    assert naam == "roa_hbo_wo" and "hbo en wo samen" in zin
+
+
+def test_een_getal_dat_ook_in_een_mborij_staat_telt_niet_als_ho_cijfer():
+    """4% staat bij Mbo4; staat hetzelfde getal ook bij een ho-niveau, dan beslist het getal niets (wel het woord)."""
+    roa = json.dumps(
+        {
+            "dataset": "ais2030",
+            "regio": "Nederland",
+            "schoolverlaters": {"Mbo4": {"w": {"perc": 3}}, "Bachelor": {"w": {"perc": 3}}},
+        }
+    )
+    assert (
+        kernzinnen(
+            "Hoe is het na mbo 4 en het hbo?", "Na mbo 4 is de werkloosheid 3%.", [(TOOL_GET_ROA_BENCHMARK, roa)]
+        )
+        == []
+    )
+
+
+# Zoals de echte ROA-cijfers van Twente en landelijk: 4 staat alleen in een ho-rij (Master), niet bij een mbo-niveau.
+_ROA_VIER_IS_HO = json.dumps(
+    {
+        "dataset": "ais2030",
+        "regio": "Twente",
+        "schoolverlaters": {
+            "Mbo2": {"werkloosheid": {"perc": 5}},
+            "Mbo3": {"werkloosheid": {"perc": 3}},
+            "Mbo4": {"werkloosheid": {"perc": 2}},
+            "Bachelor": {"werkloosheid": {"perc": 3}},
+            "Master, doctor": {"werkloosheid": {"perc": 4}},
+        },
+    }
+)
+# De p7-tekst (k43_kernzin.py): een antwoord over mbo-4 dat hbo en wo alleen als uitleg noemt.
+_K43_VRAAG = "Ik heb het per opleiding nodig. Wat zijn de prognoses voor mbo-4 elektrotechniek en logistiek?"
+_K43_TEKST = (
+    "Voor mbo-4 in Twente is de prognose matig. Opleidingstypen geeft de bron alleen bij hbo- en wo-opleidingen; voor "
+    "het mbo alleen niveau en sector."
+)
+
+
+@pytest.mark.parametrize(
+    "tekst",
+    [
+        _K43_TEKST,
+        "Voor mbo 4 is het perspectief matig. Het hbo valt erbuiten.",
+        "Voor Mbo4 is het perspectief matig; het hbo valt erbuiten.",
+        "Voor mbo-3 en mbo-4 is het perspectief matig; het hbo valt erbuiten.",
+        "Voor mbo 3 en 4 is het perspectief matig; het hbo valt erbuiten.",
+        "Op mbo-niveau 4 is het perspectief matig; het hbo valt erbuiten.",
+        "Op niveau 2 t/m 4 is het perspectief matig; het hbo valt erbuiten.",
+        "Voor mbo 3-4 is de werkloosheid 3%; het hbo valt erbuiten.",
+    ],
+)
+def test_het_cijfer_van_een_mboniveau_is_geen_ho_cijfer(tekst):
+    """#1502, audit ronde 1: de 4 in "mbo-4" is een niveau, geen cijfer, ook als 4 in de ROA-data alleen bij een
+    ho-niveau staat."""
+    assert kernzinnen(_K43_VRAAG, tekst, [(TOOL_GET_ROA_BENCHMARK, _ROA_VIER_IS_HO)]) == []
+
+
+def _roa_bronrij(niveau: str, perc: str | None = None, typering: str | None = None) -> dict:
+    sis = perc is not None
+    return {
+        "regionaam": "Nederland",
+        "thema": "Schoolverlatersinformatie (SIS 2025)"
+        if sis
+        else "Risicoindicatoren en arbeidsmarktprognoses tot 2030, actualisering",
+        "aggregatieniveau": arbeidsmarkt._ROA_NIVEAU,
+        "detailniveau": niveau,
+        "onderwerp": "werkloosheid" if sis else "ITA toekomstige arbeidsmarktsituatie in 2030",
+        "perc": perc,
+        "aantal": None,
+        "typering": typering,
+        "versie": "v20251218",
+    }
+
+
+def test_de_p7_tekst_met_het_roa_resultaat_van_de_tool_krijgt_geen_hbo_wo_zin():
+    """#1502 met wat get_roa_benchmark zonder sector maakt (alle niveaus); de werkloosheid zoals in de echte cijfers:
+    4% alleen bij Master, doctor."""
+    bron = pd.DataFrame(
+        [_roa_bronrij(n, p) for n, p in (("Mbo2", "5"), ("Mbo3", "3"), ("Mbo4", "2"), ("Bachelor", "3"))]
+        + [_roa_bronrij("Master, doctor", "4"), _roa_bronrij("Mbo4", typering="matig")]
+    )
+    with (
+        patch.object(arbeidsmarkt, "_roa", return_value=bron),
+        patch("tools.arbeidsmarkt.scope_blokkade", return_value=None),
+    ):
+        roa = get_roa_benchmark()
+    assert json.loads(roa)["schoolverlaters"]["Master, doctor"] == {"werkloosheid": {"perc": 4}}
+    assert kernzinnen(_K43_VRAAG, _K43_TEKST, [(TOOL_GET_ROA_BENCHMARK, roa)]) == []
+
+
+def test_een_ho_cijfer_naast_een_mboniveau_telt_wel():
+    """Alleen het niveaucijfer valt weg: een ho-cijfer in dezelfde tekst krijgt de zin nog (#1298)."""
+    [(naam, _)] = kernzinnen(
+        "Hoe is het na mbo 4 en na het hbo?",
+        "Na mbo 4 is de werkloosheid 2%; na het hbo of de universiteit is die 4%.",
+        [(TOOL_GET_ROA_BENCHMARK, _ROA_VIER_IS_HO)],
+    )
+    assert naam == "roa_hbo_wo"
 
 
 # ── #1300: correlatie op weinig punten ───────────────────────────────────────
@@ -313,7 +479,8 @@ def test_de_vaste_zin_noemt_sterkte_r_en_n():
 def test_een_correlatie_op_12_punten_opent_met_de_vaste_zin_zonder_geen_samenhang():
     uit = met_kernzinnen(_A04, _A04, "Hangt het NSE-oordeel samen met de groei van ICT?", [])
 
-    assert uit.startswith("In deze selectie is de lineaire samenhang zwak (r = -0,22; n = 12).")
+    kern = eerste_zin(uit)
+    assert uit.startswith(f"{kern} In deze selectie is de lineaire samenhang zwak (r = -0,22; n = 12).")
     assert "geen samenhang" not in uit.lower()
     assert "Bij 12 hogescholen is er een zwakke samenhang tussen" in uit
     assert "voltijd" in uit  # de afbakening van het model blijft
@@ -328,7 +495,8 @@ def test_een_correlatie_op_12_punten_opent_met_de_vaste_zin_zonder_geen_samenhan
     ],
 )
 def test_geen_samenhang_wordt_de_sterkte_naar_r(voor, na):
-    assert met_kernzinnen(voor, voor, "", []).endswith(na)
+    # De kernzin blijft voorop, de vaste zin volgt direct (#1536).
+    assert met_kernzinnen(voor, voor, "", []).startswith(f"{na} In deze selectie is de lineaire samenhang")
 
 
 def test_op_30_punten_of_meer_blijft_de_tekst_staan():
@@ -352,7 +520,9 @@ def test_run_een_correlatie_op_weinig_punten_opent_met_de_vaste_zin(monkeypatch)
     stap = ("query_data", json.dumps({"data_key": key, "rijen": [{"STUDIEJAAR": 2024, "AANTAL": 12}]}))
     einde = _beurt(monkeypatch, "Hangt het NSE-oordeel samen met de groei?", _A04, [stap])
 
-    assert einde["content"].startswith("In deze selectie is de lineaire samenhang zwak (r = -0,22; n = 12).")
+    eerste_alinea = einde["content"].split("\n\n")[0]
+    assert eerste_alinea.startswith("Bij 12 hogescholen is er een zwakke samenhang tussen")
+    assert "In deze selectie is de lineaire samenhang zwak (r = -0,22; n = 12)." in eerste_alinea
     assert "geen samenhang" not in einde["content"]
 
 
@@ -360,10 +530,13 @@ def test_run_een_correlatie_op_weinig_punten_opent_met_de_vaste_zin(monkeypatch)
 
 
 def test_een_deelantwoord_houdt_zijn_melding_bovenaan():
-    from agent.run import _met_kernzinnen
+    from agent.run import _met_kopregels
 
-    tekst = _met_kernzinnen(f"{DEELANTWOORD}\n\n{_STELLIG}", _STELLIG, _HBO_VRAAG, [(TOOL_GET_ROA_BENCHMARK, _ROA)])
-    assert tekst.startswith(f"{DEELANTWOORD}\n\nDe ROA-cijfers gelden voor bacheloropleidingen")
+    messages = [{"role": "user", "content": _HBO_VRAAG}]
+    stappen = [(TOOL_GET_ROA_BENCHMARK, _ROA)]
+    tekst = _met_kopregels(f"{DEELANTWOORD}\n\n{_STELLIG}", messages, {}, stappen, _STELLIG)
+    kern = eerste_zin(_STELLIG)
+    assert tekst.startswith(f"{DEELANTWOORD}\n\n{kern} De ROA-cijfers gelden voor bacheloropleidingen")
 
 
 def test_zonder_stappen_of_voorbehoud_blijft_het_antwoord_gelijk():

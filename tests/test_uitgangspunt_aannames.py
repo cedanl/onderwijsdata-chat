@@ -122,13 +122,13 @@ def test_een_filterwaarde_die_de_bron_niet_kent_komt_er_niet_in():
     assert uitgangspunt(_VRAAG, _ANTWOORD, steps) == f"{KOP} Universiteit Utrecht (21PD) · 2023/24"
 
 
-def test_door_kopregels_opent_het_antwoord_met_niveau_en_definitie():
+def test_door_kopregels_staan_niveau_en_definitie_direct_onder_de_kernzin():
     messages = [{"role": "user", "content": _VRAAG}]
     tekst = run_module._met_kopregels(f"{_ANTWOORD}\n\n{_AANNAME}", messages, {}, _stappen())
 
-    assert tekst.startswith(f"{KOP} Universiteit Utrecht (21PD) · bachelor · 2023/24 · aanname: ")
+    # De kernzin met het antwoordgetal eerst, de regel direct eronder (#1536).
+    assert tekst.startswith(f"{_ANTWOORD}\n\n{KOP} Universiteit Utrecht (21PD) · bachelor · 2023/24 · aanname: ")
     assert "**Aanname:**" not in tekst and tekst.count("nominaal+1") == 1
-    assert tekst.endswith(_ANTWOORD)
 
 
 # --- criterium 3: wat de gebruiker zelf noemde, is geen aanname ---
@@ -237,10 +237,10 @@ def test_een_deelantwoord_houdt_zijn_melding_bovenaan():
     messages = [{"role": "user", "content": _VRAAG}]
     tekst = run_module._met_kopregels(f"{DEELANTWOORD}\n\n{_AANNAME}\n\n{_ANTWOORD}", messages, {}, _stappen())
 
-    melding, regel, rest = tekst.split("\n\n", 2)
+    melding, kern, regel = tekst.split("\n\n", 2)
     assert melding == DEELANTWOORD
+    assert kern == _ANTWOORD
     assert regel.startswith(KOP) and "bachelor" in regel and "nominaal+1" in regel
-    assert rest == _ANTWOORD
 
 
 def test_de_historie_houdt_de_regel_met_de_aanname_niet():
@@ -286,10 +286,10 @@ def test_een_beurt_met_een_nepmodel_opent_met_niveau_en_definitie(monkeypatch):
     with patch("tools.catalog._cbs", return_value=[]), patch("tools.catalog._rio_duo", return_value=[]):
         tekst = asyncio.run(run_module.run(messages, {}, emit, asyncio.Event(), model="openai/gpt-4o"))
 
-    # Boven de regel mag de lezing van een vaag thema staan (#514); de regel staat vóór het antwoord.
+    # De kernzin eerst (#1536); daarna mag de lezing van een vaag thema staan (#514), dan de regel.
     alineas = tekst.split("\n\n")
     [regel] = [a for a in alineas if a.startswith(KOP)]
-    assert alineas.index(regel) < alineas.index(_ZONDER_GETAL) and alineas.index(regel) <= 1, tekst
+    assert alineas[0] == _ZONDER_GETAL and 1 <= alineas.index(regel) <= 2, tekst
     assert "bachelor" in regel and "nominaal+1" in regel
     assert "**Aanname:**" not in tekst and tekst.count("nominaal+1") == 1
 
@@ -339,7 +339,7 @@ def test_een_eigen_engelse_regel_van_het_model_vervalt_voor_die_uit_code():
 
 
 def _met_telling(tekst: str, vraag: str) -> str:
-    """Zoals _met_kopregels: eerst de regel "Niet meegeteld:" (p02ho1ejrs sluit iets uit), dan het Uitgangspunt."""
+    """De regel "Niet meegeteld:" (p02ho1ejrs sluit iets uit) staat al in de tekst als het Uitgangspunt erbij komt."""
     telling = "duo:p02ho1ejrs:5:telling"
     store.put(
         telling,

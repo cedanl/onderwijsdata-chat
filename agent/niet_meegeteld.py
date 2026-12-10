@@ -1,4 +1,4 @@
-"""De regel "Niet meegeteld:" bovenaan een antwoord, uit code (#743).
+"""De regel "Niet meegeteld:" bij een antwoord, uit code (#743): onder de kernzin en het Uitgangspunt (#1536).
 
 Op "Wat is de instroom van de HvA?" telde het antwoord de eerstejaars in het hoger onderwijs (DUO p02ho1ejrs), en
 pas na doorvragen bleek dat de masters ontbraken. Dat stond wel in de teldefinitie onder het antwoord, maar midden in

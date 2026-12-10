@@ -477,8 +477,8 @@ def test_een_telling_tegen_de_key_die_blijft_is_zacht(monkeypatch):
 
     text, events = _chat(monkeypatch, [fout, fout], tool_results[0])
 
-    # Een DUO-telling krijgt vooraan de regel over wat niet meetelt (#743); het antwoord zelf blijft staan.
-    assert text.endswith(fout) and text != INGEHOUDEN
+    # Een DUO-telling krijgt onder de kernzin de regel over wat niet meetelt (#743, #1536); het antwoord blijft staan.
+    assert text.startswith(fout) and text != INGEHOUDEN
     assert events[-1]["controle"] == [
         "10 van de 12 hogescholen is gedaald, maar in de opgehaalde data zijn het er 9 van de 12."
     ]

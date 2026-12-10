@@ -1004,7 +1004,8 @@ vacatures niet vast.
   in sectoren in: het sectorgetal is een berekening van de app, geen UWV-cijfer. Met `sector` "eigen weging van
   de app op UWV Open Match, peildatum 16-05-2023", zonder een optelling van de app van de UWV-beroepenclusters. De
   bronregel en de antwoordcontrole (`toegeschreven_weging`) lezen het veld; een antwoord met het gewogen getal noemt in
-  de eerste zin dat het een berekening van de app is (`agent/kernzinnen.py`).
+  de eerste zin, of uit code direct erachter in dezelfde alinea, dat het een berekening van de app is
+  (`agent/kernzinnen.py`).
 - **`data_key`:** de tabel met alle beroepenclusters (`BEROEPENCLUSTER`, `VACATURES`), voor `query_data` en
   `create_plot`.
 - Een onbekende provincie, gemeente of sector geeft een melding met de keuzes die wel bestaan.

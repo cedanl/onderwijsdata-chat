@@ -162,10 +162,11 @@ def test_zonder_tegenspraak_blijft_het_antwoord_gelijk(maat, vraag):
 
 def test_een_deelantwoord_houdt_zijn_melding_bovenaan(maat):
     from agent.budget import DEELANTWOORD
-    from agent.run import _met_premisse
+    from agent.run import _met_kopregels
 
-    tekst = _met_premisse(f"{DEELANTWOORD}\n\nTekst.", "Waarom is het aantal gedaald?", [("get_maat", maat)])
-    assert tekst == f"{DEELANTWOORD}\n\n{ZIN}\n\nTekst."
+    messages = [{"role": "user", "content": "Waarom is het aantal gedaald?"}]
+    tekst = _met_kopregels(f"{DEELANTWOORD}\n\nTekst.", messages, {}, [("get_maat", maat)])
+    assert tekst.startswith(f"{DEELANTWOORD}\n\n{ZIN}\n\nTekst.")
 
 
 def _beurt(monkeypatch, vraag: str, maat: str) -> dict:

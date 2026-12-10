@@ -77,8 +77,9 @@ def _antwoord(modeltekst: str, vraag: str, stap: tuple[str, str], session: dict 
     return run_module._met_kopregels(tekst, messages, session or {}, [stap])
 
 
-def _eerste(tekst: str) -> str:
-    return tekst.split("\n\n", 1)[0]
+def _regel(tekst: str) -> str:
+    """De alinea direct onder de kernzin: daar staat de regel (#1536)."""
+    return tekst.split("\n\n")[1]
 
 
 _VRAAG_UVA = "How many students did the University of Amsterdam have in 2024?"
@@ -91,7 +92,7 @@ _EN_UVA = (
 def test_een_engels_ho_antwoord_met_teldefinitie_krijgt_de_engelse_kop_en_marker():
     tekst = _antwoord(_EN_UVA, _VRAAG_UVA, _uva())
 
-    regel = _eerste(tekst)
+    regel = _regel(tekst)
     assert regel.startswith(KOP_EN), regel
     assert f"{AANNAME_EN} students = enrolled persons on 1 October" in regel
     assert KOP not in tekst and AANNAME not in tekst
@@ -105,7 +106,7 @@ def test_een_engels_mbo_antwoord_met_teldefinitie_krijgt_de_engelse_kop_en_marke
 
     tekst = _antwoord(modeltekst, vraag, _albeda(), {"chat_settings": {"instelling": "Albeda"}})
 
-    regel = _eerste(tekst)
+    regel = _regel(tekst)
     assert regel.startswith(KOP_EN), regel
     assert f"{AANNAME_EN} all learning pathways together" in regel
     assert KOP not in tekst and AANNAME not in tekst and "**Telling**" in tekst
@@ -113,7 +114,7 @@ def test_een_engels_mbo_antwoord_met_teldefinitie_krijgt_de_engelse_kop_en_marke
 
 def test_een_kort_engels_antwoord_met_teldefinitie_volgt_de_vraag():
     tekst = _antwoord("41,234.", _VRAAG_UVA, _uva())
-    assert _eerste(tekst).startswith(KOP_EN) and KOP not in tekst
+    assert _regel(tekst).startswith(KOP_EN) and KOP not in tekst
 
 
 @pytest.mark.parametrize(
@@ -130,7 +131,7 @@ def test_een_kort_engels_antwoord_met_teldefinitie_volgt_de_vraag():
 def test_een_nederlands_antwoord_met_teldefinitie_houdt_de_nederlandse_kop(modeltekst, vraag):
     tekst = _antwoord(modeltekst, vraag, _uva())
 
-    regel = _eerste(tekst)
+    regel = _regel(tekst)
     assert regel.startswith(KOP), regel
     assert KOP_EN not in tekst and AANNAME_EN not in tekst
     if "Aanname" in modeltekst:
