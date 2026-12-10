@@ -11,7 +11,7 @@ icon: lucide/sparkles
 | **Kaarten** | Vraag naar een regionale vergelijking; de assistent kan een kaart maken. | "Vergelijk mbo-diplomering tussen regio's." |
 | **Meerdere bronnen in één gesprek** | CBS, RIO, DUO en andere bronnen in één gesprek. | Zie [Databronnen begrijpen](databronnen.md). |
 | **Dashboards** | Open de pagina Dashboards, waar de omgeving ze aanzet. Dat zijn drie vaste dashboards (Mijn instelling, Arbeidsmarkt, Landelijk), en waar de Studiekeuzedatabase aan staat vier, met Opleidingen. | Zie [Dashboards](../dashboards.md). |
-| **Rapport** | Laat een analyse vastleggen in een rapport en download het als HTML, Markdown of Word, of sla het op als PDF. | |
+| **Rapport** | Laat een analyse vastleggen in een rapport en download het als HTML, Markdown of Word, of sla het op als PDF. Vooraf vink je aan welke vragen met data in het rapport horen; de voorgestelde onderzoeksvraag volgt die keuze (bij meer losse vragen de eerste) tot je het zelf aanpast. | |
 | **Code en data erbij** | Zet in Instellingen **Geavanceerd** aan voor de Python-code per stap, de technische key, CSV-downloads en een modelkiezer. | Zie [Aan de slag als gebruiker](aan-de-slag.md). |
 | **Herhalen en delen** | Exporteer een gesprek als Markdown, download "Bewijs (JSON)" bij een antwoord, of laat de analyse draaien met de code. | |
 

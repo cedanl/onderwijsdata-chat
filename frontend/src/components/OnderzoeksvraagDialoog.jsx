@@ -9,11 +9,12 @@ import {
 
 // Before a report (#751): the research question it answers, filled in and open to change (#732). Maak, or Enter
 // as in the chat input, sends the text along; an empty field sends none, and the server takes the first question.
-// Escape or Annuleren closes without a report.
+// Escape or Annuleren closes without a report. `voorstel` is the proposal, or a function of the ticked turns (null
+// without a checklist) that gives it: until the user types in the field, it follows the ticks (#1522).
 //
 // Above the field, the checklist of turns with data (#908): which of them the report rests on. All on to begin with; the
-// user switches off what does not belong (a side step, the wrong dataset). The field stays the user's: it is not
-// rewritten from the choice. The list comes from the server; without one (an older conversation without evidence per
+// user switches off what does not belong (a side step, the wrong dataset). Once the user typed in the field it stays
+// theirs: it is no longer rewritten from the choice. The list comes from the server; without one (an older conversation without evidence per
 // turn, no data, a failed request) the dialog is the field alone, and the report rests on the whole conversation.
 //
 // Under each turn, its figures from the conversation (#993), also on to begin with: the report shows exactly the
@@ -51,13 +52,15 @@ export default function OnderzoeksvraagDialoog({ voorstel, max, checklist, onGen
   const uitlegId = useId()
   const keuzeId = useId()
   const foutId = useId()
-  const [tekst, setTekst] = useState(() => voorstel.slice(0, max))
+  const [eigenTekst, setEigenTekst] = useState(null)
   const [gekozen, setGekozen] = useState(GEEN_KEUZE)
   const [soorten, setSoorten] = useState(() => new Map())
   const klein = useMediaQuery(KLEIN_SCHERM)
   const items = checklist?.items ?? []
   const keuze = metKeuze(checklist)
   const aan = aanBeurten(items, gekozen)
+  const voorgesteld = (typeof voorstel === 'function' ? voorstel(keuze ? aan : null) : voorstel).slice(0, max)
+  const tekst = eigenTekst ?? voorgesteld
   const figurenAan = aanFiguren(items, gekozen)
   const aantalFiguren = items.reduce((n, i) => n + figurenVan(i).length, 0)
   const labels = figuurLabels(items)
@@ -72,6 +75,11 @@ export default function OnderzoeksvraagDialoog({ voorstel, max, checklist, onGen
   useEffect(() => {
     if (teVeel) setOpen(true)
   }, [teVeel])
+
+  // A proposal that follows the ticks may change the field's height.
+  useEffect(() => {
+    if (eigenTekst === null) pasHoogteAan(veldRef.current)
+  }, [voorgesteld, eigenTekst])
 
   // The focus goes to the field, below the checklist; the cursor goes to the end, where a narrowing gets added.
   useEffect(() => {
@@ -191,7 +199,7 @@ export default function OnderzoeksvraagDialoog({ voorstel, max, checklist, onGen
             value={tekst}
             maxLength={max}
             aria-describedby={uitlegId}
-            onChange={e => { setTekst(e.target.value); pasHoogteAan(e.target) }}
+            onChange={e => { setEigenTekst(e.target.value); pasHoogteAan(e.target) }}
             onKeyDown={onKeyDown}
           />
           <p className="onderzoeksvraag-uitleg" id={uitlegId}>

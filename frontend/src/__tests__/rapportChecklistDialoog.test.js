@@ -175,6 +175,74 @@ describe('de checklist in de dialoog (#908)', () => {
   })
 })
 
+// #1522: met een voorstel dat van de aangevinkte beurten afhangt, volgt het veld het aan- en uitvinken, tot de
+// gebruiker zelf in het veld typt.
+describe('het voorstel volgt de keuze (#1522)', () => {
+  const LAATSTE = 'Alleen de vrouwen, per jaar'
+  const voorstel = aan => (aan === null ? LAATSTE : aan.length >= 2 ? ITEMS.find(i => aan.includes(i.beurt)).vraag : LAATSTE)
+
+  async function toonMet(checklist) {
+    container = document.createElement('div')
+    document.body.appendChild(container)
+    root = createRoot(container)
+    await act(async () => {
+      root.render(createElement(OnderzoeksvraagDialoog, { voorstel, max: 4000, checklist, onGenereer, onClose }))
+    })
+  }
+
+  async function typ(tekst) {
+    const zet = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set
+    await act(async () => {
+      zet.call(veld(), tekst)
+      veld().dispatchEvent(new Event('input', { bubbles: true }))
+    })
+  }
+
+  it('met alles aan de eerste vraag, en het veld volgt het uit- en aanvinken', async () => {
+    await toonMet(KLAAR)
+    expect(veld().value).toBe(ITEMS[0].vraag)
+
+    await klik(vakjes()[0])
+    expect(veld().value).toBe(ITEMS[1].vraag)
+    await klik(vakjes()[1])
+    expect(veld().value).toBe(LAATSTE)
+    await klik(vakjes()[0])
+    expect(veld().value).toBe(ITEMS[0].vraag)
+
+    await klik(genereer())
+    expect(onGenereer).toHaveBeenCalledExactlyOnceWith(ITEMS[0].vraag, [1, 3], [])
+  })
+
+  it('volgt de checklist die binnenkomt nadat de dialoog openging', async () => {
+    await toonMet({ status: 'laden', items: [] })
+    expect(veld().value).toBe(LAATSTE)
+
+    await act(async () => {
+      root.render(createElement(OnderzoeksvraagDialoog, { voorstel, max: 4000, checklist: KLAAR, onGenereer, onClose }))
+    })
+    expect(veld().value).toBe(ITEMS[0].vraag)
+  })
+
+  it('na typen blijft het veld van de gebruiker', async () => {
+    await toonMet(KLAAR)
+    await typ('Mijn eigen vraag')
+    await klik(vakjes()[0])
+    await klik(vakjes()[1])
+
+    expect(veld().value).toBe('Mijn eigen vraag')
+    await klik(genereer())
+    expect(onGenereer).toHaveBeenCalledExactlyOnceWith('Mijn eigen vraag', [3], [])
+  })
+
+  it('een leeggemaakt veld blijft leeg', async () => {
+    await toonMet(KLAAR)
+    await typ('')
+    await klik(vakjes()[0])
+
+    expect(veld().value).toBe('')
+  })
+})
+
 describe('zonder keuze te maken (#908)', () => {
   it.each([
     ['geen beurten met data', { status: 'klaar', items: [] }],

@@ -32,9 +32,12 @@ export function berichten(beurten) {
   ])
 }
 
-/** De onderzoeksvraag die de app voorstelt (#751), met dezelfde functie als de app. */
-export function voorstel(beurten) {
-  return onderzoeksvraagVoorstel(berichten(beurten))
+/**
+ * De onderzoeksvraag die de app voorstelt (#751), met dezelfde functie als de app: met de checklist en de beurten die
+ * aanstaan, want met twee of meer is het voorstel de vraag van de eerste (#1522).
+ */
+export function voorstel(beurten, items = [], aan = null) {
+  return onderzoeksvraagVoorstel(berichten(beurten), items, aan)
 }
 
 function figuur(vis) {
@@ -86,7 +89,7 @@ export function kies(items, uitzetten = []) {
  * De fouten van één rapport tegen de verwachting van een scenario; leeg is geslaagd.
  *
  * verwachting: min_visualisaties, onderzoeksvraag_is_voorstel, onderzoeksvraag_noemt / _niet,
- * bron_wel (een grafiek), bron_niet (geen grafiek), reeksen_niet (geen label in een grafiek) en spec_niet (nergens
+ * bron_wel (een grafiek), bronnen_wel (de bronnen van het rapport, #1522), bron_niet (geen grafiek), reeksen_niet (geen label in een grafiek) en spec_niet (nergens
  * in het rapport, ook niet in de bronnen of de dataversie: voor wat de gebruiker uitzette, #908); patronen
  * zijn regexen zonder hoofdlettergevoeligheid, zoals must_mention in evaluations.json.
  */
@@ -113,6 +116,11 @@ export function rapportFouten(uitkomst, verwachting, voorgesteld) {
   }
   for (const p of verwachting.bron_wel || []) {
     if (!visualisaties.some(v => patroon(p).test(bronregel(v)))) fouten.push(`geen grafiek met bron /${p}/`)
+  }
+  // Elke aangevinkte beurt staat in de bronnen van het rapport, ook zonder grafiek (#1522).
+  const bronnen = (spec.bronnen || []).map(b => (typeof b === 'string' ? b : JSON.stringify(b))).join('\n')
+  for (const p of verwachting.bronnen_wel || []) {
+    if (!patroon(p).test(bronnen)) fouten.push(`geen bron /${p}/ in de bronnen van het rapport`)
   }
   // Een uitgezette beurt komt nergens terug: niet in de bronnen, de definities, de dataversie of de tekst (#908).
   const alles = JSON.stringify(spec)

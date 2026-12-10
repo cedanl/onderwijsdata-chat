@@ -1,5 +1,5 @@
 {
-  "_doc": "Scenario's voor de rapporteval (#752), uit de rapportfeedback van 28 okt. Per scenario een gesprek (berichten, in volgorde over één verbinding) en daarna een rapport met de onderzoeksvraag die de app voorstelt (#751). De verwachting toetst wat code vastlegde: de onderzoeksvraag, de bronregel en de reeksen van elke grafiek (rapportscore.js). Patronen zijn regexen zonder hoofdlettergevoeligheid. Een scenario met `uitzetten` (patronen op de vraag) zet bij Genereer rapport die beurten uit in de checklist (#908); met `onderzoeksvraag` vult de gebruiker het veld zelf in. `spec_niet` is wat nergens in het rapport mag staan.",
+  "_doc": "Scenario's voor de rapporteval (#752), uit de rapportfeedback van 28 okt. Per scenario een gesprek (berichten, in volgorde over één verbinding) en daarna een rapport met de onderzoeksvraag die de app voorstelt (#751). De verwachting toetst wat code vastlegde: de onderzoeksvraag, de bronregel en de reeksen van elke grafiek (rapportscore.js). Patronen zijn regexen zonder hoofdlettergevoeligheid. Een scenario met `uitzetten` (patronen op de vraag) zet bij Genereer rapport die beurten uit in de checklist (#908); met `onderzoeksvraag` vult de gebruiker het veld zelf in. `spec_niet` is wat nergens in het rapport mag staan. Zonder `uitzetten` staan alle beurten aan; met twee of meer losse beurten is het voorstel de vraag van de eerste (#1522), en `bronnen_wel` toetst de bronnen van het rapport.",
   "scenarios": [
     {
       "label": "rapport-bijsturing-wo",
@@ -28,12 +28,13 @@
     },
     {
       "label": "rapport-laatste-antwoord",
-      "description": "#732: 'Genereer een rapport dat ingaat op je laatste antwoord' werd de titel, en het rapport ging niet over dat antwoord",
+      "description": "#732: 'Genereer een rapport dat ingaat op je laatste antwoord' werd de titel, en het rapport ging niet over dat antwoord. De gebruiker zet de eerste vraag uit in de checklist: met beide aan is het voorstel die eerste vraag (#1522)",
       "berichten": [
         "Hoeveel studenten had Hogeschool Utrecht in 2024/25?",
         "Hoe ontwikkelde het aantal eerstejaars bij de Universiteit Utrecht zich sinds 2021/22?",
         "Genereer een rapport dat ingaat op je laatste antwoord"
       ],
+      "uitzetten": ["Hogeschool Utrecht"],
       "verwachting": {
         "min_visualisaties": 1,
         "onderzoeksvraag_is_voorstel": true,
@@ -58,6 +59,20 @@
         "bron_wel": ["p02ho1ejrs"],
         "bron_niet": ["p01hoinges"],
         "spec_niet": ["p01hoinges", "Hogeschool Utrecht"]
+      }
+    },
+    {
+      "label": "rapport-twee-bronnen",
+      "description": "#1522: een DUO- en een CBS-beurt, beide aangevinkt, met het voorgestelde veld: het rapport rust op beide, en beide bronnen staan in de bronnen",
+      "berichten": [
+        "Hoeveel eerstejaars had de Universiteit Utrecht in 2024/25?",
+        "Even iets anders: hoeveel wo-studenten studeerden er landelijk volgens het CBS in 2023/24?"
+      ],
+      "verwachting": {
+        "min_visualisaties": 1,
+        "onderzoeksvraag_is_voorstel": true,
+        "onderzoeksvraag_noemt": ["Universiteit Utrecht"],
+        "bronnen_wel": ["DUO", "CBS"]
       }
     }
   ]

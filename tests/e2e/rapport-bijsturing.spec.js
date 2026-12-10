@@ -31,8 +31,10 @@ async function speel(token, scenario, model) {
     }
     // Een scenario met `onderzoeksvraag` speelt een gebruiker die het veld zelf invult (de voorgestelde vraag hoort bij de
     // uitgezette beurt); met `uitzetten` zet hij de beurten uit waarvan de vraag het patroon noemt (#908).
-    const voorgesteld = scenario.onderzoeksvraag ?? voorstel(beurten)
-    const keuze = scenario.uitzetten ? kies((await gesprek.checklist()).items ?? [], scenario.uitzetten) : null
+    // Het voorstel hangt af van de beurten die aanstaan (#1522): de app vraagt de checklist bij elke dialoog.
+    const items = (await gesprek.checklist()).items ?? []
+    const keuze = scenario.uitzetten ? kies(items, scenario.uitzetten) : null
+    const voorgesteld = scenario.onderzoeksvraag ?? voorstel(beurten, items, keuze ? keuze.beurten : items.map(i => i.beurt))
     if (keuze?.fouten.length) return { beurten, voorgesteld, fouten: keuze.fouten }
     const uitkomst = await gesprek.rapport({ onderzoeksvraag: voorgesteld, ...(keuze && { beurten: keuze.beurten }) })
     return { beurten, voorgesteld, uitkomst, fouten: rapportFouten(uitkomst, scenario.verwachting, voorgesteld) }
