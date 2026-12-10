@@ -242,10 +242,14 @@ async def _kruisstap(paar: bronparen.Bronpaar, startjaar: int, emit: Emit, on_re
     """De DUO-kant van een bronpaar, als eigen stap in de redeneerkaart. Geen tool van het model: dispatch kent haar
     niet, en haar enige argumenten komen uit de tabel en het hoofdresultaat."""
     args = {"bronpaar": paar.id, "schooljaar": periode.label(startjaar)}
-    await emit({"type": "tool_start", "name": STAP_KRUISCONTROLE, "label": LABEL_KRUISCONTROLE, "input": args})
+    call = ToolCall(id=f"code-{STAP_KRUISCONTROLE}", name=STAP_KRUISCONTROLE, arguments=json.dumps(args), args=args)
+    await emit(
+        {"type": "tool_start", "id": call.id, "name": STAP_KRUISCONTROLE, "label": LABEL_KRUISCONTROLE, "input": args}
+    )
     result = str(await afbreken.in_thread(bronparen.duo_getal, paar, startjaar))
     event = {
         "type": "tool_end",
+        "id": call.id,
         "name": STAP_KRUISCONTROLE,
         "output": result[:_EVENT_OUTPUT_CHARS],
         **outcome(STAP_KRUISCONTROLE, result),
@@ -254,7 +258,6 @@ async def _kruisstap(paar: bronparen.Bronpaar, startjaar: int, emit: Emit, on_re
         event["data_key"] = key
     await emit(event)
     if on_result is not None:
-        call = ToolCall(id=f"code-{STAP_KRUISCONTROLE}", name=STAP_KRUISCONTROLE, arguments=json.dumps(args), args=args)
         await on_result(call, result, None)
     return result
 

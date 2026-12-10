@@ -11,6 +11,17 @@ export function finishStep(step, ev) {
   return { ...done, status: ev.status, statusLabel: ev.status_label, suggesties: ev.suggesties || null }
 }
 
+// Which running step a tool_end closes (#1489). Two calls of the same tool run at once and may end in any order: the
+// event carries the id of its call, and the first open step with that id is the one. A step of code repeats its id
+// (`code-get_maat`) but runs one at a time, so "first open" still holds. Without an id on the event, or without an
+// open step that has it (a start from before #1489), the old rule: the first open step of that name.
+export function endStep(tools, ev) {
+  const open = t => !t.done && t.name === ev.name
+  let i = ev.id ? tools.findIndex(t => open(t) && t.id === ev.id) : -1
+  if (i < 0) i = tools.findIndex(open)
+  return i < 0 ? tools : tools.map((t, j) => (j === i ? finishStep(t, ev) : t))
+}
+
 // A failed or empty step that a later run of the same tool made good (#426): the app
 // recovered by itself, so the card says so instead of leaving a bare "Filter mislukt".
 export function markRecovered(steps) {

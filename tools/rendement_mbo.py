@@ -1,9 +1,10 @@
 """Diploma's na 3 jaar per eerstejaars van een mbo-instelling, zoals op het dashboard Mijn instelling, in de chat.
 
 "Wat is het rendement van onze instelling?" had in de chat geen bron per mbo-instelling met deze maat: alleen het
-dashboard laadde haar (`data.dashboard.load_dashboard_rendement`). Deze tool vraagt dezelfde lader, dus dezelfde
-verhouding per cohort, dezelfde definitie en hetzelfde regiogemiddelde; ze rekent zelf niets. De peers zelf blijven
-uit het resultaat (alleen het gemiddelde), zodat de context klein blijft.
+dashboard laadde haar (`data.dashboard.load_dashboard_rendement`). Deze tool vraagt dezelfde lader zonder het
+jaardocument van DUO (`load_cohortrendement`, #1537; dat geeft get_mbo_indicatoren), dus dezelfde verhouding per
+cohort, dezelfde definitie en hetzelfde regiogemiddelde; ze rekent zelf niets. De peers zelf blijven uit het resultaat
+(alleen het gemiddelde), zodat de context klein blijft.
 
 Een hbo- of wo-instelling krijgt geen getal, alleen de reden van de lader; een onbekende naam het `gevonden: False`
 van de lader; een DUO-storing (`BronNietBeschikbaar`) een gewone foutmelding (tools/fouten.py), nooit een getal.
@@ -75,7 +76,7 @@ def get_rendement_mbo(instelling: str) -> str:
     if not naam:
         return "Geef de mbo-instelling (officiële naam of alias), bijvoorbeeld de profielinstelling."
     try:
-        geladen = dashboard.load_dashboard_rendement(naam)
+        geladen = dashboard.load_cohortrendement(naam)
     except dashboard.BronNietBeschikbaar as e:
         return fouten.melding(
             fouten.Fout.BRON_ONBEREIKBAAR,

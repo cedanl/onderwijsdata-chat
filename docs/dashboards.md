@@ -18,10 +18,10 @@ op `true` staat (standaard uit in de code; op test en playground staat hij aan, 
 
 | Dashboard in de UI | Eindpunten | Inhoud |
 |--------------------|------------|--------|
-| **Mijn instelling** | `/api/dashboard/regio`, `/api/dashboard/rendement`, `/api/dashboard/financien`, `/api/dashboard/personeel` | Kerncijfers (de enige tegels voor ingeschrevenen, eerstejaars en gediplomeerden, elk met de verandering ten opzichte van vorig jaar; de secties eronder tonen alleen het regiototaal, het geslacht en de diploma's per 100 ingeschrevenen als tegel), ingeschrevenen, sectoren, eerstejaars, gediplomeerden, bij ho geslacht, de regionale vergelijking en de kaart; mbo: leerwegen en ingeschrevenen per hoofdgroep, en diploma's na 3 jaar per eerstejaars; hbo en wo: een noot waarom daar geen rendement staat, en met de Studiekeuzedatabase (`STUDIEKEUZEDATABASE_API_KEY`) een verwijzing naar het dashboard Opleidingen voor het diplomarendement per opleiding; de financiën van het bestuur; wo met `ENABLE_WO_PERSONEEL`: het personeel uit WOPI |
-| **Arbeidsmarkt** | `/api/dashboard/arbeidsmarktmatch`, `/api/dashboard/regio` | Bovenaan het oordeel van ROA per opleidingssector (de ITA-typering 2030) voor de arbeidsmarktregio van de instelling en landelijk; gediplomeerden tegen vacatures per sector, zonder eigen oordeel; ROA (schoolverlaters en prognoses per opleidingsniveau) en de vacatures in de provincie |
-| **Landelijk** | `/api/dashboard/nationaal` | Positie per sector, marktaandeel, trend van de eigen sectoren en de ranking van alle instellingen van hetzelfde type; bij het mbo heten de koppen naar de leerwegen ("Positie per leerweg", "Marktaandeel per leerweg", "Eigen leerwegen over tijd"), bij hbo en wo naar de sectoren |
-| **Opleidingen** (alleen met de sleutel van LCSK) | `/api/dashboard/opleidingen` | Hbo en wo: per opleiding en vorm het NSE-oordeel, doorstroom, diplomarendement en numerus fixus naast het landelijke cijfer van LCSK (ook de landelijke doorstroom), met een zoekveld en een vaste kop en eerste kolom, de NSE-thema's, de arbeidsmarkt van de opleidingsrichting met het ROA-opleidingstype en de numerus-fixuslijst; zie [Opleidingen](#opleidingen-studiekeuzedatabase) |
+| **Mijn instelling** | `/api/dashboard/regio`, `/api/dashboard/rendement`, `/api/dashboard/financien`, `/api/dashboard/personeel` | Een samenvatting en een inhoudsopgave (zie hieronder); kerncijfers (de enige tegels voor ingeschrevenen, eerstejaars en gediplomeerden, elk met de verandering ten opzichte van vorig jaar; de secties eronder tonen alleen het regiototaal, het geslacht en de diploma's per 100 ingeschrevenen als tegel), ingeschrevenen, sectoren, eerstejaars, gediplomeerden, bij ho geslacht, de regionale vergelijking en de kaart; mbo: leerwegen en ingeschrevenen per hoofdgroep, en diploma's na 3 jaar per eerstejaars met in dezelfde tegelrij het jaarresultaat, diplomaresultaat en de nieuwe vsv'ers uit het jaardocument van DUO, vergeleken met de landelijke groep van DUO (alle roc's of alle beroepscolleges); hbo en wo: een noot waarom daar geen rendement staat, en met de Studiekeuzedatabase (`STUDIEKEUZEDATABASE_API_KEY`) een verwijzing naar het dashboard Opleidingen voor het diplomarendement per opleiding; de financiën van het bestuur; wo met `ENABLE_WO_PERSONEEL`: het personeel uit WOPI |
+| **Arbeidsmarkt** | `/api/dashboard/arbeidsmarktmatch`, `/api/dashboard/regio` | Een samenvatting en een inhoudsopgave; bovenaan het oordeel van ROA per opleidingssector (de ITA-typering 2030) voor de arbeidsmarktregio van de instelling en landelijk; gediplomeerden tegen vacatures per sector, zonder eigen oordeel; ROA (schoolverlaters en prognoses per opleidingsniveau) en de vacatures in de provincie |
+| **Landelijk** | `/api/dashboard/nationaal` | Een samenvatting en een inhoudsopgave; positie per sector, marktaandeel, trend van de eigen sectoren en de ranking van alle instellingen van hetzelfde type; bij het mbo heten de koppen naar de leerwegen ("Positie per leerweg", "Marktaandeel per leerweg", "Eigen leerwegen over tijd"), bij hbo en wo naar de sectoren |
+| **Opleidingen** (alleen met de sleutel van LCSK) | `/api/dashboard/opleidingen` | Een samenvatting en een inhoudsopgave; hbo en wo: per opleiding en vorm het NSE-oordeel, doorstroom, diplomarendement en numerus fixus naast het landelijke cijfer van LCSK (ook de landelijke doorstroom), met een zoekveld en een vaste kop en eerste kolom, de NSE-thema's, de arbeidsmarkt van de opleidingsrichting met het ROA-opleidingstype en de numerus-fixuslijst; zie [Opleidingen](#opleidingen-studiekeuzedatabase) |
 
 **Bronnen.** De dashboards rekenen met DUO (open onderwijsdata per instelling, en de financiële verantwoording per
 bestuur), CBS-tabel 83599NED (openstaande vacatures per kwartaal, per provincie en bedrijfstak, licentie CC BY 4.0;
@@ -46,6 +46,25 @@ langer is dan de as, met een streepje) en `staafHoogte` geeft elke categorie de 
 sloeg Chart.js bij veel categorieën elk tweede label over, en viel op 390 px de voorkant van een lang woord weg). De tests staan in `frontend/src/__tests__/dashboard*.test.js` (bouwfuncties, legenda,
 laden, lege en mislukte lading, cijfers, toegankelijkheid) en voor de backend in `tests/test_dashboard_*.py` en
 `tests/test_instellingen.py`.
+
+**Samenvatting.** Elk dashboard begint, onder de badges, met een blok "Samenvatting" van 2-3 zinnen
+(`DashboardSamenvatting` in `shared/shell.jsx`, een `<section aria-label="Samenvatting">` met gewone alinea's). Code
+maakt de zinnen, één pure functie per dashboard in `shared/samenvatting.js`, op dezelfde payload en met dezelfde
+rekenregels als de tegels en grafieken; er komt geen taalmodel en geen verzoek aan te pas. Een zin noemt alleen
+getallen die het dashboard ook toont, met "ten minste" waar de tegel dat zegt, en alleen het eerste en het laatste jaar
+van een reeks. De richting staat er in woorden (meer, minder of gelijk), zonder oordeel en zonder oorzaak; percentages
+hebben één decimaal en een komma. Ontbreekt een reeks, dan valt haar zin weg; zonder zinnen staat er geen blok. Mijn
+instelling noemt de ingeschrevenen en hun verandering, die van het regiototaal of landelijke totaal, het aandeel daarin
+en anders de eerstejaars; Landelijk de plaats in de ranking en het grootste eigen aandeel per sector of leerweg;
+Arbeidsmarkt de sector met de meeste gediplomeerden en de openstaande vacatures in de provincie (geen label als
+schaarste of overaanbod); Opleidingen de tellingen van het overzicht, zonder gemiddelde of rangorde.
+
+**Inhoudsopgave.** Onder de samenvatting staat op elk dashboard dezelfde inhoudsopgave (`Inhoudsopgave` in
+`shared/inhoudsopgave.jsx`): één regel links naar de hoofdsecties (h2), die op een telefoon afbreekt. Alleen een sectie
+die rendert en data heeft, krijgt een link (geen ROA-link als ROA niet laadde, geen Toelating zonder numerus fixus), en
+er staat pas een inhoudsopgave bij drie of meer secties. Een klik brengt de kop in beeld in `.wb-viewer-content` en zet
+de focus erop (`SectionHeader` met `id`, `tabIndex={-1}`); de `?id=` van de dashboardlink blijft staan. Op papier staat
+de inhoudsopgave niet.
 
 Elk dashboard ontvangt een `instelling` query-parameter en retourneert JSON met figuren, data en bronvermeldingen
 (`bronnen`, zie hieronder). De data komt uit `data/dashboard.py`, voor Opleidingen uit `data/dashboard_opleidingen.py`.
@@ -112,6 +131,8 @@ de datasetpagina in de DUO-portal voor DUO.
   ("verslagjaren 2021-2025", "2025"), `peildatum` en bij de financiën de publicatiedatum als versie; WOPI noemt titel en
   link zelf, want de catalogus kent het niet. Dataset-ID `financien` (de CKAN-naam, zoals de andere DUO-regels) en
   `unl:wopi`, bron `DUO` en `UNL`.
+- **DUO-indicatoren mbo** (het jaardocument op Mijn instelling): ook één editie, met `editie` (2026), `peildatum`
+  ("1 oktober 2025"), titel en link naar het xlsx-bestand uit de melding; dataset-ID `duo:mbo_indicatoren`, bron `DUO`.
 - **LCSK** (Opleidingen): `editie` is het versienummer van de export (26.6), `peilmoment` versie, exportdatum, NSE-jaar
   en 1cijferHO-jaar ("versie 26.6, export van 2026-11-06, NSE 2026, 1cijferHO 2025/26"), en `vermelding` de bronregel
   van de chat (die van de weergave `studie`: NSE-jaar, studieverloop uit 1cijferHO en arbeidsmarkt uit CBS-microdata
@@ -270,8 +291,20 @@ tegel onder de naam van wat hij telt, hbo en wo krijgen geen tegel tot er een ec
   zijn weg. Staat de Studiekeuzedatabase aan (`bronnen.studiekeuze` van `/api/config`), dan wijst het blok naar het
   dashboard Opleidingen met de instelling (`/dashboards?id=__builtin_opleidingen__&instelling=…`): daar staat het
   diplomarendement per opleiding uit LCSK, een andere maat dan een rendement per instelling.
-- **In de chat**: de tool `get_rendement_mbo` vraagt dezelfde lader en geeft dezelfde verhoudingen, definitie,
-  het regiogemiddelde en het bronblok, zonder de peers zelf (zie [Tools](tools.md#get_rendement_mbo)).
+- **Jaardocument (mbo)**: `/api/dashboard/rendement` geeft bij het mbo ook `jaardocument`: jaarresultaat,
+  diplomaresultaat en nieuwe vsv'ers per schooljaar uit DUO's indicatoren per instelling, uit dezelfde functie als de
+  chattool `get_mbo_indicatoren` (`tools.mbo_indicatoren.indicatoren_van`), dus met dezelfde getallen, definities,
+  vergelijkingsgroep en bron, zonder de aanwijzingen aan het model. Het dashboard zet het laatste schooljaar als drie
+  tegels naast de tegel "Cohort", met de waarde van de vergelijkingsgroep, het verschil in procentpunt, "voorlopig" bij
+  het laatste vsv-jaar en de definitie en bron ingeklapt in de tegel. Dat is een andere maat dan de diploma's per
+  eerstejaars: het diplomaresultaat telt de verlaters van één jaar, niet een cohort. De vergelijkingsgroep is ook een
+  andere: de landelijke groep van DUO (alle roc's of alle beroepscolleges, gewogen naar deelnemers), niet de regionale
+  groep van het dashboard; de ondertitel zegt dat. Staat de instelling niet in het bestand, dan is er geen veld; laadt
+  het bestand niet, dan staat het onderdeel in `niet_beschikbaar` en blijft de rest. Het bronblok noemt de indicatoren
+  met editie en peildatum. Hbo en wo hebben geen `jaardocument`.
+- **In de chat**: de tool `get_rendement_mbo` vraagt dezelfde lader zonder het jaardocument (`load_cohortrendement`)
+  en geeft dezelfde verhoudingen, definitie, het regiogemiddelde en het bronblok, zonder de peers zelf (zie
+  [Tools](tools.md#get_rendement_mbo)).
 
 ## Financiën van het bestuur en personeel (Mijn instelling)
 
@@ -457,13 +490,13 @@ peers en hetzelfde peergemiddelde geven.
 
   | Dashboard | Korte afdruk |
   | --- | --- |
-  | Mijn instelling | badges met de regionoot, de kerncijfertegels en de vier trendgrafieken (Ingeschrevenen per jaar, Eerstejaars instroom per jaar, Marktaandeel over tijd, Gediplomeerden per jaar) twee aan twee onder de kop "Trends", met hun ondergrensnoten; bij het mbo ook de tegel diploma's na drie jaar per eerstejaars met haar definitie |
-  | Landelijk | badges, de definitie van landelijk, Positie per sector (of leerweg) en Marktaandeel per sector (of leerweg) |
-  | Arbeidsmarkt | badges met de regionoot, Gediplomeerden en vacatures per sector |
-  | Opleidingen | badges, de tegels van het Overzicht; de tabellen per opleiding alleen in de volledige afdruk |
+  | Mijn instelling | badges met de regionoot, de samenvatting, de kerncijfertegels en de vier trendgrafieken (Ingeschrevenen per jaar, Eerstejaars instroom per jaar, Marktaandeel over tijd, Gediplomeerden per jaar) twee aan twee onder de kop "Trends", met hun ondergrensnoten; bij het mbo ook de tegel diploma's na drie jaar per eerstejaars met haar definitie en de drie tegels van het jaardocument |
+  | Landelijk | badges, de samenvatting, de definitie van landelijk, Positie per sector (of leerweg) en Marktaandeel per sector (of leerweg) |
+  | Arbeidsmarkt | badges met de regionoot, de samenvatting, Gediplomeerden en vacatures per sector |
+  | Opleidingen | badges, de samenvatting, de tegels van het Overzicht; de tabellen per opleiding alleen in de volledige afdruk |
 
-  Een samenvatting, de jaardocumenttegels van het mbo en een ROA-oordeel per sector staan nog op geen enkel dashboard,
-  dus ook niet in de korte afdruk.
+  De inhoudsopgave staat in geen van beide afdrukken, en de ingeklapte definitie in een jaardocumenttegel ook niet. Een
+  ROA-oordeel per sector staat nog op geen enkel dashboard, dus ook niet in de korte afdruk.
 
   Een blok in de korte afdruk heet in de code `Kort` (`shared/shell.jsx`, attribuut `data-afdruk-kort`); de print-CSS
   verbergt de rest, tenzij het dashboard `data-afdruk="volledig"` heeft. Dat attribuut zet de knop "Volledig

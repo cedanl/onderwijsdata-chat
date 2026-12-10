@@ -2,63 +2,17 @@ import { useMemo } from 'react'
 import TabelScroll from '../../TabelScroll'
 import {
   useNationaalDashboardData, useDarkMode, DashboardShell, Kort, SectionHeader, fmt,
-  SECTOR_LABELS, darkColors, horizontalBarOpts, staafHoogte, tellingAs, ChartCard, Grafiek, sectorKleuren, buildSectorTrendData,
-  DashboardSources, bronnenVan, bronBadge, POPULATIE_NATIONAAL, TenMinste, OndergrensNoot, WeggelatenNoot,
+  SECTOR_LABELS, darkColors, horizontalBarOpts, staafHoogte, tellingAs, ChartCard, Grafiek, buildSectorTrendData,
+  DashboardSources, bronnenVan, bronBadge, TenMinste, OndergrensNoot, WeggelatenNoot,
+  DashboardSamenvatting, Inhoudsopgave, SECTIE, samenvattingNationaal,
 } from '../shared/index'
+import { indelingNationaal, studentenTekst, buildMarktaandeelPerSector, populatieTekst } from '../shared/landelijk'
 import { jaarLabel } from '../../../schooljaar'
 
 const sectorNaam = s => SECTOR_LABELS[s] || s
 
-// Het mbo deelt in in leerwegen (BOL, BBL), het hbo en wo in sectoren (#1506): de koppen noemen wat er staat.
-export function indelingNationaal(populatie) {
-  return populatie?.soort === 'mbo'
-    ? { enkel: 'leerweg', meer: 'leerwegen', kop: 'Leerweg' }
-    : { enkel: 'sector', meer: 'sectoren', kop: 'Sector' }
-}
-
-// De noemer van het marktaandeel in woorden (#950): de landelijke sectortotalen lopen over het eigen type, dus een
-// universiteit heeft een aandeel in "alle wo-studenten". Zonder type (een oudere payload) de algemene vorm.
-export function studentenTekst(populatie) {
-  return POPULATIE_NATIONAAL[populatie?.soort] ? `alle ${populatie.soort}-studenten` : 'alle studenten'
-}
-
-// Het eigen aandeel per sector in het laatste jaar, aflopend. Een sector zonder eigen of landelijke waarde, of met 0
-// eigen ingeschrevenen, valt weg en staat in `weggelaten` (#902). `populatie` noemt de noemer in label en tooltip.
-export function buildMarktaandeelPerSector(eigenSectoren, sectorenLandelijk, populatie) {
-  if (!eigenSectoren || !sectorenLandelijk) return null
-  const sectors = Object.keys(eigenSectoren)
-  const jaren = sectors.flatMap(s => Object.keys(eigenSectoren[s]).map(Number))
-  if (!jaren.length) return null
-  const latestYear = Math.max(...jaren)
-  const entries = []
-  const weggelaten = []
-  for (const s of sectors) {
-    const eigen = eigenSectoren[s]?.[latestYear]
-    const landelijk = sectorenLandelijk[s]?.[latestYear]
-    if (!(eigen > 0) || !(landelijk > 0)) {
-      weggelaten.push(sectorNaam(s))
-      continue
-    }
-    entries.push({ sector: s, pct: Math.round((eigen / landelijk) * 1000) / 10 })
-  }
-  entries.sort((a, b) => b.pct - a.pct)
-  if (!entries.length) return null
-  const kleuren = sectorKleuren(entries.map(e => e.sector))
-  return {
-    jaar: latestYear,
-    weggelaten,
-    data: {
-      labels: entries.map(e => sectorNaam(e.sector)),
-      datasets: [{
-        label: `Aandeel van ${studentenTekst(populatie)} (%)`,
-        data: entries.map(e => e.pct),
-        backgroundColor: entries.map(e => kleuren.get(e.sector)),
-        borderWidth: 0,
-        borderRadius: 4,
-      }],
-    },
-  }
-}
+// De rekenregels van dit dashboard staan in shared/landelijk.js, zodat de samenvatting (#1538) dezelfde gebruikt.
+export { indelingNationaal, studentenTekst, buildMarktaandeelPerSector, populatieTekst }
 
 // Wat "landelijk" hier telt (#903): de som van het DUO-bestand per instelling, niet de vaste CBS-maat van de chat.
 // De backend geeft de definitie en het verschil met de chat (`landelijk`); zonder die velden staat er niets.
@@ -69,13 +23,6 @@ export function LandelijkDefinitie({ landelijk }) {
       Landelijk is hier {landelijk.definitie}. {landelijk.verschil_met_chat}
     </p>
   )
-}
-
-// De ranking en de posities lopen over de instellingen van het eigen type (#928): "alle 18 universiteiten (wo)".
-export function populatieTekst(populatie) {
-  const naam = POPULATIE_NATIONAAL[populatie?.soort]
-  if (!naam) return 'alle instellingen van hetzelfde type'
-  return populatie.n != null ? `alle ${populatie.n} ${naam}` : `alle ${naam}`
 }
 
 // {sector: {jaar: n}} als reeksen voor de ondergrensnoot.
@@ -228,6 +175,15 @@ export function InlineDashboardNationaal({ instelling }) {
   const populatie = populatieTekst(data?.populatie)
   const bronnen = bronnenVan([data])
   const indeling = indelingNationaal(data?.populatie)
+  const samenvatting = useMemo(() => samenvattingNationaal(data, instelling), [data, instelling])
+  // De inhoudsopgave (#1539): de vier secties, elk alleen met data. Dezelfde regels als de onderdelen zelf.
+  const positieTitel = `Positie per ${indeling.enkel}`
+  const secties = [
+    { id: SECTIE.positie, titel: positieTitel, toon: Object.keys(data?.eigen_positie || {}).length > 0 },
+    { id: SECTIE.marktaandeel, titel: 'Marktaandeel', toon: buildMarktaandeelPerSector(data?.eigen_sectoren, data?.sectoren_landelijk, data?.populatie) != null },
+    { id: SECTIE.trend, titel: 'Trend', toon: buildEigenSectorenTrendData(data?.eigen_sectoren, data?.perioden?.ingeschrevenen) != null },
+    { id: SECTIE.ranking, titel: 'Ranking', toon: (data?.alle_instellingen?.length ?? 0) > 0 },
+  ]
 
   return (
     <DashboardShell instelling={instelling} loading={loading} data={data} error={error} onOpnieuw={opnieuw}>
@@ -237,14 +193,16 @@ export function InlineDashboardNationaal({ instelling }) {
           <span className="meta-badge date">Landelijk overzicht</span>
           {bronnen.length > 0 && <span className="meta-badge date">Bron: {bronBadge(bronnen)}, som per instelling</span>}
         </div>
+        <DashboardSamenvatting zinnen={samenvatting} />
+        <Inhoudsopgave secties={secties} />
         <LandelijkDefinitie landelijk={data?.landelijk} />
 
         {/* De korte afdruk (#1540): de posities en het marktaandeel per sector of leerweg, met kop en noten. */}
         <Kort>
-          <SectionHeader title={`Positie per ${indeling.enkel}`} subtitle={`Ranking binnen ${populatie} per ${indeling.enkel}`} />
+          <SectionHeader id={SECTIE.positie} title={positieTitel} subtitle={`Ranking binnen ${populatie} per ${indeling.enkel}`} />
           <PositieKpis data={data} />
 
-          <SectionHeader title="Marktaandeel" subtitle={`Aandeel in het landelijke totaal van ${populatieTekst({ soort: data?.populatie?.soort })} per ${indeling.enkel}`} />
+          <SectionHeader id={SECTIE.marktaandeel} title="Marktaandeel" subtitle={`Aandeel in het landelijke totaal van ${populatieTekst({ soort: data?.populatie?.soort })} per ${indeling.enkel}`} />
           <MarktaandeelPerSectorChart eigenSectoren={data?.eigen_sectoren} sectorenLandelijk={data?.sectoren_landelijk} populatie={data?.populatie} soort={data?.perioden?.ingeschrevenen} indeling={indeling} dark={dark} />
           <OndergrensNoot reeksen={[
             ...sectorReeksen(data?.onderdrukt?.sectoren_landelijk).map(r => ({ ...r, label: `Landelijk ${r.label}` })),
@@ -252,10 +210,10 @@ export function InlineDashboardNationaal({ instelling }) {
           ]} />
         </Kort>
 
-        <SectionHeader title="Trend" subtitle={`Ingeschrevenen per ${indeling.enkel} over tijd`} />
+        <SectionHeader id={SECTIE.trend} title="Trend" subtitle={`Ingeschrevenen per ${indeling.enkel} over tijd`} />
         <EigenSectorenTrendChart eigenSectoren={data?.eigen_sectoren} soort={data?.perioden?.ingeschrevenen} indeling={indeling} dark={dark} />
 
-        <SectionHeader title="Ranking" subtitle="Top instellingen naar totaal ingeschrevenen" />
+        <SectionHeader id={SECTIE.ranking} title="Ranking" subtitle="Top instellingen naar totaal ingeschrevenen" />
         <RankingTable alleInstellingen={data?.alle_instellingen} instelling={instelling} populatie={populatie} dark={dark} />
 
         <DashboardSources sources={bronnen} />

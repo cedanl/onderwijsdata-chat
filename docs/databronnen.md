@@ -150,8 +150,9 @@ Zonder instelling (landelijk) telt de keuze de onderdrukte cellen per jaar over 
 totaal van het dashboard is de som per instelling, dus daar telt de keuze per instelling. Een bestand zonder rijen voor
 die instelling en dat jaar doet niet mee; laadt een bestand niet, dan kiest `get_maat` uit de andere en noemt het onder
 `bestandskeuze.niet_geladen`. Binnen één reeks kan het bestand per jaar wisselen: `get_maat` noemt dan het bestand per
-schooljaar (`bestandskeuze.per_schooljaar` en een regel in het Telling-blok), het regiodashboard van een
-ho-instelling per reeks en jaar (`bestandskeuze`), en het bronblok van Mijn instelling (ho) elk bestand uit
+schooljaar (`bestandskeuze.per_schooljaar`, en een regel in het Telling-blok alleen bij een getal uit de vaste maat:
+noemt het antwoord alleen getallen uit een andere stap, zoals `query_data` op één bestand, dan staat de regel er
+niet), het regiodashboard van een ho-instelling per reeks en jaar (`bestandskeuze`), en het bronblok van Mijn instelling (ho) elk bestand uit
 `bestandskeuze`, per jaar als het bestand binnen een reeks wisselt; de andere dashboards noemen alleen de dataset. Een vorm (voltijd,
 deeltijd, duaal) filtert op OPLEIDINGSVORM, die alleen het opleidingsvorm-bestand heeft: dan is dat het bestand. De
 verdeling naar geslacht op het dashboard komt uit het geslacht-bestand, het enige met GESLACHT; haar som kan een paar
@@ -483,7 +484,8 @@ alleen als vo-context voor vervolgonderwijs: bij een vraag die de vo-context ope
 DUO publiceert elk voorjaar de indicatoren van het geïntegreerd jaardocument mbo
 (`…/images/{editie}-indicatoren-per-instelling.xlsx`, vindbaar via
 [indicatoren.jsp](https://duo.nl/open_onderwijsdata/middelbaar-beroepsonderwijs/indicatoren/indicatoren.jsp)). In de
-chat via `get_mbo_indicatoren`, alleen voor mbo-instellingen.
+chat via `get_mbo_indicatoren`, alleen voor mbo-instellingen; op het dashboard Mijn instelling als drie tegels uit
+dezelfde functie (`jaardocument` van `/api/dashboard/rendement`, zie [Dashboards](dashboards.md#diplomas-na-3-jaar-per-eerstejaars-mbo-en-geen-rendement-bij-hbo-en-wo)).
 - **Inhoud:** jaarresultaat, diplomaresultaat en het percentage nieuwe vsv'ers, drie schooljaren, elk naast de waarde
   van de vergelijkingsgroep: alle roc's (ROC) of alle beroepscolleges (BER), een gewogen gemiddelde op
   deelnemersaantallen. De code rondt af op één decimaal en berekent het verschil in procentpunt.

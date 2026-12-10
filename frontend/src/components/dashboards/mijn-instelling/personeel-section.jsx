@@ -8,7 +8,7 @@ import { datumsInTekst } from '../shared/datum'
 // mbo-instelling krijgt geen kaart. De pagina rekent niets; een jaar zonder vast/tijdelijk is null, geen 0.
 
 const NOOT = { fontSize: '12.5px', color: 'var(--muted-text)' }
-const TITEL = 'Personeel (wo)'
+export const TITEL = 'Personeel (wo)'
 
 // De bronregel van de server zonder het staartje over het gebied Gezondheid: de subtitel zegt dat zelf in woorden.
 const bronTekst = regel => datumsInTekst(regel || 'WOPI, Universiteiten van Nederland').replace(/,\s*(excl|incl)\.?\s*sector Gezondheid\s*$/i, '')
@@ -83,12 +83,15 @@ function TijdelijkChart({ cijfers, dark }) {
   )
 }
 
-export function PersoneelSection({ data, dark }) {
-  if (!data?.gevonden || data.sector !== 'wo') return null
+// Of de sectie haar kop toont: bij wo een melding of cijfers (voor de inhoudsopgave, #1507).
+export const toontPersoneel = data => Boolean(data?.gevonden && data.sector === 'wo' && (data.melding || data.personeel?.cijfers?.length))
+
+export function PersoneelSection({ data, dark, sectieId }) {
+  if (!toontPersoneel(data)) return null
   if (data.melding) {
     return (
       <>
-        <SectionHeader title={TITEL} />
+        <SectionHeader id={sectieId} title={TITEL} />
         <p className="dashboard-noot" role="note" style={{ ...NOOT, margin: '0 0 16px' }}>{data.melding}</p>
       </>
     )
@@ -98,7 +101,7 @@ export function PersoneelSection({ data, dark }) {
   const cijfers = [...pers.cijfers].sort((a, b) => a.jaar - b.jaar)
   return (
     <>
-      <SectionHeader title={TITEL} subtitle={`In fte, zonder het gebied Gezondheid (geneeskunde, diergeneeskunde en tandheelkunde); ${bronTekst(pers.bron?.regel)}`} />
+      <SectionHeader id={sectieId} title={TITEL} subtitle={`In fte, zonder het gebied Gezondheid (geneeskunde, diergeneeskunde en tandheelkunde); ${bronTekst(pers.bron?.regel)}`} />
       <Kpis laatste={cijfers.at(-1)} />
       <FteChart cijfers={cijfers} dark={dark} />
       <TijdelijkChart cijfers={cijfers} dark={dark} />

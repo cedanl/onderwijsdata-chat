@@ -2,6 +2,7 @@ import { useId, useMemo, useState } from 'react'
 import TabelScroll from '../../TabelScroll'
 import {
   useOpleidingenDashboardData, DashboardShell, Kort, SectionHeader, ChartCard, DashboardSources, bronnenVan, fmt, fmtProcent,
+  DashboardSamenvatting, Inhoudsopgave, SECTIE, samenvattingOpleidingen,
 } from '../shared/index'
 
 // Het dashboard Opleidingen (#957): per opleiding van een hogeschool of universiteit de cijfers uit de
@@ -328,6 +329,15 @@ export function InlineDashboardOpleidingen({ instelling }) {
   const { data, loading, error, opnieuw } = useOpleidingenDashboardData(instelling)
   const bronnen = bronnenVan([data])
   const peilmoment = bronnen.find(b => b.bron === 'LCSK')?.peilmoment
+  const samenvatting = useMemo(() => samenvattingOpleidingen(data), [data])
+  // De inhoudsopgave (#1539): een sectie zonder rijen krijgt geen link, ook Toelating zonder numerus fixus niet (daar
+  // staat alleen dat er geen is, en dat zegt de tegel van het overzicht ook).
+  const secties = [
+    { id: SECTIE.overzicht, titel: 'Overzicht', toon: Boolean(data?.aantallen) },
+    { id: SECTIE.opleidingen, titel: 'Opleidingen', toon: (data?.opleidingen?.length ?? 0) > 0 },
+    { id: SECTIE.arbeidsmarkt, titel: 'Arbeidsmarkt', toon: (data?.arbeidsmarkt?.length ?? 0) > 0 },
+    { id: SECTIE.toelating, titel: 'Toelating', toon: (data?.numerus_fixus?.length ?? 0) > 0 },
+  ]
 
   return (
     <DashboardShell instelling={instelling} loading={loading} data={data} error={error} onOpnieuw={opnieuw}>
@@ -342,22 +352,24 @@ export function InlineDashboardOpleidingen({ instelling }) {
             <div style={{ fontSize: '.85rem', color: '#92400E', lineHeight: 1.6 }}>{data.melding}</div>
           </div>
         )}
+        <DashboardSamenvatting zinnen={samenvatting} />
+        {data?.aantallen && <Inhoudsopgave secties={secties} />}
         {data?.aantallen && (
           <>
             {/* De korte afdruk (#1540): de tegels van het overzicht; de tabellen alleen in de volledige afdruk. */}
             <Kort>
-              <SectionHeader title="Overzicht" subtitle="Aantallen uit de Studiekeuzedatabase" />
+              <SectionHeader id={SECTIE.overzicht} title="Overzicht" subtitle="Aantallen uit de Studiekeuzedatabase" />
               <OpleidingenKerncijfers data={data} />
             </Kort>
 
-            <SectionHeader title="Opleidingen" subtitle="Per opleiding en vorm, met het landelijke cijfer van LCSK ernaast" />
+            <SectionHeader id={SECTIE.opleidingen} title="Opleidingen" subtitle="Per opleiding en vorm, met het landelijke cijfer van LCSK ernaast" />
             <OpleidingenTabel rijen={data.opleidingen} uitleg={data.uitleg} />
             <ThemaTabel rijen={data.opleidingen} themas={data.themas || []} />
 
-            <SectionHeader title="Arbeidsmarkt" subtitle="Landelijke cijfers van de opleidingsrichting" />
+            <SectionHeader id={SECTIE.arbeidsmarkt} title="Arbeidsmarkt" subtitle="Landelijke cijfers van de opleidingsrichting" />
             <ArbeidsmarktTabel rijen={data.arbeidsmarkt} uitleg={data.uitleg} />
 
-            <SectionHeader title="Toelating" />
+            <SectionHeader id={SECTIE.toelating} title="Toelating" />
             <NumerusFixusTabel rijen={data.numerus_fixus} uitleg={data.uitleg} />
           </>
         )}

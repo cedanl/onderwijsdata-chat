@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import TabelScroll from '../../TabelScroll'
 import { CHART_COLORS } from '../../../constants'
-import { Kort, SectionHeader, ChartCard, Grafiek, fmt, darkColors, afgekapteAs, benchmarkColor, oordeelKleur, WeggelatenNoot } from '../shared/index'
+import { Kort, SectionHeader, ChartCard, Grafiek, fmt, fmtProcent, darkColors, afgekapteAs, benchmarkColor, oordeelKleur, WeggelatenNoot } from '../shared/index'
 import { asJaar, jaarLabel } from '../../../schooljaar'
 import { useBronAan } from '../../../bronnenAan'
 import { bronNaam } from '../../../bronnenLijst'
@@ -19,6 +19,48 @@ const diplomaJaar = (data, jaar) => jaarLabel(jaar, data?.perioden?.gediplomeerd
 // Mbo: diploma's na drie jaar per eerstejaars, met de definitie en wat niet meetelt uit de payload, zoals het rapport
 // (#736, #743). Hbo en wo krijgen geen rendement, alleen de reden (`geen_rendement`, #898).
 
+// De drie indicatoren van DUO's jaardocument mbo (#1537), in de volgorde van de payload (tools/mbo_indicatoren.py).
+export const JAARDOCUMENT_MATEN = [
+  ['jaarresultaat', 'Jaarresultaat'],
+  ['diplomaresultaat', 'Diplomaresultaat'],
+  ['nieuwe_vsv', "Nieuwe vsv'ers"],
+]
+
+// De vergelijkingsgroep van DUO is landelijk: alle roc's of alle beroepscolleges, niet de regionale groep van het
+// dashboard. "roc's (ROC en ROCV)" wordt "Alle roc's".
+export function jaardocumentGroep(jaardocument) {
+  const omschrijving = jaardocument?.vergelijkingsgroep?.omschrijving
+  return omschrijving ? `Alle ${omschrijving.replace(/\s*\(.*\)\s*$/, '')}` : 'Vergelijkingsgroep'
+}
+
+const procentpunt = v => `${v > 0 ? '+' : v < 0 ? '−' : ''}${fmtProcent(Math.abs(v))} procentpunt`
+
+// Eén indicator van het laatste schooljaar: de waarde, die van de landelijke groep en het verschil in procentpunt,
+// zonder kleur als oordeel. De definitie en de bron uit de payload staan ingeklapt in de tegel, zodat de rij niet
+// hoger wordt dan de tegel "Cohort".
+function JaardocumentTegel({ jaardocument, sleutel, naam }) {
+  const regel = jaardocument[sleutel]?.at(-1)
+  if (!regel) return null
+  const bron = jaardocument.bron || {}
+  const bronTekst = [bron.naam, bron.editie && `editie ${bron.editie}`, bron.peildatum && `peildatum ${bron.peildatum}`].filter(Boolean).join(', ')
+  return (
+    <div className="kpi-card" data-testid={`jaardocument-${sleutel}`}>
+      <div className="kpi-label">{naam} {regel.schooljaar}{regel.voorlopig ? ' (voorlopig)' : ''}</div>
+      <div className="kpi-value">{regel.instelling == null ? '—' : `${fmtProcent(regel.instelling)}%`}</div>
+      {regel.instelling == null && <div className="kpi-sub">DUO gaf voor dit jaar geen cijfer</div>}
+      {regel.vergelijkingsgroep != null && (
+        <div className="kpi-sub">{jaardocumentGroep(jaardocument)} (landelijk): {fmtProcent(regel.vergelijkingsgroep)}%</div>
+      )}
+      {regel.verschil_procentpunt != null && <div className="kpi-sub">Verschil {procentpunt(regel.verschil_procentpunt)}</div>}
+      <details className="kpi-uitleg">
+        <summary>Definitie en bron</summary>
+        <p>{jaardocument.definities?.[sleutel]}</p>
+        {bronTekst && <p>Bron: {bronTekst}.</p>}
+      </details>
+    </div>
+  )
+}
+
 function RendementKpis({ data, dark }) {
   const entries = Object.entries(data.rendement_per_jaar || {}).sort((a, b) => Number(b[0]) - Number(a[0]))
   const latest = entries[0]
@@ -26,18 +68,25 @@ function RendementKpis({ data, dark }) {
   const delta = latest && prev ? pct(latest[1]) - pct(prev[1]) : null
   const termijn = data.definitie?.termijn
   const cohort = latest && data.pseudo_cohorten?.find(c => String(c.instroom_jaar) === latest[0])
-  // De tegel "Instroom" van het laatste cohort viel weg (#1509): hij herhaalde de Eerstejaars van de Kerncijfers.
-  if (!latest) return null
+  const jaardocument = data.jaardocument
+  // De tegel "Instroom" van het laatste cohort viel weg (#1509): hij herhaalde de Eerstejaars van de Kerncijfers. Op
+  // zijn plek staan bij het mbo de drie indicatoren van het jaardocument (#1537), in dezelfde rij als "Cohort".
+  if (!latest && !jaardocument) return null
   return (
     <div className="kpi-grid">
-      <div className="kpi-card">
-        <div className="kpi-label">Cohort {cohortJaar(data, latest[0])}</div>
-        <div className="kpi-value">{fmt(pct(latest[1]))}%</div>
-        <div className="kpi-sub">
-          {cohort ? `${fmt(cohort[`gediplomeerden_t${termijn}`])} diploma's in ${diplomaJaar(data, Number(latest[0]) + termijn)} / ${fmt(cohort.instroom)} eerstejaars` : `diploma's na ${termijn} jaar per eerstejaars`}
+      {latest && (
+        <div className="kpi-card">
+          <div className="kpi-label">Cohort {cohortJaar(data, latest[0])}</div>
+          <div className="kpi-value">{fmt(pct(latest[1]))}%</div>
+          <div className="kpi-sub">
+            {cohort ? `${fmt(cohort[`gediplomeerden_t${termijn}`])} diploma's in ${diplomaJaar(data, Number(latest[0]) + termijn)} / ${fmt(cohort.instroom)} eerstejaars` : `diploma's na ${termijn} jaar per eerstejaars`}
+          </div>
+          {delta != null && <div className="kpi-sub" style={{ color: oordeelKleur(delta >= 0 ? 'goed' : 'slecht', dark) }}>{delta >= 0 ? '+' : ''}{fmt(Math.round(delta * 10) / 10)} procentpunt ten opzichte van {cohortJaar(data, prev[0])}</div>}
         </div>
-        {delta != null && <div className="kpi-sub" style={{ color: oordeelKleur(delta >= 0 ? 'goed' : 'slecht', dark) }}>{delta >= 0 ? '+' : ''}{fmt(Math.round(delta * 10) / 10)} procentpunt ten opzichte van {cohortJaar(data, prev[0])}</div>}
-      </div>
+      )}
+      {jaardocument && JAARDOCUMENT_MATEN.map(([sleutel, naam]) => (
+        <JaardocumentTegel key={sleutel} jaardocument={jaardocument} sleutel={sleutel} naam={naam} />
+      ))}
     </div>
   )
 }
@@ -235,6 +284,14 @@ function GeenRendement({ reden, instelling }) {
   )
 }
 
+// De ondertitel van de cohortmaat. Met het jaardocument (#1537) zegt één bijzin dat jaar- en diplomaresultaat van DUO
+// ernaast een andere maat zijn, met een andere, landelijke vergelijkingsgroep.
+export function rendementOndertitel(data) {
+  const basis = `Een ruwe verhouding per cohort, geen cohortrendement; vergeleken met ${data.benchmark_populatie || 'de vergelijkingsgroep'}`
+  if (!data.jaardocument) return basis
+  return `${basis}. Het jaarresultaat en diplomaresultaat van DUO ernaast zijn een andere maat, vergeleken met ${jaardocumentGroep(data.jaardocument).toLowerCase()} in Nederland`
+}
+
 export function RendementSection({ data, instelling, dark }) {
   if (!data?.gevonden) return null
   if (data.geen_rendement) return <GeenRendement reden={data.geen_rendement} instelling={instelling} />
@@ -243,7 +300,7 @@ export function RendementSection({ data, instelling, dark }) {
     <>
       {/* De tegel van het laatste cohort, met kop, definitie en weggelaten cohorten, staat ook in de korte afdruk (#1540). */}
       <Kort>
-        <SectionHeader title={naam} subtitle={`Een ruwe verhouding per cohort, geen cohortrendement; vergeleken met ${data.benchmark_populatie || 'de vergelijkingsgroep'}`} />
+        <SectionHeader title={naam} subtitle={rendementOndertitel(data)} />
         <RendementDefinitie definitie={data.definitie} />
         <RendementKpis data={data} dark={dark} />
         <div style={NOOT}><WeggelatenNoten weggelaten={data.weggelaten} jaar={j => cohortJaar(data, j)} /></div>

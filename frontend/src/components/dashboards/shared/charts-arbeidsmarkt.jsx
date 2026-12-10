@@ -22,9 +22,14 @@ const _ROA_INDICATORS = [
   { key: 'buiten de vakrichting', label: 'Buiten vakrichting', color: '#D97706' },
 ]
 
-export function RoaSection({ data, dark }) {
-  const roa = data?.arbeidsmarkt_roa
-  if (!roa || Object.keys(roa).length === 0) return null
+// Of de ROA-secties en het vacatureaanbod hun kop tonen (voor de inhoudsopgave, #1539): dezelfde regels als hieronder.
+export const heeftRoa = data => Object.keys(data?.arbeidsmarkt_roa || {}).length > 0
+export const heeftPrognose = data => Object.keys(data?.arbeidsmarkt_prognose || {}).length > 0
+export const heeftVacatureaanbod = data => Object.keys(data?.vacatureaanbod?.bedrijfstakken || {}).length > 0
+
+export function RoaSection({ data, dark, sectieId }) {
+  if (!heeftRoa(data)) return null
+  const roa = data.arbeidsmarkt_roa
 
   const niveaus = Object.keys(roa)
   const chartData = {
@@ -67,6 +72,7 @@ export function RoaSection({ data, dark }) {
   return (
     <>
       <SectionHeader
+        id={sectieId}
         title="Landelijk referentiekader (ROA)"
         subtitle={`Landelijke gemiddelden per opleidingsniveau — niet specifiek voor deze instelling (${roaNaam(roaSis(data?.bronnen), data)})`}
       />
@@ -108,14 +114,15 @@ function PrognoseWaarde({ waarde, dark }) {
   return <span style={{ color, fontWeight: 600 }}>{waarde}</span>
 }
 
-export function PrognoseSection({ data }) {
+export function PrognoseSection({ data, sectieId }) {
   const dark = useDarkMode()
-  const prognose = data?.arbeidsmarkt_prognose
-  if (!prognose || Object.keys(prognose).length === 0) return null
+  if (!heeftPrognose(data)) return null
+  const prognose = data.arbeidsmarkt_prognose
   const niveaus = Object.keys(prognose)
   return (
     <>
       <SectionHeader
+        id={sectieId}
         title="Arbeidsmarktprognose tot 2030 (ROA)"
         subtitle="Landelijke verwachtingen per opleidingsniveau — niet specifiek voor deze instelling of regio"
       />
@@ -184,7 +191,7 @@ function KaleTabel({ label: _label, children, ...props }) {
 }
 
 // `alleenKijken` (de galerijkaart): een gewone tabel, zonder de focusbare scrollbox van TabelScroll; de kaart is inert.
-export function RoaSectorSection({ data, alleenKijken = false }) {
+export function RoaSectorSection({ data, alleenKijken = false, sectieId }) {
   const dark = useDarkMode()
   const Tabel = alleenKijken ? KaleTabel : TabelScroll
   const roa = data?.roa_per_sector
@@ -197,6 +204,7 @@ export function RoaSectorSection({ data, alleenKijken = false }) {
   return (
     <>
       <SectionHeader
+        id={sectieId}
         title={ROA_PER_SECTOR}
         subtitle={`Typering van ROA per opleidingssector, ${regionaal ? `${regio} en Nederland` : 'Nederland'}`}
       />
@@ -242,9 +250,9 @@ export function RoaSectorSection({ data, alleenKijken = false }) {
 // Het vacatureaanbod in de provincie (#1225): per bedrijfstak (SBI-sectie) de openstaande vacatures in het laatste
 // kwartaal van CBS 83599NED, aflopend, met kwartaal en "voorlopig" uit de payload. Een bedrijfstak zonder cijfer staat
 // eronder (`geen_gegevens`), niet als 0. Tot #1225 waren dit de beroepenclusters van UWV Open Match.
-export function VacatureSection({ data, provincie, dark }) {
+export function VacatureSection({ data, provincie, dark, sectieId }) {
   const vac = data?.vacatureaanbod
-  if (!vac?.bedrijfstakken || Object.keys(vac.bedrijfstakken).length === 0) {
+  if (!heeftVacatureaanbod(data)) {
     return (
       <ChartCard title="Vacatureaanbod in de provincie">
         <p style={{ color: 'var(--gray-500)', fontSize: '.85rem', padding: '8px 0' }}>
@@ -258,6 +266,7 @@ export function VacatureSection({ data, provincie, dark }) {
   return (
     <>
       <SectionHeader
+        id={sectieId}
         title="Vacatureaanbod in de provincie"
         subtitle={`Openstaande vacatures per bedrijfstak — ${cbsBron(vac.periode, vac.voorlopig)}`}
       />
