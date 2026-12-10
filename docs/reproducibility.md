@@ -196,7 +196,12 @@ Citeert geen getal een van de tabellen, dan heten ze allemaal "Tabel N als CSV",
 tabel heet "Download data als CSV".
 
 Daarna de herkomst van de tabel zelf (`tools/exportnoten.py`): bron, selecties, afronding, de inhoudshash of de
-md5 van het DUO-bestand, afkap en de onderdrukte cellen per kolom. Een trendbreuk in een grafiek staat er als
+md5 van het DUO-bestand, afkap en de onderdrukte cellen per kolom. Een CBS-tabel die met een selectie geladen is,
+krijgt direct onder haar bronregel de regel `# selectie bij het laden: Onderwijssoort = Wetenschappelijk onderwijs
+(A025297); Studierichting = Totaal (T001072); perioden 2015/16-2025/26`: elke vastgezette dimensie met label en code,
+dan de perioden (#1499). Een tabel zonder vastgezette dimensie krijgt die regel niet; een selectie of berekening op de
+tabel houdt hem, want hij komt uit de keten. Een vaste maat die per jaar haar DUO-bestand kiest, noemt elk gebruikt
+bestand met resource, versie en md5 (#1491, zie hierboven). Een trendbreuk in een grafiek staat er als
 `# Trendbreuk vanaf 2020 (CBS, …): "…"` bij, met de passage letterlijk.
 
 Heeft de tabel onderdrukte cellen die per rij bekend zijn (DUO -1, CBS '.'; ook een groepstotaal van `query_data`),

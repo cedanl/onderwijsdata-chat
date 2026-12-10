@@ -100,6 +100,9 @@ class KeyMeta:
     # bestandskeuze per jaar (#1491). Alleen herkomst: de keten en de CSV-kop noemen ze, de onderdrukte cellen blijven
     # die van de key zelf (anders dan `gelezen`, #414). Een afleiding erft ze niet: ze staan al in de keten.
     ook_van: tuple[str, ...] = field(default=(), compare=False)
+    # De selectie waarmee een CBS-tabel geladen is, in woorden voor de CSV-kop (#1499): elke vastgezette dimensie met
+    # label en code, en de perioden. None zonder dimensieselectie. Herkomst, geen identiteit.
+    laadselectie: str | None = field(default=None, compare=False)
     # Column -> title from the source, for axis and legend titles (CBS DataProperties, #418).
     kolomtitels: Mapping[str, str] | None = field(default=None, compare=False)
     # Getallen in deze data die een eigen berekening zelf maakte, niet uit de bron: ze blijven
@@ -412,6 +415,9 @@ def herkomst(key: str) -> list[str]:
             continue
         if (bron := _bronregel(known)) not in regels:
             regels.append(bron)
+        # Met welke selectie de bron geladen is (#1499), direct onder haar bronregel; ook boven een afgeleide key.
+        if known.laadselectie and (laden := f"selectie bij het laden: {known.laadselectie}") not in regels:
+            regels.append(laden)
         if known.afronding:
             afronding.append(f"afronding: {noot(known.afronding)}")
     if not any(regel.startswith("bron: ") for regel in regels):

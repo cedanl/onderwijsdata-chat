@@ -436,6 +436,41 @@ def _splits(rows: list, standaard) -> tuple[list, list]:
     return [r for r in rows if code(r) == standaard.code], [r for r in rows if code(r) == standaard.smaller]
 
 
+# Eén vergelijking in een CBS-$filter: `trim(Dimensie) eq 'code'` (cbs_selectie), of zonder trim uit een ouder recept.
+_VERGELIJKING = re.compile(r"(?:trim\()?\b(\w+)\)?\s+eq\s+'([^']*)'")
+
+
+def laadselectie(
+    filters: dict | None, df: pd.DataFrame, col_defs: dict, schooljaren: tuple[int, ...] | None
+) -> str | None:
+    """De selectie van een CBS-lading in woorden, voor de CSV-kop (#1499): per vastgezette dimensie label en code,
+    dan de perioden. "Onderwijssoort = Wetenschappelijk onderwijs (A025297); …; perioden 2015/16-2025/26".
+
+    Uit de $filter die de lading vroeg, dus ook bij een herladen recept; het label uit de geladen rijen
+    (`<dimensie>_label`). De tijddimensie is geen dimensieselectie: zij staat als perioden achteraan, uit de
+    schooljaren in de data. None zonder vastgezette dimensie: dan geen lege regel."""
+    filter_ = (filters or {}).get("$filter")
+    if not isinstance(filter_, str):
+        return None
+    tijd = {col for col, d in col_defs.items() if d.get("type") == "TimeDimension"}
+    codes: dict[str, list[str]] = {}
+    for dimensie, code in _VERGELIJKING.findall(filter_):
+        if dimensie not in tijd and dimensie in df.columns and code.strip() not in codes.setdefault(dimensie, []):
+            codes[dimensie].append(code.strip())
+    if not codes:
+        return None
+    delen = []
+    for dimensie, waarden in codes.items():
+        titels: dict[str, str] = {}
+        if (labelkolom := dimensie + _LABEL_SUFFIX) in df.columns:
+            titels = {str(c).strip(): str(t) for c, t in zip(df[dimensie], df[labelkolom], strict=True) if pd.notna(t)}
+        delen.append(f"{dimensie} = " + ", ".join(f"{titels[c]} ({c})" if c in titels else c for c in waarden))
+    if schooljaren:
+        eerste, laatste = periode.label(schooljaren[0]), periode.label(schooljaren[-1])
+        delen.append(f"perioden {eerste}-{laatste}" if eerste != laatste else f"periode {eerste}")
+    return "; ".join(delen)
+
+
 def _bewaar_alternatief(dataset_id, rows, alternatief, standaard, col_defs, meta, bewaar=store.put) -> dict:
     """Bewaar de smallere telling onder een eigen data_key en geef de verwijzing voor het toolresultaat (#658).
 
@@ -452,6 +487,7 @@ def _bewaar_alternatief(dataset_id, rows, alternatief, standaard, col_defs, meta
             meta,
             volledig=True,
             laad=("get_cbs_data", {"dataset_id": dataset_id, "filters": alternatief.filters_smaller}),
+            laadselectie=laadselectie(alternatief.filters_smaller, df, col_defs, meta.schooljaren),
         ),
     )
     return {
@@ -570,6 +606,7 @@ def laad_cbs_data(
         kolomtitels=kolomtitels(col_defs, schooljaren),
         bijgewerkt_op=bijgewerkt_op,
         vo_context=vo,
+        laadselectie=laadselectie(filters, df, col_defs, schooljaren),
     )
     # De dimensies vóór de tabel: store.put leest eraan af welke lege cel een combinatie is die niet bestaat (#1213).
     dims = _dimension_names(col_defs)
