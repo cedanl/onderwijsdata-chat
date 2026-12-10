@@ -19,14 +19,15 @@ op `true` staat (standaard uit in de code; op test en playground staat hij aan, 
 | Dashboard in de UI | Eindpunten | Inhoud |
 |--------------------|------------|--------|
 | **Mijn instelling** | `/api/dashboard/regio`, `/api/dashboard/rendement`, `/api/dashboard/financien`, `/api/dashboard/personeel` | Kerncijfers (de enige tegels voor ingeschrevenen, eerstejaars en gediplomeerden, elk met de verandering ten opzichte van vorig jaar; de secties eronder tonen alleen het regiototaal, het geslacht en de diploma's per 100 ingeschrevenen als tegel), ingeschrevenen, sectoren, eerstejaars, gediplomeerden, bij ho geslacht, de regionale vergelijking en de kaart; mbo: leerwegen en ingeschrevenen per hoofdgroep, en diploma's na 3 jaar per eerstejaars; hbo en wo: een noot waarom daar geen rendement staat, en met de Studiekeuzedatabase (`STUDIEKEUZEDATABASE_API_KEY`) een verwijzing naar het dashboard Opleidingen voor het diplomarendement per opleiding; de financiën van het bestuur; wo met `ENABLE_WO_PERSONEEL`: het personeel uit WOPI |
-| **Arbeidsmarkt** | `/api/dashboard/arbeidsmarktmatch`, `/api/dashboard/regio` | Gediplomeerden tegen vacatures per sector, de matchscore, ROA (schoolverlaters en prognoses per opleidingsniveau) en de vacatures in de provincie |
+| **Arbeidsmarkt** | `/api/dashboard/arbeidsmarktmatch`, `/api/dashboard/regio` | Bovenaan het oordeel van ROA per opleidingssector (de ITA-typering 2030) voor de arbeidsmarktregio van de instelling en landelijk; gediplomeerden tegen vacatures per sector, zonder eigen oordeel; ROA (schoolverlaters en prognoses per opleidingsniveau) en de vacatures in de provincie |
 | **Landelijk** | `/api/dashboard/nationaal` | Positie per sector, marktaandeel, trend van de eigen sectoren en de ranking van alle instellingen van hetzelfde type; bij het mbo heten de koppen naar de leerwegen ("Positie per leerweg", "Marktaandeel per leerweg", "Eigen leerwegen over tijd"), bij hbo en wo naar de sectoren |
 | **Opleidingen** (alleen met de sleutel van LCSK) | `/api/dashboard/opleidingen` | Hbo en wo: per opleiding en vorm het NSE-oordeel, doorstroom, diplomarendement en numerus fixus naast het landelijke cijfer van LCSK (ook de landelijke doorstroom), met een zoekveld en een vaste kop en eerste kolom, de NSE-thema's, de arbeidsmarkt van de opleidingsrichting met het ROA-opleidingstype en de numerus-fixuslijst; zie [Opleidingen](#opleidingen-studiekeuzedatabase) |
 
 **Bronnen.** De dashboards rekenen met DUO (open onderwijsdata per instelling, en de financiële verantwoording per
 bestuur), CBS-tabel 83599NED (openstaande vacatures per kwartaal, per provincie en bedrijfstak, licentie CC BY 4.0;
-sinds de overstap; daarvoor de UWV-momentopname van mei 2023), ROA (schoolverlaters en prognoses, landelijk per
-opleidingsniveau) en, alleen met `ENABLE_WO_PERSONEEL`, WOPI van Universiteiten van Nederland (personeel per
+sinds de overstap; daarvoor de UWV-momentopname van mei 2023), ROA AIS tot 2030 (schoolverlaters en prognoses,
+landelijk per opleidingsniveau, en de prognose per opleidingssector en -subsector voor de arbeidsmarktregio of de
+provincie) en, alleen met `ENABLE_WO_PERSONEEL`, WOPI van Universiteiten van Nederland (personeel per
 universiteit); Opleidingen met de Studiekeuzedatabase van LCSK. Andere CBS-data gebruiken ze niet; de indeling in
 arbeidsmarktregio's (per gemeente) komt ook van CBS. Over de landelijke CBS-maat van de chat:
 zie "Landelijk, groei en het regiogemiddelde" hieronder.
@@ -132,20 +133,20 @@ kwartalen sinds 2011 in één lading (met de TTL van `actualiteit`):
   `periode` ("2026 3e kwartaal"), `voorlopig` (wat CBS in de Perioden-dimensie zegt) en `totaal` (alle bedrijfstakken,
   A-U). CBS geeft duizendtallen; de payload aantallen (34,4 → 34.400). Een lege cel is `geen_gegevens` (de sectie staat
   er onder de grafiek bij), nooit 0; een totaal zonder cijfer is een streepje.
-- **Matchscore**: het gemiddelde van de laatste vier kwartalen per bedrijfstak, via de koppeltabel naar onderwijssectoren
-  (zie "Aansluiting op de arbeidsmarkt" hieronder). Het team stelde die koppeltabel met de hand op; een
-  arbeidsmarktdeskundige heeft haar niet getoetst, dus het label per sector is een indicatie.
+- **Vacatures per sector**: het gemiddelde van de laatste vier kwartalen per bedrijfstak, via de koppeltabel naar
+  onderwijssectoren (zie "Gediplomeerden en vacatures per sector" hieronder). Het team stelde die koppeltabel met de
+  hand op; een arbeidsmarktdeskundige heeft haar niet getoetst, dus de vacatures per sector zijn een indicatie.
 - **Ouderdom**: `peildatum_ouderdom_maanden` en `verouderd` gelden voor het laatste kwartaal (zijn laatste dag), met de
   grens van vóór de overstap naar CBS bij UWV (`VACATURES_VEROUDERD_MAANDEN` in `data/arbeidsmarkt.py`: meer dan 12 maanden is
   verouderd). Een kwartaalcijfer is jong; stopt CBS met de tabel, dan wordt de bronregel een amberen waarschuwing. De
   backend rekent, de frontend schrijft de ouderdom alleen in woorden ("minder dan een maand", "11 maanden", "ruim 1
   jaar").
-- **Bronregel**: boven de match, de grafiek "Gediplomeerden en vacatures per sector" en het vacatureaanbod staat een
+- **Bronregel**: boven de grafiek "Gediplomeerden en vacatures per sector" en het vacatureaanbod staat een
   neutrale regel met de tabel (link), de licentie, het kwartaal of het gemiddelde, en "CBS noemt deze cijfers voorlopig"
   waar dat zo is (`VacatureBron` in `shared/vacatures.jsx`). Zonder vacatures zegt het blok "Geen vacaturegegevens
   beschikbaar voor <provincie> in CBS-tabel 83599NED".
-- Laadt CBS niet, dan staat het gat in `niet_beschikbaar` ("Vacatures (CBS)", bron `CBS`) en heeft geen sector een
-  score; er staat nergens een 0.
+- Laadt CBS niet, dan staat het gat in `niet_beschikbaar` ("Vacatures (CBS)", bron `CBS`) en heeft geen sector
+  vacatures; er staat nergens een 0.
 
 De chat gebruikt dezelfde CBS-tabel met `get_vacatures` ([Tools](tools.md#get_vacatures)); de chattool
 `get_uwv_vacatures` geeft UWV Open Match nog als archief, met de peildatum, de archiefmelding en de ouderdom van de
@@ -190,56 +191,46 @@ Landelijk heten zoals op Mijn instelling ("BOL voltijd", "Extraneus"), niet naar
   Het totaal ingeschrevenen komt uit de bestandskeuze, een ander bestand dat andere cellen onderdrukt: wijkt vrouw +
   man + onbekend daarvan af, dan noemt de kaart de afwijking van de ingeschrevenen en dat de verdeling uit het
   geslacht-bestand van DUO komt.
-- **Aanbod in de arbeidsmarktmatch** (`gediplomeerden_per_sector`): gediplomeerden per sector, gemiddeld over de
+- **Aanbod op het dashboard Arbeidsmarkt** (`gediplomeerden_per_sector`): gediplomeerden per sector, gemiddeld over de
   laatste drie diplomajaren: per ho-onderdeel uit `p04hogdipl`, per mbo-hoofdgroep uit `gediplomeerde-mbo-studenten`.
   Eerder stond voor het mbo `TOTAAL MBO` (ingeschrevenen) in dit veld. Een onderdrukte diplomacel (DUO publiceert
   aantallen van 1 tot en met 4 niet) telt niet mee: `onderdrukt.gediplomeerden_per_sector` geeft per sector het aantal
   lege cellen in de diplomajaren van het gemiddelde, alleen voor sectoren met minstens één. Het aanbod van zo'n sector
   is dan een ondergrens: de grafiek "Gediplomeerden en vacatures per sector" zet "ten minste" in de tooltip en de
   waardentabel en noemt die sectoren in een noot eronder.
-- **Aansluiting op de arbeidsmarkt** (`match_score`): per sector het aandeel in de vacatures van zijn bedrijfstakken
-  (`vacatures_per_sector`) tegenover het aandeel in de gediplomeerden, beide binnen de sectoren van de instelling met
-  vacaturegegevens (een sector zonder koppeling of zonder CBS-cijfer telt in geen van beide noemers mee). De
-  vacatures zijn het gemiddelde van de laatste vier kwartalen van CBS 83599NED per SBI-sectie
-  (`vacatures_per_bedrijfstak`), verdeeld over de sectoren met de koppeltabel `data/sbi_onderwijssector.csv` (kolom mbo,
-  of hbo of wo naar het type van de instelling; `sector_sbi_mapping` geeft per sector zijn secties). Het team stelde die
-  koppeltabel met de hand op; een arbeidsmarktdeskundige heeft haar niet getoetst, dus het label per sector is een
-  indicatie. Een sectie bij meer sectoren telt voor elk naar rato mee, zodat de som het totaal blijft. Schaarste als het
-  vacature-aandeel meer dan `_MATCH_DREMPEL` (1,2) keer het diploma-aandeel is, overaanbod omgekeerd, anders evenwicht;
-  `None` voor een sector zonder koppeling, met in `match_weggelaten` "geen vacaturegegevens per bedrijfstak voor deze
-  sector" (zoals Entree en sectoroverstijgend). Het label wordt twee keer berekend: met de gemiddelden zoals ze zijn, en
-  met elke onderdrukte diplomacel als 1 (per sector `onderdrukt.gediplomeerden_per_sector` gedeeld door het aantal
-  diplomajaren erbij, voor alle sectoren tegelijk, dus ook in de noemer). Verschilt het label, dan zijn `match_score`
-  en `match_verhouding` van die sector `None` en staat in `match_weggelaten` "label hangt af van onderdrukte
-  diplomacellen: DUO publiceert aantallen van 1 tot en met 4 niet". `match_duiding` zegt waar de score op rust: `drempel`,
-  `min_gediplomeerden`, `vacatures` (bron, tabel, link, licentie, `periode` en `perioden` van het gemiddelde,
-  `kwartalen` en `voorlopig`) met `peildatum_ouderdom_maanden` en `verouderd` van het laatste kwartaal, `diplomajaren`
-  (de jaren van het gemiddelde), `roa_versie`, `koppeltabel` (`herkomst`:
-  "Het team stelde de koppeltabel met de hand op, zonder taalmodel. Een arbeidsmarktdeskundige heeft haar niet getoetst: het label per sector is daarom een indicatie.",
-  uit
-  `HERKOMST` in `data/sbi_koppeling.py`, en de datum `bijgewerkt`) en `uitleg` met `indicatief`: de vacatures tellen per bedrijfstak van de werkgever, niet per beroep, dus het label per sector is
-  indicatief. De tegels, de grafiek "Gediplomeerden en vacatures per sector" en het vacatureaanbod tonen kwartaal en
-  voorlopig uit de payload; onder de tegels staan de drie labels met de drempel en die uitleg.
-- **Match als staafgrafiek**: vanaf acht sectoren met een score (`MATCH_GRAFIEK_VANAF` in
-  `shared/charts-arbeidsmarkt.jsx`) staat de match niet als tegels maar als liggende staafgrafiek "Aansluiting per sector";
-  onder de acht blijven het tegels. De staaf is `match_verhouding`: per sector het vacature-aandeel gedeeld door het
-  diploma-aandeel, op twee decimalen (`_match_verhoudingen`; `null` zonder label of zonder gediplomeerden). Stippellijnen
-  staan op `drempel` (daarboven schaarste) en 1 / `drempel` (daaronder overaanbod), getekend door de inline-plugin
-  `DREMPELLIJNEN` (`shared/chart-opts.js`); een noot onder de grafiek noemt beide drempels in tekst. Er is één reeks per
-  label, zodat legenda en waardentabel het label in woorden geven en de kleur niet de enige drager is. Een payload
-  zonder `match_verhouding` krijgt de tegels. Een staaf is hoogstens `MATCH_KAP` (5) lang: de echte waarde
-  staat in de tooltip, de waardentabel, het tekstalternatief en een noot ("Staaf afgekapt bij 5: Techniek (52,15)").
-- **Kleine sectoren**: een sector met minder dan `_MATCH_MIN_GEDIPLOMEERDEN` (30) gediplomeerden per jaar (het
-  gemiddelde over drie jaar) krijgt geen label en geen verhouding: daar verschoof één diploma de verhouding met
-  tientallen procenten (Tilburg University, Techniek: 52,15 bij 63 gediplomeerden; BUas 7,73 bij 13). Hij telt wel mee
-  in beide noemers, dus de aandelen van de andere sectoren veranderen niet. `match_weggelaten` geeft per sector zonder
-  label de reden (te weinig gediplomeerden, geen koppeling met een bedrijfstak, geen cijfer van CBS, geen vacatures,
-  een label dat van onderdrukte diplomacellen afhangt);
-  het dashboard noemt ze per reden. De duiding zegt ook dat teller en noemer verschillende grootheden zijn: een
-  gemiddelde voorraad vacatures over vier kwartalen in de provincie tegen een jaarlijkse stroom diploma's van één
-  instelling.
-- **ROA-prognose** (`arbeidsmarkt_prognose`): per niveau de typering van het arbeidsmarktperspectief en de aantallen
-  verwachte baanopeningen en instroom van schoolverlaters tot 2030. ROA geeft die twee als aantal, zonder typering; eerder
+- **Gediplomeerden en vacatures per sector** (`vacatures_per_sector`): de vacatures zijn het gemiddelde van de laatste
+  vier kwartalen van CBS 83599NED per SBI-sectie (`vacatures_per_bedrijfstak`), verdeeld over de sectoren met de
+  koppeltabel `data/sbi_onderwijssector.csv` (kolom mbo, of hbo of wo naar het type van de instelling;
+  `sector_sbi_mapping` geeft per sector zijn secties). Een sectie bij meer sectoren telt voor elk naar rato mee, zodat
+  de som het totaal blijft; `gedeelde_bedrijfstakken` geeft per sector de gedeelde secties (`bedrijfstak`,
+  `aantal_sectoren`, `gedeeld_met`), en de waardentabel van de grafiek noemt het deel ("G Handel: de helft, gedeeld met
+  Mobiliteit en voertuigen"). Een sector zonder koppeling (Entree, sectoroverstijgend) of zonder CBS-cijfer heeft geen
+  vacatures, geen 0. De grafiek zet de twee aantallen naast elkaar, als feiten: het dashboard leidt er geen oordeel per
+  sector uit af. `aanbod_vraag_duiding` zegt waar de grafiek op rust: `vacatures` (bron, tabel, link, licentie,
+  `periode` en `perioden` van het gemiddelde, `kwartalen` en `voorlopig`) met `peildatum_ouderdom_maanden` en
+  `verouderd` van het laatste kwartaal, `diplomajaren` (de jaren van het gemiddelde) en `koppeltabel` (`herkomst`:
+  "Het team stelde de koppeltabel met de hand op, zonder taalmodel. Een arbeidsmarktdeskundige heeft haar niet getoetst: de vacatures per sector zijn daarom een indicatie.",
+  uit `HERKOMST` in `data/sbi_koppeling.py`, en de datum `bijgewerkt`). Een noot onder de grafiek zegt dat een vacature
+  bij de bedrijfstak van de werkgever telt, niet bij het beroep, en noemt de koppeltabel met die herkomst.
+- **Oordeel van ROA per sector** (`roa_per_sector`, bovenaan het dashboard en op de galerijkaart, "Arbeidsmarktperspectief
+  tot 2030 per sector (ROA)"): de ITA-typering 2030 van ROA ("goed", "matig") voor elke opleidingssector en -subsector
+  op de niveaus van de instelling: mbo Mbo2, Mbo3 en Mbo4, hbo en wo bachelor en master. ROA geeft die typering per
+  arbeidsmarktregio, per provincie en landelijk. De tabel toont de arbeidsmarktregio van de instelling naast Nederland;
+  heeft ROA daar geen typering per sector, dan de provincie, en anders alleen Nederland. `terugval` zegt welke
+  (`"provincie"`, `"landelijk"`, of `null`), `regio` en `regiotype` welke regio de tabel toont, en het dashboard zegt
+  in een regel waarom. Elke rij heeft `niveau`, `laag` (sector of subsector), `naam` (zoals ROA hem spelt, "Mbo4 -
+  techniek, bouw en procesindustrie"), `sector` (bij een subsector) en `typering_regio` en `typering_nederland`. Een
+  rij zonder typering in de regio staat er niet: zo vallen de niveaus weg waarvoor ROA geen cijfers per sector en regio
+  geeft. In editie 2026 heeft ROA voor elk van de vijf niveaus in elke regio sectorcijfers, maar niet voor elke sector
+  (in Twente bijvoorbeeld 6 van de 8 Mbo2-rijen). De hiërarchie komt uit de ONR2019-codes van de bron
+  (`roa_sectorindeling` in `data/arbeidsmarkt.py`). Het dashboard koppelt de DUO-sectoren niet aan de ROA-sectoren: de
+  tabel staat in de woorden van ROA. De typering staat er als woord, in de kleur van haar oordeel (`oordeelKleur`, 4,5:1
+  als tekst), met de bronregel (ROA AIS tot 2030, editie, regio) en de noot dat het een oordeel van ROA per
+  opleidingssector is, niet per instelling. Laadt ROA niet, dan is `roa_per_sector` `null` en staat het gat in
+  `niet_beschikbaar` ("Arbeidsmarktperspectief per sector (ROA)").
+- **ROA-prognose** (`arbeidsmarkt_prognose`): per niveau, landelijk, de typering van het arbeidsmarktperspectief en de
+  aantallen verwachte baanopeningen en instroom van schoolverlaters tot 2030. Per sector, voor de regio met terugval,
+  staat die typering in `roa_per_sector` (hierboven). ROA geeft die twee als aantal, zonder typering; eerder
   las het dashboard alleen typeringen en stonden ze overal als "—".
 
 ## Diploma's na 3 jaar per eerstejaars (mbo) en geen rendement bij hbo en wo
