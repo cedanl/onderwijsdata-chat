@@ -683,6 +683,14 @@ p.prompt-library-tip { max-width: none; margin: 14px 0 0; padding: 0 8px; font-s
    containing block, outside the box, and keeps its place under the figure through its static position. That place
    ignores the box's scroll offset, so TabelScroll passes it on and the note moves with the table. */
 .tabel-scroll .citatie { position: static; }
+/* De Opleidingentabel (#1525): kolomkoppen en de opleidingsnaam blijven staan. Een sticky kop plakt aan de
+   dichtstbijzijnde scrollbox, niet aan het venster: daarom scrolt deze box ook verticaal, met een maximale hoogte.
+   Dekkende achtergrond, anders schuiven de cellen eronder zichtbaar door; de rand van de kop als schaduw, omdat een
+   rand bij border-collapse niet meeplakt. */
+.tabel-scroll--vast { max-height: 70vh; overflow: auto; }
+.tabel-scroll--vast thead th { position: sticky; top: 0; z-index: 2; background: var(--white); box-shadow: inset 0 -2px 0 var(--gray-200); }
+.tabel-scroll--vast tbody td:first-child { position: sticky; left: 0; z-index: 1; background: var(--white); box-shadow: inset -1px 0 0 var(--gray-200); }
+.tabel-scroll--vast thead th:first-child { left: 0; z-index: 3; box-shadow: inset 0 -2px 0 var(--gray-200), inset -1px 0 0 var(--gray-200); }
 .tabel-scroll .citatie-uitleg {
   top: auto; left: auto;
   translate: calc(-1 * var(--tabel-scroll-x, 0px)) calc(-1 * var(--tabel-scroll-y, 0px));
@@ -1306,6 +1314,8 @@ html.dark .send-notice:not(:empty) {
   background: transparent; color: inherit; font: inherit; font-size: 16px;
 }
 .wb-gallery-search-input:focus { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+/* Het zoekveld boven de Opleidingentabel (#1524): binnen de kaart, zonder de negatieve marge van de galerij. */
+.db-zoekveld { margin: 0 0 12px; }
 .wb-gallery-no-hits { padding: 48px 24px; text-align: center; color: var(--muted-text); font-size: .95rem; overflow-wrap: anywhere; }
 .wb-gallery-no-hits p { margin: 0 0 16px; }
 .wb-gallery-clear-btn {
@@ -1606,6 +1616,10 @@ html.dark .db-momentopname--verouderd { background: rgba(180, 83, 9, 0.25); bord
      scrollbox, kleinere letter, cellen die mogen afbreken. Een lange tabel loopt over meer pagina's (de kaart eromheen
      mag dan breken), met de kolomkoppen op elke pagina en zonder een rij te halveren. */
   .dashboard-content .tabel-scroll { overflow: visible; }
+  /* Op papier plakt niets (#1525): geen maximale hoogte, de kop herhaalt per pagina via table-header-group en de
+     eerste kolom staat gewoon. */
+  .dashboard-content .tabel-scroll--vast { max-height: none; }
+  .dashboard-content .tabel-scroll--vast :is(th, td) { position: static; box-shadow: none; }
   .dashboard-content .tabel-scroll table { font-size: 8pt !important; }
   .dashboard-content .tabel-scroll :is(th, td) { white-space: normal !important; padding: 3px 4px !important; }
   .dashboard-content .tabel-scroll thead { display: table-header-group; }
