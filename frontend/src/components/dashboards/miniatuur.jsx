@@ -7,7 +7,7 @@ import {
 } from './shared/index'
 import { Kerncijfers } from './mijn-instelling/kerncijfers'
 import { MatchScoreSection } from './arbeidsmarkt-consolidated/index'
-import { PositieKpis } from './nationaal/index'
+import { PositieKpis, indelingNationaal } from './nationaal/index'
 import { OpleidingenKerncijfers } from './opleidingen/index'
 
 // De galerijkaart van een vast dashboard toont de echte bovenkant van dat dashboard (#933): dezelfde sectie, met de
@@ -64,7 +64,7 @@ function LandelijkBoven({ instelling, schaal }) {
   const { data, error } = useNationaalDashboardData(instelling)
   return (
     <Bovenkant instelling={instelling} data={data} error={error} schaal={schaal} leeg={!Object.keys(data?.eigen_positie || {}).length}>
-      <SectionHeader title="Positie per sector" />
+      <SectionHeader title={`Positie per ${indelingNationaal(data?.populatie).enkel}`} />
       <PositieKpis data={data} />
     </Bovenkant>
   )
