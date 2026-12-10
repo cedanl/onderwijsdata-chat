@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { VraagNummer } from '../tabelNaam'
 import { useMediaQuery, NARROW_SCREEN } from '../hooks/useMediaQuery'
 import DataExport from './DataExport'
 import VasteMaat from './VasteMaat'
@@ -112,7 +113,9 @@ function kopieVan(msg) {
 // gesprekId: het gesprek van dit antwoord; daarmee vraagt "Herhaal deze analyse" de server om de tabellen (#1240).
 // formulier, onFormulier: het verduidelijkingsformulier (#1306): { status, antwoord, wijzigbaar } uit formulierStatus
 // (formulierState.js) en (antwoorden) => verstuurd?.
-export function Message({ msg, gesprekId = null, vraag = null, figures = null, verbinding = false, onClarification, onSend, busy, settled = true, settings = {}, retry = null, herhaal = null, modelLabel = null, clarification = null, onVervolgvraag = null, onAndersFormuleren = null, onEigenGetal = null, eigenGetal = 'open', planStatus = null, onPlanBevestig = null, onPlanAanpassen = null, formulier = null, onFormulier = null }) {
+// vraagNummer: het hoeveelste vraag dit antwoord beantwoordt; een tabel erin noemt het in zijn naam (#1534).
+// Elke beurt heeft een kop voor een schermlezer, "Jouw vraag" of "Antwoord", en de avatar is versiering (#1528).
+export function Message({ msg, gesprekId = null, vraag = null, figures = null, verbinding = false, onClarification, onSend, busy, settled = true, settings = {}, retry = null, herhaal = null, modelLabel = null, clarification = null, onVervolgvraag = null, onAndersFormuleren = null, onEigenGetal = null, eigenGetal = 'open', planStatus = null, onPlanBevestig = null, onPlanAanpassen = null, formulier = null, onFormulier = null, vraagNummer = null }) {
   const smal = useMediaQuery(NARROW_SCREEN)
   const geavanceerd = useGeavanceerd()
   // Het antwoord op een formulier (#1306) staat ingeklapt in het formulier zelf, niet als losse bubbel; in de
@@ -121,7 +124,8 @@ export function Message({ msg, gesprekId = null, vraag = null, figures = null, v
   if (msg.role === 'user') {
     return (
       <div className="message user">
-        <div className="message-avatar">{userInitials(settings)}</div>
+        <h2 className="sr-only">Jouw vraag</h2>
+        <div className="message-avatar" aria-hidden="true">{userInitials(settings)}</div>
         <div className="message-bubble">
           {msg.content && <CopyButton text={msg.content} className="copy-btn-message" />}
           {msg.content}
@@ -148,7 +152,8 @@ export function Message({ msg, gesprekId = null, vraag = null, figures = null, v
   if (msg.plan) {
     return (
       <div className="message assistant">
-        <div className="message-avatar">{AVATAR}</div>
+        <h2 className="sr-only">Antwoord</h2>
+        <div className="message-avatar" aria-hidden="true">{AVATAR}</div>
         <div className="message-bubble message-bubble-assistant message-bubble-plan">
           <PlanKaart plan={msg.plan} status={planStatus || 'verlopen'} onBevestig={onPlanBevestig} onAanpassen={onPlanAanpassen} busy={busy} />
         </div>
@@ -161,7 +166,8 @@ export function Message({ msg, gesprekId = null, vraag = null, figures = null, v
   if (msg.formulier) {
     return (
       <div className="message assistant">
-        <div className="message-avatar">{AVATAR}</div>
+        <h2 className="sr-only">Antwoord</h2>
+        <div className="message-avatar" aria-hidden="true">{AVATAR}</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: 1, minWidth: 0 }}>
           <div className="message-bubble message-bubble-assistant message-bubble-formulier">
             <VerduidelijkingsFormulier formulier={msg.formulier} {...(formulier ?? { status: 'verlopen' })}
@@ -193,116 +199,119 @@ export function Message({ msg, gesprekId = null, vraag = null, figures = null, v
   if (!awaiting && !msg.tools?.length && !msg.vervangen?.length && !inhoud) return null
 
   return (
-    <div className="message assistant">
-      <div className="message-avatar">{AVATAR}</div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: 1, minWidth: 0 }}>
-        {/* Getallen die de controle toetst, wachten tot die klaar is (#1254): ook in de tussentekst en een eerdere versie. */}
-        <ReasoningPanel tools={msg.tools} tussentekst={msg.tussentekst} isDone={msg.done} heeftTekst={!!msg.content} wacht={wachtVan(msg)}
-          afgebroken={nietGecontroleerd(msg)} />
-        <IngetrokkenVersies versies={msg.vervangen} eindtekst={msg.content || ''} wacht={wachtVan(msg)} afgebroken={nietGecontroleerd(msg)} />
-        {(awaiting || exportable || inhoud) && (
-          <div className={`message-bubble message-bubble-assistant${msg.isError ? ' message-bubble-error' : ''}`}>
-            {msg.content && <CopyButton text={kopieVan(msg)} className="copy-btn-message" />}
-            {settled && msg.content && citeerbaar(msg) && <CiteerKnop msg={msg} />}
-            <MessageContent msg={msg} blocks={blocks} />
-            {/* Direct onder de tekst (#429): een ingehouden antwoord zegt "Hieronder staat wat er
-                niet klopte", en grafieken met hun knoppen mogen daar niet tussen staan. */}
-            {msg.controle?.map(zin => <div key={zin} className="message-controle">Let op: {zin}</div>)}
-            {/* Voorlopige cijfers en een verwachte editie die de bron zelf noemt (#1266): één regel elk, uit code. */}
-            {msg.done && actualiteitRegels(msg).map(regel => <p key={regel} className="message-actualiteit">{regel}</p>)}
-            {/* Code, niet het model, zet dit label (#1242): het komt met message_end, net als de controle. */}
-            {msg.done && <VasteMaat waarde={msg.vaste_maat} />}
-            {/* Vóór de blokken en de vervolgvragen: wat na de grafiek landt, verschuift hem niet (#610). */}
-            {figuren.map((fig, i) => (
-              <PlotlyFigure key={fig.label || i} figureJson={fig.json} label={fig.label} voorbehoud={voorbehoud} />
-            ))}
-            {blocks
-              ? <AnswerBlocks blocks={blocks} msg={msg} telling={<TellingDetails msg={msg} kop={false} />} dataExport={dataExport} />
-              : dataExport}
-            {/* Onder elk data-antwoord, ingeklapt (#1260): wat de controle deed, en altijd wat ze niet toetste. */}
-            {blocks && <ControleRegel controles={msg.controles} />}
-            {/* Achter Geavanceerd (#1269): de CBS-tabellen opnieuw, als tak naast het antwoord (#1240). */}
-            {blocks && <HerhaalAnalyse msg={msg} gesprekId={gesprekId} />}
-            <ClarificationButtons options={msg.clarification} onSelect={onClarification} busy={busy} answer={clarification} onAndersFormuleren={onAndersFormuleren}
-              vraag={typeof msg.content === 'string' ? msg.content : null} />
-            <QuestionButtons questions={msg.starterQuestions} onPick={onSend} busy={busy} label="Voorbeeldvragen" />
-            {onVervolgvraag && !busy && (
-              <QuestionButtons questions={vervolgvragenTekst(msg.vervolgvragen)} onPick={onVervolgvraag} busy={busy} label="Vervolgvragen" kop />
-            )}
-            {settled && msg.done && (
-              <EigenGetal hoofdgetal={msg.hoofdgetal} onVerstuur={onEigenGetal} busy={busy} status={eigenGetal ?? 'open'}
-                onOpnieuw={herhaal} />
-            )}
-            {/* Gestopt, afgebroken of leeg (#1386): een statusregel, maar stil (aria-live="off"). Voorgelezen wordt hij door de
-                altijd aanwezige live-regio van de chat (ChatPage, lastAnswerText): een regel die met tekst en al verschijnt,
-                lezen niet alle schermlezers voor, en zo klinkt hij niet twee keer. */}
-            {msg.stopped && !msg.timeout && !msg.weggegaan && <div className="message-stopped" role="status" aria-live="off">{GESTOPT}</div>}
-            {/* De gebruiker ging zelf weg tijdens het antwoord (#772): geen "Verbinding verbroken". Wie terugkomt, kan de
-                vraag met één klik opnieuw stellen, zoals na een afgebroken antwoord. */}
-            {msg.weggegaan && !msg.isError && (
-              <div className="message-stopped" role="status">
-                {WEGGEGAAN}
-                {herhaal && (
-                  <>
-                    {' '}
-                    <button type="button" className="message-continue" onClick={herhaal} disabled={busy}>Probeer opnieuw</button>
-                  </>
-                )}
-              </div>
-            )}
-            {/* De tijdsgrens stopte de vraag (#775): de reden blijft staan, met de knoppen hieronder. role="status":
-                ook wie wegkeek of een schermlezer gebruikt, hoort waarom. */}
-            {msg.timeout && (
-              <div className="message-stopped" role="status">{msg.stopreden || 'De vraag is gestopt: de tijd was om.'}</div>
-            )}
-            {msg.truncated && (
-              <div className="message-stopped" role="status" aria-live="off">
-                {AFGEBROKEN}{' '}
-                <button type="button" className="message-continue" onClick={() => onSend('Ga verder waar je gebleven was.')} disabled={busy}>
-                  Ga verder
-                </button>
-              </div>
-            )}
-            {msg.interrupted && (
-              /* Zodra de verbinding terug is, zegt de regel dat en licht de knop op (#617): wie in de trein weer
-                 bereik heeft, hoeft de knop niet zelf te bedenken. Alleen als er een knop is (een ingeladen gesprek
-                 zonder vraag ervoor heeft er geen); geen automatische tweede run (die telt mee in de berichtlimiet,
-                 #444). aria-live: ook voor een schermlezer een melding, geen tweede knop. De regel begint met wat er
-                 met het antwoord gebeurde, niet met het goede nieuws over de verbinding (#810); de knop zegt wat er
-                 kan, en beide zinnen zijn even lang, zodat de rij op 390 px niet verspringt. */
-              <div className={`message-stopped${verbinding && herhaal ? ' verbinding-terug' : ''}`} role="status" aria-live="polite">
-                {verbinding && herhaal ? 'Antwoord afgebroken — de verbinding is terug' : 'Verbinding verbroken — antwoord onvolledig'}
-                {/* De getallen staan als "…" en komen niet meer: de controle zag dit antwoord nooit (#1385). In dezelfde
-                    statusregel, geen tweede live-regio; vóór de knop, die zegt wat er kan. */}
-                {heeftVerborgenGetallen(msg) && <>{' '}<span className="message-niet-gecontroleerd">{AFGEBROKEN_GETALLEN}</span></>}
-                {/* Herstel bij de fout (#547, WCAG 3.3.3): de vraag ervoor opnieuw, zonder ander model. */}
-                {herhaal && (
-                  <>
-                    {' '}
-                    <button type="button" className={`message-continue${verbinding ? ' message-continue--licht' : ''}`} onClick={herhaal} disabled={busy}>
-                      Probeer opnieuw
-                    </button>
-                  </>
-                )}
-              </div>
-            )}
-            {msg.empty && <div className="message-stopped" role="status" aria-live="off">{LEEG}</div>}
-            {retry && (
-              <ErrorRetry
-                question={retry.question?.content}
-                failedModel={retry.question?.model || retry.selectedModel}
-                models={retry.models}
-                modelafhankelijk={retry.modelafhankelijk}
-                busy={busy || !!retry.reportBusy}
-                onRetry={retry.onRetry}
-                herstel={retry.herstel}
-                onRapport={retry.onRapport}
-              />
-            )}
-          </div>
-        )}
-        {modelLabel && <div className="message-model">Antwoord van {modelLabel}</div>}
+    <VraagNummer.Provider value={vraagNummer}>
+      <div className="message assistant">
+        <h2 className="sr-only">Antwoord</h2>
+        <div className="message-avatar" aria-hidden="true">{AVATAR}</div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: 1, minWidth: 0 }}>
+          {/* Getallen die de controle toetst, wachten tot die klaar is (#1254): ook in de tussentekst en een eerdere versie. */}
+          <ReasoningPanel tools={msg.tools} tussentekst={msg.tussentekst} isDone={msg.done} heeftTekst={!!msg.content} wacht={wachtVan(msg)}
+            afgebroken={nietGecontroleerd(msg)} />
+          <IngetrokkenVersies versies={msg.vervangen} eindtekst={msg.content || ''} wacht={wachtVan(msg)} afgebroken={nietGecontroleerd(msg)} />
+          {(awaiting || exportable || inhoud) && (
+            <div className={`message-bubble message-bubble-assistant${msg.isError ? ' message-bubble-error' : ''}`}>
+              {msg.content && <CopyButton text={kopieVan(msg)} className="copy-btn-message" />}
+              {settled && msg.content && citeerbaar(msg) && <CiteerKnop msg={msg} />}
+              <MessageContent msg={msg} blocks={blocks} />
+              {/* Direct onder de tekst (#429): een ingehouden antwoord zegt "Hieronder staat wat er
+                  niet klopte", en grafieken met hun knoppen mogen daar niet tussen staan. */}
+              {msg.controle?.map(zin => <div key={zin} className="message-controle">Let op: {zin}</div>)}
+              {/* Voorlopige cijfers en een verwachte editie die de bron zelf noemt (#1266): één regel elk, uit code. */}
+              {msg.done && actualiteitRegels(msg).map(regel => <p key={regel} className="message-actualiteit">{regel}</p>)}
+              {/* Code, niet het model, zet dit label (#1242): het komt met message_end, net als de controle. */}
+              {msg.done && <VasteMaat waarde={msg.vaste_maat} />}
+              {/* Vóór de blokken en de vervolgvragen: wat na de grafiek landt, verschuift hem niet (#610). */}
+              {figuren.map((fig, i) => (
+                <PlotlyFigure key={fig.label || i} figureJson={fig.json} label={fig.label} voorbehoud={voorbehoud} />
+              ))}
+              {blocks
+                ? <AnswerBlocks blocks={blocks} msg={msg} telling={<TellingDetails msg={msg} kop={false} />} dataExport={dataExport} />
+                : dataExport}
+              {/* Onder elk data-antwoord, ingeklapt (#1260): wat de controle deed, en altijd wat ze niet toetste. */}
+              {blocks && <ControleRegel controles={msg.controles} />}
+              {/* Achter Geavanceerd (#1269): de CBS-tabellen opnieuw, als tak naast het antwoord (#1240). */}
+              {blocks && <HerhaalAnalyse msg={msg} gesprekId={gesprekId} />}
+              <ClarificationButtons options={msg.clarification} onSelect={onClarification} busy={busy} answer={clarification} onAndersFormuleren={onAndersFormuleren}
+                vraag={typeof msg.content === 'string' ? msg.content : null} />
+              <QuestionButtons questions={msg.starterQuestions} onPick={onSend} busy={busy} label="Voorbeeldvragen" />
+              {onVervolgvraag && !busy && (
+                <QuestionButtons questions={vervolgvragenTekst(msg.vervolgvragen)} onPick={onVervolgvraag} busy={busy} label="Vervolgvragen" kop />
+              )}
+              {settled && msg.done && (
+                <EigenGetal hoofdgetal={msg.hoofdgetal} onVerstuur={onEigenGetal} busy={busy} status={eigenGetal ?? 'open'}
+                  onOpnieuw={herhaal} />
+              )}
+              {/* Gestopt, afgebroken of leeg (#1386): een statusregel, maar stil (aria-live="off"). Voorgelezen wordt hij door de
+                  altijd aanwezige live-regio van de chat (ChatPage, lastAnswerText): een regel die met tekst en al verschijnt,
+                  lezen niet alle schermlezers voor, en zo klinkt hij niet twee keer. */}
+              {msg.stopped && !msg.timeout && !msg.weggegaan && <div className="message-stopped" role="status" aria-live="off">{GESTOPT}</div>}
+              {/* De gebruiker ging zelf weg tijdens het antwoord (#772): geen "Verbinding verbroken". Wie terugkomt, kan de
+                  vraag met één klik opnieuw stellen, zoals na een afgebroken antwoord. */}
+              {msg.weggegaan && !msg.isError && (
+                <div className="message-stopped" role="status">
+                  {WEGGEGAAN}
+                  {herhaal && (
+                    <>
+                      {' '}
+                      <button type="button" className="message-continue" onClick={herhaal} disabled={busy}>Probeer opnieuw</button>
+                    </>
+                  )}
+                </div>
+              )}
+              {/* De tijdsgrens stopte de vraag (#775): de reden blijft staan, met de knoppen hieronder. role="status":
+                  ook wie wegkeek of een schermlezer gebruikt, hoort waarom. */}
+              {msg.timeout && (
+                <div className="message-stopped" role="status">{msg.stopreden || 'De vraag is gestopt: de tijd was om.'}</div>
+              )}
+              {msg.truncated && (
+                <div className="message-stopped" role="status" aria-live="off">
+                  {AFGEBROKEN}{' '}
+                  <button type="button" className="message-continue" onClick={() => onSend('Ga verder waar je gebleven was.')} disabled={busy}>
+                    Ga verder
+                  </button>
+                </div>
+              )}
+              {msg.interrupted && (
+                /* Zodra de verbinding terug is, zegt de regel dat en licht de knop op (#617): wie in de trein weer
+                   bereik heeft, hoeft de knop niet zelf te bedenken. Alleen als er een knop is (een ingeladen gesprek
+                   zonder vraag ervoor heeft er geen); geen automatische tweede run (die telt mee in de berichtlimiet,
+                   #444). aria-live: ook voor een schermlezer een melding, geen tweede knop. De regel begint met wat er
+                   met het antwoord gebeurde, niet met het goede nieuws over de verbinding (#810); de knop zegt wat er
+                   kan, en beide zinnen zijn even lang, zodat de rij op 390 px niet verspringt. */
+                <div className={`message-stopped${verbinding && herhaal ? ' verbinding-terug' : ''}`} role="status" aria-live="polite">
+                  {verbinding && herhaal ? 'Antwoord afgebroken — de verbinding is terug' : 'Verbinding verbroken — antwoord onvolledig'}
+                  {/* De getallen staan als "…" en komen niet meer: de controle zag dit antwoord nooit (#1385). In dezelfde
+                      statusregel, geen tweede live-regio; vóór de knop, die zegt wat er kan. */}
+                  {heeftVerborgenGetallen(msg) && <>{' '}<span className="message-niet-gecontroleerd">{AFGEBROKEN_GETALLEN}</span></>}
+                  {/* Herstel bij de fout (#547, WCAG 3.3.3): de vraag ervoor opnieuw, zonder ander model. */}
+                  {herhaal && (
+                    <>
+                      {' '}
+                      <button type="button" className={`message-continue${verbinding ? ' message-continue--licht' : ''}`} onClick={herhaal} disabled={busy}>
+                        Probeer opnieuw
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+              {msg.empty && <div className="message-stopped" role="status" aria-live="off">{LEEG}</div>}
+              {retry && (
+                <ErrorRetry
+                  question={retry.question?.content}
+                  failedModel={retry.question?.model || retry.selectedModel}
+                  models={retry.models}
+                  modelafhankelijk={retry.modelafhankelijk}
+                  busy={busy || !!retry.reportBusy}
+                  onRetry={retry.onRetry}
+                  herstel={retry.herstel}
+                  onRapport={retry.onRapport}
+                />
+              )}
+            </div>
+          )}
+          {modelLabel && <div className="message-model">Antwoord van {modelLabel}</div>}
+        </div>
       </div>
-    </div>
+    </VraagNummer.Provider>
   )
 }

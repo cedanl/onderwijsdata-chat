@@ -19,10 +19,10 @@ vi.mock('../api', async importOriginal => ({ ...await importOriginal(), ...api }
 vi.mock('react-plotly.js', () => ({ default: () => null }))
 vi.mock('react-markdown', () => ({ default: ({ children }) => children }))
 
-const chat = vi.hoisted(() => ({ sendHistory: vi.fn(), openConversation: vi.fn(), addToast: vi.fn(), clear: vi.fn() }))
+const chat = vi.hoisted(() => ({ messages: [], sendHistory: vi.fn(), openConversation: vi.fn(), addToast: vi.fn(), clear: vi.fn() }))
 vi.mock('../hooks/useChat', () => ({
   useChat: () => ({
-    messages: [], busy: false, rejectedDraft: null, clearRejectedDraft: () => {},
+    messages: chat.messages, busy: false, rejectedDraft: null, clearRejectedDraft: () => {},
     thinking: false, connected: true, resetting: false, historyDataKeys: 0, toasts: [], reportBusy: false,
     reportProgress: null, reportSpec: null, send: vi.fn(() => true), sendClarification: vi.fn(),
     sendSettings: vi.fn(), sendHistory: chat.sendHistory, stop: vi.fn(), generateReport: vi.fn(), cancelReport: vi.fn(),
@@ -32,7 +32,7 @@ vi.mock('../hooks/useChat', () => ({
 }))
 
 import ChatPage from '../pages/ChatPage'
-import { STORAGE_TOKEN, STORAGE_RECENT } from '../constants'
+import { STORAGE_TOKEN, STORAGE_RECENT, STORAGE_CURRENT_CHAT } from '../constants'
 import { vergeetCache } from '../recentBekeken'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -55,6 +55,7 @@ beforeEach(() => {
   chat.sendHistory.mockClear()
   chat.openConversation.mockClear()
   chat.addToast.mockClear()
+  chat.messages = []
 })
 
 afterEach(async () => {
@@ -162,5 +163,39 @@ describe('een gesprek openen (#509)', () => {
     expect(chat.addToast).toHaveBeenCalledWith('Gesprek openen is mislukt. Probeer het opnieuw.', 'error')
     expect(chat.openConversation).not.toHaveBeenCalled()
     expect(gesprekKnop().disabled).toBe(false)
+  })
+})
+
+// #1530: een bewaard gesprek openen las het hele laatste antwoord voor, alsof het net binnenkwam. Nu zegt de
+// live-regio alleen welk gesprek open is; een nieuw antwoord in dat gesprek wordt wel voorgelezen (#589, #1386).
+describe('aankondiging bij een geopend gesprek (#1530)', () => {
+  const aankondiging = () => container.querySelector('.sr-only[aria-live="polite"]').textContent
+
+  it('leest het laatste antwoord niet voor, wel "Gesprek geopend" met de titel', async () => {
+    api.fetchConversation.mockResolvedValue({ ...rij, messages: [vraag, { ...antwoord, done: true }] })
+    await mountChat()
+    await act(async () => { gesprekKnop().click() })
+    expect(container.textContent).toContain('26.370')
+    expect(aankondiging()).not.toContain('26.370')
+    expect(aankondiging()).toBe('Gesprek geopend: Studenten HU')
+  })
+
+  it('kondigt een nieuw antwoord in dat gesprek wel aan', async () => {
+    api.fetchConversation.mockResolvedValue({ ...rij, messages: [vraag, { ...antwoord, done: true }] })
+    await mountChat()
+    await act(async () => { gesprekKnop().click() })
+    chat.messages = [
+      { id: 'n1', role: 'user', content: 'En in 2024?', done: true },
+      { id: 'n2', role: 'assistant', content: 'In 2024 waren het er 27.010.', tools: [], done: true },
+    ]
+    await act(async () => { root.render(createElement(ChatPage, { user: 'tester' })) })
+    expect(aankondiging()).toBe('In 2024 waren het er 27.010.')
+  })
+
+  it('leest bij het laden van de pagina het bewaarde gesprek niet voor', async () => {
+    localStorage.setItem(STORAGE_CURRENT_CHAT, JSON.stringify({ id: 'c1', messages: [vraag, { ...antwoord, done: true }] }))
+    await mountChat()
+    expect(container.textContent).toContain('26.370')
+    expect(aankondiging()).not.toContain('26.370')
   })
 })

@@ -33,20 +33,39 @@ test('vraag, antwoord en rapport met het nepmodel', async ({ page }) => {
   await expect(antwoord).toBeVisible({ timeout: 60_000 })
   await expect(antwoord).toContainText('In de catalogus vond ik als eerste')
   await expect(antwoord).toContainText('mbo-studenten')
+  // #1528: wie spreekt staat in een kop per beurt; de avatar leest geen "?" voor.
+  await expect(page.locator('.chat-messages h2.sr-only')).toHaveText(['Jouw vraag', 'Antwoord'])
+  expect(await page.locator('.chat-messages').ariaSnapshot()).not.toMatch(/text: "\?"/)
 
   await page.locator('.make-rapport-btn').click()
   const dialoog = page.getByRole('dialog')
   await expect(dialoog).toBeVisible()
-  await dialoog.getByRole('button', { name: 'Maak', exact: true }).click()
+  // Met het toetsenbord (#1526): na Enter op Maak staat de focus op Annuleer van de voortgang, niet op <body>.
+  await dialoog.getByRole('button', { name: 'Maak', exact: true }).focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('button', { name: 'Annuleer', exact: true })).toBeFocused()
 
   // Het rapport wordt bewaard en opent in de viewer (ChatPage: saveWorkbookWithSync, dan openRapport).
   const frame = page.locator('iframe.wb-iframe')
   await expect(frame).toBeVisible({ timeout: 60_000 })
+  // #1527: de focus op de kop van de viewer, en een statusregio zegt dat het rapport klaar is.
+  await expect(page.locator('h1.wb-viewer-heading')).toBeFocused()
+  await expect(page.locator('.rapport-klaar[role="status"]')).toHaveText(/^Rapport klaar: .+/)
   await expect(frame.contentFrame().locator('body')).toContainText('Het nepmodel schreef dit rapport', { timeout: 20_000 })
 
   // En het staat bij de rapporten.
   await page.goto('/rapporten')
   await expect(page.getByText('Mbo-studenten', { exact: false }).first()).toBeVisible()
+})
+
+// #1532: "Probeer de chat →" verdwijnt met de homepagina; de focus gaat naar het invoerveld, niet naar <body>.
+test('Enter op "Probeer de chat →" zet de focus in het invoerveld (#1532)', async ({ page }) => {
+  await page.goto('/')
+  await handleLoginIfNeeded(page)
+  await page.getByRole('button', { name: 'Probeer de chat →' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/\/chat$/)
+  await expect(page.getByRole('textbox', { name: 'Chatbericht' })).toBeFocused()
 })
 
 // #1254: een getal dat de controle intrekt, staat op geen enkel moment in beeld. Scenario verzonnen (agent/nepmodel.py)

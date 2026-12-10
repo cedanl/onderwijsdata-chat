@@ -61,8 +61,23 @@ describe('ReportProgress', () => {
     expect(onCancel).toHaveBeenCalledOnce()
   })
 
-  it('renders nothing when no report is being made', () => {
+  // #1526: de statusregio staat er al (leeg) voordat het rapport begint; een regio die samen met zijn tekst in de
+  // DOM komt, lezen schermlezers vaak niet voor.
+  it('zonder rapport alleen een lege statusregio, geen tijd of Annuleer', () => {
     render({ busy: false, progress: { steps: 0, label: null }, onCancel: () => {} })
-    expect(container.innerHTML).toBe('')
+    const status = container.querySelector('.report-progress-note[role="status"]')
+    expect(status).not.toBeNull()
+    expect(status.textContent).toBe('')
+    expect(container.querySelector('[role="timer"]')).toBeNull()
+    expect(container.querySelector('button')).toBeNull()
+  })
+
+  it('de statusregio blijft hetzelfde element als het rapport begint, en krijgt dan pas zijn tekst', () => {
+    render({ busy: false, progress: { steps: 0, label: null }, onCancel: () => {} })
+    const voor = container.querySelector('.report-progress-note[role="status"]')
+    act(() => root.render(createElement(ReportProgress, { busy: true, progress: { steps: 0, label: null }, onCancel: () => {} })))
+    const na = container.querySelector('.report-progress-note[role="status"]')
+    expect(na).toBe(voor)
+    expect(na.textContent).toMatch(/paar minuten/)
   })
 })

@@ -4,6 +4,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { createElement, act } from 'react'
 import { createRoot } from 'react-dom/client'
+import axe from 'axe-core'
 import { MAX_MESSAGE_CHARS } from '../constants'
 
 vi.mock('../api', async importOriginal => ({
@@ -32,6 +33,7 @@ vi.mock('../hooks/useChat', () => ({
 
 import ChatPage from '../pages/ChatPage'
 import ChatInputFooter from '../components/ChatInputFooter'
+import { zetFocusNaWissel } from '../focusNa'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 globalThis.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} }
@@ -211,3 +213,78 @@ describe('aankondiging van een gestopt, afgebroken of leeg antwoord (#1386)', ()
   })
 })
 
+
+// #1528: een schermlezer hoorde niet wie er sprak; de avatar las "?" of niets voor. Elke beurt heeft nu een kop
+// "Jouw vraag" of "Antwoord", en de avatar is versiering.
+describe('wie spreekt (#1528)', () => {
+  const tabel = jaar => ['| Jaar | Aantal |', '| --- | --- |', `| ${jaar} | 518.940 |`].join('\n')
+  const twee = [
+    { id: 1, role: 'user', content: 'Hoeveel mbo-studenten?', done: true },
+    { id: 2, role: 'assistant', content: `Zo veel.\n\n${tabel(2023)}`, tools: [], done: true },
+    { id: 3, role: 'user', content: 'En in 2024?', done: true },
+    { id: 4, role: 'assistant', content: `Iets meer.\n\n${tabel(2024)}`, tools: [], done: true },
+  ]
+  const koppen = () => [...container.querySelectorAll('.chat-messages h2')].map(h => h.textContent)
+
+  it('een vraag heeft de kop "Jouw vraag", een antwoord "Antwoord"', async () => {
+    chat.messages = twee.slice(0, 2)
+    await render(createElement(ChatPage, { settings: {}, user: 'gast' }))
+    expect(container.querySelector('.message.user h2').textContent).toBe('Jouw vraag')
+    expect(container.querySelector('.message.assistant h2').textContent).toBe('Antwoord')
+  })
+
+  it('de avatars zijn verborgen voor een schermlezer, ook de "?" zonder profiel', async () => {
+    chat.messages = twee.slice(0, 2)
+    await render(createElement(ChatPage, { settings: {}, user: 'gast' }))
+    const avatars = [...container.querySelectorAll('.message-avatar')]
+    expect(avatars.length).toBeGreaterThanOrEqual(2)
+    for (const avatar of avatars) expect(avatar.getAttribute('aria-hidden')).toBe('true')
+  })
+
+  it('met twee beurten geven de koppen vraag, antwoord, vraag, antwoord', async () => {
+    chat.messages = twee
+    await render(createElement(ChatPage, { settings: {}, user: 'gast' }))
+    expect(koppen()).toEqual(['Jouw vraag', 'Antwoord', 'Jouw vraag', 'Antwoord'])
+  })
+
+  // #1534: twee antwoorden met elk een tabel met dezelfde eerste kolomkop gaven twee regio's "Tabel: Jaar".
+  it('een tabel noemt de vraag van zijn antwoord, zodat elke naam uniek is', async () => {
+    chat.messages = twee
+    await render(createElement(ChatPage, { settings: {}, user: 'gast' }))
+    const namen = [...container.querySelectorAll('.tabel-scroll[role="region"]')].map(r => r.getAttribute('aria-label'))
+    expect(namen).toEqual(['Tabel: Jaar, bij vraag 1', 'Tabel: Jaar, bij vraag 2'])
+    const { violations } = await axe.run(container.querySelector('.chat-messages'), { runOnly: ['landmark-unique'] })
+    expect(violations).toEqual([])
+  })
+})
+
+// #1532: "Probeer de chat →" op de homepagina verdwijnt met de pagina; de focus viel op <body>. Eén regel: wie naar de
+// chat navigeert vanaf een knop die verdwijnt, zet een doel (zetFocusNaWissel); de chat zet de focus daar bij het laden.
+// Zonder doel (het menu, een herlaadbeurt) blijft de focus waar hij is.
+describe('focus bij het openen van de chat (#1532)', () => {
+  it('met een doel staat de focus in het invoerveld "Chatbericht"', async () => {
+    zetFocusNaWissel('.chat-input', '.chat-main h1')
+    await render(createElement(ChatPage, { settings: {}, user: 'gast' }))
+    expect(document.activeElement.getAttribute('aria-label')).toBe('Chatbericht')
+  })
+
+  it('zonder doel (via het menu) blijft de focus waar hij was', async () => {
+    const menulink = document.createElement('a')
+    menulink.href = '/chat'
+    document.body.appendChild(menulink)
+    menulink.focus()
+    await render(createElement(ChatPage, { settings: {}, user: 'gast' }))
+    expect(document.activeElement).toBe(menulink)
+    menulink.remove()
+  })
+
+  it('een doel geldt één keer', async () => {
+    zetFocusNaWissel('.chat-input')
+    await render(createElement(ChatPage, { settings: {}, user: 'gast' }))
+    act(() => root.unmount())
+    container.remove()
+    document.activeElement?.blur()
+    await render(createElement(ChatPage, { settings: {}, user: 'gast' }))
+    expect(document.activeElement).toBe(document.body)
+  })
+})
