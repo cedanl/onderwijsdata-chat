@@ -151,9 +151,8 @@ totaal van het dashboard is de som per instelling, dus daar telt de keuze per in
 die instelling en dat jaar doet niet mee; laadt een bestand niet, dan kiest `get_maat` uit de andere en noemt het onder
 `bestandskeuze.niet_geladen`. Binnen één reeks kan het bestand per jaar wisselen: `get_maat` noemt dan het bestand per
 schooljaar (`bestandskeuze.per_schooljaar`, en een regel in het Telling-blok alleen bij een getal uit de vaste maat:
-noemt het antwoord alleen getallen uit een andere stap, zoals `query_data` op één bestand, dan staat de regel er niet,
-#1493), het regiodashboard van een
-ho-instelling per reeks en jaar (`bestandskeuze`), en het bronblok van Mijn instelling (ho) elk bestand uit
+noemt het antwoord alleen getallen uit een andere stap, zoals `query_data` op één bestand, dan staat de regel er
+niet), het regiodashboard van een ho-instelling per reeks en jaar (`bestandskeuze`), en het bronblok van Mijn instelling (ho) elk bestand uit
 `bestandskeuze`, per jaar als het bestand binnen een reeks wisselt; de andere dashboards noemen alleen de dataset. Een vorm (voltijd,
 deeltijd, duaal) filtert op OPLEIDINGSVORM, die alleen het opleidingsvorm-bestand heeft: dan is dat het bestand. De
 verdeling naar geslacht op het dashboard komt uit het geslacht-bestand, het enige met GESLACHT; haar som kan een paar
