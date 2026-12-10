@@ -5,7 +5,13 @@ import json
 import pytest
 
 from agent.controles import maak_getalcontrole
-from agent.grounding import afgeleide_verschillen, unsourced_numbers, unsourced_percentages, unverified
+from agent.grounding import (
+    afgeleide_verschillen,
+    bewijs_getallen,
+    unsourced_numbers,
+    unsourced_percentages,
+    unverified,
+)
 
 _CBS_RESULT = json.dumps(
     {
@@ -224,3 +230,10 @@ def test_de_cijfers_achter_de_punt_zijn_geen_los_getal(tekst, data):
 @pytest.mark.parametrize("data", ['{"n": 26341}', '{"n": 26341.0}', '{"n": 26341.00}', '{"n": [26341, 12]}'])
 def test_een_heel_getal_en_een_decimaal_met_nullen_blijven_gedekt(data):
     assert unverified("Er zijn 26.341 studenten.", [data]) == []
+
+
+def test_het_bewijs_van_een_decimaal_is_zijn_afronding_niet_zijn_delen():
+    """bewijs_getallen (ook voor de telregel en het Uitgangspunt) volgt dezelfde regel als de getalcontrole."""
+    assert bewijs_getallen('{"x": 26341.5}') == {"26342"}
+    assert bewijs_getallen('{"fte": 6184.36, "pct": 12.4567}') == {"6184", "12"}
+    assert bewijs_getallen('{"n": 26341, "m": 26341.0}') == {"26341"}

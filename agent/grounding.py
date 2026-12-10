@@ -113,12 +113,13 @@ def _gehele_getallen(tekst: str) -> set[str]:
 
 
 def bewijs_getallen(result: str) -> set[str]:
-    """De gehele getallen (cijfers) die één toolresultaat als bewijs levert; leeg bij een bronloos resultaat."""
+    """De gehele getallen (cijfers) die één toolresultaat als bewijs levert: wat er als heel getal staat en elk decimaal
+    half naar boven afgerond (#1476, #1563: 6184 bij 6184.36, 26342 bij 26341.5); leeg bij een bronloos resultaat."""
     result = str(result)
     if bronloos(result):
         return set()
     eigen = {n for c in _scriptconstanten(result) for n in _gehele_getallen(str(c))}
-    return _gehele_getallen(result) - eigen
+    return (_gehele_getallen(result) - eigen) | _afgerond(result)
 
 
 def _bewijs_decimalen(result: str) -> set[Decimal]:
@@ -178,7 +179,7 @@ def gehele_getallen_met_positie(text: str) -> list[tuple[str, str, int]]:
 
 def gedekte_gehele_getallen(result: str) -> set[str]:
     """De gehele getallen (cijfers) die één toolresultaat dekt: wat er staat en elk decimaal afgerond (#1476)."""
-    return bewijs_getallen(result) | _afgerond(result)
+    return bewijs_getallen(result)
 
 
 def decimalen_met_positie(text: str) -> list[tuple[str, Decimal, int]]:
@@ -270,11 +271,9 @@ def unverified(text: str, tool_results: list[str], conversation: list[str] = ())
     Een heel getal mag de afronding (half naar boven) zijn van een decimaal in een
     toolresultaat (#1476): 26.342 bij 26341.5 in de data.
     """
-    integers = (
-        _tool_integers(tool_results)
-        | {n for result in tool_results for n in _afgerond(result)}
-        | {_digits(m.group(1)) for said in conversation for m in _TEXT_NUMBER.finditer(said)}
-    )
+    integers = _tool_integers(tool_results) | {
+        _digits(m.group(1)) for said in conversation for m in _TEXT_NUMBER.finditer(said)
+    }
     found = _ongedekte_percentages(text, _percentage_bewijs(tool_results, conversation))
     percent_spans = [m.span() for m in _TEXT_PERCENT.finditer(text)]
     for m in _TEXT_NUMBER.finditer(text):
