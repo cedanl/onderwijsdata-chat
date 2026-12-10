@@ -16,6 +16,7 @@ from tools.duo import OPLEIDINGSVORM_DATASETS
 from tools.store import KeyMeta
 
 from .niet_meegeteld import NIET_MEEGETELD
+from .report_definities import over_opleidingsvorm
 
 BEGRIP = "Vergelijken met eigen cijfers"
 
@@ -50,7 +51,7 @@ def _slot(sectoren: set[str]) -> str:
     return SLOT.format(koepels=f", zoals die van {opsomming},")
 
 
-def _duo(known: KeyMeta) -> list[str]:
+def _duo(known: KeyMeta, opleidingsvorm: bool) -> list[str]:
     tel = known.teldefinitie or ""
     zinnen = []
     if "peildatum 1 oktober" in tel:
@@ -61,7 +62,7 @@ def _duo(known: KeyMeta) -> list[str]:
         zinnen.append(INSCHRIJVINGEN)
     if known.dataset in NIET_MEEGETELD:
         zinnen.append(f"Niet meegeteld: {NIET_MEEGETELD[known.dataset]}.")
-    if known.dataset in OPLEIDINGSVORM_DATASETS:
+    if opleidingsvorm and known.dataset in OPLEIDINGSVORM_DATASETS:
         zinnen.append(OPLEIDINGSVORM)
     return zinnen
 
@@ -74,22 +75,27 @@ def _cbs(known: KeyMeta) -> list[str]:
     ]
 
 
-def vergelijken(datasets: list[dict]) -> list[dict]:
+def vergelijken(datasets: list[dict], rapporttekst: str = "") -> list[dict]:
     """Per dataset van het rapport wat een verschil met eigen cijfers kan verklaren; leeg als de metadata niets zegt.
 
     In de vorm van het definitieblok ({begrip, definitie}), met daarna één item met wat de lezer bij een verschil
-    eerst naast elkaar legt.
+    eerst naast elkaar legt. De zin over opleidingsvorm staat er alleen als het rapport (`rapporttekst`) over
+    opleidingsvorm gaat, met dezelfde regel als de codelijst (#422), en dan één keer, bij de eerste dataset die hem per
+    rij heeft (#1519).
     """
     items: list[dict] = []
     gezien: set[str] = set()
     sectoren: set[str] = set()
+    vorm_open = over_opleidingsvorm(rapporttekst)
     for ds in datasets:
         known = store.meta(ds["data_key"])
         if known is None or known.dataset in gezien:
             continue
         gezien.add(known.dataset)
         sectoren.update(catalog.sectoren(known.dataset))
-        zinnen = _duo(known) if known.bron == "duo" else _cbs(known) if known.bron == "cbs" else []
+        zinnen = _duo(known, vorm_open) if known.bron == "duo" else _cbs(known) if known.bron == "cbs" else []
+        if OPLEIDINGSVORM in zinnen:
+            vorm_open = False
         if zinnen:
             items.append({"begrip": f"{BEGRIP} ({known.dataset})", "definitie": " ".join(zinnen)})
     if items:
