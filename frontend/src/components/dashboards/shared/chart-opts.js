@@ -184,32 +184,6 @@ export function staafHoogte(labels, { perRij = 34, kader = 40, minimum = 160, br
   return Math.max(minimum, kader + labels.length * Math.max(perRij, regels * REGEL_PX + 8))
 }
 
-// Stippellijnen dwars over de waardeas van een liggende staaf, op de waarden in `options.plugins.drempellijnen.waarden`
-// (#949: de drempels van de arbeidsmarktmatch). Chart.js heeft geen annotatie zonder extra pakket; dit is een
-// inline-plugin voor <Grafiek plugins={[DREMPELLIJNEN]}>. De lijn is een extra: de grafiek noemt de drempel ook in tekst.
-export const DREMPELLIJNEN = {
-  id: 'drempellijnen',
-  afterDatasetsDraw(chart, _args, opties) {
-    const { waarden = [], kleur = '#475569' } = opties || {}
-    const { ctx, chartArea, scales } = chart
-    const as = scales?.x
-    if (!as || !chartArea) return
-    ctx.save()
-    ctx.strokeStyle = kleur
-    ctx.lineWidth = 1.5
-    ctx.setLineDash([5, 4])
-    for (const waarde of waarden) {
-      const x = as.getPixelForValue(waarde)
-      if (!(x >= chartArea.left && x <= chartArea.right)) continue
-      ctx.beginPath()
-      ctx.moveTo(x, chartArea.top)
-      ctx.lineTo(x, chartArea.bottom)
-      ctx.stroke()
-    }
-    ctx.restore()
-  },
-}
-
 // `opmaak` zet de waarde in de tooltip om: fmt, of fmtProcent voor een aandeel met een vast aantal decimalen. Een staaf
 // die de reeks als ondergrens markeert (`dataset.ondergrens[i]`, een onderdrukte cel telt niet mee) zegt "ten minste".
 export function horizontalBarOpts(dark, tooltipSuffix = '', opmaak = fmt) {

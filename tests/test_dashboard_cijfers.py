@@ -182,11 +182,8 @@ def test_de_hu_taal_en_cultuur_telt_het_jaar_zonder_diplomas_mee():
     gps = result["gediplomeerden_per_sector"]
     assert gps == verwacht
     assert gps["TAAL_EN_CULTUUR"] == 43  # (0 + 52 + 76) / 3; zonder het lege jaar was het 64
-    # De verhouding rekent met 43: vacature-aandeel gedeeld door diploma-aandeel, beide over de sectoren met vacatures.
-    vacatures = result["vacatures_per_sector"]
-    aandeel_vac = vacatures["TAAL_EN_CULTUUR"] / sum(vacatures.values())
-    aandeel_dipl = 43 / sum(gps[s] for s in vacatures)
-    assert result["match_verhouding"]["TAAL_EN_CULTUUR"] == round(aandeel_vac / aandeel_dipl, 2)
+    # Geen eigen verhouding of label meer naast de cijfers (#1541): het oordeel per sector komt van ROA.
+    assert "match_verhouding" not in result and "match_score" not in result
 
 
 def test_de_leerwegen_tellen_op_tot_het_totaal_ingeschrevenen():

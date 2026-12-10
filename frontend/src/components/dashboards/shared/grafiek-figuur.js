@@ -65,3 +65,19 @@ export function metOndergrens(tabel, figuur) {
   }))
   return cellen.size ? { ...tabel, ondergrens: cellen, ondergrensTekst: 'ten minste ' } : tabel
 }
+
+// Een tekstkolom achter de waarden (#1541): per categorie een toelichting die geen getal is, zoals bij de grafiek
+// gediplomeerden en vacatures per sector het deel van een gedeelde bedrijfstak. `toelichting` is { kolom, perLabel },
+// met de categorie (de eerste kolom) als sleutel; een categorie zonder toelichting krijgt een lege cel. Alleen in een
+// tabel met een rij per categorie; `tekstkolommen` zegt FiguurTabel welke kolom tekst is, geen getal.
+export function metToelichting(tabel, toelichting) {
+  if (!tabel || tabel.labels !== 1 || !toelichting?.kolom) return tabel
+  const perLabel = toelichting.perLabel || {}
+  if (!tabel.rijen.some(rij => perLabel[String(rij[0])])) return tabel
+  return {
+    ...tabel,
+    kolommen: [...tabel.kolommen, toelichting.kolom],
+    rijen: tabel.rijen.map(rij => [...rij, perLabel[String(rij[0])] ?? '']),
+    tekstkolommen: new Set([...(tabel.tekstkolommen ?? []), tabel.kolommen.length]),
+  }
+}

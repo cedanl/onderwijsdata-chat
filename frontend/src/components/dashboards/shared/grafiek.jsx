@@ -3,7 +3,7 @@ import { Bar, Line } from 'react-chartjs-2'
 import WaardenTabel from '../../WaardenTabel'
 import { figuurBeschrijving } from '../../../figuurBeschrijving'
 import { figuurTabel } from '../../../figuurTabel'
-import { alsFiguur, metEenheid, metOndergrens, waardeAsTitel } from './grafiek-figuur'
+import { alsFiguur, metEenheid, metOndergrens, metToelichting, waardeAsTitel } from './grafiek-figuur'
 
 // De titel van de kaart om een grafiek heen (ChartCard); de grafiek noemt hem in haar beschrijving.
 export const GrafiekTitel = createContext(null)
@@ -72,23 +72,24 @@ function GrafiekLegenda({ soort, regels, onWissel }) {
 // role="img" (react-chartjs-2) en krijgt hier zijn naam, een zin met de cijfers (#588); daaronder de waarden als
 // ingeklapte tabel (#664), voor wie geen tooltip kan of wil gebruiken. `titel` gaat voor de titel van de kaart;
 // `categorie` noemt de labelkolom van de tabel (anders 'Jaar' of 'Categorie'); `plugins` zijn inline-plugins van
-// Chart.js (DREMPELLIJNEN). `eenheidInKop` zet de titel van de waardeas achter elke waardekolom van de tabel (#1101):
+// Chart.js. `eenheidInKop` zet de titel van de waardeas achter elke waardekolom van de tabel (#1101):
 // voor een grafiek waarvan de waarden geen aantallen zijn (een procentuele verandering), want een tabel die naar een
 // spreadsheet gaat houdt alleen de kopregel. Niet voor elke grafiek: een astitel is niet altijd een eenheid. Een reeks
-// met `ondergrens` (een vlag per waarde) zet "ten minste" voor die waarden in de tabel (metOndergrens).
+// met `ondergrens` (een vlag per waarde) zet "ten minste" voor die waarden in de tabel (metOndergrens). `toelichting`
+// ({ kolom, perLabel }) zet een tekstkolom achter de waarden van de tabel (metToelichting).
 //
 // Met `plugins.legend.display: true` tekent de grafiek haar legenda zelf, als knoppen boven het canvas (#1364): Chart.js
 // krijgt `legend.display: false` en per reeks `hidden` uit de knop. Een reeks die verborgen begint (`hidden: true`, de
 // peers in een trend, #907) begint met aria-pressed="false". Beschrijving en tabel houden elke reeks.
-export function Grafiek({ soort, data, options, hoogte, titel, categorie, plugins, eenheidInKop = false }) {
+export function Grafiek({ soort, data, options, hoogte, titel, categorie, plugins, eenheidInKop = false, toelichting }) {
   const kaartTitel = useContext(GrafiekTitel)
   const naam = titel ?? kaartTitel
   const waardeAs = waardeAsTitel(options)
   const figuur = useMemo(() => alsFiguur(soort, data, { titel: naam, categorie, waardeAs }), [soort, data, naam, categorie, waardeAs])
   const beschrijving = useMemo(() => figuurBeschrijving(figuur), [figuur])
   const tabel = useMemo(
-    () => metOndergrens(metEenheid(figuurTabel(figuur), eenheidInKop ? waardeAs : undefined), figuur),
-    [figuur, waardeAs, eenheidInKop],
+    () => metToelichting(metOndergrens(metEenheid(figuurTabel(figuur), eenheidInKop ? waardeAs : undefined), figuur), toelichting),
+    [figuur, waardeAs, eenheidInKop, toelichting],
   )
   // Wat de gebruiker omzette, per reeks op label: een nieuwe payload (thema, jaar) houdt de keuze.
   const [omgezet, setOmgezet] = useState({})

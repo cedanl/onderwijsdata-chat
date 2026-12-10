@@ -1,4 +1,4 @@
-"""De koppeltabel van SBI-secties aan onderwijssectoren (#1224), voor de matchscore van de arbeidsmarktdashboards.
+"""De koppeltabel van SBI-secties aan onderwijssectoren (#1224), voor de vacatures per sector van de arbeidsmarktdashboards.
 
 CBS 83599NED telt de openstaande vacatures per bedrijfstak (een sectie van de SBI 2008), de gediplomeerden staan per
 onderwijssector: in het mbo de hoofdgroep van DUO (`HOOFDGROEP NAAM`), in hbo en wo het onderdeel (`ONDERDEEL`). Welke
@@ -9,7 +9,7 @@ onderwijssector die bij geen enkele sectie hoort, staat met reden in `onderwijss
 De beperking: een vacature telt bij de bedrijfstak van de werkgever, niet bij het beroep. Een verpleegkundige in een
 fabriek telt bij C Industrie, een programmeur bij een bank bij K Financiële dienstverlening. De koppeling zegt dus welke
 bedrijfstakken vooral de gediplomeerden van een sector aannemen, niet hoeveel vacatures er voor hun beroep zijn: de
-matchscore die erop rust is indicatief.
+vacatures per sector die erop rusten zijn indicatief.
 """
 
 from __future__ import annotations
@@ -26,10 +26,10 @@ KOPPELTABEL = Path(__file__).parent / "sbi_onderwijssector.csv"
 ZONDER_KOPPELING = Path(__file__).parent / "onderwijssector_geen_sbi.csv"
 NIVEAUS = ("mbo", "hbo", "wo")
 GEEN_KOPPELING = "geen koppeling"
-# Wie de tabel maakte en wat dat betekent (#1284): het dashboard, `match_duiding` en docs/dashboards.md zeggen dit.
+# Wie de tabel maakte en wat dat betekent (#1284): het dashboard, `aanbod_vraag_duiding` en docs/dashboards.md zeggen dit.
 HERKOMST = (
     "Het team stelde de koppeltabel met de hand op, zonder taalmodel. Een arbeidsmarktdeskundige heeft haar niet "
-    "getoetst: het label per sector is daarom een indicatie."
+    "getoetst: de vacatures per sector zijn daarom een indicatie."
 )
 BIJGEWERKT = "2026-11-26"  # de laatste keer dat de rijen zijn nagelopen
 _KOLOMMEN = ["sectie", "naam", *NIVEAUS, "reden"]

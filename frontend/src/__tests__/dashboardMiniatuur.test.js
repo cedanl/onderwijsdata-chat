@@ -7,6 +7,7 @@ import { createElement, act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import dashboards from './fixtures/dashboards.json'
+import { ARBEIDSMARKT_MBO } from './fixtures/arbeidsmarktMbo'
 
 vi.mock('react-chartjs-2', () => ({ Bar: function BarStub() { return null }, Line: function LineStub() { return null } }))
 vi.mock('react-plotly.js', () => ({ default: function PlotStub() { return null } }))
@@ -163,39 +164,25 @@ describe('miniatuur van een vast dashboard (#933): de echte bovenkant', () => {
     expect(tekst).toContain('6.438')
   })
 
-  it('Arbeidsmarkt: de match score per sector', async () => {
+  // #1541: de bovenkant is het oordeel van ROA per opleidingssector, geen eigen label per sector.
+  it('Arbeidsmarkt (hbo): het ROA-oordeel per sector, zonder oordeelwoord van het dashboard', async () => {
     await toon(galerij())
     await inBeeld(MARKT)
     const tekst = miniatuur(MARKT).textContent
-    expect(tekst).toContain('Aansluiting op de arbeidsmarkt')
-    expect(tekst).toContain('Techniek')
-    expect(tekst).toContain('Schaarste')
+    expect(tekst).toContain('Arbeidsmarktperspectief tot 2030 per sector (ROA)')
+    expect(tekst).toContain('Bachelor - techniek en ict')
+    expect(tekst).toContain('Midden-Utrecht')
+    for (const woord of ['Schaarste', 'Evenwicht', 'Overaanbod', 'Aansluiting per sector', 'drempel']) expect(tekst).not.toContain(woord)
   })
 
-  // #1212: de kaart noemt de reden uit de payload, zoals het dashboard zelf (#952), niet de oude vaste reden.
-  it('Arbeidsmarkt: een weggelaten sector met zijn reden uit de payload', async () => {
-    const reden = 'te weinig gediplomeerden: minder dan 30 per jaar'
-    payloads['/api/dashboard/arbeidsmarktmatch'] = {
-      ...dashboards.arbeidsmarktmatch,
-      match_score: { ...dashboards.arbeidsmarktmatch.match_score, ONDERWIJS: null },
-      match_weggelaten: { ONDERWIJS: reden },
-    }
-    await toon(galerij())
+  it('Arbeidsmarkt (mbo): het ROA-oordeel per sector, zonder oordeelwoord van het dashboard', async () => {
+    payloads['/api/dashboard/arbeidsmarktmatch'] = ARBEIDSMARKT_MBO
+    await toon(galerij(ARBEIDSMARKT_MBO.instelling))
     await inBeeld(MARKT)
     const tekst = miniatuur(MARKT).textContent
-    expect(tekst).toContain(`Niet getoond (${reden}): Onderwijs.`)
-    expect(tekst).not.toContain('geen vacaturegegevens per bedrijfstak voor deze sector')
-  })
-
-  it('Arbeidsmarkt: zonder redenen in de payload staat de reden van de koppeltabel (#1225)', async () => {
-    payloads['/api/dashboard/arbeidsmarktmatch'] = {
-      ...dashboards.arbeidsmarktmatch,
-      match_score: { ...dashboards.arbeidsmarktmatch.match_score, ONDERWIJS: null },
-    }
-    await toon(galerij())
-    await inBeeld(MARKT)
-    expect(miniatuur(MARKT).textContent).toContain('geen vacaturegegevens per bedrijfstak voor deze sector')
-    expect(miniatuur(MARKT).textContent).toContain('Onderwijs')
+    expect(tekst).toContain('Mbo4 - techniek, bouw en procesindustrie')
+    expect(tekst).toContain('Twente')
+    for (const woord of ['Schaarste', 'Evenwicht', 'Overaanbod', 'Aansluiting per sector', 'drempel']) expect(tekst).not.toContain(woord)
   })
 
   it('Landelijk: de positie per sector', async () => {
@@ -265,12 +252,12 @@ describe('miniatuur van een vast dashboard (#933): laden, niet gevonden en fout'
     const melding = miniatuur(MIJN).querySelector('.wb-miniatuur-melding')
     expect(melding.textContent).toMatch(/niet .*geladen/)
     expect(melding.textContent).not.toMatch(/API \d|voorbeeld/i)
-    expect(miniatuur(MARKT).textContent).toContain('Aansluiting op de arbeidsmarkt')
+    expect(miniatuur(MARKT).textContent).toContain('Arbeidsmarktperspectief tot 2030 per sector (ROA)')
     expect(miniatuur(LAND).textContent).toContain('Positie per sector')
   })
 
   it('toont een melding als de bovenkant leeg is, geen witte kaart', async () => {
-    payloads['/api/dashboard/arbeidsmarktmatch'] = { ...dashboards.arbeidsmarktmatch, match_score: null }
+    payloads['/api/dashboard/arbeidsmarktmatch'] = { ...dashboards.arbeidsmarktmatch, roa_per_sector: null }
     await toon(galerij())
     await inBeeld(MARKT)
     expect(miniatuur(MARKT).querySelector('.wb-miniatuur-melding').textContent).toContain('Open het dashboard')

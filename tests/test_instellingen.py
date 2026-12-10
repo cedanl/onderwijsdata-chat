@@ -558,13 +558,15 @@ def test_dashboard_arbeidsmarktmatch():
     scm = result["sector_sbi_mapping"]
     assert isinstance(scm, dict) and set(scm) == set(gps)
 
-    # match_score: {onderdeel: "schaarste"|"evenwicht"|"overaanbod"|null}
-    assert "match_score" in result
-    ms = result["match_score"]
-    assert isinstance(ms, dict)
-    valid_scores = {"schaarste", "evenwicht", "overaanbod", None}
-    assert ms
-    assert all(v in valid_scores for v in ms.values())
+    # Geen eigen label per sector (#1541): roa_per_sector is het oordeel van ROA per opleidingssector, met de regio
+    # (de arbeidsmarktregio, anders de provincie of Nederland) en de terugval.
+    assert "match_score" not in result
+    roa = result["roa_per_sector"]
+    assert {"regio", "regiotype", "terugval", "editie", "rijen"} <= set(roa)
+    assert roa["terugval"] in {None, "provincie", "landelijk"}
+    for rij in roa["rijen"]:
+        assert {"niveau", "laag", "naam", "sector", "typering_regio", "typering_nederland"} == set(rij)
+        assert rij["laag"] in {"sector", "subsector"} and rij["typering_regio"]
 
 
 def test_dashboard_arbeidsmarktmatch_endpoint(client):

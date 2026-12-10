@@ -5,7 +5,7 @@ import difflib
 import functools
 import logging
 import numbers
-from collections.abc import Callable, Collection, Iterable, Mapping
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 
 import httpx
@@ -61,6 +61,7 @@ _ONDERDEEL_GEDIPLOMEERDEN = _Onderdeel("Gediplomeerden", "DUO")
 _ONDERDEEL_VACATURES = _Onderdeel("Vacatures (CBS)", "CBS")
 _ONDERDEEL_ROA_SCHOOLVERLATERS = _Onderdeel("Arbeidsmarktpositie schoolverlaters (ROA)", "ROA")
 _ONDERDEEL_ROA_PROGNOSE = _Onderdeel("Arbeidsmarktprognose (ROA)", "ROA")
+_ONDERDEEL_ROA_PER_SECTOR = _Onderdeel("Arbeidsmarktperspectief per sector (ROA)", "ROA")
 _ONDERDEEL_JAARDOCUMENT = _Onderdeel("Jaarresultaat, diplomaresultaat en nieuwe vsv'ers (DUO)", "DUO")
 
 
@@ -182,23 +183,7 @@ _MBO_LEERWEG_COLS = list(_MBO_LEERWEGEN.values())
 _MBO_INGESCHREVEN_KOLOM = "TOTAAL MBO"
 _HOOFDGROEP = "HOOFDGROEP NAAM"
 _SOORT = "SOORT"  # het type van de instelling op een rij (hbo, wo of mbo), voor de landelijke ranking per type (#928)
-_SECTOR_GEMIDDELD_JAREN = 3  # de aanbodzijde van de arbeidsmarktmatch: gediplomeerden, gemiddeld over 3 jaar
-# Schaarste: het vacature-aandeel van een sector is meer dan _MATCH_DREMPEL keer zijn diploma-aandeel; overaanbod:
-# omgekeerd; daartussen evenwicht (_match_label). Het dashboard toont de waarde bij de score (#900).
-_MATCH_DREMPEL = 1.2
-# Onder zoveel gediplomeerden per jaar (het gemiddelde over _SECTOR_GEMIDDELD_JAREN) krijgt een sector geen label en geen
-# verhouding (#952): één diploma meer of minder verschoof de verhouding met tientallen procenten (Tilburg University,
-# Techniek: 52,15 bij 63; BUas 7,73 bij 13).
-_MATCH_MIN_GEDIPLOMEERDEN = 30
-# Waarom een sector geen label en geen verhouding heeft (`match_weggelaten`), zoals de redenen van het rendement.
-# Een sector die in de koppeltabel (data/sbi_onderwijssector.csv) bij geen bedrijfstak hoort (#1225).
-_MATCH_GEEN_KOPPELING = "geen vacaturegegevens per bedrijfstak voor deze sector"
-# Een sector met bedrijfstakken waarvoor CBS in deze kwartalen geen cijfer heeft: onbekend, geen 0.
-_MATCH_GEEN_GEGEVENS = "geen gegevens: CBS heeft voor de bedrijfstakken van deze sector geen cijfer in deze kwartalen"
-_MATCH_GEEN_VACATURES = "geen vacatures of geen gediplomeerden om af te zetten"
-_MATCH_TE_WEINIG = f"te weinig gediplomeerden: minder dan {_MATCH_MIN_GEDIPLOMEERDEN} per jaar"
-# Een label dat kantelt als elke onderdrukte diplomacel 1 telt in plaats van 0 (_match_kantelend, #1343).
-_MATCH_KANTELT = "label hangt af van onderdrukte diplomacellen: DUO publiceert aantallen van 1 tot en met 4 niet"
+_SECTOR_GEMIDDELD_JAREN = 3  # de aanbodzijde van het dashboard Arbeidsmarkt: gediplomeerden, gemiddeld over 3 jaar
 
 # Handgemaakte referentielijsten met datum en bron (#316); zie tests/test_referentielijsten.py.
 REFERENTIELIJSTEN: dict[str, dict[str, str]] = {
@@ -2129,50 +2114,27 @@ def load_dashboard_arbeidsmarktmatch(instelling: str) -> dict:
         for niveau, data in roa_raw.items()
     }
 
-    gps_final = result.get("gediplomeerden_per_sector", {})
-    match = (gps_final, result["vacatures_per_sector"], result["sector_sbi_mapping"])
-    # De label-toets (#1343): met de onderdrukte diplomacellen per sector en het aantal jaren van het gemiddelde.
-    toets = {
-        "onderdrukt": result.get("onderdrukt", {}).get("gediplomeerden_per_sector", {}),
-        "n_jaren": len(diplomajaren),
-    }
-    result["match_score"] = _match_scores(*match, **toets)
-    result["match_verhouding"] = _match_verhoudingen(*match, **toets)
-    result["match_weggelaten"] = _match_weggelaten(*match, **toets)
-    result["match_duiding"] = _match_duiding(stand, diplomajaren, roa_geladen=bool(roa_raw))
+    result["roa_per_sector"] = _roa_per_sector(onderwijs_type, detect.get("arbeidsmarktregio"), provincie)
+    result["gedeelde_bedrijfstakken"] = _gedeelde_bedrijfstakken(sectoren_tuple, niveau, stand)
+    result["aanbod_vraag_duiding"] = _aanbod_vraag_duiding(stand, diplomajaren)
     return result
 
 
-# Wat de score wel en niet zegt, in woorden voor de uitleg onder de aansluiting (#1225). Het woord "score" staat
-# niet op de dashboards (#1133): daar heet het het label per sector.
-_MATCH_UITLEG = (
-    "De vacatures tellen per bedrijfstak van de werkgever (SBI), niet per beroep: een verpleegkundige in een fabriek "
-    "telt bij de industrie. Welke bedrijfstakken bij een sector horen, staat in een koppeltabel van deze app. Het label "
-    "per sector is daarom indicatief. DUO publiceert aantallen van 1 tot en met 4 niet; het label is ook berekend met "
-    "elke onderdrukte diplomacel als 1, en een sector waarvan het label dan verandert, krijgt geen label."
-)
+def _aanbod_vraag_duiding(stand: vacatures_cbs.Provinciestand | None, diplomajaren: list[int]) -> dict:
+    """Waar de grafiek "Gediplomeerden en vacatures per sector" op rust (#900, #1225, #1541): feiten, geen oordeel.
 
-
-def _match_duiding(stand: vacatures_cbs.Provinciestand | None, diplomajaren: list[int], *, roa_geladen: bool) -> dict:
-    """Waar de match_score op rust, voor wie hem leest (#900, #1225).
-
-    - `drempel`: _MATCH_DREMPEL, de factor tussen vacature-aandeel en diploma-aandeel (_match_label).
-    - `min_gediplomeerden`: _MATCH_MIN_GEDIPLOMEERDEN; een kleinere sector heeft geen label en geen verhouding (#952).
     - `vacatures`: de bron van de vacatures (CBS 83599NED, titel, link, licentie) en de kwartalen van het gemiddelde,
       met of CBS één ervan voorlopig noemt; zonder CBS-lading alleen de bron.
     - `peildatum_ouderdom_maanden` en `verouderd`: hoe oud het laatste kwartaal van het gemiddelde is, met de grens van
       `arbeidsmarkt.ouderdom` (#1219); None en False zonder CBS.
     - `diplomajaren`: de jaren waarover de gediplomeerden gemiddeld zijn (DUO).
-    - `roa_versie`: de versie van het ROA-bestand achter `roa_per_niveau`; None als ROA niet laadde.
     - `koppeltabel`: herkomst en datum van de koppeling van bedrijfstakken aan sectoren (data/sbi_onderwijssector.csv).
-    - `uitleg`: dat het om bedrijfstakken gaat, niet om beroepen, en dat de score indicatief is.
 
-    De stand komt uit de lading die de score al deed: wat niet laadde, staat al in `niet_beschikbaar`.
+    Tot #1541 heette dit `match_duiding` en droeg het ook de drempel van een eigen label per sector (schaarste,
+    evenwicht, overaanbod); het dashboard toont nu het oordeel van ROA per opleidingssector (`roa_per_sector`).
     """
     perioden = stand.gemiddeld_over if stand else ()
     return {
-        "drempel": _MATCH_DREMPEL,
-        "min_gediplomeerden": _MATCH_MIN_GEDIPLOMEERDEN,
         "vacatures": {
             "bron": "CBS",
             "dataset": vacatures_cbs.DATASET,
@@ -2186,141 +2148,103 @@ def _match_duiding(stand: vacatures_cbs.Provinciestand | None, diplomajaren: lis
         },
         **arbeidsmarkt.ouderdom(vacatures_cbs.kwartaal_einde(perioden[-1].code) if perioden else None),
         "diplomajaren": diplomajaren,
-        "roa_versie": _roa_versie() if roa_geladen else None,
         "koppeltabel": {"herkomst": sbi_koppeling.HERKOMST, "bijgewerkt": sbi_koppeling.BIJGEWERKT},
-        "indicatief": True,
-        "uitleg": _MATCH_UITLEG,
     }
 
 
-def _roa_versie() -> str | None:
-    try:
-        return arbeidsmarkt.roa_versie()
-    except Exception as e:
-        _niet_beschikbaar(e, "roa: versie niet beschikbaar")
-        return None
+def _gedeelde_bedrijfstakken(
+    sectoren: Iterable[str], niveau: str, stand: vacatures_cbs.Provinciestand | None
+) -> dict[str, list[dict]]:
+    """Per sector van de instelling de bedrijfstakken die hij met andere sectoren deelt (#455, #1541): `sectie` en
+    `bedrijfstak` ("G Handel", de naam van CBS als die laadde), `aantal_sectoren` (de sectie telt voor 1 / dat aantal
+    mee in `vacatures_per_sector`) en `gedeeld_met` (de andere sectoren van de koppeltabel op dit niveau). Alleen
+    sectoren met een gedeelde bedrijfstak staan erin; de waardentabel van de grafiek noemt zo het deel."""
+    namen = {s.code: s.label for s in stand.secties} if stand else {}
+    uit: dict[str, list[dict]] = {}
+    for rij in sbi_koppeling.koppeltabel():
+        delers = rij.sectoren[niveau]
+        if len(delers) < 2:
+            continue
+        for sector in sectoren:
+            if sector in delers:
+                uit.setdefault(sector, []).append(
+                    {
+                        "sectie": rij.sectie,
+                        "bedrijfstak": namen.get(rij.sectie) or f"{rij.sectie} {rij.naam}",
+                        "aantal_sectoren": len(delers),
+                        "gedeeld_met": [s for s in delers if s != sector],
+                    }
+                )
+    return uit
 
 
-def _match_label(dipl_aandeel: float, vac_aandeel: float) -> str:
-    if vac_aandeel > dipl_aandeel * _MATCH_DREMPEL:
-        return "schaarste"
-    if dipl_aandeel > vac_aandeel * _MATCH_DREMPEL:
-        return "overaanbod"
-    return "evenwicht"
+_ROA_ITA = arbeidsmarkt.ROA_PROGNOSE_INDICATOREN[0]  # "ITA toekomstige arbeidsmarktsituatie in 2030"
+# DUO schrijft de Friese provincie als Fryslân, ROA als Friesland.
+_ROA_PROVINCIENAMEN = {"fryslân": "Friesland", "fryslan": "Friesland"}
 
 
-def _match_reden(
-    sector: str,
-    gps: dict[str, int],
-    vacatures_per_sector: dict[str, int],
-    scm: dict[str, list[str]],
-    kantelend: Collection[str] = frozenset(),
-) -> str | None:
-    """Waarom een sector geen label en geen verhouding krijgt; None als hij er een krijgt. `scm` is sector → de
-    SBI-secties uit de koppeltabel (`sector_sbi_mapping`, #1225); `kantelend` de sectoren uit _match_kantelend."""
-    if not sum(gps.values()) or not sum(vacatures_per_sector.values()):
-        return _MATCH_GEEN_VACATURES
-    if not scm.get(sector):
-        return _MATCH_GEEN_KOPPELING
-    if sector not in vacatures_per_sector:
-        return _MATCH_GEEN_GEGEVENS
-    if gps[sector] < _MATCH_MIN_GEDIPLOMEERDEN:
-        return _MATCH_TE_WEINIG
-    if sector in kantelend:
-        return _MATCH_KANTELT
-    return None
+def _ita_typeringen(categorieen: dict[str, str], regio: str) -> dict[str, str]:
+    """De ITA-typering 2030 van ROA per categorie in één regio; een categorie zonder typering staat er niet in."""
+    waarden = arbeidsmarkt.roa_prognose(categorieen, regio)
+    return {naam: t for naam, ow in waarden.items() if (t := ow.get(_ROA_ITA, {}).get("typering"))}
 
 
-def _match_kantelend(
-    gps: dict[str, int], vacatures_per_sector: dict[str, int], onderdrukt: dict[str, int], n_jaren: int
-) -> set[str]:
-    """De sectoren waarvan het label verandert als elke onderdrukte diplomacel 1 telt in plaats van 0 (#1343).
+def _roa_per_sector(onderwijs_type: str, arbeidsmarktregio: str | None, provincie: str | None) -> dict | None:
+    """Het oordeel van ROA per opleidingssector (#1541): de ITA-typering 2030 ("goed", "matig") van elke sector en
+    subsector op de niveaus van de instelling (mbo: Mbo2-4; ho: bachelor en master), in de regio en landelijk.
 
-    DUO publiceert aantallen van 1 tot en met 4 niet; de som telt zo'n cel als 0 (_gemiddeld_per_sector). De tweede
-    berekening telt bij elke sector tegelijk `onderdrukt[s] / n_jaren` op, dus ook in de noemer van het diploma-aandeel.
-    Een sector waarvan het label tussen de twee verschilt, hangt af van wat DUO niet publiceert. Zonder onderdrukte cel
-    in de sectoren met vacatures (de noemer) verandert er niets."""
-    if not n_jaren or not any(onderdrukt.get(sector) for sector in vacatures_per_sector):
-        return set()
-    hoog = {sector: n + onderdrukt.get(sector, 0) / n_jaren for sector, n in gps.items()}
-    laag, met_een = _aandelen(gps, vacatures_per_sector), _aandelen(hoog, vacatures_per_sector)
-    return {s for s, a in laag.items() if s in met_een and _match_label(*a) != _match_label(*met_een[s])}
-
-
-def _match_aandelen(
-    gps: dict[str, int],
-    vacatures_per_sector: dict[str, int],
-    scm: dict[str, list[str]],
-    onderdrukt: dict[str, int] | None = None,
-    n_jaren: int = 0,
-) -> dict[str, tuple[float, float] | None]:
-    """Per sector (diploma-aandeel, vacature-aandeel).
-
-    De noemer van beide aandelen is dezelfde verzameling sectoren: de sectoren van de instelling in
-    `vacatures_per_sector`. Het diploma-aandeel deelt door de gediplomeerden van die sectoren, het vacature-aandeel door
-    hun vacatures. Een sector zonder bedrijfstak in de koppeltabel (Entree) of zonder cijfer van CBS staat niet in
-    `vacatures_per_sector` en telt dus in geen van beide noemers mee; tot #1338 telde hij wel in de diploma-noemer, wat
-    elke andere sector naar schaarste schoof. De vacatures per sector zijn gewogen (een bedrijfstak bij meer sectoren
-    telt naar rato), dus beide aandelen tellen over die sectoren op tot 1.
-
-    Een sector met een reden uit _match_reden krijgt None: zonder bedrijfstak in de koppeltabel, zonder cijfer van
-    CBS, zonder vacatures, met minder dan _MATCH_MIN_GEDIPLOMEERDEN gediplomeerden (#952), of met een label dat kantelt
-    als elke onderdrukte diplomacel 1 telt (`onderdrukt` per sector over `n_jaren` diplomajaren, _match_kantelend).
-    Zo'n sector telt wel mee in beide noemers: de aandelen van de andere veranderen niet.
+    Het dashboard leidt zelf geen oordeel af. De regio is de arbeidsmarktregio van de instelling; heeft ROA daar geen
+    typering per sector, dan de provincie, en anders alleen Nederland. `terugval` zegt welke ("provincie",
+    "landelijk"; None zonder terugval). Een rij zonder typering in de regio staat er niet: zo vallen de niveaus weg
+    waarvoor ROA geen cijfers per sector en regio geeft. None als ROA niet laadde (dan in `niet_beschikbaar`).
     """
-    kantelend = _match_kantelend(gps, vacatures_per_sector, onderdrukt or {}, n_jaren)
-    aandelen = _aandelen(gps, vacatures_per_sector)
+    try:
+        indeling = {n: arbeidsmarkt.roa_sectorindeling(n) for n in arbeidsmarkt.ROA_NIVEAUS[onderwijs_type]}
+        categorieen: dict[str, str] = {}
+        for secties in indeling.values():
+            for sector, subsectoren in secties:
+                categorieen[sector] = "sector"
+                categorieen.update(dict.fromkeys(subsectoren, "subsector"))
+        landelijk = _ita_typeringen(categorieen, arbeidsmarkt.ROA_LANDELIJK)
+        regio, regionaal, terugval = arbeidsmarkt.ROA_LANDELIJK, landelijk, "landelijk"
+        prov = _ROA_PROVINCIENAMEN.get((provincie or "").lower(), provincie)
+        kandidaten = (
+            (arbeidsmarktregio, None),
+            (f"provincie {prov}" if prov and prov != "Onbekend" else None, "provincie"),
+        )
+        for naam, soort in kandidaten:
+            gevonden = arbeidsmarkt.roa_regio(naam) if naam else None
+            if (
+                gevonden
+                and gevonden != arbeidsmarkt.ROA_LANDELIJK
+                and (typeringen := _ita_typeringen(categorieen, gevonden))
+            ):
+                regio, regionaal, terugval = gevonden, typeringen, soort
+                break
+        editie = arbeidsmarkt.roa_editie()
+    except Exception as e:
+        _niet_beschikbaar(e, "roa: prognose per sector niet beschikbaar", onderdeel=_ONDERDEEL_ROA_PER_SECTOR)
+        return None
+    rijen = [
+        {
+            "niveau": niveau,
+            "laag": laag,
+            "naam": naam,
+            "sector": sector if laag == "subsector" else None,
+            "typering_regio": regionaal[naam],
+            "typering_nederland": landelijk.get(naam),
+        }
+        for niveau, secties in indeling.items()
+        for sector, subsectoren in secties
+        for naam, laag in ((sector, "sector"), *((s, "subsector") for s in subsectoren))
+        if naam in regionaal
+    ]
     return {
-        sector: None if _match_reden(sector, gps, vacatures_per_sector, scm, kantelend) else aandelen[sector]
-        for sector in gps
+        "bron": "ROA",
+        "editie": editie,
+        "regio": regio,
+        "regiotype": arbeidsmarkt.roa_regiotype(regio),
+        "arbeidsmarktregio": arbeidsmarktregio,
+        "terugval": terugval,
+        "rijen": rijen,
     }
-
-
-def _aandelen(gps: Mapping[str, float], vacatures_per_sector: dict[str, int]) -> dict[str, tuple[float, float]]:
-    """(diploma-aandeel, vacature-aandeel) voor elke sector in `vacatures_per_sector`, beide over die sectoren; leeg
-    zonder gediplomeerden of zonder vacatures daarin."""
-    totaal_dipl = sum(gps.get(sector, 0) for sector in vacatures_per_sector)
-    totaal_vac = sum(vacatures_per_sector.values())
-    if not totaal_dipl or not totaal_vac:
-        return {}
-    return {sector: (gps.get(sector, 0) / totaal_dipl, n / totaal_vac) for sector, n in vacatures_per_sector.items()}
-
-
-def _match_weggelaten(
-    gps: dict[str, int],
-    vacatures_per_sector: dict[str, int],
-    scm: dict[str, list[str]],
-    onderdrukt: dict[str, int] | None = None,
-    n_jaren: int = 0,
-) -> dict[str, str]:
-    """{sector: reden} voor elke sector zonder label en verhouding, zodat het dashboard hem noemt in plaats van hem
-    stil weg te laten (#952). `onderdrukt` en `n_jaren` zoals bij _match_aandelen."""
-    kantelend = _match_kantelend(gps, vacatures_per_sector, onderdrukt or {}, n_jaren)
-    redenen = {sector: _match_reden(sector, gps, vacatures_per_sector, scm, kantelend) for sector in gps}
-    return {sector: reden for sector, reden in redenen.items() if reden}
-
-
-def _match_scores(
-    gps: dict[str, int],
-    vacatures_per_sector: dict[str, int],
-    scm: dict[str, list[str]],
-    onderdrukt: dict[str, int] | None = None,
-    n_jaren: int = 0,
-) -> dict[str, str | None]:
-    """Per sector het label van _match_label; None waar _match_aandelen geen aandelen heeft."""
-    aandelen = _match_aandelen(gps, vacatures_per_sector, scm, onderdrukt, n_jaren)
-    return {sector: _match_label(*a) if a else None for sector, a in aandelen.items()}
-
-
-def _match_verhoudingen(
-    gps: dict[str, int],
-    vacatures_per_sector: dict[str, int],
-    scm: dict[str, list[str]],
-    onderdrukt: dict[str, int] | None = None,
-    n_jaren: int = 0,
-) -> dict[str, float | None]:
-    """Per sector het vacature-aandeel gedeeld door het diploma-aandeel, op twee decimalen: de lengte van de staaf in
-    de staafgrafiek van de match (#949). Boven _MATCH_DREMPEL is het schaarste, onder 1 / _MATCH_DREMPEL overaanbod.
-    None waar er geen aandelen zijn, of geen gediplomeerden (een deling door 0)."""
-    aandelen = _match_aandelen(gps, vacatures_per_sector, scm, onderdrukt, n_jaren)
-    return {sector: round(a[1] / a[0], 2) if a and a[0] else None for sector, a in aandelen.items()}

@@ -337,9 +337,9 @@ naar `get_vacatures`.
     Een vacature telt bij de bedrijfstak van de werkgever, niet bij het beroep: een verpleegkundige in de industrie
     telt bij C Industrie, een programmeur bij een bank bij K Financiële dienstverlening. De koppeltabel zegt dus welke
     bedrijfstakken vooral de gediplomeerden van een sector aannemen, niet hoeveel vacatures er voor hun beroep zijn, en
-    CBS legt bij vacatures geen opleidingsniveau vast. De aansluiting per sector op het dashboard is daarom een
-    indicatie; dat staat er ook bij. Een sector zonder koppeling krijgt geen label, maar "geen vacaturegegevens per
-    bedrijfstak voor deze sector".
+    CBS legt bij vacatures geen opleidingsniveau vast. De vacatures per sector op het dashboard zijn daarom een
+    indicatie; dat staat er ook bij. Het dashboard leidt er geen oordeel per sector uit af: het oordeel per sector is dat
+    van ROA. Een sector zonder koppeling heeft geen vacatures, geen 0.
 
 ---
 

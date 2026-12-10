@@ -185,14 +185,14 @@ def test_het_vacatureaanbod_draagt_de_ouderdom_van_het_kwartaal(code, titel, maa
     assert "peildatum" not in vac  # geen momentopname meer
 
 
-def test_de_matchduiding_draagt_de_ouderdom_van_het_laatste_kwartaal():
-    duiding = dashboard._match_duiding(_stand("2025KW03", "2025 3e kwartaal"), [2025], roa_geladen=False)
+def test_de_duiding_van_aanbod_en_vraag_draagt_de_ouderdom_van_het_laatste_kwartaal():
+    duiding = dashboard._aanbod_vraag_duiding(_stand("2025KW03", "2025 3e kwartaal"), [2025])
 
     assert (duiding["peildatum_ouderdom_maanden"], duiding["verouderd"]) == (13, True)
 
 
-def test_de_matchduiding_zonder_cbs_noemt_geen_ouderdom():
-    duiding = dashboard._match_duiding(None, [2025], roa_geladen=False)
+def test_de_duiding_van_aanbod_en_vraag_zonder_cbs_noemt_geen_ouderdom():
+    duiding = dashboard._aanbod_vraag_duiding(None, [2025])
 
     assert (duiding["peildatum_ouderdom_maanden"], duiding["verouderd"]) == (None, False)
 

@@ -5,7 +5,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import dashboards from './fixtures/dashboards.json'
 import opleidingen from './fixtures/dashboardOpleidingen.json'
-import { MATCH_DUIDING } from './fixtures/matchDuiding.js'
+import { AANBOD_VRAAG_DUIDING } from './fixtures/aanbodVraagDuiding.js'
 import {
   samenvattingMijnInstelling, samenvattingNationaal, samenvattingArbeidsmarkt, samenvattingOpleidingen, MAX_ZINNEN,
   veranderingPct,
@@ -114,7 +114,7 @@ describe('Landelijk', () => {
 })
 
 describe('Arbeidsmarkt', () => {
-  const MATCH = { ...dashboards.arbeidsmarktmatch, match_duiding: MATCH_DUIDING }
+  const MATCH = { ...dashboards.arbeidsmarktmatch, aanbod_vraag_duiding: AANBOD_VRAAG_DUIDING }
 
   it('de sector met de meeste gediplomeerden en de vacatures in de provincie, met "voorlopig"', () => {
     const zinnen = samenvattingArbeidsmarkt(MATCH, dashboards.regio)

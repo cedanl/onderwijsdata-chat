@@ -3,10 +3,9 @@ import { BUILTIN_MIJN_INSTELLING, BUILTIN_ARBEIDSMARKT, BUILTIN_NATIONAAL, BUILT
 import { useInBeeld, useMiniatuurSchaal, MINIATUUR_BREEDTE, MINIATUUR_HOOGTE } from '../../hooks/useMiniatuur'
 import {
   useRegioDashboardData, useArbeidsmarktmatchDashboardData, useNationaalDashboardData, useOpleidingenDashboardData,
-  useRegioComputed, useDarkMode, SectionHeader,
+  useRegioComputed, SectionHeader, RoaSectorSection,
 } from './shared/index'
 import { Kerncijfers } from './mijn-instelling/kerncijfers'
-import { MatchScoreSection } from './arbeidsmarkt-consolidated/index'
 import { PositieKpis, indelingNationaal } from './nationaal/index'
 import { OpleidingenKerncijfers } from './opleidingen/index'
 
@@ -49,13 +48,12 @@ function MijnInstellingBoven({ instelling, schaal }) {
   )
 }
 
+// De bovenkant van Arbeidsmarkt is het oordeel van ROA per opleidingssector (#1541), geen eigen label per sector.
 function ArbeidsmarktBoven({ instelling, schaal }) {
   const { data, error } = useArbeidsmarktmatchDashboardData(instelling)
-  const dark = useDarkMode()
-  const leeg = !Object.values(data?.match_score || {}).some(v => v != null)
   return (
-    <Bovenkant instelling={instelling} data={data} error={error} schaal={schaal} leeg={leeg}>
-      <MatchScoreSection matchScore={data?.match_score} verhouding={data?.match_verhouding} weggelaten={data?.match_weggelaten} duiding={data?.match_duiding} dark={dark} />
+    <Bovenkant instelling={instelling} data={data} error={error} schaal={schaal} leeg={!data?.roa_per_sector?.rijen?.length}>
+      <RoaSectorSection data={data} alleenKijken />
     </Bovenkant>
   )
 }

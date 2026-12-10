@@ -7,7 +7,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest'
 import { createElement, act } from 'react'
 import { createRoot } from 'react-dom/client'
 import dashboards from './fixtures/dashboards.json'
-import { MATCH_DUIDING } from './fixtures/matchDuiding'
+import { AANBOD_VRAAG_DUIDING } from './fixtures/aanbodVraagDuiding'
 
 vi.mock('react-chartjs-2', () => ({
   Bar: function BarStub() { return null },
@@ -113,8 +113,8 @@ describe('de bronregel (#1225)', () => {
 })
 
 describe('het arbeidsmarktdashboard noemt overal CBS 83599NED (#1225)', () => {
-  it('ondertitels, bronregels en de matchduiding', async () => {
-    payloads['/api/dashboard/arbeidsmarktmatch'] = { ...dashboards.arbeidsmarktmatch, match_duiding: MATCH_DUIDING }
+  it('ondertitels, bronregels en de noot over de koppeltabel', async () => {
+    payloads['/api/dashboard/arbeidsmarktmatch'] = { ...dashboards.arbeidsmarktmatch, aanbod_vraag_duiding: AANBOD_VRAAG_DUIDING }
     payloads['/api/dashboard/regio'] = dashboards.regio
     await renderIn(createElement(InlineDashboardArbeidsmarkt, { instelling: dashboards.arbeidsmarktmatch.instelling }))
 
@@ -124,13 +124,14 @@ describe('het arbeidsmarktdashboard noemt overal CBS 83599NED (#1225)', () => {
     expect(gediplomeerden).toContain('Een bedrijfstak die bij meer sectoren hoort, telt per sector naar rato mee.')
     expect(subs).toContain('Openstaande vacatures per bedrijfstak — CBS 83599NED, 2026 3e kwartaal, voorlopig')
     const regels = [...container.querySelectorAll('.db-vacaturebron')].map(r => r.textContent)
-    expect(regels).toHaveLength(3)
-    expect(regels.filter(r => r.includes('gemiddeld over 2025 4e kwartaal t/m 2026 3e kwartaal'))).toHaveLength(2)
+    // De grafiek gediplomeerden en vacatures per sector en het vacatureaanbod; de labeltegels met hun bronregel zijn weg (#1541).
+    expect(regels).toHaveLength(2)
+    expect(regels.filter(r => r.includes('gemiddeld over 2025 4e kwartaal t/m 2026 3e kwartaal'))).toHaveLength(1)
     expect(regels.filter(r => r.includes('per bedrijfstak (licentie CC BY 4.0), 2026 3e kwartaal.'))).toHaveLength(1)
-    const duiding = container.querySelector('.db-match-duiding').textContent
-    expect(duiding).toContain('niet per beroep')
-    expect(duiding).toContain('Het label per sector is daarom indicatief.')
-    expect(duiding).toContain('(bijgewerkt op 26 november 2026) is een indeling van deze app. Het team stelde de koppeltabel met de hand op, zonder taalmodel.')
+    const noot = container.querySelector('.db-koppeltabel').textContent
+    expect(noot).toContain('Een vacature telt bij de bedrijfstak van de werkgever, niet bij het beroep.')
+    expect(noot).toContain('staat in een koppeltabel van deze app (bijgewerkt op 26 november 2026). Het team stelde de koppeltabel met de hand op, zonder taalmodel.')
+    expect(noot).toContain('de vacatures per sector zijn daarom een indicatie.')
     // UWV Open Match staat nergens meer op het dashboard: geen data, geen banner, geen tekst.
     expect(container.textContent).not.toMatch(/UWV|Open Match|momentopname|beroepencluster/i)
   })

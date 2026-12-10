@@ -150,7 +150,7 @@ export function samenvattingArbeidsmarkt(matchData, regioData) {
     )
     if (aanbod?.labels?.length) {
       const reeks = aanbod.datasets[0]
-      const jaren = matchData.match_duiding?.diplomajaren
+      const jaren = matchData.aanbod_vraag_duiding?.diplomajaren
       const periode = jaren?.length ? ` (diplomajaren ${jaren.length === 1 ? jaren[0] : `${jaren[0]} tot en met ${jaren.at(-1)}`})` : ''
       uit.push(`De meeste gediplomeerden per jaar zijn er in ${aanbod.labels[0]}: gemiddeld ${tenMinste(reeks.ondergrens?.[0])}${fmt(reeks.data[0])}${periode}.`)
     }

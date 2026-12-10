@@ -634,6 +634,32 @@ def roa_opleidingstypen(subsector: str) -> list[str]:
     return volgorde["detailniveau"].astype(str).tolist()
 
 
+def roa_sectorindeling(niveau: str) -> list[tuple[str, tuple[str, ...]]]:
+    """De opleidingssectoren van één ROA-opleidingsniveau ('Mbo4', 'Master, doctor') met hun subsectoren, in de
+    volgorde van hun ONR2019-code (#1541).
+
+    De hiërarchie komt uit de bron, zoals bij roa_opleidingstypen: een sector heeft code xx x00 (24300, 'Mbo4 - techniek
+    en ict'), haar subsectoren dezelfde eerste drie cijfers (24310, 24320). Een subsector met de naam van zijn sector
+    ('Mbo2 - techniek en ict', 'Bachelor - techniek en ict') is dezelfde groep en staat er niet nog eens onder.
+    """
+    df = _roa()
+    codes = pd.to_numeric(df["waarde"], errors="coerce")
+    prefix = f"{niveau.split(',')[0]} - "
+    namen = df["detailniveau"].astype(str)
+
+    def laag(naam: str) -> pd.DataFrame:
+        rijen = df[(df["aggregatieniveau"] == ROA_AGGREGATIE[naam]) & namen.str.startswith(prefix)]
+        rijen = rijen.assign(code=codes, naam=namen).dropna(subset=["code"])
+        return rijen.drop_duplicates("naam").sort_values("code")
+
+    subsectoren = laag("subsector")
+    uit: list[tuple[str, tuple[str, ...]]] = []
+    for sector, code in laag("sector")[["naam", "code"]].itertuples(index=False):
+        onder = subsectoren[(subsectoren["code"] // 100 == code // 100) & (subsectoren["naam"] != sector)]
+        uit.append((sector, tuple(onder["naam"])))
+    return uit
+
+
 def roa_sis_thema(df: pd.DataFrame | None = None) -> str:
     """Het SIS-thema van het geladen bestand ("Schoolverlatersinformatie (SIS 2025)"); RoaThemaOnbekend zonder."""
     return _thema(_roa() if df is None else df, _ROA_SIS_PATROON, "de schoolverlatersinformatie")

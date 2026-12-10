@@ -7,7 +7,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest'
 import { createElement, act } from 'react'
 import { createRoot } from 'react-dom/client'
 import dashboards from './fixtures/dashboards.json'
-import { MATCH_DUIDING } from './fixtures/matchDuiding'
+import { AANBOD_VRAAG_DUIDING } from './fixtures/aanbodVraagDuiding'
 
 const getekend = []
 vi.mock('react-chartjs-2', () => ({
@@ -43,7 +43,7 @@ afterEach(() => {
 async function arbeidsmarkt(onderdrukt) {
   payloads['/api/dashboard/arbeidsmarktmatch'] = {
     ...dashboards.arbeidsmarktmatch,
-    match_duiding: MATCH_DUIDING,
+    aanbod_vraag_duiding: AANBOD_VRAAG_DUIDING,
     ...(onderdrukt && { onderdrukt: { gediplomeerden_per_sector: onderdrukt } }),
   }
   payloads['/api/dashboard/regio'] = dashboards.regio

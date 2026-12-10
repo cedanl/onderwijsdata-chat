@@ -8,7 +8,7 @@ import { createRoot } from 'react-dom/client'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import dashboards from './fixtures/dashboards.json'
-import { MATCH_DUIDING } from './fixtures/matchDuiding'
+import { AANBOD_VRAAG_DUIDING } from './fixtures/aanbodVraagDuiding'
 
 // De grafiekstub toont wat Chart.js zou tekenen als tekst: de naam van het canvas, de reeksen en de astitels.
 function astitels(opties) {
@@ -93,7 +93,7 @@ async function nationaal(payload = dashboards.nationaal) {
 
 
 async function arbeidsmarkt(regio = HBO) {
-  payloads['/api/dashboard/arbeidsmarktmatch'] = { ...dashboards.arbeidsmarktmatch, match_duiding: MATCH_DUIDING }
+  payloads['/api/dashboard/arbeidsmarktmatch'] = { ...dashboards.arbeidsmarktmatch, aanbod_vraag_duiding: AANBOD_VRAAG_DUIDING }
   payloads['/api/dashboard/regio'] = regio
   await renderIn(createElement(InlineDashboardArbeidsmarkt, { instelling: dashboards.arbeidsmarktmatch.instelling }))
 }
@@ -293,11 +293,12 @@ describe('geen Engelse woorden of jargon op de dashboards (#1133)', () => {
     expect(overtredingen()).toEqual([])
   })
 
-  it('de arbeidsmarktmatch heeft op de galerij en de pagina één naam', async () => {
+  it('het ROA-oordeel per sector heeft op de galerij en de pagina één naam (#1541)', async () => {
     const { BUILTIN_ARBEIDSMARKT } = await import('../workbooks')
     await arbeidsmarkt()
-    expect(BUILTIN_ARBEIDSMARKT.description).toContain('Aansluiting op de arbeidsmarkt')
-    expect(sectieKop('Aansluiting op de arbeidsmarkt')).toBeTruthy()
+    expect(BUILTIN_ARBEIDSMARKT.description).toContain('Arbeidsmarktperspectief tot 2030 per sector (ROA)')
+    expect(sectieKop('Arbeidsmarktperspectief tot 2030 per sector (ROA)')).toBeTruthy()
+    expect(BUILTIN_ARBEIDSMARKT.description).not.toMatch(/Aansluiting/)
   })
 
   it('de sectorgrafiek noemt sectoren, niet faculteiten', async () => {

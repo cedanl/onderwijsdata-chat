@@ -14,19 +14,21 @@ function cel(waarde, isLabel, ondergrens, ondergrensTekst = '≥ ') {
 
 // De tabel uit figuurTabel.js (#664), ook die van een kaart die niet getekend is (#632). `titel` wordt het
 // bijschrift; `label` de naam van de regio, anders afgeleid van de titel.
+// Een kolom in `tabel.tekstkolommen` (metToelichting) is tekst, geen waarde: zoals een label, links uitgelijnd.
 export default function FiguurTabel({ tabel, titel, label = waardenNaam(titel) }) {
+  const isTekst = i => i < tabel.labels || Boolean(tabel.tekstkolommen?.has(i))
   return (
     <TabelScroll className="figuur-tabel" label={label}>
       {titel && <caption>{titel}</caption>}
       <thead>
-        <tr>{tabel.kolommen.map((k, i) => <th key={i} scope="col" className={i < tabel.labels ? undefined : 'getal'}>{k}</th>)}</tr>
+        <tr>{tabel.kolommen.map((k, i) => <th key={i} scope="col" className={isTekst(i) ? undefined : 'getal'}>{k}</th>)}</tr>
       </thead>
       <tbody>
         {tabel.rijen.map((rij, r) => (
           <tr key={r}>
             {rij.map((waarde, i) => (
-              <td key={i} className={i < tabel.labels ? undefined : 'getal'}>
-                {cel(waarde, i < tabel.labels, tabel.ondergrens?.has(`${r}:${i}`), tabel.ondergrensTekst)}
+              <td key={i} className={isTekst(i) ? undefined : 'getal'}>
+                {cel(waarde, isTekst(i), tabel.ondergrens?.has(`${r}:${i}`), tabel.ondergrensTekst)}
               </td>
             ))}
           </tr>

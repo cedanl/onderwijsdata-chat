@@ -7,7 +7,7 @@ import { createElement, act } from 'react'
 import { createRoot } from 'react-dom/client'
 import dashboards from './fixtures/dashboards.json'
 import opleidingen from './fixtures/dashboardOpleidingen.json'
-import { MATCH_DUIDING } from './fixtures/matchDuiding.js'
+import { AANBOD_VRAAG_DUIDING } from './fixtures/aanbodVraagDuiding.js'
 
 vi.mock('react-chartjs-2', () => ({ Bar: () => null, Line: () => null }))
 vi.mock('react-plotly.js', () => ({ default: () => null }))
@@ -147,17 +147,17 @@ describe('de vier dashboards gebruiken dezelfde inhoudsopgave', () => {
   })
 
   it('Arbeidsmarkt: de zes secties, met ROA en vacatures uit de regiolading', async () => {
-    payloads['/api/dashboard/arbeidsmarktmatch'] = { ...dashboards.arbeidsmarktmatch, match_duiding: MATCH_DUIDING }
+    payloads['/api/dashboard/arbeidsmarktmatch'] = { ...dashboards.arbeidsmarktmatch, aanbod_vraag_duiding: AANBOD_VRAAG_DUIDING }
     payloads['/api/dashboard/regio'] = dashboards.regio
     await toon(createElement(InlineDashboardArbeidsmarkt, { instelling: 'Hogeschool Utrecht' }))
     controleerVolgorde([
-      'Aansluiting op de arbeidsmarkt', 'Aanbod en vraag', 'Arbeidsmarktpositie', 'Landelijk referentiekader (ROA)',
+      'Arbeidsmarktperspectief tot 2030 per sector (ROA)', 'Aanbod en vraag', 'Arbeidsmarktpositie', 'Landelijk referentiekader (ROA)',
       'Arbeidsmarktprognose tot 2030 (ROA)', 'Vacatureaanbod in de provincie',
     ])
   })
 
   it('Arbeidsmarkt zonder ROA: geen link naar de ROA-secties', async () => {
-    payloads['/api/dashboard/arbeidsmarktmatch'] = { ...dashboards.arbeidsmarktmatch, match_duiding: MATCH_DUIDING }
+    payloads['/api/dashboard/arbeidsmarktmatch'] = { ...dashboards.arbeidsmarktmatch, aanbod_vraag_duiding: AANBOD_VRAAG_DUIDING }
     payloads['/api/dashboard/regio'] = { ...dashboards.regio, arbeidsmarkt_roa: {}, arbeidsmarkt_prognose: {} }
     await toon(createElement(InlineDashboardArbeidsmarkt, { instelling: 'Hogeschool Utrecht' }))
     expect(linkTeksten()).not.toContain('Landelijk referentiekader (ROA)')
