@@ -2,6 +2,7 @@
 
 import pytest
 
+from agent.gespreksafbakening import Gespreksafbakening
 from agent.telprofielen import profielvragen
 from agent.telprofielen import uitval as profielmodule
 from agent.telprofielen.uitval import CBS_VSV, DUO_VSV, HEEL_MBO, PER_LEERWEG, PER_NIVEAU, UITVAL
@@ -181,3 +182,60 @@ def test_besluit_ho_uitval_is_een_verwijzing_zonder_formulier():
     )
     assert vaste_vragen(vraag) == []
     assert profielvragen(vraag, {}) == []
+
+
+# ── Een ho-opleiding of een vervolg op een ho-antwoord: geen mbo-vragen ─────────
+# Live: "Geneeskunde in Utrecht" en "Rechtsgeleerdheid in Leiden" kregen "Welke uitval bedoel je?" met alleen
+# mbo-opties en "Welk deel van het mbo?"; het antwoord zei daarna zelf dat die keuzes niet bij de vraag hoorden.
+
+_GENEESKUNDE = (
+    "Mijn dochter wil Geneeskunde gaan studeren in Utrecht. Hoe tevreden zijn de studenten daar en hoeveel stoppen er "
+    "na het eerste jaar?"
+)
+_RECHTEN = "Mijn zoon wil Rechtsgeleerdheid gaan studeren in Leiden. Hoeveel studenten stoppen er na het eerste jaar?"
+
+
+@pytest.mark.parametrize(
+    "vraag",
+    [
+        _GENEESKUNDE,
+        _RECHTEN,
+        "Hoeveel studenten van de bachelor Psychologie stoppen na het eerste jaar?",
+        "Hoeveel studenten Toegepaste Psychologie vallen uit?",
+        "Hoeveel studenten van B Informatica vallen uit in het eerste jaar?",
+    ],
+)
+def test_een_ho_opleiding_in_de_vraag_krijgt_geen_mbo_vragen(vraag):
+    kaarten = profielvragen(vraag, {})
+    assert kaarten == [], vraag
+    assert vaste_vragen(vraag) == [], vraag
+
+
+def test_een_ho_opleiding_gaat_voor_een_mbo_profiel():
+    assert profielvragen(_RECHTEN, {"domein": "mbo"}) == []
+
+
+def test_een_vervolg_op_een_antwoord_over_ho_opleidingen_krijgt_geen_uitvalformulier():
+    vervolg = "En hoeveel studenten stoppen na het eerste jaar bij die twee?"
+    for vorige in (
+        Gespreksafbakening(vraag="Vergelijk de bachelors Toegepaste Psychologie en Social Work"),
+        Gespreksafbakening(vraag="Vergelijk Toegepaste Psychologie en Social Work", sectoren=frozenset({"hbo"})),
+    ):
+        assert profielvragen(vervolg, {}, vorige) == [], vorige
+        assert vaste_vragen(vervolg, {}, vorige) == [], vorige
+    # Zonder vorig antwoord, of na een mbo-antwoord, blijft het formulier.
+    assert "uitval" in [k.slot for k in profielvragen(vervolg, {}) or []]
+    mbo = Gespreksafbakening(vraag="Hoeveel studenten heeft het mbo?", sectoren=frozenset({"mbo"}))
+    assert "uitval" in [k.slot for k in profielvragen(vervolg, {}, mbo) or []]
+
+
+@pytest.mark.parametrize(
+    "vraag",
+    [
+        "Hoeveel mbo-studenten vallen uit?",
+        "Hoeveel studenten vallen uit bij de mbo-opleiding Verzorgende IG?",
+        "Hoeveel vsv'ers zijn er?",
+    ],
+)
+def test_een_mbo_vraag_houdt_het_uitvalformulier(vraag):
+    assert "uitval" in sleutels(vraag), vraag
