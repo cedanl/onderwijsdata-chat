@@ -215,12 +215,12 @@ def test_een_optie_met_anders_in_een_langer_label_mag():
 
 
 def _uitvalformulier(label: str, beschrijving: str | None = None) -> dict:
-    extra = {"beschrijving": beschrijving} if beschrijving else {}
+    optie = _optie(label, beschrijving=beschrijving) if beschrijving else _optie(label)
     return {
         "vragen": [
             {
                 "vraag": "Welke uitval bedoel je?",
-                "opties": [_optie("Landelijk (CBS)", True), _optie(label, **extra)],
+                "opties": [_optie("Landelijk (CBS)", True), optie],
             }
         ]
     }
