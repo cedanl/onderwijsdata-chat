@@ -457,9 +457,18 @@ def toelating(
 def numerus_fixus(
     export: Export, *, brin: str | None = None, croho: int | None = None, naam: str | None = None
 ) -> list[dict]:
-    """Opleidingen met loting of decentrale selectie: capaciteit per taaltraject, studiejaar en aanmelddatum."""
+    """Opleidingen met loting of decentrale selectie: capaciteit per taaltraject, studiejaar en aanmelddatum.
+
+    `croho` is, zoals bij `opleidingen`, de CROHO-code of de studiecode van LCSK: met een studiecode komen de rijen
+    van elke opleiding van die studie, ook als een instelling er een eigen CROHO-code voor heeft."""
     zoek = naam.lower().strip() if naam else None
     namen = {r.get("instellingCode"): r.get("instellingNaam") for r in export.rijen("instellingen")}
+    # (BRIN, CROHO) van de opleidingen van studie `croho`: de tabel met loting heeft geen studiecode.
+    van_studie = {
+        (o.get("instellingCode"), _code(o.get("opleidingCode")))
+        for o in export.rijen("opleidingen")
+        if croho is not None and _code(o.get("studieOpleidingCodeSkdb")) == croho
+    }
     rijen = [
         {
             "instelling": namen.get(r.get("instellingCode")),
@@ -476,7 +485,11 @@ def numerus_fixus(
         }
         for r in export.rijen("lotingopleidingendecentraleselecties")
         if (not brin or r.get("instellingCode") == brin)
-        and (croho is None or _code(r.get("opleidingCode")) == croho)
+        and (
+            croho is None
+            or _code(r.get("opleidingCode")) == croho
+            or (r.get("instellingCode"), _code(r.get("opleidingCode"))) in van_studie
+        )
         and (not zoek or _bevat(r.get("opleidingNaam"), zoek))
     ]
     return sorted(
