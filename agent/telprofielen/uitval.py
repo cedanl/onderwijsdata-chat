@@ -28,7 +28,9 @@ Bewust niet als optie, uit de bijlage:
   staat in de Studiekeuzedatabase achter een sleutel. Over een ho-vraag legt het profiel niets voor, zodat het model
   zegt wat er niet is. Een ho-vraag is ook een vraag zonder sectorwoord over een opleiding die alleen het ho kent
   ("Geneeskunde in Utrecht", "de bachelor Psychologie", `HO_OPLEIDING`), en een vervolg zonder sectorwoord op een
-  antwoord over het ho ("hoeveel stoppen er bij die twee?"); een mbo-woord in de vraag gaat voor. Besluit (#1406): een vaste verwijzing, geen eigen cijfer. De systeemprompt laat het model zeggen
+  antwoord over het ho ("hoeveel stoppen er bij die twee?"). Een mbo-woord, een mbo-niveau ("niveau 4", "entree") of
+  een leerweg (bol, bbl) in de vraag gaat voor: "Verpleegkunde niveau 4" is het mbo. Besluit (#1406): een vaste
+  verwijzing, geen eigen cijfer. De systeemprompt laat het model zeggen
   dat de app geen uitvalcijfer voor hbo/wo heeft, dat "uit het hbo op peilmoment" in CBS 83286NED/83282NED iets anders
   meet (de overstap naar het wo telt mee, alle hbo-starters, laatste cohort 2022) dan de uitval van de Vereniging
   Hogescholen (uit het ho, voltijd bachelor), en naar de Factsheet Studiesucces van de VH verwijzen.
@@ -66,9 +68,11 @@ _NIVEAU = re.compile(r"\b(niveau ?[1-4]|entree\w*|mbo ?[1-4])\b", re.IGNORECASE)
 # Een opleiding die alleen het hoger onderwijs kent, of een woord dat alleen bij het ho hoort: "Geneeskunde",
 # "Rechtsgeleerdheid", "Toegepaste Psychologie", "de bachelor Psychologie", "B Informatica", "propedeuse". Smal: de
 # namen die op -kunde, -geleerdheid of -wetenschap(pen) eindigen en een vaste lijst, geen los "techniek" of "zorg" (die
-# kent het mbo ook). Het mbo noemt zijn eigen opleidingen met een mbo-woord ("de mbo-opleiding Verzorgende IG").
+# kent het mbo ook). Verpleegkunde en de namen op -bouwkunde (Bouwkunde, Werktuigbouwkunde) tellen niet mee: die
+# opleidingen heten in het mbo ook zo. Het mbo noemt zijn eigen opleidingen met een mbo-woord ("de mbo-opleiding
+# Verzorgende IG") of een niveau.
 HO_OPLEIDING = re.compile(
-    r"\b(?:\w+kunde|\w+geleerdheid|\w+wetenschap(?:pen)?|\w*(?:psycho|bio|socio|crimino|antropo|theo|politico|"
+    r"\b(?:(?!\w*bouwkunde\b|verpleegkunde\b)\w+kunde|\w+geleerdheid|\w+wetenschap(?:pen)?|\w*(?:psycho|bio|socio|crimino|antropo|theo|politico|"
     r"archeo)logie|farmacie|filosofie|informatica|econometrie|fysiotherapie|logopedie|ergotherapie|pabo|social work|"
     r"propedeuse\w*|bindend studieadvies|bsa|bachelor\w*|master\w*|associate degree)\b"
     r"|(?-i:(?<!\w)(?:B|M|Ad) [A-Z])",
@@ -92,12 +96,15 @@ def _herkent(ctx: Context) -> bool:
 def _buiten_bron(ctx: Context) -> bool:
     """Gaat de vraag over hbo of wo: daar laadt de app geen uitval, dus het profiel vraagt niets.
 
-    Wat de vraag zelf noemt, beslist eerst: een sector of instelling, dan een opleiding van het ho ("Geneeskunde",
-    "de bachelor Psychologie"). Noemt ze niets, dan het vorige antwoord in het gesprek (een vervolg als "hoeveel stoppen
-    er bij die twee?" na een antwoord over twee hbo-opleidingen), en pas daarna het profiel."""
+    Wat de vraag zelf noemt, beslist eerst: een sector of instelling, dan een mbo-niveau of leerweg (het mbo, ook naast
+    een opleidingsnaam: "Verpleegkunde niveau 4"), dan een opleiding van het ho ("Geneeskunde", "de bachelor
+    Psychologie"). Noemt ze niets, dan het vorige antwoord in het gesprek (een vervolg als "hoeveel stoppen er bij die
+    twee?" na een antwoord over twee hbo-opleidingen), en pas daarna het profiel."""
     in_vraag = sector(Context(ctx.vraag))
     if in_vraag is not None:
         return in_vraag == HO
+    if _NIVEAU.search(ctx.vraag) or leerweg(ctx) is not None:
+        return False
     if HO_OPLEIDING.search(ctx.vraag):
         return True
     if ctx.vorige is not None and _buiten_bron(Context(ctx.vorige.tekst)):

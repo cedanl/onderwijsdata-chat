@@ -239,3 +239,33 @@ def test_een_vervolg_op_een_antwoord_over_ho_opleidingen_krijgt_geen_uitvalformu
 )
 def test_een_mbo_vraag_houdt_het_uitvalformulier(vraag):
     assert "uitval" in sleutels(vraag), vraag
+
+
+# Een mbo-niveau of een leerweg in de vraag is het mbo, ook naast een opleidingsnaam; en een opleiding die het mbo ook
+# kent (Verpleegkunde, Bouwkunde, Werktuigbouwkunde) maakt een vraag zonder sectorwoord niet tot een ho-vraag.
+
+
+@pytest.mark.parametrize(
+    "vraag, verwacht",
+    [
+        ("Hoeveel studenten vallen uit bij Verpleegkunde niveau 4?", ["uitval", "periode"]),
+        ("Hoeveel studenten Bedrijfskunde vallen uit op niveau 4?", ["uitval", "periode"]),
+        ("Hoeveel studenten Werktuigbouwkunde vallen uit in de bbl?", ["uitval", "periode"]),
+        ("Hoeveel studenten Verpleegkunde vallen uit?", ["uitval", "deel", "periode"]),
+        ("Hoeveel studenten Bouwkunde vallen uit?", ["uitval", "deel", "periode"]),
+        ("Hoeveel studenten Werktuigbouwkunde vallen uit?", ["uitval", "deel", "periode"]),
+    ],
+)
+def test_een_mbo_niveau_of_een_opleiding_die_het_mbo_ook_kent_houdt_het_uitvalformulier(vraag, verwacht):
+    assert [k.slot for k in profielvragen(vraag, {}) or []] == verwacht, vraag
+    assert sleutels(vraag) == verwacht, vraag
+
+
+def test_een_mbo_niveau_in_de_vraag_gaat_voor_een_ho_profiel():
+    assert sleutels("Hoeveel studenten vallen uit op niveau 4?", {"domein": "hbo"}) == ["uitval", "periode"]
+    assert sleutels("Hoeveel uitval is er?", {"domein": "hbo"}) == []
+
+
+def test_een_ho_opleiding_op_kunde_zonder_mbo_woord_blijft_een_ho_vraag():
+    assert profielvragen("Hoeveel studenten Bedrijfskunde vallen uit?", {}) == []
+    assert profielvragen("Hoeveel studenten Diergeneeskunde stoppen na het eerste jaar?", {}) == []
