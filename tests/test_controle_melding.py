@@ -305,7 +305,9 @@ def test_een_gewoon_woord_dat_een_toolnaam_is_is_geen_metatekst(tekst):
 
 
 @pytest.mark.parametrize("naam", ["vergelijkingsgroep", "relatie"])
-@pytest.mark.parametrize("vorm", ["Ik riep `{}` aan.", "Ik riep {}( aan.", "Met {}(instelling) berekend.", "Via `{}()` opgehaald."])
+@pytest.mark.parametrize(
+    "vorm", ["Ik riep `{}` aan.", "Ik riep {}( aan.", "Met {}(instelling) berekend.", "Via `{}()` opgehaald."]
+)
 def test_een_toolnaam_zonder_underscore_als_code_blijft_metatekst(naam, vorm):
     assert metatekst(vorm.format(naam))
 
@@ -321,7 +323,10 @@ def test_elke_toolnaam_met_een_underscore_blijft_een_treffer(naam):
         ("Het totaal is 2.724 (via `vergelijkingsgroep`).", "Het totaal is 2.724."),
         ("Het totaal is 2.724, berekend met `relatie`.", "Het totaal is 2.724."),
         ("Het totaal is 2.724, berekend met relatie().", "Het totaal is 2.724."),
-        ("Ligt boven het gemiddelde, vergeleken met vergelijkingsgroep.", "Ligt boven het gemiddelde, vergeleken met vergelijkingsgroep."),
+        (
+            "Ligt boven het gemiddelde, vergeleken met vergelijkingsgroep.",
+            "Ligt boven het gemiddelde, vergeleken met vergelijkingsgroep.",
+        ),
     ],
 )
 def test_het_wegfilteren_volgt_dezelfde_regel(tekst, schoon):
