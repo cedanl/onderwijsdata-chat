@@ -4,7 +4,9 @@ Herkenning: uitval, voortijdig schoolverlaten, vsv, uitvallers of "valt uit" in 
 percentage, trend, landelijk), of stoppen ("stopt") met een studie en wisselen van opleiding bij een telling (hoeveel,
 aantal). Uitval wint van instroom en diploma's: "hoeveel eerstejaars vallen uit" en "studiesucces: hoeveel valt uit"
 gaan hierheen (#1369). "Schoolverlaters" op zich is geen uitval: dat zijn de schoolverlaters van ROA
-(prognose.py).
+(prognose.py). Een kale vraag ("Wat is de uitval?") herkent dit profiel niet: die bakent het model af met zijn eigen
+formulier, en een vraag daarin die alleen bij het mbo hoort, moet `alleen_bij` hebben op de sectorvraag; anders keurt
+code het formulier af (agent/modelformulier.py, #1571).
 
 Wat de opties betekenen, volgt uit wat de app kan laden:
 
