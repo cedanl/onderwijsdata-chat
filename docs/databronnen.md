@@ -801,11 +801,13 @@ doet de code, en het model neemt de getallen letterlijk over.
   geen opleiding weggelaten om haar cijfers, en er wordt niets geschat of aangevuld.
 - **Plaats:** het filter `plaats` van de weergave `opleidingen` kiest de opleidingen met een vestiging (bezoekadres)
   in die plaats, van alle instellingen; met "alleen met numerus fixus" zijn dat de opleidingen met een numerus fixus
-  in de plaats. Vraagt iemand naar opleidingen in een plaats die ook in instellingsnamen staat ("Welke
-  hbo-opleidingen in Rotterdam hebben een numerus fixus?"), dan biedt de plaatskaart van de chat als eerste optie
-  "Opleidingen met een vestiging in Rotterdam (alle instellingen)", naast de instellingen met de plaats in hun naam.
-  Die keuze gaat als plaatsfilter naar de tool. Een telling van studenten in een plaats houdt de kaart met instelling
-  of woonplaats.
+  in de plaats. De plaatskaart van de chat komt, net als bij een telling, alleen bij een vraag naar een aantal
+  (hoeveel, aantal, studenten en dergelijke) bij een plaats die ook in instellingsnamen staat. Gaat zo'n vraag over
+  opleidingen in die plaats ("Welke hbo-opleidingen in Rotterdam hebben een numerus fixus en hoeveel plaatsen hebben
+  ze?"), dan is de eerste optie "Opleidingen met een vestiging in Rotterdam (alle instellingen)", naast de
+  instellingen met de plaats in hun naam. Die keuze gaat als plaatsfilter naar de tool. Zonder zo'n woord ("Welke
+  hbo-opleidingen in Rotterdam hebben een numerus fixus?") komt er geen plaatskaart. Een telling van studenten in een
+  plaats houdt de kaart met instelling of woonplaats.
 - **Volgorde:** standaard alfabetisch op instelling, opleiding, plaats en vorm: geen rangorde. Alleen als de vraag
   erom vraagt, sorteert de tool aflopend op één cijfer: het NSE-oordeel of de doorstroom naar jaar 2. Opleidingen
   zonder dat cijfer komen achteraan, gelijke waarden op naam. Elke rangorde krijgt het vaste voorbehoud dat het een

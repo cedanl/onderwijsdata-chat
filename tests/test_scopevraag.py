@@ -273,6 +273,13 @@ def test_een_telling_van_studenten_bij_een_opleiding_houdt_de_kaart_van_nu(met_r
     assert not any(label.startswith("Opleidingen met een vestiging") for label in labels)
 
 
+def test_een_opleidingsvraag_zonder_aantal_krijgt_geen_plaatskaart(met_rotterdam):
+    """De plaatskaart komt alleen bij een vraag naar een aantal (`_MAAT`), ook bij een vraag over opleidingen; zo staat
+    het in docs/databronnen.md ("Plaats") en het changelogfragment."""
+    assert plaatsvraag("Welke hbo-opleidingen in Rotterdam hebben een numerus fixus?") is None
+    assert plaatsvraag(_NF_ROTTERDAM) is not None
+
+
 def test_de_telling_bij_utrecht_houdt_haar_kaart_naast_de_opleidingsvraag(met_rotterdam):
     """Regressie #953 met het uitgebreide register: "Hoeveel studenten heeft Utrecht?" krijgt dezelfde kaart."""
     kaart = plaatsvraag("Hoeveel studenten heeft Utrecht?")
