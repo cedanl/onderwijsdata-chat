@@ -30,8 +30,10 @@ _BOL_DEELTIJD = "BOL deeltijd"
 
 # Welk soort jaar de reeksen van de dashboards hebben, voor hun labels (#904, #847). Ingeschrevenen en eerstejaars (ho
 # STUDIEJAAR, mbo JAAR) en de cohorten van het rendement (het jaar van de eerstejaars) zijn schooljaren: 2025 is
-# 2025/26. De gediplomeerden (ho DIPLOMAJAAR, mbo de DIP…-kolommen) hebben een diplomajaar: DUO legt niet vast of dat
-# een kalender- of studiejaar is, dus het blijft een jaartal (CH-41, tools/periode.GEEN_SCHOOLJAAR).
+# 2025/26. De gediplomeerden (ho DIPLOMAJAAR, mbo de DIP…-kolommen) hebben een diplomajaar: bij ho legt DUO niet vast of
+# dat een kalender- of studiejaar is, dus het blijft een jaartal (CH-41, tools/periode.GEEN_SCHOOLJAAR). Mbo-kolom j telt
+# op peildatum 1 oktober j de diploma's van studiejaar j-1/j (domeinregel mbo-diplomakolom-jaar, #1591): het label blijft
+# diplomajaar j, en het rendement deelt cohort c door kolom c + 3, studiejaar c+2/c+3, het derde jaar van het cohort.
 PERIODEN = {
     "ingeschrevenen": periode.jaarsoort("STUDIEJAAR"),
     "eerstejaars": periode.jaarsoort("STUDIEJAAR"),

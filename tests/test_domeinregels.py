@@ -20,6 +20,7 @@ from core import domeinregels
 from core.domeinregels import (
     DomeinregelFout,
     HerkomstIsVestiging,
+    Jaarkolomregel,
     Kolomcorrectie,
     Opleidingsvormregel,
     Regel,
@@ -28,7 +29,7 @@ from core.domeinregels import (
 )
 from core.sentinels import mask_sentinels
 from tests.zoekuitkomst import treffers
-from tools import duo_meta, kolomlabel
+from tools import duo_meta, kolomlabel, periode
 from tools.catalog import _rio_duo, dataset_details, search_catalog
 from tools.duo import column_definitions, count_cells, sentinel_notes
 
@@ -382,6 +383,21 @@ def _contract_telregel(regel: Telregel) -> None:
     assert all(kolom in regel.regel for kolom in regel.kolommen), "de regel noemt elke kolom uit 'kolommen'"
 
 
+def _contract_jaarkolom(regel: Jaarkolomregel) -> None:
+    """Elk patroon past op kolommen van de gepinde catalogus, en de beschrijving noemt de peildatum."""
+    for dataset in regel.datasets:
+        record = _in_scope(dataset)
+        # _kolommen is per bestand ({bestand: {kolom: …}}) of, bij één bestand, direct {kolom: …}.
+        kolommen = set(record["_kolommen"]) | {
+            k for per_bestand in record["_kolommen"].values() if isinstance(per_bestand, dict) for k in per_bestand
+        }
+        for patroon in regel.kolommen:
+            passend = [k for k in kolommen if re.fullmatch(re.escape(patroon).replace("<j>", r"\d{4}"), k)]
+            assert passend, f"geen kolom van {dataset} past op {patroon}"
+            assert all(periode.jaar_in_kolom(k) == (regel.betekenis, int(k[-4:])) for k in passend)
+        assert "peildatum 1 oktober" in _beschrijving(record), f"de beschrijving van {dataset} noemt de peildatum niet"
+
+
 def _effect_sentinel(regel: Sentinelregel) -> None:
     rij = [10, *regel.waarden]
     df = pd.DataFrame({"AANTAL": rij} | {f"{deel}_AANTAL": rij for deel in regel.uitgezonderd_als_kolom_bevat})
@@ -428,12 +444,21 @@ def _effect_telregel(regel: Telregel) -> None:
         assert regel.regel in json.loads(dataset_details(dataset))["telregels"]
 
 
+def _effect_jaarkolom(regel: Jaarkolomregel) -> None:
+    for dataset in regel.datasets:
+        assert regel.betekenis in duo_meta.jaarkolommen(dataset)
+        assert regel.betekenis in json.loads(dataset_details(dataset))["jaarkolommen"]
+    kolommen = [patroon.replace("<j>", "2025") for patroon in regel.kolommen]
+    assert periode.jaarnoten(kolommen) == [regel.betekenis]
+
+
 _CONTRACT = {
     Sentinelregel: _contract_sentinel,
     Kolomcorrectie: _contract_kolomcorrectie,
     HerkomstIsVestiging: _contract_herkomst,
     Opleidingsvormregel: _contract_opleidingsvorm,
     Telregel: _contract_telregel,
+    Jaarkolomregel: _contract_jaarkolom,
 }
 _EFFECT = {
     Sentinelregel: _effect_sentinel,
@@ -441,6 +466,7 @@ _EFFECT = {
     HerkomstIsVestiging: _effect_herkomst,
     Opleidingsvormregel: _effect_opleidingsvorm,
     Telregel: _effect_telregel,
+    Jaarkolomregel: _effect_jaarkolom,
 }
 _REGELS = domeinregels.laad().alle()
 
