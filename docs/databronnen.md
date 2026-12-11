@@ -801,7 +801,10 @@ doet de code, en het model neemt de getallen letterlijk over.
 - **Vergelijking:** de weergave `vergelijking` zet alle aanbieders van één landelijke studie onder elkaar, op naam:
   per opleiding en vorm de eigen waarde (NSE-oordeel, doorstroom naar jaar 2, diplomarendement) naast de landelijke
   waarde van LCSK en het aantal aanbieders in die vorm. Geen rang, geen top-lijst en geen gemiddelde van de rijen; de
-  uitkomst noemt de studiecode en telt per vorm hoeveel aanbieders elk cijfer hebben.
+  uitkomst noemt de studiecode en telt per vorm hoeveel aanbieders elk cijfer hebben. Het diplomarendement per
+  opleiding komt hier uit de Studiekeuzedatabase (binnen de nominale duur plus een jaar), niet uit een CBS-cohorttabel:
+  een vergelijking per opleiding ("de bachelor Psychologie aan alle universiteiten: NSE-oordeel, doorstroom naar jaar 2
+  en diplomarendement") krijgt daarom geen formulier met een CBS-termijn (na 4, 5 of 7 jaar).
 - **Geen eigen rangorde van het taalmodel:** de systeemprompt verbiedt een eigen rangorde, top-lijst of gemiddelde op
   deze cijfers. Rekent het model toch in `run_analysis` op een tabel van de Studiekeuzedatabase een rangorde, top-lijst
   of gemiddelde uit, dan zet de app een vaste melding bij het resultaat dat het geen rangorde mag presenteren en de
