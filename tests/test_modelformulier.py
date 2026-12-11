@@ -269,7 +269,13 @@ def test_geen_vrije_invoer_blijft_geen_vrije_invoer(tekst):
 
 @pytest.mark.parametrize(
     "label",
-    ["Vsv van één instelling (DUO)", "Eén instelling", "Een specifieke instelling", "Uitval van een instelling"],
+    [
+        "Vsv van één instelling (DUO)",
+        "Eén instelling",
+        "Een instelling",
+        "Een specifieke instelling",
+        "Uitval van een instelling",
+    ],
 )
 def test_een_optie_voor_een_instelling_zonder_vaste_instelling_wordt_afgekeurd(label):
     """Ook zonder "noem…": wie zo'n optie kiest, krijgt een wedervraag, want vraag en profiel noemen geen instelling."""
@@ -301,6 +307,8 @@ def test_met_een_instellingsvraag_in_het_formulier_mag_de_optie_voor_een_instell
         ("Per instelling", None),
         ("Per instelling (DUO)", "Een rij per instelling, gesorteerd op uitval."),
         ("Landelijk per sector", "Kies Anders voor een vrij antwoord."),
+        # Een beschrijving die met "Een instelling" begint, legt iets uit; alleen een label met die woorden is een keuze.
+        ("Per sector", "Een instelling heeft vaak meerdere sectoren; dit is de uitval per sector."),
     ],
 )
 def test_een_optie_die_per_instelling_telt_maar_niets_vraagt_mag(label, beschrijving):

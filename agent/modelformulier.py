@@ -292,9 +292,11 @@ _VRIJE_INVOER = re.compile(
 _EEN_INSTELLING = re.compile(
     r"\b(?:[eé]én|1)\s+(?:specifieke\s+|bepaalde\s+|enkele\s+)?(?:onderwijs)?instelling\b"
     r"|\been\s+(?:specifieke|bepaalde|enkele)\s+(?:onderwijs)?instelling\b"
-    r"|(?:^|\b(?:van|voor|bij|binnen)\s+)een\s+(?:onderwijs)?instelling\b",
+    r"|\b(?:van|voor|bij|binnen)\s+een\s+(?:onderwijs)?instelling\b",
     re.IGNORECASE,
 )
+# Een label "Een instelling" is een keuze; een beschrijving die zo begint ("Een instelling heeft vaak …") legt iets uit.
+_LABEL_EEN_INSTELLING = re.compile(r"^\s*een\s+(?:onderwijs)?instelling\b", re.IGNORECASE)
 
 
 # Een vraag die zegt dat ze maar bij één sector hoort (#1571): "(alleen mbo)", "(bij mbo)", "alleen voor het hbo",
@@ -436,7 +438,10 @@ def _optie_voor_een_instelling(vraag: dict, nr: int) -> str | None:
     """De melding als een optie één instelling vraagt die nergens vastligt (#1596); de aanroeper weet dat de vraag, het
     profiel en de andere vragen van het formulier geen instelling geven."""
     for optie in vraag["opties"]:
-        if any(_EEN_INSTELLING.search(t) for t in (optie["label"], optie.get("beschrijving") or "")):
+        label = optie["label"]
+        if _LABEL_EEN_INSTELLING.match(label) or any(
+            _EEN_INSTELLING.search(t) for t in (label, optie.get("beschrijving") or "")
+        ):
             return (
                 f"vraag {nr}: de optie '{optie['label']}' gaat over één instelling, maar de vraag en het profiel noemen "
                 "geen instelling en het formulier vraagt er niet naar, dus volgt op die keuze een wedervraag; laat de "
