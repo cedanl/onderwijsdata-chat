@@ -17,7 +17,13 @@ het formulier vast:
 - `zonder_tools`: de tools die deze beurt niet in de toolset krijgt (de mbo-tools bij het ho-rendement).
 
 Alleen na een formulier, en alleen bij een keuze die een bron vastlegt; anders None en blijft de beurt zoals ze was.
-"Ook masters" houdt CBS 85422NED: die route weigert niets.
+"Ook masters" houdt CBS 85422NED: die route weigert niets. Bij "Eerstejaars ho" landelijk of per provincie telt de
+beurt alleen het hbo of het wo als de vraag zelf één sector noemt ("instroom in het hbo"), anders hbo en wo samen.
+
+Een mbo-maat per instelling (het diplomaresultaat, de diploma's na 3 jaar per eerstejaars) zonder mbo-instelling in de
+vraag of het profiel geeft geen getal; de beurt vroeg dan welke instelling. Nu geeft ze het landelijke aantal
+mbo-diploma's van CBS 85356NED, zegt ze in één zin dat de maat er alleen per instelling is, en krijgt ze de mbo-tools
+per instelling niet.
 """
 
 from __future__ import annotations
@@ -47,6 +53,16 @@ CBS_EERSTEJAARS = frozenset({"85422NED", "85421NED"})
 _PER_INSTELLING = re.compile(r"\bper instelling\b", re.IGNORECASE)
 _PER_PROVINCIE = re.compile(r"\bper provincie\b", re.IGNORECASE)
 _TERMIJNEN = {diplomas.RENDEMENT_4: 4, diplomas.RENDEMENT_5: 5, diplomas.RENDEMENT_7: 7}
+# Wat p02ho1ejrs telt, per sector van de vraag (None: hbo en wo samen).
+_DEFINITIE_EERSTEJAARS = {
+    None: "hoger onderwijs staat (wo alleen bachelor, hbo bachelor en associate degree, geen masters)",
+    "hbo": "hbo staat (bachelor en associate degree, geen masters)",
+    "wo": "wo staat (alleen bachelor, geen masters)",
+}
+# De mbo-maten per instelling: zonder mbo-instelling in de vraag of het profiel geven ze geen getal.
+_MBO_PER_INSTELLING = (diplomas.DIPLOMARESULTAAT, diplomas.RENDEMENT_MBO)
+# Het landelijke aantal mbo-diploma's: het getal dat er zonder instelling wel is.
+CBS_MBO_DIPLOMAS = "85356NED"
 
 
 @dataclass(frozen=True)
@@ -86,9 +102,13 @@ def _instroom(ctx: Context) -> Route | None:
         "Laad geen CBS 85422NED of 85421NED: die tellen ook wie aan een master begint, en dat is de andere optie "
         f'("{instroom.CBS_PER_FASE}"). Zeg niet dat masters meetellen, ook niet onder Uitgangspunt.'
     )
+    # Noemt de vraag zelf één sector ("instroom in het hbo"), dan telt alleen die; anders hbo en wo samen. Het label
+    # "Hoger onderwijs (hbo en wo)" van de onderwijsvraag noemt beide.
+    soorten = diplomas.ho_sectoren_in_vraag(ctx)
+    sector = next(iter(soorten)) if len(soorten) == 1 else None
     kop = (
         f'De gebruiker koos op het formulier "{instroom.DUO_ERSTEJAARS}": DUO p02ho1ejrs, wie voor het eerst in het '
-        "hoger onderwijs staat (wo alleen bachelor, hbo bachelor en associate degree, geen masters)."
+        f"{_DEFINITIE_EERSTEJAARS.get(sector, _DEFINITIE_EERSTEJAARS[None])}."
     )
     if _per_instelling(ctx):
         return Route(
@@ -99,12 +119,16 @@ def _instroom(ctx: Context) -> Route | None:
             geweigerd=CBS_EERSTEJAARS,
         )
     waar = "per provincie van de instelling" if _PER_PROVINCIE.search(ctx.vraag) else "landelijk"
+    if sector is None:
+        bestanden, hoofdgetal = "een bestand van het hbo en een van het wo", "hbo en wo samen"
+    else:
+        bestanden, hoofdgetal = f"alleen het bestand van het {sector}", f"het {sector}, de sector van de vraag"
     return Route(
         "p02ho1ejrs",
         (TOOL_GET_DUO_DATA, TOOL_QUERY_DATA),
         f"{kop} Het getal is {waar} opgeteld: `get_maat` eerstejaars_ho telt alleen per instelling, dus laad "
-        "p02ho1ejrs met `get_duo_data` (een bestand van het hbo en een van het wo) en tel met `query_data` op per "
-        f"STUDIEJAAR; het hoofdgetal is hbo en wo samen. {weigering}",
+        f"p02ho1ejrs met `get_duo_data` ({bestanden}) en tel met `query_data` op per STUDIEJAAR; het hoofdgetal is "
+        f"{hoofdgetal}. {weigering}",
         geweigerd=CBS_EERSTEJAARS,
     )
 
@@ -143,13 +167,34 @@ def _rendement(ctx: Context) -> Route | None:
     )
 
 
+def _mbo_zonder_instelling(ctx: Context) -> Route | None:
+    """Een mbo-maat per instelling (het diplomaresultaat, de diploma's na 3 jaar per eerstejaars) zonder mbo-instelling
+    in de vraag of het profiel: een landelijk getal, geen wedervraag. Een landelijk cijfer van die maten is er niet (DUO
+    geeft ze per instelling, de mbo-cohorttabellen van CBS zijn gearchiveerd): de beurt zegt dat en geeft het
+    landelijke aantal mbo-diploma's van CBS."""
+    gekozen = next((label for label in _MBO_PER_INSTELLING if _gekozen(label, ctx.vraag)), None)
+    if gekozen is None or diplomas.met_mbo_instelling(ctx):
+        return None
+    return Route(
+        CBS_MBO_DIPLOMAS,
+        (TOOL_GET_CBS_DATA,),
+        f'De gebruiker koos op het formulier "{gekozen}", een maat per mbo-instelling, maar de vraag en het profiel '
+        "noemen geen mbo-instelling. Een landelijk cijfer van die maat is er niet: DUO geeft haar per instelling, en de "
+        "mbo-cohorttabellen van CBS zijn gearchiveerd. Zeg dat in één zin, en geef het landelijke aantal "
+        f"mbo-diploma's uit CBS {CBS_MBO_DIPLOMAS} (laad die tabel met `get_cbs_data`) in de gekozen periode, als "
+        "aantal en niet als rendement. Vraag niet welke instelling: de keuze is gemaakt, er komt geen tweede vraag. "
+        "Zeg in één zin dat het cijfer per instelling er komt met een mbo-instelling in het profiel of in de vraag.",
+        zonder_tools=frozenset({TOOL_GET_RENDEMENT_MBO, TOOL_GET_MBO_INDICATOREN}),
+    )
+
+
 def route(vraag: str, settings: dict | None = None) -> Route | None:
     """De route van de beurt na het formulier: `vraag` is de vraag met de gekozen opties (`_vraag_met_keuzes`).
 
     None als de keuze geen bron vastlegt. Het register kan over het netwerk laden (de instelling in het profiel): roep
     dit niet op de event loop aan."""
     ctx = Context(vraag, settings or {})
-    return _rendement(ctx) or _instroom(ctx)
+    return _rendement(ctx) or _mbo_zonder_instelling(ctx) or _instroom(ctx)
 
 
 def _tabel(call: ToolCall) -> str:

@@ -99,21 +99,29 @@ Open slots herkent de app zelf, vóór het model de vraag ziet (`agent/vaste_vra
   inschrijvingen; een vraag met ingestroomd of eerstejaars is instroom; onderwijs, personen of inschrijvingen, opleidingsvorm,
   leerweg, periode, regio), **diploma's en rendement** (ho of mbo, aantal of rendement, soort diploma of mbo-niveau;
   een rendementsvraag aan het ho vraagt de termijn, na 4, 5 of 7 jaar: het rendement landelijk uit een CBS-cohorttabel
-  die bij de sector in de vraag past (hbo, wo, of hbo en wo samen); de beurt na de keuze laadt die tabel (zie "De beurt
+  die bij de sector in de vraag past (hbo, wo, of hbo en wo samen; noemt de vraag geen hbo of wo, dan de sector van
+  het profiel); de beurt na de keuze laadt die tabel (zie "De beurt
   na het formulier volgt de keuze" hieronder), en de Uitgangspunt-regel noemt de populatie van de selectie die geladen
   is, alleen als er een geladen is; aan het mbo zijn de diploma's na 3 jaar per eerstejaars
-  aanbevolen, de maat van het dashboard Mijn instelling per instelling (`get_rendement_mbo`, een ruwe verhouding,
-  geen cohortrendement), met het diplomaresultaat van verlaters (`get_mbo_indicatoren`, geen rendement van starters)
-  als andere optie; "na 5 jaar" in de vraag legt de termijn vast, niet het jaar; slagen, studiesucces,
-  "halen hun diploma" en "studeerden af" tellen mee),
+  aanbevolen als de vraag of het profiel een mbo-instelling noemt, de maat van het dashboard Mijn instelling per
+  instelling (`get_rendement_mbo`, een ruwe verhouding, geen cohortrendement), met het diplomaresultaat van verlaters
+  (`get_mbo_indicatoren`, geen rendement van starters) als andere optie; zonder mbo-instelling is het diplomaresultaat
+  aanbevolen en geeft de beurt na een maat per instelling een landelijk getal (zie hieronder); "na 5 jaar" in de vraag
+  legt de termijn vast, niet het jaar; slagen, studiesucces,
+  "halen hun diploma" en "studeerden af" tellen mee; een vraag per opleiding uit de Studiekeuzedatabase (NSE-oordeel,
+  doorstroom naar jaar 2, één opleiding bij alle aanbieders, of het rendement van "de bachelor Psychologie") krijgt
+  geen formulier van dit profiel, dus geen CBS-termijn),
   **uitval en vsv** (mbo: CBS landelijk of DUO per instelling, welk deel van het mbo; "uitval", "valt uit" en "stopt"
   kiezen dit profiel, ook met "eerstejaars" of "studiesucces" in de vraag; de CBS-optie zegt dat OCW/DUO een andere
-  definitie en populatie telt; een uitvalvraag over hbo of wo krijgt geen formulier: de systeemprompt laat het model
-  zeggen dat de app geen uitvalcijfer voor hbo/wo heeft, geen eigen percentage uit de CBS-cohorten rekenen ("uit het hbo
-  op peilmoment" telt de overstap naar het wo mee) en verwijzen naar de Factsheet Studiesucces van de Vereniging
-  Hogescholen; die verwijzing komt ook bij een vage vraag ("Wat is de uitval?") met een hbo- of wo-profiel, en een
-  jaartal ernaast maakt haar geen weigering; noemt het model er een eigen percentage of een weigerzin bij, dan komt
-  een vast antwoord uit code met dezelfde verwijzing), **vacatures**
+  definitie en populatie telt; een uitvalvraag over hbo of wo krijgt geen formulier, ook niet zonder sectorwoord over
+  een opleiding die alleen het ho kent ("Geneeskunde in Utrecht", "de bachelor Psychologie") of als vervolg op een
+  antwoord over het ho, terwijl een mbo-woord, een mbo-niveau of een leerweg in de vraag het formulier houdt
+  ("Verpleegkunde niveau 4"; Verpleegkunde en Bouwkunde heten in het mbo ook zo en maken een vraag dus niet tot een
+  ho-vraag): de systeemprompt laat het model zeggen dat de app geen uitvalcijfer voor hbo/wo heeft, geen eigen
+  percentage uit de CBS-cohorten rekenen ("uit het hbo op peilmoment" telt de overstap naar het wo mee) en verwijzen
+  naar de Factsheet Studiesucces van de Vereniging Hogescholen; die verwijzing komt ook bij een vage vraag ("Wat is
+  de uitval?") met een hbo- of wo-profiel, en een jaartal ernaast maakt haar geen weigering; noemt het model er een
+  eigen percentage of een weigerzin bij, dan komt een vast antwoord uit code met dezelfde verwijzing), **vacatures**
   (openstaand of ontstaan, met elk een eigen uitsplitsing), **prognose** (ROA: prognose of wat schoolverlaters doen,
   per niveau of sector, regio) en **personeel** (medewerkers, personeel, fte of hoogleraren van een universiteit, alleen
   met `ENABLE_WO_PERSONEEL`: met of zonder het HOOP-gebied Gezondheid, "Met Gezondheid (zoals het kopcijfer van UNL)"
@@ -145,15 +153,16 @@ beurt.
 | Keuze | Bron van het hoofdgetal | Geweigerd in die beurt |
 |---|---|---|
 | "Eerstejaars ho", per instelling (gekozen, of de ho-instelling in de vraag of het profiel) | DUO p02ho1ejrs, `get_maat` eerstejaars_ho met de instelling | CBS 85422NED en 85421NED (die tellen ook wie aan een master begint) |
-| "Eerstejaars ho", landelijk of per provincie | DUO p02ho1ejrs, `get_duo_data` per sector en `query_data` opgeteld per STUDIEJAAR (`get_maat` eerstejaars_ho telt alleen per instelling) | CBS 85422NED en 85421NED |
+| "Eerstejaars ho", landelijk of per provincie | DUO p02ho1ejrs, `get_duo_data` per sector en `query_data` opgeteld per STUDIEJAAR (`get_maat` eerstejaars_ho telt alleen per instelling); noemt de vraag één sector ("instroom in het hbo"), dan alleen het bestand van die sector en is het hoofdgetal die sector, anders hbo en wo samen | CBS 85422NED en 85421NED |
 | "Ook masters" | CBS 85422NED, bachelor en master naast elkaar | niets |
-| Een termijn bij het ho-rendement ("Rendement na 5 jaar") | de CBS-cohorttabel van het formulier (`cohorttabel`): 83286NED bij hbo, 83285NED bij wo, 83282NED bij hbo en wo samen | de andere twee cohorttabellen; `get_rendement_mbo` en `get_mbo_indicatoren` staan niet in de toolset |
+| Een termijn bij het ho-rendement ("Rendement na 5 jaar") | de CBS-cohorttabel van het formulier (`cohorttabel`): 83286NED bij hbo, 83285NED bij wo, 83282NED bij hbo en wo samen; de sector in de vraag gaat voor die van het profiel | de andere twee cohorttabellen; `get_rendement_mbo` en `get_mbo_indicatoren` staan niet in de toolset |
+| Een mbo-maat per instelling ("Diplomaresultaat", "Diploma's na 3 jaar per eerstejaars") zonder mbo-instelling in de vraag of het profiel | het landelijke aantal mbo-diploma's, CBS 85356NED; het antwoord zegt in één zin dat de maat er alleen per instelling is en vraagt niet welke instelling | niets; `get_rendement_mbo` en `get_mbo_indicatoren` staan niet in de toolset |
 
 Bij het ho-rendement met een instelling in de vraag of het profiel zegt de instructie: geef het landelijke cijfer uit
 die tabel, zeg in één zin dat er geen rendement per instelling is, en vraag niet of het cijfer opgehaald moet worden
 (een vraag krijgt één formulier, ook van het model niet een tweede ronde). De Uitgangspunt-regel noemt de populatie van
-de selectie: filterde een lading van 83282NED op de onderwijssoort van het startjaar (wo-starters), dan "starters in het
-wo (CBS 83282NED)", niet "hbo en wo samen".
+de selectie: filterde een lading van 83282NED, of daarna `query_data`, op de onderwijssoort van het startjaar
+(wo-starters), dan "starters in het wo (CBS 83282NED)", niet "hbo en wo samen".
 
 **De plankaart, alleen met Geavanceerd.** Gaat de vraag over twee of meer bronnen die het model koppelt of naast
 elkaar zet (route 3), dan legt het na het zoeken en controleren, vóór het eerste laden, het plan voor met de halt-tool

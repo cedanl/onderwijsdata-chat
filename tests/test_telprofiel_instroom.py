@@ -423,6 +423,51 @@ def test_zonder_keuze_voor_een_definitie_geen_route():
     assert formulierroute.route("Hoeveel Eerstejaars hoger onderwijs landelijk?", {}) is None
 
 
+# Live: "Hoeveel instroom in het hbo?" met "Eerstejaars ho" en "Landelijk" gaf het getal van hbo en wo samen: de route
+# zei "het hoofdgetal is hbo en wo samen", ook als de vraag één sector noemde.
+
+_EEN_SECTOR = "Instroom: {definitie}\nPeriode: Laatste beschikbare jaar\nRegio: {regio}"
+
+
+@pytest.mark.parametrize("regio", ["Landelijk", "Per provincie van de instelling"])
+@pytest.mark.parametrize(
+    ("vraag", "sector", "andere"),
+    [("Hoeveel instroom in het hbo?", "hbo", "wo"), ("Hoeveel eerstejaars in het wo?", "wo", "hbo")],
+)
+def test_eerstejaars_ho_met_een_sector_in_de_vraag_telt_alleen_die_sector(regio, vraag, sector, andere):
+    gekozen = f"{vraag} {_EEN_SECTOR.format(definitie=DUO_ERSTEJAARS, regio=regio)}"
+    route = formulierroute.route(gekozen, {})
+    assert route is not None and route.bron == "p02ho1ejrs" and route.tools == ("get_duo_data", "query_data")
+    tekst = route.stuurtekst
+    assert "hbo en wo samen" not in tekst
+    assert f"het bestand van het {sector}" in tekst and f"het hoofdgetal is het {sector}" in tekst
+    assert f"van het {andere}" not in tekst and f"het hoofdgetal is het {andere}" not in tekst
+    assert route.geweigerd == {"85422NED", "85421NED"}
+    assert ("per provincie van de instelling" in tekst) == (regio != "Landelijk")
+
+
+@pytest.mark.parametrize(
+    "vraag",
+    [
+        f"Hoeveel instroom? Onderwijs: {HO}",  # de keuze noemt hbo en wo
+        "Hoeveel instroom in het hbo en het wo?",
+        "Hoeveel instroom in het hoger onderwijs?",
+    ],
+)
+def test_eerstejaars_ho_zonder_een_sector_of_met_beide_blijft_hbo_en_wo_samen(vraag):
+    for regio in ("Landelijk", "Per provincie van de instelling"):
+        route = formulierroute.route(f"{vraag} {_EEN_SECTOR.format(definitie=DUO_ERSTEJAARS, regio=regio)}", {})
+        assert route is not None
+        assert "een bestand van het hbo en een van het wo" in route.stuurtekst
+        assert "het hoofdgetal is hbo en wo samen" in route.stuurtekst
+
+
+def test_eerstejaars_ho_zonder_sector_volgt_niet_het_domein_van_het_profiel():
+    gekozen = f"Hoeveel instroom? {_EEN_SECTOR.format(definitie=DUO_ERSTEJAARS, regio='Landelijk')}"
+    route = formulierroute.route(gekozen, {"domein": "hbo"})
+    assert route is not None and "het hoofdgetal is hbo en wo samen" in route.stuurtekst
+
+
 def test_de_beurt_na_het_formulier_krijgt_de_route_en_weigert_cbs():
     """De keten in `run`: de beurtinstructie noemt de route, en de toolloop weigert CBS 85422NED."""
     meegegeven: dict = {}
