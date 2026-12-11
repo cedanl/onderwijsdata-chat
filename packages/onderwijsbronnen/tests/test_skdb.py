@@ -258,6 +258,29 @@ def test_numerus_fixus_lijst(export):
     assert rijen[0]["instelling"] == "Universiteit Leiden"
 
 
+def test_numerus_fixus_op_studiecode_vindt_ook_een_eigen_croho_code():
+    """Een studiecode als `croho` geeft de rijen van elke opleiding van die studie, zoals bij `opleidingen`: ook van
+    een instelling die er een eigen CROHO-code voor heeft (de tabel met loting heeft geen studiecode)."""
+    eigen = {
+        **proefbestand.OPLEIDINGEN[3],
+        "opleidingSkdb": 92,
+        "instellingCode": "98ZZ",
+        "opleidingCode": 50990,
+        "opleidingNaam": "Biomedical Sciences",
+    }
+    loting = {**proefbestand.LOTING[0], "instellingCode": "98ZZ", "opleidingCode": 50990, "opleidingNaam": "BMS"}
+    tabellen = {
+        **proefbestand.TABELLEN,
+        "opleidingen": [*proefbestand.OPLEIDINGEN, eigen],
+        "lotingopleidingendecentralesele": [*proefbestand.LOTING, loting],
+    }
+    inhoud = proefbestand.zip_bytes(tabellen)
+    export = skdb.lees(inhoud, skdb.herkomst(inhoud, proefbestand.BESTAND))
+    rijen = skdb.numerus_fixus(export, croho=56990)
+    assert sorted({(r["brin"], r["croho"]) for r in rijen}) == [("21PB", 56990), ("98ZZ", 50990)]
+    assert [r["brin"] for r in skdb.numerus_fixus(export, croho=50990)] == ["98ZZ"]
+
+
 def test_jaren_van_nse_en_1cijferho(export):
     assert skdb.jaren(export) == {"nse": 2026, "1cijferho": 2025}
 

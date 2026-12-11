@@ -152,9 +152,9 @@ def _gedeelde_sleutels(links: str, rechts: str) -> list[str]:
 
 
 def _is_skdb(key: str) -> bool:
-    """Een tabel van de Studiekeuzedatabase of een selectie daarop (een afgeleide key erft bron skdb)."""
-    meta = store.meta(key)
-    return store.canoniek(key).startswith("skdb:") or (meta is not None and meta.bron == "skdb")
+    """Een tabel van de Studiekeuzedatabase of een selectie daarop (een afgeleide key erft bron skdb); dezelfde regel als
+    de staafgrafiek op naam (plot.is_skdb)."""
+    return plot.is_skdb(key)
 
 
 def _naam(func: ast.expr) -> str | None:

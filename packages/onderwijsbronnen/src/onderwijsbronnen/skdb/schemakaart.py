@@ -99,7 +99,7 @@ MOGELIJKHEDEN: dict[str, Mogelijkheid] = {
     "opendaglocaties": _PAKKET,
     "opendagopleidingen": _PAKKET,
     "opendagopleidingvormen": _PAKKET,
-    "opleidingen": Mogelijkheid(overzichten=("opleidingen", "toelating", "vergelijking")),
+    "opleidingen": Mogelijkheid(overzichten=("opleidingen", "toelating", "numerus_fixus", "vergelijking")),
     "opleidingvormen": Mogelijkheid(overzichten=("opleidingen", "studie", "vergelijking")),
     "programmas": _PAKKET,
     "programmavormen": _PAKKET,

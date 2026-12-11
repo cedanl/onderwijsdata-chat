@@ -1184,7 +1184,15 @@ SCHEMA_GET_STUDIEKEUZE: dict[str, Any] = {
                     "enum": ["voltijd", "deeltijd", "duaal"],
                     "description": "Alleen deze vorm. Weglaten: alle vormen, elk een eigen rij.",
                 },
-                "plaats": {"type": "string", "description": "Alleen opleidingen in deze plaats (bezoekadres)."},
+                "plaats": {
+                    "type": "string",
+                    "description": (
+                        "Bij opleidingen: alleen opleidingen met een vestiging in deze plaats (bezoekadres), van alle "
+                        "instellingen. Koos de gebruiker 'Opleidingen met een vestiging in <plaats> (alle "
+                        "instellingen)', zet die plaats hier en laat instelling weg; numerus fixus in een plaats: "
+                        "weergave opleidingen met alleen_numerus_fixus."
+                    ),
+                },
                 "mbo_opleiding": {
                     "type": "string",
                     "description": "Bij doorstroom_mbo_hbo: naam (op woordbegin) of beroep_id van de mbo-4-opleiding.",

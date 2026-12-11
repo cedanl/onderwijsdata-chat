@@ -668,3 +668,66 @@ def test_geen_as_of_legendatitel_van_een_skdb_grafiek_heeft_een_underscore(skdb_
         if fig is None:  # één datapunt: geen grafiek, dus ook geen titel
             continue
         assert not any("_" in t for t in _titels(fig)), (y, _titels(fig))
+
+
+# --- #1604: een staafgrafiek van LCSK-cijfers is geen ranglijst -------------------------------------------------------
+
+
+def _staven(fig: go.Figure) -> tuple[list, list]:
+    """(categorieën, waarden) van de eerste reeks, staand of liggend."""
+    trace = fig.data[0]
+    if trace.orientation == "h":
+        return list(trace.y), list(trace.x)
+    return list(trace.x), list(trace.y)
+
+
+def test_staven_van_een_skdb_tabel_houden_de_volgorde_van_de_tabel(skdb_proefexport):
+    """#1604: een vergelijking op naam werd in de grafiek een ranglijst, aflopend op het cijfer. Op naam: de HU (3,61)
+    staat vóór de Proefhogeschool (4,2), zoals in de tabel; de uitkomst meldt geen sortering."""
+    key = json.loads(skdb_proefexport.get_studiekeuze(weergave="vergelijking", opleiding="ICT", vorm="voltijd"))[
+        "data_key"
+    ]
+    assert key.startswith("skdb:")
+    msg, fig = create_plot(data_key=key, chart_type="bar", x="instelling", y="nse_oordeel", title="NSE")
+    assert fig is not None
+    namen, waarden = _staven(fig)
+    assert namen == ["Hogeschool Utrecht", "Proefhogeschool Particulier"]
+    assert waarden == [3.61, 4.2]
+    assert "Op waarde gesorteerd" not in msg and "aflopend" not in msg
+    assert "volgorde van de rijen in de tabel" in msg
+
+
+def test_een_skdb_rij_zonder_waarde_blijft_een_lege_staaf_en_staat_in_de_uitkomst(skdb_proefexport):
+    """#1604: een lege waarde viel weg ("Weggelaten (waarde 0 of leeg)"); in de tabel staat de rij er wel, leeg."""
+    key = json.loads(skdb_proefexport.get_studiekeuze(weergave="vergelijking", opleiding="ICT", vorm="voltijd"))[
+        "data_key"
+    ]
+    msg, fig = create_plot(data_key=key, chart_type="bar", x="instelling", y="doorstroom_jaar2_pct", title="Doorstroom")
+    assert fig is not None
+    namen, waarden = _staven(fig)
+    assert namen == ["Hogeschool Utrecht", "Proefhogeschool Particulier"]
+    assert waarden[0] == 70.0 and (waarden[1] is None or waarden[1] != waarden[1])
+    assert "Weggelaten" not in msg
+    assert "Zonder waarde (lege staaf, ook leeg in de tabel): Proefhogeschool Particulier." in msg
+
+
+def test_staven_van_een_andere_bron_staan_nog_op_waarde():
+    """#894 blijft: buiten de Studiekeuzedatabase staat een staafgrafiek over één meetwaarde aflopend."""
+    key = "cbs:proef_1604"
+    store.put(key, pd.DataFrame([{"naam": "A", "v": 1.0}, {"naam": "B", "v": 3.0}, {"naam": "C", "v": None}]))
+    msg, fig = create_plot(data_key=key, chart_type="bar", x="naam", y="v", title="T")
+    assert fig is not None
+    assert _staven(fig) == (["B", "A"], [3.0, 1.0])
+    assert "Op waarde gesorteerd, aflopend. Weggelaten (waarde 0 of leeg): C." in msg
+    assert "volgorde van de rijen" not in msg
+
+
+def test_een_selectie_op_een_skdb_tabel_houdt_ook_de_volgorde_van_de_tabel():
+    """Een afgeleide key (query_data, run_analysis) erft bron skdb: ook die grafiek is geen ranglijst (#1604)."""
+    key = "query:proef_1604"
+    rijen = [{"naam": "A", "v": 1.0}, {"naam": "B", "v": 3.0}]
+    store.put(key, pd.DataFrame(rijen), store.KeyMeta(bron="skdb", dataset="skdb:studiekeuzedatabase"))
+    msg, fig = create_plot(data_key=key, chart_type="bar", x="naam", y="v", title="T")
+    assert fig is not None
+    assert _staven(fig) == (["A", "B"], [1.0, 3.0])
+    assert "Op waarde gesorteerd" not in msg

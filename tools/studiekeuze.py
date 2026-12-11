@@ -53,8 +53,9 @@ WEERGAVEN = (
     "doorstroom_bachelor_master",
     "vergelijking",
 )
-# De weergaven waarin een opleidingsnaam de landelijke studie wordt (#1484).
-_NAAM_WORDT_STUDIE = ("opleidingen", "vergelijking")
+# De weergaven met rijen per opleiding waarin een opleidingsnaam de landelijke studie wordt (#1484, #1600); de
+# weergaven per studie (studie, doorstroom) en de vergelijking lossen de naam op dezelfde manier op, elk in een eigen tak.
+_NAAM_WORDT_STUDIE = ("opleidingen", "vergelijking", "numerus_fixus", "toelating")
 MAX_RIJEN = 15  # rijen in het toolresultaat; de hele tabel staat in de store (data_key)
 MAX_THEMARIJEN = 3  # de NSE-thema's alleen bij zo weinig rijen, anders wordt het resultaat te lang
 MAX_OPTIES = 15
@@ -137,6 +138,12 @@ NAAM_WORDT_STUDIE = (
     "De naam {zoekterm!r} hoort bij de landelijke studie {studie!r} (studiecode {studiecode}): deze rijen zijn alle "
     "opleidingen van die studie in de selectie, ook als een instelling haar anders noemt. Op de naam alleen pasten er "
     "{op_naam} van de {totaal}."
+)
+# #1600: "Fysiotherapie" gaf in de weergave numerus_fixus 0 rijen, en het antwoord zei "landelijk geen numerus fixus".
+NAAM_BEKEND = (
+    "De naam {naam!r} hoort wel bij landelijke studies in de Studiekeuzedatabase (zie studies_bij_naam): de opleiding "
+    "bestaat. Alleen deze weergave met deze selectie geeft geen rijen. Zeg niet dat de opleiding niet bestaat of "
+    "nergens wordt aangeboden; zeg welke selectie niets gaf, en vraag zo nodig welke studie de gebruiker bedoelt."
 )
 # #1392: zonder uitleg las het model `keren_meedoen` als "doet drie keer mee" of "staat niet in de bron".
 NUMERUS_FIXUS = (
@@ -296,6 +303,9 @@ class Keuze:
     # code, zodat herladen en de snippet dezelfde rijen geven.
     zoekterm: str | None = None
     studienaam: str | None = None
+    # De opleidingsnaam uit de vraag in elke weergave, ook als hij geen studie werd: bij 0 rijen zegt de uitkomst welke
+    # studies die naam kent (#1600).
+    gezocht: str | None = None
 
     @property
     def laadargumenten(self) -> dict:
@@ -403,10 +413,14 @@ def _instelling(tekst, export: skdb.Export) -> tuple[str, str] | str | None:
     )
 
 
-def _een_studie(tekst, treffers: list[dict]) -> dict | str | None:
+def _een_studie(tekst, treffers: list[dict], exacte_codes: frozenset = frozenset()) -> dict | str | None:
     """Eén studie uit de treffers (een exacte naam gaat voor), de keuzemelding bij meer, None zonder treffer. Dezelfde
-    melding voor de weergave studie en voor een opleidingsnaam (#1484)."""
-    exact = [t for t in treffers if str(t["studie"]).lower() == str(tekst).lower().strip()]
+    melding voor de weergave studie en voor een opleidingsnaam (#1484). Exact is de naam van de studie, of (met
+    `exacte_codes`) de naam van een opleiding van die studie: "Fysiotherapie" is de naam van de wo-master en van de
+    hbo-opleidingen van studie "Opleiding tot Fysiotherapeut", en kiest dus niet stil de master (#1600)."""
+    exact = [
+        t for t in treffers if str(t["studie"]).lower() == str(tekst).lower().strip() or t["studiecode"] in exacte_codes
+    ]
     if len(exact) == 1:
         return exact[0]
     if len(treffers) == 1:
@@ -427,9 +441,43 @@ def _geen_studie(tekst, soort_ho, graad) -> str:
     return f"Geen studie {tekst!r} in de Studiekeuzedatabase{' met deze filters' if soort_ho or graad else ''}."
 
 
+def _studie_bij_naam(
+    export: skdb.Export,
+    tekst: str,
+    *,
+    brin=None,
+    soort_ho=None,
+    graad=None,
+    plaats=None,
+    ook_zonder_opleiding: bool = False,
+) -> dict | str | None:
+    """De landelijke studie bij een opleidingsnaam: in elke weergave dezelfde regel (#1484, #1600). De studies van
+    `studies_bij_naam` (de naam van een opleiding of van de studie); met `ook_zonder_opleiding` (de weergaven per
+    studie) ook een studie zonder opleiding in de selectie, op haar eigen naam. Eén studie, de keuzemelding, of None."""
+    treffers = skdb.studies_bij_naam(export, tekst, brin=brin, soort_ho=soort_ho, graad=graad, plaats=plaats)
+    if ook_zonder_opleiding:
+        bekend = {t["studiecode"] for t in treffers}
+        extra = [
+            t for t in skdb.zoek_studies(export, tekst, soort_ho=soort_ho, graad=graad) if t["studiecode"] not in bekend
+        ]
+        treffers = sorted([*treffers, *extra], key=lambda r: (str(r["studie"]), str(r["soort_ho"]), str(r["graad"])))
+    if len(treffers) < 2:
+        return _een_studie(tekst, treffers)
+    # Welke studies een opleiding hebben die precies zo heet: die tellen als exacte naam, net als de studienaam.
+    zoek = str(tekst).lower().strip()
+    exact = frozenset(
+        r["studiecode"]
+        for r in skdb.opleidingen(
+            export, brin=brin, naam=tekst, soort_ho=soort_ho, graad=graad, plaats=plaats, themas=False
+        )
+        if str(r["opleiding"] or "").lower().strip() == zoek and r["studiecode"] is not None
+    )
+    return _een_studie(tekst, treffers, exact)
+
+
 def _studie(tekst, export: skdb.Export, soort_ho, graad) -> int | str:
-    """De studiecode van één landelijke studie, of een melding met de opties."""
-    gekozen = _een_studie(tekst, skdb.zoek_studies(export, str(tekst), soort_ho=soort_ho, graad=graad))
+    """De studiecode van één landelijke studie voor de weergaven per studie, of een melding met de opties."""
+    gekozen = _studie_bij_naam(export, str(tekst), soort_ho=soort_ho, graad=graad, ook_zonder_opleiding=True)
     if gekozen is None:
         return _geen_studie(tekst, soort_ho, graad)
     return gekozen if isinstance(gekozen, str) else gekozen["studiecode"]
@@ -494,7 +542,14 @@ def _keuze(
         studiecode = code if code is not None else _studie(opleiding, export, soort_ho, graad_studie)
         if isinstance(studiecode, str):
             return studiecode
-        return Keuze(weergave=weergave, croho=studiecode, soort_ho=soort_ho, graad=graad, vorm=vorm)
+        return Keuze(
+            weergave=weergave,
+            croho=studiecode,
+            soort_ho=soort_ho,
+            graad=graad,
+            vorm=vorm,
+            gezocht=None if code is not None else opleiding,
+        )
     if weergave == "vergelijking":
         if not opleiding:
             return "Weergave vergelijking vraagt een opleiding: naam, CROHO-code of studiecode."
@@ -502,13 +557,9 @@ def _keuze(
             gekozen = _studie_van_code(code, export)
         else:
             # Met een instelling eerst haar opleiding: "Verpleegkunde van de HU" is de studie waar die bij hoort.
-            gekozen = _een_studie(
-                opleiding, skdb.studies_bij_naam(export, opleiding, brin=brin, soort_ho=soort_ho, graad=graad)
-            )
+            gekozen = _studie_bij_naam(export, opleiding, brin=brin, soort_ho=soort_ho, graad=graad)
             if gekozen is None and brin:
-                gekozen = _een_studie(
-                    opleiding, skdb.studies_bij_naam(export, opleiding, soort_ho=soort_ho, graad=graad)
-                )
+                gekozen = _studie_bij_naam(export, opleiding, soort_ho=soort_ho, graad=graad)
         if gekozen is None:
             return _geen_studie(opleiding, soort_ho, graad)
         if isinstance(gekozen, str):
@@ -521,6 +572,7 @@ def _keuze(
             vorm=vorm,
             zoekterm=None if code is not None else opleiding,
             studienaam=gekozen["studie"],
+            gezocht=None if code is not None else opleiding,
         )
     if weergave == "doorstroom_mbo_hbo":
         mbo = _tekst(mbo_opleiding)
@@ -531,19 +583,17 @@ def _keuze(
             studiecode = code if code is not None else _studie(opleiding, export, "HBO", None)
             if isinstance(studiecode, str):
                 return studiecode
-        return Keuze(weergave=weergave, croho=studiecode, mbo=mbo)
+        return Keuze(weergave=weergave, croho=studiecode, mbo=mbo, gezocht=None if code is not None else opleiding)
     if weergave == "opleidingen" and not (brin or opleiding or _tekst(plaats) or alleen_numerus_fixus):
         return "Geef een instelling, een opleiding of een plaats: alle 4.400 opleidingsvormen tegelijk is te veel."
     if weergave == "toelating" and not (brin or opleiding):
         return "Weergave toelating vraagt een opleiding (naam of CROHO-code) of een instelling."
     studie = None
-    if weergave in _NAAM_WORDT_STUDIE and opleiding and code is None:
-        # #1484: de naam wordt de landelijke studie, zodat ook aanbieders meedoen die haar anders noemen. Zonder studie
-        # (een opleiding zonder studiecode) blijft het naamfilter.
-        studie = _een_studie(
-            opleiding,
-            skdb.studies_bij_naam(export, opleiding, brin=brin, soort_ho=soort_ho, graad=graad, plaats=_tekst(plaats)),
-        )
+    gezocht = opleiding if opleiding and code is None else None
+    if weergave in _NAAM_WORDT_STUDIE and gezocht:
+        # #1484, #1600: de naam wordt de landelijke studie, zodat ook aanbieders meedoen die haar anders noemen (ook in
+        # numerus_fixus en toelating). Zonder studie (een opleiding zonder studiecode) blijft het naamfilter.
+        studie = _studie_bij_naam(export, gezocht, brin=brin, soort_ho=soort_ho, graad=graad, plaats=_tekst(plaats))
         if isinstance(studie, str):
             return studie
         if studie is not None:
@@ -562,6 +612,7 @@ def _keuze(
         sorteer=sorteer if weergave == "opleidingen" else "naam",
         zoekterm=opleiding if studie else None,
         studienaam=studie["studie"] if studie else None,
+        gezocht=gezocht,
     )
 
 
@@ -747,6 +798,13 @@ def _uitkomst(alle: list[dict], keuze: Keuze, export: skdb.Export) -> dict:
         uit["melding"] = "Geen rijen voor deze selectie in de Studiekeuzedatabase. Noem geen getal, ook geen 0."
         uit.pop("data_key")
         uit.pop("bestand")
+        # #1600: 0 rijen op een naam is geen "bestaat niet" als de naam bij landelijke studies hoort.
+        if keuze.gezocht and (bekend := skdb.studies_bij_naam(export, keuze.gezocht)):
+            uit["studies_bij_naam"] = [
+                f"{t['studie']} ({t['soort_ho']} {t['graad']}, studiecode {t['studiecode']})"
+                for t in bekend[:MAX_OPTIES]
+            ]
+            uit["melding"] += " " + NAAM_BEKEND.format(naam=keuze.gezocht)
     return uit
 
 
@@ -754,9 +812,11 @@ _NSE_KERN = {"nse_oordeel", "nse_respondenten", "nse_oordeel_landelijk"}
 
 
 def _opgelost(alle: list[dict], keuze: Keuze, export: skdb.Export) -> dict:
-    """Wat de naam werd (#1484): de studie, en hoeveel rijen op de naam alleen pasten van alle rijen van de studie."""
-    kwargs: dict[str, Any] = {**pakketaanroep(keuze.laadargumenten)[1], "naam": keuze.zoekterm, "themas": False}
-    op_naam = skdb.opleidingen(export, **kwargs)
+    """Wat de naam werd (#1484): de studie, en hoeveel rijen op de naam alleen pasten van alle rijen van de studie. In
+    elke weergave met rijen per opleiding (opleidingen, numerus_fixus, toelating; #1600) met haar eigen pakketfunctie."""
+    functie, kwargs = pakketaanroep(keuze.laadargumenten)
+    extra: dict[str, Any] = {"naam": keuze.zoekterm, **({"themas": False} if functie == "opleidingen" else {})}
+    op_naam = getattr(skdb, functie)(export, **kwargs, **extra)
     return {
         "zoekterm": keuze.zoekterm,
         "studie": keuze.studienaam,
