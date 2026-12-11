@@ -38,6 +38,7 @@ from .ratelimit import acompletion_with_backoff
 from .search_trace import SearchTrace
 from .selectie import data_keys
 from .stream import Emit, StreamResult, Tokens, accumulate_stream
+from .terugrekening import voor_model
 from .timebox import grens_verstreken
 
 logger = logging.getLogger(__name__)
@@ -520,7 +521,7 @@ class _Loop:
                 {
                     "role": "tool",
                     "tool_call_id": c.id,
-                    "content": _truncate(content, self.max_result_chars, tool=c.name),
+                    "content": _truncate(voor_model(c.name, content), self.max_result_chars, tool=c.name),
                 }
             )
         return True

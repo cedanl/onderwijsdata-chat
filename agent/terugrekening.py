@@ -11,10 +11,12 @@ toe op de antwoordtekst. Heroverwegen als de bronnen zelf secundair onderdrukken
 of als de controle een kwartaal lang niet afgaat in de logregel CONTROLES.
 """
 
+import json
 import re
 from decimal import Decimal
 
 from tools import terugrekenen
+from tools.schemas import TOOL_COMPUTE_KPI, TOOL_RUN_ANALYSIS
 
 from .grounding import decimalen_met_positie, getallen_met_positie, kleine_getallen_met_positie
 from .probleem import Probleem
@@ -28,6 +30,21 @@ _REKENWOORD = re.compile(
     r"\b(?:dus|blijft|blijven|resteert|rest|over|min|minus|verschil|onderdrukt|afgeschermd|ontbrekende?)\b|-1",
     re.IGNORECASE,
 )
+
+
+# Na een weigering van run_analysis of compute_kpi probeerde het model dezelfde som op andere manieren, tot de tijdsgrens
+# een leeg antwoord gaf (#1589). Alleen in het bericht aan het model: de stap, het bewijs en de tests zien de melding.
+VERVOLG = (
+    "Probeer deze som niet opnieuw op een andere manier: elke vorm die de onderdrukte cel teruggeeft, wordt geweigerd. "
+    "Antwoord nu met wat er wel is (de zichtbare cellen en het totaal) en zeg dat de bron een cel onderdrukte."
+)
+_WEIGERENDE_TOOLS = (TOOL_RUN_ANALYSIS, TOOL_COMPUTE_KPI)
+
+
+def voor_model(naam: str, inhoud: str) -> str:
+    """Het toolresultaat zoals het model het krijgt: na de terugrekenweigering met `VERVOLG`, anders ongewijzigd."""
+    weigering = inhoud in (terugrekenen.MELDING, json.dumps({"fout": terugrekenen.MELDING}, ensure_ascii=False))
+    return f"{inhoud}\n{VERVOLG}" if naam in _WEIGERENDE_TOOLS and weigering else inhoud
 
 
 def _keys(tool_results: list[str]) -> list[str]:
