@@ -12,8 +12,9 @@
 //
 // With a choice in the checklist, the proposal comes from the ticked turns alone (#1628): a later answer outside the
 // checklist (a follow-up without data of its own) no longer sets it. One ticked turn, or a narrowing: the line from the
-// answer of the last ticked turn that has one, else the question of the first ticked turn. A turn is its question (the
-// server counts every user message with text, 1-based) with the messages up to the next question; an answer to a
+// answer of the last ticked turn that has one, else the question of the first ticked turn. A ticked turn whose question
+// is not in the messages is skipped; with none left, the proposal is the one without a choice. A turn is its question
+// (the server counts every user message with text, 1-based) with the messages up to the next question; an answer to a
 // clarification form is no new question, it belongs to the turn before it, as on the server.
 
 // The label (Dutch or English) at the start of a line, in or after a quote or list item, with the bold before or
@@ -115,11 +116,13 @@ function voorstelZonderKeuze(messages) {
 export function onderzoeksvraagVoorstel(messages, items = [], aan = null) {
   const gekozen = aangevinkt(items, aan)
   if (!gekozen.length) return voorstelZonderKeuze(messages)
-  const eerste = vraagVanBeurt(messages, gekozen[0])
-  if (losseVraag(items, gekozen)) return eerste || voorstelZonderKeuze(messages)
-  for (const item of [...gekozen].reverse()) {
+  if (losseVraag(items, gekozen)) return vraagVanBeurt(messages, gekozen[0]) || voorstelZonderKeuze(messages)
+  // A ticked turn whose question is not in these messages cannot be read; none at all, and it stays as without a choice.
+  const gevonden = gekozen.filter(item => vraagIndex(messages, item) >= 0)
+  if (!gevonden.length) return voorstelZonderKeuze(messages)
+  for (const item of [...gevonden].reverse()) {
     const regel = regelVanBeurt(messages, item)
     if (regel) return regel
   }
-  return eerste || voorstelZonderKeuze(messages)
+  return vraagVanBeurt(messages, gevonden[0])
 }
