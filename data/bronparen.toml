@@ -16,6 +16,9 @@
 #   [paar.cbs]    de CBS-maat: tabel en de vaste codes
 #   [paar.duo]    de DUO-maat: dataset, bestand (woorden in de titel), periodekolom, telkolommen, afbakening
 #   [[paar.reden]]  per bekende reden voor een verschil de tekst en de bron; een paar zonder reden mag
+#   [[paar.variant]]  optioneel: een andere afbakening van het hoofdgetal. `codes` zijn de CBS-codes die anders zijn
+#                 dan die van [paar.cbs]; laadde get_maat die codes, dan telt de DUO-kant `kolommen`, met `afbakening`.
+#                 Laadde get_maat codes die bij geen variant passen, dan vervalt de kruiscontrole.
 #
 # Een ongeldig bestand laadt niet: de tests in tests/test_kruiscontrole.py falen dan, en de kruiscontrole valt weg.
 
@@ -40,6 +43,15 @@ bestand = ["instelling", "en leerweg"]
 periodekolom = "JAAR"
 kolommen = ["BBL", "BOLDT", "BOLVT", "EX"]
 afbakening = "alle instellingen opgeteld, bol, bbl en examendeelnemers, bekostigd en niet-bekostigd, op 1 oktober"
+
+# "Bol en bbl" kiest CBS Totaal mbo (excl. extranei) (A041867, de standaard van het gesprek in tools/cbs_standaard.py).
+# Dan telt DUO zonder de examendeelnemers (EX): met EX ernaast was het verschil van 2,2% alleen de extranei, en de
+# redenen hieronder verklaren geen DUO-overschot. Nagerekend 2024/25: DUO zonder EX 466.168 tegen CBS 465.820 (+0,07%);
+# met EX 476.079 tegen A025290 475.460 (+0,13%).
+[[paar.variant]]
+codes = { Leerweg = "A041867" }
+kolommen = ["BBL", "BOLDT", "BOLVT"]
+afbakening = "alle instellingen opgeteld, bol en bbl zonder examendeelnemers (extranei), bekostigd en niet-bekostigd, op 1 oktober, zoals CBS Totaal mbo (excl. extranei)"
 
 [[paar.reden]]
 tekst = "DUO laat aantallen van 1 tot en met 4 weg (-1), dus de DUO-som is een ondergrens"

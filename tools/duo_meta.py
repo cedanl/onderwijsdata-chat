@@ -37,6 +37,11 @@ def telregels(dataset_id: str) -> tuple[str, ...]:
     return tuple(r.regel for r in regels().telregels if dataset_id in r.datasets)
 
 
+def jaarkolommen(dataset_id: str) -> tuple[str, ...]:
+    """Wat het jaar in de kolomnamen van de dataset betekent (jaarkolom, DIPMAN<j>, #1591); leeg als er geen regel is."""
+    return tuple(r.betekenis for r in regels().jaarkolommen if dataset_id in r.datasets)
+
+
 @cache
 def _records() -> dict[str, dict]:
     return {r["_ckan_id"]: r for r in _duo_bron.catalogusrecords() if r.get("_ckan_id")}
@@ -136,6 +141,8 @@ def metadata(entry: dict, profiel: dict | None = None, geladen: bool = False, da
         velden["teldefinitie_niet_gebruikt"] = melding
     if eenheid := telregels(dataset_id or entry.get("_ckan_id") or ""):
         velden["telregels"] = list(eenheid)
+    if jaren := jaarkolommen(dataset_id or entry.get("_ckan_id") or ""):
+        velden["jaarkolommen"] = list(jaren)
     if regels := publicatieregels(entry):
         velden["publicatieregels"] = regels
         if geladen:

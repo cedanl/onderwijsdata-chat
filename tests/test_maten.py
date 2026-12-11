@@ -194,9 +194,34 @@ def test_de_publicatieregel_status_van_get_duo_data_gaat_mee_naar_get_maat():
     uit = _uit(get_maat("ingeschreven_personen_ho", "Hogeschool Utrecht"))
 
     assert uit["publicatieregels"] == geladen["publicatieregels"]
-    for veld in ("publicatieregel_status", "publicatieregel_melding", "publicatieregel_waargenomen"):
+    for veld in ("publicatieregel_status", "publicatieregel_melding"):
         assert uit[veld] == geladen[veld], veld
+    # Het profiel telt het hele bestand: in get_maat heet het aantal -1-cellen naar die reikwijdte (#1588).
+    assert uit["publicatieregel_waargenomen"] == maten.hele_bestand(geladen["publicatieregel_waargenomen"])
     assert "geen 4-cellen maar wel -1-cellen" in uit["publicatieregel_melding"]
+
+
+def test_het_aantal_min_een_cellen_van_het_hele_bestand_is_geen_getal_van_de_selectie():
+    """#1588: het bestand heeft een -1 (HU 2022), de selectie (HU 2021/22) niet. get_maat gaf `cellen_min_een` van het
+    hele bestand door, en het model schreef: "het bestand bevat 78 onderdrukte cellen, het totaal is mogelijk te laag".
+    """
+    uit = _uit(get_maat("ingeschreven_personen_ho", "Hogeschool Utrecht", schooljaren=["2021/22"]))
+
+    waargenomen = uit["publicatieregel_waargenomen"]
+    assert "cellen_min_een" not in waargenomen
+    assert waargenomen["cellen_min_een_hele_bestand"] == 1
+    assert "hele bestand, alle instellingen en jaren, niet deze selectie" in waargenomen["reikwijdte"]
+    assert uit["databewerking"] == ["geen ondergrens (0 onderdrukte cellen in de selectie)"]
+    # De conflictmelding over de publicatieregel blijft.
+    assert uit["publicatieregel_status"] == "conflict" and "-1" in uit["publicatieregel_melding"]
+
+
+def test_een_selectie_met_een_onderdrukte_cel_houdt_de_ondergrensregel():
+    """#1588: valt de -1 wel in de selectie (HU 2022/23), dan blijft de ondergrensregel van `databewerking` staan."""
+    uit = _uit(get_maat("ingeschreven_personen_ho", "Hogeschool Utrecht", schooljaren=["2022/23"]))
+
+    assert any("ondergrens" in regel and "geen ondergrens" not in regel for regel in uit["databewerking"])
+    assert "cellen_min_een" not in uit["publicatieregel_waargenomen"]
 
 
 def test_alle_vormen_telt_voltijd_en_deeltijd_samen_en_een_gevraagd_jaar_zonder_data_staat_erbij():

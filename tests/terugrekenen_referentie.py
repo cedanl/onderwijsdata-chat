@@ -201,7 +201,8 @@ def _van_key(key: str, scope: list[str], constanten: tuple[float, ...]) -> set[R
 
 def reconstructies(keys: Iterable[str], constanten: Iterable[Any] = ()) -> frozenset[Reconstructie]:
     scope = _scope(keys)
-    getypt = tuple(sorted({float(c) for c in constanten if _is_getal(c)}))
+    # Een getypte 1 tot en met 4 is geen totaal (#1589): dezelfde grens als `terugrekenen._constanten`.
+    getypt = tuple(sorted({float(c) for c in constanten if _is_getal(c) and float(c) > 4}))
     return frozenset(r for k in scope for r in _van_key(k, scope, getypt))
 
 

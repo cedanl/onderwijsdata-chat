@@ -21,9 +21,16 @@ bron, en de tests lopen vanzelf over elke regel in het bestand.
 | `[opleidingsvorm]` | Geven de codes een definitie en een woord (VT → Voltijd), alleen bij de genoemde bestanden; de antwoordcontrole toetst "deeltijd (DU)" eraan. | kolomdefinitie in `get_duo_data`, grafieklabels, rapportdefinities |
 | `[[kolomcorrectie]]` | Vervangen de definitie uit `onderwijsbronnen` van één kolom in de genoemde bestanden. | `get_duo_data`, `dataset_details`, `search_catalog` |
 | `[[herkomst_is_vestiging]]` | Zetten een melding `niet_geschikt_voor` op de genoemde bestanden en herschrijven voorbeeldvragen die naar woonplaats vragen. | `dataset_details`, `search_catalog` |
+| `[[jaarkolom]]` | Zeggen wat het jaar in een kolomnaam betekent, voor bestanden met het jaar in de kolom in plaats van een `JAAR`-kolom. Nu: de mbo-diplomakolommen `DIPMAN<j>` en `DIPVROUW<j>` van `gediplomeerde-mbo-studenten` tellen de diploma's op peildatum 1 oktober van jaar j, dus de diploma's van studiejaar j-1/j: kolom 2025 is studiejaar 2024/25 (voorlopige cijfers). | `jaarkolommen` in `get_duo_data` en `dataset_details`, een jaarnoot in het Telling-blok bij data met zo'n kolom, de prompt |
 | `[[telregel]]` | Zeggen wat één eenheid in een bestand is, voor bestanden waarvan de DUO-metadata geen teleenheid noemt (bijv. wat "een opleiding" is in `mbo_opleidingsaanbod`). Het CKAN-record wordt bij elke verversing overschreven; deze regel niet. Eén telregel per bestand. | het Telling-blok onder het antwoord (na `get_duo_data`; rust een getal van het antwoord op een stap, dan alleen de regels van die stappen), `telregels` in `get_duo_data` en `dataset_details` |
 
 `[soort]` komt precies één keer voor; `[[soort]]` is een lijst: elk blok met die kop is één regel.
+
+**Mbo-diplomakolommen.** Vraagt iemand naar de mbo-diploma's van studiejaar 2024/25, dan is dat kolom 2025
+(`DIPMAN2025` + `DIPVROUW2025`, voorlopig), niet kolom 2024. Het dashboard Mijn instelling (mbo) en `get_rendement_mbo`
+gebruiken dezelfde jaarbetekenis: ze labelen kolom j als diplomajaar j, en het rendement deelt de eerstejaars van
+cohort c (studiejaar c/c+1) door kolom c + 3, de diploma's van studiejaar c+2/c+3, het derde studiejaar van dat cohort.
+`get_rendement_mbo` vraagt daarvoor dezelfde lader als het dashboard (`tests/test_mbo_diplomakolom.py`).
 
 **Geen terugrekenen.** Een onderdrukte cel (DUO -1, ook een CBS-cel met '.') is vaak terug te rekenen: staat
 het totaal in een totaalrij of in een totaalbestand, dan is totaal min de zichtbare delen precies de cel. Dat heet
@@ -67,6 +74,9 @@ Daarnaast per soort:
 | `telregel` | `datasets` | lijst van dataset-ID's | De bestanden waarvoor de regel geldt; een bestand staat in hoogstens één telregel. |
 | | `kolommen` | lijst van teksten | De kolommen die de regel noemt, precies zoals in het bestand; de contracttest zoekt ze in de catalogus. |
 | | `regel` | tekst | De regel zoals hij in het Telling-blok staat, in één zin, met de naam van het bestand. |
+| `jaarkolom` | `datasets` | lijst van dataset-ID's | De bestanden met het jaar in de kolomnaam. |
+| | `kolommen` | lijst van teksten | Kolompatronen met precies één `<j>` voor het jaar, bijv. `"DIPMAN<j>"`; de contracttest zoekt passende kolommen in de catalogus. |
+| | `betekenis` | tekst | Welk studiejaar of welke peildatum kolom j is, in één zin, met een voorbeeld. |
 
 Alle teksten behalve `bron` staan op één regel tussen `"…"`: wat je ziet is wat het model krijgt. Het
 laden weigert daarin een regeleinde (ook `\n` of `"""…"""`), een tab en onzichtbare tekens. `betekenis`
@@ -94,7 +104,7 @@ formule zou worden. Een `bron` mag over meer regels lopen, tussen `"""…"""`. C
 3. Draai de tests, of laat CI ze draaien:
 
     ```bash
-    uv run pytest tests/test_domeinregels.py tests/test_duo_correcties.py tests/retrieval_baseline -q
+    uv run pytest tests/test_domeinregels.py tests/test_duo_correcties.py tests/test_mcp_server.py tests/retrieval_baseline -q
     ```
 
 4. Een nieuwe of gewijzigde `[[kolomcorrectie]]` of `[[herkomst_is_vestiging]]` verandert de catalogus
@@ -108,7 +118,7 @@ formule zou worden. Een `bron` mag over meer regels lopen, tussen `"""…"""`. C
     Controleer daarna de labels in `tests/retrieval_baseline/vragenset.json` en zet het bijgewerkte
     `tests/retrieval_baseline/baseline.json` in dezelfde MR. Weigert het script omdat een kritieke vraag nu
     faalt, dan verandert de regel de zoekresultaten: zie de release-eis in `tests/retrieval_baseline/README.md`.
-    `[sentinel]`, `[opleidingsvorm]`, `[[telregel]]` en een wijziging alleen in `bron` of `gecontroleerd` raken de catalogus
+    `[sentinel]`, `[opleidingsvorm]`, `[[telregel]]`, `[[jaarkolom]]` en een wijziging alleen in `bron` of `gecontroleerd` raken de catalogus
     niet.
 
 5. Open een MR. Na de merge staat de regel op test met de gewone deploy van `main`; playground krijgt
@@ -140,23 +150,28 @@ opnieuw nagaat, ook als de tekst niet verandert.
   DUO een kolom, dan faalt deze test, in plaats van dat de correctie stil wegvalt. Herkomst: elke te
   herschrijven vraag stelt de catalogus nog. Opleidingsvorm: de DUO-beschrijving noemt OPLEIDINGSVORM en
   elke code met zijn woord ("VT voltijd"). Telregel: elke dataset staat erin, elke kolom uit `kolommen` staat
-  in `_kolommen` van die dataset en de regel noemt hem. Sentinel: een DUO-beschrijving zegt dat cellen "vervangen
+  in `_kolommen` van die dataset en de regel noemt hem. Jaarkolom: elk patroon past op kolommen van de dataset en de
+  DUO-beschrijving noemt "peildatum 1 oktober". Sentinel: een DUO-beschrijving zegt dat cellen "vervangen
   door ‘-1’" zijn. Daarnaast ligt `gecontroleerd` niet in de toekomst.
 - **effect**: de regel is zichtbaar in de tools: in `column_definitions` en `dataset_details`
   (kolomcorrectie), `dataset_details` en `search_catalog` (herkomst), de kolomdefinitie en de
   grafieklabels (opleidingsvorm), `mask_sentinels` en de -1-melding (sentinel), `telregels` in
-  `dataset_details` (telregel).
+  `dataset_details` (telregel), `jaarkolommen` in `dataset_details` en de jaarnoot (jaarkolom).
 
 Daarnaast controleert het laden zelf het schema; zie hieronder. `test_duo_correcties.py` loopt ook over
 de kolomcorrecties; `test_duo_kolomdefinities.py` en `test_sentinel_masking.py` testen het gedrag van de
 huidige regels.
 
-CI draait de hele map `tests/`. Twee onderdelen daarvan raken een regel zonder hem bij naam te noemen:
+CI draait de hele map `tests/`. Drie onderdelen daarvan raken een regel zonder hem bij naam te noemen:
 
 - `tests/retrieval_baseline`: de catalogusdigest omvat de kolomcorrecties en de herkomstregels; zie stap 4
   van [Een regel toevoegen](#een-regel-toevoegen).
 - `tests/test_catalog_gouden_set.py`: `search_catalog` zoekt ook in de voorbeeldvragen, dus een
   herschreven vraag kan de volgorde van de treffers verschuiven.
+- `tests/test_mcp_server.py`: elke regel staat in de MCP-prompt `bronregels`, of met een reden in
+  `BRONREGELS_UITGEZONDERD` (`mcp_server.py`). Een kolomcorrectie, herkomstregel, telregel of jaarkolom voor
+  een bestand dat de MCP-datatools laden, komt er vanzelf in; een regel voor een ander bestand heeft die
+  uitzondering nodig, anders faalt de test.
 
 De tests tonen dat een regel toepasbaar is, niet dat hij klopt. Dat laatste is de bron en de review
 van de MR.
@@ -348,6 +363,7 @@ Per paar:
 | `[paar.cbs]` | tabel en vaste codes |
 | `[paar.duo]` | dataset, bestand (woorden in de titel), periodekolom, telkolommen en afbakening |
 | `[[paar.reden]]` | per bekende reden de tekst en de bron; een reden zonder bron laadt niet |
+| `[[paar.variant]]` | optioneel: een andere afbakening van het hoofdgetal, met de CBS-`codes` die anders zijn, de DUO-`kolommen` en de `afbakening` die daarbij horen |
 
 Het enige paar nu is **mbo-studenten landelijk** (vastgesteld 25-11-2026): CBS 85354NED (incl. extranei, de
 standaard van de tabel) tegenover DUO "Mbo-studenten per instelling", het bestand per instelling en leerweg van
@@ -356,7 +372,17 @@ hierboven: 476.079 voor 2024, vier cellen op -1); het getal van de waarneming, 4
 sectorkamer. Bekende redenen: DUO laat aantallen van 1 tot en met 4 weg (een ondergrens) en CBS rondt af op tientallen.
 
 Onder het antwoord: "**Ter controle:** DUO 'Mbo-studenten per instelling' telt in 2024/25 476.079 (…): 619 meer dan CBS
-85354NED (475.460), +0,1%. Bekende redenen voor een verschil: …". Het DUO-getal komt uit een eigen stap van code
+85354NED (475.460), +0,1%. Bekende redenen voor een verschil: …".
+
+**De leerwegafbakening volgt het hoofdgetal.** Vraagt iemand naar "bol en bbl", dan laadt `get_maat` de standaard van
+het gesprek: CBS Totaal mbo (excl. extranei), code A041867 (zie "CBS: vaste standaardselectie (extranei)"). De
+kruiscontrole leest de geladen codes uit het resultaat (`recept.selectie`) en kiest de variant van het paar met
+dezelfde afbakening: DUO telt dan BBL, BOLDT en BOLVT, zonder de examendeelnemers (EX). Voor 2024/25 is dat 466.168
+tegen 465.820 (+0,07%); met EX tegen A041867 was het verschil 2,2%, en dat waren alleen de extranei. De regel noemt
+de gekozen afbakening ("bol en bbl zonder examendeelnemers (extranei) …, zoals CBS Totaal mbo (excl. extranei)"). De
+gewone vraag houdt A025290 en de DUO-som met EX (476.079 tegen 475.460, +0,13%). Laadt `get_maat` een code waarvoor
+het paar geen variant heeft, dan vervalt de kruiscontrole: twee afbakeningen naast elkaar zijn geen controle. De
+redenen gelden voor beide varianten: de DUO-ondergrens en de afronding van CBS. Het DUO-getal komt uit een eigen stap van code
 (laden met `get_duo_data`, selecteren met `query_data`), met een citatie naar DUO en de dataset in de Bronnen. De regel
 staat ook in het bewijs van de beurt, in de export van het gesprek en in het definitieblok van het rapport.
 

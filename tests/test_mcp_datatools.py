@@ -181,8 +181,13 @@ def test_de_publicatieregel_status_staat_er_net_als_in_get_duo_data():
     uit = _mcp("aantallen_per_jaar", {"instelling": UU, "vorm": "voltijd"})
 
     assert uit["publicatieregels"] == geladen["publicatieregels"]
-    for veld in ("publicatieregel_status", "publicatieregel_melding", "publicatieregel_waargenomen"):
+    for veld in ("publicatieregel_status", "publicatieregel_melding"):
         assert uit[veld] == geladen[veld], veld
+    # Het profiel telt het hele bestand; zoals in get_maat heet het aantal -1-cellen naar die reikwijdte (#1588).
+    waargenomen = uit["publicatieregel_waargenomen"]
+    assert "cellen_min_een" not in waargenomen
+    assert waargenomen["cellen_min_een_hele_bestand"] == geladen["publicatieregel_waargenomen"]["cellen_min_een"]
+    assert "niet deze selectie" in waargenomen["reikwijdte"]
 
 
 def test_per_opleiding_is_dezelfde_uitkomst_als_de_chat():

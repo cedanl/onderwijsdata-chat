@@ -1,9 +1,9 @@
 """De domeinregels voor DUO-data, uit data/domeinregels.toml (#363).
 
 Regels die de tools afdwingen: de -1-sentinel, correcties op kolombeschrijvingen, bestanden
-waarvan de plaatskolommen de vestiging zijn, de OPLEIDINGSVORM-codes en wat een bestand telt (telregel,
-voor bestanden zonder teleenheid in de DUO-metadata). Elke regel heeft een
-id, een bron en de datum waarop hij tegen die bron is nagegaan. Een databeheerder wijzigt het
+waarvan de plaatskolommen de vestiging zijn, de OPLEIDINGSVORM-codes, wat een bestand telt (telregel,
+voor bestanden zonder teleenheid in de DUO-metadata) en wat het jaar in een kolomnaam betekent (jaarkolom).
+Elke regel heeft een id, een bron en de datum waarop hij tegen die bron is nagegaan. Een databeheerder wijzigt het
 bestand, niet de code; tests/test_domeinregels.py loopt over elke regel (docs/domeinregels.md).
 
 Hier en niet in tools/: core.sentinels heeft de sentinelregel nodig en core hangt niet van tools
@@ -89,12 +89,29 @@ class Telregel(Regel):
 
 
 @dataclass(frozen=True)
+class Jaarkolomregel(Regel):
+    """Wat het jaar in een kolomnaam betekent, voor bestanden met het jaar in de kolom (DIPMAN2025, #1591).
+
+    `kolommen` zijn patronen met `<j>` voor het jaar ("DIPMAN<j>"); `betekenis` zegt welk studiejaar of welke peildatum
+    kolom j is. get_duo_data en dataset_details geven haar als 'jaarkolommen', het Telling-blok als jaarnoot.
+    """
+
+    datasets: tuple[str, ...]
+    kolommen: tuple[str, ...]
+    betekenis: str
+
+
+JAAR = "<j>"
+
+
+@dataclass(frozen=True)
 class Domeinregels:
     sentinel: Sentinelregel
     opleidingsvorm: Opleidingsvormregel
     kolomcorrecties: tuple[Kolomcorrectie, ...]
     herkomst_is_vestiging: tuple[HerkomstIsVestiging, ...]
     telregels: tuple[Telregel, ...] = ()
+    jaarkolommen: tuple[Jaarkolomregel, ...] = ()
 
     def alle(self) -> tuple[Regel, ...]:
         return (
@@ -103,6 +120,7 @@ class Domeinregels:
             *self.kolomcorrecties,
             *self.herkomst_is_vestiging,
             *self.telregels,
+            *self.jaarkolommen,
         )
 
 
@@ -114,6 +132,7 @@ _SOORTEN: dict[str, tuple[type[Regel], bool]] = {
     "kolomcorrectie": (Kolomcorrectie, True),
     "herkomst_is_vestiging": (HerkomstIsVestiging, True),
     "telregel": (Telregel, True),
+    "jaarkolom": (Jaarkolomregel, True),
 }
 _SOORTNAAM = {klasse: soort for soort, (klasse, _) in _SOORTEN.items()}
 
@@ -270,7 +289,12 @@ def _valideer(ruw: dict) -> Domeinregels:
         kolomcorrecties=_van(per_soort["kolomcorrectie"], Kolomcorrectie),
         herkomst_is_vestiging=_van(per_soort["herkomst_is_vestiging"], HerkomstIsVestiging),
         telregels=_van(per_soort["telregel"], Telregel),
+        jaarkolommen=_van(per_soort["jaarkolom"], Jaarkolomregel),
     )
+    for regel in regels.jaarkolommen:
+        if zonder := [k for k in regel.kolommen if k.count(JAAR) != 1]:
+            naam = _naam("jaarkolom", 0, regel.id)
+            raise DomeinregelFout(f"{naam}: elk kolompatroon heeft precies één {JAAR}, niet {_opsomming(zonder)}")
     _uniek(regels.alle(), lambda r: [r.id], "id '{sleutel}' staat ook bij een andere regel ({soort})")
     _uniek(
         regels.kolomcorrecties,
@@ -279,6 +303,11 @@ def _valideer(ruw: dict) -> Domeinregels:
     )
     _uniek(regels.herkomst_is_vestiging, lambda r: r.datasets, "dataset {sleutel} staat al in regel '{ander}'")
     _uniek(regels.telregels, lambda r: r.datasets, "dataset {sleutel} heeft al een telregel in regel '{ander}'")
+    _uniek(
+        regels.jaarkolommen,
+        lambda r: [(d, k) for d in r.datasets for k in r.kolommen],
+        "kolom {sleutel[1]} van {sleutel[0]} heeft al een jaarregel in regel '{ander}'",
+    )
     return regels
 
 

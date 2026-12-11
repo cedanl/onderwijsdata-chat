@@ -213,9 +213,60 @@ def _literals(code: str) -> set[Decimal]:
     return {abs(w) for node in ast.walk(boom) if (w := _reken(node)) is not None}
 
 
+# Getallen die een script typt maar die geen bronwaarde kunnen zijn (#1589): een as, een positie, een aantal decimalen
+# of rijen. De `1` uit `.sum(axis=1)` telde als totaal voor een terugrekening: 1 - 0 = 1 bij elke onderdrukte DUO-cel
+# naast een 0, en een niveaucode 1 in de uitkomst liet run_analysis weigeren.
+_GEEN_BRONWAARDE_KEYWORDS = frozenset(
+    {"axis", "decimals", "ndigits", "min_count", "ddof", "n", "periods", "level", "window", "min_periods", "precision"}
+)
+# Methoden waarvan een positioneel getal een as, een aantal rijen of decimalen is: `.sum(1)`, `.head(3)`, `.round(2)`.
+_GEEN_BRONWAARDE_METHODEN = frozenset(
+    {
+        "sum", "mean", "median", "min", "max", "std", "var", "count", "prod", "any", "all", "cumsum", "diff",
+        "shift", "pct_change", "head", "tail", "nlargest", "nsmallest", "round", "sample", "dropna", "rank",
+    }
+)  # fmt: skip
+
+
+def _geen_bronwaarde(boom: ast.AST) -> set[int]:
+    """De ids van de knopen die in een as, een positie of een aantal staan: index, slice, keyword of methodeargument."""
+    plekken: list[ast.AST] = []
+    for node in ast.walk(boom):
+        if isinstance(node, ast.Subscript):
+            plekken.append(node.slice)
+        elif isinstance(node, ast.Call):
+            plekken += [k.value for k in node.keywords if k.arg in _GEEN_BRONWAARDE_KEYWORDS]
+            if isinstance(node.func, ast.Attribute) and node.func.attr in _GEEN_BRONWAARDE_METHODEN:
+                plekken += node.args
+            elif isinstance(node.func, ast.Name) and node.func.id == "round":
+                plekken += node.args[1:]
+            elif isinstance(node.func, ast.Name) and node.func.id == "range":
+                plekken += node.args
+    return {i for plek in plekken for i in _positie(plek)}
+
+
+def _positie(plek: ast.AST | None) -> set[int]:
+    """Een getal, een slice of een tuple daarvan op die plek; een filter (`df[df['A'] == 203]`) houdt zijn getallen."""
+    if isinstance(plek, ast.Constant) or (isinstance(plek, ast.UnaryOp) and isinstance(plek.operand, ast.Constant)):
+        return {id(n) for n in ast.walk(plek)}
+    if isinstance(plek, ast.Slice):
+        return _positie(plek.lower) | _positie(plek.upper) | _positie(plek.step)
+    if isinstance(plek, ast.Tuple):
+        return {i for element in plek.elts for i in _positie(element)}
+    return set()
+
+
 def getypte_getallen(code: str) -> tuple[int | float, ...]:
-    """Elk getal dat het script typt, als getal: een totaal dat het model eerder las en overtypte (#1265)."""
-    return tuple(sorted(_getal(g) for g in _literals(code)))
+    """Elk getal dat het script typt, als getal: een totaal dat het model eerder las en overtypte (#1265).
+
+    Zonder een as, een positie en een aantal (decimalen, rijen): die zijn geen bronwaarde en dus geen totaal (#1589)."""
+    try:
+        boom = ast.parse(code)
+    except SyntaxError:
+        return ()
+    overslaan = _geen_bronwaarde(boom)
+    getallen = {abs(w) for node in ast.walk(boom) if id(node) not in overslaan and (w := _reken(node)) is not None}
+    return tuple(sorted(_getal(g) for g in getallen))
 
 
 def _getal(g: Decimal) -> int | float:

@@ -16,7 +16,7 @@ icon: lucide/life-buoy
 | Een melding boven de pagina over een bron | Een bron antwoordt niet. De assistent meet dat standaard elke 120 seconden. | Wacht en probeer het later opnieuw. Zie [Actualiteit van de bronnen](databronnen.md#hoe-actueel-zijn-de-cijfers). |
 | "Eerste versie van dit antwoord is aangepast na controle" | De controle vond een fout in het eerste antwoord. | Lees het aangepaste antwoord en de regel "Let op". |
 | "Zinnen met een getal dat niet in de opgehaalde data staat, zijn weggelaten." | De controle haalde een zin of tabelrij weg. | Vraag opnieuw als je de weggelaten gegevens nodig hebt. |
-| "Deze cel is door de bron onderdrukt; terugrekenen geven we niet." | De bron publiceert kleine aantallen niet. | Dit is bedoeld en geen fout. |
+| "Deze cel is door de bron onderdrukt; terugrekenen geven we niet." | De bron publiceert kleine aantallen niet. Het antwoord gaf een getal dat precies zo'n cel teruggeeft: een totaal min de zichtbare delen. Een gewone som per niveau, een niveaucode of een rekenstap als `axis=1` telt daarbij niet als totaal. | Dit is bedoeld en geen fout. Het antwoord noemt de zichtbare cellen en het totaal. |
 | Een getal met "ten minste" of "≥" | Een som met een onderdrukte cel is een ondergrens. | Lees het als minimum. |
 | Een download mislukt | De CSV-download lukte niet. | Kies "Vraag opnieuw stellen" (met **Geavanceerd**). |
 | Een gesprek of rapport staat na het verwijderen weer in de lijst | De server kon de verwijdering niet verwerken. | Kies "Opnieuw proberen" in de melding. |

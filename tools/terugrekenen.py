@@ -14,7 +14,8 @@ die gelijk is aan een reconstructie, wordt geweigerd met `MELDING`.
 Wat niet als reconstructie telt (geen valse weigering): een verschil van twee totalen die allebei de onderdrukte cel
 bevatten (de cel valt weg), een groep met twee of meer onderdrukte cellen (dan is geen van beide exact), en een
 tabel die van de onderdrukte tabel zelf is afgeleid (haar som is een ondergrens, geen totaal). Bij DUO is een
-reconstructie 1 tot en met 4: een verschil daarbuiten is niet de cel.
+reconstructie 1 tot en met 4: een verschil daarbuiten is niet de cel. Een getypt getal van 1 tot en met 4 is geen totaal
+(een as, een positie), en een mbo-niveau in de uitkomst ("niveau 1", een kolom NIVEAU) is een label, geen getal (#1589).
 
 Snelheid (#1423): de eerste vorm rekende per key, kolom, dimensie en andere tabel opnieuw de totaalrijen (een regex per
 cel) en de groepen; vijf DUO-jaarbestanden kostten drie minuten. Nu rekent `_Tabel` per tabel één keer (totaalmaskers
@@ -459,6 +460,10 @@ def _constanten(scope: _Scope, getypt: tuple[float, ...]) -> set[Reconstructie]:
     reconstructie 1-4 is; zonder grens zou elke getypte constante min een deelsom een treffer geven. Los van de
     scope-uitkomst: die hangt niet af van de constanten, dus een andere set constanten rekent de scope niet opnieuw."""
     uit: set[Reconstructie] = set()
+    # Een totaal met een onderdrukte DUO-cel erin is minstens 5: de zichtbare delen zijn 0 of minstens 5, en een totaal
+    # van alleen de cel is de cel zelf, geen verschil. Een getypte 1 tot en met 4 (`axis=1`, een positie) is geen totaal
+    # (#1589).
+    getypt = tuple(g for g in getypt if g > _DUO_BEREIK[1])
     if not getypt:
         return uit
     totalen = pd.DataFrame({"_totaal": list(getypt)})
@@ -558,18 +563,30 @@ def reconstructies(keys: Iterable[str], constanten: Iterable[Any] = ()) -> froze
     return vast | _constanten(s, getypt) if getypt else vast
 
 
+# "niveau 1", "Niveau 2", "mbo-niveau 3" en "niveau 1-2": het getal is een label.
+_NIVEAULABEL = re.compile(r"\bniveau\s*\d(?:\s*[-–/]\s*\d)?\b", re.IGNORECASE)
+_NIVEAUSLEUTEL = re.compile(r"(?:mbo[_ -]?)?niveau", re.IGNORECASE)
+
+
+def _is_niveau(sleutel: Any) -> bool:
+    return isinstance(sleutel, str) and bool(_NIVEAUSLEUTEL.fullmatch(sleutel.strip()))
+
+
 def _is_getal(waarde: Any) -> bool:
     return isinstance(waarde, int | float) and not isinstance(waarde, bool) and math.isfinite(waarde)
 
 
 def getallen(uitkomst: Any) -> list[float]:
-    """Elk getal in een uitkomst: losse getallen, in dicts, lijsten, tekst en een Plotly-figuur als dict."""
+    """Elk getal in een uitkomst: losse getallen, in dicts, lijsten, tekst en een Plotly-figuur als dict.
+
+    Een mbo-niveau is een label, geen aantal (#1589): de waarde onder een sleutel NIVEAU en het getal na "niveau" in
+    een tekst tellen niet. Een niveaucode 1-4 naast een onderdrukte cel weigerde anders een gewone som per niveau."""
     if _is_getal(uitkomst):
         return [float(uitkomst)]
     if isinstance(uitkomst, str):
-        return [float(n.replace(",", ".")) for n in _GETAL.findall(uitkomst)]
+        return [float(n.replace(",", ".")) for n in _GETAL.findall(_NIVEAULABEL.sub("niveau", uitkomst))]
     if isinstance(uitkomst, dict):
-        return [g for v in uitkomst.values() for g in getallen(v)]
+        return [g for k, v in uitkomst.items() if not _is_niveau(k) for g in getallen(v)]
     if isinstance(uitkomst, list | tuple | set):
         return [g for v in uitkomst for g in getallen(v)]
     if hasattr(uitkomst, "to_json"):

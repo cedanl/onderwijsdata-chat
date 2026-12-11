@@ -1247,6 +1247,7 @@ _DETAILS_EXTRA = frozenset(
         "teldefinitie",
         "teldefinitie_niet_gebruikt",
         "telregels",  # wat één eenheid is, uit data/domeinregels.toml (duo_meta.telregels)
+        "jaarkolommen",  # wat het jaar in een kolomnaam (DIPMAN2025) betekent, uit de domeinregels (#1591)
         "publicatieregels",
         "metadata_onbekend",
         "kolommen_steekproef",

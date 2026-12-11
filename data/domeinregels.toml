@@ -211,3 +211,28 @@ kan afwijken: unieke namen tellen geeft een ander getal dan unieke crebo's. De r
 telt, geen claim over DUO's eigen definitie.
 """
 gecontroleerd = 2026-12-04
+
+
+# --- Het jaar in de kolomnaam (jaarkolom, #1591) ------------------------------------------------------
+#
+# Bestanden met het jaar in de kolomnaam in plaats van een JAAR-kolom. `kolommen` zijn patronen met
+# <j> voor het jaar; `betekenis` zegt welk studiejaar kolom j is. get_duo_data en dataset_details
+# geven haar als 'jaarkolommen', het Telling-blok als jaarnoot bij data met zo'n kolom.
+
+[[jaarkolom]]
+id = "mbo-diplomakolom-jaar"
+datasets = ["gediplomeerde-mbo-studenten"]
+kolommen = ["DIPMAN<j>", "DIPVROUW<j>"]
+betekenis = "DIPMAN<j> en DIPVROUW<j> tellen de mbo-diploma's op peildatum 1 oktober van jaar j: de diploma's van studiejaar j-1/j. Kolom 2025 is studiejaar 2024/25 (voorlopige cijfers), kolom 2024 is studiejaar 2023/24. Vraagt iemand naar studiejaar 2024/25, neem dan kolom 2025; noem anders 'diplomajaar 2024' zonder studiejaarlabel."
+bron = """
+DUO-datasetbeschrijving van gediplomeerde-mbo-studenten (riodata-catalogus, sectie Selectie):
+"Per instelling wordt per student 1 diploma geteld op peildatum 1 oktober van het studiejaar
+(voorlopige cijfers 2025). De gegevens over 1 oktober 2025 betreffen voorlopige cijfers. De gegevens
+over alle andere studiejaren betreffen definitieve cijfers." DUO-pagina "Aantal gediplomeerden mbo"
+(https://duo.nl/open_onderwijsdata/middelbaar-beroepsonderwijs/aantal-studenten/aantal-gediplomeerden-mbo.jsp):
+"Gediplomeerden 2021-2025 ... Peildatum 1 oktober 2025 ... Publicatiedatum 28 januari 2026".
+Kolom 2025 telt landelijk 126.398 diploma's: een vol jaar, in januari 2026 gepubliceerd, dus niet
+studiejaar 2025/26 (dat op 1 oktober 2025 net begonnen was). Live werd "studiejaar 2024/25" kolom
+DIPMAN2024, de diploma's van een jaar eerder (weekend-audit 2026-12-11).
+"""
+gecontroleerd = 2026-12-11
