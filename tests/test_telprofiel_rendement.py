@@ -404,7 +404,8 @@ def test_met_een_hogeschool_in_het_profiel_stuurt_de_route_naar_het_landelijke_c
     assert "Vraag niet of je het cijfer moet ophalen" in route.stuurtekst
     assert route.zonder_tools == {"get_rendement_mbo", "get_mbo_indicatoren"}
     # Zonder instelling zegt de instructie niets over een cijfer per instelling.
-    assert "per instelling" not in formulierroute.route(_WO_GEKOZEN, {}).stuurtekst
+    landelijk = formulierroute.route(_WO_GEKOZEN, {})
+    assert landelijk is not None and "per instelling" not in landelijk.stuurtekst
 
 
 def _run(berichten: list[dict], sessie: dict) -> dict:

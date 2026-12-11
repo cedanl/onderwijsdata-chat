@@ -724,7 +724,8 @@ def test_alleen_sector_leest_tekst_kop_en_opties(vraag, sector):
 
 
 def test_de_toolbeschrijving_noemt_alleen_bij():
-    functie = modelformulier.SCHEMA["function"]
+    # Via JSON: het schema is een geneste dict met gemengde waarden; zo leest de test het zoals het model het krijgt.
+    functie = json.loads(json.dumps(modelformulier.SCHEMA))["function"]
     assert "alleen_bij" in functie["description"]
     item = functie["parameters"]["properties"]["vragen"]["items"]["properties"]
     assert set(item["alleen_bij"]["properties"]) == {"vraag", "optie"}

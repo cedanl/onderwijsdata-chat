@@ -406,7 +406,8 @@ def test_eerstejaars_ho_per_instelling_gaat_via_get_maat():
     assert "eerstejaars_ho" in route.stuurtekst and route.geweigerd == {"85422NED", "85421NED"}
 
     per_instelling = _KEUZES_LANDELIJK.replace("Regio: Landelijk", "Regio: Per instelling")
-    assert formulierroute.route(per_instelling, {}).tools == ("get_maat",)
+    route = formulierroute.route(per_instelling, {})
+    assert route is not None and route.tools == ("get_maat",)
 
 
 def test_ook_masters_blijft_cbs_85422ned():
