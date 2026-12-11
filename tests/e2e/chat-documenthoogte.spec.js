@@ -106,15 +106,23 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }
     })
 
     test('een veeg van 600 px met de lijst onderaan scrolt de pagina niet', async ({ page }) => {
-      await page.locator('.chat-messages').evaluate(lijst => { lijst.scrollTop = lijst.scrollHeight })
+      const gesprek = page.locator('.chat-messages')
+      await gesprek.evaluate(lijst => { lijst.scrollTop = lijst.scrollHeight })
       await expect.poll(async () => (await meet(page)).lijstOnderaan).toBe(true)
-      const lijst = await page.locator('.chat-messages').boundingBox()
-      // Een echte aanraakveeg (Chromium): de vinger gaat 600 px omhoog, de inhoud zou naar beneden schuiven.
+      // Twee frames: de nieuwe scrollTop moet bij de compositor zijn voordat de vinger neerkomt.
+      await page.evaluate(() => new Promise(klaar => requestAnimationFrame(() => requestAnimationFrame(klaar))))
+      // Een aanraakveeg via losse touch-events (Chromium); Input.synthesizeScrollGesture met touch scrolt headless
+      // niets. De vinger gaat in stappen van 20 px 600 px omhoog, vanaf onder in de lijst. Zonder de fix schoof deze
+      // veeg het document 750 tot 900 px op; of dezelfde veeg headless ook de lijst zelf schuift, wisselt per run, dus
+      // dat toetsen we hier niet.
+      const lijst = await gesprek.boundingBox()
+      const x = Math.round(lijst.x + lijst.width / 2), y = Math.round(lijst.y + lijst.height - 10)
       const cdp = await page.context().newCDPSession(page)
-      await cdp.send('Input.synthesizeScrollGesture', {
-        x: Math.round(lijst.x + lijst.width / 2), y: Math.round(lijst.y + lijst.height - 10),
-        yDistance: -600, gestureSourceType: 'touch', speed: 2000,
-      })
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+      for (let stap = 1; stap <= 30; stap++) {
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - stap * 20 }] })
+      }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
       await naRust(page)
       await staatStil(page)
     })
