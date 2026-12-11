@@ -104,7 +104,7 @@ formule zou worden. Een `bron` mag over meer regels lopen, tussen `"""…"""`. C
 3. Draai de tests, of laat CI ze draaien:
 
     ```bash
-    uv run pytest tests/test_domeinregels.py tests/test_duo_correcties.py tests/retrieval_baseline -q
+    uv run pytest tests/test_domeinregels.py tests/test_duo_correcties.py tests/test_mcp_server.py tests/retrieval_baseline -q
     ```
 
 4. Een nieuwe of gewijzigde `[[kolomcorrectie]]` of `[[herkomst_is_vestiging]]` verandert de catalogus
@@ -162,12 +162,16 @@ Daarnaast controleert het laden zelf het schema; zie hieronder. `test_duo_correc
 de kolomcorrecties; `test_duo_kolomdefinities.py` en `test_sentinel_masking.py` testen het gedrag van de
 huidige regels.
 
-CI draait de hele map `tests/`. Twee onderdelen daarvan raken een regel zonder hem bij naam te noemen:
+CI draait de hele map `tests/`. Drie onderdelen daarvan raken een regel zonder hem bij naam te noemen:
 
 - `tests/retrieval_baseline`: de catalogusdigest omvat de kolomcorrecties en de herkomstregels; zie stap 4
   van [Een regel toevoegen](#een-regel-toevoegen).
 - `tests/test_catalog_gouden_set.py`: `search_catalog` zoekt ook in de voorbeeldvragen, dus een
   herschreven vraag kan de volgorde van de treffers verschuiven.
+- `tests/test_mcp_server.py`: elke regel staat in de MCP-prompt `bronregels`, of met een reden in
+  `BRONREGELS_UITGEZONDERD` (`mcp_server.py`). Een kolomcorrectie, herkomstregel, telregel of jaarkolom voor
+  een bestand dat de MCP-datatools laden, komt er vanzelf in; een regel voor een ander bestand heeft die
+  uitzondering nodig, anders faalt de test.
 
 De tests tonen dat een regel toepasbaar is, niet dat hij klopt. Dat laatste is de bron en de review
 van de MR.

@@ -421,6 +421,46 @@ def test_de_telregel_van_het_opleidingsaanbod_is_uitgezonderd_met_reden():
     assert "mbo_opleidingsaanbod" not in kernvragen.DATASETS
 
 
+def test_een_nieuwe_jaarkolom_buiten_de_datatools_valt_op():
+    """Dezelfde bewaking voor een jaarkolom: voor een bestand dat de datatools laden staat ze met haar kolommen en
+    betekenis in `bronregels`, voor een ander bestand is ze een ontbrekende regel tot ze een uitzondering heeft."""
+    import dataclasses
+    from datetime import date
+
+    from core import domeinregels
+
+    regels = domeinregels.laad()
+
+    def met(regel_id: str, dataset: str) -> domeinregels.Domeinregels:
+        nieuw = domeinregels.Jaarkolomregel(
+            id=regel_id,
+            bron="test",
+            gecontroleerd=date(2026, 12, 11),
+            datasets=(dataset,),
+            kolommen=("MAN<j>",),
+            betekenis="Kolom j is studiejaar j-1/j.",
+        )
+        return dataclasses.replace(regels, jaarkolommen=(*regels.jaarkolommen, nieuw))
+
+    assert mcp_server.ontbrekende_domeinregels(met("jaar-p04", "p04hogdipl")) == ["jaar-p04"]
+    assert mcp_server.ontbrekende_domeinregels(met("jaar-mbo", "mbo-studenten-per-instelling")) == []
+    tekst = mcp_server.bronregels_tekst(met("jaar-mbo", "mbo-studenten-per-instelling"))
+    assert "Kolom j is studiejaar j-1/j. (domeinregel `jaar-mbo`)" in tekst
+    assert "MAN&lt;j&gt; in mbo-studenten-per-instelling" in tekst
+
+
+def test_de_jaarkolom_van_de_mbo_diplomas_is_uitgezonderd_met_reden():
+    """gediplomeerde-mbo-studenten laden de datatools niet; dataset_details geeft de jaarkolom al als `jaarkolommen`."""
+    from core import domeinregels
+    from tools import kernvragen
+
+    regels = domeinregels.laad()
+    assert "mbo-diplomakolom-jaar" in {regel.id for regel in regels.jaarkolommen}
+    assert "mbo-diplomakolom-jaar" in mcp_server.BRONREGELS_UITGEZONDERD
+    assert "jaarkolommen" in mcp_server.BRONREGELS_UITGEZONDERD["mbo-diplomakolom-jaar"]
+    assert "gediplomeerde-mbo-studenten" not in kernvragen.DATASETS
+
+
 def test_bronregels_hebben_geen_tekst_die_in_de_client_actief_wordt():
     tekst = mcp_server.bronregels_tekst()
     assert not any(teken in tekst.replace("\\[", "").replace("\\]", "") for teken in "<>[]")

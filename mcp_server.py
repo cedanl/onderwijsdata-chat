@@ -81,11 +81,12 @@ CATALOGUS_TOOLS = (TOOL_SEARCH_CATALOG, TOOL_DATASET_DETAILS, TOOL_DATASET_COUNT
 MCP_TOOLS = (*CATALOGUS_TOOLS, *kernvragen.TOOLS)
 BEWIJS_SLEUTELS = ("bron", "dataset_id", "selectie", "maat", "waarde", "peildatum", "versie", "verwijzing", "kwaliteit")
 
-# Domeinregels die niet in `bronregels` staan, met de reden. Een kolomcorrectie, herkomstregel of telregel staat er
-# vanzelf in als ze een bestand noemt dat de datatools laden (kernvragen.DATASETS); een regel voor een ander bestand
-# komt hier, of de test (tests/test_mcp_server.py) faalt: een nieuwe regel valt zo niet stil weg.
+# Domeinregels die niet in `bronregels` staan, met de reden. Een kolomcorrectie, herkomstregel, telregel of jaarkolom
+# staat er vanzelf in als ze een bestand noemt dat de datatools laden (kernvragen.DATASETS); een regel voor een ander
+# bestand komt hier, of de test (tests/test_mcp_server.py) faalt: een nieuwe regel valt zo niet stil weg.
 _NIET_GELADEN = "kolom van een bestand dat de datatools niet laden; dataset_details geeft de gecorrigeerde definitie al bij de kolom"
 _TELREGEL_NIET_GELADEN = "telregel van een bestand dat de datatools niet laden; dataset_details geeft hem al"
+_JAARKOLOM_NIET_GELADEN = "jaarkolom van een bestand dat de datatools niet laden; dataset_details geeft haar al als jaarkolommen"
 BRONREGELS_UITGEZONDERD = {
     "p04-diplomajaar": _NIET_GELADEN,
     "p04-soort-diploma": _NIET_GELADEN,
@@ -93,6 +94,7 @@ BRONREGELS_UITGEZONDERD = {
     "mbo-instroom-mbo": _NIET_GELADEN,
     "mbo-instroom-opleiding": _NIET_GELADEN,
     "mbo-opleidingsaanbod-opleiding": _TELREGEL_NIET_GELADEN,
+    "mbo-diplomakolom-jaar": _JAARKOLOM_NIET_GELADEN,
 }
 
 
@@ -272,6 +274,11 @@ def _domeinregels(regels: domeinregels.Domeinregels) -> list[str]:
         if geladen & set(r.datasets)
     ]
     uit += [f"{r.regel} (domeinregel `{r.id}`)" for r in regels.telregels if geladen & set(r.datasets)]
+    uit += [
+        f"Jaarkolom {', '.join(r.kolommen)} in {_datasets(r.datasets)}: {r.betekenis} (domeinregel `{r.id}`)"
+        for r in regels.jaarkolommen
+        if geladen & set(r.datasets)
+    ]
     return [ontsmet(regel) for regel in uit]
 
 
