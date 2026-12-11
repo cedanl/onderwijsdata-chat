@@ -112,12 +112,13 @@ Open slots herkent de app zelf, vóór het model de vraag ziet (`agent/vaste_vra
   kiezen dit profiel, ook met "eerstejaars" of "studiesucces" in de vraag; de CBS-optie zegt dat OCW/DUO een andere
   definitie en populatie telt; een uitvalvraag over hbo of wo krijgt geen formulier, ook niet zonder sectorwoord over
   een opleiding die alleen het ho kent ("Geneeskunde in Utrecht", "de bachelor Psychologie") of als vervolg op een
-  antwoord over het ho, terwijl een mbo-woord in de vraag het formulier houdt: de systeemprompt laat het model
-  zeggen dat de app geen uitvalcijfer voor hbo/wo heeft, geen eigen percentage uit de CBS-cohorten rekenen ("uit het hbo
-  op peilmoment" telt de overstap naar het wo mee) en verwijzen naar de Factsheet Studiesucces van de Vereniging
-  Hogescholen; die verwijzing komt ook bij een vage vraag ("Wat is de uitval?") met een hbo- of wo-profiel, en een
-  jaartal ernaast maakt haar geen weigering; noemt het model er een eigen percentage of een weigerzin bij, dan komt
-  een vast antwoord uit code met dezelfde verwijzing), **vacatures**
+  antwoord over het ho, terwijl een mbo-woord, een mbo-niveau of een leerweg in de vraag het formulier houdt
+  ("Verpleegkunde niveau 4"; Verpleegkunde en Bouwkunde heten in het mbo ook zo en maken een vraag dus niet tot een
+  ho-vraag): de systeemprompt laat het model zeggen dat de app geen uitvalcijfer voor hbo/wo heeft, geen eigen
+  percentage uit de CBS-cohorten rekenen ("uit het hbo op peilmoment" telt de overstap naar het wo mee) en verwijzen
+  naar de Factsheet Studiesucces van de Vereniging Hogescholen; die verwijzing komt ook bij een vage vraag ("Wat is
+  de uitval?") met een hbo- of wo-profiel, en een jaartal ernaast maakt haar geen weigering; noemt het model er een
+  eigen percentage of een weigerzin bij, dan komt een vast antwoord uit code met dezelfde verwijzing), **vacatures**
   (openstaand of ontstaan, met elk een eigen uitsplitsing), **prognose** (ROA: prognose of wat schoolverlaters doen,
   per niveau of sector, regio) en **personeel** (medewerkers, personeel, fte of hoogleraren van een universiteit, alleen
   met `ENABLE_WO_PERSONEEL`: met of zonder het HOOP-gebied Gezondheid, "Met Gezondheid (zoals het kopcijfer van UNL)"
