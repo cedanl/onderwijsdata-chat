@@ -643,3 +643,21 @@ describe('toegankelijkheid van de dialoog (#908)', () => {
     expect(await bevindingen()).toEqual([])
   })
 })
+
+// #1618: een beurt waarvan het antwoord stopte vóór de controle (stopknop, tijdsgrens), bleef in de checklist staan
+// als elke gecontroleerde beurt. De server zegt het nu (`niet_gecontroleerd`); de regel onder de vraag noemt het.
+describe('een beurt die niet gecontroleerd is (#1618)', () => {
+  const GESTOPT = [ITEMS[0], { ...ITEMS[1], niet_gecontroleerd: true }]
+
+  it('zegt bij die vraag dat het antwoord niet gecontroleerd is, en alleen daar', async () => {
+    await toon({ status: 'klaar', items: GESTOPT })
+    const [eerste, tweede] = [...set().querySelectorAll(':scope > ul > li')]
+    expect(tweede.querySelector('.rapport-keuze-bron').textContent).toContain('Antwoord gestopt, niet gecontroleerd')
+    expect(eerste.textContent).not.toContain('niet gecontroleerd')
+    // De regel beschrijft het vakje: een schermlezer hoort het bij die vraag.
+    const vakje = tweede.querySelector('input[type="checkbox"]')
+    expect(vakje.getAttribute('aria-describedby')).toBe(tweede.querySelector('.rapport-keuze-bron').id)
+    // De beurt blijft te kiezen, en staat zoals elke beurt eerst aan.
+    expect(vakje.checked).toBe(true)
+  })
+})

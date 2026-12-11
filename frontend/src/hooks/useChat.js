@@ -373,14 +373,15 @@ export function useChat({ maxHistory, geavanceerd = false } = {}) {
         const hoofdgetal = hoofdgetalUit(ev)
         if (hoofdgetal) setHoofdgetalIds(ids => metHoofdgetal(ids, hoofdgetal.id))
         // The server sends the full text; it wins over the accumulated deltas.
-        // eslint-disable-next-line no-unused-vars -- de regel is na de controle niet meer nodig (#1254)
+        // De regel is na de controle niet meer nodig (#1254). Een gestopt antwoord (stopknop of tijdsgrens) kreeg geen
+        // controle: zijn getallen blijven "…", en de regel blijft erbij voor welke dat zijn (#1618).
         updateCurrentMsg(({ getalregel, ...m }) => {
           const content = typeof ev.content === 'string' ? ev.content : m.content
           return {
             ...m,
             content,
             done: true,
-            ...(ev.aborted && { stopped: true, tools: stopOpenSteps(m.tools) }),
+            ...(ev.aborted && { stopped: true, tools: stopOpenSteps(m.tools), ...(getalregel && { getalregel }) }),
             // Stopped by the time limit, not by the stop button (#775): the reason stays with the message, with retry.
             ...(ev.timeout && { timeout: true, ...(typeof ev.stopreden === 'string' && { stopreden: ev.stopreden }) }),
             ...(ev.truncated && { truncated: true }),

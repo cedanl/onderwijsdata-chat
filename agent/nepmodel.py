@@ -18,6 +18,10 @@ Scenario's:
   "27." en "135"), zonder tools en zonder netwerk. De getalcontrole trekt dat antwoord in; in de correctieronde
   antwoordt het nepmodel zonder getal. Zo toetst tests/e2e/mock-llm.spec.js dat een ingetrokken getal nooit in beeld
   stond (#1254).
+- `traag`: antwoordt langzaam met twee getallen die de getalcontrole toetst (`TRAAG_GETAL` en een percentage) vooraan,
+  zonder tools en zonder netwerk. Zo is er tijd om tijdens het streamen op Stop te drukken: tests/e2e/mock-llm.spec.js
+  toetst dat die getallen dan "…" blijven, niet gecontroleerd (#1618). Wie niet stopt, ziet de controle het antwoord
+  intrekken: de getallen staan in geen data.
 
 Een rapportaanvraag (de toolset van agent/report.py, zonder search_catalog) krijgt in elk scenario een kort vast rapport.
 """
@@ -68,6 +72,12 @@ _VERZONNEN_ZIN = f"Een verzonnen getal van dit nepmodel: er zijn {VERZONNEN} stu
 _ZONDER_GETAL = "Dit nepmodel heeft geen data opgehaald en noemt daarom geen aantal."
 # De correctieronde begint met deze woorden (agent/controles.py, correctie).
 _CORRECTIE = "Controle van je antwoord"
+# Scenario traag: de getallen vooraan, daarna genoeg tekst zonder getal om rustig op Stop te drukken.
+TRAAG_GETAL = "27.135"
+_TRAAG_ZIN = f"Een traag antwoord van dit nepmodel: er zijn {TRAAG_GETAL} studenten, van wie 70,6% slaagt."
+_TRAAG_VERVOLG = " Dit nepmodel schrijft langzaam verder, zodat er tijd is om te stoppen." * 30
+# Pauze tussen de tekststukken van scenario traag: het hele antwoord duurt zo ruim twintig seconden.
+_TRAAG_PAUZE_S = 0.25
 # Pauze tussen de tekststukken van scenario verzonnen, zoals bij een echt model: zonder pauze komen alle stukken en de
 # intrekking in één frame binnen en tekent de browser de eerste versie nooit. Een vaste pauze, want de timing van het
 # streamen is hier wat de test meet (tests/e2e/mock-llm.spec.js, #1254).
@@ -198,6 +208,8 @@ def keuze(model: str, messages: list[dict], tools: list[dict] | None, tool_choic
     vraag = _tekst(messages[begin].get("content")) if begin >= 0 else ""
     if scen == "verzonnen":
         return {"tekst": f"{KOP} {_ZONDER_GETAL if vraag.startswith(_CORRECTIE) else _VERZONNEN_ZIN}"}
+    if scen == "traag":
+        return {"tekst": f"{KOP} {_ZONDER_GETAL if vraag.startswith(_CORRECTIE) else _TRAAG_ZIN + _TRAAG_VERVOLG}"}
     deze_beurt = _toolresultaten(messages[begin + 1 :])
     gedaan = {naam for naam, _ in deze_beurt}
     if scen == "default" and tool_choice != "none":
@@ -231,9 +243,10 @@ async def stroom(model: str, messages: list[dict], tools: list[dict] | None, too
         uitvoer = 10
     else:
         tekst = stap["tekst"]
+        pauze = {"verzonnen": _PAUZE_S, "traag": _TRAAG_PAUZE_S}.get(scenario(model), 0)
         for i in range(0, len(tekst), _STUK):
-            if i and scenario(model) == "verzonnen":
-                await asyncio.sleep(_PAUZE_S)
+            if i and pauze:
+                await asyncio.sleep(pauze)
             yield _stuk(model, Delta(content=tekst[i : i + _STUK]))
         yield _stuk(model, Delta(content=None), finish_reason="stop")
         uitvoer = max(1, len(tekst) // 4)

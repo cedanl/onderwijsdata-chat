@@ -192,6 +192,8 @@ export function Message({ msg, gesprekId = null, vraag = null, figures = null, v
   // Wat met elke export van dit antwoord meegaat (#1257): Uitgangspunt, "Niet meegeteld", "Bron en definitie", "Let op"
   // en de regel "Wat is gecontroleerd".
   const voorbehoud = voorbehoudRegels(msg)
+  // Getallen als "…" in een antwoord dat afbrak voor de controle: de regel eronder zegt waarom (#1385, #1618).
+  const verborgen = heeftVerborgenGetallen(msg)
   const dataExport = (
     <DataExport tools={msg.tools} citaties={msg.citaties} settled={settled} onHerhaal={herhaal || null} busy={busy}
       voorbehoud={voorbehoud} bewijsVan={msg} vraag={vraag} />
@@ -244,7 +246,20 @@ export function Message({ msg, gesprekId = null, vraag = null, figures = null, v
               {/* Gestopt, afgebroken of leeg (#1386): een statusregel, maar stil (aria-live="off"). Voorgelezen wordt hij door de
                   altijd aanwezige live-regio van de chat (ChatPage, lastAnswerText): een regel die met tekst en al verschijnt,
                   lezen niet alle schermlezers voor, en zo klinkt hij niet twee keer. */}
-              {msg.stopped && !msg.timeout && !msg.weggegaan && <div className="message-stopped" role="status" aria-live="off">{GESTOPT}</div>}
+              {msg.stopped && !msg.timeout && !msg.weggegaan && (
+                <div className="message-stopped" role="status" aria-live="off">
+                  {GESTOPT}
+                  {/* De stop kwam vóór de antwoordcontrole: de getallen staan als "…" (#1618). Zoals na een weggevallen
+                      verbinding zegt de regel waarom, met de knop die de vraag opnieuw stelt. */}
+                  {verborgen && <>{' '}<span className="message-niet-gecontroleerd">{AFGEBROKEN_GETALLEN}</span></>}
+                  {verborgen && herhaal && (
+                    <>
+                      {' '}
+                      <button type="button" className="message-continue" onClick={herhaal} disabled={busy}>Probeer opnieuw</button>
+                    </>
+                  )}
+                </div>
+              )}
               {/* De gebruiker ging zelf weg tijdens het antwoord (#772): geen "Verbinding verbroken". Wie terugkomt, kan de
                   vraag met één klik opnieuw stellen, zoals na een afgebroken antwoord. */}
               {msg.weggegaan && !msg.isError && (
@@ -261,7 +276,11 @@ export function Message({ msg, gesprekId = null, vraag = null, figures = null, v
               {/* De tijdsgrens stopte de vraag (#775): de reden blijft staan, met de knoppen hieronder. role="status":
                   ook wie wegkeek of een schermlezer gebruikt, hoort waarom. */}
               {msg.timeout && (
-                <div className="message-stopped" role="status">{msg.stopreden || 'De vraag is gestopt: de tijd was om.'}</div>
+                <div className="message-stopped" role="status">
+                  {msg.stopreden || 'De vraag is gestopt: de tijd was om.'}
+                  {/* Ook de tijdsgrens stopte vóór de controle (#1618); opnieuw proberen staat in de knoppen hieronder. */}
+                  {verborgen && <>{' '}<span className="message-niet-gecontroleerd">{AFGEBROKEN_GETALLEN}</span></>}
+                </div>
               )}
               {msg.truncated && (
                 <div className="message-stopped" role="status" aria-live="off">
@@ -282,7 +301,7 @@ export function Message({ msg, gesprekId = null, vraag = null, figures = null, v
                   {verbinding && herhaal ? 'Antwoord afgebroken — de verbinding is terug' : 'Verbinding verbroken — antwoord onvolledig'}
                   {/* De getallen staan als "…" en komen niet meer: de controle zag dit antwoord nooit (#1385). In dezelfde
                       statusregel, geen tweede live-regio; vóór de knop, die zegt wat er kan. */}
-                  {heeftVerborgenGetallen(msg) && <>{' '}<span className="message-niet-gecontroleerd">{AFGEBROKEN_GETALLEN}</span></>}
+                  {verborgen && <>{' '}<span className="message-niet-gecontroleerd">{AFGEBROKEN_GETALLEN}</span></>}
                   {/* Herstel bij de fout (#547, WCAG 3.3.3): de vraag ervoor opnieuw, zonder ander model. */}
                   {herhaal && (
                     <>

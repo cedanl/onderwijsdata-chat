@@ -180,6 +180,12 @@ export function voortbouwNotitie(item, items) {
   return vragen.length ? `Bouwt voort op “${vragen.map(kort).join('”, “')}”. Die bron blijft vermeld.` : null
 }
 
+// A turn whose last answer stopped before the server's check (stop button, time limit, dropped connection, #1618): its
+// data is there, but its answer was never checked. The server says so (`niet_gecontroleerd`); the line under the
+// question repeats it, so the user knows before choosing.
+export const NIET_GECONTROLEERD = 'Antwoord gestopt, niet gecontroleerd'
+export const controleNotitie = item => (item?.niet_gecontroleerd === true ? NIET_GECONTROLEERD : null)
+
 // The chart type of each figure (#996). The server sends the types that fit its data (`opties`, each with its Dutch
 // label), the type the chat drew (`soort`, the default) and the recommended type with its reason (`aanbevolen`). The
 // rules live on the server alone: this file only shows what it sent and sends back what differs from the chat.

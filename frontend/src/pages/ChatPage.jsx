@@ -53,6 +53,7 @@ import { formulierStatus } from '../formulierState'
 import { SEARCH_LIMIT, useConversationSearch } from '../hooks/useConversationSearch'
 import { platteTekst } from '../platteTekst'
 import { statusregel } from '../statusregel'
+import { AFGEBROKEN_GETALLEN, heeftVerborgenGetallen, nietGecontroleerd, zoalsGetoond } from '../getalWacht'
 import { welkomstSub } from '../functies'
 import { onderwijsdata, useBronnenLijst } from '../bronnenLijst'
 import { neemVoorgevuldeVraag, useVraagUitLink } from '../voorgevuldeVraag'
@@ -75,10 +76,13 @@ function lastAnswerIndex(messages) {
 // Een gestopt, afgebroken of leeg antwoord zegt dat ook (#1386): anders klonk de halve tekst als een klaar antwoord, en
 // een stop zonder tekst klonk als niets. Dezelfde zinnen als de statusregels onder het bericht (Message.jsx); die
 // regels zelf zwijgen, zodat het één keer wordt voorgelezen.
+// Een antwoord dat stopte vóór de controle, leest zijn getallen niet voor: zoals op het scherm "…", met de reden (#1618).
 function lastAnswerText(messages) {
   const last = messages.findLast(m => m.role !== 'assistant' || m.content || statusregel(m))
   if (last?.role !== 'assistant' || !last.done) return ''
-  return [last.content ? platteTekst(last.content) : '', statusregel(last)].filter(Boolean).join(' ')
+  const tekst = last.content && nietGecontroleerd(last) ? zoalsGetoond(last.content, last.getalregel ?? null) : last.content
+  const verborgen = statusregel(last) && heeftVerborgenGetallen(last) ? AFGEBROKEN_GETALLEN : ''
+  return [tekst ? platteTekst(tekst) : '', statusregel(last), verborgen].filter(Boolean).join(' ')
 }
 
 // Escape sluit de gesprekkenlade (#400). Stond de focus erin of op de knop, dan gaat hij terug naar de knop (#1383):

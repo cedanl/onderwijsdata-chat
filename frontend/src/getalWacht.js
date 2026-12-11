@@ -8,8 +8,9 @@
 // ongecontroleerd getal.
 
 export const WACHT_LABEL = 'getal wordt gecontroleerd'
-// Een antwoord dat afbrak voor message_end, kreeg de controle nooit: zijn getallen blijven "…", maar wachten niet meer
-// (geen aria-busy) en heten zo ook niet. De regel onder het bericht zegt waarom (AFGEBROKEN_GETALLEN).
+// Een antwoord dat afbrak voor de controle (verbinding weg, stopknop, tijdsgrens), kreeg die controle nooit: zijn
+// getallen blijven "…", maar wachten niet meer (geen aria-busy) en heten zo ook niet. De regel onder het bericht zegt
+// waarom (AFGEBROKEN_GETALLEN).
 export const NIET_GECONTROLEERD_LABEL = 'getal niet gecontroleerd'
 export const AFGEBROKEN_GETALLEN = 'Getallen niet getoond: dit antwoord is niet gecontroleerd.'
 export const WACHT_TEKEN = '…'
@@ -189,15 +190,19 @@ export function rehypeGetalWacht(regel, afgebroken = false) {
   return () => tree => vervang(tree, regel, false, afgebroken)
 }
 
-// Wacht dit bericht nog op de controle? Tijdens het streamen, en een antwoord dat afbrak voor message_end: dat
-// heeft de controle nooit gezien.
+// Brak dit antwoord af voor de controle? Een weggevallen verbinding (`interrupted`, #1385), de stopknop of weggaan
+// (`stopped`) en de tijdsgrens (`timeout`, #1618): de server sloot het dan af zonder antwoordcontrole (agent/run.py).
+const brakAf = msg => !!(msg.interrupted || msg.stopped || msg.timeout)
+
+// Wacht dit bericht nog op de controle? Tijdens het streamen, en een antwoord dat afbrak voor de controle: dat heeft
+// de controle nooit gezien. Een gewoon klaar antwoord niet.
 export function wachtOpControle(msg) {
-  return msg?.role === 'assistant' && (!msg.done || !!msg.interrupted)
+  return msg?.role === 'assistant' && (!msg.done || brakAf(msg))
 }
 
 // Brak dit antwoord af voor de controle? Dan wachten zijn getallen niet meer: ze komen niet.
 export function nietGecontroleerd(msg) {
-  return wachtOpControle(msg) && !!msg.interrupted
+  return wachtOpControle(msg) && brakAf(msg)
 }
 
 // Staat er in dit afgebroken antwoord een getal als "…"? Dan zegt de melding eronder waarom (#1385).

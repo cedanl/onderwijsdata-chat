@@ -54,6 +54,10 @@ na heropenen alleen een antwoord met een rij in `beurtbewijs` (`beurtbewijs.is_e
 `eerdere_antwoorden`); een afgebroken antwoord niet. Tabeltekst van de client telt nooit: de server leest de tabel zelf
 uit de sessie (`vaste_tabellen`), de client stuurt alleen ids. Een gekozen tabel trekt haar beurt mee, zoals een figuur;
 het rapport neemt hoogstens `MAX_TABELLEN` tabellen over, en pas na een eigen controle van elke cel (agent/report.py).
+
+**Niet gecontroleerd** (#1618): stopte het laatste antwoord van een beurt vóór de controle (stopknop, tijdsgrens,
+verbinding weg), dan blijft de beurt in de checklist, want haar data is er, maar met `niet_gecontroleerd`. De app zegt
+dat bij de vraag; de gebruiker kiest zelf of die data in het rapport komt.
 """
 
 from __future__ import annotations
@@ -128,8 +132,9 @@ def beurten_met_data(session: dict) -> list[dict]:
     uit code). `figuren` zijn de figuren van die beurt als `{id, titel, beurten, soort, opties, aanbevolen}`, in de
     volgorde waarin ze ontstonden; `beurten` zijn de gesorteerde nummers van de beurten van al haar keys, haar eigen
     beurt inbegrepen (#1045); de rest is het grafiektype (`figuursoort.velden`, #996). `tabellen` zijn de tabellen uit
-    het antwoord van die beurt als `{id, kop}` (#1535, zie boven). Leeg als het gesprek geen beurten met data heeft, of
-    als niet elke key bij een beurt te plaatsen is.
+    het antwoord van die beurt als `{id, kop}` (#1535, zie boven). `niet_gecontroleerd` (alleen als het zo is) zegt dat
+    het laatste antwoord van die beurt afbrak vóór de controle (#1618). Leeg als het gesprek geen beurten met data
+    heeft, of als niet elke key bij een beurt te plaatsen is.
     """
     nummers = _vraagnummers(session)
     per_beurt: dict[int, list[str]] = {}
@@ -148,6 +153,7 @@ def beurten_met_data(session: dict) -> list[dict]:
             )
     zonder_tabel = _bewijs_zonder_tabel(session) if nummers else {}
     tabellen = _tabellen_per_beurt(session) if nummers else {}
+    afgebroken = _afgebroken_beurten(session) if nummers else set()
     vragen = gebruikersvragen(session)
     return [
         {
@@ -164,6 +170,7 @@ def beurten_met_data(session: dict) -> list[dict]:
             ),
             "figuren": figuren.get(nummer, []),
             "tabellen": [{"id": t.id, "kop": _kop(t.kop)} for t in tabellen.get(nummer, [])],
+            **({"niet_gecontroleerd": True} if nummer in afgebroken else {}),
         }
         for nummer in sorted({*per_beurt, *zonder_tabel})
     ]
@@ -276,6 +283,25 @@ def _tabellen_per_beurt(session: dict) -> dict[int, list[ChatTabel]]:
             kenmerk = hashlib.sha256(markdown.encode("utf-8", errors="replace")).hexdigest()[:10]
             lijst.append(ChatTabel(f"t{beurt}-{len(lijst) + 1}-{kenmerk}", beurt, tabel.kop, tabel.rijen, markdown))
     return per_beurt
+
+
+def _afgebroken_beurten(session: dict) -> set[int]:
+    """De beurten (de oorspronkelijke vraag) waarvan het laatste antwoord afbrak vóór de controle (#1618).
+
+    Stopknop, tijdsgrens of een weggevallen verbinding: de geschiedenis houdt dan de afbreekmarkering
+    (`history.afgebroken_beurt`), live en na heropenen. Een gewoon antwoord daarna in dezelfde beurt (na een formulier)
+    telt weer als gecontroleerd."""
+    wortels = oorspronkelijke_vragen(session)
+    laatste: dict[int, str] = {}
+    nummer = 0
+    for bericht in session.get("messages") or []:
+        if is_vraag(bericht):
+            nummer += 1
+            continue
+        tekst = bericht.get("content")
+        if bericht.get("role") == "assistant" and isinstance(tekst, str) and tekst.strip() and nummer in wortels:
+            laatste[wortels[nummer]] = tekst
+    return {beurt for beurt, tekst in laatste.items() if AFGEBROKEN in tekst}
 
 
 def _kop(kop: tuple[str, ...]) -> str:
