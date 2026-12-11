@@ -38,6 +38,7 @@ from tools import instelling, store
 
 run_module = importlib.import_module("agent.run")
 _VRAAG = "Wat is het rendement van onze instelling?"
+_ROCVA = {"instelling": "ROC van Amsterdam"}
 
 
 @pytest.fixture(autouse=True)
@@ -79,8 +80,9 @@ def test_de_termijn_kent_alleen_4_5_en_7_jaar():
 
 
 def test_een_mbo_profiel_vraagt_de_diplomas_na_3_jaar_per_eerstejaars_aanbevolen_en_de_periode():
-    """#1336: de rendementsvraag aan het mbo beveelt de maat van het dashboard aan, niet meer het diplomaresultaat."""
-    kaarten = profielvragen(_VRAAG, {"domein": "MBO"})
+    """#1336: de rendementsvraag aan het mbo beveelt de maat van het dashboard aan, niet meer het diplomaresultaat; die
+    maat telt per instelling, dus alleen met een mbo-instelling in het profiel (#1597)."""
+    kaarten = profielvragen(_VRAAG, {"instelling": "ROC van Amsterdam"})
     assert kaarten is not None
     assert [k.slot for k in kaarten] == ["diploma_mbo", "periode"]
     mbo = _kaart(kaarten, "diploma_mbo")
@@ -358,7 +360,10 @@ def test_de_route_laadt_de_cohorttabel_van_het_formulier(vraag, settings, tabel)
 
 def test_zonder_termijn_geen_rendementsroute():
     assert formulierroute.route(f"{_VRAAG} Diploma's: {AANTAL}", {}) is None
-    assert formulierroute.route(f"Wat is het rendement? Diploma's: {RENDEMENT_MBO}", {}) is None
+    # Een mbo-maat zonder instelling krijgt een eigen route (#1597), maar geen cohorttabel.
+    route = formulierroute.route(f"Wat is het rendement? Diploma's: {RENDEMENT_MBO}", {})
+    assert route is None or route.bron not in diplomas.COHORTEN
+    assert formulierroute.route(f"Wat is het rendement? Diploma's: {RENDEMENT_MBO}", _ROCVA) is None
 
 
 def test_het_uitgangspunt_noemt_wo_starters_als_83282ned_op_wo_filterde():
@@ -461,3 +466,173 @@ def test_het_uitgangspunt_staat_er_na_de_cohorttabel_met_de_instelling_in_het_pr
     )
     assert regel is not None and regel.startswith(KOP)
     assert "ho-rendement: landelijk, starters in het hbo, ook associate degree (CBS 83286NED)" in regel
+
+
+# ── De sector in de vraag gaat voor die van het profiel ───────────────────────
+# Live: profiel Hogeschool van Amsterdam, "Wat is het rendement in het wo?": de termijnopties noemden 83282NED (hbo en wo
+# samen), en per run kwam er een ander getal.
+
+
+@pytest.mark.parametrize(
+    ("vraag", "settings", "tabel"),
+    [
+        ("Wat is het rendement in het wo?", _HVA, "83285NED"),
+        ("Wat is het rendement in het hbo?", {"instelling": "Universiteit Leiden"}, "83286NED"),
+        ("Wat is het rendement in het wo?", {"domein": "hbo"}, "83285NED"),
+        ("Wat is het rendement bij de Universiteit Leiden?", _HVA, "83285NED"),
+        # Zonder sector in de vraag beslist het profiel nog.
+        (_VRAAG, _HVA, "83286NED"),
+        (_VRAAG, {"domein": "wo"}, "83285NED"),
+        # Beide in de vraag: hbo en wo samen, ook met een profiel.
+        ("Wat is het rendement in het hbo en het wo?", _HVA, "83282NED"),
+    ],
+)
+def test_de_sector_in_de_vraag_gaat_voor_het_profiel(vraag, settings, tabel):
+    ctx = Context(vraag, settings)
+    assert diplomas.cohorttabel(ctx) == tabel
+    assert all(f"CBS-cohorttabel {tabel}" in o["beschrijving"] for o in diplomas._termijn_opties(ctx))
+    termijn = _kaart(profielvragen(vraag, settings), "termijn")
+    assert all(f"CBS-cohorttabel {tabel}" in o["beschrijving"] for o in termijn.opties)
+    route = formulierroute.route(f"{vraag} Termijn: {RENDEMENT_5}", settings)
+    assert route is not None and route.bron == tabel
+
+
+def test_een_filter_op_de_startsoort_in_query_data_geeft_dezelfde_populatie_als_in_de_lading():
+    """Een lading van 83282NED zonder filter, daarna `query_data` op de wo-starters: het Uitgangspunt noemt de
+    wo-starters, zoals bij een filter in de lading zelf."""
+    from tools.query import query_data
+
+    sleutel = "cbs:83282NED:qd1"
+    meta = store.KeyMeta(
+        bron="cbs",
+        dataset="83282NED",
+        laad=("get_cbs_data", {"dataset_id": "83282NED", "filters": {"$filter": "trim(Peilmoment) eq 'A041748'"}}),
+    )
+    store.put(
+        sleutel,
+        pd.DataFrame(
+            {
+                "OnderwijssoortStartjaar": ["T001072", "A025294", "A025297"],
+                "Startjaar": ["2018", "2018", "2018"],
+                "TotaalGediplomeerden_10": [61.0, 52.0, 79.0],
+            }
+        ),
+        meta,
+    )
+    geladen = [("get_cbs_data", json.dumps({"data_key": sleutel}))]
+    assert uitgangspunt_delen(_WO_GEKOZEN, geladen) == [
+        "ho-rendement: landelijk, starters in het ho, hbo en wo samen (CBS 83282NED)"
+    ]
+
+    for filters in ({"OnderwijssoortStartjaar": "A025297"}, {"OnderwijssoortStartjaar__in": ["A025297"]}):
+        resultaat = query_data(sleutel, filters=filters)
+        afgeleid = json.loads(resultaat)["data_key"]
+        assert diplomas._startsoort(afgeleid) == "wo"
+        assert diplomas._populatie("83282NED", afgeleid) == "starters in het wo"
+        stappen = [*geladen, ("query_data", resultaat)]
+        assert uitgangspunt_delen(_WO_GEKOZEN, stappen) == [
+            "ho-rendement: landelijk, starters in het wo (CBS 83282NED)"
+        ]
+
+    # Een selectie die de kolom weglaat, houdt de populatie van haar filter.
+    resultaat = query_data(sleutel, filters={"OnderwijssoortStartjaar": "A025294"}, columns=["TotaalGediplomeerden_10"])
+    assert diplomas._startsoort(json.loads(resultaat)["data_key"]) == "hbo"
+    # Hbo en wo samen gefilterd: geen één soort.
+    resultaat = query_data(sleutel, filters={"OnderwijssoortStartjaar__in": ["A025294", "A025297"]})
+    assert diplomas._startsoort(json.loads(resultaat)["data_key"]) is None
+
+
+# ── Een mbo-rendement zonder instelling ───────────────────────────────────────
+# Live: leeg profiel, "Wat is het rendement van onze instelling?", Mbo: aanbevolen stond "Diploma's na 3 jaar per
+# eerstejaars" (per instelling), en het antwoord vroeg daarna welke instelling.
+
+
+@pytest.mark.parametrize("settings", [{}, {"domein": "mbo"}, _HVA])
+def test_zonder_mbo_instelling_is_de_maat_per_eerstejaars_niet_de_aanbeveling(settings):
+    kaarten = profielvragen(_VRAAG, settings)
+    assert kaarten is not None
+    mbo = _kaart(kaarten, "diploma_mbo") if "diploma_mbo" in [k.slot for k in kaarten] else None
+    if mbo is not None:
+        assert _aanbevolen(mbo) != RENDEMENT_MBO, settings
+        assert "aantal" not in _aanbevolen(mbo).lower(), settings
+    assert diplomas._aanbeveling_mbo(Context(_VRAAG, settings)) != RENDEMENT_MBO
+    assert diplomas._aanbeveling_mbo(Context("Wat is het rendement in het mbo?", settings)) != RENDEMENT_MBO
+
+
+@pytest.mark.parametrize(
+    ("vraag", "settings"),
+    [
+        (_VRAAG, _ROCVA),
+        ("Wat is het rendement van ROC van Amsterdam?", {}),
+        ("Wat is het rendement in het mbo?", _ROCVA),
+    ],
+)
+def test_met_een_mbo_instelling_blijft_de_maat_per_eerstejaars_de_aanbeveling(vraag, settings):
+    mbo = _kaart(profielvragen(vraag, settings), "diploma_mbo")
+    assert _aanbevolen(mbo) == RENDEMENT_MBO
+
+
+@pytest.mark.parametrize("keuze", [DIPLOMARESULTAAT, RENDEMENT_MBO])
+def test_een_maat_per_instelling_zonder_instelling_geeft_een_landelijk_getal_en_geen_wedervraag(keuze):
+    gekozen = f"{_VRAAG} Onderwijs: {MBO}\nDiploma's: {keuze}\nPeriode: Laatste beschikbare jaar"
+    for settings in ({}, {"domein": "mbo"}, _HVA):
+        route = formulierroute.route(gekozen, settings)
+        assert route is not None, settings
+        assert route.bron == "85356NED" and route.tools == ("get_cbs_data",)
+        assert "landelijk" in route.stuurtekst and "85356NED" in route.stuurtekst
+        assert "Vraag niet welke instelling" in route.stuurtekst
+        assert route.zonder_tools == {"get_rendement_mbo", "get_mbo_indicatoren"}
+    # Met een mbo-instelling in het profiel of de vraag loopt de maat per instelling gewoon.
+    assert formulierroute.route(gekozen, _ROCVA) is None
+    assert formulierroute.route(f"{gekozen} ROC van Amsterdam", {}) is None
+
+
+def test_na_een_maat_per_instelling_zonder_instelling_krijgt_de_beurt_de_route():
+    berichten = [
+        {"role": "user", "content": _VRAAG},
+        {"role": "assistant", "content": ""},
+        {
+            "role": "user",
+            "content": f"Onderwijs: {MBO}\nDiploma's: {DIPLOMARESULTAAT}\nPeriode: Laatste beschikbare jaar",
+        },
+    ]
+    sessie = {"clarify_rondes": 1, "clarify_keuzes": [MBO, DIPLOMARESULTAAT, "Laatste beschikbare jaar"]}
+    meegegeven = _run(berichten, sessie)
+    assert "get_mbo_indicatoren" not in _toolnamen(meegegeven)
+    assert "get_rendement_mbo" not in _toolnamen(meegegeven)
+    beurt = meegegeven["system"][0]["content"][-1]["text"]
+    assert "85356NED" in beurt and "Vraag niet welke instelling" in beurt
+
+
+# ── Een vergelijking per opleiding uit de Studiekeuzedatabase: geen termijn ───
+# Live: "Zet de bachelor Psychologie aan alle universiteiten naast elkaar: …" kreeg de CBS-termijnvraag, en de eerste
+# zin ging over het landelijke rendement in plaats van over Psychologie per universiteit.
+
+_PSYCHOLOGIE = (
+    "Zet de bachelor Psychologie aan alle universiteiten naast elkaar: NSE-oordeel, doorstroom naar jaar 2 en "
+    "diplomarendement."
+)
+
+
+@pytest.mark.parametrize(
+    "vraag",
+    [
+        _PSYCHOLOGIE,
+        "Wat is het diplomarendement van de bachelor Psychologie in Leiden?",
+        "Vergelijk het NSE-oordeel en het rendement van B Rechtsgeleerdheid bij de universiteiten.",
+        "Wat is het diplomarendement van Psychologie volgens de Studiekeuzedatabase?",
+    ],
+)
+def test_een_vergelijking_per_opleiding_vraagt_geen_termijn(vraag):
+    kaarten = profielvragen(vraag, {})
+    assert kaarten is not None and "termijn" not in [k.slot for k in kaarten], vraag
+    assert "termijn" not in sleutels(vraag), vraag
+    assert "termijn" not in sleutels(vraag, _HVA), vraag
+
+
+@pytest.mark.parametrize(
+    "vraag",
+    ["Wat is het rendement in het wo?", "Wat is het rendement van de universiteiten?", _VRAAG],
+)
+def test_een_rendementsvraag_zonder_opleiding_houdt_de_termijn(vraag):
+    assert "termijn" in sleutels(vraag), vraag

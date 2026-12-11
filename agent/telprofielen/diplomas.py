@@ -14,7 +14,9 @@ komen uit de bronnen zelf, en elke optie hieronder is aan een dimensie van die b
 - **Ho, aantal diploma's in dat jaar**: DUO p04hogdipl per instelling (kolom `DIPLOMAJAAR`) of CBS 85424NED landelijk.
 - **Ho, rendement na 4, 5 of 7 jaar**: de CBS-cohorten van starters in het ho: 83282NED voor hbo en wo samen,
   83286NED voor het hbo (ook associate degree) en 83285NED voor het wo (met de dimensie `Studiefase startjaar`). Welke
-  tabel, en dus welke populatie, volgt uit de sector in de vraag; de beschrijving van de optie noemt haar. `Peilmoment` loopt van 1 tot en met 9 jaar na de start, `Startjaar` is elk tweede
+  tabel, en dus welke populatie, volgt uit de sector in de vraag, en pas als de vraag geen hbo of wo noemt uit het
+  profiel ("rendement in het wo" is 83285NED, ook met een hogeschool in het profiel); de beschrijving van de optie
+  noemt haar. `Peilmoment` loopt van 1 tot en met 9 jaar na de start, `Startjaar` is elk tweede
   jaar (2008 tot en met 2022). Alleen landelijk: DUO volgt geen studenten (docs/dashboards.md), dus er is geen
   rendement per instelling, en een rendementsvraag krijgt geen vraag naar de regio.
 - **Termijn**: een rendementsvraag aan het ho krijgt de termijn als eigen vraag (na 4, 5 of 7 jaar; 5 aanbevolen).
@@ -28,7 +30,11 @@ komen uit de bronnen zelf, en elke optie hieronder is aan een dimensie van die b
   (`get_rendement_mbo`): per cohort eerstejaars de mbo-diploma's die de instelling drie jaar later uitreikte, gedeeld
   door de eerstejaars van dat cohort, naast het regiogemiddelde (DUO, instromende en gediplomeerde mbo-studenten). Een
   ruwe verhouding, geen cohortrendement (DUO volgt geen studenten), en niet het diplomaresultaat van verlaters. Bij een
-  rendementsvraag aan het mbo is dit de aanbevolen optie.
+  rendementsvraag aan het mbo is dit de aanbevolen optie, als de vraag of het profiel een mbo-instelling noemt. Zonder
+  instelling geeft geen maat per instelling een getal: dan is het diplomaresultaat de aanbeveling (niet het aantal,
+  dat is geen rendement), en na een keuze voor een maat per instelling geeft de beurt het landelijke aantal
+  mbo-diploma's van CBS 85356NED en zegt ze dat de maat er per instelling is, zonder te vragen welke instelling
+  (agent/formulierroute.py).
 - **Soort diploma, ho**: de dimensie `Diplomasoort` van CBS 85424NED (associate degree, bachelor, master) en
   `SOORT_DIPLOMA` in DUO.
 - **Mbo-niveau**: de dimensie `Niveau` van CBS 85356NED (niveau 2, 3 en 4; ook entree, die staat bij "Anders").
@@ -42,9 +48,14 @@ rendement per instelling is, zonder te vragen of het dat moet ophalen (#1570).
 
 Na de keuze noemt de Uitgangspunt-regel wat het cijfer is (`uitgangspunt_delen`, agent/uitgangspunt.py): bij het ho
 landelijk en de populatie van de selectie die de beurt laadde (alleen als ze een cohorttabel laadde; filterde de lading
-van 83282NED op de onderwijssoort van het startjaar, dan die starters, #1569), bij het mbo dat het diplomaresultaat geen
+van 83282NED, of daarna `query_data`, op de onderwijssoort van het startjaar, dan die starters, #1569), bij het mbo dat het diplomaresultaat geen
 rendement van starters is, of dat de diploma's na 3 jaar per eerstejaars per instelling zijn en geen cohortrendement
 (alleen als de beurt `get_rendement_mbo` laadde).
+
+Een vraag per opleiding (`per_opleiding`: het NSE-oordeel, de doorstroom naar jaar 2, de Studiekeuzedatabase, één
+opleiding bij alle aanbieders, of een rendement van een opleiding met naam, "de bachelor Psychologie") krijgt geen
+formulier van dit profiel: het diplomarendement per opleiding komt uit de Studiekeuzedatabase (`get_studiekeuze`), en
+een CBS-termijn, een sector of een periode hoort daar niet bij.
 
 Bewust niet als optie, uit de bijlage:
 
@@ -61,13 +72,15 @@ Bewust niet als optie, uit de bijlage:
 
 from __future__ import annotations
 
+import json
 import re
 
-from tools import store
+from tools import instelling, store
+from tools.canoniek import parse_filter_key
 from tools.schemas import TOOL_GET_RENDEMENT_MBO
 
-from ..selectie import laadkey, stapkeys
-from .bepaald import HO, MBO, periode, regio, sector, typen
+from ..selectie import bladeren, keten, laadkey, stapkeys
+from .bepaald import HO, MBO, instellingtypen, periode, regio, sector, typen, vraagtypen
 from .motor import Context, Dimensie, Profiel
 from .opties import PERIODE, regio_van_studenten
 
@@ -94,6 +107,16 @@ MBO_MAAT = re.compile(
 _DIPLOMARESULTAAT = re.compile(r"\b(diplomaresultaat|jaarresultaat)\b", re.IGNORECASE)
 _SOORT = re.compile(r"\b(bachelor\w*|master\w*|associate degree|ad-\w+|doctoraal)\b", re.IGNORECASE)
 _NIVEAU = re.compile(r"\b(niveau ?[1-4]|entree\w*|mbo ?[1-4])\b", re.IGNORECASE)
+# Een vraag die de Studiekeuzedatabase beantwoordt: haar cijfers per opleiding (NSE-oordeel, doorstroom naar jaar 2), de
+# databank zelf, of één opleiding bij alle aanbieders. "Naast elkaar" of "alle universiteiten" alleen niet: "zet het
+# rendement van hbo en wo naast elkaar" is de CBS-cohorttabel.
+_STUDIEKEUZE = re.compile(
+    r"\b(?:nse\b|nse-\w+|nationale studentenenqu[eê]te|doorstroom naar (?:jaar 2|het tweede jaar)|studiekeuze\w*|"
+    r"lcsk|alle aanbieders|aan alle (?:universiteiten|hogescholen))",
+    re.IGNORECASE,
+)
+# Een opleiding met haar naam: "de bachelor Psychologie", "master Rechten", "de opleiding Geneeskunde", "B Informatica".
+_OPLEIDING = re.compile(r"(?<!\w)(?:B|M|Ad) [A-Z]|\b(?:[Bb]achelor|[Mm]aster|[Oo]pleiding)(?:opleiding)? [A-Z]\w")
 # Een termijn die de vraag noemt: "na 5 jaar", "binnen vijf jaar".
 _TERMIJN = re.compile(r"\b(?:na|binnen) (\d+|een|twee|drie|vier|vijf|zes|zeven|acht|negen|tien) jaar\b", re.IGNORECASE)
 
@@ -177,20 +200,55 @@ def _definitie_mbo(ctx: Context) -> str | None:
     return "" if _DIPLOMARESULTAAT.search(ctx.vraag) or _aantal_gevraagd(ctx) else None
 
 
+def met_mbo_instelling(ctx: Context) -> bool:
+    """Noemt de vraag of het profiel een instelling waarvoor de mbo-maten per instelling een getal geven? Een
+    mbo-instelling uit het register, of een instelling die het register niet kent (geen gok over haar sector); een
+    hogeschool of universiteit niet."""
+    soorten = instellingtypen(ctx)
+    if soorten:
+        return "mbo" in soorten
+    return bool(instelling.genoemde_namen(ctx.vraag) or str(ctx.settings.get("instelling") or "").strip())
+
+
 def _aanbeveling_mbo(ctx: Context) -> str | None:
-    return RENDEMENT_MBO if _rendement_gevraagd(ctx) else None
+    """Een rendementsvraag aan het mbo: de diploma's na 3 jaar per eerstejaars, maar alleen met een mbo-instelling in de
+    vraag of het profiel. Zonder instelling geeft geen van de maten per instelling een getal; dan is het
+    diplomaresultaat de aanbeveling (geen aantal: dat is geen rendement), en na die keuze geeft de beurt een landelijk
+    getal (agent/formulierroute.py) in plaats van een wedervraag."""
+    if not _rendement_gevraagd(ctx):
+        return None
+    return RENDEMENT_MBO if met_mbo_instelling(ctx) else DIPLOMARESULTAAT
+
+
+def per_opleiding(ctx: Context) -> bool:
+    """Vraagt de vraag de cijfers van een opleiding of zet ze opleidingen of aanbieders naast elkaar (NSE-oordeel,
+    doorstroom naar jaar 2, "alle universiteiten")? Dat beantwoordt de Studiekeuzedatabase (`get_studiekeuze`), met
+    het diplomarendement per opleiding; een CBS-termijn of een sector hoort daar niet bij. Een opleiding met naam
+    telt alleen bij een rendement: het aantal diploma's van een opleiding is DUO, met de vragen van dit profiel."""
+    return bool(_STUDIEKEUZE.search(ctx.vraag) or (_OPLEIDING.search(ctx.vraag) and _rendement_gevraagd(ctx)))
 
 
 def _sector(ctx: Context) -> str | None:
     """De mbo-maat in de vraag bestaat alleen voor het mbo: zonder sectorwoord, instelling of profiel ligt het onderwijs
-    daarop vast (#1465)."""
+    daarop vast (#1465). Een vraag per opleiding legt het onderwijs vast zonder optie: de vragen die bij één sector
+    horen (de termijn, de mbo-definitie) vallen dan weg."""
+    if per_opleiding(ctx):
+        return ""
     gelezen = sector(ctx)
     return MBO if gelezen is None and MBO_MAAT.search(ctx.vraag) else gelezen
 
 
+def _periode(ctx: Context) -> str | None:
+    """Een vraag per opleiding krijgt geen formulier van dit profiel, dus ook geen periodevraag."""
+    return "" if per_opleiding(ctx) else periode(ctx)
+
+
 def _regio(ctx: Context) -> str | None:
-    """Een rendement legt de regio vast: het ho-rendement is landelijk, het diplomaresultaat per instelling."""
-    return "" if _rendement_gevraagd(ctx) or _DIPLOMARESULTAAT.search(ctx.vraag) else regio(ctx)
+    """Een rendement legt de regio vast: het ho-rendement is landelijk, het diplomaresultaat per instelling, een vraag
+    per opleiding per aanbieder."""
+    if _rendement_gevraagd(ctx) or _DIPLOMARESULTAAT.search(ctx.vraag) or per_opleiding(ctx):
+        return ""
+    return regio(ctx)
 
 
 def _soort(ctx: Context) -> str | None:
@@ -210,14 +268,25 @@ _DIPLOMA_HO_AANTAL = {
 }
 
 
+def ho_sectoren_in_vraag(ctx: Context) -> set[str]:
+    """Het hbo en het wo die de vraag zelf noemt: een sectorwoord of een genoemde instelling; zonder het profiel."""
+    uit = vraagtypen(ctx) & {"hbo", "wo"}
+    if _HBO.search(ctx.vraag):
+        uit.add("hbo")
+    if _WO.search(ctx.vraag):
+        uit.add("wo")
+    return uit
+
+
 def cohorttabel(ctx: Context) -> str:
-    """De CBS-cohorttabel die bij de sector in de vraag past: hbo of wo alleen, anders hbo en wo samen (#1368)."""
-    soorten = typen(ctx)
-    hbo = bool(_HBO.search(ctx.vraag)) or "hbo" in soorten
-    wo = bool(_WO.search(ctx.vraag)) or "wo" in soorten
-    if hbo and not wo:
+    """De CBS-cohorttabel die bij de sector past: hbo of wo alleen, anders hbo en wo samen (#1368).
+
+    De sector in de vraag gaat voor die van het profiel: "rendement in het wo" is 83285NED, ook met een hogeschool in
+    het profiel. Pas als de vraag geen hbo of wo noemt, beslist het profiel (de instelling of het domein)."""
+    soorten = ho_sectoren_in_vraag(ctx) or typen(ctx) & {"hbo", "wo"}
+    if soorten == {"hbo"}:
         return "83286NED"
-    return "83285NED" if wo and not hbo else "83282NED"
+    return "83285NED" if soorten == {"wo"} else "83282NED"
 
 
 def _rendement(label: str, jaren: int, aanbevolen: bool = False, tabel: str = "83282NED") -> dict:
@@ -252,33 +321,77 @@ def _termijn_opties(ctx: Context) -> tuple[dict, ...]:
 # De onderwijssoort van het startjaar in 83282NED (hbo en wo samen): een selectie op één soort telt alleen die starters
 # (#1569). Dezelfde codes als de sector in de andere ho-tabellen van CBS (tools/maten.py, SECTORCODES_CBS).
 _STARTSOORT = {"A025294": "hbo", "A025297": "wo"}
+# De kolom met de codes, niet haar `_label`-kolom (tools/cbs.py).
+_STARTSOORT_KOLOM = re.compile(r"\w*onderwijssoort\w*(?<!_label)", re.IGNORECASE)
 _STARTSOORT_FILTER = re.compile(r"trim\((\w*onderwijssoort\w*)\)\s+eq\s+'(\w+)'", re.IGNORECASE)
 
 
-def _startsoort(key: str) -> str | None:
-    """De onderwijssoort van het startjaar (hbo of wo) waarop de lading van `key` filterde; None zonder zo'n filter, of
-    met meer dan één soort. Uit de laadaanroep in de store (`KeyMeta.laad`), niet uit de modeltekst."""
-    known = store.meta(key)
-    filters = known.laad[1].get("filters") if known is not None and known.laad else None
-    tekst = filters.get("$filter") if isinstance(filters, dict) else filters
-    if not isinstance(tekst, str):
+def _soorten_in_data(key: str) -> set[str | None] | None:
+    """De soorten van het startjaar in de rijen van `key` (None voor een code die geen soort is, zoals het totaal);
+    None als de selectie die kolom niet heeft."""
+    df = store.get(key)
+    kolom = next(
+        (k for k in getattr(df, "columns", ()) if isinstance(k, str) and _STARTSOORT_KOLOM.fullmatch(k)),
+        None,
+    )
+    if kolom is None or df is None:
         return None
-    soorten = {_STARTSOORT.get(m.group(2).upper()) for m in _STARTSOORT_FILTER.finditer(tekst)}
-    return soorten.pop() if len(soorten) == 1 and None not in soorten else None
+    return {_STARTSOORT.get(str(v).strip().upper()) for v in df[kolom].dropna().unique()}
+
+
+def _soorten_in_filter(known: store.KeyMeta) -> set[str | None] | None:
+    """De soorten waarop één stap filterde: de laadaanroep (`laad`, een OData-filter) of een selectie van
+    `query_data` (`stap`, haar filters zoals het model ze gaf); None als die stap niet op de soort filterde."""
+    if known.laad:
+        filters = known.laad[1].get("filters")
+        tekst = filters.get("$filter") if isinstance(filters, dict) else filters
+        codes = [m.group(2) for m in _STARTSOORT_FILTER.finditer(tekst)] if isinstance(tekst, str) else []
+    else:
+        codes = []
+        for kolom, waarden in _stapfilters(known.stap).items():
+            naam, op = parse_filter_key(kolom)
+            if _STARTSOORT_KOLOM.fullmatch(naam) and op in ("eq", "in"):
+                codes += [str(w) for w in (waarden if isinstance(waarden, list) else [waarden])]
+    return {_STARTSOORT.get(c.strip().upper()) for c in codes} or None
+
+
+def _stapfilters(stap: str | None) -> dict:
+    """De filters van een selectie uit haar `stap` ("filters {…}; kolommen […]", tools/query.py)."""
+    if not stap or not stap.startswith("filters "):
+        return {}
+    try:
+        filters, _ = json.JSONDecoder().raw_decode(stap.removeprefix("filters "))
+    except ValueError:
+        return {}
+    return filters if isinstance(filters, dict) else {}
+
+
+def _startsoort(key: str) -> str | None:
+    """De onderwijssoort van het startjaar (hbo of wo) van de selectie `key`; None als ze meer dan één soort (of het
+    totaal) telt, of als dat niet vast te stellen is. Uit de store, niet uit de modeltekst: de rijen van de selectie
+    als die de kolom nog heeft, anders het filter van de dichtstbijzijnde stap in haar keten die op de soort filterde,
+    in de lading (`KeyMeta.laad`) of in `query_data` (`KeyMeta.stap`). Een filter in `query_data` geeft zo dezelfde
+    populatie als een filter in de lading."""
+    soorten = _soorten_in_data(key)
+    if soorten is None:
+        metas = (store.meta(k) for k in keten(key))
+        soorten = next((s for m in metas if m is not None and (s := _soorten_in_filter(m)) is not None), None)
+    return soorten.pop() if soorten and len(soorten) == 1 and None not in soorten else None
 
 
 def _populatie(tabel: str, key: str) -> str:
-    """Wie er starten in de geladen selectie: die van de tabel, of de soort waarop 83282NED filterde (#1569)."""
+    """Wie er starten in de selectie `key`: die van de tabel, of de soort waarop 83282NED filterde (#1569)."""
     if tabel == "83282NED" and (soort := _startsoort(key)):
         return f"starters in het {soort}"
     return COHORTEN[tabel][0]
 
 
 def _geladen_cohorten(steps: list[tuple[str, str]]) -> list[tuple[str, str]]:
-    """De CBS-cohorttabellen waarop de toolstappen rusten, met de populatie van hun selectie, in volgorde: de laadkey
-    "cbs:<tabel>[:…]" van elke key."""
-    laadkeys = (laadkey(k) for _, result in steps for k in stapkeys(result) if k.startswith("cbs:"))
-    paren = ((key.split(":")[1], key) for key in dict.fromkeys(laadkeys))
+    """De CBS-cohorttabellen waarop de toolstappen rusten, met de populatie van hun selectie, in volgorde. Per selectie
+    (een key waar in deze beurt geen andere key van is afgeleid) de tabel van haar laadkey "cbs:<tabel>[:…]": laadde de
+    beurt 83282NED en filterde `query_data` daarna op de wo-starters, dan telt die selectie, niet de hele lading."""
+    keys = [k for _, result in steps for k in stapkeys(result) if laadkey(k).startswith("cbs:")]
+    paren = ((laadkey(key).split(":")[1], key) for key in bladeren(keys))
     return list(dict.fromkeys((t, _populatie(t, key)) for t, key in paren if t in COHORTEN))
 
 
@@ -389,7 +502,7 @@ DIPLOMAS = Profiel(
             _niveau,
             alleen_bij=("sector", MBO),
         ),
-        Dimensie("periode", "Periode", "Welk jaar?", _PERIODE, periode),
+        Dimensie("periode", "Periode", "Welk jaar?", _PERIODE, _periode),
         Dimensie(
             "regio",
             "Regio",
