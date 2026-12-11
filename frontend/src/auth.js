@@ -96,6 +96,28 @@ export async function refreshAuthToken(token) {
   }
 }
 
+// Eén verversingstimer voor de hele app: een nieuwe start ruimt de vorige op.
+export const REFRESH_RETRY_MS = 60 * 1000
+const REFRESH_MARGIN_MS = 5 * 60 * 1000
+let refreshTimer = null
+
+export function stopTokenRefresh() {
+  if (refreshTimer) clearTimeout(refreshTimer)
+  refreshTimer = null
+}
+
+export function startTokenRefresh(token) {
+  stopTokenRefresh()
+  const expiresAt = tokenExpiresAt(token)
+  if (!expiresAt || expiresAt <= Date.now()) return
+  // Refresh 5 minutes before expiration
+  const refreshIn = Math.max(REFRESH_RETRY_MS, expiresAt - Date.now() - REFRESH_MARGIN_MS)
+  refreshTimer = setTimeout(async () => {
+    const result = await refreshAuthToken(token)
+    if (result) startTokenRefresh(result.newToken)
+  }, refreshIn)
+}
+
 // A refused WebSocket handshake reaches the browser as a bare close 1006, the same as a
 // network outage. Ask the server: only an explicit 401 ends the session (#480). The session
 // endpoint exists with and without OIDC and returns no user data (#499).

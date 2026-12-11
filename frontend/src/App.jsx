@@ -11,7 +11,7 @@ import ZoekPalet from './components/ZoekPalet'
 import { useZoekSneltoets } from './hooks/useZoekSneltoets'
 import { rondAfVoorUitloggen, wachtOpOpslag } from './gesprekOpslag'
 import { verstuurWachtrij } from './verwijderWachtrij'
-import { fetchAuthStatus, getToken, clearToken, onSessionEnded, consumeTokenFromUrl, getStoredUserInfo, fetchUserInfo, bewaardeSessieNaam, refreshAuthToken, tokenExpiresAt, logout } from './auth'
+import { fetchAuthStatus, getToken, clearToken, onSessionEnded, consumeTokenFromUrl, getStoredUserInfo, fetchUserInfo, bewaardeSessieNaam, startTokenRefresh, stopTokenRefresh, logout } from './auth'
 import { zetTermijnen } from './termijnen'
 import { zetBronnenLijst } from './bronnenLijst'
 import { matchKnownInstelling, instellingType } from './instellingenMatch'
@@ -50,20 +50,6 @@ export default function App() {
       </RunBewaking>
     </BrowserRouter>
   )
-}
-
-let _tokenRefreshTimer = null
-
-function startTokenRefreshTimer(token) {
-  const expiresAt = tokenExpiresAt(token)
-  if (!expiresAt || expiresAt <= Date.now()) return
-  // Refresh 5 minutes before expiration
-  const refreshIn = Math.max(60000, expiresAt - Date.now() - 5 * 60 * 1000)
-  if (_tokenRefreshTimer) clearTimeout(_tokenRefreshTimer)
-  _tokenRefreshTimer = setTimeout(async () => {
-    const result = await refreshAuthToken(token)
-    if (result) startTokenRefreshTimer(result.newToken)
-  }, refreshIn)
 }
 
 function AppShell() {
@@ -105,7 +91,7 @@ function AppShell() {
 
   // Logout and a session the server ended (#480) leave the same state behind.
   const resetSession = useCallback(() => {
-    if (_tokenRefreshTimer) clearTimeout(_tokenRefreshTimer)
+    stopTokenRefresh()
     clearLocalSessionData()
     wisPwaCaches()
     // The profile belongs to whoever logged out; on a shared device the next person starts fresh.
@@ -154,7 +140,7 @@ function AppShell() {
             setUserInfo(userInfo)
             setUser(userInfo.name || userInfo.username)
             // Start token refresh timer (refresh 5 min before expiration)
-            startTokenRefreshTimer(token)
+            startTokenRefresh(token)
           } else {
             // Geen OIDC ingesteld (het endpoint bestaat niet) of de server faalde
             // Fallback to localStorage if available
