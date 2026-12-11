@@ -179,6 +179,7 @@ def _beurt(
     monkeypatch, messages: list[dict], session: dict, rondes: list[StreamResult], keuzes: list[str] | None = None
 ) -> tuple[str, list[dict]]:
     """Eén beurt door `run`: een nieuwe vraag, of met `keuzes` het antwoord op het formulier van de vorige beurt."""
+
     async def fake_completion(*a, **k):
         return object()
 
