@@ -140,3 +140,70 @@ describe('onderzoeksvraagVoorstel met de checklist (#1522)', () => {
     expect(onderzoeksvraagVoorstel(gesprek, [{ beurt: 1, vraag: kort }, { beurt: 2, vraag: VACATURES }], [1, 2])).toBe(lang)
   })
 })
+
+// #1628: met één aangevinkte beurt kwam het voorstel uit het laatste antwoord van het hele gesprek, ook als dat bij een
+// beurt hoorde die niet in de checklist stond (een vervolgvraag zonder eigen data). Nu komt het uit de aangevinkte
+// beurt zelf: de regel "Onderzoeksvraag:" uit haar eigen antwoord, anders haar vraag.
+describe('onderzoeksvraagVoorstel volgt de aangevinkte beurten (#1628)', () => {
+  const V1 = 'Hoeveel mbo-studenten volgen techniek bij ROC van Twente?'
+  const R1 = 'Hoeveel mbo-studenten volgen een technische opleiding bij ROC van Twente, per jaar?'
+  const V2 = 'En hoeveel daarvan zijn vrouw?'
+  const R2 = 'Hoeveel vrouwelijke mbo-studenten volgen techniek bij ROC van Twente?'
+  const gesprek = [
+    vraag(V1),
+    antwoord(`**Onderzoeksvraag:** ${R1}\n\nHet zijn er ruim 4.000.`),
+    vraag(V2),
+    antwoord(`**Onderzoeksvraag:** ${R2}\n\nOngeveer een op de tien.`),
+  ]
+
+  it('één aangevinkte beurt: de regel uit haar eigen antwoord, niet uit een later antwoord buiten de checklist', () => {
+    expect(onderzoeksvraagVoorstel(gesprek, [{ beurt: 1 }], [1])).toBe(R1)
+    expect(onderzoeksvraagVoorstel(gesprek, [{ beurt: 1, vraag: V1 }], [1])).toBe(R1)
+  })
+
+  it('zonder regel in haar antwoord haar vraag', () => {
+    const zonder = [vraag(V1), antwoord('Het zijn er ruim 4.000.'), vraag(V2), antwoord(`**Onderzoeksvraag:** ${R2}`)]
+    expect(onderzoeksvraagVoorstel(zonder, [{ beurt: 1, vraag: V1 }], [1])).toBe(V1)
+    expect(onderzoeksvraagVoorstel(zonder, [{ beurt: 1 }], [1])).toBe(V1)
+  })
+
+  it('een gestopt antwoord van die beurt telt niet: dan haar vraag', () => {
+    const gestopt = [vraag(V1), antwoord(`**Onderzoeksvraag:** ${R1}`, { stopped: true }), vraag(V2), antwoord(`**Onderzoeksvraag:** ${R2}`)]
+    expect(onderzoeksvraagVoorstel(gestopt, [{ beurt: 1, vraag: V1 }], [1])).toBe(V1)
+  })
+
+  it('een formulierantwoord hoort bij de beurt van de vraag ervoor', () => {
+    const metFormulier = [
+      vraag(V1),
+      { role: 'assistant', content: 'Welke telling?', done: true, formulier: { id: 'f1' } },
+      { role: 'user', content: 'Telling: Personen', done: true, formulierAntwoord: { telling: 'Personen' }, formulierId: 'f1' },
+      antwoord(`**Onderzoeksvraag:** ${R1}`),
+      vraag(V2),
+      antwoord(`**Onderzoeksvraag:** ${R2}`),
+    ]
+    expect(onderzoeksvraagVoorstel(metFormulier, [{ beurt: 1, vraag: V1 }], [1])).toBe(R1)
+  })
+
+  it('met aan = null blijft het #751: de regel uit het laatste antwoord', () => {
+    expect(onderzoeksvraagVoorstel(gesprek, [{ beurt: 1, vraag: V1 }], null)).toBe(R2)
+    expect(onderzoeksvraagVoorstel(gesprek)).toBe(R2)
+  })
+
+  it('volgt het aan- en uitvinken (#1522)', () => {
+    const items = [{ beurt: 1, vraag: V1 }, { beurt: 2, vraag: V2 }]
+    expect(onderzoeksvraagVoorstel(gesprek, items, [1, 2])).toBe(V1)
+    expect(onderzoeksvraagVoorstel(gesprek, items, [1])).toBe(R1)
+    expect(onderzoeksvraagVoorstel(gesprek, items, [2])).toBe(R2)
+    expect(onderzoeksvraagVoorstel(gesprek, items, [1, 2])).toBe(V1)
+    // Bouwt de tweede beurt voort op de eerste, dan haar regel: de vraag zoals het gesprek hem verfijnde (#733).
+    const keten = [items[0], { ...items[1], bouwt_voort_op: [1] }]
+    expect(onderzoeksvraagVoorstel(gesprek, keten, [1, 2])).toBe(R2)
+    expect(onderzoeksvraagVoorstel(gesprek, keten, [1])).toBe(R1)
+  })
+
+  it('een vernauwing die niet verder komt dan de aangevinkte beurten: de regel van de laatste aangevinkte', () => {
+    const drie = [...gesprek, vraag('Kun je de kleuren aanpassen?'), antwoord('**Onderzoeksvraag:** Iets heel anders')]
+    const keten = [{ beurt: 1, vraag: V1 }, { beurt: 2, vraag: V2, bouwt_voort_op: [1] }]
+    expect(onderzoeksvraagVoorstel(drie, keten, [1, 2])).toBe(R2)
+  })
+})
