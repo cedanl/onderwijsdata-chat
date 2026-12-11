@@ -133,10 +133,11 @@ systeemprompt en de toolmeldingen in code sturen scopevragen daarheen. Na het an
 model door met aannames die het noemt. Het antwoord op het formulier is één verzoek voor de berichtlimiet; "Wijzig"
 vervangt het zolang er geen nieuwe vraag is.
 
-**De beurt na het formulier volgt de keuze** (`agent/formulierroute.py`, #1568, #1569, #1570). Legt een keuze een bron
-vast, dan stuurt code het model daarheen, niet alleen de prompt: een beurtinstructie noemt de bron en de tool, een
-`get_cbs_data` naar een andere tabel loopt niet (het model krijgt de reden als toolresultaat), en tools die niet bij de
-keuze horen, staan niet in de toolset van die beurt.
+**De beurt na het formulier volgt de keuze** (`agent/formulierroute.py`). Legt een keuze een bron vast, dan stuurt
+code het model daarheen, niet alleen de prompt: zonder die sturing koos het model per run zelf een tabel, ook een die
+de keuze uitsloot. Een beurtinstructie noemt de bron en de tool, een `get_cbs_data` naar een andere tabel loopt niet
+(het model krijgt de reden als toolresultaat), en tools die niet bij de keuze horen, staan niet in de toolset van die
+beurt.
 
 | Keuze | Bron van het hoofdgetal | Geweigerd in die beurt |
 |---|---|---|
@@ -1501,7 +1502,7 @@ Het maximum is het grootste aantal schooljaren van de data die bij deze vraag ge
 `beschikbare_schooljaren`); zonder geladen data toetst code de periode niet. De systeemprompt zegt het model hetzelfde:
 geen langere periode dan `beschikbare_schooljaren`.
 
-**Een vraag voor één sector staat alleen in beeld na die keuze** (#1571). Zegt een vraag in haar tekst, kop of opties
+**Een vraag voor één sector staat alleen in beeld na die keuze.** Zegt een vraag in haar tekst, kop of opties
 dat ze maar bij één sector hoort ("Welke definitie bedoel je (alleen mbo)?", "(bij mbo)", "alleen voor het hbo"), en
 staat er in hetzelfde formulier een sectorvraag, dan moet ze `alleen_bij` hebben op die sectorvraag met de optie van die
 sector; anders keurt code het formulier af, met in de melding welke vraag en welke optie. Zonder sectorvraag in het
