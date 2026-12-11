@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react'
+import { memo, useCallback, useMemo, useRef } from 'react'
 import Plot from './LazyPlot'
 import KaartTerugval from './KaartTerugval'
 import WaardenTabel from './WaardenTabel'
@@ -39,7 +39,25 @@ export const PlotlyFigure = memo(function PlotlyFigure({ figureJson, label, voor
   const [wrapRef, width] = useElementWidth(WIDTH_STEP)
   // De afrondingsnoot als tekstregel onder de grafiek, niet in de figuur (#651).
   const { figure, noot } = useMemo(() => scheidNoot(leesFiguur(figureJson)), [figureJson])
+  const isMap = Boolean(figure && isMapFigure(figure))
+  const kaart = useKaartStatus(isMap)
   const layout = useMemo(() => figure && chatFigureLayout(figure, dark, width), [figure, dark, width])
+  // De eigen hoogte van de layout, gelezen vóór Plotly het object krijgt (#1649). Plotly.Plots.resize (bij het monteren
+  // en bij elke maatwisseling) doet `delete gd.layout.height`, en gd.layout is dit object zelf: een volgende render las
+  // dan geen hoogte meer en viel terug op 340 px, met over elkaar lopende namen. 0: de figuur heeft geen eigen hoogte.
+  const hoogte = useMemo(() => figureHeight(layout, 0), [layout])
+  // Na zo'n resize zet Plotly de figuur op de hoogte van haar kader (de stijl hieronder); de hoogte gaat ook terug in
+  // gd.layout, zodat de layout die Plotly houdt blijft zeggen wat de grafiek is.
+  const gdRef = useRef(null)
+  const { onInitialized: kaartGetekend } = kaart
+  const onInitialized = useCallback((fig, gd) => {
+    gdRef.current = gd
+    kaartGetekend(fig, gd)
+  }, [kaartGetekend])
+  const onRelayout = useCallback(() => {
+    const gd = gdRef.current
+    if (hoogte > 0 && gd?.layout === layout && gd.layout.height == null) gd.layout.height = hoogte
+  }, [layout, hoogte])
   // Minder waardelabels op een lijn op een telefoon (#1382); de figuur zelf (CSV, waardentabel) blijft heel.
   const data = useMemo(() => figure && chatFigureData(figure, width), [figure, width])
   // Op de regels zelf, niet op de array: die is bij elke render van het bericht nieuw. Elke regel is één tekstregel.
@@ -52,8 +70,6 @@ export const PlotlyFigure = memo(function PlotlyFigure({ figureJson, label, voor
   const csvProblem = useMemo(() => figure && figureCsvProblem(figure), [figure])
   const beschrijving = useMemo(() => figure && figuurBeschrijving(figure), [figure])
   const tabel = useMemo(() => figuurTabel(figure), [figure])
-  const isMap = Boolean(figure && isMapFigure(figure))
-  const kaart = useKaartStatus(isMap)
   if (!figure) return null
   // Een kaart die niet getekend is, heet niet "Kaart aangemaakt" (#632): de melding en de tabel nemen haar plaats in.
   const kaartMislukt = isMap && kaart.status === 'mislukt'
@@ -87,9 +103,10 @@ export const PlotlyFigure = memo(function PlotlyFigure({ figureJson, label, voor
           layout={layout}
           config={PLOT_CONFIG}
           useResizeHandler
-          onInitialized={kaart.onInitialized}
+          onInitialized={onInitialized}
+          onRelayout={onRelayout}
           onError={kaart.onError}
-          style={{ width: '100%', height: isMap ? KAART_HOOGTE : figureHeight(layout, 340) }}
+          style={{ width: '100%', height: isMap ? KAART_HOOGTE : hoogte || 340 }}
         />
       </div>
       {noot && <p className="figuur-noot">{noot}</p>}
