@@ -68,7 +68,10 @@ routes; het model slaat een stap over die niet nodig is.
 
 Open slots herkent de app zelf, vóór het model de vraag ziet (`agent/vaste_vragen.py`):
 - een telling bij een plaats die in meer dan één instellingsnaam uit het register zit ("Hoeveel studenten heeft
-  Utrecht?"): een vraag met de instellingen uit het register en de woonplaats als opties;
+  Utrecht?"): een vraag met de instellingen uit het register en de woonplaats als opties. Gaat de vraag over
+  opleidingen in die plaats (numerus fixus, toelating, tevredenheid; geen telling van studenten), dan is de eerste
+  optie "Opleidingen met een vestiging in <plaats> (alle instellingen)", het plaatsfilter van `get_studiekeuze`, naast
+  de instellingen, zonder de woonplaats;
 - een kort thema zonder maat ("arbeidsmarkt"): een vraag met de catalogusrecords die `search_catalog` bovenaan zet,
   mits elke term raakt. Herkent een telvraagprofiel het thema ("studiesucces"), dan vervalt deze maatvraag: het
   profiel vraagt de maat zelf, en een catalogusrecord ernaast zou zijn vragen tegenspreken. Heeft het profiel van de
@@ -853,14 +856,18 @@ Opleidingen van hogescholen en universiteiten uit de Studiekeuzedatabase van het
 playground); zonder sleutel staat de tool niet in de toolset en geeft de dispatch "Onbekende tool".
 - **Route:** `onderwijsbronnen.skdb` haalt de dagexport op (één ZIP met alle tabellen); één lading per 24 uur
   (`core/actualiteit.py`). De instelling wordt een BRIN-code via de export of het register; een opleiding een
-  CROHO-code, een studiecode of een naamfilter. Bij `opleidingen` en `vergelijking` wordt een naam de studiecode van de
+  CROHO-code, een studiecode of een naamfilter. In elke weergave wordt een naam de studiecode van de
   landelijke studie waar hij bij hoort (`skdb.studies_bij_naam`): de naam past op woordbegin bij de naam van een
-  opleiding in de selectie of bij de naam van de studie, en de studie heeft een opleiding in de selectie. Zo doen alle
+  opleiding in de selectie of bij de naam van de studie, en de studie heeft een opleiding in de selectie; de weergaven
+  per studie (`studie`, doorstroom) vinden daarnaast een studie zonder opleiding op haar eigen naam. Exact (gelijk aan
+  de naam van de studie of van een opleiding van die studie) gaat voor, maar alleen als het één studie is. Zo doen alle
   aanbieders mee, ook als een instelling de opleiding anders noemt ("Verpleegkunde" en "Opleiding tot
   Verpleegkundige", studiecode 34560); `opleiding_opgelost` in het resultaat noemt de studie en hoeveel rijen op de naam
   alleen pasten van het totaal. Past de naam bij meer studies, dan volgt dezelfde keuzemelding als bij `studie`; hoort
   hij bij geen studie (een opleiding zonder studiecode), dan blijft het naamfilter. Passen er meer instellingen of
-  studies, dan noemt de melding ze en kiest de gebruiker.
+  studies, dan noemt de melding ze en kiest de gebruiker. Geeft een naam 0 rijen terwijl hij bij landelijke studies
+  hoort, dan noemt het resultaat die in `studies_bij_naam`, met de zin dat de opleiding bestaat en alleen deze selectie
+  niets gaf.
 - **Weergaven:**
   - `opleidingen`: per opleiding van een instelling en per vorm het NSE-oordeel met `nse_respondenten` en
     `nse_oordeel_landelijk` (dezelfde studie en vorm over alle instellingen, van LCSK), `doorstroom_jaar2_pct`,
@@ -925,11 +932,11 @@ playground); zonder sleutel staat de tool niet in de toolset en geeft de dispatc
 |-----------|------|-------------|
 | `weergave` | enum, optioneel | `opleidingen` (standaard), `studie`, `toelating`, `numerus_fixus`, `doorstroom_mbo_hbo`, `doorstroom_bachelor_master`, `vergelijking` |
 | `instelling` | string, optioneel | Naam, afkorting of BRIN-code van een hogeschool of universiteit |
-| `opleiding` | string, optioneel | Naam of CROHO-code; een naam zoekt op woordbegin (`ict` vindt `HBO-ICT`, niet `Conflict`) en wordt bij `opleidingen` de landelijke studie waar hij bij hoort; bij `studie`, `vergelijking` en de doorstroom de naam of studiecode van de landelijke studie |
+| `opleiding` | string, optioneel | Naam, CROHO-code of studiecode; een naam zoekt op woordbegin (`ict` vindt `HBO-ICT`, niet `Conflict`) en wordt in elke weergave de landelijke studie waar hij bij hoort |
 | `soort_ho` | enum, optioneel | `hbo` of `wo` |
 | `graad` | enum, optioneel | `bachelor`, `master` of `associate degree` |
 | `vorm` | enum, optioneel | `voltijd`, `deeltijd` of `duaal`; weglaten geeft elke vorm een eigen rij |
-| `plaats` | string, optioneel | Plaats van het bezoekadres |
+| `plaats` | string, optioneel | Bij `opleidingen`: plaats van het bezoekadres, alle instellingen met een vestiging daar; de keuze "Opleidingen met een vestiging in <plaats> (alle instellingen)" van de plaatskaart wordt dit filter |
 | `mbo_opleiding` | string, optioneel | Bij `doorstroom_mbo_hbo`: naam (op woordbegin) of beroep_id van de mbo-4-opleiding |
 | `alleen_numerus_fixus` | boolean, optioneel | Bij `opleidingen`: alleen opleidingen met een numerus fixus |
 | `sorteer` | enum, optioneel | Bij `opleidingen`: `naam` (standaard) of aflopend op `oordeel` of `doorstroom_jaar2` |
@@ -1380,6 +1387,12 @@ Maakt een interactieve Plotly-grafiek.
 knopen zijn de unieke herkomsten en bestemmingen, elk van groot naar klein; een rij met aantal 0 of leeg tekent geen
 stroom, en het toolbericht zegt hoeveel rijen dat waren. Boven 40 knopen komt er geen figuur, maar een melding om te
 filteren of te groeperen. De hover toont het aantal, en bij een herkomst met meer stromen het aandeel van die stroom.
+
+**Volgorde van staven.** Een staafgrafiek over één meetwaarde staat aflopend op waarde; een categorie met 0 of zonder
+waarde staat dan niet in de grafiek maar in het toolbericht. Categorieën met een eigen volgorde (jaren,
+leeftijdsgroepen) en gegroepeerde staven blijven zoals ze zijn. Een tabel van de Studiekeuzedatabase, of een selectie
+daarop, is geen ranglijst (art. 5 van de voorwaarden van LCSK): de staven houden de volgorde van de rijen, een rij
+zonder waarde is een lege staaf, en het toolbericht noemt haar en zegt dat de grafiek niet op waarde staat.
 
 **Eerlijke grafiekregels.** Elke figuur gaat na het tekenen door `tools/grafiekregels.py`: staven hebben nul op
 de waardeas, er is geen tweede y-as op één plotvlak, een lijn met een as die niet bij 0 begint draagt dat in de

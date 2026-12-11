@@ -786,22 +786,41 @@ doet de code, en het model neemt de getallen letterlijk over.
   van de landelijke studie waar hij bij hoort: de naam past op woordbegin bij de naam van een opleiding in de selectie
   of bij de naam van de studie. Zo komen alle aanbieders van die studie in de uitkomst, ook als een instelling haar
   opleiding anders noemt ("Verpleegkunde" en "Opleiding tot Verpleegkundige" zijn beide studiecode 34560), en zegt de
-  uitkomst hoeveel rijen op de naam alleen pasten van het totaal. Een opleiding zonder studiecode blijft vindbaar op
-  haar eigen naam. Passen er meer instellingen of landelijke studies bij een naam, dan kiest de gebruiker; de app gokt
-  niet. Zonder instelling,
+  uitkomst hoeveel rijen op de naam alleen pasten van het totaal. Die regel geldt in elke weergave: `opleidingen`,
+  `vergelijking`, `numerus_fixus`, `toelating`, `studie` en de twee doorstroomweergaven. In `numerus_fixus` komen zo
+  de rijen van elke opleiding van de studie, ook als de instelling haar opleiding met loting anders noemt of er een
+  eigen CROHO-code voor heeft. De weergaven per studie (`studie` en doorstroom) vinden daarnaast een studie zonder
+  opleiding in de export op haar eigen naam. Een naam is exact als hij gelijk is aan de naam van de studie of van een
+  opleiding van die studie: past hij zo bij één studie, dan is het die; "Fysiotherapie" is de naam van een hbo-master
+  en van de hbo-bachelors van "Opleiding tot Fysiotherapeut", en geeft dus de keuze. Een opleiding zonder studiecode
+  blijft vindbaar op haar eigen naam. Passen er meer instellingen of landelijke studies bij een naam, dan kiest de
+  gebruiker; de app gokt niet. Geeft een weergave op een naam 0 rijen terwijl die naam bij landelijke studies hoort,
+  dan noemt de uitkomst die studies (`studies_bij_naam`) en zegt ze dat de opleiding bestaat: alleen deze weergave
+  met deze selectie geeft niets. Zonder instelling,
   opleiding, plaats of numerus fixus geeft de weergave `opleidingen` geen lijst (te veel om zinnig te tonen). Er wordt
   geen opleiding weggelaten om haar cijfers, en er wordt niets geschat of aangevuld.
+- **Plaats:** het filter `plaats` van de weergave `opleidingen` kiest de opleidingen met een vestiging (bezoekadres)
+  in die plaats, van alle instellingen; met "alleen met numerus fixus" zijn dat de opleidingen met een numerus fixus
+  in de plaats. Vraagt iemand naar opleidingen in een plaats die ook in instellingsnamen staat ("Welke
+  hbo-opleidingen in Rotterdam hebben een numerus fixus?"), dan biedt de plaatskaart van de chat als eerste optie
+  "Opleidingen met een vestiging in Rotterdam (alle instellingen)", naast de instellingen met de plaats in hun naam.
+  Die keuze gaat als plaatsfilter naar de tool. Een telling van studenten in een plaats houdt de kaart met instelling
+  of woonplaats.
 - **Volgorde:** standaard alfabetisch op instelling, opleiding, plaats en vorm: geen rangorde. Alleen als de vraag
   erom vraagt, sorteert de tool aflopend op één cijfer: het NSE-oordeel of de doorstroom naar jaar 2. Opleidingen
   zonder dat cijfer komen achteraan, gelijke waarden op naam. Elke rangorde krijgt het vaste voorbehoud dat het een
   rangorde op één cijfer is en geen oordeel over de kwaliteit van een opleiding. Alleen bij een rangorde op het
   NSE-oordeel hoort het aantal respondenten erbij; bij doorstroom en rendement niet, want `nse_respondenten` is het
   aantal antwoorden op de enquête en zegt niets over de omvang van het cohort of de zekerheid van die cijfers. De app
-  maakt geen samengestelde score en geen top-lijst over meer cijfers.
+  maakt geen samengestelde score en geen top-lijst over meer cijfers. Een staafgrafiek (`create_plot`) van een tabel
+  van de Studiekeuzedatabase, of van een selectie daarop, houdt de volgorde van de rijen: op naam, of de rangorde waar
+  de vraag om vroeg. De grafiek sorteert niet zelf op waarde en laat geen rij weg; een rij zonder waarde is een lege
+  staaf, en de uitkomst noemt haar. Bij andere bronnen staat een staafgrafiek over één cijfer wel aflopend.
 - **Vergelijking:** de weergave `vergelijking` zet alle aanbieders van één landelijke studie onder elkaar, op naam:
   per opleiding en vorm de eigen waarde (NSE-oordeel, doorstroom naar jaar 2, diplomarendement) naast de landelijke
   waarde van LCSK en het aantal aanbieders in die vorm. Geen rang, geen top-lijst en geen gemiddelde van de rijen; de
-  uitkomst noemt de studiecode en telt per vorm hoeveel aanbieders elk cijfer hebben.
+  uitkomst noemt de studiecode en telt per vorm hoeveel aanbieders elk cijfer hebben. Een staafgrafiek ervan staat
+  ook op naam, zoals de tabel.
 - **Geen eigen rangorde van het taalmodel:** de systeemprompt verbiedt een eigen rangorde, top-lijst of gemiddelde op
   deze cijfers. Rekent het model toch in `run_analysis` op een tabel van de Studiekeuzedatabase een rangorde, top-lijst
   of gemiddelde uit, dan zet de app een vaste melding bij het resultaat dat het geen rangorde mag presenteren en de
