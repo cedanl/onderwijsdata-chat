@@ -23,6 +23,11 @@ wat de app erover kan laden (tools/maten.py); een optie die geen bron onderschei
   weg en zegt de beschrijving van elke definitie of ze per instelling telt.
 
 Het formulier voor "Hoeveel instroom?" is zo: onderwijs, definitie, periode en regio (hoogstens vier tegelijk).
+
+Na de keuze volgt de beurt de definitie in code, niet alleen in de prompt (agent/formulierroute.py, #1568): na
+"Eerstejaars ho" komt het getal uit DUO p02ho1ejrs, per instelling met `get_maat` eerstejaars_ho, landelijk of per
+provincie opgeteld uit het DUO-bestand van hbo en wo (`get_maat` telt alleen per instelling); CBS 85422NED en 85421NED
+laadt die beurt niet, want die tellen ook wie aan een master begint. Na "Ook masters" blijft het CBS 85422NED.
 """
 
 from __future__ import annotations

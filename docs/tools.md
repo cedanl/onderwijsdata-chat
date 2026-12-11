@@ -96,8 +96,9 @@ Open slots herkent de app zelf, vóór het model de vraag ziet (`agent/vaste_vra
   inschrijvingen; een vraag met ingestroomd of eerstejaars is instroom; onderwijs, personen of inschrijvingen, opleidingsvorm,
   leerweg, periode, regio), **diploma's en rendement** (ho of mbo, aantal of rendement, soort diploma of mbo-niveau;
   een rendementsvraag aan het ho vraagt de termijn, na 4, 5 of 7 jaar: het rendement landelijk uit een CBS-cohorttabel
-  die bij de sector in de vraag past (hbo, wo, of hbo en wo samen), en de Uitgangspunt-regel noemt de populatie van
-  de tabel die geladen is, alleen als er een geladen is; aan het mbo zijn de diploma's na 3 jaar per eerstejaars
+  die bij de sector in de vraag past (hbo, wo, of hbo en wo samen); de beurt na de keuze laadt die tabel (zie "De beurt
+  na het formulier volgt de keuze" hieronder), en de Uitgangspunt-regel noemt de populatie van de selectie die geladen
+  is, alleen als er een geladen is; aan het mbo zijn de diploma's na 3 jaar per eerstejaars
   aanbevolen, de maat van het dashboard Mijn instelling per instelling (`get_rendement_mbo`, een ruwe verhouding,
   geen cohortrendement), met het diplomaresultaat van verlaters (`get_mbo_indicatoren`, geen rendement van starters)
   als andere optie; "na 5 jaar" in de vraag legt de termijn vast, niet het jaar; slagen, studiesucces,
@@ -131,6 +132,24 @@ met de halt-tool `formulier_voorleggen` (één tot vier vragen, zie [formulier_v
 systeemprompt en de toolmeldingen in code sturen scopevragen daarheen. Na het antwoord is de tool weg en gaat het
 model door met aannames die het noemt. Het antwoord op het formulier is één verzoek voor de berichtlimiet; "Wijzig"
 vervangt het zolang er geen nieuwe vraag is.
+
+**De beurt na het formulier volgt de keuze** (`agent/formulierroute.py`, #1568, #1569, #1570). Legt een keuze een bron
+vast, dan stuurt code het model daarheen, niet alleen de prompt: een beurtinstructie noemt de bron en de tool, een
+`get_cbs_data` naar een andere tabel loopt niet (het model krijgt de reden als toolresultaat), en tools die niet bij de
+keuze horen, staan niet in de toolset van die beurt.
+
+| Keuze | Bron van het hoofdgetal | Geweigerd in die beurt |
+|---|---|---|
+| "Eerstejaars ho", per instelling (gekozen, of de ho-instelling in de vraag of het profiel) | DUO p02ho1ejrs, `get_maat` eerstejaars_ho met de instelling | CBS 85422NED en 85421NED (die tellen ook wie aan een master begint) |
+| "Eerstejaars ho", landelijk of per provincie | DUO p02ho1ejrs, `get_duo_data` per sector en `query_data` opgeteld per STUDIEJAAR (`get_maat` eerstejaars_ho telt alleen per instelling) | CBS 85422NED en 85421NED |
+| "Ook masters" | CBS 85422NED, bachelor en master naast elkaar | niets |
+| Een termijn bij het ho-rendement ("Rendement na 5 jaar") | de CBS-cohorttabel van het formulier (`cohorttabel`): 83286NED bij hbo, 83285NED bij wo, 83282NED bij hbo en wo samen | de andere twee cohorttabellen; `get_rendement_mbo` en `get_mbo_indicatoren` staan niet in de toolset |
+
+Bij het ho-rendement met een instelling in de vraag of het profiel zegt de instructie: geef het landelijke cijfer uit
+die tabel, zeg in één zin dat er geen rendement per instelling is, en vraag niet of het cijfer opgehaald moet worden
+(een vraag krijgt één formulier, ook van het model niet een tweede ronde). De Uitgangspunt-regel noemt de populatie van
+de selectie: filterde een lading van 83282NED op de onderwijssoort van het startjaar (wo-starters), dan "starters in het
+wo (CBS 83282NED)", niet "hbo en wo samen".
 
 **De plankaart, alleen met Geavanceerd.** Gaat de vraag over twee of meer bronnen die het model koppelt of naast
 elkaar zet (route 3), dan legt het na het zoeken en controleren, vóór het eerste laden, het plan voor met de halt-tool
@@ -1449,7 +1468,7 @@ stelt; een opgeslagen gesprek met een kaart van de vroegere losse verduidelijkin
 
 | Parameter | Type | Beschrijving |
 |-----------|------|-------------|
-| `vragen` | array | 1-4 vragen, elk met `vraag` (string), `opties` (2-4 keuzes met `label`, optioneel `beschrijving`, en `aanbevolen`), optioneel `kop` (korte naam) en `meerdere` (vinkjes) |
+| `vragen` | array | 1-4 vragen, elk met `vraag` (string), `opties` (2-4 keuzes met `label`, optioneel `beschrijving`, en `aanbevolen`), optioneel `kop` (korte naam), `meerdere` (vinkjes) en `alleen_bij` (`{vraag, optie}`: het nummer van een eerdere vraag en het label van een van haar opties; de vraag staat pas in beeld na die keuze) |
 
 **Wanneer.** Alleen zolang de vraag nog geen formulier had, uit code of van het model: na een formulier uit code of na
 het antwoord op een modelformulier staat de tool niet in de toolset, en keurt code een aanroep af. Een vraag krijgt zo
@@ -1481,6 +1500,14 @@ jaren" bij data met vijf schooljaren), keurt code af met het maximum in de meldi
 Het maximum is het grootste aantal schooljaren van de data die bij deze vraag geladen is (de jaren achter
 `beschikbare_schooljaren`); zonder geladen data toetst code de periode niet. De systeemprompt zegt het model hetzelfde:
 geen langere periode dan `beschikbare_schooljaren`.
+
+**Een vraag voor één sector staat alleen in beeld na die keuze** (#1571). Zegt een vraag in haar tekst, kop of opties
+dat ze maar bij één sector hoort ("Welke definitie bedoel je (alleen mbo)?", "(bij mbo)", "alleen voor het hbo"), en
+staat er in hetzelfde formulier een sectorvraag, dan moet ze `alleen_bij` hebben op die sectorvraag met de optie van die
+sector; anders keurt code het formulier af, met in de melding welke vraag en welke optie. Zonder sectorvraag in het
+formulier toetst code dit niet: dan staat de sector al vast. `alleen_bij` noemt een eerdere vraag (haar nummer) die zelf
+geen `alleen_bij` heeft, en een van haar opties; een ander nummer of een onbekende optie keurt code af. "Per
+mbo-instelling" of "bij mbo-instellingen" zegt niet dat de vraag alleen bij het mbo hoort.
 
 **"Anders" komt van code.** Het model levert geen optie "Anders" (ook niet "Iets anders" of "Anders, namelijk"): zo'n
 optie keurt code af. Het formulier zet bij elke vraag zelf een optie "Anders" met een tekstveld, net als bij de vragen

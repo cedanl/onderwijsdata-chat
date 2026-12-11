@@ -5,11 +5,18 @@ instelling is de regio, of volgt uit het profiel, en de beschrijving van elke de
 instelling kan. Er is geen aparte fasevraag meer.
 """
 
+import asyncio
+import importlib
+import json
+from types import SimpleNamespace
+from unittest.mock import patch
+
 import pytest
 
-from agent import formulier
+from agent import formulier, formulierroute
 from agent import scopevraag as module
 from agent.gespreksafbakening import Gespreksafbakening
+from agent.loop import ToolCall
 from agent.telprofielen import profielvragen
 from agent.telprofielen.bepaald import HO, MBO
 from agent.telprofielen.instroom import ALLE_MBO, CBS_PER_FASE, DUO_ERSTEJAARS, VMBO_CBS, VMBO_DUO
@@ -357,3 +364,91 @@ def test_lerenden_ingestroomd_geeft_dezelfde_vragen_als_wat_is_de_instroom():
     ingestroomd = vaste_vragen("Hoeveel lerenden zijn er ingestroomd?", _ALBEDA)
     assert [k.slot for k in ingestroomd] == ["definitie_mbo", "periode"]
     assert ingestroomd == vaste_vragen("Wat is de instroom?", _ALBEDA)
+
+
+# ── #1568: na de keuze volgt de beurt de definitie ───────────────────────────
+# Live (#1331): "Hoeveel instroom?" met de aanbevolen opties (Hoger onderwijs, Eerstejaars ho, Laatste beschikbare jaar,
+# Landelijk) gaf drie keer CBS 85422NED/85421NED, bachelor en master samen: de andere optie. Code legt de route vast.
+
+_KEUZES_LANDELIJK = f"Hoeveel instroom? Onderwijs: {HO}\nInstroom: {DUO_ERSTEJAARS}\nPeriode: Laatste beschikbare jaar\nRegio: Landelijk"
+_KEUZES_MASTERS = (
+    f"Hoeveel instroom? Onderwijs: {HO}\nInstroom: {CBS_PER_FASE}\nPeriode: Laatste beschikbare jaar\nRegio: Landelijk"
+)
+
+
+run_module = importlib.import_module("agent.run")
+
+
+def _cbs(tabel: str) -> ToolCall:
+    args = {"dataset_id": tabel, "selectie": {"dimensies": {}}}
+    return ToolCall("c1", "get_cbs_data", json.dumps(args), args)
+
+
+def test_eerstejaars_ho_landelijk_krijgt_duo_p02ho1ejrs_opgeteld_en_geen_cbs():
+    route = formulierroute.route(_KEUZES_LANDELIJK, {})
+    assert route is not None
+    assert route.bron == "p02ho1ejrs"
+    assert route.tools == ("get_duo_data", "query_data")
+    assert route.geweigerd == {"85422NED", "85421NED"}
+    assert "p02ho1ejrs" in route.stuurtekst and "landelijk" in route.stuurtekst
+    assert "Zeg niet dat masters meetellen" in route.stuurtekst
+    for tabel in ("85422NED", "cbs:85421NED", "85422ned"):
+        melding = formulierroute.weigering(route, _cbs(tabel))
+        assert melding is not None and melding.startswith("Geweigerd") and "p02ho1ejrs" in melding
+    # Andere tools en andere tabellen lopen gewoon.
+    assert formulierroute.weigering(route, _cbs("85423NED")) is None
+
+
+def test_eerstejaars_ho_per_instelling_gaat_via_get_maat():
+    gekozen = f"Hoeveel instroom? Instroom: {DUO_ERSTEJAARS}\nPeriode: Laatste beschikbare jaar"
+    route = formulierroute.route(gekozen, {"instelling": "Hogeschool van Amsterdam"})
+    assert route is not None and route.bron == "p02ho1ejrs" and route.tools == ("get_maat",)
+    assert "eerstejaars_ho" in route.stuurtekst and route.geweigerd == {"85422NED", "85421NED"}
+
+    per_instelling = _KEUZES_LANDELIJK.replace("Regio: Landelijk", "Regio: Per instelling")
+    assert formulierroute.route(per_instelling, {}).tools == ("get_maat",)
+
+
+def test_ook_masters_blijft_cbs_85422ned():
+    route = formulierroute.route(_KEUZES_MASTERS, {})
+    assert route is not None and route.bron == "85422NED" and route.tools == ("get_cbs_data",)
+    assert route.geweigerd == frozenset()
+    assert formulierroute.weigering(route, _cbs("85422NED")) is None
+
+
+def test_zonder_keuze_voor_een_definitie_geen_route():
+    assert formulierroute.route(f"Hoeveel instroom? Onderwijs: {MBO}\nInstroom: {ALLE_MBO}", {}) is None
+    # "Eerstejaars ho" is een label, geen woorddeel: "eerstejaars hoger onderwijs" kiest niets.
+    assert formulierroute.route("Hoeveel Eerstejaars hoger onderwijs landelijk?", {}) is None
+
+
+def test_de_beurt_na_het_formulier_krijgt_de_route_en_weigert_cbs():
+    """De keten in `run`: de beurtinstructie noemt de route, en de toolloop weigert CBS 85422NED."""
+    meegegeven: dict = {}
+
+    async def nep_loop(history, **kwargs):
+        meegegeven.update(kwargs)
+        return SimpleNamespace(aborted="tools")
+
+    async def emit(_event):
+        pass
+
+    berichten = [
+        {"role": "user", "content": "Hoeveel instroom?"},
+        {"role": "assistant", "content": ""},
+        {"role": "user", "content": _KEUZES_LANDELIJK.removeprefix("Hoeveel instroom? ")},
+    ]
+    sessie = {"clarify_rondes": 1, "clarify_keuzes": [HO, DUO_ERSTEJAARS, "Laatste beschikbare jaar", "Landelijk"]}
+    with (
+        patch("prompts.instellingsprofiel", return_value=None),
+        patch.object(run_module, "tool_loop", nep_loop),
+        patch.object(run_module, "vaste_vragen", lambda *a, **k: []),
+    ):
+        asyncio.run(run_module.run(berichten, session=sessie, emit=emit))
+
+    beurt = meegegeven["system"][0]["content"][-1]["text"]
+    assert f'"{DUO_ERSTEJAARS}"' in beurt and "p02ho1ejrs" in beurt
+    weiger = meegegeven["weiger"]
+    assert weiger is not None
+    assert "Geweigerd" in weiger(_cbs("85422NED"), [])
+    assert weiger(_cbs("85423NED"), []) is None

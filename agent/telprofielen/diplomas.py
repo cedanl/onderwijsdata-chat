@@ -35,10 +35,16 @@ komen uit de bronnen zelf, en elke optie hieronder is aan een dimensie van die b
 - **Regio**: per instelling bij de DUO-telling en het diplomaresultaat, de woonplaats van de student bij CBS 85702NED
   (ho) of 85356NED (mbo).
 
+Na de keuze van een termijn laadt de beurt de cohorttabel die het formulier noemde (`cohorttabel`; agent/formulierroute.py,
+#1569): de andere cohorttabellen laadt ze niet, en `get_rendement_mbo` en `get_mbo_indicatoren` staan niet in de
+toolset. Met een instelling in de vraag of het profiel geeft het antwoord het landelijke cijfer en zegt het dat er geen
+rendement per instelling is, zonder te vragen of het dat moet ophalen (#1570).
+
 Na de keuze noemt de Uitgangspunt-regel wat het cijfer is (`uitgangspunt_delen`, agent/uitgangspunt.py): bij het ho
-landelijk en de populatie van de cohorttabel die de beurt laadde (alleen als ze er een laadde), bij het mbo dat het
-diplomaresultaat geen rendement van starters is, of dat de diploma's na 3 jaar per eerstejaars per instelling zijn en
-geen cohortrendement (alleen als de beurt `get_rendement_mbo` laadde).
+landelijk en de populatie van de selectie die de beurt laadde (alleen als ze een cohorttabel laadde; filterde de lading
+van 83282NED op de onderwijssoort van het startjaar, dan die starters, #1569), bij het mbo dat het diplomaresultaat geen
+rendement van starters is, of dat de diploma's na 3 jaar per eerstejaars per instelling zijn en geen cohortrendement
+(alleen als de beurt `get_rendement_mbo` laadde).
 
 Bewust niet als optie, uit de bijlage:
 
@@ -57,6 +63,7 @@ from __future__ import annotations
 
 import re
 
+from tools import store
 from tools.schemas import TOOL_GET_RENDEMENT_MBO
 
 from ..selectie import laadkey, stapkeys
@@ -242,10 +249,37 @@ def _termijn_opties(ctx: Context) -> tuple[dict, ...]:
     )
 
 
-def _geladen_cohorten(steps: list[tuple[str, str]]) -> list[str]:
-    """De CBS-cohorttabellen waarop de toolstappen rusten, in volgorde: de laadkey "cbs:<tabel>[:…]" van elke key."""
-    tabellen = (laadkey(k).split(":")[1] for _, result in steps for k in stapkeys(result) if k.startswith("cbs:"))
-    return [t for t in dict.fromkeys(tabellen) if t in COHORTEN]
+# De onderwijssoort van het startjaar in 83282NED (hbo en wo samen): een selectie op één soort telt alleen die starters
+# (#1569). Dezelfde codes als de sector in de andere ho-tabellen van CBS (tools/maten.py, SECTORCODES_CBS).
+_STARTSOORT = {"A025294": "hbo", "A025297": "wo"}
+_STARTSOORT_FILTER = re.compile(r"trim\((\w*onderwijssoort\w*)\)\s+eq\s+'(\w+)'", re.IGNORECASE)
+
+
+def _startsoort(key: str) -> str | None:
+    """De onderwijssoort van het startjaar (hbo of wo) waarop de lading van `key` filterde; None zonder zo'n filter, of
+    met meer dan één soort. Uit de laadaanroep in de store (`KeyMeta.laad`), niet uit de modeltekst."""
+    known = store.meta(key)
+    filters = known.laad[1].get("filters") if known is not None and known.laad else None
+    tekst = filters.get("$filter") if isinstance(filters, dict) else filters
+    if not isinstance(tekst, str):
+        return None
+    soorten = {_STARTSOORT.get(m.group(2).upper()) for m in _STARTSOORT_FILTER.finditer(tekst)}
+    return soorten.pop() if len(soorten) == 1 and None not in soorten else None
+
+
+def _populatie(tabel: str, key: str) -> str:
+    """Wie er starten in de geladen selectie: die van de tabel, of de soort waarop 83282NED filterde (#1569)."""
+    if tabel == "83282NED" and (soort := _startsoort(key)):
+        return f"starters in het {soort}"
+    return COHORTEN[tabel][0]
+
+
+def _geladen_cohorten(steps: list[tuple[str, str]]) -> list[tuple[str, str]]:
+    """De CBS-cohorttabellen waarop de toolstappen rusten, met de populatie van hun selectie, in volgorde: de laadkey
+    "cbs:<tabel>[:…]" van elke key."""
+    laadkeys = (laadkey(k) for _, result in steps for k in stapkeys(result) if k.startswith("cbs:"))
+    paren = ((key.split(":")[1], key) for key in dict.fromkeys(laadkeys))
+    return list(dict.fromkeys((t, _populatie(t, key)) for t, key in paren if t in COHORTEN))
 
 
 def uitgangspunt_delen(vraag: str, steps: list[tuple[str, str]]) -> list[str]:
@@ -253,7 +287,9 @@ def uitgangspunt_delen(vraag: str, steps: list[tuple[str, str]]) -> list[str]:
     toolstappen van de beurt.
 
     Een termijn bij een rendement is het ho-rendement, landelijk, met de populatie van de cohorttabel die de beurt
-    laadde (#1368); laadde ze er geen (DUO, de Studiekeuzedatabase), dan zegt de regel er niets over. Het
+    laadde (#1368); laadde ze er geen (DUO, de Studiekeuzedatabase), dan zegt de regel er niets over. Filterde de
+    lading van 83282NED (hbo en wo samen) op de onderwijssoort van het startjaar, dan noemt de regel die starters, niet
+    "hbo en wo samen" (#1569): de populatie komt uit de selectie, niet blind uit de tabel. Het
     diplomaresultaat van het mbo is geen rendement van starters. De diploma's na 3 jaar per eerstejaars (#1336) zijn per
     instelling en geen cohortrendement, als de beurt `get_rendement_mbo` laadde, ook als de vraag de maat zelf noemt
     in een andere vorm of hoofdletter (#1465); "na 3 jaar" in dat label is geen termijn van het ho. Een aantal diploma's
@@ -262,7 +298,7 @@ def uitgangspunt_delen(vraag: str, steps: list[tuple[str, str]]) -> list[str]:
     zonder_mbo_maat = MBO_MAAT.sub("", vraag)
     uit = []
     if steps and _rendement_gevraagd(ctx) and _TERMIJN.search(zonder_mbo_maat):
-        uit += [f"{UITGANGSPUNT_HO}, {COHORTEN[t][0]} (CBS {t})" for t in _geladen_cohorten(steps)]
+        uit += [f"{UITGANGSPUNT_HO}, {populatie} (CBS {t})" for t, populatie in _geladen_cohorten(steps)]
     if steps and re.search(r"\bdiplomaresultaat\b", vraag, re.IGNORECASE):
         uit.append(UITGANGSPUNT_MBO)
     if MBO_MAAT.search(vraag) and any(naam == TOOL_GET_RENDEMENT_MBO for naam, _ in steps):

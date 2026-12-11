@@ -27,6 +27,7 @@ from . import (
     controlestappen,
     figuurstappen,
     formulier,
+    formulierroute,
     gespreksafbakening,
     manifest,
     modelformulier,
@@ -519,6 +520,19 @@ def _berichtstart() -> dict:
     return {"type": "message_start", "getalregel": getalregel()}
 
 
+def _formulierroute(vraag: str, session: dict) -> formulierroute.Route | None:
+    """De route na een formulier (#1568, #1569, #1570): alleen in de beurt na een formulier, en als stuurtekst en
+    toolkeuze een extra, faalt ze zacht zoals de werkwijze hieronder. Het register laadt over het netwerk: niet op de
+    event loop."""
+    if not session.get("clarify_rondes", 0):
+        return None
+    try:
+        return formulierroute.route(vraag, session.get("chat_settings") or {})
+    except Exception as exc:
+        log_interne_fout(exc, "formulierroute")
+        return None
+
+
 def _veilige_werkwijze(session: dict) -> str:
     """De werkwijze van de vorige databeurt (#992) is context, geen controle: lukt het niet, dan gaat de beurt zonder."""
     try:
@@ -528,10 +542,16 @@ def _veilige_werkwijze(session: dict) -> str:
         return ""
 
 
-def _beurtcontext(vraag: str, session: dict, verklaring_gevraagd: bool, taalvraag: str | None = None) -> str:
+def _beurtcontext(
+    vraag: str,
+    session: dict,
+    verklaring_gevraagd: bool,
+    taalvraag: str | None = None,
+    route: formulierroute.Route | None = None,
+) -> str:
     """Systeemtekst voor deze vraag: de taal van het antwoord (#326), de dataset-ID's die ze noemt (#334), een
-    instellingswissel in dit gesprek (#543), de werkwijze van de vorige databeurt (#992) en of de gebruiker om een
-    verklaring vroeg (#1036).
+    instellingswissel in dit gesprek (#543), de werkwijze van de vorige databeurt (#992), of de gebruiker om een
+    verklaring vroeg (#1036) en, na een formulier, de bron die de keuze vastlegde (`route`, #1568, #1569, #1570).
 
     `taalvraag` beslist de taal, als die er is: na een verduidelijkingsformulier de vraag met haar keuzes
     (`_vraag_met_keuzes`). De keuzes alleen ("Sector: mbo") hebben geen taal; dan kreeg een Engelse vraag een
@@ -544,6 +564,7 @@ def _beurtcontext(vraag: str, session: dict, verklaring_gevraagd: bool, taalvraa
         _veilige_werkwijze(session),
         verklaringinstructie(verklaring_gevraagd),
         premisse_instructie(vraag),
+        route.stuurtekst if route else "",
     )
     return "\n\n".join(tekst for tekst in delen if tekst)
 
@@ -929,7 +950,10 @@ async def run(
     # De taal beslist de vraag met haar keuzes, voor het model en de controle: na een formulier is het laatste
     # bericht alleen de keuzes (#1449).
     taalvraag = _vraag_met_keuzes(messages, session)
-    beurt = _beurtcontext(last_user_msg, session, verklaring, taalvraag)
+    # Na een formulier legt de keuze de bron vast; code stuurt het model erheen (#1568, #1569, #1570). Niet bij een
+    # bevestigd plan: dat legt zijn eigen laadstappen vast.
+    route = None if plan else await asyncio.to_thread(_formulierroute, taalvraag, session)
+    beurt = _beurtcontext(last_user_msg, session, verklaring, taalvraag, route)
     system = await asyncio.to_thread(build_system, settings, beurt=beurt)
     stop = stop_event or asyncio.Event()
     # De tools van deze beurt zien de vraag van de gebruiker: de zoekpoort voor vo-context beslist erop (#597). En
@@ -987,7 +1011,12 @@ async def run(
         )
 
     def weiger(call: ToolCall, ronde: list[ToolCall]) -> str | None:
-        return plankaart.weigering(call, ronde, session, stand)
+        if met_plan and (melding := plankaart.weigering(call, ronde, session, stand)):
+            return melding
+        return formulierroute.weigering(route, call)
+
+    # De tools die de route na het formulier niet geeft (de mbo-tools bij het ho-rendement, #1570).
+    tools = [t for t in tools_for(session) if not route or t.get("function", {}).get("name") not in route.zonder_tools]
 
     # De tijdsgrens van de beurt geldt ook voor het schrappen na de loop: dat draait een controle opnieuw.
     deadline = asyncio.get_running_loop().time() + RUN_TIMEOUT_S
@@ -1002,7 +1031,7 @@ async def run(
                     result = await tool_loop(
                         history,
                         model=chosen_model,
-                        tools=tools_for(session),
+                        tools=tools,
                         emit=_onthoudt_code(session, emit),
                         stop_event=stop,
                         system=system,
@@ -1027,7 +1056,7 @@ async def run(
                         wrap_up=AFRONDEN,
                         recept_van=recepten.van_session(session),
                         vooraf=plankaart.aanroepen(plan) if plan else None,
-                        weiger=weiger if met_plan else None,
+                        weiger=weiger if met_plan or route else None,
                     )
             except TimeoutError:
                 # Vastgelopen aanroep die het stopsignaal niet zag.
