@@ -125,7 +125,7 @@ _AANROEPEN = {
     "opleidingen": {"brin": "25DW"},
     "studie": {"studiecode": 30020},
     "toelating": {"croho": 30020},
-    "numerus_fixus": {},
+    "numerus_fixus": {"croho": 56990},  # met een studiecode leest het overzicht ook `opleidingen`
     "doorstroom_mbo_hbo": {"mbo": "b0589"},
     "doorstroom_bachelor_master": {"studiecode": 56604},
     "vergelijking": {"studiecode": 34560},

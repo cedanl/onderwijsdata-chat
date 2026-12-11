@@ -463,12 +463,17 @@ def numerus_fixus(
     van elke opleiding van die studie, ook als een instelling er een eigen CROHO-code voor heeft."""
     zoek = naam.lower().strip() if naam else None
     namen = {r.get("instellingCode"): r.get("instellingNaam") for r in export.rijen("instellingen")}
-    # (BRIN, CROHO) van de opleidingen van studie `croho`: de tabel met loting heeft geen studiecode.
-    van_studie = {
-        (o.get("instellingCode"), _code(o.get("opleidingCode")))
-        for o in export.rijen("opleidingen")
-        if croho is not None and _code(o.get("studieOpleidingCodeSkdb")) == croho
-    }
+    # (BRIN, CROHO) van de opleidingen van studie `croho`: de tabel met loting heeft geen studiecode. Alleen met een
+    # `croho` leest dit overzicht de tabel `opleidingen` (schemakaart.MOGELIJKHEDEN).
+    van_studie = (
+        {
+            (o.get("instellingCode"), _code(o.get("opleidingCode")))
+            for o in export.rijen("opleidingen")
+            if _code(o.get("studieOpleidingCodeSkdb")) == croho
+        }
+        if croho is not None
+        else set()
+    )
     rijen = [
         {
             "instelling": namen.get(r.get("instellingCode")),
