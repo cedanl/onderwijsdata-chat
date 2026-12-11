@@ -8,8 +8,13 @@ het model af met `formulier_voorleggen`: het levert een lijst vragen in het form
   uniek label, waarvan precies één `aanbevolen`;
 - geen optie "Anders": dat vrije antwoord voegt code toe (het formulier biedt het altijd). Een modeloptie die alleen
   "Anders" is, keurt code af, zodat het formulier er nooit twee heeft;
-- geen optie die vrije invoer vraagt ("noem de naam in het vrije antwoord", "typ de studie bij je antwoord", #1501):
-  alleen "Anders" heeft een tekstveld, dus zo'n optie geeft zonder dat veld geen antwoord;
+- geen optie die vrije invoer vraagt ("noem de naam in het vrije antwoord", "typ de studie bij je antwoord", #1501;
+  "je noemt daarna de instelling", "noem de instelling in 'Anders'", #1596): alleen "Anders" heeft een tekstveld, dus
+  zo'n optie geeft zonder dat veld geen antwoord;
+- geen optie voor één instelling ("Vsv van één instelling", "Een specifieke instelling", #1596) als de vraag en het
+  profiel geen instelling vastleggen en geen vraag van het formulier naar de instelling vraagt: die keuze eindigt
+  anders met een wedervraag welke instelling. "Per instelling" of "Alle instellingen naast elkaar" telt een lijst en
+  mag;
 - geen vraag naar een dimensie die de vraag of het profiel van de gebruiker al vastlegt (de sector, de instelling, het
   schooljaar), of in een gesprek het vorige antwoord met data (agent/gespreksafbakening.py, #1353). Bewust smal (`_DIMENSIES`): alleen een duidelijke treffer keurt af, want een te strenge toets laat het
   model nooit een formulier tonen;
@@ -77,7 +82,9 @@ SCHEMA = {
             "waarvan precies één met aanbevolen: true (de beste default). Geef geen optie 'Anders': de app zet zelf "
             "bij elke vraag een optie 'Anders' met een tekstveld; alleen bij 'Anders' kan de gebruiker vrij typen. "
             "Een optie vraagt dus geen vrije invoer (niet 'noem de naam in het vrije antwoord'): elke optie geeft "
-            "zonder extra invoer een antwoord. Vraag niet naar wat de vraag of het profiel van de gebruiker al "
+            "zonder extra invoer een antwoord. Een optie voor één instelling ('Vsv van één instelling') kan alleen "
+            "als de vraag of het profiel de instelling noemt; anders noemt de gebruiker de instelling bij 'Anders'. "
+            "Vraag niet naar wat de vraag of het profiel van de gebruiker al "
             "vastlegt (de sector, de instelling, het schooljaar). Hoort een vraag maar bij één sector ('alleen mbo'), "
             "geef haar dan `alleen_bij` op de sectorvraag met die optie; legt de vraag of het profiel de sector niet "
             "vast, zet dan een sectorvraag ervoor. Roep de tool direct aan, zonder tekst vooraf. Na "
@@ -272,7 +279,20 @@ _VRIJE_INVOER = re.compile(
     r"|\b(?:noem|typ|tik|vul|geef|schrijf)(?:en)?\b[^.;:]{0,40}?\b(?:in|bij|op)\s+(?:het|je|uw|jouw)\s+"
     r"(?:antwoord|reactie)\b"
     r"|\b(?:vul|typ|tik|geef|noem)\b[^.;:]{0,30}?\bzelf\b"
-    r"|\bzelf\s+(?:in\s*vullen|invullen|in\s+te\s+vullen|typen|noemen|opgeven)\b",
+    r"|\bzelf\s+(?:in\s*vullen|invullen|in\s+te\s+vullen|typen|noemen|opgeven)\b"
+    # #1596: "je noemt daarna de instelling", "daarna typ je …", "noem de instelling in 'Anders'" of "via Anders".
+    r"|\b(?:noem|typ|tik|vul|schrijf)(?:t|en)?\s+(?:je\s+|u\s+)?daarna\b"
+    r"|\bdaarna\s+(?:noem|typ|tik|vul|schrijf)(?:t|en)?\s+(?:je|u)\b"
+    r"|\b(?:noem|typ|tik|vul|geef|schrijf)\w*\b[^.;:]{0,40}?\b(?:in|bij|via|onder)\s+['\"‘’“”]?anders\b",
+    re.IGNORECASE,
+)
+# Een optie voor één instelling (#1596): "Vsv van één instelling", "Eén instelling", "Een specifieke instelling", "Uitval
+# van een instelling". Smal: alleen het woord instelling, en niet "per instelling" of "alle instellingen", want die tellen
+# een lijst en vragen niets.
+_EEN_INSTELLING = re.compile(
+    r"\b(?:[eé]én|1)\s+(?:specifieke\s+|bepaalde\s+|enkele\s+)?(?:onderwijs)?instelling\b"
+    r"|\been\s+(?:specifieke|bepaalde|enkele)\s+(?:onderwijs)?instelling\b"
+    r"|(?:^|\b(?:van|voor|bij|binnen)\s+)een\s+(?:onderwijs)?instelling\b",
     re.IGNORECASE,
 )
 
@@ -412,6 +432,19 @@ def _sectorvraag_zonder_voorwaarde(vraag: dict, nr: int, alle: list[dict], secto
     )
 
 
+def _optie_voor_een_instelling(vraag: dict, nr: int) -> str | None:
+    """De melding als een optie één instelling vraagt die nergens vastligt (#1596); de aanroeper weet dat de vraag, het
+    profiel en de andere vragen van het formulier geen instelling geven."""
+    for optie in vraag["opties"]:
+        if any(_EEN_INSTELLING.search(t) for t in (optie["label"], optie.get("beschrijving") or "")):
+            return (
+                f"vraag {nr}: de optie '{optie['label']}' gaat over één instelling, maar de vraag en het profiel noemen "
+                "geen instelling en het formulier vraagt er niet naar, dus volgt op die keuze een wedervraag; laat de "
+                "gebruiker de instelling via 'Anders' noemen, of geef opties die zonder instelling een antwoord geven"
+            )
+    return None
+
+
 def _jaren_in_optie(label: str) -> int | None:
     """Het aantal jaren dat een periode-optie vraagt ("Laatste 10 schooljaren" → 10); None als ze er geen noemt."""
     if not (m := _JAREN_IN_OPTIE.search(label)):
@@ -452,7 +485,9 @@ def toets(
 ) -> list[dict] | str:
     """De vragen van een `formulier_voorleggen`-aanroep, of de melding voor het model als het geen formulier wordt.
 
-    `vast`: de dimensies die de vraag of het profiel al vastlegt (`vastgelegd`); een modelvraag ernaar keurt af.
+    `vast`: de dimensies die de vraag of het profiel al vastlegt (`vastgelegd`); een modelvraag ernaar keurt af, en zonder
+    "instelling" erin ook een optie voor één instelling, tenzij een vraag van het formulier naar de instelling vraagt
+    (#1596).
     `max_jaren`: hoeveel schooljaren de bron geeft (`beschikbare_jaren`); een optie met meer jaren keurt af (#1352).
     `sector_vast`: of de sector vastligt, voor een vraag die maar bij één sector hoort en geen sectorvraag naast zich
     heeft; zonder: "sector" in `vast`."""
@@ -464,11 +499,14 @@ def toets(
     if not 1 <= len(ruw) <= formulier.MAX_VRAGEN:
         return f"het formulier heeft {len(ruw)} vragen; geef er 1 tot {formulier.MAX_VRAGEN}"
     uit: list[dict] = []
+    gevraagd: set[str] = set()
     for nr, item in enumerate(ruw, start=1):
         vraag = _vraag(item, nr)
         if isinstance(vraag, str):
             return vraag
-        if dubbel := sorted(dimensies(vraag) & vast):
+        dims = dimensies(vraag)
+        gevraagd |= dims
+        if dubbel := sorted(dims & vast):
             namen = " en ".join(_DIMENSIES[d] for d in dubbel)
             return f"vraag {nr} vraagt naar {namen}, maar de vraag of het profiel van de gebruiker legt dat al vast"
         if max_jaren is not None and (te_lang := _te_lange_periode(vraag, nr, max_jaren)):
@@ -482,6 +520,10 @@ def toets(
     for nr, vraag in enumerate(uit, start=1):
         if melding := _sectorvraag_zonder_voorwaarde(vraag, nr, uit, sector_vast):
             return melding
+    if "instelling" not in vast | gevraagd:
+        for nr, vraag in enumerate(uit, start=1):
+            if melding := _optie_voor_een_instelling(vraag, nr):
+                return melding
     return uit
 
 
