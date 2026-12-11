@@ -149,7 +149,6 @@ def test_de_mbo_definitie_biedt_naast_de_vmbo_opties_de_hele_instroom():
     "vraag",
     [
         "Hoeveel nieuwe eerstejaars bachelor had de HvA in 2023/24?",
-        "Hoeveel eerstejaars had de HvA in 2025?",
         "Wat is de landelijke instroom in masteropleidingen in het wo in 2024?",
     ],
 )
@@ -239,8 +238,9 @@ def test_een_vervolgvraag_vraagt_het_onderwijs_en_de_mbo_definitie_niet_opnieuw(
     sleutels = [k.slot for k in vaste_vragen(_VESTIGINGEN, None, _HBO_TECHNIEK)]
 
     assert "sector" not in sleutels and "definitie_mbo" not in sleutels
-    # Eerstejaars legt de fase vast, de provincie de regio, het vorige antwoord de schooljaren: niets meer te vragen.
-    assert sleutels == []
+    # De provincie legt de regio vast, het vorige antwoord de schooljaren. "Eerstejaars" legt de definitie niet vast
+    # (#1598): het vorige antwoord koos er geen, dus alleen de definitievraag blijft.
+    assert sleutels == ["definitie"]
 
 
 def test_een_vervolgvraag_houdt_de_instelling_en_de_keuzes_van_het_vorige_formulier():
@@ -498,3 +498,51 @@ def test_de_beurt_na_het_formulier_krijgt_de_route_en_weigert_cbs():
     assert weiger is not None
     assert "Geweigerd" in weiger(_cbs("85422NED"), [])
     assert weiger(_cbs("85423NED"), []) is None
+
+
+# ── #1598: "eerstejaars" legt de definitie niet vast ─────────────────────────
+# Live: "Hoeveel eerstejaars in het wo?" (leeg profiel) kreeg geen definitievraag, want "eerstejaars" telde als fase. Het
+# antwoord gaf CBS 85422NED met masters (71.500), terwijl de app "Eerstejaars ho" (DUO, 46.209) aanbeveelt.
+
+
+def test_eerstejaars_alleen_laat_de_definitievraag_staan():
+    kaarten = vaste_vragen("Hoeveel eerstejaars in het wo?")
+    assert [k.slot for k in kaarten] == ["definitie", "periode", "regio"]
+    definitie = kaarten[0]
+    assert [o["label"] for o in definitie.opties] == [DUO_ERSTEJAARS, CBS_PER_FASE]
+    assert next(o for o in definitie.opties if o.get("aanbevolen"))["label"] == DUO_ERSTEJAARS
+
+
+def test_eerstejaars_bij_een_ho_instelling_vraagt_de_definitie_met_duo_aanbevolen():
+    """De HvA telt per instelling: de definitievraag staat er, en alleen "Eerstejaars ho" (DUO) telt per instelling."""
+    kaarten = vaste_vragen("Hoeveel eerstejaars had de HvA in 2025?")
+    assert [k.slot for k in kaarten] == ["definitie"]
+    opties = {o["label"]: o for o in kaarten[0].opties}
+    assert opties[DUO_ERSTEJAARS].get("aanbevolen") is True
+    assert "alleen landelijk, niet per instelling" in opties[CBS_PER_FASE]["beschrijving"].lower()
+
+
+@pytest.mark.parametrize(
+    "vraag",
+    [
+        "Hoeveel eerstejaars bachelor in het wo?",
+        "Hoeveel nieuwe eerstejaars bachelor in het hbo?",
+        "Hoeveel eerstejaars master in het wo?",
+        "Wat is de instroom in masteropleidingen in het wo?",
+    ],
+)
+def test_een_fase_naast_eerstejaars_legt_de_definitie_nog_vast(vraag):
+    """Geen regressie van #1448: bachelor of master legt de definitie vast, eerstejaars alleen niet."""
+    assert "definitie" not in _sleutels(vraag)
+
+
+@pytest.mark.parametrize(
+    ("definitie", "bron", "tools"),
+    [(DUO_ERSTEJAARS, "p02ho1ejrs", ("get_duo_data", "query_data")), (CBS_PER_FASE, "85422NED", ("get_cbs_data",))],
+)
+def test_eerstejaars_in_het_wo_volgt_na_de_keuze_de_gekozen_definitie(definitie, bron, tools):
+    gekozen = f"Hoeveel eerstejaars in het wo? {_EEN_SECTOR.format(definitie=definitie, regio='Landelijk')}"
+    route = formulierroute.route(gekozen, {})
+    assert route is not None and route.bron == bron and route.tools == tools
+    if definitie == DUO_ERSTEJAARS:
+        assert route.geweigerd == {"85422NED", "85421NED"}

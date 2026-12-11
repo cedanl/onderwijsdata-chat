@@ -10,7 +10,10 @@ wat de app erover kan laden (tools/maten.py); een optie die geen bron onderschei
   zonder doorstroom naar een master; per instelling en opleiding, en landelijk op te tellen. Het label belooft daarom
   geen "alleen bachelor" (#1448). "Ook masters" is CBS 85422NED: eerstejaars per opleidingsfase, bachelor en master
   naast elkaar, alleen landelijk. Beide beschrijvingen zeggen vóór de keuze of de optie per instelling kan. Eén instroom
-  is het niet: #743. Een aparte fasevraag ("Alleen master") is er niet meer: de definitie legt de fase al vast.
+  is het niet: #743. Een aparte fasevraag ("Alleen master") is er niet meer: de definitie legt de fase al vast. Een
+  fase in de vraag (bachelor, master, propedeuse, Ad) legt de definitie vast; "eerstejaars" alleen niet (#1598): beide
+  opties tellen eerstejaars, dus de definitievraag blijft staan ("Hoeveel eerstejaars in het wo?" kreeg anders CBS met
+  masters, 71.500, terwijl de app "Eerstejaars ho" aanbeveelt, DUO 46.209).
 - **Mbo, definitie**: de app kent drie tellingen van mbo-instroom. Twee uit het vmbo: CBS 85569NED, alleen landelijk
   (`doorstroom_vmbo_mbo`), en DUO "Instromende mbo-studenten" per instelling met een vmbo-diploma. De derde is de hele
   instroom (#1353): alle nieuwe mbo-studenten, met elke vooropleiding (havo, entree, een ander mbo-niveau, onbekend),
@@ -44,10 +47,10 @@ _INSTROOM = re.compile(
     r"eerste jaars)\b",
     re.IGNORECASE,
 )
-# Een fase die de vraag al noemt: bachelor, master, eerstejaars, Ad, of een opleidingsnaam als "B Informatica".
+# Een fase die de vraag al noemt: bachelor, master, Ad, of een opleidingsnaam als "B Informatica". "Eerstejaars" is
+# geen fase (#1598): DUO en CBS tellen allebei eerstejaars, de een zonder en de ander met masters.
 _FASE = re.compile(
-    r"\b(bachelor\w*|master\w*|eerstejaars\w*|eerste jaar|propedeuse|associate degree|ad-\w+|vervolgopleiding\w*|"
-    r"pre-?master\w*)\b",
+    r"\b(bachelor\w*|master\w*|propedeuse|associate degree|ad-\w+|vervolgopleiding\w*|pre-?master\w*)\b",
     re.IGNORECASE,
 )
 _OPLEIDINGSNAAM = re.compile(r"(?<!\w)(?:B|M|Ad) [A-Z]")

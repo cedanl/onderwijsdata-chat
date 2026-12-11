@@ -16,6 +16,7 @@ import pytest
 from agent import gespreksafbakening, vervolgvragen
 from agent.gespreksafbakening import Gespreksafbakening, uit_beurt
 from agent.stream import StreamResult
+from agent.telprofielen.instroom import DUO_ERSTEJAARS
 from agent.uitgangspunt import KOP, VESTIGING
 from routes import chat
 from tools import cbs, instelling, store
@@ -174,7 +175,10 @@ def _aanroep(naam: str, **args) -> dict:
     return {"id": naam[:4], "name": naam, "arguments": json.dumps(args)}
 
 
-def _beurt(monkeypatch, messages: list[dict], session: dict, rondes: list[StreamResult]) -> tuple[str, list[dict]]:
+def _beurt(
+    monkeypatch, messages: list[dict], session: dict, rondes: list[StreamResult], keuzes: list[str] | None = None
+) -> tuple[str, list[dict]]:
+    """Eén beurt door `run`: een nieuwe vraag, of met `keuzes` het antwoord op het formulier van de vorige beurt."""
     async def fake_completion(*a, **k):
         return object()
 
@@ -188,8 +192,12 @@ def _beurt(monkeypatch, messages: list[dict], session: dict, rondes: list[Stream
     monkeypatch.setattr(loop_module, "accumulate_stream", fake_accumulate)
     monkeypatch.setattr(loop_module, "_execute_tool", fake_execute)
     monkeypatch.setattr(run_module, "antwoordcontrole", lambda *a: lambda text, results: [])
-    # Een nieuwe vraag, zoals de chatroute haar begint.
-    session.update(clarify_rondes=0, clarify_keuzes=[], clarify_code_opties=[])
+    if keuzes is None:
+        # Een nieuwe vraag, zoals de chatroute haar begint.
+        session.update(clarify_rondes=0, clarify_keuzes=[], clarify_code_opties=[])
+    else:
+        # Het antwoord op het formulier, zoals de chatroute het verwerkt (`_formulier_antwoord`).
+        session.update(clarify_rondes=session.get("clarify_rondes", 0) + 1, clarify_keuzes=keuzes)
     events: list[dict] = []
 
     async def emit(event):
@@ -230,8 +238,18 @@ def test_gesprek_cb3040f1_de_vestigingsvraag_houdt_het_hbo_en_zegt_dat_ze_per_in
     afbakening = session[gespreksafbakening.SESSIE]
     assert afbakening.sectoren == {"hbo"} and afbakening.perioden == _JAREN
 
-    # Beurt 2: de vestigingsvraag; het model telt per instelling.
+    # Beurt 2: de vestigingsvraag. Geen onderwijsvraag en geen keuze alleen uit het vmbo; "eerstejaars" legt de
+    # definitie niet vast (#1598), dus vraagt het formulier alleen die.
     messages += [{"role": "assistant", "content": tekst_1}, {"role": "user", "content": _VRAAG_2}]
+    _, events = _beurt(monkeypatch, messages, session, [])
+
+    vraag, vorige, kaarten = formulieren[-1]
+    assert vraag == _VRAAG_2 and vorige is afbakening
+    assert [k.slot for k in kaarten] == ["definitie"]
+    assert [e["type"] for e in events].count("clarification") == 1
+
+    # Beurt 3: de gebruiker kiest "Eerstejaars ho"; het model telt per instelling.
+    messages += [{"role": "assistant", "content": ""}, {"role": "user", "content": f"Instroom: {DUO_ERSTEJAARS}"}]
     antwoord_2 = "De meeste eerstejaars staan bij de Hogeschool Utrecht: 4.120."
     tekst_2, events = _beurt(
         monkeypatch,
@@ -242,12 +260,8 @@ def test_gesprek_cb3040f1_de_vestigingsvraag_houdt_het_hbo_en_zegt_dat_ze_per_in
             StreamResult(text="", tool_calls=[_aanroep("query_data", data_key=_DUO_LAAD)]),
             StreamResult(text=antwoord_2, tool_calls=[]),
         ],
+        keuzes=[DUO_ERSTEJAARS],
     )
-
-    vraag, vorige, kaarten = formulieren[-1]
-    assert vraag == _VRAAG_2 and vorige is afbakening
-    # Geen onderwijsvraag en geen keuze alleen uit het vmbo: geen formulier, het model antwoordt.
-    assert not {"sector", "definitie_mbo"} & {k.slot for k in kaarten}
     assert not [e for e in events if e["type"] == "clarification"]
     # De kernzin eerst, het Uitgangspunt direct eronder (#1536).
     kern, regel = tekst_2.split("\n\n")[:2]

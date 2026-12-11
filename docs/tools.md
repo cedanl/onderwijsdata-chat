@@ -92,7 +92,9 @@ Open slots herkent de app zelf, vóór het model de vraag ziet (`agent/vaste_vra
   bachelor en associate degree, geen hbo-masters) of "Ook masters" (CBS,
   bachelor en master naast elkaar, alleen landelijk), en landelijk of per instelling is de regiovraag, of volgt uit
   de instelling in het profiel of de vraag; de beschrijving van elke definitie zegt vóór de keuze of ze per instelling
-  kan, en een fasevraag na "Ook masters" is er niet; in het mbo de instroom uit het vmbo, CBS alleen landelijk of DUO
+  kan, en een fasevraag na "Ook masters" is er niet; een fase in de vraag (bachelor, master, propedeuse, Ad) legt
+  de definitie vast, "eerstejaars" alleen niet: "Hoeveel eerstejaars in het wo?" krijgt de definitievraag, want beide
+  opties tellen eerstejaars (#1598); in het mbo de instroom uit het vmbo, CBS alleen landelijk of DUO
   per instelling, of altijd ook de hele instroom: alle nieuwe mbo-studenten met elke vooropleiding, DUO per
   instelling en landelijk op te tellen, aanbevolen als het profiel of de vraag een mbo-instelling noemt; wat de vraag
   zelf noemt, gaat voor het profiel: "Instroom hbo 2024" is hoger onderwijs, ook bij een mbo-profiel), **studenten** (herkent hoeveel of aantal met studenten, lerenden, leerlingen, deelnemers, ingeschrevenen of
