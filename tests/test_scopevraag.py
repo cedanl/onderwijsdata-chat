@@ -208,6 +208,78 @@ def test_zonder_meervoud_blijft_de_plaatskaart(vraag):
     assert kaart is not None and kaart.slot == "scope"
 
 
+_ROTTERDAM = [
+    {"naam": "Hogeschool Rotterdam", "type": "hbo", "aliassen": ["HR"]},
+    {"naam": "Erasmus Universiteit Rotterdam", "type": "wo", "aliassen": ["EUR"]},
+]
+_NF_ROTTERDAM = "Welke hbo-opleidingen in Rotterdam hebben een numerus fixus en hoeveel plaatsen hebben ze?"
+
+
+@pytest.fixture
+def met_rotterdam(monkeypatch):
+    register = [*_REGISTER, *_ROTTERDAM]
+    monkeypatch.setattr(module, "get_all", lambda: register)
+    monkeypatch.setattr(instelling, "get_all", lambda: register)
+
+
+def test_een_vraag_over_opleidingen_in_een_plaats_biedt_de_opleidingen_van_alle_instellingen(met_rotterdam):
+    """#1605: de kaart bood alleen Hogeschool Rotterdam of de woonplaats; het antwoord liet de andere hbo-instellingen
+    met een vestiging in Rotterdam weg. Nu staan de opleidingen in de plaats (alle instellingen) voorop, als aanbevolen
+    optie, en gaat het label als plaatsfilter naar het model."""
+    kaart = plaatsvraag(_NF_ROTTERDAM)
+    assert kaart is not None and kaart.slot == "scope"
+    labels = [o["label"] for o in kaart.opties]
+    assert labels == ["Opleidingen met een vestiging in Rotterdam (alle instellingen)", "Hogeschool Rotterdam"]
+    assert kaart.opties[0]["beschrijving"] == "Ook van instellingen zonder 'Rotterdam' in hun naam."
+    assert not any("wonen" in label for label in labels)
+    assert kaart.kop == "Instelling of plaats"
+    # Het label is wat het model leest; de beschrijving van `plaats` in het schema noemt het.
+    from tools.schemas import SCHEMA_GET_STUDIEKEUZE
+
+    plaats = SCHEMA_GET_STUDIEKEUZE["function"]["parameters"]["properties"]["plaats"]["description"]
+    assert "Opleidingen met een vestiging in <plaats> (alle instellingen)" in plaats
+    assert module.opleidingen_in("<plaats>") in plaats
+
+
+@pytest.mark.parametrize(
+    "vraag",
+    [
+        "Hoe tevreden zijn studenten over de opleidingen in Rotterdam?",
+        "Wat zijn de toelatingseisen van opleidingen in Rotterdam? Hoeveel profielen tellen?",
+        "Hoeveel opleidingen met loting zijn er in Rotterdam?",
+    ],
+)
+def test_ook_tevredenheid_toelating_en_loting_zijn_een_vraag_over_opleidingen(met_rotterdam, vraag):
+    kaart = plaatsvraag(vraag)
+    assert kaart is not None
+    assert kaart.opties[0]["label"] == "Opleidingen met een vestiging in Rotterdam (alle instellingen)"
+
+
+@pytest.mark.parametrize(
+    "vraag",
+    [
+        "Hoeveel studenten volgen een opleiding in Rotterdam?",
+        "Hoeveel hbo-studenten zitten op een opleiding in Rotterdam?",
+        "Hoeveel eerstejaars hebben de opleidingen in Rotterdam?",
+        "Wat is de instroom in opleidingen in Rotterdam?",
+    ],
+)
+def test_een_telling_van_studenten_bij_een_opleiding_houdt_de_kaart_van_nu(met_rotterdam, vraag):
+    """#1605 raakt de telling niet (#953): wie studenten telt, kiest een instelling of de woonplaats."""
+    kaart = plaatsvraag(vraag)
+    assert kaart is not None
+    labels = [o["label"] for o in kaart.opties]
+    assert labels[-1] == "Studenten die in Rotterdam wonen (gemeente of provincie)"
+    assert not any(label.startswith("Opleidingen met een vestiging") for label in labels)
+
+
+def test_de_telling_bij_utrecht_houdt_haar_kaart_naast_de_opleidingsvraag(met_rotterdam):
+    """Regressie #953 met het uitgebreide register: "Hoeveel studenten heeft Utrecht?" krijgt dezelfde kaart."""
+    kaart = plaatsvraag("Hoeveel studenten heeft Utrecht?")
+    assert kaart is not None and kaart.kop is None
+    assert [o["label"] for o in kaart.opties] == ["Universiteit Utrecht", "Hogeschool Utrecht", _WOON_UTRECHT]
+
+
 def test_zonder_register_geen_scopevraag(monkeypatch):
     def offline():
         raise OSError("geen DUO-download")
