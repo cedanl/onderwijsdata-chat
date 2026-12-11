@@ -688,9 +688,39 @@ def test_alleen_bij_kent_een_niveau():
     assert melding is not None and "één niveau" in melding
 
 
-def test_zonder_sectorvraag_in_het_formulier_mag_een_mbo_vraag_zonder_alleen_bij():
-    """De sector staat dan al vast (of het formulier vraagt er niet naar): er is niets te verbergen."""
-    assert _afgekeurd({"vragen": [_MBO_VARIANTEN[0]]}, vraag="Wat is de uitval in het mbo?") is None
+def test_zonder_sectorvraag_mag_een_mbo_vraag_zonder_alleen_bij_als_de_vraag_de_sector_vastlegt():
+    """De vraag legt de sector al vast: er is niets te verbergen, en het formulier wordt gewoon gebouwd."""
+    args = {"vragen": [_MBO_VARIANTEN[0]]}
+    assert _afgekeurd(args, vraag="Wat is de uitval in het mbo?") is None
+    assert [v["sleutel"] for v in modelformulier.vragen(args)] == ["v1"]
+
+
+@pytest.mark.parametrize("mbovraag", _MBO_VARIANTEN)
+def test_zonder_sectorvraag_en_zonder_vaste_sector_wordt_een_mbo_vraag_afgekeurd(mbovraag):
+    """Leeg profiel, "Wat is de uitval?": zonder sectorvraag stond de mbo-vraag in beeld voor elke gebruiker."""
+    melding = _afgekeurd({"vragen": [mbovraag]}, vraag="Wat is de uitval?")
+
+    assert melding is not None and melding.startswith("Fout: `formulier_voorleggen`")
+    assert "vraag 1 geldt alleen voor het mbo" in melding and "sectorvraag" in melding and "`alleen_bij`" in melding
+    assert "laat de vraag weg" in melding
+    # De toets zelf, zonder wat de vraag vastlegt, weigert ook.
+    assert isinstance(modelformulier.toets({"vragen": [mbovraag]}), str)
+
+
+@pytest.mark.parametrize(
+    "vraag",
+    [
+        {"vraag": "Welke cijfers wil je zien?", "opties": [_optie("Per jaar", True), _optie("Bij hbo en wo samen")]},
+        {"vraag": "Welke definitie bedoel je (alleen hbo en wo)?", "opties": [_optie("A", True), _optie("B")]},
+        {"vraag": "Welke definitie bedoel je (alleen hbo/wo)?", "opties": [_optie("A", True), _optie("B")]},
+        {"vraag": "Welke definitie bedoel je (alleen hbo of wo)?", "opties": [_optie("A", True), _optie("B")]},
+    ],
+)
+def test_een_vraag_over_meer_sectoren_is_geen_sectorvoorwaarde(vraag):
+    """`alleen_bij` kan maar één optie noemen: een vraag voor hbo en wo samen krijgt geen melding die haar aan het hbo
+    alleen zou binden."""
+    assert modelformulier.alleen_sector(vraag) is None
+    assert _afgekeurd({"vragen": [_UITVAL_SECTOR, vraag]}, vraag="Wat is de uitval?") is None
 
 
 @pytest.mark.parametrize(

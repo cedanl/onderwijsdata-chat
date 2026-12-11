@@ -19,8 +19,10 @@ het model af met `formulier_voorleggen`: het levert een lijst vragen in het form
 - een vraag die maar bij één sector hoort, staat alleen in beeld na die keuze (#1571): zegt ze in tekst, kop of opties
   "alleen mbo", "(bij mbo)" of "alleen voor het hbo", en staat er in het formulier een sectorvraag, dan moet ze
   `alleen_bij` hebben op die sectorvraag met de optie van die sector. Zonder keurt code af: anders stond de mbo-vraag
-  ook in beeld als de gebruiker hbo of wo koos. `alleen_bij` noemt een eerdere vraag van het formulier (haar nummer)
-  en een van haar opties, één niveau diep, zoals in het formulier uit code.
+  ook in beeld als de gebruiker hbo of wo koos. Staat er geen sectorvraag in het formulier, dan mag de vraag alleen als
+  de vraag of het profiel de sector vastlegt (`vast`); anders keurt code ook af. Een vraag die twee sectoren noemt
+  ("alleen hbo en wo") telt niet: `alleen_bij` noemt één optie. `alleen_bij` noemt een eerdere vraag van het formulier
+  (haar nummer) en een van haar opties, één niveau diep, zoals in het formulier uit code.
 
 Afgekeurd: geen formulier, het model krijgt de melding als toolresultaat en de beurt gaat door. Goedgekeurd: de beurt
 eindigt zoals bij een formulier uit code, zonder `vast` (agent/run.py, `_handle_modelformulier`). Het formulier komt er
@@ -77,7 +79,8 @@ SCHEMA = {
             "Een optie vraagt dus geen vrije invoer (niet 'noem de naam in het vrije antwoord'): elke optie geeft "
             "zonder extra invoer een antwoord. Vraag niet naar wat de vraag of het profiel van de gebruiker al "
             "vastlegt (de sector, de instelling, het schooljaar). Hoort een vraag maar bij één sector ('alleen mbo'), "
-            "geef haar dan `alleen_bij` op de sectorvraag met die optie. Roep de tool direct aan, zonder tekst vooraf. Na "
+            "geef haar dan `alleen_bij` op de sectorvraag met die optie; legt de vraag of het profiel de sector niet "
+            "vast, zet dan een sectorvraag ervoor. Roep de tool direct aan, zonder tekst vooraf. Na "
             "deze tool is de beurt klaar; de app toont het formulier. Een vraag krijgt hoogstens één formulier: "
             "daarna ga je door met aannames, die je onder 'Uitgangspunt' noemt."
         ),
@@ -276,10 +279,12 @@ _VRIJE_INVOER = re.compile(
 
 # Een vraag die zegt dat ze maar bij één sector hoort (#1571): "(alleen mbo)", "(bij mbo)", "alleen voor het hbo",
 # "Definitie bij mbo". De drie formuleringen uit de meting van #1331 staan in tests/test_modelformulier.py. Smal: alleen
-# alleen/enkel/uitsluitend of "bij" direct voor de sector, niet "bij mbo-instellingen" of "per mbo-instelling".
+# alleen/enkel/uitsluitend of "bij" direct voor de sector, niet "bij mbo-instellingen" of "per mbo-instelling", en niet
+# een tweede sector erachter ("alleen hbo en wo", "bij hbo/wo"): `alleen_bij` noemt één optie, dus zo'n vraag bindt het
+# niet aan één sector.
+_EEN_SECTOR = r"(mbo|hbo|wo)(?![\w-])(?!\s*(?:[,/&]|en\b|of\b)\s*(?:het\s+)?(?:mbo|hbo|wo)\b)"
 _ALLEEN_SECTOR = re.compile(
-    r"\b(?:alleen|enkel|uitsluitend)\s+(?:(?:voor|bij|in|het)\s+){0,2}(mbo|hbo|wo)(?![\w-])"
-    r"|\bbij\s+(?:het\s+)?(mbo|hbo|wo)(?![\w-])",
+    rf"\b(?:alleen|enkel|uitsluitend)\s+(?:(?:voor|bij|in|het)\s+){{0,2}}{_EEN_SECTOR}|\bbij\s+(?:het\s+)?{_EEN_SECTOR}",
     re.IGNORECASE,
 )
 
@@ -378,16 +383,24 @@ def _alleen_bij(vraag: dict, nr: int, eerder: list[dict]) -> dict | str | None:
     return {"vraag": ouder, "optie": label}
 
 
-def _sectorvraag_zonder_voorwaarde(vraag: dict, nr: int, alle: list[dict]) -> str | None:
-    """De melding als een vraag die maar bij één sector hoort zonder passende `alleen_bij` naast een sectorvraag staat
-    (#1571): ze stond dan ook in beeld bij de andere sectoren. Zonder sectorvraag in het formulier ligt de sector vast
-    (of vraagt het formulier er niet naar) en is er niets te verbergen."""
+def _sectorvraag_zonder_voorwaarde(vraag: dict, nr: int, alle: list[dict], sector_vast: bool) -> str | None:
+    """De melding als een vraag die maar bij één sector hoort in beeld staat bij een andere sector (#1571): zonder
+    passende `alleen_bij` naast een sectorvraag, of zonder sectorvraag terwijl de vraag en het profiel de sector niet
+    vastleggen (`sector_vast`). Legt de vraag of het profiel de sector vast, dan is er zonder sectorvraag niets te
+    verbergen."""
     sector = alleen_sector(vraag)
     if sector is None or "sector" in dimensies(vraag):
         return None
     sectorvragen = [i for i, v in enumerate(alle, start=1) if i != nr and "sector" in dimensies(v)]
     if not sectorvragen:
-        return None
+        if sector_vast:
+            return None
+        return (
+            f"vraag {nr} geldt alleen voor het {sector}, maar de vraag en het profiel leggen de sector niet vast en het "
+            f"formulier vraagt er niet naar, dus staat ze ook in beeld voor wie een andere sector bedoelt; zet een "
+            f"sectorvraag ervoor en geef vraag {nr} `alleen_bij` met die vraag en de optie voor het {sector}, of laat de "
+            "vraag weg"
+        )
     bij = vraag["alleen_bij"]
     if bij is not None and bij["vraag"] in sectorvragen and sector in _woorden(bij["optie"]):
         return None
@@ -430,11 +443,21 @@ def beschikbare_jaren(session: dict) -> int | None:
     return max(aantallen) if aantallen else None
 
 
-def toets(args: dict | None, vast: frozenset[str] = frozenset(), max_jaren: int | None = None) -> list[dict] | str:
+def toets(
+    args: dict | None,
+    vast: frozenset[str] = frozenset(),
+    max_jaren: int | None = None,
+    *,
+    sector_vast: bool | None = None,
+) -> list[dict] | str:
     """De vragen van een `formulier_voorleggen`-aanroep, of de melding voor het model als het geen formulier wordt.
 
     `vast`: de dimensies die de vraag of het profiel al vastlegt (`vastgelegd`); een modelvraag ernaar keurt af.
-    `max_jaren`: hoeveel schooljaren de bron geeft (`beschikbare_jaren`); een optie met meer jaren keurt af (#1352)."""
+    `max_jaren`: hoeveel schooljaren de bron geeft (`beschikbare_jaren`); een optie met meer jaren keurt af (#1352).
+    `sector_vast`: of de sector vastligt, voor een vraag die maar bij één sector hoort en geen sectorvraag naast zich
+    heeft; zonder: "sector" in `vast`."""
+    if sector_vast is None:
+        sector_vast = "sector" in vast
     ruw = args.get("vragen") if isinstance(args, dict) else None
     if not isinstance(ruw, list):
         return "`vragen` ontbreekt of is geen lijst"
@@ -457,7 +480,7 @@ def toets(args: dict | None, vast: frozenset[str] = frozenset(), max_jaren: int 
     if len({v["vraag"].lower() for v in uit}) != len(uit):
         return "twee vragen zijn gelijk"
     for nr, vraag in enumerate(uit, start=1):
-        if melding := _sectorvraag_zonder_voorwaarde(vraag, nr, uit):
+        if melding := _sectorvraag_zonder_voorwaarde(vraag, nr, uit, sector_vast):
             return melding
     return uit
 
@@ -504,7 +527,8 @@ def vragen(args: dict | None) -> list[dict]:
     """De vragen van het formulier, in de vorm van `formulier.vraag` en in de je-vorm; alleen na `afgekeurd(...) is
     None`. De sleutels komen uit code (`v1`..`v4`), niet van het model; `alleen_bij` noemt die sleutel en het label in
     dezelfde je-vorm als de optie zelf."""
-    uitkomst = toets(args)
+    # Wat de vraag of het profiel vastlegt, toetste `afgekeurd` al; hier gaat het om de vorm van de vragen.
+    uitkomst = toets(args, sector_vast=True)
     if isinstance(uitkomst, str):
         raise ValueError(uitkomst)
     uit = []

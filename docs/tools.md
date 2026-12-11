@@ -1505,10 +1505,13 @@ geen langere periode dan `beschikbare_schooljaren`.
 **Een vraag voor één sector staat alleen in beeld na die keuze.** Zegt een vraag in haar tekst, kop of opties
 dat ze maar bij één sector hoort ("Welke definitie bedoel je (alleen mbo)?", "(bij mbo)", "alleen voor het hbo"), en
 staat er in hetzelfde formulier een sectorvraag, dan moet ze `alleen_bij` hebben op die sectorvraag met de optie van die
-sector; anders keurt code het formulier af, met in de melding welke vraag en welke optie. Zonder sectorvraag in het
-formulier toetst code dit niet: dan staat de sector al vast. `alleen_bij` noemt een eerdere vraag (haar nummer) die zelf
-geen `alleen_bij` heeft, en een van haar opties; een ander nummer of een onbekende optie keurt code af. "Per
-mbo-instelling" of "bij mbo-instellingen" zegt niet dat de vraag alleen bij het mbo hoort.
+sector; anders keurt code het formulier af, met in de melding welke vraag en welke optie. Staat er geen sectorvraag in
+het formulier, dan mag zo'n vraag alleen als de vraag of het profiel de sector vastlegt ("Wat is de uitval in het
+mbo?"); bij "Wat is de uitval?" met een leeg profiel keurt code af en vraagt de melding om een sectorvraag ervoor, of
+om de vraag weg te laten. `alleen_bij` noemt een eerdere vraag (haar nummer) die zelf geen `alleen_bij` heeft, en een
+van haar opties; een ander nummer of een onbekende optie keurt code af. "Per mbo-instelling" of "bij
+mbo-instellingen" zegt niet dat de vraag alleen bij het mbo hoort, en een vraag die twee sectoren noemt ("alleen hbo en
+wo", "bij hbo/wo") ook niet: `alleen_bij` noemt één optie.
 
 **"Anders" komt van code.** Het model levert geen optie "Anders" (ook niet "Iets anders" of "Anders, namelijk"): zo'n
 optie keurt code af. Het formulier zet bij elke vraag zelf een optie "Anders" met een tekstveld, net als bij de vragen
