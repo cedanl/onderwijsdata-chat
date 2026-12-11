@@ -104,6 +104,7 @@ APP_ENV=local
 | `mock/default` | Zoekt in de catalogus met de vraag, laadt één vaste CBS-tabel (mbo-studenten landelijk) en antwoordt met wat de tools gaven. Het laden haalt CBS op, dus internet is nodig. |
 | `mock/tekst` | Antwoordt met een vaste tekst, zonder tools en zonder netwerk. |
 | `mock/verzonnen` | Noemt eerst een getal dat in geen data staat (27.135, over twee tekststukken), zonder tools en zonder netwerk; de getalcontrole trekt dat antwoord in en de correctieronde noemt het niet. Voor de test dat een ingetrokken getal nooit in beeld komt. |
+| `mock/traag` | Noemt vooraan twee getallen die de getalcontrole toetst (27.135 en 70,6%) en schrijft dan langzaam door, ruim twintig seconden, zonder tools en zonder netwerk. Voor de test dat die getallen na **Stop** "…" blijven, niet gecontroleerd. Wie niet stopt, ziet de controle het antwoord intrekken. |
 
 Een rapport geeft in elk scenario een kort vast rapport, als er data in het gesprek geladen is. Zonder
 `AVAILABLE_MODELS` toont de model-picker de scenario's. Alleen voor `APP_ENV` `local` en `development`: elders start

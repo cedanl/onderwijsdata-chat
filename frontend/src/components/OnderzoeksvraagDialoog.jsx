@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { useDialog } from '../hooks/useDialog'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import {
-  GEEN_KEUZE, MAX_FIGUREN, MAX_TABELLEN, aanBeurten, aanFiguren, aanTabellen, aanbevolenRegel, figuurLabels, figurenVan,
+  GEEN_KEUZE, MAX_FIGUREN, MAX_TABELLEN, aanBeurten, aanFiguren, aanTabellen, aanbevolenRegel, controleNotitie, figuurLabels, figurenVan,
   gekozenSoort, heeftSoortkeuze, metKeuze, metSoort, nodigVoor, soortOpties, tabellenVan, teVersturenSoorten,
   voortbouwNotitie, wisselBeurt, wisselFiguur, wisselTabel,
 } from '../rapportKeuze'
@@ -34,6 +34,9 @@ import { VORM_OPTIES, standaardVorm } from '../rapportvorm'
 // function in the profile (`functie`) only sets the first choice (rapportvorm.js); a change holds for this report alone,
 // so the profile and the next dialog keep that first choice. Kort switches on the first KORT_FIGUREN figures to begin
 // with; a figure the user switched keeps its choice when the form changes (rapportKeuze.js).
+//
+// A turn whose answer stopped before the check (#1618) stays in the list, on like any other; the line under its question
+// starts with "Antwoord gestopt, niet gecontroleerd" (rapportKeuze.js, controleNotitie).
 //
 // Under each turn, after its figures, the tables of its answer (#1535): "Tabel: <kop>", on to begin with for Uitgebreid
 // and off for Kort; a table the user switched keeps that choice when the form changes. The server reads the table from
@@ -159,7 +162,7 @@ export default function OnderzoeksvraagDialoog({ voorstel, max, checklist, funct
                 <legend className="rapport-keuze-legend">Welke vragen met data horen in het rapport?</legend>
                 <ul className="rapport-keuze-lijst">
                   {items.map(item => {
-                    const bron = [...(item.bronnen ?? []), voortbouwNotitie(item, items), nodigVoor(item, items, figurenAan)]
+                    const bron = [controleNotitie(item), ...(item.bronnen ?? []), voortbouwNotitie(item, items), nodigVoor(item, items, figurenAan)]
                       .filter(Boolean).join(' · ')
                     const figuren = figurenVan(item)
                     const tabellen = tabellenVan(item)

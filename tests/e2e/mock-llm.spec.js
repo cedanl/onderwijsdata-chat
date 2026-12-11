@@ -133,6 +133,42 @@ test('een ingetrokken getal is bij geen enkele delta zichtbaar (#1254)', async (
   expect(meting.inDom).toEqual([])
 })
 
+// #1618: een antwoord dat de stopknop afbreekt, krijgt geen antwoordcontrole (agent/run.py). Scenario traag
+// (agent/nepmodel.py) noemt vooraan 27.135 en 70,6% en schrijft dan langzaam door: de test drukt op Stop zodra beide
+// getallen als "…" wachten. Daarna blijven ze "…", heten ze "getal niet gecontroleerd" zonder aria-busy, en zegt de
+// regel onder het antwoord waarom, met een knop om de vraag opnieuw te stellen. Zonder netwerk naar CBS.
+test('na Stop tijdens het streamen blijven de getallen "…", niet gecontroleerd (#1618)', async ({ page }) => {
+  await page.goto('/chat')
+  await handleLoginIfNeeded(page)
+  await expect(page.locator('.chat-welcome')).toBeVisible()
+  await zetGeavanceerdAan(page)
+  await page.getByRole('combobox', { name: 'Model' }).first().selectOption('mock/traag')
+
+  await page.locator('textarea.chat-input').fill(VRAAG)
+  await page.getByRole('button', { name: 'Verstuur bericht' }).click()
+
+  const antwoord = page.locator('.message.assistant .message-bubble').filter({ hasText: KOP }).last()
+  const plekken = antwoord.locator('.getal-wacht')
+  // Beide getallen wachten op de controle: dan Stop.
+  await expect(antwoord.locator('.getal-wacht[aria-busy="true"]')).toHaveCount(2, { timeout: 60_000 })
+  await page.getByRole('button', { name: 'Stop genereren' }).click()
+
+  const regel = page.locator('.message-stopped')
+  await expect(regel).toContainText('Genereren gestopt', { timeout: 20_000 })
+  await expect(regel).toContainText('Getallen niet getoond: dit antwoord is niet gecontroleerd.')
+  await expect(regel.getByRole('button', { name: 'Probeer opnieuw' })).toBeVisible()
+
+  await expect(plekken).toHaveCount(2)
+  for (const plek of await plekken.all()) {
+    await expect(plek).toHaveText('…')
+    await expect(plek).toHaveAttribute('aria-label', 'getal niet gecontroleerd')
+    await expect(plek).not.toHaveAttribute('aria-busy', /.*/)
+  }
+  const tekst = (await antwoord.textContent()).replace(/[.\s\u00a0\u202f]/g, '')
+  expect(tekst).not.toContain('27135')
+  expect(tekst).not.toContain('70,6')
+})
+
 // #1268: de plankaart met Geavanceerd aan. Een koppelvraag laat het nepmodel na de zoekactie een plan over twee bronnen
 // voorleggen (agent/nepmodel.py, PLAN): de kaart komt vóór het laden, krijgt de focus, is met het toetsenbord te bedienen
 // en axe vindt er niets op. "Pas aan" zet de vraag met het plan in het invoerveld; er wordt niets geladen, dus deze test

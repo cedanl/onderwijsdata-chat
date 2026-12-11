@@ -206,6 +206,15 @@ describe('aankondiging van een gestopt, afgebroken of leeg antwoord (#1386)', ()
     expect(aankondiging()).toBe('Geen antwoord ontvangen — stuur je vraag opnieuw')
   })
 
+  // #1618: een gestopt antwoord kreeg de controle nooit; de aankondiging leest zijn getallen niet voor.
+  it('leest na een stop geen ongecontroleerd getal voor, en zegt waarom het er niet staat', async () => {
+    const regel = (await import('./fixtures/getalregel.json')).default
+    chat.messages = [vraag, { id: 2, role: 'assistant', content: 'Er zijn 27.135 studenten.', tools: [], done: true, stopped: true, getalregel: regel }]
+    await render(createElement(ChatPage, { settings: {}, user: 'gast' }))
+    expect(aankondiging()).not.toContain('27.135')
+    expect(aankondiging()).toBe('Er zijn … studenten. Genereren gestopt Getallen niet getoond: dit antwoord is niet gecontroleerd.')
+  })
+
   it('laat een stop door de tijdsgrens of door weggaan aan hun eigen statusregel', async () => {
     chat.messages = [vraag, { id: 2, role: 'assistant', content: 'Deel', tools: [], done: true, stopped: true, timeout: true }]
     await render(createElement(ChatPage, { settings: {}, user: 'gast' }))

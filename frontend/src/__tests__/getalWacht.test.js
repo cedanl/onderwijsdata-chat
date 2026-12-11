@@ -9,7 +9,11 @@ import axe from 'axe-core'
 import REGEL from './fixtures/getalregel.json'
 import { useChat } from '../hooks/useChat'
 import { Message } from '../components/Message'
-import { WACHT_LABEL, regelUit, wachtendeGetallen, zonderStaart } from '../getalWacht'
+import {
+  AFGEBROKEN_GETALLEN, NIET_GECONTROLEERD_LABEL, WACHT_LABEL, heeftVerborgenGetallen, nietGecontroleerd, regelUit,
+  rehypeGetalWacht, wachtOpControle, wachtendeGetallen, zonderStaart,
+} from '../getalWacht'
+import { restorableMessages } from '../conversationStore'
 
 vi.mock('react-plotly.js', () => ({ default: function PlotStub() { return null } }))
 
@@ -270,5 +274,123 @@ describe('tijdens het streamen (useChat en Message)', () => {
       rules: { region: { enabled: false }, 'html-has-lang': { enabled: false } },
     })
     expect(violations.map(v => v.id)).toEqual([])
+  })
+})
+
+// #1618: een antwoord dat de stopknop of de tijdsgrens afbrak, kreeg de antwoordcontrole nooit (agent/run.py, een
+// message_end met aborted). Zijn getallen stonden na message_end toch als gewone cijfers in beeld. Nu blijven ze "…",
+// als na een weggevallen verbinding (#1385): "getal niet gecontroleerd", zonder aria-busy, met de melding waarom.
+describe('een gestopt antwoord of een antwoord van de tijdsgrens (#1618)', () => {
+  const TEKST = 'Er zijn 27.135 studenten, van wie 70,6% slaagt. In 2024 waren het er 812 meer.'
+  const bericht = (extra = {}) => ({ id: 2, role: 'assistant', content: TEKST, done: true, getalregel: REGEL, ...extra })
+
+  it.each([
+    ['gestopt', { stopped: true }],
+    ['gestopt door de tijdsgrens', { stopped: true, timeout: true }],
+    ['de tijdsgrens zonder stopped', { timeout: true }],
+    ['gestopt door weggaan', { stopped: true, weggegaan: true }],
+  ])('%s: wacht niet meer, maar is niet gecontroleerd', (_naam, extra) => {
+    const msg = bericht(extra)
+    expect(wachtOpControle(msg)).toBe(true)
+    expect(nietGecontroleerd(msg)).toBe(true)
+    expect(heeftVerborgenGetallen(msg)).toBe(true)
+  })
+
+  it('een gewoon klaar antwoord blijft gecontroleerd en toont zijn getallen', () => {
+    const msg = bericht()
+    expect(wachtOpControle(msg)).toBe(false)
+    expect(nietGecontroleerd(msg)).toBe(false)
+    expect(heeftVerborgenGetallen(msg)).toBe(false)
+  })
+
+  it('een afgebroken verbinding blijft zoals het was; tijdens het streamen wacht het nog', () => {
+    expect(nietGecontroleerd(bericht({ interrupted: true }))).toBe(true)
+    expect(wachtOpControle(bericht({ done: false }))).toBe(true)
+    expect(nietGecontroleerd(bericht({ done: false }))).toBe(false)
+  })
+
+  it('een gestopt antwoord zonder getal dat de controle toetst, heeft niets verborgen', () => {
+    expect(heeftVerborgenGetallen(bericht({ stopped: true, content: 'In 2024 waren het er 812.' }))).toBe(false)
+  })
+
+  it('rehypeGetalWacht: met nietGecontroleerd "…" met de naam "getal niet gecontroleerd", zonder aria-busy', () => {
+    const boom = { type: 'root', children: [{ type: 'element', tagName: 'p', properties: {}, children: [{ type: 'text', value: TEKST }] }] }
+    rehypeGetalWacht(REGEL, nietGecontroleerd(bericht({ stopped: true })))()(boom)
+    const plekken = boom.children[0].children.filter(k => k.type === 'element')
+    expect(plekken).toHaveLength(2)
+    for (const plek of plekken) {
+      expect(plek.properties.ariaLabel).toBe(NIET_GECONTROLEERD_LABEL)
+      expect(plek.properties.ariaBusy).toBeUndefined()
+    }
+  })
+
+  it('na een stop tijdens het streamen blijven de getallen "…", niet gecontroleerd en zonder aria-busy', async () => {
+    await start()
+    await delta(TEKST)
+    expect(plekken()).toHaveLength(2)
+    await stuur({ type: 'message_end', content: TEKST, aborted: true })
+    expect(chat.messages.at(-1).stopped).toBe(true)
+    expect(plekken()).toHaveLength(2)
+    for (const plek of plekken()) {
+      expect(plek.textContent).toBe('…')
+      expect(plek.getAttribute('aria-label')).toBe(NIET_GECONTROLEERD_LABEL)
+      expect(plek.hasAttribute('aria-busy')).toBe(false)
+    }
+    expect(cijfers()).not.toContain('27135')
+    expect(container.textContent).not.toContain('70,6')
+    // De regel van de server blijft bij het gestopte bericht: een jaartal en een klein getal staan er gewoon.
+    expect(container.textContent).toContain('In 2024 waren het er 812 meer.')
+    const regel = container.querySelector('.message-stopped')
+    expect(regel.textContent).toBe(`Genereren gestopt ${AFGEBROKEN_GETALLEN}`)
+  })
+
+  it('na de tijdsgrens net zo, met de melding in de regel van de tijdsgrens', async () => {
+    await start()
+    await delta(TEKST)
+    await stuur({ type: 'message_end', content: TEKST, aborted: true, timeout: true, stopreden: 'De vraag is na 5 min gestopt.' })
+    expect(plekken()).toHaveLength(2)
+    for (const plek of plekken()) expect(plek.getAttribute('aria-label')).toBe(NIET_GECONTROLEERD_LABEL)
+    expect(cijfers()).not.toContain('27135')
+    expect(container.querySelector('.message-stopped').textContent).toBe(`De vraag is na 5 min gestopt. ${AFGEBROKEN_GETALLEN}`)
+  })
+
+  it('een gewoon einde toont de getallen nog steeds', async () => {
+    await start()
+    await delta(TEKST)
+    await einde(TEKST)
+    expect(plekken()).toHaveLength(0)
+    expect(container.textContent).toContain('27.135')
+  })
+
+  it('een heropend gesprek met een gestopt antwoord: de getallen blijven verborgen', () => {
+    const [, msg] = restorableMessages([{ role: 'user', content: 'Vraag' }, bericht({ stopped: true })])
+    expect(nietGecontroleerd(msg)).toBe(true)
+    expect(heeftVerborgenGetallen(msg)).toBe(true)
+  })
+})
+
+describe('de regel "Genereren gestopt" met verborgen getallen (#1618)', () => {
+  const msg = { id: 2, role: 'assistant', content: 'Er zijn **27.135** studenten.', done: true, stopped: true, getalregel: REGEL }
+  const render = async props => {
+    await act(async () => {
+      root.render(createElement(Message, { msg, busy: false, onSend() {}, onClarification() {}, ...props }))
+    })
+    return container.querySelector('.message-stopped')
+  }
+
+  it('zegt waarom de getallen er niet staan, met een knop om de vraag opnieuw te stellen', async () => {
+    const herhaal = vi.fn()
+    const regel = await render({ herhaal })
+    expect(regel.textContent).toBe(`Genereren gestopt ${AFGEBROKEN_GETALLEN} Probeer opnieuw`)
+    expect(regel.getAttribute('aria-live')).toBe('off')
+    await act(async () => { regel.querySelector('button.message-continue').click() })
+    expect(herhaal).toHaveBeenCalledTimes(1)
+  })
+
+  it('zonder verborgen getal alleen "Genereren gestopt", zoals het was', async () => {
+    await act(async () => {
+      root.render(createElement(Message, { msg: { ...msg, content: 'In 2024 waren het er 812.' }, busy: false, onSend() {}, onClarification() {}, herhaal() {} }))
+    })
+    expect(container.querySelector('.message-stopped').textContent).toBe('Genereren gestopt')
   })
 })

@@ -240,6 +240,52 @@ def test_scenario_verzonnen_wordt_ingetrokken_en_het_getal_komt_in_twee_stukken(
     assert len(starts) >= 2 and all(e["getalregel"]["min_cijfers"] == 4 for e in starts)
 
 
+@pytest.mark.usefixtures("zonder_scopekaart", "geen_provider")
+def test_scenario_traag_stopt_midden_in_de_tekst_zonder_controle(monkeypatch):
+    """#1618: scenario traag noemt zijn getallen vooraan en schrijft dan langzaam door. Een stop na het getal sluit het
+    antwoord af met `aborted` en de tekst tot dan, zonder antwoordcontrole (geen intrekking): de e2e-test drukt zo op Stop."""
+    monkeypatch.setattr(nepmodel, "_TRAAG_PAUZE_S", 0.01)
+    events: list[dict] = []
+    stop = asyncio.Event()
+
+    async def emit(event):
+        events.append(event)
+        tekst = "".join(e["content"] for e in events if e["type"] == "text_delta")
+        if "70,6%" in tekst:
+            stop.set()
+
+    asyncio.run(run_module.run([{"role": "user", "content": VRAAG}], {}, emit, stop, model="mock/traag"))
+
+    slot = next(e for e in events if e["type"] == "message_end")
+    assert slot["aborted"] is True
+    assert nepmodel.TRAAG_GETAL in slot["content"] and "70,6%" in slot["content"]
+    assert len(slot["content"]) < len(nepmodel._TRAAG_ZIN + nepmodel._TRAAG_VERVOLG)
+    assert "message_cancel" not in [e["type"] for e in events]
+
+
+@pytest.mark.usefixtures("zonder_scopekaart", "geen_provider")
+def test_het_overzicht_van_wat_je_kunt_vragen_blijft_staan(monkeypatch):
+    """#1627: het overzicht bij "Wat kan ik hier allemaal vragen?" noemde "de vergelijkingsgroep", een toolnaam. De
+    metatekstcontrole trok het in en de herschrijving eindigde op de buiten-domeinweigering. Hier antwoordt het
+    nepmodel met dat overzicht (de ingetrokken versie uit de audit): het blijft staan, zonder intrekking of weigering."""
+    from agent.vaste_antwoorden import WEIGER_ANTWOORD
+    from tests.test_controle_melding import _OVERZICHT
+
+    monkeypatch.setattr(nepmodel, "keuze", lambda *a, **k: {"tekst": _OVERZICHT})
+    events: list[dict] = []
+
+    async def emit(event):
+        events.append(event)
+
+    vraag = [{"role": "user", "content": "Wat kan ik hier allemaal vragen?"}]
+    asyncio.run(run_module.run(vraag, {}, emit, asyncio.Event(), model="mock/tekst"))
+
+    assert "message_cancel" not in [e["type"] for e in events]
+    slot = next(e for e in events if e["type"] == "message_end")
+    assert "Telkens naast de vergelijkingsgroep." in slot["content"]
+    assert WEIGER_ANTWOORD not in slot["content"]
+
+
 @pytest.mark.usefixtures("geen_provider")
 def test_het_rapport_van_het_nepmodel_komt_door_de_controles():
     store.put(
@@ -270,7 +316,7 @@ def test_de_kiezer_toont_de_nepscenarios_zonder_available_models(monkeypatch):
 
     aanbod = runtime.get_available_models() or []
 
-    assert [m[0] for m in aanbod] == ["mock/default", "mock/tekst", "mock/verzonnen"]
+    assert [m[0] for m in aanbod] == ["mock/default", "mock/tekst", "mock/verzonnen", "mock/traag"]
     assert all(m[1].startswith("Nepmodel") for m in aanbod)
     assert runtime.toegestaan_model(None, "mock/tekst") == "mock/tekst"
 
