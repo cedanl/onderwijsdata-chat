@@ -144,7 +144,11 @@ de onderdrukte cellen in de selectie (instelling, jaar, vorm), niet uit die van 
 `get_duo_data` telt de hele resource en gaat niet meer mee naar het antwoord. Valt er geen -1 in de selectie, dan zeggen
 het resultaat (`databewerking`), het Telling-blok en de CSV "geen ondergrens (0 onderdrukte cellen in de selectie)";
 anders noemen ze het aantal cellen en dat het totaal een ondergrens is. Eén regel voor alle drie:
-`tools/ondergrens.selectieregels`.
+`tools/ondergrens.selectieregels`. Ook de publicatieregel-telling gaat niet als selectiegetal door: het waargenomen
+profiel (`publicatieregel_waargenomen`) telt het hele bestand, alle instellingen en jaren. In `get_maat` en de
+MCP-tools heet het aantal -1-cellen daarom `cellen_min_een_hele_bestand`, met een `reikwijdte` die zegt dat het niet
+over de selectie gaat; `get_duo_data` houdt `cellen_min_een`. De status en de melding van de publicatieregel blijven
+gelijk.
 
 Zonder instelling (landelijk) telt de keuze de onderdrukte cellen per jaar over alle instellingen samen. Het landelijke
 totaal van het dashboard is de som per instelling, dus daar telt de keuze per instelling. Een bestand zonder rijen voor

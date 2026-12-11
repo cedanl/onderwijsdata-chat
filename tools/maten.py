@@ -641,6 +641,27 @@ def _geslacht(p: Plan) -> dict | str:
 
 # Wat get_duo_data naast de publicatieregels zegt over het geladen bestand (tools/duo_meta.metadata).
 _PUBLICATIEREGEL_STATUS = ("publicatieregel_status", "publicatieregel_melding", "publicatieregel_waargenomen")
+WAARGENOMEN = "publicatieregel_waargenomen"
+# Het waargenomen profiel telt het hele bestand: alle instellingen en jaren. Onder de oude naam `cellen_min_een` zette het
+# model dat aantal als voorbehoud bij een getal waarvan de selectie geen -1 heeft ("het bestand bevat 78 onderdrukte
+# cellen, het totaal is mogelijk te laag"). In get_maat heet het daarom naar zijn reikwijdte, met die reikwijdte erbij;
+# of het getal een ondergrens is, zegt `databewerking` (`ondergrens.selectieregels`). get_duo_data houdt de oude naam.
+CELLEN_MIN_EEN_HELE_BESTAND = "cellen_min_een_hele_bestand"
+REIKWIJDTE_HELE_BESTAND = (
+    "Deze tellingen gaan over het hele bestand, alle instellingen en jaren, niet deze selectie: alleen voor de "
+    "publicatieregel. Geen voorbehoud bij het getal van de selectie; of dat een ondergrens is, staat in databewerking."
+)
+
+
+def hele_bestand(profiel: Any) -> Any:
+    """Het waargenomen profiel van get_duo_data voor get_maat: het aantal -1-cellen onder een naam die zegt dat het
+    over het hele bestand gaat, met de reikwijdte; zonder dat aantal ongewijzigd."""
+    if not isinstance(profiel, dict) or "cellen_min_een" not in profiel:
+        return profiel
+    uit = {k: v for k, v in profiel.items() if k != "cellen_min_een"}
+    uit[CELLEN_MIN_EEN_HELE_BESTAND] = profiel["cellen_min_een"]
+    uit["reikwijdte"] = REIKWIJDTE_HELE_BESTAND
+    return uit
 
 
 _VORMREGEL = (
@@ -807,6 +828,8 @@ def _duo(p: Plan) -> dict | str:
     for veld in ("beschikbare_schooljaren", "publicatieregels", *_PUBLICATIEREGEL_STATUS):
         if geladen.get(veld) is not None or gekozen.get(veld) is not None:
             uit[veld] = gekozen.get(veld) if gekozen.get(veld) is not None else geladen.get(veld)
+    if WAARGENOMEN in uit:
+        uit[WAARGENOMEN] = hele_bestand(uit[WAARGENOMEN])
     return uit
 
 
