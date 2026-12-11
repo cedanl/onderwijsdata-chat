@@ -12,6 +12,7 @@ const sessionEndedListeners = new Set()
 // The server no longer accepts the token (expired or tampered): drop it and let the app
 // show the login screen (#480). Logout clears the token itself; it needs no notice.
 export function endSession() {
+  stopTokenRefresh()
   clearToken()
   sessionEndedListeners.forEach(cb => cb())
 }
@@ -69,52 +70,83 @@ export async function fetchUserInfo(token) {
 
 // Refresh auth token before expiration (alleen met OIDC ingesteld)
 // Zonder OIDC bestaat het endpoint niet. Met OIDC aan bestaat het wel en vernieuwt het ook een token uit de
-// wachtwoordlogin; App.jsx start de verversing zodra fetchUserInfo een gebruiker gaf, met welk token ook.
+// wachtwoordlogin. Uitkomsten: `{ newToken, user }` bij succes; `{ retry: true }` bij een tijdelijke fout (netwerk,
+// 5xx, 429), waarna startTokenRefresh het later opnieuw probeert (#1666); `null` bij 401, 404 of een sessie die
+// intussen voorbij is: dan valt er niets meer te verversen.
 export async function refreshAuthToken(token) {
+  let res
   try {
-    const res = await fetch("/api/auth/refresh", {
+    res = await fetch("/api/auth/refresh", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ token }),
     })
-    if (res.status === 401) {
-      endSessionIfCurrent(token)
-      return null
-    }
-    if (res.status === 404) return null  // Geen OIDC: het endpoint bestaat niet
-    if (!res.ok) throw new Error(`Token refresh failed: ${res.status}`)
-    const { token: newToken, user } = await res.json()
-    // The session ended (logout, a 401 elsewhere) while this refresh was under way: storing the
-    // new token would log the user back in, and returning it would arm the next refresh (#499).
-    if (token !== getToken()) return null
-    setToken(newToken)
-    if (user) setUserInfo(user)
-    return { newToken, user }
   } catch (err) {
     console.warn('refreshAuthToken failed:', err)
+    return { retry: true }
+  }
+  if (res.status === 401) {
+    endSessionIfCurrent(token)
     return null
   }
+  if (res.status === 404) return null  // Geen OIDC: het endpoint bestaat niet
+  if (res.status >= 500 || res.status === 429) {
+    console.warn(`refreshAuthToken failed: ${res.status}`)
+    return { retry: true }
+  }
+  if (!res.ok) {
+    console.warn(`refreshAuthToken failed: ${res.status}`)
+    return null
+  }
+  let body
+  try {
+    body = await res.json()
+  } catch (err) {
+    console.warn('refreshAuthToken failed:', err)
+    return { retry: true }
+  }
+  const { token: newToken, user } = body
+  // The session ended (logout, a 401 elsewhere) while this refresh was under way: storing the
+  // new token would log the user back in, and returning it would arm the next refresh (#499).
+  if (token !== getToken()) return null
+  setToken(newToken)
+  if (user) setUserInfo(user)
+  return { newToken, user }
 }
 
-// Eén verversingstimer voor de hele app: een nieuwe start ruimt de vorige op.
+// Eén verversingstimer voor de hele app, voor elke manier van inloggen (bij het laden en na het wachtwoordformulier,
+// #1666): een nieuwe start ruimt de vorige op, en het einde van de sessie stopt hem (endSession, uitloggen).
 export const REFRESH_RETRY_MS = 60 * 1000
 const REFRESH_MARGIN_MS = 5 * 60 * 1000
 let refreshTimer = null
+let refreshGeneration = 0  // telt elke start en stop: een poging die nog liep, ziet zo dat ze achterhaald is
 
 export function stopTokenRefresh() {
+  refreshGeneration++
   if (refreshTimer) clearTimeout(refreshTimer)
   refreshTimer = null
 }
 
-export function startTokenRefresh(token) {
-  stopTokenRefresh()
+const isValid = (token) => {
   const expiresAt = tokenExpiresAt(token)
-  if (!expiresAt || expiresAt <= Date.now()) return
-  // Refresh 5 minutes before expiration
-  const refreshIn = Math.max(REFRESH_RETRY_MS, expiresAt - Date.now() - REFRESH_MARGIN_MS)
+  return !!expiresAt && expiresAt > Date.now()
+}
+
+// Ververst ca. 5 minuten voor het verlopen; na een tijdelijke fout elke minuut opnieuw met hetzelfde token, zolang
+// dat geldt en nog het token van deze sessie is. Een oude timer ververst nooit het token van een voorbije sessie.
+export function startTokenRefresh(token, delay) {
+  stopTokenRefresh()
+  if (!token || !isValid(token)) return
+  const generation = refreshGeneration
+  const refreshIn = delay ?? Math.max(REFRESH_RETRY_MS, tokenExpiresAt(token) - Date.now() - REFRESH_MARGIN_MS)
   refreshTimer = setTimeout(async () => {
+    refreshTimer = null
+    if (token !== getToken() || !isValid(token)) return
     const result = await refreshAuthToken(token)
-    if (result) startTokenRefresh(result.newToken)
+    // Intussen uitgelogd, de sessie geëindigd (401) of opnieuw ingelogd: die stop of nieuwe start gaat voor.
+    if (generation !== refreshGeneration) return
+    if (result?.retry) startTokenRefresh(token, REFRESH_RETRY_MS)
+    else if (result?.newToken) startTokenRefresh(result.newToken)
   }, refreshIn)
 }
 
