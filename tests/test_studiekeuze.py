@@ -348,6 +348,141 @@ def test_met_een_instelling_blijft_de_naam_bij_die_instelling(monkeypatch):
     assert uit["opleiding_opgelost"]["studiecode"] == 34560
 
 
+# --- #1600: een opleidingsnaam wordt in elke weergave de landelijke studie -------------------------------------------
+
+_FYSIO_STUDIES = [
+    {
+        "studieOpleidingCodeSkdb": 34570,
+        "studieNaam": "Opleiding tot Fysiotherapeut",
+        "graad": "Bachelor",
+        "soortHo": "HBO",
+    },
+    {
+        "studieOpleidingCodeSkdb": 56946,
+        "studieNaam": "Bachelor of Science in Physiotherapy",
+        "graad": "Bachelor",
+        "soortHo": "WO",
+    },
+    {"studieOpleidingCodeSkdb": 70175, "studieNaam": "Fysiotherapie", "graad": "Master", "soortHo": "HBO"},
+]
+
+
+def _fysio_opleiding(skdb_id: int, brin: str, inst: int, code: int, naam: str, graad: str, soort: str) -> dict:
+    return _opleiding(
+        1,
+        naam,
+        opleidingSkdb=skdb_id,
+        instellingCode=brin,
+        instellingSkdb=inst,
+        opleidingCode=code,
+        studieOpleidingCodeSkdb=code,
+        graad=graad,
+        soortHo=soort,
+    )
+
+
+def _fysio_vorm(skdb_id: int, brin: str, code: int) -> dict:
+    return _vorm(2, opleidingSkdb=skdb_id, instellingCode=brin, opleidingCode=code, studieOpleidingCodeSkdb=code)
+
+
+def _fysiotherapie(monkeypatch, *, met_andere_studies: bool) -> None:
+    """Studie 34570 ("Opleiding tot Fysiotherapeut"): de HU noemt haar opleiding "Fysiotherapie", de Proefhogeschool
+    "Physiotherapy", en alleen de Proefhogeschool heeft een numerus fixus. Met `met_andere_studies` ook een wo-bachelor
+    (56946) en een hbo-master die precies "Fysiotherapie" heet (70175), zoals in de echte export (#1600)."""
+    opleidingen = [
+        _fysio_opleiding(51, "25DW", 1, 34570, "Fysiotherapie", "Bachelor", "HBO"),
+        _fysio_opleiding(52, "99XX", 3, 34570, "Physiotherapy", "Bachelor", "HBO"),
+    ]
+    studies = _FYSIO_STUDIES[:1]
+    if met_andere_studies:
+        opleidingen += [
+            _fysio_opleiding(53, "21PB", 2, 56946, "Fysiotherapiewetenschap", "Bachelor", "WO"),
+            _fysio_opleiding(54, "99XX", 3, 70175, "Master Fysiotherapie", "Master", "HBO"),
+        ]
+        studies = _FYSIO_STUDIES
+    loting = {
+        **proefbestand.LOTING[0],
+        "instellingCode": "99XX",
+        "opleidingCode": 34570,
+        "opleidingNaam": "Physiotherapy",
+        "capaciteit": 75,
+        "voerTaal": "Engels",
+    }
+    _met_tabellen(
+        monkeypatch,
+        opleidingen=opleidingen,
+        opleidingvormen=[_fysio_vorm(o["opleidingSkdb"], o["instellingCode"], o["opleidingCode"]) for o in opleidingen],
+        studies=studies,
+        lotingopleidingendecentralesele=[loting],
+    )
+
+
+def test_numerus_fixus_op_een_naam_geeft_de_rijen_van_de_landelijke_studie(monkeypatch):
+    """#1600: "Fysiotherapie" gaf 0 rijen ("landelijk geen numerus fixus"): de opleiding met de numerus fixus heet bij
+    haar instelling "Physiotherapy". De naam wordt studie 34570, zoals in de weergave opleidingen."""
+    _fysiotherapie(monkeypatch, met_andere_studies=False)
+    uit = _uit(weergave="numerus_fixus", opleiding="Fysiotherapie")
+    assert [(r["instelling"], r["opleiding"], r["capaciteit"]) for r in uit["rijen"]] == [
+        ("Proefhogeschool Particulier", "Physiotherapy", 75)
+    ]
+    assert uit["selectie"] == {"weergave": "numerus_fixus", "opleiding": "34570"}
+    assert uit["opleiding_opgelost"] == {
+        "zoekterm": "Fysiotherapie",
+        "studie": "Opleiding tot Fysiotherapeut",
+        "studiecode": 34570,
+        "op_naam": 0,
+        "totaal": 1,
+    }
+
+
+def test_numerus_fixus_en_studie_op_een_naam_bij_meer_studies_geven_de_keuzemelding(monkeypatch):
+    """#1600: de weergave studie koos stil de hbo-master 70175, omdat alleen die studie precies "Fysiotherapie" heet.
+    De HU noemt haar bachelor ook zo: elke weergave geeft dan de keuzemelding met alle studies bij de naam."""
+    _fysiotherapie(monkeypatch, met_andere_studies=True)
+    melding = studiekeuze.get_studiekeuze(opleiding="Fysiotherapie")
+    assert melding.startswith("Meer studies passen bij 'Fysiotherapie'")
+    for code in (34570, 56946, 70175):
+        assert f"studiecode {code}" in melding
+    for weergave in ("studie", "numerus_fixus", "toelating", "vergelijking"):
+        assert studiekeuze.get_studiekeuze(weergave=weergave, opleiding="Fysiotherapie") == melding, weergave
+    # Met graad en soort is het één studie, in elke weergave.
+    assert _uit(weergave="studie", opleiding="Fysiotherapie", graad="master")["selectie"]["opleiding"] == "70175"
+    nf = _uit(weergave="numerus_fixus", opleiding="Fysiotherapie", soort_ho="hbo", graad="bachelor")
+    assert [r["capaciteit"] for r in nf["rijen"]] == [75]
+
+
+def test_een_studie_zonder_opleiding_in_de_export_blijft_vindbaar_in_de_weergave_studie(monkeypatch):
+    """De weergave studie geeft de landelijke cijfers, ook van een studie zonder opleiding in de selectie: zo'n studie
+    telt mee op haar eigen naam, naast de studies van `studies_bij_naam`."""
+    # De master Psychologie (60260) heeft in de proefexport geen opleiding; hier wel landelijke cijfers.
+    master = {**proefbestand.STUDIEVORMEN[3], "studieOpleidingCodeSkdb": 60260, "graad": "Master"}
+    _met_tabellen(monkeypatch, studievormen=[master])
+    assert not skdb.studies_bij_naam(skdb.lees(*skdb.haal_op()), "Psychologie", graad="master")
+    assert {r["studiecode"] for r in _uit(weergave="studie", opleiding="Psychologie", graad="master")["rijen"]} == {
+        60260
+    }
+    melding = studiekeuze.get_studiekeuze(weergave="studie", opleiding="Psychologie")
+    assert "studiecode 56604" in melding and "studiecode 60260" in melding
+
+
+def test_nul_rijen_op_een_bekende_naam_zegt_dat_de_opleiding_bestaat(monkeypatch):
+    """#1600: bij 0 rijen op een naam die `studies_bij_naam` kent, zegt het resultaat dat, zodat het model niet
+    concludeert dat de opleiding niet bestaat."""
+    _fysiotherapie(monkeypatch, met_andere_studies=False)
+    uit = _uit(weergave="numerus_fixus", instelling="HU", opleiding="Fysiotherapie")
+    assert uit["rijen"] == [] and "data_key" not in uit
+    assert uit["studies_bij_naam"] == ["Opleiding tot Fysiotherapeut (HBO Bachelor, studiecode 34570)"]
+    assert "Noem geen getal" in uit["melding"]
+    assert studiekeuze.NAAM_BEKEND.format(naam="Fysiotherapie") in uit["melding"]
+    assert "niet bestaat" in studiekeuze.NAAM_BEKEND
+    # Ook als de naam bij de instelling geen studie werd (het naamfilter) en in een andere weergave.
+    leeg = _uit(weergave="toelating", instelling="21PB", opleiding="Fysiotherapie")
+    assert leeg["rijen"] == [] and leeg["studies_bij_naam"]
+    # Een naam zonder studie, of een code: geen verwijzing.
+    assert "studies_bij_naam" not in _uit(weergave="numerus_fixus", opleiding="Sterrenkunde")
+    assert "studies_bij_naam" not in _uit(weergave="numerus_fixus", opleiding="34560")
+
+
 # --- #1486: een vergelijking zonder rangorde -----------------------------------------------------------------------
 
 

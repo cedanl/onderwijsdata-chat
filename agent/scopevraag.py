@@ -86,6 +86,19 @@ _ARBEIDSMARKT = re.compile(r"\b(vacature\w*|uwv|arbeidsmarkt\w*|beroep(?:en|encl
 # Een soort instelling in het meervoud ("de hogescholen in Utrecht", "roc's in Twente") vraagt naar alle instellingen
 # van die soort in de plaats (#1106): een kaart met één instelling of de woonplaats liet die vergelijking weg.
 _MEERVOUD = re.compile(r"\b(?:hogescholen|universiteiten|roc(?:['’]?s))\b", re.IGNORECASE)
+# Een vraag over opleidingen in een plaats (numerus fixus, toelating, tevredenheid; #1605): de Studiekeuzedatabase
+# filtert op de plaats van de vestiging (`get_studiekeuze` met `plaats`), over alle instellingen. Een telling van
+# personen ("hoeveel studenten volgen een opleiding in Utrecht") blijft de vraag naar instelling of woonplaats.
+_OPLEIDINGSVRAAG = re.compile(
+    r"\b(opleiding\w*|numerus\s+fixus|toelating\w*|toelaatbaar|tevreden\w*|nse|studiekeuze\w*|loting|"
+    r"decentrale\s+selectie|studeren)\b",
+    re.IGNORECASE,
+)
+_TELLING_VAN_PERSONEN = re.compile(
+    r"\b(?:hoeveel|aantal(?:len)?)\s+(?:\w+[\s-]+){0,2}?(?:studenten|leerlingen|deelnemers|eerstejaars|mensen)\b|"
+    r"\b(?:studentenaantal\w*|ingeschreven\w*|inschrijving\w*|instroom|uitstroom|uitval|gediplomeerd\w*|diploma\w*)\b",
+    re.IGNORECASE,
+)
 _MIN_LETTERS = 4
 _MAX_INSTELLINGEN = 2
 _MAX_MATEN = 3
@@ -216,10 +229,31 @@ def plaatsvraag(vraag: str, settings: dict | None = None) -> Kaart | None:
         if not kandidaten:
             return None  # "mbo-studenten in Groningen": geen mbo-instelling draagt de naam, dus een gebied
     opties = [{"label": i["naam"]} for i in _hoofdinstellingen(kandidaten, _volgorde(settings))]
+    if _OPLEIDINGSVRAAG.search(vraag) and not _TELLING_VAN_PERSONEN.search(vraag):
+        # #1605: de opleidingen in de plaats, van alle instellingen, als eerste (aanbevolen) optie; de woonplaats van
+        # studenten zegt bij een vraag over opleidingen niets.
+        return Kaart(
+            "scope",
+            f"Over welke opleidingen in {plaats} gaat je vraag: die van alle instellingen met een vestiging in "
+            f"{plaats}, of die van één instelling?",
+            [{"label": opleidingen_in(plaats), "beschrijving": OPLEIDINGEN_IN_UITLEG.format(plaats=plaats)}, *opties],
+            kop=KOP_OPLEIDINGEN,
+        )
     opties.append({"label": f"Studenten die in {plaats} wonen (gemeente of provincie)"})
     return Kaart(
         "scope", f"Over welke '{plaats}' gaat je vraag: een instelling of de woonplaats van studenten?", opties
     )
+
+
+# De optie van de plaatskaart bij een vraag over opleidingen (#1605). Het label gaat als antwoord naar het model
+# ("Instelling of plaats: Opleidingen met een vestiging in Rotterdam (alle instellingen)"); get_studiekeuze noemt het
+# in de beschrijving van `plaats`, zodat het model daar het plaatsfilter van maakt.
+KOP_OPLEIDINGEN = "Instelling of plaats"
+OPLEIDINGEN_IN_UITLEG = "Ook van instellingen zonder '{plaats}' in hun naam."
+
+
+def opleidingen_in(plaats: str) -> str:
+    return f"Opleidingen met een vestiging in {plaats} (alle instellingen)"
 
 
 def _beschrijving(record: dict) -> str | None:
