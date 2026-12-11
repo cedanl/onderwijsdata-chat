@@ -590,3 +590,172 @@ def test_beschikbare_jaren_komt_uit_de_data_van_deze_vraag():
     }
     assert modelformulier.beschikbare_jaren(session) == 5
     assert modelformulier.beschikbare_jaren({"messages": session["messages"]}) is None
+
+
+# ── #1571: een vraag voor één sector staat alleen in beeld na die keuze ───────
+
+# De sectorvraag en de drie formuleringen van de mbo-vraag uit de live meting van #1331 ("Wat is de uitval?", leeg
+# profiel): de tekst zegt "alleen mbo" of "bij mbo", de opties zijn mbo-opties, en `alleen_bij` ontbrak.
+_UITVAL_SECTOR = {
+    "vraag": "Over welke onderwijssector gaat de uitval?",
+    "kop": "Sector",
+    "opties": [
+        _optie("mbo", True, beschrijving="Voortijdig schoolverlaten (vsv) is hier beschikbaar."),
+        _optie("hbo", beschrijving="Voor hbo heeft de app geen uitvalcijfer."),
+        _optie("wo", beschrijving="Voor wo heeft de app geen uitvalcijfer."),
+    ],
+}
+_MBO_VARIANTEN = [
+    {
+        "vraag": "Welk niveau en welke definitie bedoel je (alleen mbo)?",
+        "kop": "Definitie",
+        "opties": [
+            _optie("Landelijk vsv (CBS)", True),
+            _optie("Nieuwe vsv'ers per instelling (DUO)", beschrijving="Percentage per mbo-instelling."),
+        ],
+    },
+    {
+        "vraag": "Welk niveau en welke definitie bedoel je (alleen mbo)?",
+        "kop": "Definitie",
+        "opties": [
+            _optie("Landelijk vsv (CBS)", True),
+            _optie("Vsv per mbo-instelling (DUO)"),
+            _optie("Diploma's na 3 jaar per eerstejaars"),
+        ],
+    },
+    {
+        "vraag": "Welke definitie bedoel je (bij mbo)?",
+        "kop": "Definitie",
+        "opties": [
+            _optie("Vsv landelijk (CBS)", True),
+            _optie("Vsv per mbo-instelling (DUO)"),
+            _optie("Diplomaresultaat per mbo-instelling"),
+        ],
+    },
+]
+
+
+@pytest.mark.parametrize("mbovraag", _MBO_VARIANTEN)
+def test_een_mbo_vraag_zonder_alleen_bij_naast_een_sectorvraag_wordt_afgekeurd(mbovraag):
+    melding = _afgekeurd({"vragen": [_UITVAL_SECTOR, mbovraag]}, vraag="Wat is de uitval?")
+
+    assert melding is not None and melding.startswith("Fout: `formulier_voorleggen`")
+    assert "vraag 2 geldt alleen voor het mbo" in melding and "`alleen_bij`" in melding and "vraag 1" in melding
+
+
+@pytest.mark.parametrize("mbovraag", _MBO_VARIANTEN)
+def test_met_alleen_bij_op_de_mbo_optie_mag_de_vraag_en_staat_ze_alleen_na_mbo_in_beeld(mbovraag):
+    args = {"vragen": [_UITVAL_SECTOR, {**mbovraag, "alleen_bij": {"vraag": 1, "optie": "mbo"}}]}
+    assert _afgekeurd(args, vraag="Wat is de uitval?") is None
+
+    form = formulier.maak(modelformulier.vragen(args))
+    [_, mbo] = form["vragen"]
+    assert mbo["alleen_bij"] == {"vraag": "v1", "optie": "mbo"}
+    # In beeld telt de vraag alleen in de tak mbo; bij hbo komt ze niet mee in de antwoorden.
+    assert formulier._zichtbaar_bij(form["vragen"], {"v1": "hbo"}) == 1
+    assert formulier._zichtbaar_bij(form["vragen"], {"v1": "mbo"}) == 2
+    antwoord = formulier.toets(form, {"v1": {"keuze": "hbo"}})
+    assert antwoord is not None and [a.sleutel for a in antwoord] == ["v1"]
+
+
+def test_alleen_bij_op_de_verkeerde_sector_wordt_afgekeurd():
+    args = {"vragen": [_UITVAL_SECTOR, {**_MBO_VARIANTEN[0], "alleen_bij": {"vraag": 1, "optie": "hbo"}}]}
+    melding = _afgekeurd(args, vraag="Wat is de uitval?")
+    assert melding is not None and "vraag 2 geldt alleen voor het mbo" in melding
+
+
+@pytest.mark.parametrize(
+    ("alleen_bij", "in_melding"),
+    [
+        ({"vraag": 2, "optie": "mbo"}, "eerdere vraag"),
+        ({"vraag": 0, "optie": "mbo"}, "eerdere vraag"),
+        ({"vraag": "1", "optie": "mbo"}, "eerdere vraag"),
+        ({"vraag": 1, "optie": "vo"}, "niet een van de opties van vraag 1"),
+        ("mbo", "eerdere vraag"),
+    ],
+)
+def test_een_kapotte_alleen_bij_wordt_afgekeurd(alleen_bij, in_melding):
+    args = {"vragen": [_UITVAL_SECTOR, {**_MBO_VARIANTEN[0], "alleen_bij": alleen_bij}]}
+    melding = _afgekeurd(args, vraag="Wat is de uitval?")
+    assert melding is not None and in_melding in melding
+
+
+def test_alleen_bij_kent_een_niveau():
+    tweede = {**_MBO_VARIANTEN[0], "alleen_bij": {"vraag": 1, "optie": "mbo"}}
+    derde = {"vraag": "Welk jaar als begin?", "opties": [_optie("Recent", True), _optie("Lang geleden")]}
+    args = {"vragen": [_UITVAL_SECTOR, tweede, {**derde, "alleen_bij": {"vraag": 2, "optie": "Landelijk vsv (CBS)"}}]}
+    melding = _afgekeurd(args, vraag="Wat is de uitval?")
+    assert melding is not None and "één niveau" in melding
+
+
+def test_zonder_sectorvraag_mag_een_mbo_vraag_zonder_alleen_bij_als_de_vraag_de_sector_vastlegt():
+    """De vraag legt de sector al vast: er is niets te verbergen, en het formulier wordt gewoon gebouwd."""
+    args = {"vragen": [_MBO_VARIANTEN[0]]}
+    assert _afgekeurd(args, vraag="Wat is de uitval in het mbo?") is None
+    assert [v["sleutel"] for v in modelformulier.vragen(args)] == ["v1"]
+
+
+@pytest.mark.parametrize("mbovraag", _MBO_VARIANTEN)
+def test_zonder_sectorvraag_en_zonder_vaste_sector_wordt_een_mbo_vraag_afgekeurd(mbovraag):
+    """Leeg profiel, "Wat is de uitval?": zonder sectorvraag stond de mbo-vraag in beeld voor elke gebruiker."""
+    melding = _afgekeurd({"vragen": [mbovraag]}, vraag="Wat is de uitval?")
+
+    assert melding is not None and melding.startswith("Fout: `formulier_voorleggen`")
+    assert "vraag 1 geldt alleen voor het mbo" in melding and "sectorvraag" in melding and "`alleen_bij`" in melding
+    assert "laat de vraag weg" in melding
+    # De toets zelf, zonder wat de vraag vastlegt, weigert ook.
+    assert isinstance(modelformulier.toets({"vragen": [mbovraag]}), str)
+
+
+@pytest.mark.parametrize(
+    "vraag",
+    [
+        {"vraag": "Welke cijfers wil je zien?", "opties": [_optie("Per jaar", True), _optie("Bij hbo en wo samen")]},
+        {"vraag": "Welke definitie bedoel je (alleen hbo en wo)?", "opties": [_optie("A", True), _optie("B")]},
+        {"vraag": "Welke definitie bedoel je (alleen hbo/wo)?", "opties": [_optie("A", True), _optie("B")]},
+        {"vraag": "Welke definitie bedoel je (alleen hbo of wo)?", "opties": [_optie("A", True), _optie("B")]},
+    ],
+)
+def test_een_vraag_over_meer_sectoren_is_geen_sectorvoorwaarde(vraag):
+    """`alleen_bij` kan maar één optie noemen: een vraag voor hbo en wo samen krijgt geen melding die haar aan het hbo
+    alleen zou binden."""
+    assert modelformulier.alleen_sector(vraag) is None
+    assert _afgekeurd({"vragen": [_UITVAL_SECTOR, vraag]}, vraag="Wat is de uitval?") is None
+
+
+@pytest.mark.parametrize(
+    "tekst",
+    [
+        "Welke definitie bedoel je, per mbo-instelling of landelijk?",
+        "Welke definitie bedoel je bij mbo-instellingen?",
+        "Welk niveau bedoel je?",
+    ],
+)
+def test_de_toets_is_smal_een_mbo_woord_zonder_alleen_is_geen_sectorvoorwaarde(tekst):
+    vraag = {"vraag": tekst, "opties": [_optie("Landelijk", True), _optie("Per mbo-instelling")]}
+    assert _afgekeurd({"vragen": [_UITVAL_SECTOR, vraag]}, vraag="Wat is de uitval?") is None
+
+
+@pytest.mark.parametrize(
+    ("vraag", "sector"),
+    [
+        ({"vraag": "Welke definitie (alleen mbo)?", "opties": [_optie("A", True), _optie("B")]}, "mbo"),
+        (
+            {"vraag": "Welke definitie?", "kop": "Alleen voor het hbo", "opties": [_optie("A", True), _optie("B")]},
+            "hbo",
+        ),
+        ({"vraag": "Welke maat?", "opties": [_optie("Vsv bij mbo", True), _optie("B")]}, "mbo"),
+        ({"vraag": "Welke maat?", "opties": [_optie("A", True, beschrijving="Alleen bij wo."), _optie("B")]}, "wo"),
+        ({"vraag": "Welke maat bij mbo-instellingen?", "opties": [_optie("A", True), _optie("B")]}, None),
+    ],
+)
+def test_alleen_sector_leest_tekst_kop_en_opties(vraag, sector):
+    assert modelformulier.alleen_sector(vraag) == sector
+
+
+def test_de_toolbeschrijving_noemt_alleen_bij():
+    # Via JSON: het schema is een geneste dict met gemengde waarden; zo leest de test het zoals het model het krijgt.
+    functie = json.loads(json.dumps(modelformulier.SCHEMA))["function"]
+    assert "alleen_bij" in functie["description"]
+    item = functie["parameters"]["properties"]["vragen"]["items"]["properties"]
+    assert set(item["alleen_bij"]["properties"]) == {"vraag", "optie"}

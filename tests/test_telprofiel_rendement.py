@@ -6,11 +6,18 @@ definitie en termijn legde code stil vast, en "na 5 jaar" telde als periode. Nu 
 Uitgangspunt-regel noemt na de keuze wat het cijfer is.
 """
 
+import asyncio
+import importlib
+import json
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
+import pandas as pd
 import pytest
 
-from agent import formulier, scopevraag
+from agent import formulier, formulierroute, scopevraag
+from agent.loop import ToolCall
 from agent.telprofielen import diplomas, profielvragen
 from agent.telprofielen.bepaald import HO, MBO, periode
 from agent.telprofielen.diplomas import (
@@ -27,8 +34,9 @@ from agent.telprofielen.motor import Context
 from agent.uitgangspunt import KOP, uitgangspunt
 from agent.vaste_vragen import vaste_vragen
 from tests.telprofiel_hulp import REGISTER, controleer_vaste_regels, profielnaam, sleutels, zet_register
-from tools import instelling
+from tools import instelling, store
 
+run_module = importlib.import_module("agent.run")
 _VRAAG = "Wat is het rendement van onze instelling?"
 
 
@@ -293,3 +301,163 @@ def test_het_uitgangspunt_volgt_ook_als_de_vraag_de_mbo_maat_zelf_noemt(vraag):
 def test_een_aantal_diplomas_krijgt_de_regel_van_de_mbo_maat_niet():
     delen = uitgangspunt_delen("Hoeveel diploma's heeft Albeda?", _RENDEMENT_MBO_STAP)
     assert not any("geen cohortrendement" in deel for deel in delen)
+
+
+# ── #1569: de tabel van het formulier, en een Uitgangspunt dat bij de selectie past ─────────────────────────────
+# Live (#1331): "Wat is het rendement in het wo?" met een termijn laadde in twee van drie runs 83282NED (gefilterd op
+# wo-starters, 79%) met een Uitgangspunt over "hbo en wo samen", en in één run 83285NED (77%).
+
+_WO_VRAAG = "Wat is het rendement in het wo?"
+_WO_GEKOZEN = f"{_WO_VRAAG} Termijn: {RENDEMENT_5}\nPeriode: Laatste beschikbare jaar"
+
+
+def _cbs(tabel: str) -> ToolCall:
+    args = {"dataset_id": tabel, "selectie": {"dimensies": {}}}
+    return ToolCall("c1", "get_cbs_data", json.dumps(args), args)
+
+
+def _geladen(key: str, filter_: str) -> list[tuple[str, str]]:
+    """Een geladen cohorttabel in de store, met de filter van haar laadaanroep zoals tools/cbs.py die bewaart."""
+    tabel = key.split(":")[1]
+    meta = store.KeyMeta(
+        bron="cbs", dataset=tabel, laad=("get_cbs_data", {"dataset_id": tabel, "filters": {"$filter": filter_}})
+    )
+    store.put(key, pd.DataFrame({"Startjaar": ["2018"], "TotaalGediplomeerden_10": [79.0]}), meta)
+    return [("get_cbs_data", json.dumps({"data_key": key}))]
+
+
+def test_het_formulier_en_de_route_noemen_bij_wo_dezelfde_tabel():
+    termijn = _kaart(profielvragen(_WO_VRAAG), "termijn")
+    assert all("83285NED" in o["beschrijving"] for o in termijn.opties)
+    assert diplomas.cohorttabel(Context(_WO_GEKOZEN)) == "83285NED"
+
+    route = formulierroute.route(_WO_GEKOZEN, {})
+    assert route is not None and route.bron == "83285NED" and route.tools == ("get_cbs_data",)
+    assert route.geweigerd == {"83282NED", "83286NED"}
+    assert "83285NED" in route.stuurtekst and "peilmoment 5 jaar" in route.stuurtekst
+    melding = formulierroute.weigering(route, _cbs("83282NED"))
+    assert melding is not None and "83285NED" in melding
+    assert formulierroute.weigering(route, _cbs("83285NED")) is None
+
+
+@pytest.mark.parametrize(
+    ("vraag", "settings", "tabel"),
+    [
+        ("Wat is het rendement in het hbo?", {}, "83286NED"),
+        (f"Wat is het rendement? Onderwijs: {HO}", {}, "83282NED"),
+        (_VRAAG, {"instelling": "Hogeschool van Amsterdam"}, "83286NED"),
+        (_VRAAG, {"instelling": "Universiteit Leiden"}, "83285NED"),
+    ],
+)
+def test_de_route_laadt_de_cohorttabel_van_het_formulier(vraag, settings, tabel):
+    gekozen = f"{vraag} Termijn: {RENDEMENT_7}"
+    assert diplomas.cohorttabel(Context(gekozen, settings)) == tabel
+    route = formulierroute.route(gekozen, settings)
+    assert route is not None and route.bron == tabel and tabel not in route.geweigerd
+
+
+def test_zonder_termijn_geen_rendementsroute():
+    assert formulierroute.route(f"{_VRAAG} Diploma's: {AANTAL}", {}) is None
+    assert formulierroute.route(f"Wat is het rendement? Diploma's: {RENDEMENT_MBO}", {}) is None
+
+
+def test_het_uitgangspunt_noemt_wo_starters_als_83282ned_op_wo_filterde():
+    stappen = _geladen(
+        "cbs:83282NED:abc",
+        "trim(Geslacht) eq 'T001038' and trim(OnderwijssoortStartjaar) eq 'A025297' and trim(Peilmoment) eq 'A041748'",
+    )
+    delen = uitgangspunt_delen(_WO_GEKOZEN, stappen)
+    assert delen == ["ho-rendement: landelijk, starters in het wo (CBS 83282NED)"]
+    regel = uitgangspunt(_WO_GEKOZEN, "Het rendement is 79%.", stappen)
+    assert regel is not None and "hbo en wo samen" not in regel and "starters in het wo" in regel
+
+
+def test_het_uitgangspunt_noemt_hbo_en_wo_samen_alleen_als_de_selectie_dat_is():
+    zonder_filter = _geladen("cbs:83282NED:def", "trim(Peilmoment) eq 'A041748'")
+    assert uitgangspunt_delen(_WO_GEKOZEN, zonder_filter) == [
+        "ho-rendement: landelijk, starters in het ho, hbo en wo samen (CBS 83282NED)"
+    ]
+    beide = _geladen(
+        "cbs:83282NED:ghi", "(trim(OnderwijssoortStartjaar) eq 'A025294' or trim(OnderwijssoortStartjaar) eq 'A025297')"
+    )
+    assert "hbo en wo samen" in uitgangspunt_delen(_WO_GEKOZEN, beide)[0]
+
+
+def test_het_uitgangspunt_bij_83285ned_noemt_de_wo_starters():
+    stappen = _geladen("cbs:83285NED:abc", "trim(Peilmoment) eq 'A041748'")
+    assert uitgangspunt_delen(_WO_GEKOZEN, stappen) == ["ho-rendement: landelijk, starters in het wo (CBS 83285NED)"]
+
+
+# ── #1570: rendement met een ho-instelling in het profiel ─────────────────────
+# Live (#1331): HvA in het profiel, "Wat is het rendement van onze instelling?", "Rendement na 5 jaar": drie keer
+# `get_rendement_mbo` (een mbo-tool), geen cohorttabel, geen Uitgangspunt, en een slotvraag of het landelijke cijfer
+# opgehaald moest worden.
+
+_HVA = {"instelling": "Hogeschool van Amsterdam"}
+_HVA_GEKOZEN = f"{_VRAAG} Termijn: {RENDEMENT_5}\nPeriode: Laatste beschikbare jaar"
+
+
+def test_met_een_hogeschool_in_het_profiel_stuurt_de_route_naar_het_landelijke_cijfer():
+    route = formulierroute.route(_HVA_GEKOZEN, _HVA)
+    assert route is not None and route.bron == "83286NED"
+    assert "geen rendement per instelling" in route.stuurtekst
+    assert "Vraag niet of je het cijfer moet ophalen" in route.stuurtekst
+    assert route.zonder_tools == {"get_rendement_mbo", "get_mbo_indicatoren"}
+    # Zonder instelling zegt de instructie niets over een cijfer per instelling.
+    landelijk = formulierroute.route(_WO_GEKOZEN, {})
+    assert landelijk is not None and "per instelling" not in landelijk.stuurtekst
+
+
+def _run(berichten: list[dict], sessie: dict) -> dict:
+    meegegeven: dict = {}
+
+    async def nep_loop(history, **kwargs):
+        meegegeven.update(kwargs)
+        return SimpleNamespace(aborted="tools")
+
+    async def emit(_event):
+        pass
+
+    with (
+        patch("prompts.instellingsprofiel", return_value=None),
+        patch.object(run_module, "tool_loop", nep_loop),
+        patch.object(run_module, "vaste_vragen", lambda *a, **k: []),
+    ):
+        asyncio.run(run_module.run(berichten, session=sessie, emit=emit))
+    return meegegeven
+
+
+def _toolnamen(meegegeven: dict) -> set[str]:
+    return {t["function"]["name"] for t in meegegeven["tools"]}
+
+
+def test_na_de_termijn_krijgt_de_beurt_geen_mbo_tool_en_de_instructie():
+    berichten = [
+        {"role": "user", "content": _VRAAG},
+        {"role": "assistant", "content": ""},
+        {"role": "user", "content": f"Termijn: {RENDEMENT_5}\nPeriode: Laatste beschikbare jaar"},
+    ]
+    sessie = {"clarify_rondes": 1, "clarify_keuzes": [RENDEMENT_5, "Laatste beschikbare jaar"], "chat_settings": _HVA}
+    meegegeven = _run(berichten, sessie)
+
+    assert "get_rendement_mbo" not in _toolnamen(meegegeven)
+    assert "get_mbo_indicatoren" not in _toolnamen(meegegeven)
+    assert "get_cbs_data" in _toolnamen(meegegeven)
+    beurt = meegegeven["system"][0]["content"][-1]["text"]
+    assert "83286NED" in beurt and "geen rendement per instelling" in beurt
+    assert "Geweigerd" in meegegeven["weiger"](_cbs("83282NED"), [])
+
+
+def test_zonder_formulier_blijft_de_toolset_zoals_hij_was():
+    meegegeven = _run([{"role": "user", "content": "Wat is het rendement van Curio?"}], {"chat_settings": {}})
+    assert "get_rendement_mbo" in _toolnamen(meegegeven)
+    assert meegegeven["weiger"] is None
+
+
+def test_het_uitgangspunt_staat_er_na_de_cohorttabel_met_de_instelling_in_het_profiel():
+    stappen = _geladen("cbs:83286NED:abc", "trim(Peilmoment) eq 'A041748'")
+    regel = uitgangspunt(
+        _HVA_GEKOZEN, "Landelijk heeft 61% na 5 jaar een hbo-diploma; per instelling is er geen cijfer.", stappen
+    )
+    assert regel is not None and regel.startswith(KOP)
+    assert "ho-rendement: landelijk, starters in het hbo, ook associate degree (CBS 83286NED)" in regel
