@@ -118,6 +118,11 @@ _EIGEN_VOLGORDE_NAAM = re.compile(
     r"\d+\s*(?:jaar|jr)\b|\bjaar\b|\b(?:jonger|ouder)\b|\d+\s*(?:tot|t/m|-|–)\s*\d+", re.IGNORECASE
 )
 _JAARTAL = re.compile(r"(?:19|20)\d{2}")
+# Een staafgrafiek van de Studiekeuzedatabase is geen ranglijst (#1604): de staven staan zoals de rijen van de tabel.
+_IN_TABELVOLGORDE = (
+    "De staven staan in de volgorde van de rijen in de tabel (Studiekeuzedatabase: op naam, of de volgorde waar de "
+    "gebruiker om vroeg), niet op waarde. Noem de grafiek geen ranglijst."
+)
 
 # Een categorienaam tot dit aantal tekens staat er voluit; langer wordt op een woordgrens afgekapt, met de volledige
 # naam in de hover (#895). De marge groeit mee met de langste naam, dus dit is de grens waar de staven te smal worden.
@@ -338,16 +343,26 @@ def _heeft_eigen_volgorde(x: str, namen: list) -> bool:
     return any(_EIGEN_VOLGORDE_NAAM.search(n) for n in namen)
 
 
+def is_skdb(data_key: str | None) -> bool:
+    """Een tabel van de Studiekeuzedatabase of een selectie daarop (een afgeleide key erft bron skdb). Ook de
+    LCSK-melding van run_analysis (tools/analysis.py) gebruikt deze regel."""
+    if not data_key:
+        return False
+    meta = store.meta(data_key)
+    return store.canoniek(data_key).startswith("skdb:") or (meta is not None and meta.bron == "skdb")
+
+
 def _ranglijst(
-    data: list[dict], x: str, y: str, chart_type: str, groepkolom: str | None, labels
+    data: list[dict], x: str, y: str, chart_type: str, groepkolom: str | None, labels, op_naam: bool = False
 ) -> tuple[list[dict], list]:
     """(rijen om te tekenen, namen van de weggelaten categorieën) (#894).
 
     Een staafgrafiek over één meetwaarde staat aflopend op waarde en tekent geen categorie met 0 of zonder waarde:
     die staat in de uitkomst. Gegroepeerde staven, een tijdas en categorieën met een eigen volgorde blijven zoals ze
-    zijn. Zijn alle waarden 0, dan blijft alles staan.
+    zijn. Zijn alle waarden 0, dan blijft alles staan. Met `op_naam` (cijfers van LCSK, #1604) blijft alles zoals het
+    is: de volgorde van de tabel en een lege categorie, geen ongevraagde rangorde (art. 5 van de voorwaarden).
     """
-    if chart_type != "bar" or groepkolom:
+    if chart_type != "bar" or groepkolom or op_naam:
         return data, []
     namen = [n for n in dict.fromkeys(row.get(x) for row in data) if not _is_missing(n)]
     if _heeft_eigen_volgorde(x, namen):
@@ -661,7 +676,9 @@ def create_plot(
     # en een legenda die de as herhaalt: dat is één reeks met een kleur per staaf.
     groepkolom = color_by if color_by != x else None
     # De rijen om te tekenen; `data` blijft heel, voor de exportrijen in meta.
-    getekend, weggelaten = _ranglijst(rijen, x, y, chart_type, groepkolom, x_labels)
+    # Cijfers van LCSK staan in de volgorde van de tabel (op naam, of de rangorde waar de gebruiker om vroeg), #1604.
+    lcsk = chart_type == "bar" and is_skdb(data_key)
+    getekend, weggelaten = _ranglijst(rijen, x, y, chart_type, groepkolom, x_labels, op_naam=lcsk)
     show_labels = chart_type in ("bar", "line") and len(getekend) <= _MAX_LABELED_POINTS
     x_ruw = [row.get(x) for row in getekend]
     x_vals = leesbaar(x_ruw, x_labels)
@@ -792,6 +809,10 @@ def create_plot(
             f" Op waarde gesorteerd, aflopend. Weggelaten (waarde 0 of leeg): {', '.join(map(str, weggelaten))}."
             " Ze staan wel in de data en in de export."
         )
+    if lcsk:
+        uitkomst += f" {_IN_TABELVOLGORDE}"
+        if leeg := leesbaar([row.get(x) for row in getekend if _is_missing(row.get(y))], x_labels):
+            uitkomst += f" Zonder waarde (lege staaf, ook leeg in de tabel): {', '.join(map(str, leeg))}."
     if zonder := len(data) - len(rijen):
         uitkomst += f" {zonder_naam(zonder)} (leeg in '{x}'); ze staan wel in de data en in de export."
     return uitkomst, fig
