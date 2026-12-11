@@ -5,14 +5,15 @@ CBS-maat hoort, is een keuze van een mens met een bron, geen keuze van het model
 niveau waarop beide vergelijkbaar zijn, de bekende redenen voor een verschil (elk met een bron) en het issue en de
 datum van vaststelling. Een paar haakt op een vaste maat (`maat`): alleen een get_maat-resultaat van die maat, op het
 niveau van het paar, krijgt een kruiscontrole. Geen toolargument kiest het paar; `paar_voor` leest alleen de maat en
-het niveau uit het resultaat.
+het niveau uit het resultaat, en de CBS-codes die get_maat laadde: een variant van het paar (`[[paar.variant]]`) telt
+aan de DUO-kant dezelfde afbakening als het hoofdgetal (#1590).
 
 Faalt gesloten: een ongeldig bestand geeft een BronpaarFout, nooit een paar met ontbrekende velden.
 """
 
 import json
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from functools import cache
 from pathlib import Path
@@ -55,6 +56,19 @@ class CbsKant:
 
 
 @dataclass(frozen=True)
+class Variant:
+    """Een andere afbakening van het hoofdgetal (#1590): andere CBS-codes, en de DUO-kolommen die daarbij horen."""
+
+    codes: dict[str, str]  # alleen de codes die anders zijn dan die van [paar.cbs]
+    kolommen: tuple[str, ...]
+    afbakening: str
+
+    @property
+    def naam(self) -> str:
+        return "+".join(self.codes.values())
+
+
+@dataclass(frozen=True)
 class Bronpaar:
     id: str
     maat: str
@@ -66,6 +80,8 @@ class Bronpaar:
     cbs: CbsKant
     duo: DuoKant
     redenen: tuple[Reden, ...]
+    varianten: tuple[Variant, ...] = ()
+    variant: str | None = None  # de gekozen variant (`paar_voor`); None voor de codes van [paar.cbs]
 
 
 def _tekst(paar: str, tabel: dict, veld: str) -> str:
@@ -97,6 +113,19 @@ def _reden(paar: str, ruw) -> Reden:
     return Reden(_tekst(paar, ruw, "tekst"), _tekst(paar, ruw, "bron"))
 
 
+def _variant(paar: str, ruw, codes: dict[str, str]) -> Variant:
+    if not isinstance(ruw, dict):
+        raise BronpaarFout(f"bronparen.toml: paar {paar!r}: een variant is geen tabel")
+    eigen = ruw.get("codes")
+    if not isinstance(eigen, dict) or not eigen or not all(isinstance(v, str) for v in eigen.values()):
+        raise BronpaarFout(f"bronparen.toml: paar {paar!r}: een variant zonder 'codes'")
+    if onbekend := sorted(set(eigen) - set(codes)):
+        raise BronpaarFout(f"bronparen.toml: paar {paar!r}: variant met codes buiten [paar.cbs]: {', '.join(onbekend)}")
+    if all(codes[k] == v for k, v in eigen.items()):
+        raise BronpaarFout(f"bronparen.toml: paar {paar!r}: een variant met dezelfde codes als [paar.cbs]")
+    return Variant(dict(eigen), _teksten(paar, ruw, "kolommen"), _tekst(paar, ruw, "afbakening"))
+
+
 def _paar(ruw: dict) -> Bronpaar:
     paar = ruw.get("id") if isinstance(ruw.get("id"), str) and ruw["id"].strip() else None
     if paar is None:
@@ -123,6 +152,9 @@ def _paar(ruw: dict) -> Bronpaar:
     redenen = ruw.get("reden", [])
     if not isinstance(redenen, list):
         raise BronpaarFout(f"bronparen.toml: paar {paar!r}: 'reden' moet een lijst zijn ([[paar.reden]])")
+    varianten = ruw.get("variant", [])
+    if not isinstance(varianten, list):
+        raise BronpaarFout(f"bronparen.toml: paar {paar!r}: 'variant' moet een lijst zijn ([[paar.variant]])")
     return Bronpaar(
         id=paar,
         maat=maat,
@@ -141,6 +173,7 @@ def _paar(ruw: dict) -> Bronpaar:
             _tekst(paar, duo_, "afbakening"),
         ),
         redenen=tuple(_reden(paar, r) for r in redenen),
+        varianten=tuple(_variant(paar, v, codes) for v in varianten),
     )
 
 
@@ -183,7 +216,40 @@ def paar_voor(resultaat: dict) -> Bronpaar | None:
     if resultaat.get("vorm", maten.ALLE) != maten.ALLE:
         return None
     niveau = _niveau(resultaat)
-    return next((p for p in paren() if p.maat == resultaat.get("maat") and p.niveau == niveau), None)
+    paar = next((p for p in paren() if p.maat == resultaat.get("maat") and p.niveau == niveau), None)
+    return None if paar is None else _met_afbakening(paar, _gekozen_codes(resultaat))
+
+
+def _gekozen_codes(resultaat: dict) -> dict:
+    """De CBS-codes die get_maat laadde (`recept.selectie.dimensies`); leeg als het resultaat ze niet noemt."""
+    recept = resultaat.get("recept")
+    selectie = recept.get("selectie") if isinstance(recept, dict) else None
+    dimensies = selectie.get("dimensies") if isinstance(selectie, dict) else None
+    return dimensies if isinstance(dimensies, dict) else {}
+
+
+def _past(codes: dict[str, str], gekozen: dict) -> bool:
+    return all(gekozen.get(k, v) == v for k, v in codes.items())
+
+
+def _met_afbakening(paar: Bronpaar, gekozen: dict) -> Bronpaar | None:
+    """Het paar met de afbakening van het hoofdgetal (#1590).
+
+    Bij "bol en bbl" kiest de standaard van het gesprek CBS Totaal mbo (excl. extranei) (cbs_standaard); de DUO-som met
+    examendeelnemers ernaast gaf een verschil dat alleen de extranei waren. Een variant van het paar telt dan dezelfde
+    leerwegen. Past geen variant, dan geen kruiscontrole: twee afbakeningen naast elkaar zijn geen controle."""
+    if _past(paar.cbs.codes, gekozen):
+        return paar
+    for variant in paar.varianten:
+        codes = {**paar.cbs.codes, **variant.codes}
+        if _past(codes, gekozen):
+            return replace(
+                paar,
+                cbs=replace(paar.cbs, codes=codes),
+                duo=replace(paar.duo, kolommen=variant.kolommen, afbakening=variant.afbakening),
+                variant=variant.naam,
+            )
+    return None
 
 
 def _bestand(kant: DuoKant) -> int | None:
@@ -226,7 +292,7 @@ def duo_getal(paar: Bronpaar, startjaar: int) -> str:
     if df is None or df.empty:
         return f"{kant.dataset} heeft geen rijen voor {startjaar}."
     totaal = df.assign(**{AANTAL: df[list(kant.kolommen)].sum(axis=1, min_count=1)})
-    key = f"{querykey}:bronpaar:{paar.id}"
+    key = f"{querykey}:bronpaar:{paar.id}" + (f":{paar.variant}" if paar.variant else "")
     store.derive(querykey, key, totaal, stap=f"bronpaar {paar.id}: {AANTAL} = {' + '.join(kant.kolommen)}")
     if (cellen := duo.sentinel_cells(querykey)) is not None:
         duo.record_sentinel_cells(key, cellen, groepen=True)
@@ -236,6 +302,7 @@ def duo_getal(paar: Bronpaar, startjaar: int) -> str:
         {
             "data_key": key,
             "bronpaar": paar.id,
+            **({"variant": paar.variant} if paar.variant else {}),
             "teldefinitie": f"{kant.naam}: {kant.afbakening}",
             "periodekolom": kant.periodekolom,
             "waardekolom": AANTAL,
