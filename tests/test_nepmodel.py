@@ -263,6 +263,29 @@ def test_scenario_traag_stopt_midden_in_de_tekst_zonder_controle(monkeypatch):
     assert "message_cancel" not in [e["type"] for e in events]
 
 
+@pytest.mark.usefixtures("zonder_scopekaart", "geen_provider")
+def test_het_overzicht_van_wat_je_kunt_vragen_blijft_staan(monkeypatch):
+    """#1627: het overzicht bij "Wat kan ik hier allemaal vragen?" noemde "de vergelijkingsgroep", een toolnaam. De
+    metatekstcontrole trok het in en de herschrijving eindigde op de buiten-domeinweigering. Hier antwoordt het
+    nepmodel met dat overzicht (de ingetrokken versie uit de audit): het blijft staan, zonder intrekking of weigering."""
+    from agent.vaste_antwoorden import WEIGER_ANTWOORD
+    from tests.test_controle_melding import _OVERZICHT
+
+    monkeypatch.setattr(nepmodel, "keuze", lambda *a, **k: {"tekst": _OVERZICHT})
+    events: list[dict] = []
+
+    async def emit(event):
+        events.append(event)
+
+    vraag = [{"role": "user", "content": "Wat kan ik hier allemaal vragen?"}]
+    asyncio.run(run_module.run(vraag, {}, emit, asyncio.Event(), model="mock/tekst"))
+
+    assert "message_cancel" not in [e["type"] for e in events]
+    slot = next(e for e in events if e["type"] == "message_end")
+    assert "Telkens naast de vergelijkingsgroep." in slot["content"]
+    assert WEIGER_ANTWOORD not in slot["content"]
+
+
 @pytest.mark.usefixtures("geen_provider")
 def test_het_rapport_van_het_nepmodel_komt_door_de_controles():
     store.put(

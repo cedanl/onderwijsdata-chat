@@ -27,17 +27,33 @@ from .labels import BRONNEN
 from .probleem import Probleem
 
 _TOOLS = sorted(t["function"]["name"] for t in TOOL_SCHEMAS)
+# Twee tools heten gewoon Nederlands: `vergelijkingsgroep` en `relatie` (#1627). Als heel woord gezocht trok de controle
+# elk antwoord met "de vergelijkingsgroep" of "een causale relatie" in. Een toolnaam zonder underscore telt daarom
+# alleen als code: in backticks, of met een haakje erachter. Een toolnaam met een underscore is nooit een gewoon woord
+# en blijft overal een treffer.
+_CODENAMEN = "|".join(t for t in _TOOLS if "_" in t)
+_WOORDNAMEN = "|".join(t for t in _TOOLS if "_" not in t)
+
+
+def _toolnaam(met_underscore: str, zonder_underscore: str) -> str:
+    """Een toolnaam: twee patronen met `{0}` op de plek van de namen, met en zonder underscore; een lege groep valt weg."""
+    delen = [p.format(namen) for p, namen in ((met_underscore, _CODENAMEN), (zonder_underscore, _WOORDNAMEN)) if namen]
+    return f"(?:{'|'.join(delen)})"
+
+
+_META_TOOL = _toolnaam(r"\b(?:{0})\b", r"`(?:{0})(?:\(\))?`|\b(?:{0})\(")
 _META = re.compile(
     # Geen \n voor "volledig antwoord": met \W liep elke regelstart door alle volgende lege regels, kwadratisch (#1048).
     r"\bik schreef\b|\beerdere versie\b|\bde correctie\b|\bde controle\b|^[^\w\n]*volledig antwoord\b"
     # LiteLLM's placeholder for an empty assistant message; leaked once after a clarification (#322).
     r"|\[system:"
-    rf"|\b(?:{'|'.join(_TOOLS)})\b",
+    rf"|{_META_TOOL}",
     re.IGNORECASE | re.MULTILINE,
 )
 
-# Eén toolnaam of een opsomming ervan, met of zonder backticks en haakjes: `query_data`, get_cbs_data().
-_TOOLNAAM = rf"`?\b(?:{'|'.join(_TOOLS)})\b(?:\(\))?`?"
+# Eén toolnaam of een opsomming ervan, met of zonder backticks en haakjes: `query_data`, get_cbs_data(). Een toolnaam
+# zonder underscore alleen als code (`relatie`, vergelijkingsgroep()), zoals in _META: een gewoon woord blijft staan.
+_TOOLNAAM = _toolnaam(r"`?\b(?:{0})\b(?:\(\))?`?", r"`(?:{0})(?:\(\))?`|\b(?:{0})\(\)`?")
 _TOOLNAMEN = rf"{_TOOLNAAM}(?:\s*(?:,|en)\s*{_TOOLNAAM})*"
 _VIA = r"\b(?:via|met)\s+"
 # Wit vooraan alleen vanaf het begin van een reeks witruimte ((?<!\s)): anders liep elke positie in een lange reeks
@@ -95,7 +111,8 @@ def zonder_toolnamen(tekst: str) -> str:
 
 
 def metatekst(tekst: str) -> list[str]:
-    gevonden = list(dict.fromkeys(m.group(0).strip().lower() for m in _META.finditer(zonder_toolnamen(tekst))))
+    treffers = _META.finditer(zonder_toolnamen(tekst))
+    gevonden = list(dict.fromkeys(m.group(0).strip().strip("`(").lower() for m in treffers))
     if not gevonden:
         return []
     # De gevonden woorden alleen voor het model: een toolnaam hoort ook niet in de melding.

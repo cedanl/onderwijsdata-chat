@@ -257,3 +257,72 @@ def test_toolnaam_in_lopende_tekst_en_bronnen_gaat_allebei_weg():
     tekst = "Het totaal is 2.724 (via `query_data`).\n\n**Bronnen**\n- DUO (via `query_data`)"
     assert metatekst(tekst) == []
     assert zonder_toolnamen(tekst) == "Het totaal is 2.724.\n\n**Bronnen**\n- DUO"
+
+
+# ── #1627: twee tools heten gewoon Nederlands ───────────────────────────────────
+# `vergelijkingsgroep` en `relatie` zijn toolnamen zonder underscore. Als heel woord gezocht trok de controle elk antwoord
+# met "de vergelijkingsgroep" of "een causale relatie" in; "Wat kan ik hier allemaal vragen?" eindigde zo op de weigering.
+# Die twee tellen nu alleen als code: in backticks of met een haakje erachter. Elke toolnaam met een underscore blijft
+# een treffer, ook als gewoon woord.
+_ZONDER_UNDERSCORE = [t for t in _TOOLS if "_" not in t]
+
+# De ingetrokken versie van "Wat kan ik hier allemaal vragen?" (weekendaudit, test), met de twee zinnen letterlijk.
+_OVERZICHT = """Je kunt hier vragen stellen over open Nederlandse onderwijsdata van CBS, DUO en RIO. Een paar voorbeelden per thema:
+
+**Studenten en instroom**
+- Hoeveel studenten volgen een opleiding in het mbo, hbo of wo, per jaar of per regio?
+- Hoe ontwikkelt de instroom zich bij jouw instelling? Telkens naast de vergelijkingsgroep.
+
+**Rendement en diploma's**
+- Hoeveel studenten halen hun diploma, en hoe snel?
+- Vergelijking met 'peers': de vergelijkingsgroep van het dashboard Mijn instelling.
+
+**Arbeidsmarkt**
+- Welke beroepen hebben veel vacatures, en hoe kansrijk is een opleiding?
+
+**Instellingen en opleidingen**
+- Welke opleidingen biedt een instelling aan, en waar?
+
+Stel je vraag zo concreet mogelijk: noem het onderwijsniveau, het jaar en de instelling of regio."""
+
+
+def test_er_zijn_toolnamen_zonder_underscore():
+    assert set(_ZONDER_UNDERSCORE) == {"vergelijkingsgroep", "relatie"}
+
+
+@pytest.mark.parametrize(
+    "tekst",
+    [
+        "Het jaarresultaat ligt boven de vergelijkingsgroep.",
+        "Er is geen causale relatie aan te tonen tussen beide cijfers.",
+        "De Vergelijkingsgroep telt 12 roc's; de relatie met de instroom is zwak.",
+        _OVERZICHT,
+    ],
+)
+def test_een_gewoon_woord_dat_een_toolnaam_is_is_geen_metatekst(tekst):
+    assert metatekst(tekst) == []
+    assert zonder_toolnamen(tekst) == tekst
+
+
+@pytest.mark.parametrize("naam", ["vergelijkingsgroep", "relatie"])
+@pytest.mark.parametrize("vorm", ["Ik riep `{}` aan.", "Ik riep {}( aan.", "Met {}(instelling) berekend.", "Via `{}()` opgehaald."])
+def test_een_toolnaam_zonder_underscore_als_code_blijft_metatekst(naam, vorm):
+    assert metatekst(vorm.format(naam))
+
+
+@pytest.mark.parametrize("naam", [t for t in _TOOLS if "_" in t])
+def test_elke_toolnaam_met_een_underscore_blijft_een_treffer(naam):
+    assert metatekst(f"Dit heb ik nagekeken, {naam} zegt hetzelfde.")
+
+
+@pytest.mark.parametrize(
+    ("tekst", "schoon"),
+    [
+        ("Het totaal is 2.724 (via `vergelijkingsgroep`).", "Het totaal is 2.724."),
+        ("Het totaal is 2.724, berekend met `relatie`.", "Het totaal is 2.724."),
+        ("Het totaal is 2.724, berekend met relatie().", "Het totaal is 2.724."),
+        ("Ligt boven het gemiddelde, vergeleken met vergelijkingsgroep.", "Ligt boven het gemiddelde, vergeleken met vergelijkingsgroep."),
+    ],
+)
+def test_het_wegfilteren_volgt_dezelfde_regel(tekst, schoon):
+    assert zonder_toolnamen(tekst) == schoon
