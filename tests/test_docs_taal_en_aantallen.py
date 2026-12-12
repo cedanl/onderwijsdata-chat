@@ -12,6 +12,7 @@ from tools.scopeprofiel import VO_CONTEXT
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
+_TELWOORD = dict(enumerate("nul een twee drie vier vijf zes zeven acht negen tien elf twaalf".split()))
 
 
 def _nl(n: int) -> str:
@@ -72,17 +73,21 @@ def test_databronnen_vo_aantallen_volgen_vo_context():
     tekst = (DOCS / "product/databronnen.md").read_text()
     cbs = [k for k in VO_CONTEXT if k.endswith("NED")]
     duo = [k for k in VO_CONTEXT if not k.endswith("NED")]
-    assert len(cbs) == 9 and duo == ["voprognoses"]
-    assert "negen vo-tabellen" in tekst
-    assert "`voprognoses` over het vo is alleen vo-context" in tekst
+    woord = _TELWOORD.get(len(cbs), str(len(cbs)))
+    assert f"{woord} vo-tabellen" in tekst, f"docs/product/databronnen.md: verwacht '{woord} vo-tabellen' (VO_CONTEXT)"
+    in_docs = re.findall(r"`(\w+)` over het vo is alleen vo-context", tekst)
+    assert sorted(in_docs) == sorted(duo), f"docs/product/databronnen.md noemt {in_docs} als DUO-vo-context, VO_CONTEXT {duo}"
 
 
 def test_routing_noemt_alleen_bestaande_apppaden():
-    tekst = (DOCS / "routing.md").read_text().split("\n\n")[0]
+    alineas = [a for a in (DOCS / "routing.md").read_text().split("\n\n") if "de app kiest dan zelf de pagina" in a]
+    assert len(alineas) == 1, "docs/routing.md: de alinea met de voorbeeldpaden van de app is weg"
     app = (ROOT / "frontend/src/App.jsx").read_text()
     routes = set(re.findall(r'<Route path="(/[^"*]*)"', app))
-    for pad in re.findall(r"`(/[a-z]+)[?`]", tekst):
-        assert pad in routes, pad
+    paden = re.findall(r"`(/[^`?\s]+)", alineas[0])
+    assert paden, "docs/routing.md: geen app-paden gevonden in de voorbeeldalinea"
+    for pad in paden:
+        assert pad in routes, f"docs/routing.md noemt {pad}, maar App.jsx heeft daar geen <Route>"
 
 
 def test_docs_taal_sectornamen_en_kop():
