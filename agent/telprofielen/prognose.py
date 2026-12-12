@@ -29,7 +29,7 @@ import re
 from dataclasses import replace
 
 from .afbakening import richting_genoemd
-from .bepaald import regio
+from .bepaald import MBO_NIVEAU, regio
 from .motor import Context, Dimensie, Profiel
 
 _STERK = re.compile(
@@ -57,7 +57,8 @@ _SCHOOLVERLATERS = re.compile(r"\b(schoolverlaters|sis)\b", re.IGNORECASE)
 # De instroom van schoolverlaters op de arbeidsmarkt is een deel van de prognose tot 2030, niet wat ze nu doen.
 _INSTROOM_VERLATERS = re.compile(r"\binstroom van schoolverlaters\b", re.IGNORECASE)
 _VERWACHTING = re.compile(r"\b(\w*prognose\w*|arbeidsmarktperspectief|perspectief|baankans\w*|2030)\b", re.IGNORECASE)
-_NIVEAU = re.compile(r"\b(niveau\w*|opleidingsniveau\w*|bachelor\w*|master\w*|mbo ?[2-4]|sector\w*)\b", re.IGNORECASE)
+# Een niveau of sector in de vraag; een mbo-niveau in elke schrijfwijze ("mbo-4", "Mbo4", "mbo-niveau 4", #1609).
+_NIVEAU = re.compile(r"\b(niveau\w*|opleidingsniveau\w*|bachelor\w*|master\w*|sector\w*)\b", re.IGNORECASE)
 
 _BRONNAAM = re.compile(r"\b(ROA|SIS|UWV|CBS|DUO)\b")
 
@@ -97,7 +98,7 @@ def _regio(ctx: Context) -> str | None:
 
 
 def _indeling(ctx: Context) -> str | None:
-    return "" if _NIVEAU.search(ctx.vraag) or richting_genoemd(ctx) else None
+    return "" if _NIVEAU.search(ctx.vraag) or MBO_NIVEAU.search(ctx.vraag) or richting_genoemd(ctx) else None
 
 
 PROGNOSE = Profiel(

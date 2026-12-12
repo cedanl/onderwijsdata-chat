@@ -22,7 +22,23 @@ _SECTOREN = ("hbo", "wo", "mbo")
 _WOORD_HO = re.compile(
     r"\b(ho|hbo|wo|hoger onderwijs|universiteit\w*|hogescho(?:ol|len)|hbo-\w+|wo-\w+)\b", re.IGNORECASE
 )
-_WOORD_MBO = re.compile(r"\b(mbo|roc(?:'s)?|aoc|mbo-\w+)\b", re.IGNORECASE)
+_WOORD_MBO = re.compile(r"\b(mbo|mbo\d|roc(?:'s)?|aoc|mbo-\w+)\b", re.IGNORECASE)
+
+# Een mbo-niveau in de vraag, voor elk profiel dat het niveau vastlegt (#1609): "mbo 4", "mbo-4", "Mbo4", "mbo-niveau 4",
+# "niveau 3" en entree, dezelfde schrijfwijzen als `_MBO_NIVEAU` in agent/kernzinnen.py. Een procent of decimaal erachter
+# ("niveau 4%") is een getal, geen niveau.
+MBO_NIVEAU = re.compile(r"\b(?:mbo(?:[- ]?niveau)?|niveau)[- ]?[1-4](?![\d%]|[.,]\d)|\bentree\w*", re.IGNORECASE)
+
+# Een vraag die de Studiekeuzedatabase beantwoordt: haar cijfers per opleiding (het NSE-oordeel of de tevredenheid, de
+# doorstroom naar jaar 2), de databank zelf, of één opleiding bij alle aanbieders. "Naast elkaar" of "alle
+# universiteiten" alleen niet: "zet het rendement van hbo en wo naast elkaar" is de CBS-cohorttabel. Diploma's en
+# studenten geven er geen formulier bij (#1603): de bron heeft één NSE-jaar en één doorstroomjaar, geen trend.
+STUDIEKEUZE = re.compile(
+    r"\b(?:nse\b|nse-\w+|nationale studentenenqu[eê]te|(?:on)?tevreden\w*|"
+    r"door(?:(?:ge)?stro\w*)? naar (?:jaar 2|het tweede jaar)|studiekeuze\w*|lcsk|alle aanbieders|"
+    r"aan alle (?:universiteiten|hogescholen))",
+    re.IGNORECASE,
+)
 
 # Een periode die de vraag noemt: een jaartal of schooljaar, of een woord dat het moment of de reeks vastlegt. "Na 5
 # jaar" of "binnen 5 jaar" is een termijn (het rendement na zoveel jaar, agent/telprofielen/diplomas.py), geen periode:
@@ -107,6 +123,11 @@ def regio(ctx: Context) -> str | None:
 def leerweg(ctx: Context) -> str | None:
     """ "" als de vraag bol, bbl of een leerweg noemt."""
     return "" if _LEERWEG.search(ctx.vraag) else None
+
+
+def studiekeuze_gevraagd(ctx: Context) -> bool:
+    """Vraagt de vraag wat de Studiekeuzedatabase per opleiding geeft (`STUDIEKEUZE`)?"""
+    return bool(STUDIEKEUZE.search(ctx.vraag))
 
 
 def nooit_bepaald(ctx: Context) -> str | None:

@@ -80,7 +80,18 @@ from tools.canoniek import parse_filter_key
 from tools.schemas import TOOL_GET_RENDEMENT_MBO
 
 from ..selectie import bladeren, keten, laadkey, stapkeys
-from .bepaald import HO, MBO, instellingtypen, periode, regio, sector, typen, vraagtypen
+from .bepaald import (
+    HO,
+    MBO,
+    MBO_NIVEAU,
+    instellingtypen,
+    periode,
+    regio,
+    sector,
+    studiekeuze_gevraagd,
+    typen,
+    vraagtypen,
+)
 from .motor import Context, Dimensie, Profiel
 from .opties import PERIODE, regio_van_studenten
 
@@ -106,15 +117,6 @@ MBO_MAAT = re.compile(
 )
 _DIPLOMARESULTAAT = re.compile(r"\b(diplomaresultaat|jaarresultaat)\b", re.IGNORECASE)
 _SOORT = re.compile(r"\b(bachelor\w*|master\w*|associate degree|ad-\w+|doctoraal)\b", re.IGNORECASE)
-_NIVEAU = re.compile(r"\b(niveau ?[1-4]|entree\w*|mbo ?[1-4])\b", re.IGNORECASE)
-# Een vraag die de Studiekeuzedatabase beantwoordt: haar cijfers per opleiding (NSE-oordeel, doorstroom naar jaar 2), de
-# databank zelf, of één opleiding bij alle aanbieders. "Naast elkaar" of "alle universiteiten" alleen niet: "zet het
-# rendement van hbo en wo naast elkaar" is de CBS-cohorttabel.
-_STUDIEKEUZE = re.compile(
-    r"\b(?:nse\b|nse-\w+|nationale studentenenqu[eê]te|doorstroom naar (?:jaar 2|het tweede jaar)|studiekeuze\w*|"
-    r"lcsk|alle aanbieders|aan alle (?:universiteiten|hogescholen))",
-    re.IGNORECASE,
-)
 # Een opleiding met haar naam: "de bachelor Psychologie", "master Rechten", "de opleiding Geneeskunde", "B Informatica".
 _OPLEIDING = re.compile(r"(?<!\w)(?:B|M|Ad) [A-Z]|\b(?:[Bb]achelor|[Mm]aster|[Oo]pleiding)(?:opleiding)? [A-Z]\w")
 # Een termijn die de vraag noemt: "na 5 jaar", "binnen vijf jaar".
@@ -225,7 +227,7 @@ def per_opleiding(ctx: Context) -> bool:
     doorstroom naar jaar 2, "alle universiteiten")? Dat beantwoordt de Studiekeuzedatabase (`get_studiekeuze`), met
     het diplomarendement per opleiding; een CBS-termijn of een sector hoort daar niet bij. Een opleiding met naam
     telt alleen bij een rendement: het aantal diploma's van een opleiding is DUO, met de vragen van dit profiel."""
-    return bool(_STUDIEKEUZE.search(ctx.vraag) or (_OPLEIDING.search(ctx.vraag) and _rendement_gevraagd(ctx)))
+    return bool(studiekeuze_gevraagd(ctx) or (_OPLEIDING.search(ctx.vraag) and _rendement_gevraagd(ctx)))
 
 
 def _sector(ctx: Context) -> str | None:
@@ -258,7 +260,9 @@ def _soort(ctx: Context) -> str | None:
 
 def _niveau(ctx: Context) -> str | None:
     """Het mbo-niveau hoort alleen bij het aantal: een rendement of diplomaresultaat telt alle niveaus."""
-    return "" if _NIVEAU.search(ctx.vraag) or _rendement_gevraagd(ctx) or _DIPLOMARESULTAAT.search(ctx.vraag) else None
+    return (
+        "" if MBO_NIVEAU.search(ctx.vraag) or _rendement_gevraagd(ctx) or _DIPLOMARESULTAAT.search(ctx.vraag) else None
+    )
 
 
 _DIPLOMA_HO_AANTAL = {

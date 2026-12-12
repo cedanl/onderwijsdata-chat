@@ -7,7 +7,15 @@ from agent.telprofielen import profielvragen
 from agent.telprofielen import uitval as profielmodule
 from agent.telprofielen.uitval import CBS_VSV, DUO_VSV, HEEL_MBO, PER_LEERWEG, PER_NIVEAU, UITVAL
 from agent.vaste_vragen import vaste_vragen
-from tests.telprofiel_hulp import controleer_profiel, controleer_vaste_regels, profielnaam, sleutels, zet_register
+from tests.telprofiel_hulp import (
+    MBO4_SCHRIJFWIJZEN,
+    aanbevolen,
+    controleer_profiel,
+    controleer_vaste_regels,
+    profielnaam,
+    sleutels,
+    zet_register,
+)
 
 
 @pytest.fixture(autouse=True)
@@ -269,3 +277,23 @@ def test_een_mbo_niveau_in_de_vraag_gaat_voor_een_ho_profiel():
 def test_een_ho_opleiding_op_kunde_zonder_mbo_woord_blijft_een_ho_vraag():
     assert profielvragen("Hoeveel studenten Bedrijfskunde vallen uit?", {}) == []
     assert profielvragen("Hoeveel studenten Diergeneeskunde stoppen na het eerste jaar?", {}) == []
+
+
+# ── Elke schrijfwijze van een mbo-niveau legt het deel van het mbo vast (#1609) ──
+# Live: "Hoeveel mbo-4 studenten vallen uit…" kreeg "Welk deel van het mbo? Heel het mbo samen*"; "mbo 4" niet.
+
+_UITVALLERS = "Hoeveel {} studenten vallen uit?"
+
+
+@pytest.mark.parametrize("niveau", MBO4_SCHRIJFWIJZEN)
+def test_elke_schrijfwijze_van_mbo_4_geeft_dezelfde_vragen_als_mbo_4(niveau):
+    vraag = _UITVALLERS.format(niveau)
+    assert profielnaam(vraag) == "uitval"
+    assert aanbevolen(vraag) == aanbevolen(_UITVALLERS.format("mbo 4"))
+    assert "deel" not in sleutels(vraag)
+
+
+@pytest.mark.parametrize("niveau", ["mbo-4", "mbo4"])
+def test_geen_aanbeveling_voor_heel_het_mbo_of_alle_niveaus_bij_mbo4(niveau):
+    gekozen = {label for _, labels in aanbevolen(_UITVALLERS.format(niveau)) for label in labels}
+    assert not gekozen & {HEEL_MBO, "Alle niveaus samen", "Hoger onderwijs (hbo en wo)"}

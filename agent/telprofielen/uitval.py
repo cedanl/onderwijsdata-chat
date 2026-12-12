@@ -44,7 +44,7 @@ import re
 
 from tools import instelling
 
-from .bepaald import HO, MBO, leerweg, periode, sector
+from .bepaald import HO, MBO, MBO_NIVEAU, leerweg, periode, sector
 from .motor import Context, Dimensie, Profiel
 
 _TELLING = re.compile(r"\b(hoeveel|aantal(?:len)?|percentage|aandeel)\b", re.IGNORECASE)
@@ -64,7 +64,6 @@ _CIJFER = re.compile(
 # Stoppen of wisselen is alleen uitval bij een telling: "hoe stop ik met roken" is het niet.
 _STOPPEN = re.compile(r"\b(stop(?:t|te|ten)?|stopp\w+|switch\w+|wissel\w+ van (?:studie|opleiding))\b", re.IGNORECASE)
 _LANDELIJK = re.compile(r"\b(landelijk\w*|nederland\w*)\b", re.IGNORECASE)
-_NIVEAU = re.compile(r"\b(niveau ?[1-4]|entree\w*|mbo ?[1-4])\b", re.IGNORECASE)
 # Een opleiding die alleen het hoger onderwijs kent, of een woord dat alleen bij het ho hoort: "Geneeskunde",
 # "Rechtsgeleerdheid", "Toegepaste Psychologie", "de bachelor Psychologie", "B Informatica", "propedeuse". Smal: de
 # namen die op -kunde, -geleerdheid of -wetenschap(pen) eindigen en een vaste lijst, geen los "techniek" of "zorg" (die
@@ -103,7 +102,7 @@ def _buiten_bron(ctx: Context) -> bool:
     in_vraag = sector(Context(ctx.vraag))
     if in_vraag is not None:
         return in_vraag == HO
-    if _NIVEAU.search(ctx.vraag) or leerweg(ctx) is not None:
+    if MBO_NIVEAU.search(ctx.vraag) or leerweg(ctx) is not None:
         return False
     if HO_OPLEIDING.search(ctx.vraag):
         return True
@@ -124,7 +123,7 @@ def _definitie(ctx: Context) -> str | None:
 
 
 def _deel(ctx: Context) -> str | None:
-    return "" if leerweg(ctx) is not None or _NIVEAU.search(ctx.vraag) else None
+    return "" if leerweg(ctx) is not None or MBO_NIVEAU.search(ctx.vraag) else None
 
 
 def _periode(ctx: Context) -> str | None:
