@@ -34,6 +34,11 @@ zie "Landelijk, groei en het regiogemiddelde" hieronder.
 
 **Frontend.** De dashboards staan in `frontend/src/components/dashboards/` (een map per dashboard, gedeelde delen in
 `shared/`) en tekenen met Chart.js (`react-chartjs-2`); alleen de kaart is een Plotly-figuur die de backend bouwt.
+Die kaart (de sectie "Locaties" op Mijn instelling) laadt pas als de sectie bijna in beeld is (`useInBeeld`, 600 px
+voor ze in beeld scrolt): dan starten de Plotly-chunk en de basiskaart tegelijk, en tekent Plotly zodra beide er zijn.
+Tot dan houdt een lege plaats de hoogte van de kaart vast; de waardentabel en de regel "Niet op de kaart" staan er
+meteen. Eenmaal getekend blijft de kaart staan, ook als ze weer uit beeld scrolt. Een browser zonder
+`IntersectionObserver` laadt de kaart meteen.
 `WorkbookViewer` laadt ze lazy, zodat de rapportenroute Chart.js niet meelaadt. De legenda tekent `Grafiek`
 (`shared/grafiek.jsx`) zelf, als een rij knoppen boven het canvas: per reeks een knop met kleur en label en
 `aria-pressed` (zichtbaar of niet), die de reeks aan- of uitzet. De legenda van Chart.js staat op het canvas en werkt
