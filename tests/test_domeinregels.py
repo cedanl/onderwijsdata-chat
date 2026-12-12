@@ -574,4 +574,5 @@ def test_get_cbs_data_geeft_de_telregel_mee_aan_het_telling_blok():
     with patch("tools.cbs.data", return_value=rijen), patch("tools.cbs.definitions", return_value={}):
         result = json.loads(get_cbs_data("71291ned"))
 
-    assert store.meta(result["data_key"]).telregels == (_vsv_regel().regel,)
+    meta = store.meta(result["data_key"])
+    assert meta is not None and meta.telregels == (_vsv_regel().regel,)
