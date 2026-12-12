@@ -139,7 +139,8 @@ export default function PrivacyInhoud() {
       <ul>
         <li>
           In je browser staan een kopie van je gesprekken en rapporten, het gesprek waar je mee bezig bent, je
-          profiel en je sessie. Je profiel is je instelling, functie en weergave. Zonder login onthoudt je browser ook
+          profiel en je sessie. Je profiel is je instelling, functie en weergave. Een vraag die je nog niet verstuurde,
+          bewaart je browser per gesprek. Zonder login onthoudt je browser ook
           of je &ldquo;Geavanceerd&rdquo; aanzette; met een login doet de server dat. Uitloggen wist dit allemaal uit
           deze browser, en al je gegevens verwijderen ook.
         </li>

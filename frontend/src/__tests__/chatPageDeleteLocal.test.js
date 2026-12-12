@@ -40,7 +40,7 @@ vi.mock('../hooks/useChat', () => ({
 }))
 
 import ChatPage from '../pages/ChatPage'
-import { STORAGE_CONVERSATIONS, STORAGE_CURRENT_CHAT, STORAGE_TOKEN } from '../constants'
+import { STORAGE_CONCEPTEN, STORAGE_CONVERSATIONS, STORAGE_CURRENT_CHAT, STORAGE_TOKEN } from '../constants'
 import { UITSTEL_MS } from '../verwijderenMetUitstel'
 import { inWachtrij } from '../verwijderWachtrij'
 
@@ -386,5 +386,32 @@ describe('verwijderd open gesprek komt niet terug op de server of in de lijst (#
 
     expect(putVoor('c1')).toHaveLength(1)
     expect(lijstIds()).toEqual(['c1'])
+  })
+})
+
+// #1623: het niet-verstuurde concept van een verwijderd gesprek blijft niet in de browser achter.
+describe('het concept van een verwijderd gesprek', () => {
+  const concepten = () => JSON.parse(localStorage.getItem(STORAGE_CONCEPTEN) || '{}')
+
+  it('gaat weg als de verwijdering doorgaat; dat van het open gesprek blijft', async () => {
+    localStorage.setItem(STORAGE_CONCEPTEN, JSON.stringify({ c1: 'open concept', c2: 'ander concept' }))
+    await mount()
+    await verwijder('Ander gesprek')
+    // Binnen de bedenktijd kan het nog terug: het concept ook.
+    expect(concepten()).toEqual({ c1: 'open concept', c2: 'ander concept' })
+
+    await bedenktijdVoorbij()
+
+    expect(concepten()).toEqual({ c1: 'open concept' })
+  })
+
+  it('blijft na ongedaan maken', async () => {
+    localStorage.setItem(STORAGE_CONCEPTEN, JSON.stringify({ c2: 'ander concept' }))
+    await mount()
+    await verwijder('Ander gesprek')
+    await act(async () => chatState.ongedaan())
+    await act(async () => { vi.advanceTimersByTime(UITSTEL_MS * 2) })
+
+    expect(concepten()).toEqual({ c2: 'ander concept' })
   })
 })

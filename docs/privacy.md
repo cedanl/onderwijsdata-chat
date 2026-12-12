@@ -101,6 +101,11 @@ Voor replica's, snapshots, logs en back-ups gelden de bewaartermijnen van de beh
   favoriete rapporten; geen titels of inhoud. Blijft na uitloggen staan (`NOT_SESSION_DATA_KEYS`): de chat en
   `/rapporten` tonen een ID alleen als het bij een gesprek of rapport van het ingelogde account hoort. "Verwijder al
   mijn gegevens" wist de lijst wel (`wisRecent`): de ID's verwijzen dan naar gesprekken die niet meer bestaan.
+- `openEDUdata_concepten`: per gesprek de vraag die je typte maar nog niet verstuurde (het concept), zodat die na
+  herladen of een andere pagina terug in het invoerveld staat. Het concept blijft lokaal bewaard in deze browser en
+  gaat niet naar de server. Versturen of het veld leegmaken haalt het weg, en het concept van een verwijderd gesprek
+  ook. Hoort bij het account (`SESSION_DATA_KEYS`): uitloggen, een nieuwe login en het einde van de sessie wissen het
+  concept, en "Verwijder al mijn gegevens" ook.
 - `openEDUdata_te_verwijderen`: de ID's van verwijderde gesprekken waarvan de server de verwijdering nog niet
   bevestigde; geen titels of inhoud. Hoort bij het account (`SESSION_DATA_KEYS`): uitloggen stuurt die verwijderingen
   eerst nog met het eigen token, en uitloggen, een nieuwe login en het einde van de sessie wissen de lijst.
