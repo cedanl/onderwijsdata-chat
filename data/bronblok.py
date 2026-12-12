@@ -10,8 +10,10 @@ hij staat in `niet_beschikbaar` (#901). Per dataset één regel, in de volgorde 
   DUO de datasetpagina, bij CBS de StatLine-tabelpagina. Een bron die die functie niet kent (de Studiekeuzedatabase)
   houdt het http(s)-adres uit haar catalogusrecord.
 - `editie`, `last_modified` en `peilmoment`: de versie van wat er geladen is. DUO: `last_modified` per bestand (#717)
-  en het peilmoment in de woorden van de bronregel in de chat ("versie van 08-04-2026"). ROA: de editie uit het schema
-  van riodata, het SIS-jaar uit de thema's van het bestand (`sis`, #1091) en de kolom `versie` van het bestand.
+  en het peilmoment in de woorden van de bronregel in de chat ("versie van 08-04-2026"), met dezelfde regel: is
+  `metadata_modified` van het pakket later dan `last_modified`, dan is die dag de versie (`tools/bestandsversie.py`,
+  #1593). ROA: de editie uit het schema van riodata, het SIS-jaar uit de thema's van het bestand (`sis`, #1091) en de
+  kolom `versie` van het bestand.
   CBS 83599NED (de vacatures, #1225): geen editie; het peilmoment is het laatste kwartaal en het gemiddelde dat de
   dashboards tonen ("2026 3e kwartaal; gemiddelde 2025 4e kwartaal t/m 2026 3e kwartaal"), met de licentie (CC BY 4.0),
   titel en link uit de melding, en `voorlopig_jaren` de kwartalen daarvan die CBS voorlopig noemt.
@@ -56,11 +58,13 @@ def _duo(meldingen: list[Mapping]) -> dict:
         for m in meldingen
     }
     versies = [b["last_modified"] for b in bestanden.values() if isinstance(b["last_modified"], str)]
-    laatste = max(versies, default=None)
+    # Het peilmoment met dezelfde regel als de bronregel in de chat (`bestandsversie.versiedag`, #1593): een
+    # last_modified ouder dan metadata_modified van het pakket is niet de versie.
+    dagen = [dag for m in meldingen if (dag := bestandsversie.versiedag(m))]
     return {
         "bestanden": list(bestanden.values()),
-        "last_modified": laatste,
-        "peilmoment": bestandsversie.peilmoment({"last_modified": laatste}),
+        "last_modified": max(versies, default=None),
+        "peilmoment": bestandsversie.in_woorden(max(dagen, default=None)),
     }
 
 

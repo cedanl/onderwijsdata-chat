@@ -770,6 +770,8 @@ def _duo_bestand(dataset_id: str, resource: int) -> tuple[pd.DataFrame, pd.DataF
         "resource": resource,
         "resource_id": versie.get("resource_id"),
         "last_modified": versie.get("last_modified"),
+        # Voor het peilmoment van het bronblok: dezelfde versieregel als de bronregel in de chat (#1593).
+        "metadata_modified": versie.get("metadata_modified"),
         "opgehaald_op": actualiteit.nu().isoformat(),
     }
     gemaskeerd, cellen = mask_sentinels(df)

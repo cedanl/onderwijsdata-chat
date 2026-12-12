@@ -7,24 +7,49 @@ het geregistreerde is, en te narekenen met `md5sum` op een download. Hij vervang
 
 Een datastore-dump (15 van de 288 DUO-resources) heeft geen datum; een oudere riodata heeft geen van beide. Dan
 valt de app terug op niets: geen fout.
+
+`last_modified` loopt soms achter (#1593): bij `gediplomeerde-mbo-studenten` bleef hij op 05-02-2025 staan, terwijl
+het bestand de kolommen 2025 heeft (gepubliceerd 28-01-2026) en het pakket `metadata_modified` 02-02-2026 heeft. De
+bronregel deed de data een jaar ouder lijken. Regel: is de dag van `metadata_modified` van het pakket (CKAN
+`package_show`, door onderwijsbronnen in `df.attrs["bron"]` gezet) later dan die van `last_modified`, dan is die dag de
+versie; anders blijft `last_modified` staan. Keerzijde: een wijziging van alleen de metadata van het pakket (een andere
+beschrijving, een ander bestand in hetzelfde pakket) maakt de versie ook nieuwer, terwijl de data van dit bestand
+dezelfde bleef. Liever een versie die te nieuw is dan een die de data een jaar ouder doet lijken. Zonder
+`last_modified` (een dump) blijft er geen versie: de metadata van het pakket zegt niets over zo'n bestand.
 """
 
 from collections.abc import Mapping
-from datetime import datetime
+from datetime import date, datetime
 
 _MD5_LENGTE = 32
 
 
-def peilmoment(bron: Mapping) -> str | None:
-    """'versie van 08-04-2026': de dag (UTC, zoals DUO hem geeft) waarop DUO het bestand verving; None zonder datum."""
-    waarde = bron.get("last_modified")
+def _dag(waarde: object) -> date | None:
     if not isinstance(waarde, str):
         return None
     try:
-        dag = datetime.fromisoformat(waarde).date()
+        return datetime.fromisoformat(waarde).date()
     except ValueError:
         return None
-    return f"versie van {dag:%d-%m-%Y}"
+
+
+def versiedag(bron: Mapping) -> date | None:
+    """De dag (UTC, zoals DUO hem geeft) van de versie van het bestand: `last_modified`, of `metadata_modified` van het
+    pakket als die later is (#1593); None zonder `last_modified`."""
+    if (bestand := _dag(bron.get("last_modified"))) is None:
+        return None
+    pakket = _dag(bron.get("metadata_modified"))
+    return pakket if pakket is not None and pakket > bestand else bestand
+
+
+def in_woorden(dag: date | None) -> str | None:
+    """'versie van 08-04-2026'; None zonder dag."""
+    return f"versie van {dag:%d-%m-%Y}" if dag else None
+
+
+def peilmoment(bron: Mapping) -> str | None:
+    """'versie van 08-04-2026': de versiedag van het bestand (`versiedag`); None zonder datum."""
+    return in_woorden(versiedag(bron))
 
 
 def bronhash(bron: Mapping) -> str | None:

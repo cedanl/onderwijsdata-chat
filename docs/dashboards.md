@@ -118,7 +118,8 @@ de datasetpagina in de DUO-portal voor DUO.
   laadde, staat er niet in, wel in `niet_beschikbaar`. De ho-poging van een mbo-instelling (de naam zoeken in
   `p01hoinges`) telt niet mee.
 - **DUO:** per bestand het resource-ID en `last_modified` uit `onderwijsbronnen.duo`; `peilmoment` in de woorden van de
-  bronregel in de chat. `peildatum` en `voorlopig_jaren` komen uit de DUO-beschrijving in de catalogus. Het bronblok
+  bronregel in de chat en met dezelfde regel: is `metadata_modified` van het pakket later dan `last_modified`, dan is
+  die dag de versie (#1593; `last_modified` zelf blijft wat CKAN per bestand geeft). `peildatum` en `voorlopig_jaren` komen uit de DUO-beschrijving in de catalogus. Het bronblok
   van Mijn instelling (ho) noemt onder `p01hoinges`, `p02ho1ejrs` en `p04hogdipl` de titels van de bestanden uit
   `bestandskeuze` (ingeschrevenen, eerstejaars, gediplomeerden), elke titel één keer; wisselt het bestand binnen een
   reeks, dan per jaar ("2021: <titel>", "2022–2025: <titel>"). Een ander dashboard noemt alleen de dataset.
