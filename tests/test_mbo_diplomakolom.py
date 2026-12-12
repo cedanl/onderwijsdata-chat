@@ -1,9 +1,10 @@
-"""De mbo-diplomakolommen DIPMAN<j> en DIPVROUW<j>: kolom j is studiejaar j-1/j (#1591).
+"""De mbo-diplomakolommen DIPMAN<j> en DIPVROUW<j>: kolom j is diplomajaar j, peildatum 1 oktober j (#1591, #1593).
 
-DUO telt de diploma's op peildatum 1 oktober van jaar j: kolom 2025 zijn de diploma's van studiejaar 2024/25 (voorlopig).
-Live werd "studiejaar 2024/25" kolom DIPMAN2024, de diploma's van een jaar eerder. De betekenis staat in
-data/domeinregels.toml (regel mbo-diplomakolom-jaar) en gaat mee in get_duo_data, dataset_details, het Telling-blok en
-de prompt; het rendement van Mijn instelling en get_rendement_mbo rekenen met dezelfde betekenis.
+DUO telt de diploma's op peildatum 1 oktober van jaar j en zegt niet welk studiejaar dat is. Besluit van de gebruiker
+(2026-12-12): de app noemt kolom j overal "diplomajaar j (peildatum 1 oktober j)" en rekent haar niet om naar een
+studiejaar, zoals bij ho DIPLOMAJAAR (tools/periode.GEEN_SCHOOLJAAR). De betekenis staat in data/domeinregels.toml
+(regel mbo-diplomakolom-jaar) en gaat mee in get_duo_data, dataset_details, het Telling-blok en de prompt. De bronregel
+van dit bestand noemt de peildatum van het nieuwste geladen diplomajaar in plaats van de CKAN-versie (#1593).
 """
 
 import json
@@ -14,12 +15,14 @@ import pytest
 
 from agent.telling import telling_blok
 from core import domeinregels
-from data import dashboard
+from data import bronblok, dashboard
 from tests.test_domeinregels import _GELDIG
-from tools import duo_meta, periode, store
+from tools import bestandsversie, duo_meta, periode, store
 from tools.store import KeyMeta
 
 _DATASET = "gediplomeerde-mbo-studenten"
+# Woorden van de teruggedraaide studiejaar-afleiding: geen ervan mag nog bij deze kolommen staan.
+_STUDIEJAARTAAL = ("studiejaar", "2024/25", "j-1/j", "voorlopig", "neem dan kolom", "neem kolom")
 
 
 def _regel() -> domeinregels.Jaarkolomregel:
@@ -27,19 +30,33 @@ def _regel() -> domeinregels.Jaarkolomregel:
     return regel
 
 
-def test_de_domeinregel_legt_de_betekenis_van_de_diplomakolommen_vast():
+def test_de_domeinregel_noemt_diplomajaar_en_peildatum_en_geen_studiejaar():
     regel = _regel()
 
     assert regel.datasets == (_DATASET,)
     assert regel.kolommen == ("DIPMAN<j>", "DIPVROUW<j>")
-    assert "peildatum 1 oktober" in regel.betekenis and "studiejaar j-1/j" in regel.betekenis
-    assert "Kolom 2025 is studiejaar 2024/25 (voorlopige cijfers)" in regel.betekenis
-    assert "diplomajaar 2024" in regel.betekenis
-    # De bronpassage uit de DUO-beschrijving staat erbij.
-    assert "peildatum 1 oktober van het studiejaar" in regel.bron and "voorlopige cijfers" in regel.bron
+    assert "diplomajaar <j> (peildatum 1 oktober <j>)" in regel.betekenis
+    assert "diplomajaar <j> (peildatum 1 oktober <j>)" in regel.gebruikerszin
+    assert regel.peilmoment == "peildatum 1 oktober <j>"
+    # Vraagt iemand om een studiejaar, dan kiest het model niet zelf een kolom.
+    assert "kies niet zelf een kolom" in regel.betekenis
+    for tekst in (regel.gebruikerszin, regel.peilmoment):
+        assert not [w for w in _STUDIEJAARTAAL if w in tekst], tekst
+    assert "j-1/j" not in regel.betekenis and "2024/25" not in regel.betekenis and "voorlopig" not in regel.betekenis
+    assert "neem dan kolom" not in regel.betekenis
+    # De bronpassage uit de DUO-beschrijving staat erbij, zonder de conclusie over een studiejaar.
+    assert "peildatum 1 oktober van het studiejaar" in regel.bron
+    assert "studiejaar 2024/25" not in regel.bron and "voorlopig" not in regel.bron
 
 
-def test_kolom_j_is_studiejaar_j_min_1():
+def test_de_regel_heeft_geen_velden_voor_studiejaar_of_voorlopig():
+    velden = set(domeinregels.Jaarkolomregel.__dataclass_fields__)
+    assert "voorlopig" not in velden
+    assert not hasattr(domeinregels, "STUDIEJAAR")
+    assert not hasattr(periode, "VOORLOPIG")
+
+
+def test_kolom_j_is_diplomajaar_j():
     betekenis = _regel().betekenis
     assert periode.jaar_in_kolom("DIPMAN2025") == (betekenis, 2025)
     assert periode.jaar_in_kolom("DIPVROUW2021") == (betekenis, 2021)
@@ -48,30 +65,29 @@ def test_kolom_j_is_studiejaar_j_min_1():
 
 def test_get_duo_data_en_dataset_details_geven_de_betekenis_mee():
     velden = duo_meta.metadata(duo_meta.record(_DATASET), dataset_id=_DATASET)
-    assert velden["jaarkolommen"] == [_regel().betekenis]
+    (betekenis,) = velden["jaarkolommen"]
+    assert betekenis == _regel().betekenis
+    assert "diplomajaar <j> (peildatum 1 oktober <j>)" in betekenis
     assert "jaarkolommen" not in duo_meta.metadata(duo_meta.record("p04hogdipl"), dataset_id="p04hogdipl")
 
 
 # De modelinstructie uit `betekenis` hoort in de tool-uitvoer, niet in het Telling-blok voor de gebruiker (#1591).
-_MODELTAAL = ("<j>", "Vraagt iemand", "neem dan", "noem anders", "j-1/j")
+_MODELTAAL = ("<j>", "Vraagt iemand", "kies niet", "reken")
 
 
-def test_de_jaarnoot_is_een_zin_voor_de_gebruiker_met_het_jaar_van_de_kolom():
+def test_de_jaarnoot_is_een_zin_met_diplomajaar_en_peildatum():
     (noot,) = periode.jaarnoten(["INSTELLINGSCODE", "DIPMAN2025", "DIPVROUW2025"])
-    assert "Kolom 2025 telt de diploma's op 1 oktober 2025: studiejaar 2024/25 (voorlopige cijfers)" in noot
+    assert "diplomajaar 2025" in noot and "peildatum 1 oktober 2025" in noot
+    assert not [woord for woord in _STUDIEJAARTAAL if woord in noot]
     assert not [woord for woord in _MODELTAAL if woord in noot]
 
 
-def test_alleen_het_laatste_jaar_is_voorlopig():
-    (noot,) = periode.jaarnoten(["INSTELLINGSCODE", "DIPMAN2024", "DIPVROUW2024"])
-    assert "Kolom 2024 telt de diploma's op 1 oktober 2024: studiejaar 2023/24" in noot
-    assert "voorlopig" not in noot
-
-
-def test_meerdere_jaarkolommen_geven_een_zin_per_jaar_zonder_dubbelen():
+def test_meerdere_jaarkolommen_geven_een_zin_per_jaar_oplopend_zonder_dubbelen():
     noten = periode.jaarnoten(["DIPVROUW2025", "DIPMAN2024", "DIPMAN2025", "DIPVROUW2024"])
     assert len(noten) == 2 and len(set(noten)) == 2
-    assert "studiejaar 2023/24" in noten[0] and "studiejaar 2024/25 (voorlopige cijfers)" in noten[1]
+    assert "diplomajaar 2024 (peildatum 1 oktober 2024)" in noten[0]
+    assert "diplomajaar 2025 (peildatum 1 oktober 2025)" in noten[1]
+    assert not [woord for noot in noten for woord in _STUDIEJAARTAAL if woord in noot]
     assert periode.jaarnoten(["INSTELLINGSCODE", "JAAR"]) == []
 
 
@@ -86,61 +102,135 @@ def test_het_telling_blok_toont_de_zin_en_niet_de_modelinstructie():
         blok = telling_blok([json.dumps({"data_key": f"duo:{_DATASET}:0"})])
     finally:
         store.clear()
-    assert "studiejaar 2024/25 (voorlopige cijfers)" in blok and "1 oktober 2025" in blok
+    assert "diplomajaar 2025 (peildatum 1 oktober 2025)" in blok
+    assert "studiejaar" not in blok and "voorlopig" not in blok
     assert _regel().betekenis not in blok
     assert not [woord for woord in _MODELTAAL if woord in blok]
-    assert blok.count("Kolom 2025") == 1
+    assert blok.count("diplomajaar 2025") == 1
 
 
-def test_het_rendement_van_mijn_instelling_en_get_rendement_mbo_gebruiken_dezelfde_jaarbetekenis():
-    """Cohort 2021 (eerstejaars op 1 oktober 2021, studiejaar 2021/22) deelt door de diploma's van kolom 2024: studiejaar
-    2023/24, het derde studiejaar van dat cohort. get_rendement_mbo vraagt dezelfde lader (`load_cohortrendement`)."""
+def test_het_rendement_van_mijn_instelling_en_get_rendement_mbo_gebruiken_hetzelfde_diplomajaar():
+    """Cohort 2021 (eerstejaars op 1 oktober 2021) deelt door de diploma's van diplomajaar 2024 (kolom 2024, peildatum
+    1 oktober 2024): drie jaar later. get_rendement_mbo vraagt dezelfde lader (`load_cohortrendement`)."""
     cohort = 2021
     kolom = f"DIPMAN{cohort + dashboard._RENDEMENT_TERMIJN}"
     gevonden = periode.jaar_in_kolom(kolom)
     assert gevonden is not None
-    _, j = gevonden
-    studiejaar = j - 1
-    assert studiejaar == cohort + dashboard._RENDEMENT_TERMIJN - 1 == 2023  # 2021/22, 2022/23, 2023/24
+    assert gevonden[1] == cohort + dashboard._RENDEMENT_TERMIJN == 2024
 
     rendement, weggelaten = dashboard._rendement([cohort], {cohort: 100}, {2023: 10, 2024: 60, 2025: 70})
     assert (rendement, weggelaten) == ({cohort: 0.6}, {})
     # De tool rekent niet zelf: ze geeft wat de lader van het dashboard geeft.
     bron = Path("tools/rendement_mbo.py").read_text(encoding="utf-8")
     assert "dashboard.load_cohortrendement(" in bron
+    # Het commentaar bij de rekenregel noemt geen studiejaar-afleiding meer.
+    assert "studiejaar j-1/j" not in Path("data/dashboard.py").read_text(encoding="utf-8")
 
 
-def test_de_prompt_noemt_de_betekenis_van_de_diplomakolommen():
+def test_de_prompt_noemt_diplomajaar_en_peildatum_en_geen_studiejaar_voor_de_diplomakolommen():
     prompt = Path("prompts/system.md").read_text(encoding="utf-8")
-    assert "DIPMAN2025" in prompt and "studiejaar 2024/25" in prompt
+    (alinea,) = [regel for regel in prompt.splitlines() if regel.startswith("**DUO pivot-datasets:**")]
+    assert "DIPMAN2025" in alinea and "diplomajaar 2025 (peildatum 1 oktober 2025)" in alinea
+    assert "2024/25" not in alinea and "voorlopig" not in alinea and "neem je dus kolom" not in alinea
+    assert "kies niet zelf een kolom" in alinea
+
+
+# --- de bronregel noemt de peildatum, niet de CKAN-versie (#1593) ---
+
+
+@pytest.mark.parametrize(
+    ("kolommen", "verwacht"),
+    [
+        ([f"DIP{g}{j}" for j in range(2021, 2026) for g in ("MAN", "VROUW")], "peildatum 1 oktober 2025"),
+        (["INSTELLINGSCODE", "DIPVROUW2023", "DIPMAN2024"], "peildatum 1 oktober 2024"),
+        (["INSTELLINGSCODE", "INSTELLINGSNAAM"], None),
+    ],
+)
+def test_het_peilmoment_van_de_diplomakolommen_is_het_nieuwste_diplomajaar(kolommen, verwacht):
+    assert periode.kolompeilmoment(_DATASET, periode.kolomjaar(_DATASET, kolommen)) == verwacht
+
+
+def test_een_ander_bestand_met_zulke_kolommen_houdt_zijn_versie():
+    assert periode.kolomjaar("instromende-mbo-studenten", ["DIPMAN2025"]) is None
+    bron = {"last_modified": "2026-04-08T12:51:36"}
+    assert bestandsversie.peilmoment(bron, "instromende-mbo-studenten", ["DIPMAN2025"]) == "versie van 08-04-2026"
+
+
+def test_peilmoment_van_het_bestand_volgt_de_kolommen_en_valt_terug_op_de_versie():
+    bron = {"last_modified": "2025-02-05T11:58:10", "metadata_modified": "2026-02-02T09:48:33"}
+    kolommen = ["INSTELLINGSCODE", *(f"DIP{g}{j}" for j in range(2021, 2026) for g in ("MAN", "VROUW"))]
+    assert bestandsversie.peilmoment(bron, _DATASET, kolommen) == "peildatum 1 oktober 2025"
+    # Zonder jaarkolom: de bestaande versieregel.
+    assert bestandsversie.peilmoment(bron, _DATASET, ["INSTELLINGSCODE"]) == "versie van 02-02-2026"
+    assert bestandsversie.peilmoment(bron) == "versie van 02-02-2026"
+
+
+def test_het_bronblok_van_een_dashboard_noemt_de_peildatum(monkeypatch):
+    df = pd.DataFrame({"INSTELLINGSCODE": ["00GT"], "DIPMAN2024": [800], "DIPMAN2025": [812]})
+    df.attrs["bron"] = {"last_modified": "2025-02-05T11:58:10", "metadata_modified": "2026-02-02T09:48:33"}
+    monkeypatch.setattr(dashboard.duo, "load", lambda *a, **k: df)
+
+    _, _, melding = dashboard._duo_bestand(_DATASET, 0)
+    (regel,) = bronblok.blok([melding])
+    assert regel["peilmoment"] == "peildatum 1 oktober 2025"
+    # De velden per bestand blijven wat CKAN per bestand geeft.
+    assert regel["last_modified"] == "2025-02-05T11:58:10"
+
+
+def test_een_bronblok_zonder_jaarkolom_houdt_de_versie():
+    melding = {
+        "bron": "DUO",
+        "dataset": _DATASET,
+        "resource": 0,
+        "last_modified": "2026-04-08T12:51:36",
+        "opgehaald_op": "2026-12-12T10:00:00+01:00",
+    }
+    (regel,) = bronblok.blok([melding])
+    assert regel["peilmoment"] == "versie van 08-04-2026"
+
+
+# --- het regelbestand ---
+
+
+def _met_jaarkolom(tmp_path, regel: str) -> Path:
+    pad = tmp_path / "domeinregels.toml"
+    pad.write_text(
+        _GELDIG + '\n[[jaarkolom]]\nid = "j"\nbron = "b"\ngecontroleerd = 2026-12-11\ndatasets = ["d"]\n' + regel,
+        encoding="utf-8",
+    )
+    return pad
 
 
 def test_een_kolompatroon_zonder_jaar_laadt_niet(tmp_path):
-    pad = tmp_path / "domeinregels.toml"
-    pad.write_text(
-        _GELDIG
-        + '\n[[jaarkolom]]\nid = "j"\nbron = "b"\ngecontroleerd = 2026-12-11\ndatasets = ["d"]\n'
-        + 'kolommen = ["DIPMAN"]\nbetekenis = "x"\ngebruikerszin = "Kolom <j>: studiejaar <studiejaar>."\n',
-        encoding="utf-8",
-    )
+    pad = _met_jaarkolom(tmp_path, 'kolommen = ["DIPMAN"]\nbetekenis = "x"\ngebruikerszin = "Diplomajaar <j>."\n')
     with pytest.raises(domeinregels.DomeinregelFout, match="precies één <j>"):
         domeinregels.laad(pad)
 
 
 @pytest.mark.parametrize(
-    ("zin", "fout"),
+    ("veld", "zin", "fout"),
     [
-        ("Kolom 2025 is studiejaar 2024/25.", "noemt geen <j> of <studiejaar>"),
-        ("Kolom <j> is studiejaar <jaar>.", "onbekende plaatshouder '<jaar>'"),
+        ("gebruikerszin", "Diplomajaar 2025.", "'gebruikerszin' noemt geen <j>"),
+        ("gebruikerszin", "Kolom <j> is studiejaar <studiejaar>.", "onbekende plaatshouder '<studiejaar>'"),
+        ("peilmoment", "peildatum 1 oktober", "'peilmoment' noemt geen <j>"),
+        ("peilmoment", "peildatum <datum>", "onbekende plaatshouder '<datum>'"),
     ],
 )
-def test_een_gebruikerszin_zonder_jaar_of_met_een_onbekende_plaatshouder_laadt_niet(tmp_path, zin, fout):
-    pad = tmp_path / "domeinregels.toml"
-    pad.write_text(
-        _GELDIG
-        + '\n[[jaarkolom]]\nid = "j"\nbron = "b"\ngecontroleerd = 2026-12-11\ndatasets = ["d"]\n'
-        + f'kolommen = ["DIPMAN<j>"]\nbetekenis = "x"\ngebruikerszin = "{zin}"\n',
-        encoding="utf-8",
-    )
+def test_een_zin_zonder_jaar_of_met_een_onbekende_plaatshouder_laadt_niet(tmp_path, veld, zin, fout):
+    zinnen = {"gebruikerszin": "Diplomajaar <j>.", "peilmoment": "peildatum 1 oktober <j>", veld: zin}
+    velden = "".join(f'{k} = "{v}"\n' for k, v in zinnen.items())
+    pad = _met_jaarkolom(tmp_path, f'kolommen = ["DIPMAN<j>"]\nbetekenis = "x"\n{velden}')
     with pytest.raises(domeinregels.DomeinregelFout, match=fout):
         domeinregels.laad(pad)
+
+
+def test_voorlopig_is_geen_veld_meer(tmp_path):
+    regel = 'kolommen = ["DIPMAN<j>"]\nbetekenis = "x"\ngebruikerszin = "Diplomajaar <j>."\nvoorlopig = [2025]\n'
+    with pytest.raises(domeinregels.DomeinregelFout, match="onbekende sleutel 'voorlopig'"):
+        domeinregels.laad(_met_jaarkolom(tmp_path, regel))
+
+
+def test_zonder_peilmoment_laadt_de_regel_en_houdt_de_bronregel_de_versie(tmp_path):
+    regel = 'kolommen = ["DIPMAN<j>"]\nbetekenis = "x"\ngebruikerszin = "Diplomajaar <j>."\n'
+    (jaarkolom,) = domeinregels.laad(_met_jaarkolom(tmp_path, regel)).jaarkolommen
+    assert jaarkolom.peilmoment == ""

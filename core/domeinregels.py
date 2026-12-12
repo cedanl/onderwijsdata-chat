@@ -93,21 +93,22 @@ class Telregel(Regel):
 class Jaarkolomregel(Regel):
     """Wat het jaar in een kolomnaam betekent, voor bestanden met het jaar in de kolom (DIPMAN2025, #1591).
 
-    `kolommen` zijn patronen met `<j>` voor het jaar ("DIPMAN<j>"); `betekenis` zegt welk studiejaar of welke peildatum
-    kolom j is. get_duo_data en dataset_details geven haar als 'jaarkolommen' (voor het model). Het Telling-blok toont
-    per jaar `gebruikerszin`, met `<j>` en `<studiejaar>` (j-1/j) ingevuld, en "voorlopige cijfers" bij een jaar uit
-    `voorlopig` (#1591): de gebruiker ziet een concreet jaar, geen sjabloon of aanwijzing aan het model.
+    `kolommen` zijn patronen met `<j>` voor het jaar ("DIPMAN<j>"); `betekenis` zegt wat kolom j is (diplomajaar j,
+    peildatum 1 oktober j). get_duo_data en dataset_details geven haar als 'jaarkolommen' (voor het model). Het
+    Telling-blok toont per jaar `gebruikerszin` met `<j>` ingevuld: de gebruiker ziet een concreet jaar, geen sjabloon
+    of aanwijzing aan het model. `peilmoment` is, met `<j>` het nieuwste geladen kolomjaar, wat de bronregel noemt in
+    plaats van de bestandsversie (#1593); leeg: de bronregel houdt de versie. Geen omrekening naar een studiejaar:
+    alleen wat de bron definieert (besluit 2026-12-12).
     """
 
     datasets: tuple[str, ...]
     kolommen: tuple[str, ...]
     betekenis: str
     gebruikerszin: str
-    voorlopig: tuple[int, ...] = ()
+    peilmoment: str = ""
 
 
 JAAR = "<j>"
-STUDIEJAAR = "<studiejaar>"
 _PLAATSHOUDER = re.compile(r"<[^<>\s]*>")
 
 
@@ -286,6 +287,20 @@ def _uniek(regels: Iterable[Regel], sleutels: Callable[[Any], Iterable], melding
                 raise DomeinregelFout(f"{naam}: {details}")
 
 
+def _met_jaar(regel: Jaarkolomregel, veld: str) -> None:
+    """Een zin van een jaarkolomregel noemt het jaar (`<j>`) en geen andere plaatshouder; een leeg optioneel veld mag."""
+    tekst = getattr(regel, veld)
+    if not tekst:
+        return
+    naam = _naam("jaarkolom", 0, regel.id)
+    if onbekend := sorted(set(_PLAATSHOUDER.findall(tekst)) - {JAAR}):
+        raise DomeinregelFout(
+            f"{naam}: '{veld}' heeft een onbekende plaatshouder {_opsomming(onbekend)}; toegestaan: {JAAR}"
+        )
+    if JAAR not in tekst:
+        raise DomeinregelFout(f"{naam}: '{veld}' noemt geen {JAAR}: dan mist het jaar")
+
+
 def _valideer(ruw: dict) -> Domeinregels:
     if onbekend := sorted(ruw.keys() - _SOORTEN.keys()):
         raise DomeinregelFout(f"onbekende regelsoort {_opsomming(onbekend)}; bekend: {_opsomming(_SOORTEN)}")
@@ -302,15 +317,8 @@ def _valideer(ruw: dict) -> Domeinregels:
         if zonder := [k for k in regel.kolommen if k.count(JAAR) != 1]:
             naam = _naam("jaarkolom", 0, regel.id)
             raise DomeinregelFout(f"{naam}: elk kolompatroon heeft precies één {JAAR}, niet {_opsomming(zonder)}")
-        if onbekend := sorted(set(_PLAATSHOUDER.findall(regel.gebruikerszin)) - {JAAR, STUDIEJAAR}):
-            naam = _naam("jaarkolom", 0, regel.id)
-            raise DomeinregelFout(
-                f"{naam}: 'gebruikerszin' heeft een onbekende plaatshouder {_opsomming(onbekend)}; "
-                f"toegestaan: {JAAR}, {STUDIEJAAR}"
-            )
-        if JAAR not in regel.gebruikerszin and STUDIEJAAR not in regel.gebruikerszin:
-            naam = _naam("jaarkolom", 0, regel.id)
-            raise DomeinregelFout(f"{naam}: 'gebruikerszin' noemt geen {JAAR} of {STUDIEJAAR}: dan mist het jaar")
+        for veld in ("gebruikerszin", "peilmoment"):
+            _met_jaar(regel, veld)
     _uniek(regels.alle(), lambda r: [r.id], "id '{sleutel}' staat ook bij een andere regel ({soort})")
     _uniek(
         regels.kolomcorrecties,

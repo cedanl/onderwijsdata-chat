@@ -16,10 +16,17 @@ versie; anders blijft `last_modified` staan. Keerzijde: een wijziging van alleen
 beschrijving, een ander bestand in hetzelfde pakket) maakt de versie ook nieuwer, terwijl de data van dit bestand
 dezelfde bleef. Liever een versie die te nieuw is dan een die de data een jaar ouder doet lijken. Zonder
 `last_modified` (een dump) blijft er geen versie: de metadata van het pakket zegt niets over zo'n bestand.
+
+Een bestand met het jaar in de kolomnaam en een jaarkolomregel met `peilmoment` (data/domeinregels.toml) noemt in de
+bronregel die peildatum in plaats van de versie: `gediplomeerde-mbo-studenten` met de kolommen t/m DIPMAN2025 is
+"peildatum 1 oktober 2025" (besluit 2026-12-12, #1593). Het nieuwste geladen kolomjaar is j; zonder zo'n kolom blijft
+de versie. De md5 en `last_modified` blijven zoals ze zijn.
 """
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from datetime import date, datetime
+
+from tools import periode
 
 _MD5_LENGTE = 32
 
@@ -47,9 +54,11 @@ def in_woorden(dag: date | None) -> str | None:
     return f"versie van {dag:%d-%m-%Y}" if dag else None
 
 
-def peilmoment(bron: Mapping) -> str | None:
-    """'versie van 08-04-2026': de versiedag van het bestand (`versiedag`); None zonder datum."""
-    return in_woorden(versiedag(bron))
+def peilmoment(bron: Mapping, dataset: str | None = None, kolommen: Iterable = ()) -> str | None:
+    """Het peilmoment van het geladen bestand in de bronregel: bij een jaarkolomregel met peilmoment de peildatum van
+    het nieuwste kolomjaar ('peildatum 1 oktober 2025', `periode.kolompeilmoment`), anders 'versie van 08-04-2026', de
+    versiedag van het bestand (`versiedag`); None zonder beide."""
+    return periode.kolompeilmoment(dataset, periode.kolomjaar(dataset, kolommen)) or in_woorden(versiedag(bron))
 
 
 def bronhash(bron: Mapping) -> str | None:

@@ -216,27 +216,28 @@ gecontroleerd = 2026-12-04
 # --- Het jaar in de kolomnaam (jaarkolom, #1591) ------------------------------------------------------
 #
 # Bestanden met het jaar in de kolomnaam in plaats van een JAAR-kolom. `kolommen` zijn patronen met
-# <j> voor het jaar; `betekenis` zegt welk studiejaar kolom j is, voor het model: get_duo_data en
-# dataset_details geven haar als 'jaarkolommen'. Het Telling-blok toont de gebruiker niet de betekenis
-# maar `gebruikerszin`, één zin per jaar van de geladen kolommen: <j> wordt het jaar van de kolom,
-# <studiejaar> het studiejaar j-1/j (2024/25). Een jaar uit `voorlopig` krijgt "(voorlopige cijfers)".
+# <j> voor het jaar; `betekenis` zegt wat kolom j is, voor het model: get_duo_data en dataset_details
+# geven haar als 'jaarkolommen'. Het Telling-blok toont de gebruiker niet de betekenis maar
+# `gebruikerszin`, één zin per jaar van de geladen kolommen, met <j> het jaar van de kolom. `peilmoment`
+# is wat de bronregel noemt in plaats van de bestandsversie, met <j> het nieuwste geladen kolomjaar (#1593).
+# Alleen wat de bron definieert: geen omrekening naar een studiejaar (besluit 2026-12-12, zoals bij ho
+# DIPLOMAJAAR in tools/periode.GEEN_SCHOOLJAAR).
 
 [[jaarkolom]]
 id = "mbo-diplomakolom-jaar"
 datasets = ["gediplomeerde-mbo-studenten"]
 kolommen = ["DIPMAN<j>", "DIPVROUW<j>"]
-betekenis = "DIPMAN<j> en DIPVROUW<j> tellen de mbo-diploma's op peildatum 1 oktober van jaar j: de diploma's van studiejaar j-1/j. Kolom 2025 is studiejaar 2024/25 (voorlopige cijfers), kolom 2024 is studiejaar 2023/24. Vraagt iemand naar studiejaar 2024/25, neem dan kolom 2025; noem anders 'diplomajaar 2024' zonder studiejaarlabel."
-gebruikerszin = "Kolom <j> telt de diploma's op 1 oktober <j>: studiejaar <studiejaar>."
-voorlopig = [2025]
+betekenis = "DIPMAN<j> en DIPVROUW<j> tellen de mbo-diploma's van diplomajaar <j> (peildatum 1 oktober <j>): kolom 2025 is diplomajaar 2025 (peildatum 1 oktober 2025). DUO definieert alleen het diplomajaar en de peildatum, niet welk studiejaar een kolom is: noem het jaar zo en reken het niet om naar een studiejaar. Vraagt iemand naar een studiejaar, zeg dan dat DUO alleen het diplomajaar met de peildatum geeft, en kies niet zelf een kolom bij dat studiejaar."
+gebruikerszin = "Kolom <j> telt de mbo-diploma's van diplomajaar <j> (peildatum 1 oktober <j>)."
+peilmoment = "peildatum 1 oktober <j>"
 bron = """
 DUO-datasetbeschrijving van gediplomeerde-mbo-studenten (riodata-catalogus, sectie Selectie):
-"Per instelling wordt per student 1 diploma geteld op peildatum 1 oktober van het studiejaar
-(voorlopige cijfers 2025). De gegevens over 1 oktober 2025 betreffen voorlopige cijfers. De gegevens
-over alle andere studiejaren betreffen definitieve cijfers." DUO-pagina "Aantal gediplomeerden mbo"
+"Per instelling wordt per student 1 diploma geteld op peildatum 1 oktober van het studiejaar (...)".
+DUO-pagina "Aantal gediplomeerden mbo"
 (https://duo.nl/open_onderwijsdata/middelbaar-beroepsonderwijs/aantal-studenten/aantal-gediplomeerden-mbo.jsp):
 "Gediplomeerden 2021-2025 ... Peildatum 1 oktober 2025 ... Publicatiedatum 28 januari 2026".
-Kolom 2025 telt landelijk 126.398 diploma's: een vol jaar, in januari 2026 gepubliceerd, dus niet
-studiejaar 2025/26 (dat op 1 oktober 2025 net begonnen was). Live werd "studiejaar 2024/25" kolom
-DIPMAN2024, de diploma's van een jaar eerder (weekend-audit 2026-12-11).
+DUO noemt bij een kolom het jaar en de peildatum, niet het studiejaar waarin de diploma's behaald zijn.
+Besluit van de gebruiker (2026-12-12): de app noemt kolom j "diplomajaar j (peildatum 1 oktober j)" en
+rekent haar niet om naar een studiejaar.
 """
-gecontroleerd = 2026-12-11
+gecontroleerd = 2026-12-12

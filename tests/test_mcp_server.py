@@ -438,15 +438,15 @@ def test_een_nieuwe_jaarkolom_buiten_de_datatools_valt_op():
             gecontroleerd=date(2026, 12, 11),
             datasets=(dataset,),
             kolommen=("MAN<j>",),
-            betekenis="Kolom j is studiejaar j-1/j.",
-            gebruikerszin="Kolom <j> is studiejaar <studiejaar>.",
+            betekenis="Kolom j is diplomajaar j (peildatum 1 oktober j).",
+            gebruikerszin="Kolom <j> is diplomajaar <j>.",
         )
         return dataclasses.replace(regels, jaarkolommen=(*regels.jaarkolommen, nieuw))
 
     assert mcp_server.ontbrekende_domeinregels(met("jaar-p04", "p04hogdipl")) == ["jaar-p04"]
     assert mcp_server.ontbrekende_domeinregels(met("jaar-mbo", "mbo-studenten-per-instelling")) == []
     tekst = mcp_server.bronregels_tekst(met("jaar-mbo", "mbo-studenten-per-instelling"))
-    assert "Kolom j is studiejaar j-1/j. (domeinregel `jaar-mbo`)" in tekst
+    assert "Kolom j is diplomajaar j (peildatum 1 oktober j). (domeinregel `jaar-mbo`)" in tekst
     assert "MAN&lt;j&gt; in mbo-studenten-per-instelling" in tekst
 
 

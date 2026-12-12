@@ -478,7 +478,7 @@ def get_duo_data(dataset_id: str, resource: int | str | None = None) -> str:
             instellingen=instelling.dekking(df, codekolom),
             vier_regel=kleine_aantallen.regel_geldt(df),
             laad=("get_duo_data", {"dataset_id": dataset_id, "resource": resource}),
-            peilmoment=bestandsversie.peilmoment(bestand),
+            peilmoment=bestandsversie.peilmoment(bestand, dataset_id, geladen.columns),
             bronhash=bestandsversie.bronhash(bestand),
         )
         store.put(key, df, meta)

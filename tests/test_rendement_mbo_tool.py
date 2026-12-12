@@ -210,6 +210,26 @@ def test_de_bronregel_noemt_de_versie_van_elk_bestand(monkeypatch):
     )
 
 
+def test_de_bronregel_noemt_de_peildatum_van_de_gediplomeerden_en_de_versie_van_de_instroom(monkeypatch):
+    """Gediplomeerde mbo-studenten noemt de peildatum van het nieuwste diplomajaar, zoals de bronregel in de chat en het
+    bronblok (domeinregel mbo-diplomakolom-jaar); Instromende mbo-studenten houdt de versie van het bestand."""
+    fixtures = duo.load
+
+    def met_versie(dataset_id, resource=0, **kwargs):
+        df = fixtures(dataset_id, resource, **kwargs)
+        df.attrs["bron"] = {"dataset_id": dataset_id, "last_modified": "2026-04-08T03:04:43"}
+        return df
+
+    monkeypatch.setattr(duo, "load", met_versie)
+    geladen = dashboard.load_cohortrendement(_CURIO)
+    jaren = [int(k[-4:]) for k in fixtures("gediplomeerde-mbo-studenten", 0).columns if re.fullmatch(r"DIPMAN\d{4}", k)]
+
+    regel = rendement_mbo.bronregel(geladen["bronnen"])
+
+    assert f"Gediplomeerde mbo-studenten, peildatum 1 oktober {max(jaren)}" in regel
+    assert "Instromende mbo-studenten, versie van 08-04-2026" in regel
+
+
 def test_bronregel_zonder_bronblok_noemt_alleen_duo_en_de_maat():
     assert rendement_mbo.bronregel([]) == f"DUO · {rendement_mbo._MAATNAAM}"
 

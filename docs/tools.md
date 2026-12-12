@@ -722,9 +722,10 @@ Diploma's na 3 jaar per eerstejaars van een mbo-instelling, zoals op het dashboa
 - **Geen cijfers:** een hbo- of wo-instelling krijgt alleen de reden van de lader (`geen_rendement`); een onbekende
   instelling `gevonden: false` met een melding. Ligt DUO eruit, dan volgt een foutmelding (`bron_onbereikbaar`)
   zonder getal.
-- **Bronregel:** de app zet "DUO · Instromende mbo-studenten, versie van …; Gediplomeerde mbo-studenten, versie van
-  …; …: diploma's na 3 jaar per eerstejaars, zoals op het dashboard Mijn instelling" onder het antwoord. De regel
-  komt uit de tool (`bron.regel`), met de versie van elk bestand uit het bronblok.
+- **Bronregel:** de app zet "DUO · Instromende mbo-studenten, versie van …; Gediplomeerde mbo-studenten, peildatum
+  1 oktober …; …: diploma's na 3 jaar per eerstejaars, zoals op het dashboard Mijn instelling" onder het antwoord. De
+  regel komt uit de tool (`bron.regel`), met het peilmoment van elk bestand uit het bronblok: de versie, of bij de
+  gediplomeerden de peildatum van het nieuwste diplomajaar.
 
 | Parameter | Type | Beschrijving |
 |-----------|------|-------------|

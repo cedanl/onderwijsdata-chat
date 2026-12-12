@@ -452,6 +452,10 @@ def _effect_jaarkolom(regel: Jaarkolomregel) -> None:
     # Het Telling-blok krijgt de gebruikerszin met het jaar ingevuld, niet de betekenis voor het model (#1591).
     assert periode.jaarnoten(kolommen) == [periode.jaarzin(regel, 2025)]
     assert "<" not in periode.jaarzin(regel, 2025) and "2025" in periode.jaarzin(regel, 2025)
+    # Met een peilmoment noemt de bronregel dat, met het nieuwste geladen kolomjaar ingevuld (#1593).
+    for dataset in regel.datasets:
+        verwacht = regel.peilmoment.replace("<j>", "2025") if regel.peilmoment else None
+        assert periode.kolompeilmoment(dataset, periode.kolomjaar(dataset, kolommen)) == verwacht
 
 
 _CONTRACT = {

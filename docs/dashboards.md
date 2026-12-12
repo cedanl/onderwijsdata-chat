@@ -119,7 +119,10 @@ de datasetpagina in de DUO-portal voor DUO.
   `p01hoinges`) telt niet mee.
 - **DUO:** per bestand het resource-ID en `last_modified` uit `onderwijsbronnen.duo`; `peilmoment` in de woorden van de
   bronregel in de chat en met dezelfde regel: is `metadata_modified` van het pakket later dan `last_modified`, dan is
-  die dag de versie (`last_modified` zelf blijft wat CKAN per bestand geeft). `peildatum` en `voorlopig_jaren`
+  die dag de versie (`last_modified` zelf blijft wat CKAN per bestand geeft). `gediplomeerde-mbo-studenten` toont als
+  `peilmoment` de peildatum van het nieuwste geladen diplomajaar ("peildatum 1 oktober 2025", domeinregel
+  `mbo-diplomakolom-jaar`) in plaats van de bestandsversie, net als de bronregel in de chat; zonder `DIP…`-kolom de
+  versie. `peildatum` en `voorlopig_jaren`
   komen uit de DUO-beschrijving in de catalogus. Het bronblok
   van Mijn instelling (ho) noemt onder `p01hoinges`, `p02ho1ejrs` en `p04hogdipl` de titels van de bestanden uit
   `bestandskeuze` (ingeschrevenen, eerstejaars, gediplomeerden), elke titel één keer; wisselt het bestand binnen een
@@ -189,7 +192,8 @@ welk soort jaar elke reeks heeft (`PERIODEN` in `data/dashboard.py`).
   Geslacht, sectoren, leerwegen, hoofdgroepen en Landelijk volgen de ingeschrevenen.
 - **Diplomajaar:** de gediplomeerden (ho `DIPLOMAJAAR`, mbo de `DIP…`-kolommen). DUO legt niet vast of dat een kalender-
   of studiejaar is, dus het blijft een jaartal: "diplomajaar 2024" (CH-41, domeinregel `p04-diplomajaar`,
-  `tools/periode.GEEN_SCHOOLJAAR`). De tegel en de grafiek "Diploma's per 100 ingeschrevenen" delen een diplomajaar door
+  `tools/periode.GEEN_SCHOOLJAAR`). Mbo-kolom j is diplomajaar j met peildatum 1 oktober j (domeinregel
+  `mbo-diplomakolom-jaar`); ook die wordt geen studiejaar. De tegel en de grafiek "Diploma's per 100 ingeschrevenen" delen een diplomajaar door
   een schooljaar met hetzelfde jaartal en noemen beide.
 
 Alle getallen gaan door één formatter, `fmt` in `frontend/src/components/dashboards/shared/getal.js`: komma als

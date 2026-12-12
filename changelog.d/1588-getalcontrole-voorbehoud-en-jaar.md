@@ -11,6 +11,7 @@
 - "Ter controle" bij mbo-studenten landelijk vergelijkt nu dezelfde leerwegen: bij "bol en bbl" telt DUO zonder
   examendeelnemers, zoals CBS Totaal mbo (excl. extranei). Het verschil van 2,2% was alleen de extranei; nu valt het
   binnen de drempel. De gewone vraag houdt de regel met 475.460. (#1590)
-- Mbo-diploma's van "studiejaar 2024/25" komen uit kolom 2025 (`DIPMAN2025`, `DIPVROUW2025`, voorlopig), niet uit kolom
-  2024: DUO telt de diploma's op 1 oktober na het studiejaar. Een domeinregel legt dat vast; `get_duo_data`,
-  `dataset_details`, het Telling-blok en de prompt noemen het. (#1591)
+- Mbo-diplomakolommen heten "diplomajaar j (peildatum 1 oktober j)": kolom 2025 (`DIPMAN2025`, `DIPVROUW2025`) is
+  diplomajaar 2025, peildatum 1 oktober 2025. DUO definieert alleen de peildatum, dus de app rekent een kolom niet om
+  naar een studiejaar. Een domeinregel legt dat vast; `get_duo_data`, `dataset_details`, het Telling-blok en de prompt
+  noemen het. (#1591)
