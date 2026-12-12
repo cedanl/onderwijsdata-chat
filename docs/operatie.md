@@ -168,7 +168,7 @@ een melding boven de pagina; antwoorden alle bronnen, dan staat er niets.
 - **Wat telt als live:** een antwoord onder de 400 binnen de time-out van de tool van die bron: 30 seconden voor CBS,
   DUO en RIO, 15 voor UWV, en 30 als bovengrens voor ROA, de Studiekeuzedatabase en de inspectie (hun tools wachten
   langer, maar op een download van megabytes, niet op een kleine aanroep). Een trage bron die binnen die grens antwoordt,
-  is dus live en krijgt geen melding: de tool haalt haar data dan ook binnen (#1668; tot 12-2026 gold 5 seconden voor
+  is dus live en krijgt geen melding: de tool haalt haar data dan ook binnen (tot 12-2026 gold 5 seconden voor
   elke bron, en wisselde UWV bij antwoorden van 5-9 s tussen live en "niet bereikbaar"). Een mislukte probe wordt direct
   één keer herhaald; pas als ook die mislukt, staat de bron als niet live. Een 404 of 410 telt dus niet als live (RIO v2
   gaf op 19-10 HTTP 410). Twee pogingen van 30 s passen in het interval; een ronde wacht op de traagste bron.
