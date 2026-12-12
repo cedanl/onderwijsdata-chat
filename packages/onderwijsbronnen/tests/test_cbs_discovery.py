@@ -30,6 +30,10 @@ AFGEWEZEN_1056 = {
     # Caribisch Nederland
     "81869NED",
 }
+# Besluit van 12-12-2026 op de 12 tabellen met "besluit nodig" (#1474): de vier vsv-tabellen erbij, voor historische
+# trends in het mbo; de acht over arbeidsmarktpositie, werk, loon en bijbanen na het ho bewust afgewezen.
+TOEGEVOEGD_1474 = {"71291ned", "71292ned", "71293ned", "71294ned"}
+AFGEWEZEN_1474 = {"70784ned", "70790ned", "80450ned", "80451ned", "80452ned", "80459ned", "80460ned", "80461ned"}
 
 
 class TestClassificatie:
@@ -160,19 +164,37 @@ class TestDiff:
         """De triage van 19-11 (#1056) wees 47 tabellen af: de zes actieve en 41 historische, elk met een reden."""
         ids = {k.upper() for k in dd.BEOORDEELDE_TABEL_IDS}
         assert {t.upper() for t in AFGEWEZEN_1056} <= ids
-        assert len(AFGEWEZEN_1056) == 47 and len(ids) == 47
+        assert len(AFGEWEZEN_1056) == 47 and len(ids) == 47 + len(AFGEWEZEN_1474)
         assert all(reden.strip() for reden in dd.BEOORDEELDE_TABEL_IDS.values())
 
-    def test_besluit_nodig_en_toegevoegd_staan_niet_in_de_lijst(self):
-        """De 12 tabellen die op een besluit wachten blijven gemeld; de 9 toegevoegde staan in de catalogus."""
-        ids = {k.upper() for k in dd.BEOORDEELDE_TABEL_IDS}
-        assert not ids & {t.upper() for t in BESLUIT_NODIG_1056 | TOEGEVOEGD_1056}
+    def test_de_acht_afgewezen_tabellen_van_het_besluit_staan_in_de_lijst_met_reden(self):
+        """Het besluit van 12-12 (#1474) wees acht tabellen af; cbs:discovery meldt ze dan niet elke week opnieuw."""
+        per_id = {k.upper(): reden for k, reden in dd.BEOORDEELDE_TABEL_IDS.items()}
+        assert len(AFGEWEZEN_1474) == 8 and {t.upper() for t in AFGEWEZEN_1474} <= set(per_id)
+        for tabel in AFGEWEZEN_1474:
+            reden = per_id[tabel.upper()]
+            assert reden.strip(), tabel
+            assert any(w in reden for w in ("arbeidsmarkt", "bijba")), f"{tabel}: {reden}"
+            assert "te oud" in reden and "buiten de gewenste scope" in reden, f"{tabel}: {reden}"
 
-    def test_besluit_nodig_staat_niet_in_de_catalogus(self):
+    def test_besluit_nodig_is_nu_beslist(self):
+        """De 12 tabellen die op een besluit wachtten: acht afgewezen, vier toegevoegd (#1474)."""
+        assert BESLUIT_NODIG_1056 == AFGEWEZEN_1474 | TOEGEVOEGD_1474
+
+    def test_toegevoegd_staat_niet_in_de_lijst(self):
+        """De 9 toegevoegde van #1056 en de 4 vsv-tabellen van #1474 staan in de catalogus, niet in de lijst."""
+        ids = {k.upper() for k in dd.BEOORDEELDE_TABEL_IDS}
+        assert not ids & {t.upper() for t in TOEGEVOEGD_1056 | TOEGEVOEGD_1474}
+
+    def test_afgewezen_staat_niet_en_toegevoegd_wel_in_de_catalogus(self):
         from onderwijsbronnen import cbs
         catalogus = {r["_cbs_id"].upper() for r in cbs.catalog()}
-        assert not catalogus & {t.upper() for t in BESLUIT_NODIG_1056}
-        assert {t.upper() for t in TOEGEVOEGD_1056} <= catalogus
+        assert not catalogus & {t.upper() for t in AFGEWEZEN_1474}
+        assert {t.upper() for t in TOEGEVOEGD_1056 | TOEGEVOEGD_1474} <= catalogus
+
+    def test_een_afgewezen_tabel_van_het_besluit_wordt_niet_als_nieuw_gemeld(self):
+        r = dd.bouw_rapport([], {"80450ned": 912}, THEMA, {})
+        assert r["nieuw_voor_review"] == [] and r["uitgesloten"][0]["advies"] == "niet_toevoegen"
 
     def test_afwijking_van_curatie_gemeld(self):
         rec = _rec("A1NED", "Primair onderwijs; leerlingen", onderwijstype=("MBO",), thema="")

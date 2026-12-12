@@ -77,6 +77,17 @@ BEOORDEELDE_TABEL_IDS: dict[str, str] = {
        for tid in ("80463ned", "82107NED", "82108NED", "82116NED", "83143NED", "83144NED")},
     "81869NED": "Caribisch Nederland, basisonderwijs en mbo samen, onderwijs alleen in de meetkolommen; mbo in CN "
                 "staat als 84312NED (#1056)",
+    # Besluit van 12-12-2026 op de 12 tabellen die op een besluit wachtten (#1474): de vier vsv-tabellen
+    # 71291ned-71294ned komen in de catalogus, deze acht niet.
+    **{tid: f"{onderwerp} van afgestudeerden uit het ho {jaren}: arbeidsmarkt na het onderwijs, te oud en buiten "
+            "de gewenste scope (#1474)"
+       for tid, onderwerp, jaren in (
+           ("70784ned", "arbeidsmarktpositie", "1998-2000"),
+           ("80450ned", "arbeidsmarktpositie", "2000-2004"), ("80451ned", "kenmerken van werk", "2000-2004"),
+           ("80452ned", "loon", "2000-2004"), ("80459ned", "arbeidsmarktpositie", "2005-2009"),
+           ("80460ned", "kenmerken van werk", "2005-2009"), ("80461ned", "loon", "2005-2009"))},
+    "70790ned": "bijbanen van ingeschrevenen in het ho 1998/'99-2000/'01: een bijbaan naast de studie is "
+                "arbeidsmarkt, geen onderwijsdata; te oud en buiten de gewenste scope (#1474)",
 }
 
 

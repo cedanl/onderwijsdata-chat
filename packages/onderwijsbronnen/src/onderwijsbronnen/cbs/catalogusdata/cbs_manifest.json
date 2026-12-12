@@ -4,45 +4,45 @@
     "naam": "catalogus/bouw_artefact.py",
     "package_versie": "0.11.2"
   },
-  "catalogusrevisie": "334bb381a563d047",
+  "catalogusrevisie": "4ffc13ac14afb0e2",
   "bestanden": {
     "cbs_datasets.json": {
-      "sha256": "d41e3e30632ac74c70854f7604946a34f0a663a10fe6defb0ca77e0d4d970368",
-      "records": 279
+      "sha256": "9e2fb4f834a753847c1fc0e725492c15cff412a11ab4145ab176af08096863f8",
+      "records": 283
     },
     "cbs_datasets_ai.json": {
-      "sha256": "ec5faa73e23aaec4c684109a06ad95262ceec89e7c2e4784e05bc9f0ff537db9",
-      "records": 279
+      "sha256": "89dd2385a94027eb99c4936eac74bc4a9f565326cabfb24386eecedff3cd42c8",
+      "records": 283
     },
     "cbs_datasets_enriched.json": {
-      "sha256": "73cd6f581843971f30337c2d959d4d523b46c9447aef7601534fa7aa40196c72",
-      "records": 279
+      "sha256": "e05d43daa5d9df0f5d130621666e739d40e223bda7364ebf01d9c22c88bf8f61",
+      "records": 283
     },
     "cbs_tableinfo.json": {
-      "sha256": "fc28cf2df511fa164518b53c8280f57820c6db477a253272496266cd73bd8062",
-      "records": 279
+      "sha256": "33cd78c449be142dc2dc466d5492887f9069f4a9999bf062df45acdeb2e4e12d",
+      "records": 283
     }
   },
   "aantallen": {
-    "breed": 279,
+    "breed": 283,
     "per_scopeprofiel": {
-      "mbo": 71,
+      "mbo": 75,
       "hbo": 42,
       "wo": 48,
       "review": 133
     }
   },
   "datadekking": {
-    "gearchiveerd": 170,
+    "gearchiveerd": 174,
     "actueel": 109,
-    "met_tableinfo": 279,
-    "met_periodecodes": 252
+    "met_tableinfo": 283,
+    "met_periodecodes": 256
   },
   "bronwijziging": {
     "laatste_update_max": "2026-11-12",
     "metadata_modified_max": "2026-10-30T02:00:00"
   },
-  "laatste_succesvolle_controle": "2026-12-05",
+  "laatste_succesvolle_controle": "2026-12-12",
   "versheid": {
     "oudste_controle": "2026-10-21",
     "zonder_controle": 0,

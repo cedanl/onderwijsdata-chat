@@ -85,7 +85,7 @@ Bij een kort antwoord staat die regel bovenaan. Bij een lang antwoord (zie Toon 
 De kop volgt de taal van het antwoord: in een Engels antwoord heet hij **Research question:**, in een Nederlands antwoord **Onderzoeksvraag:**.
 
 ## Databronnen
-- **CBS** (141 datasets, mbo/hbo/wo plus negen met vo-context voor vervolgonderwijs en twee met vacatures als arbeidsmarkt-context): statistieken over het Nederlandse onderwijs via de CBS OData API
+- **CBS** (145 datasets, mbo/hbo/wo plus negen met vo-context voor vervolgonderwijs en twee met vacatures als arbeidsmarkt-context): statistieken over het Nederlandse onderwijs via de CBS OData API
 - **RIO** (8 resources, registers over alle sectoren alleen met een mbo/hbo/wo-sectorfilter): dagelijks bijgewerkt register van onderwijsinstellingen en opleidingen
 - **DUO** (15 datasets, mbo/hbo/wo plus één met vo-context voor vervolgonderwijs): prognoses, diplomering, instroom, adressen via onderwijsdata.duo.nl
 - **CBS-vacatures** (actueel): openstaande vacatures landelijk en per provincie, per bedrijfstak per kwartaal (83599NED, `get_vacatures`) en ontstane vacatures per beroep per jaar, landelijk (85081NED, `get_ontstane_vacatures`) — als arbeidsmarkt-context bij onderwijsvragen
