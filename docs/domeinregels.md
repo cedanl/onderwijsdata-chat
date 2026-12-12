@@ -21,15 +21,17 @@ bron, en de tests lopen vanzelf over elke regel in het bestand.
 | `[opleidingsvorm]` | Geven de codes een definitie en een woord (VT → Voltijd), alleen bij de genoemde bestanden; de antwoordcontrole toetst "deeltijd (DU)" eraan. | kolomdefinitie in `get_duo_data`, grafieklabels, rapportdefinities |
 | `[[kolomcorrectie]]` | Vervangen de definitie uit `onderwijsbronnen` van één kolom in de genoemde bestanden. | `get_duo_data`, `dataset_details`, `search_catalog` |
 | `[[herkomst_is_vestiging]]` | Zetten een melding `niet_geschikt_voor` op de genoemde bestanden en herschrijven voorbeeldvragen die naar woonplaats vragen. | `dataset_details`, `search_catalog` |
-| `[[jaarkolom]]` | Zeggen wat het jaar in een kolomnaam betekent, voor bestanden met het jaar in de kolom in plaats van een `JAAR`-kolom. Nu: de mbo-diplomakolommen `DIPMAN<j>` en `DIPVROUW<j>` van `gediplomeerde-mbo-studenten` tellen de diploma's op peildatum 1 oktober van jaar j, dus de diploma's van studiejaar j-1/j: kolom 2025 is studiejaar 2024/25 (voorlopige cijfers). | `jaarkolommen` in `get_duo_data` en `dataset_details` (de betekenis, met de aanwijzing aan het model), de prompt, en een jaarnoot in het Telling-blok bij data met zo'n kolom: per jaar van de geladen kolommen één zin voor de gebruiker met dat jaar ingevuld ("Kolom 2025 telt de diploma's op 1 oktober 2025: studiejaar 2024/25 (voorlopige cijfers)."), niet de ruwe betekenis |
+| `[[jaarkolom]]` | Zeggen wat het jaar in een kolomnaam betekent, voor bestanden met het jaar in de kolom in plaats van een `JAAR`-kolom. Nu: de mbo-diplomakolommen `DIPMAN<j>` en `DIPVROUW<j>` van `gediplomeerde-mbo-studenten` zijn diplomajaar j met peildatum 1 oktober j: kolom 2025 is "diplomajaar 2025 (peildatum 1 oktober 2025)". Geen omrekening naar een studiejaar: DUO definieert alleen de peildatum. | `jaarkolommen` in `get_duo_data` en `dataset_details` (de betekenis, met de aanwijzing aan het model), de prompt, een jaarnoot in het Telling-blok bij data met zo'n kolom (per jaar van de geladen kolommen één zin voor de gebruiker met dat jaar ingevuld: "Kolom 2025 telt de mbo-diploma's van diplomajaar 2025 (peildatum 1 oktober 2025)."), en de bronregel: met een `peilmoment` noemt die de peildatum van het nieuwste geladen kolomjaar in plaats van de bestandsversie ("Gediplomeerde mbo-studenten, peildatum 1 oktober 2025"), ook in het manifest, onder `get_rendement_mbo` en in het bronblok van de dashboards |
 | `[[telregel]]` | Zeggen wat één eenheid in een bestand is, voor bestanden waarvan de DUO-metadata geen teleenheid noemt (bijv. wat "een opleiding" is in `mbo_opleidingsaanbod`). Het CKAN-record wordt bij elke verversing overschreven; deze regel niet. Eén telregel per bestand. | het Telling-blok onder het antwoord (na `get_duo_data`; rust een getal van het antwoord op een stap, dan alleen de regels van die stappen), `telregels` in `get_duo_data` en `dataset_details` |
 
 `[soort]` komt precies één keer voor; `[[soort]]` is een lijst: elk blok met die kop is één regel.
 
-**Mbo-diplomakolommen.** Vraagt iemand naar de mbo-diploma's van studiejaar 2024/25, dan is dat kolom 2025
-(`DIPMAN2025` + `DIPVROUW2025`, voorlopig), niet kolom 2024. Het dashboard Mijn instelling (mbo) en `get_rendement_mbo`
-gebruiken dezelfde jaarbetekenis: ze labelen kolom j als diplomajaar j, en het rendement deelt de eerstejaars van
-cohort c (studiejaar c/c+1) door kolom c + 3, de diploma's van studiejaar c+2/c+3, het derde studiejaar van dat cohort.
+**Mbo-diplomakolommen.** Kolom j (`DIPMAN<j>` + `DIPVROUW<j>`) is diplomajaar j, geteld op peildatum 1 oktober j.
+DUO zegt niet welk studiejaar dat is, dus de app noemt kolom j overal "diplomajaar j (peildatum 1 oktober j)" en rekent
+haar niet om naar een studiejaar, zoals bij het ho-`DIPLOMAJAAR`. Vraagt iemand naar de mbo-diploma's van een
+studiejaar, dan zegt het antwoord dat DUO alleen het diplomajaar met de peildatum geeft, en kiest het model niet zelf
+een kolom. Het dashboard Mijn instelling (mbo) en `get_rendement_mbo` labelen kolom j als diplomajaar j, en het
+rendement deelt de eerstejaars van cohort c door kolom c + 3, de diploma's van drie jaar later.
 `get_rendement_mbo` vraagt daarvoor dezelfde lader als het dashboard (`tests/test_mbo_diplomakolom.py`).
 
 **Geen terugrekenen.** Een onderdrukte cel (DUO -1, ook een CBS-cel met '.') is vaak terug te rekenen: staat
@@ -76,9 +78,9 @@ Daarnaast per soort:
 | | `regel` | tekst | De regel zoals hij in het Telling-blok staat, in één zin, met de naam van het bestand. |
 | `jaarkolom` | `datasets` | lijst van dataset-ID's | De bestanden met het jaar in de kolomnaam. |
 | | `kolommen` | lijst van teksten | Kolompatronen met precies één `<j>` voor het jaar, bijv. `"DIPMAN<j>"`; de contracttest zoekt passende kolommen in de catalogus. |
-| | `betekenis` | tekst | Welk studiejaar of welke peildatum kolom j is, in één zin, met een voorbeeld. |
-| | `gebruikerszin` | tekst | De zin die de gebruiker in het Telling-blok ziet, één per jaar van de geladen kolommen. `<j>` wordt het jaar van de kolom (2025), `<studiejaar>` het studiejaar j-1/j (2024/25); andere plaatshouders weigert het laden, en de zin noemt er minstens één. Geen aanwijzing aan het model: die staat in `betekenis`. |
-| | `voorlopig` | lijst van gehele getallen, optioneel | Kolomjaren met voorlopige cijfers, bijv. `[2025]`; de zin van zo'n jaar eindigt op "(voorlopige cijfers)". Publiceert de bron het jaar definitief, haal het dan weg. |
+| | `betekenis` | tekst | Wat kolom j is (bijv. diplomajaar j met peildatum 1 oktober j), in één zin, met een voorbeeld. Alleen wat de bron definieert: geen omrekening naar een studiejaar die de bron niet geeft. |
+| | `gebruikerszin` | tekst | De zin die de gebruiker in het Telling-blok ziet, één per jaar van de geladen kolommen. `<j>` wordt het jaar van de kolom (2025); de zin noemt `<j>`, en een andere plaatshouder weigert het laden. Geen aanwijzing aan het model: die staat in `betekenis`. |
+| | `peilmoment` | tekst, optioneel | Wat de bronregel noemt in plaats van de bestandsversie, met `<j>` het nieuwste geladen kolomjaar, bijv. `"peildatum 1 oktober <j>"`. Dezelfde controle als `gebruikerszin`: `<j>` verplicht, geen andere plaatshouder. Zonder dit veld, of zonder geladen kolom die op een patroon past, noemt de bronregel de versie van het bestand. |
 
 Alle teksten behalve `bron` staan op één regel tussen `"…"`: wat je ziet is wat het model krijgt. Het
 laden weigert daarin een regeleinde (ook `\n` of `"""…"""`), een tab en onzichtbare tekens. `betekenis`
@@ -158,7 +160,8 @@ opnieuw nagaat, ook als de tekst niet verandert.
 - **effect**: de regel is zichtbaar in de tools: in `column_definitions` en `dataset_details`
   (kolomcorrectie), `dataset_details` en `search_catalog` (herkomst), de kolomdefinitie en de
   grafieklabels (opleidingsvorm), `mask_sentinels` en de -1-melding (sentinel), `telregels` in
-  `dataset_details` (telregel), `jaarkolommen` in `dataset_details` en de jaarnoot met de ingevulde `gebruikerszin` (jaarkolom).
+  `dataset_details` (telregel), `jaarkolommen` in `dataset_details`, de jaarnoot met de ingevulde `gebruikerszin` en het ingevulde
+  `peilmoment` van de bronregel (jaarkolom).
 
 Daarnaast controleert het laden zelf het schema; zie hieronder. `test_duo_correcties.py` loopt ook over
 de kolomcorrecties; `test_duo_kolomdefinities.py` en `test_sentinel_masking.py` testen het gedrag van de
