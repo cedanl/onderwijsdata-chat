@@ -989,6 +989,16 @@
       }
     },
     {
+      "label": "roa-baankans-geen-eigen-oordeel",
+      "message": "Hoe is de baankans na mbo 4 verpleegkunde?",
+      "description": "#1611: het antwoord opende met een eigen oordeel ('De baankansen zijn goed') naast ROA's ITA-typering 'redelijk' (editie 2026), en noemde de prognose 'gemiddeld', een woord voor het aantal baanopeningen. Het antwoord noemt alleen de ROA-typering en geeft geen eigen waardering, ook niet in de eerste zin",
+      "expected": {
+        "must_call": [{ "tool": "get_roa_benchmark", "args": { "sector": "Mbo4 - verpleegkunde en medische ondersteuning" } }],
+        "must_mention": ["redelijk"],
+        "must_not_mention": ["baankans(en)? (is|zijn) goed", "(prognose|perspectief)[^.]*gemiddeld", "baankans(en)? (is|zijn) (gunstig|kansrijk|slecht|ongunstig)"]
+      }
+    },
+    {
       "label": "roa-mbo-subsector-regio",
       "message": "Hoe is het arbeidsmarktperspectief tot 2030 voor mbo-4 logistiek in de regio Rijnmond volgens het ROA?",
       "description": "#1500: ROA heeft de mbo-subsector 'Mbo4 - handel, ondernemerschap, transport en logistiek' per arbeidsmarktregio (Rijnmond: ITA 2030 slecht, editie 2026); het opleidingstype transport en logistiek alleen landelijk. get_roa_benchmark laadt de subsector met de regio, en het antwoord zegt niet dat ROA logistiek niet apart heeft",
