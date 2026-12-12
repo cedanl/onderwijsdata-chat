@@ -243,7 +243,7 @@ def test_geen_aanbeveling_voor_hoger_onderwijs_of_alle_niveaus_bij_mbo4(niveau):
 
 def test_mbo4_is_een_mbo_woord_voor_de_sector():
     """`_WOORD_MBO` (bepaald.py) telt "mbo4" mee: zonder dat werd het hoger onderwijs aanbevolen."""
-    kaarten = profielvragen("Wat is het rendement van mbo4 Horeca?", {})
+    kaarten = profielvragen("Wat is het rendement van mbo4 Horeca?", {}) or []
     assert "sector" not in [k.slot for k in kaarten]
     assert "diploma_mbo" in [k.slot for k in kaarten]
 
