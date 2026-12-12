@@ -29,11 +29,12 @@ function saveBewijs(json, naam) {
   saveFile(new Blob([json], { type: 'application/json;charset=utf-8' }), naam)
 }
 
-// Wat een CSV van een antwoord bevat, in de app zelf (#1257); docs/reproducibility.md zegt hetzelfde.
-export const CSV_UITLEG = 'Boven de tabel staan regels die met # beginnen: het Uitgangspunt, wat niet is meegeteld, Bron en '
-  + 'definitie, de Let op-regels en wat is gecontroleerd, en daarna de bron, de selectie en de onderdrukte cellen. Een '
-  + 'tabel met onderdrukte cellen heeft de kolom ondergrens: ja als er in die rij een onderdrukte cel valt, het getal is '
-  + "dan ten minste zo groot. In pandas: read_csv(bestand, sep=';', comment='#')."
+// Wat een CSV van een antwoord bevat, in de app zelf (#1257); docs/reproducibility.md zegt hetzelfde. B1: geen zin boven
+// 25 woorden (#1578, zinslengteVasteTeksten.test.js).
+export const CSV_UITLEG = 'Boven de tabel staan regels die met # beginnen. Daarin staan het Uitgangspunt, wat niet is '
+  + 'meegeteld, Bron en definitie, de Let op-regels en wat is gecontroleerd. Daarna volgen de bron, de selectie en de '
+  + 'onderdrukte cellen. Een tabel met onderdrukte cellen heeft de kolom ondergrens. Daarin staat ja als er in die rij '
+  + "een onderdrukte cel valt: het getal is dan ten minste zo groot. In pandas: read_csv(bestand, sep=';', comment='#')."
 
 // `voorbehoud`: de regels die met elke export van dit antwoord meegaan (voorbehoud.js, #1257).
 export default function DataExport({

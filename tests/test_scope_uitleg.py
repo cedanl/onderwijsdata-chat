@@ -45,7 +45,7 @@ _NA_HO = (
 def test_uitleg_zegt_de_scope_in_gewone_taal():
     tekst = SCOPE_UITLEG.lower()
     assert "mbo, hbo en wo" in tekst
-    assert "po, so en vo" in tekst and "behandelt de chat niet" in tekst
+    assert "po, so en vo" in tekst and "behandelt deze app niet" in tekst
     assert "?" in SCOPE_UITLEG  # een voorbeeldvraag die wel kan
     assert "doorstroom van het vo" in tekst  # de vo-context voor vervolgonderwijs (#877)
     for intern in ("de tool", "weiger", "selectie", "profiel", "catalogus"):

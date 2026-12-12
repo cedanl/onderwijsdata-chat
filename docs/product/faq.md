@@ -38,7 +38,7 @@ Vanaf 80% staat boven het invoerveld een waarschuwing: "Bijna op: nog ongeveer N
 
 - Vragen buiten mbo, hbo en wo (po, so en vo), behalve de vo-context hierboven.
 - Vragen over individuele studenten of personen: de assistent gebruikt alleen geaggregeerde data en neemt of ondersteunt geen besluit over een persoon.
-- Cijfers die een bron niet publiceert. Een kleine groep (bij DUO 1 tot en met 4) blijft onderdrukt en de assistent rekent zo'n cel niet terug uit een totaal. Ze zegt dan: "Deze cel is door de bron onderdrukt; terugrekenen geven we niet."
+- Cijfers die een bron niet publiceert. Een kleine groep (bij DUO 1 tot en met 4) blijft onderdrukt en de assistent rekent zo'n cel niet terug uit een totaal. Ze zegt dan: "Deze cel is door de bron onderdrukt; terugrekenen doe ik niet."
 
 ## Waarom staat de pagina Dashboards er niet?
 

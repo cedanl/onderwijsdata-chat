@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-// Vaste teksten die elke gebruiker ziet, houden zich aan B1: geen zin boven 25 woorden (#1139, #1426). Een zin eindigt
-// op `.`, `;` of `:` gevolgd door een hoofdletter; woorden tellen als stukken tussen witruimte. Dezelfde splitsing staat
-// in tests/test_zinslengte_vaste_teksten.py voor de teksten uit de backend.
+// Vaste teksten die elke gebruiker ziet, houden zich aan B1: geen zin boven 25 woorden (#1139, #1426, #1578). Elke regel
+// is een eigen blok (een alinea of een opsommingspunt, zonder het `-` ervoor); daarbinnen eindigt een zin op `.`, `!`,
+// `?`, `;` of `:` gevolgd door een hoofdletter. Woorden tellen als stukken tussen witruimte. Dezelfde splitsing staat in
+// tests/test_zinslengte_vaste_teksten.py voor de teksten uit de backend.
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { createElement, act } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -26,15 +27,22 @@ import { KoppeltabelNoot } from '../components/dashboards/shared/vacatures'
 import { RoaSectorSection } from '../components/dashboards/shared/charts-arbeidsmarkt'
 import { ARBEIDSMARKT_MBO } from './fixtures/arbeidsmarktMbo'
 import MijnGegevensVerwijderen from '../components/MijnGegevensVerwijderen'
+import DataExport, { CSV_UITLEG } from '../components/DataExport'
+import { metGeavanceerd } from './helpers/geavanceerd'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 globalThis.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} }
 
 const MAX_WOORDEN = 25
-const ZINSGRENS = /(?<=[.;:])\s+(?=[A-ZÀ-ÖØ-Þ])/u
+const ZINSGRENS = /(?<=[.!?;:])\s+(?=[A-ZÀ-ÖØ-Þ])/u
+const OPSOMMINGSTEKEN = /^\s*(?:[-*•]|\d{1,2}[.)])\s+/u
 
 function zinnen(tekst) {
-  return tekst.trim().split(ZINSGRENS).filter(Boolean)
+  return tekst.trim().split('\n')
+    .map(regel => regel.replace(OPSOMMINGSTEKEN, '').trim())
+    .filter(Boolean)
+    .flatMap(regel => regel.split(ZINSGRENS))
+    .filter(Boolean)
 }
 
 function teLang(tekst) {
@@ -69,6 +77,20 @@ describe('zinnen van hoogstens 25 woorden in vaste teksten (#1426)', () => {
   it('de splitsing knipt op punt, puntkomma en dubbele punt voor een hoofdletter', () => {
     expect(zinnen('Een zin. Twee; Drie: Vier: vijf; zes.')).toEqual(['Een zin.', 'Twee;', 'Drie:', 'Vier: vijf; zes.'])
     expect(teLang(`${Array(26).fill('woord').join(' ')}.`)).toHaveLength(1)
+  })
+
+  it('de splitsing telt elke regel en elk opsommingspunt apart', () => {
+    expect(zinnen('Vragen die wel kunnen:\n- Hoeveel? Echt!\n- Welke?\n\nKlaar.'))
+      .toEqual(['Vragen die wel kunnen:', 'Hoeveel?', 'Echt!', 'Welke?', 'Klaar.'])
+  })
+
+  it('de uitleg "Wat staat er in de CSV?" onder een antwoord, met Geavanceerd (#1578)', async () => {
+    expect(teLang(CSV_UITLEG)).toEqual([])
+    const tools = [{ name: 'query_data', label: 'Data gefilterd', done: true, exportKey: 'duo:x:0:ab' }]
+    await renderIn(metGeavanceerd(createElement(DataExport, { tools, settled: true })))
+    const teksten = tekstenVan(container.querySelectorAll('.data-export-uitleg p'))
+    expect(teksten).toEqual([CSV_UITLEG])
+    for (const tekst of teksten) expect(teLang(tekst)).toEqual([])
   })
 
   it('de vaste zin onder de controleregel', () => {

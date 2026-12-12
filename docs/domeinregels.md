@@ -38,7 +38,7 @@ differencing, en de bron onderdrukte de cel juist om dat kleine aantal (bij DUO 
 `tools/terugrekenen.py` zoekt per onderdrukte cel de rijen die alleen in één dimensie van haar verschillen en de
 totalen die precies bij die groep horen, uit dezelfde tabel of uit een andere geladen tabel. Een uitkomst van
 `run_analysis` (getal, tabel of grafiek) of `compute_kpi` die gelijk is aan zo'n reconstructie, geeft de vaste melding
-"Deze cel is door de bron onderdrukt; terugrekenen geven we niet." in plaats van het getal, en de antwoordcontrole
+"Deze cel is door de bron onderdrukt; terugrekenen doe ik niet." in plaats van het getal, en de antwoordcontrole
 houdt een antwoord in dat het getal zelf uitrekent. Een verschil van twee totalen die allebei de cel bevatten, blijft
 mogelijk: de cel valt daarin weg. De regel dekt één onderdrukte cel per groep; secundaire onderdrukking bij de bron
 (meer cellen leeg maken zodat geen enkele terug te rekenen is) valt erbuiten. De zoektocht rekent per tabel één keer en
