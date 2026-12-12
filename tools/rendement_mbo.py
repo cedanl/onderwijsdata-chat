@@ -53,7 +53,8 @@ _NOOT_GAT = (
 
 
 def bronregel(bronnen: list[dict]) -> str:
-    """De bronregel onder het antwoord: DUO, de bestanden met hun versie ("versie van 08-04-2026") en de maat."""
+    """De bronregel onder het antwoord: DUO, de bestanden met hun peilmoment uit het bronblok ("versie van 08-04-2026",
+    bij de gediplomeerden "peildatum 1 oktober 2025") en de maat."""
     volgorde = sorted(
         bronnen,
         key=lambda b: _TELLER_NOEMER.index(b.get("dataset")) if b.get("dataset") in _TELLER_NOEMER else 2,

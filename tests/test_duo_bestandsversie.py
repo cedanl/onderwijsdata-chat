@@ -8,7 +8,7 @@ from unittest.mock import patch
 import pandas as pd
 import pytest
 
-from agent import figuurbron, manifest, publicatie
+from agent import bronvermelding, figuurbron, manifest, publicatie
 from data import bronblok
 from data import dashboard as dashboard_module
 from tools import bestandsversie, csv_export, duo, store
@@ -168,29 +168,55 @@ def test_een_oude_last_modified_is_niet_de_versie(bron, verwacht):
     assert bestandsversie.peilmoment(bron) == verwacht
 
 
-def test_de_bronregel_van_gediplomeerde_mbo_noemt_geen_versie_voor_de_publicatie():
-    """Bronregel "versie van 05-02-2025" bij een bestand met DIPMAN2025: de data leek een jaar ouder dan ze is."""
-    df = pd.DataFrame({"INSTELLINGSCODE": ["00GT"], "DIPMAN2024": [800], "DIPMAN2025": [812], "DIPVROUW2025": [790]})
+def test_de_bronregel_van_gediplomeerde_mbo_noemt_de_peildatum_van_het_nieuwste_diplomajaar():
+    """Bronregel "versie van 05-02-2025" bij een bestand met DIPMAN2025: de data leek een jaar ouder dan ze is. Nu noemt
+    de bronregel de peildatum van het nieuwste diplomajaar (domeinregel mbo-diplomakolom-jaar, besluit 2026-12-12)."""
+    kolommen = {f"DIP{g}{j}": [800 + j - 2021] for j in range(2021, 2026) for g in ("MAN", "VROUW")}
+    df = pd.DataFrame({"INSTELLINGSCODE": ["00GT"], **kolommen})
     df.attrs["bron"] = GEDIPLOMEERD
     with patch.object(duo._duo, "load", return_value=df):
         key = json.loads(duo.get_duo_data("gediplomeerde-mbo-studenten", 0))["data_key"]
 
+    assert _meta(key).peilmoment == "peildatum 1 oktober 2025"
+    assert _meta(key).bronhash == MD5  # de md5 blijft
     regel = figuurbron.figuurbron(key)
     assert regel is not None
-    assert "versie van 02-02-2026" in regel["tekst"]
+    assert "peildatum 1 oktober 2025" in regel["tekst"] and "versie van" not in regel["tekst"]
+    (bestand,) = manifest._data_as_of([key])
+    assert bestand["peilmoment"] == "peildatum 1 oktober 2025"
+    # De bronregel onder het antwoord (agent/bronvermelding.py).
+    stap = ("get_duo_data", json.dumps({"data_key": key}))
+    (bronregel,) = bronvermelding.bronnen_van([stap])
+    assert bronregel.startswith("DUO · Gediplomeerde mbo-studenten, peildatum 1 oktober 2025")
+    assert "versie van" not in bronregel
+
+
+def test_gediplomeerde_mbo_zonder_diplomakolom_houdt_de_versie():
+    """Een selectie of bestand zonder DIP-kolom: dan is er geen diplomajaar en blijft de versieregel (#1593)."""
+    df = pd.DataFrame({"INSTELLINGSCODE": ["00GT"], "INSTELLINGSNAAM": ["Instelling"]})
+    df.attrs["bron"] = GEDIPLOMEERD
+    with patch.object(duo._duo, "load", return_value=df):
+        key = json.loads(duo.get_duo_data("gediplomeerde-mbo-studenten", 0))["data_key"]
+
     assert _meta(key).peilmoment == "versie van 02-02-2026"  # geen versiedatum vóór 28-01-2026
 
 
 def test_het_bronblok_van_een_dashboard_volgt_dezelfde_regel(monkeypatch):
-    """Bronregel en dashboard lopen niet uiteen: `_duo_bestand` meldt metadata_modified, het bronblok gebruikt hem."""
+    """Bronregel en dashboard lopen niet uiteen: `_duo_bestand` meldt metadata_modified en het kolomjaar, het bronblok
+    gebruikt ze."""
     df = pd.DataFrame({"INSTELLINGSCODE": ["00GT"], "DIPMAN2025": [812]})
     df.attrs["bron"] = GEDIPLOMEERD
     monkeypatch.setattr(dashboard_module.duo, "load", lambda *a, **k: df)
 
     _, _, melding = dashboard_module._duo_bestand("gediplomeerde-mbo-studenten", 0)
     assert melding["metadata_modified"] == "2026-02-02T09:48:33"
+    assert melding["kolomjaar"] == 2025
 
     (regel,) = bronblok.blok([melding])
-    assert regel["peilmoment"] == "versie van 02-02-2026"
+    assert regel["peilmoment"] == "peildatum 1 oktober 2025"
     # De velden per bestand blijven wat CKAN per bestand geeft.
     assert regel["last_modified"] == "2025-02-05T11:58:10"
+
+    # Zonder kolomjaar (een ander bestand): de versieregel met metadata_modified.
+    (regel,) = bronblok.blok([{**melding, "kolomjaar": None}])
+    assert regel["peilmoment"] == "versie van 02-02-2026"

@@ -70,31 +70,53 @@ def jaar_in_kolom(kolom: object) -> tuple[str, int] | None:
     return None if gevonden is None else (gevonden[0].betekenis, gevonden[1])
 
 
-VOORLOPIG = "voorlopige cijfers"
-
-
 def jaarzin(regel: domeinregels.Jaarkolomregel, j: int) -> str:
-    """De gebruikerszin van de regel voor kolomjaar j: "Kolom 2025 telt … studiejaar 2024/25 (voorlopige cijfers)."
+    """De gebruikerszin van de regel voor kolomjaar j: "Kolom 2025 telt … diplomajaar 2025 (peildatum 1 oktober 2025)."
 
-    Voor de gebruiker, niet voor het model: geen <j>, geen opdracht. Alleen een jaar uit `voorlopig` heet voorlopig."""
-    zin = regel.gebruikerszin.replace(domeinregels.STUDIEJAAR, label(j - 1)).replace(domeinregels.JAAR, str(j))
-    if j not in regel.voorlopig:
-        return zin
-    kern = zin.rstrip().removesuffix(".")
-    return f"{kern} ({VOORLOPIG})" + ("." if kern != zin.rstrip() else "")
+    Voor de gebruiker, niet voor het model: geen <j>, geen opdracht."""
+    return regel.gebruikerszin.replace(domeinregels.JAAR, str(j))
 
 
 def jaarnoten(kolommen) -> list[str]:
     """Wat het Telling-blok zegt over de jaarkolommen van deze data die geen schooljaar zijn: DIPLOMAJAAR, en per
-    jaar in een kolomnaam de gebruikerszin van de domeinregel (DIPMAN2025: studiejaar 2024/25, #1591). Eén zin per
-    jaar, oplopend; DIPMAN2025 en DIPVROUW2025 geven samen één zin. De `betekenis` met de aanwijzing aan het model
-    blijft in de tool-uitvoer."""
+    jaar in een kolomnaam de gebruikerszin van de domeinregel (DIPMAN2025: diplomajaar 2025, peildatum 1 oktober 2025,
+    #1591). Eén zin per jaar, oplopend; DIPMAN2025 en DIPVROUW2025 geven samen één zin. De `betekenis` met de
+    aanwijzing aan het model blijft in de tool-uitvoer."""
     noten = [noot for kolom, noot in GEEN_SCHOOLJAAR.items() if kolom in kolommen]
     jaren = {gevonden for kolom in kolommen if (gevonden := _jaarkolomregel(kolom)) is not None}
     for regel, j in sorted(jaren, key=lambda gevonden: (gevonden[0].id, gevonden[1])):
         if (zin := jaarzin(regel, j)) not in noten:
             noten.append(zin)
     return noten
+
+
+def _peilmomentregel(dataset: str | None) -> domeinregels.Jaarkolomregel | None:
+    """De jaarkolomregel van de dataset die de bronregel een peilmoment geeft (#1593); None zonder."""
+    return next((r for r in domeinregels.laad().jaarkolommen if dataset in r.datasets and r.peilmoment), None)
+
+
+def kolomjaar(dataset: str | None, kolommen) -> int | None:
+    """Het nieuwste jaar onder de kolommen die de jaarkolomregel met peilmoment van deze dataset noemt (DIPMAN2025 en
+    DIPVROUW2024 geven 2025, #1593); None voor een ander bestand of zonder zo'n kolom."""
+    if (regel := _peilmomentregel(dataset)) is None:
+        return None
+    jaren = [
+        int(treffer.group(1))
+        for kolom in kolommen
+        if isinstance(kolom, str)
+        for patroon in regel.kolommen
+        if (treffer := _jaarpatroon(patroon).fullmatch(kolom.strip()))
+    ]
+    return max(jaren, default=None)
+
+
+def kolompeilmoment(dataset: str | None, jaar: int | None) -> str | None:
+    """Het peilmoment van de bronregel voor kolomjaar `jaar` ("peildatum 1 oktober 2025", #1593): het `peilmoment` van de
+    jaarkolomregel van de dataset met het jaar ingevuld; None zonder jaar of zonder zo'n regel. Geen studiejaar: alleen
+    wat de bron definieert (besluit 2026-12-12)."""
+    if jaar is None or (regel := _peilmomentregel(dataset)) is None:
+        return None
+    return regel.peilmoment.replace(domeinregels.JAAR, str(jaar))
 
 
 def _startjaar_uit_paar(start: str, eind: str) -> int | None:
