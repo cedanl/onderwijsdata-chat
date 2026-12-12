@@ -2344,9 +2344,10 @@ html.dark .suggested-btn:hover {
   .message-stopped:has(.message-continue) { margin-bottom: calc((var(--tap-min) - 1lh) / 2); }
   /* The hit box grows on both sides; the negative margin keeps the old 22px footprint next to the bubble. */
   .resend-btn, .pas-aan-btn { margin-inline: calc((22px - var(--tap-min)) / 2); }
-  /* "Pas vraag aan" staat links van "Opnieuw sturen", met de gap van .message ertussen: aan die kant geen negatieve
-     marge, anders lag zijn tikvlak over dat van de buurknop (#1584). */
-  .pas-aan-btn { margin-inline-end: 0; }
+  /* "Pas vraag aan" staat links van "Opnieuw sturen". Dat tikvlak steekt 11 px uit naar deze knop; de gap van .message
+     is op een telefoon 8 px. Aan die kant dus een marge van het verschil, anders lag zijn tikvlak over dat van de
+     buurknop (#1584). */
+  .pas-aan-btn { margin-inline-end: calc((var(--tap-min) - 22px) / 2 - 8px); }
   /* The copy button keeps its 28px frame, drawn on ::before; the box around it is the tap target.
      Moved up and right by the growth, so the frame stays where it was. */
   .copy-btn, .copy-btn:hover { border-color: transparent; background: transparent; }

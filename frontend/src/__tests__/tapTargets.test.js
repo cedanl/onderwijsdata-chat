@@ -122,6 +122,16 @@ describe('touch block, height only (#612)', () => {
     }
   })
 
+  // "Pas vraag aan" links naast "Opnieuw sturen" (#1584): dat tikvlak steekt (44 - 22) / 2 px uit, de gap van een bericht
+  // is op een telefoon 8 px; de marge aan die kant vult het verschil, zodat de twee tikvlakken elkaar niet overlappen.
+  it('laat het tikvlak van "Pas vraag aan" niet over dat van "Opnieuw sturen" vallen', () => {
+    const regel = touchRules.findLast(r => r.selectors.includes('.pas-aan-btn') && /margin-inline-end/.test(r.body))
+    expect(declares(regel.body, 'margin-inline-end', 'calc((var(--tap-min) - 22px) / 2 - 8px)')).toBe(true)
+    const gap = rules.filter(r => r.selectors.includes('.message') && /(?:^|[;\s])gap:/.test(r.body))
+      .map(r => Number(/gap:\s*(\d+)px/.exec(r.body)[1]))
+    expect(Math.min(...gap)).toBe(8)
+  })
+
   // "Bekijk code" under a reasoning step: the box grows, the negative margin keeps the 24px footprint of the
   // base rule, so the steps do not move apart.
   it('keeps the 24px footprint of "Bekijk code"', () => {
