@@ -490,15 +490,38 @@ def roa_regios() -> list[str]:
     return sorted(_roa()["regionaam"].dropna().astype(str).unique())
 
 
-def roa_regio(naam: str) -> str | None:
-    """De ROA-regionaam bij een naam, hoofdletterongevoelig; None als ROA hem niet kent.
+def roa_naamsleutel(naam: str) -> str:
+    """Een ROA-naam zonder hoofdletters, koppeltekens of dubbele spaties (#1615): 'Mbo4 - ICT- en mediabeheer' en
+    'Mbo4 - ict en mediabeheer' geven dezelfde sleutel, net als 'Groot-Amsterdam' en 'groot  amsterdam'."""
+    return " ".join(re.sub(r"[-_\u2010\u2013]", " ", naam).casefold().split())
 
-    Exact, zonder te raden. Een provincie mag ook op haar eigen naam ('Utrecht' → 'provincie Utrecht').
-    Groningen, Drenthe, Friesland, Flevoland en Zeeland zijn ook arbeidsmarktregio's: dan wint die.
+
+def _roa_naam(naam: str, namen: Iterable[str]) -> str | None:
+    """De naam uit `namen` die bij `naam` hoort, zoals ROA hem spelt; None als er geen of geen eenduidige is (#1615).
+
+    De exacte naam wint, dan dezelfde naam in andere hoofdletters of met andere spaties, en pas dan een naam die
+    alleen in koppeltekens verschilt. Passen er op één trap twee namen, dan kiest de functie niet: geen gok.
     """
-    namen = {r.lower(): r for r in roa_regios()}
-    sleutel = naam.strip().lower()
-    return namen.get(sleutel) or namen.get(_ROA_PROVINCIE + sleutel)
+    namen = list(dict.fromkeys(namen))
+    if naam in namen:
+        return naam
+    for sleutel in (lambda n: " ".join(n.split()).casefold(), roa_naamsleutel):
+        gezocht = sleutel(naam)
+        passend = [n for n in namen if sleutel(n) == gezocht]
+        if passend:
+            return passend[0] if len(passend) == 1 else None
+    return None
+
+
+def roa_regio(naam: str) -> str | None:
+    """De ROA-regionaam bij een naam, ongeacht hoofdletters, koppeltekens en spaties; None als ROA hem niet kent.
+
+    Zonder te raden (`_roa_naam`): 'Groot-Amsterdam' en 'groot amsterdam' worden de ROA-naam, een andere naam niet.
+    Een provincie mag ook op haar eigen naam ('Utrecht' → 'provincie Utrecht'). Groningen, Drenthe, Friesland,
+    Flevoland en Zeeland zijn ook arbeidsmarktregio's: dan wint die.
+    """
+    namen = roa_regios()
+    return _roa_naam(naam, namen) or _roa_naam(_ROA_PROVINCIE + naam.strip(), namen)
 
 
 def roa_regio_alternatieven(naam: str, gekozen: str) -> list[str]:
@@ -605,15 +628,24 @@ def roa_categorielaag(lagen: tuple[str, ...], regio: str = ROA_LANDELIJK) -> str
     return lagen[0]
 
 
+def roa_sectornaam(sector: str) -> str | None:
+    """De ROA-naam bij een `sector`-naam van get_roa_benchmark, ongeacht hoofdletters, koppeltekens en spaties (#1615):
+    'Mbo4 - ICT- en mediabeheer' wordt 'Mbo4 - ict- en mediabeheer'. None als de tool hem niet kent (`_roa_naam`)."""
+    mbo = roa_categorienamen("mbo")
+    return _roa_naam(sector, [*mbo, *(s for s in roa_sectoren() if s not in mbo)])
+
+
 def roa_sectorlagen(sector: str) -> tuple[str, ...]:
     """De lagen van een `sector`-naam van get_roa_benchmark, de fijnste eerst; leeg als de tool hem niet kent (#1500).
 
     Voor Mbo2-4 elke sector, subsector en elk opleidingstype; voor bachelor en master alleen de sector (de fijnere
-    ho-categorieën lopen via `onderdeel` en de koppeltabel).
+    ho-categorieën lopen via `onderdeel` en de koppeltabel). Hoofdletters, koppeltekens en spaties tellen niet
+    (`roa_sectornaam`, #1615).
     """
-    if lagen := roa_categorienamen("mbo").get(sector):
-        return lagen
-    return ("sector",) if sector in roa_sectoren() else ()
+    naam = roa_sectornaam(sector)
+    if naam is None:
+        return ()
+    return roa_categorienamen("mbo").get(naam) or ("sector",)
 
 
 def roa_opleidingstypen(subsector: str) -> list[str]:

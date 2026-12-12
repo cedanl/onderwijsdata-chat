@@ -369,9 +369,13 @@ def get_roa_benchmark(sector: str | None = None, regio: str | None = None, onder
     if onderdeel and ho is None:
         return f"DUO-onderdeel '{onderdeel}' is geen hbo/wo-onderdeel. Kies een van: {roa_koppeling.ONDERDELEN}."
     try:
+        if sector:
+            # De naam zoals ROA hem spelt, ongeacht hoofdletters, koppeltekens en spaties (#1615): de rijen, de
+            # data_key en de snippet gebruiken die.
+            if (naam := arbeidsmarkt.roa_sectornaam(sector)) is None:
+                return _onbekende_sector(sector)
+            sector = naam
         lagen = arbeidsmarkt.roa_sectorlagen(sector) if sector else ()
-        if sector and not lagen:
-            return _onbekende_sector(sector)
         regionaam = arbeidsmarkt.roa_regio(regio) if regio else arbeidsmarkt.ROA_LANDELIJK
         if regionaam is None:
             return f"ROA-regio '{regio}' is onbekend. Kies een arbeidsmarktregio of provincie: {arbeidsmarkt.roa_regios()}."
