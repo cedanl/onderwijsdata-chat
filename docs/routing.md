@@ -5,7 +5,7 @@ icon: lucide/route
 # Routing: app-shell of JSON
 
 Met een gebouwde frontend (`frontend/dist`) serveert de server ook de React-app. Een pad dat geen eigen route heeft,
-krijgt `index.html` met 200: de app kiest dan zelf de pagina (`/chat`, `/rapporten`, `/dashboards/landelijk`). Dat staat
+krijgt `index.html` met 200: de app kiest dan zelf de pagina (`/chat`, `/rapporten`, `/dashboards?id=…` voor een dashboard). Dat staat
 in `frontend_static.py`.
 
 ## Gereserveerde paden

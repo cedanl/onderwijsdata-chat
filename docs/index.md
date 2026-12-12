@@ -32,9 +32,9 @@ Het project is van CEDA (Centrum Educatieve Data Analyse), onderdeel van [Npuls]
 
 De menubalk volgt dezelfde indeling: **Product & gebruik** en **Techniek & beheer**.
 
-## Wat kan je ermee?
+## Wat kun je ermee?
 
-- **Vragen in gewone taal** — "Hoeveel studenten zijn er ingeschreven in de WO in 2023?" of "Vergelijk mbo-diplomering tussen regio's"
+- **Vragen in gewone taal** — "Hoeveel studenten zijn er ingeschreven in het wo in 2023?" of "Vergelijk mbo-diplomering tussen regio's"
 - **Interactieve grafieken en kaarten** — de assistent maakt automatisch Plotly-visualisaties en choropleth-kaarten op basis van je vraag
 - **Dashboards** — vaste dashboards per instelling, waar de omgeving ze aanzet: drie (Mijn instelling, Arbeidsmarkt, Landelijk), en waar de Studiekeuzedatabase aan staat vier, met Opleidingen
 - **Reproduceerbare code** — met de instelling "Geavanceerd" staat bij de datastappen een Python-snippet waarmee je de analyse lokaal kunt herhalen; niet elke stap heeft er een (het doorzoeken van de catalogus bijvoorbeeld niet)

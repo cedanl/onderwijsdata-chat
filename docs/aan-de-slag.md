@@ -103,7 +103,7 @@ Na een herstart verschijnt het loginscherm en wordt elk gesprek automatisch opge
 
 Na het opstarten verschijnt het chatvenster. Probeer bijvoorbeeld:
 
-> *"Hoeveel studenten zijn er in 2023 ingeschreven in het WO?"*
+> *"Hoeveel studenten zijn er in 2023 ingeschreven in het wo?"*
 
 > *"Vergelijk mbo-diplomering in de G4-steden over de afgelopen 5 jaar en maak een grafiek."*
 

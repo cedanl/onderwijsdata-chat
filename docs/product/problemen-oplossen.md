@@ -27,8 +27,8 @@ icon: lucide/life-buoy
 
 Elke vraag kost rekenwerk van het AI-model. Daarom heeft elk account een budget per dag en een budget per maand.
 
-- **Per dag: ongeveer 75 vragen.** Dat is een gemiddelde over gewone en zware vragen samen. Een korte vraag over één cijfer kost weinig. Een zware vraag kost meer: veel bronnen, een analyse of een lange uitleg. Een rapport kost het meest. Hoeveel vragen je echt kunt stellen, hangt dus af van wat je vraagt.
-- **Per maand: ongeveer 750 vragen.** Ook dit is een gemiddelde, met hetzelfde voorbehoud.
+- **Per dag: ongeveer 150 vragen.** Dat is een gemiddelde over gewone en zware vragen samen. Een korte vraag over één cijfer kost weinig. Een zware vraag kost meer: veel bronnen, een analyse of een lange uitleg. Een rapport kost het meest. Hoeveel vragen je echt kunt stellen, hangt dus af van wat je vraagt.
+- **Per maand: ongeveer 1.500 vragen.** Ook dit is een gemiddelde, met hetzelfde voorbehoud.
 - **Wanneer het vernieuwt.** Het dagbudget is morgen weer vol (de dag wisselt om middernacht UTC, dat is 01:00 of 02:00 Nederlandse tijd). Het maandbudget is weer vol op de 1e van de volgende maand. De melding noemt die datum.
 - **Hoeveel je nog hebt.** De verbruiksmeter in de chat toont het percentage en ongeveer hoeveel vragen er nog in passen: op een computer onder het invoerveld, op een telefoon in het menu **⋯** onder **Verbruik**. Vanaf 80% staat er een waarschuwing boven het invoerveld. Zie [Hoe zie ik hoeveel vragen ik nog kan stellen?](faq.md#hoe-zie-ik-hoeveel-vragen-ik-nog-kan-stellen)
 - **Je werk blijft staan.** Is je budget op, dan kun je even geen nieuwe vragen stellen. Je gesprekken en rapporten blijven gewoon staan en je kunt ze blijven lezen.
@@ -36,7 +36,7 @@ Elke vraag kost rekenwerk van het AI-model. Daarom heeft elk account een budget 
 - **20 vragen per gesprek.** Een gesprek heeft hoogstens 20 vragen. Bij 20 staat er "Chat is vol". Begin dan een nieuw gesprek; het oude gesprek blijft staan.
 - **Wachten op een plaats.** Stellen veel mensen tegelijk een vraag, dan wacht je vraag eerst op een plaats. Duurt dat te lang, dan staat er "Het is nu erg druk." Probeer het dan over een paar minuten opnieuw. Dit telt niet mee voor je budget.
 
-Deze aantallen gelden voor de demo-omgeving (playground) en zijn afgerond. Ze kunnen veranderen.
+Deze aantallen gelden voor de demo-omgeving (playground) en zijn afgerond: het budget (3 mln per dag, 30 mln per maand) gedeeld door 20.000 per gemiddelde vraag, dezelfde schatting als de verbruiksmeter. Ze kunnen veranderen.
 
 ## Als de assistent wordt bijgewerkt of even niet bereikbaar is
 
