@@ -722,7 +722,8 @@ duaal) zijn het er ruim 4.400.
   over (`roa_opleidingstype`), de sleutel naar de ROA-cijfers.
 - **Wat er niet in staat:** mbo-opleidingen (van het mbo alleen waar mbo-4-gediplomeerden in het hbo naartoe gaan);
   een vraag over een mbo-instelling krijgt een vaste melding. Reeksen: de export is de stand van nu, één NSE-jaar en
-  één 1cijferHO-jaar. Het aantal respondenten per NSE-thema: alleen het algemeen oordeel heeft een aantal; bij een
+  één 1cijferHO-jaar. Een vraag naar de tevredenheid (NSE) of de doorstroom naar jaar 2 per opleiding krijgt daarom
+  geen vast formulier van studenten, instroom of diploma's met een trendoptie (#1603). Het aantal respondenten per NSE-thema: alleen het algemeen oordeel heeft een aantal; bij een
   thema noemt de chat dat aantal, met de zin dat het aantal per thema onbekend is. De landelijke thema's staan wel in
   de bron (`studievormen`) en in de weergave `studie`; de weergave `opleidingen` geeft alleen het landelijke
   algemeen oordeel, en zegt dat als beperking van de weergave, niet van de bron. Arbeidsmarktcijfers bestaan alleen

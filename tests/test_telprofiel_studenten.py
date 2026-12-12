@@ -7,7 +7,7 @@ import re
 
 import pytest
 
-from agent.telprofielen import PROFIELEN, diplomas, instroom
+from agent.telprofielen import PROFIELEN, diplomas, instroom, profielvragen
 from agent.telprofielen import studenten as profielmodule
 from agent.telprofielen.bepaald import HO, MBO
 from agent.telprofielen.opties import PERIODE, TREND_JAREN
@@ -215,3 +215,39 @@ def test_de_trendoptie_noemt_niet_meer_jaren_dan_de_kleinste_bron(profiel, bronn
     # Faalt dit, dan geeft een bron minder jaren dan de trendoptie noemt: noem minder jaren of haal de optie weg.
     assert min(jaren.values()) >= TREND_JAREN, jaren
     assert trend in [o["label"] for o in dimensie.opties] and trend == PERIODE[1]["label"]
+
+
+# ── Tevredenheid en doorstroom naar jaar 2: de Studiekeuzedatabase, geen studentenformulier (#1603) ──
+# Live: de vraag hieronder kreeg "Welk studiejaar?" met "Laatste 5 jaar als trend"; de Studiekeuzedatabase heeft één
+# NSE-jaar en één doorstroomjaar.
+
+_FYSIOTHERAPIE = (
+    "Hoe tevreden zijn studenten in Nederland over de opleiding Fysiotherapie, en hoeveel gaan er door naar het tweede "
+    "jaar?"
+)
+
+
+def test_een_tevredenheids_en_doorstroomvraag_krijgt_geen_formulier():
+    assert profielvragen(_FYSIOTHERAPIE, {}) in (None, [])
+
+
+def test_een_telling_van_studenten_bij_een_instelling_houdt_het_studentenprofiel():
+    assert profielnaam("Hoeveel studenten heeft de HvA?") == "studenten"
+    assert profielvragen("Hoeveel studenten heeft de HvA?", {})
+
+
+@pytest.mark.parametrize(
+    "vraag",
+    [
+        _FYSIOTHERAPIE,
+        "Hoeveel studenten Fysiotherapie maken de doorstroom naar het tweede jaar?",
+        "Hoeveel studenten stromen door naar jaar 2 bij Fysiotherapie?",
+        "Hoeveel eerstejaars Fysiotherapie gaan door naar het tweede jaar?",
+        "Hoeveel studenten geven Fysiotherapie een voldoende in de NSE?",
+        "Hoeveel studenten zijn ontevreden over hun opleiding?",
+    ],
+)
+def test_geen_vast_formulier_biedt_een_trend_bij_nse_of_doorstroom(vraag):
+    trend = f"Laatste {TREND_JAREN} jaar als trend"
+    labels = [o["label"] for k in profielvragen(vraag, {}) or [] for o in k.opties]
+    assert trend not in labels, vraag
