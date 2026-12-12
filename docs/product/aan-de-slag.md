@@ -35,7 +35,9 @@ Je opent **Instellingen** via je naam rechtsboven. Daar staat onder meer de scha
 - de downloads "Download data als CSV" en "Download cijfers als CSV";
 - de modelkiezer.
 
-Geavanceerd zet alleen iets erbij. De controles, waarschuwingen en bronnen staan er altijd. Bij de eerste keer inloggen vraagt een welkomstdialoog of je de code en de data achter een antwoord wilt zien; **Nee** is de standaard.
+Ook je **instelling** en **functie** staan in Instellingen. De chat gebruikt ze voor voorbeeldvragen, dashboards en de vorm van een rapport.
+
+Geavanceerd zet alleen iets erbij. De controles, waarschuwingen en bronnen staan er altijd. Het welkomstvenster opent na elke login zolang er geen profiel in deze browser staat. Uitloggen wist instelling en functie uit de browser; je gesprekken en rapporten blijven op de server. Het venster vraagt onder meer of je de code en de data achter een antwoord wilt zien; **Nee** is de standaard.
 
 ## Je gesprekken bewaren, exporteren en verwijderen
 

@@ -123,7 +123,7 @@ log (`core.logging_util.tekst_kenmerk`), naast tijdstippen, toolnamen en het mod
 dat niet standaard aanstaat, staat tekst in het log (SECURITY.md S19). De app schrijft geen toegangslog van uvicorn
 (`logging_config.py`): dat zette per verzoek het client-adres en het volledige pad, met gespreks- en rapport-ID's,
 in het log. De regel die uvicorn per chatverbinding schrijft (`WebSocket /api/chat` met `[accepted]` of `403`) blijft,
-zonder client-adres en zonder query: een logfilter haalt beide eruit. De bewaartermijn van het logplatform van SDP is
+zonder client-adres en zonder query: een logfilter haalt beide eruit. Een regel kan een pseudoniem van de accountnaam dragen (een HMAC met een geheim van de server, alleen met `LOG_HASH_SECRET`), zodat de beheerder bij een storing of misbruik de regels van één gebruiker kan volgen. "Verwijder al mijn gegevens" verwijdert die regels niet: het log valt onder de bewaartermijn van het logplatform. De bewaartermijn van het logplatform van SDP is
 een open punt.
 
 Een interne fout ("Er ging intern iets mis" met een fout-ID) staat daarnaast 30 dagen in de database (`interne_fouten`,

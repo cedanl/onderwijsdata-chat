@@ -22,6 +22,7 @@ site_dir: site
 theme:
   name: material
   language: nl
+  font: false
   logo: assets/logos/npuls_logo.jpg
   favicon: assets/logos/beeldmerk.svg
   features:
