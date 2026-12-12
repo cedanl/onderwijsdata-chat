@@ -24,6 +24,7 @@ export const STORAGE_SAVED_CHAT = 'openEDUdata_opgeslagen'
 export const STORAGE_VOORGEVULDE_VRAAG = 'openEDUdata_voorgevulde_vraag'
 export const STORAGE_TE_VERWIJDEREN = 'openEDUdata_te_verwijderen'
 export const STORAGE_GEAVANCEERD = 'openEDUdata_geavanceerd'
+export const STORAGE_CONCEPTEN = 'openEDUdata_concepten'
 
 // What the previous user of this browser left behind: wiped on logout, login, SRAM landing
 // and session end (#498). Every STORAGE_* key is in exactly one of these two lists; a test
@@ -34,6 +35,7 @@ export const SESSION_DATA_KEYS = [
   STORAGE_SAVED_CHAT, // which open conversation the server has (#635): goes with the conversation it describes
   STORAGE_TE_VERWIJDEREN, // ids of deletes the server has not confirmed (#801): logout sends them first, with its own token
   STORAGE_WORKBOOKS,
+  STORAGE_CONCEPTEN, // unsent drafts per conversation id (#1623): the user's own text, so it goes with the account (#498)
   // The chat of the dashboard builder, gone since #765: a browser that used it still holds its messages and figures.
   STORAGE_DC_MESSAGES,
   STORAGE_DC_FIGURES,

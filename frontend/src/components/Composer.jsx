@@ -1,5 +1,7 @@
 import { useRef, useEffect, useLayoutEffect, useState, useCallback } from 'react'
+import { createPortal } from 'react-dom'
 import ChatInputFooter from './ChatInputFooter'
+import ConfirmModal from './ConfirmModal'
 import SendNotice from './SendNotice'
 import { MESSAGE_COUNTER_ID } from './MessageCounter'
 import { CHAT_INVOER_ID } from './SkipLink'
@@ -8,6 +10,7 @@ import { MAX_TEXTAREA_HEIGHT } from '../constants'
 import { persoonsgegevensMelding } from '../persoonsgegevens'
 import { refusalReason, sendBlockReason } from '../sendBlockReason'
 import { niveau } from '../verbruik'
+import { bewaarConcept, leesConcept } from '../conceptOpslag'
 
 const NO_PREFILL = () => {}
 const NO_MODELS = []
@@ -37,6 +40,11 @@ function noticeText(tap, reason, chat) {
 export function maxHoogte(el) {
   const letter = parseFloat(globalThis.getComputedStyle?.(el)?.fontSize)
   return MAX_TEXTAREA_HEIGHT * Math.max(1, letter > 0 ? letter / 16 : 1)
+}
+
+function zetCursorAanEind(el) {
+  el.focus()
+  el.setSelectionRange(el.value.length, el.value.length)
 }
 
 function autoResize(el) {
@@ -83,14 +91,30 @@ function useComposerExtra(slotRef, wrapRef, active) {
 // can go out; a tap while one blocks says why (#585).
 // opgegeven, onVerbindOpnieuw: the hook stopped reconnecting by itself; the footer says so, with a button (#783).
 // bijwerken: the server closed the socket for a rollout (1012, #677); the footer says the app is being updated.
-// prefill ({ tekst }): a follow-up question the user picked (#364); it replaces the draft and is not sent.
+// prefill ({ tekst, vervangt }): a follow-up question the user picked (#364); it replaces the draft and is not sent.
+// With `vervangt` ("Pas vraag aan" bij een eigen vraag, #1584) vraagt het veld eerst of een ander concept weg mag.
+// gesprekId: het open gesprek; het niet-verstuurde concept staat per gesprek in de browser (#1623, conceptOpslag.js).
 // refusal ({}): a question sent from elsewhere ("Opnieuw") was refused; the notice here says why (#585).
 export default function Composer({
   hasMessages, connected, opgegeven = null, bijwerken = false, onVerbindOpnieuw, busy, stopping = false, resetting = false, reportBusy = false, atContextLimit = false, models, selectedModel,
   onModelChange, onStop, onSubmit, max, rejectedDraft, clearRejectedDraft, prefill = null, clearPrefill = NO_PREFILL,
   refusal = null, clearRefusal = NO_PREFILL, compact = false, verbruik = null, vragenInGesprek = 0, maxVragen = 0,
+  gesprekId = null,
 }) {
-  const [input, setInput] = useState('')
+  const [input, setInput] = useState(() => leesConcept(gesprekId))
+  // Een ander gesprek open: zijn eigen concept in het veld, of een leeg veld (#1623).
+  const [conceptVan, setConceptVan] = useState(gesprekId)
+  if (conceptVan !== gesprekId) {
+    setConceptVan(gesprekId)
+    setInput(leesConcept(gesprekId))
+  }
+  // Bij elke wijziging: één kleine map, en zo is er bij herladen of weggaan niets dat nog moet.
+  useEffect(() => { bewaarConcept(gesprekId, input) }, [gesprekId, input])
+  // Voor het prefill-effect hieronder: het concept van nu, zonder dat elke toetsaanslag dat effect opnieuw laat lopen.
+  const inputRef = useRef(input)
+  useEffect(() => { inputRef.current = input })
+  // "Pas vraag aan" over een ander concept heen: eerst de vraag of het weg mag (#1584).
+  const [teBevestigen, setTeBevestigen] = useState(null)
   // The refused tap: { key } of its reason, a new object per tap (SendNotice restarts its time on it).
   const [tap, setTap] = useState(null)
   const endNotice = useCallback(() => setTap(null), [])
@@ -108,13 +132,25 @@ export default function Composer({
     clearRejectedDraft()
   }, [rejectedDraft, clearRejectedDraft])
 
-  // A picked follow-up question goes into the box for the user to edit or send (#364).
+  // A picked follow-up question goes into the box for the user to edit or send (#364). "Pas vraag aan" (#1584) vraagt
+  // eerst, als er een ander concept staat; een leeg veld of dezelfde vraag niet.
   useEffect(() => {
     if (prefill === null) return
-    setInput(prefill.tekst)
-    setApplied(prefill)
+    const concept = inputRef.current.trim()
+    if (prefill.vervangt && concept && concept !== prefill.tekst.trim()) setTeBevestigen(prefill)
+    else {
+      setInput(prefill.tekst)
+      setApplied(prefill)
+    }
     clearPrefill()
   }, [prefill, clearPrefill])
+
+  const vervang = () => {
+    setInput(teBevestigen.tekst)
+    setApplied(teBevestigen)
+    setTeBevestigen(null)
+  }
+  const behoudConcept = useCallback(() => setTeBevestigen(null), [])
 
   // "Opnieuw" under an error goes past the draft; when send() refuses it, the reason shows here too (#585).
   useEffect(() => {
@@ -127,8 +163,13 @@ export default function Composer({
     const el = textareaRef.current
     if (!applied || !el) return
     autoResize(el)
-    el.focus()
-    el.setSelectionRange(el.value.length, el.value.length)
+    zetCursorAanEind(el)
+  }, [applied])
+  // Na de bevestiging zet de dialoog bij het sluiten de focus terug op de knop die hem opende; dat gebeurt na de
+  // layout-effecten, dus hier daarna nog eens naar het veld.
+  useEffect(() => {
+    const el = textareaRef.current
+    if (applied && el && document.activeElement !== el) zetCursorAanEind(el)
   }, [applied])
 
   const over = messageLengthState(input, max).over
@@ -211,6 +252,16 @@ export default function Composer({
           maxVragen={maxVragen}
         />
       </div>
+      {/* Naar <body>: op een telefoon is het invoerveld een eigen laag (z-index), waar de overlay anders onder zou vallen. */}
+      {teBevestigen && createPortal(
+        <ConfirmModal
+          message="In het invoerveld staat al een vraag die je nog niet verstuurde. Wil je die vervangen door deze vraag?"
+          confirmLabel="Vervangen"
+          onConfirm={vervang}
+          onCancel={behoudConcept}
+        />,
+        document.body,
+      )}
     </div>
   )
 }

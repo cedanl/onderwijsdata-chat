@@ -30,6 +30,11 @@ describe('storage key registry', () => {
     ]))
   })
 
+  it('wist het niet-verstuurde concept per gesprek met de sessie (#1623)', () => {
+    expect(SESSION_DATA_KEYS).toContain(constants.STORAGE_CONCEPTEN)
+    expect(NOT_SESSION_DATA_KEYS).not.toContain(constants.STORAGE_CONCEPTEN)
+  })
+
   it('keeps settings, onboarded, token, model and user info out of the session data on purpose', () => {
     expect(NOT_SESSION_DATA_KEYS).toEqual(expect.arrayContaining([
       constants.STORAGE_SETTINGS,

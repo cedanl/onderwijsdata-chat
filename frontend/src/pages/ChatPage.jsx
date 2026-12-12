@@ -22,6 +22,7 @@ import { buurVan, focusEerste, idsInDocument, kiezerMetId, neemFocusNaWissel } f
 import { useFocusNaRender } from '../hooks/useFocusNaRender'
 import ToastStack from '../components/ToastStack'
 import { isVerwijderd, markeerVerwijderd } from '../verwijderdGesprek'
+import { heeftConcept, verplaatsConcept, wisConcept } from '../conceptOpslag'
 import { fetchConversation, fetchConversations, putConversation, renameConversationApi, fetchSettingsConfig } from '../api'
 import { buildReportHtml } from '../reportHtml'
 import { roundSettled } from '../dataExport'
@@ -114,6 +115,9 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
   // answer (#364), or the question behind a clarification card ("Anders formuleren", #494).
   const [prefill, setPrefill] = useState(null)
   const prefillComposer = useCallback(tekst => setPrefill({ tekst }), [])
+  // "Pas vraag aan" bij een eigen vraag (#1584): de vraag in het invoerveld, niet verstuurd; staat er een ander concept,
+  // dan vraagt de composer eerst of het weg mag.
+  const pasVraagAan = useCallback(tekst => setPrefill({ tekst, vervangt: true }), [])
   const clearPrefill = useCallback(() => setPrefill(null), [])
   // "Opnieuw" under an error sends past the composer; when send() refuses it, the composer says why (#585).
   const [refusal, setRefusal] = useState(null)
@@ -280,6 +284,8 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
       const { id, messages: open } = openChatRef.current
       const all = bijVertrek(withBufferedText(open), vertrek ? runSoortRef.current : null)
       if (all.length && !isVerwijderd(verwijderdRef.current, id, all)) persistMetMelding(id, all)
+      // Nog niets gevraagd, wel een concept getypt (#1623): het id blijft, zodat het concept na herladen terugkomt.
+      else if (!all.length && heeftConcept(id)) persistCurrentChat(id, all)
     }
     const bijVertrekken = () => opslaan(true)
     const bijZichtbaarheid = () => {
@@ -307,6 +313,8 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
     if (open) {
       openChatRef.current = { id: record.id, messages: all }
       savedJsonRef.current = json
+      // Het concept in het invoerveld gaat mee naar het nieuwe id (#1623).
+      verplaatsConcept(id, record.id)
       setConversationId(record.id)
     }
     const lijst = upsertConversation(loadConversationHistory(), record)
@@ -374,7 +382,14 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
     if (!busy) saveConversation()
   }, [busy, connected, saveConversation])
 
+  // Een gesprek zonder vragen komt nergens terug: wie een ander gesprek kiest, laat zijn concept niet achter (#1623).
+  const vergeetLeegConcept = useCallback(() => {
+    const { id, messages: open } = openChatRef.current
+    if (!open.length) wisConcept(id)
+  }, [])
+
   const handleClear = useCallback(() => {
+    vergeetLeegConcept()
     saveConversation()
     setRestoredMessages([])
     setGeopendGesprek(null)
@@ -388,9 +403,10 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
     startNewConversation()
     // Op een telefoon is de lade met de knop nu dicht en inert: de focus naar waar je een vraag typt (#776).
     focusNa('.chat-input', GESPREK)
-  }, [startNewConversation, saveConversation, models, defaultModel, focusNa])
+  }, [startNewConversation, saveConversation, models, defaultModel, focusNa, vergeetLeegConcept])
 
   const openConversation = useCallback((conv) => {
+    vergeetLeegConcept()
     setSidebarOpen(false)
     setConversationId(String(conv.id))
     const restored = conversationMessages(conv)
@@ -405,7 +421,7 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
     // Naar het gesprek zelf, niet naar het invoerveld: wie een gesprek opent wil eerst lezen, en op een telefoon
     // schoof het toetsenbord er anders overheen. De knop in de lijst was tijdens het openen uitgeschakeld (#776).
     focusNa(GESPREK)
-  }, [openInChat, models, focusNa])
+  }, [openInChat, models, focusNa, vergeetLeegConcept])
 
   // The list holds no messages (#509): opening a conversation fetches it. The open conversation is
   // saved first and that save awaited, so reopening what was just asked never races its own PUT.
@@ -484,6 +500,8 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
         sluitUndoToastRef.current?.()
         sluitUndoToastRef.current = null
         verwijderOpServer(conv, plek)
+        // Het concept gaat niet mee met een verwijderd gesprek (#1623).
+        wisConcept(conv.id)
         // Het open gesprek: de lokale kopie gaat nu pas weg; wat op het scherm staat blijft tot een nieuw gesprek.
         // Kwam er binnen de bedenktijd een nieuwe vraag, dan is het weer een gesprek dat bewaard blijft (#535).
         const open = String(conv.id) === conversationIdRef.current
@@ -627,9 +645,10 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
     // was already reported by the save after each finished answer (#521).
     const updated = putOpenConversation()
     if (updated) persistConversationHistory(updated)
-    // Wie wegging terwijl er iets liep, vindt bij terugkeer hetzelfde gesprek terug (#772); anders begint /chat leeg.
+    // Wie wegging terwijl er iets liep, vindt bij terugkeer hetzelfde gesprek terug (#772), en wie een vraag aan het
+    // typen was ook, met die vraag in het invoerveld (#1623); anders begint /chat leeg.
     const { id, messages: open } = openChatRef.current
-    if (eindigtWeggegaan(open) && !isVerwijderd(verwijderdRef.current, id, open)) persistCurrentChat(id, open)
+    if ((eindigtWeggegaan(open) || heeftConcept(id)) && !isVerwijderd(verwijderdRef.current, id, open)) persistCurrentChat(id, open)
     else clearCurrentChat()
   }, [putOpenConversation, tokenAtMount])
 
@@ -910,6 +929,7 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
                 vraagNummer={vraagNummers[i] || null}
                 onClarification={verstuurKeuze} onSend={verstuur} busy={busy}
                 onVervolgvraag={i === vervolgIndex && !atContextLimit ? prefillComposer : null}
+                onAanpassen={reportBusy || atContextLimit ? null : pasVraagAan}
                 onEigenGetal={sendEigenGetal}
                 eigenGetal={msg.hoofdgetal ? eigenGetalStatus(msg.hoofdgetal.id, hoofdgetalIds, hoofdgetallenBekend) : null}
                 clarification={msg.clarification ? clarificationAnswer(displayMessages, i) : null}
@@ -1034,6 +1054,7 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
               verbruik={verbruik}
               vragenInGesprek={userTurnCount}
               maxVragen={maxChatTurns}
+              gesprekId={conversationId}
             />
             {!narrowScreen && <p className="chat-disclaimer">openEDUdata+ gebruikt <button type="button" className="disclaimer-link" onClick={() => setShowSources(true)}>{onderwijsdata(bronnenLijst)}</button>. Controleer altijd de bronnen bij beleidsbeslissingen. {PERSOONSGEGEVENS_WAARSCHUWING} <PrivacyLink className="disclaimer-link" />{feedbackEnabled && <> · <FeedbackLink className="disclaimer-link" /></>}</p>}
           </div>

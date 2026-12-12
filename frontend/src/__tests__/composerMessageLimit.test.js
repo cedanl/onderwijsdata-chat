@@ -59,6 +59,8 @@ async function pressEnter() {
 afterEach(() => {
   act(() => root.unmount())
   container.remove()
+  // Een concept dat niet verstuurd is, blijft per gesprek bewaard (#1623): de volgende test begint zonder.
+  localStorage.clear()
 })
 
 // #481: the composer never sends more than the server accepts.
