@@ -240,7 +240,7 @@ Test: `tests/test_token_intrekking.py`.
 
 **Wat wordt opgeslagen:**
 - Server-side, per gebruikersnaam (`persistence/db.py`): gesprekken (`conversations`), rapporten en dashboards (`workbooks`), feedback (`feedback`, `algemene_feedback`) en data-recepten (`data_recipes`).
-- In de browser: gesprekken en het lopende gesprek in localStorage (`frontend/src/conversationStore.js`).
+- In de browser: gesprekken en het lopende gesprek in localStorage (`frontend/src/conversationStore.js`), en per gesprek een niet-verstuurde vraag (`openEDUdata_concepten`, `frontend/src/conceptOpslag.js`), die met `SESSION_DATA_KEYS` bij uitloggen en sessie-einde wordt gewist.
 - Gesprek verwijderen wist `conversations` en `data_recipes`. Feedback per antwoord (👍/👎 met een kopie van vraag, antwoord en stappen, #248) bestaat sinds 09-11 niet meer (#983): de app bewaart geen oordeel per antwoord meer, en de tabel `answer_feedback` met de oude oordelen gaat bij de start van de app weg (`DROP TABLE IF EXISTS`). Daarmee is ook het loskoppelen bij het verwijderen van een gesprek (#476) vervallen.
 
 **Probleem:** de app (`frontend/src`), `README.md` en `docs/` bevatten geen privacy-informatie: privacy, AVG of persoonsgegevens worden nergens genoemd. De gebruiker leest dus niet wat er wordt bewaard.  
