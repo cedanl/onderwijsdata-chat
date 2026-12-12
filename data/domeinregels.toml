@@ -216,14 +216,18 @@ gecontroleerd = 2026-12-04
 # --- Het jaar in de kolomnaam (jaarkolom, #1591) ------------------------------------------------------
 #
 # Bestanden met het jaar in de kolomnaam in plaats van een JAAR-kolom. `kolommen` zijn patronen met
-# <j> voor het jaar; `betekenis` zegt welk studiejaar kolom j is. get_duo_data en dataset_details
-# geven haar als 'jaarkolommen', het Telling-blok als jaarnoot bij data met zo'n kolom.
+# <j> voor het jaar; `betekenis` zegt welk studiejaar kolom j is, voor het model: get_duo_data en
+# dataset_details geven haar als 'jaarkolommen'. Het Telling-blok toont de gebruiker niet de betekenis
+# maar `gebruikerszin`, één zin per jaar van de geladen kolommen: <j> wordt het jaar van de kolom,
+# <studiejaar> het studiejaar j-1/j (2024/25). Een jaar uit `voorlopig` krijgt "(voorlopige cijfers)".
 
 [[jaarkolom]]
 id = "mbo-diplomakolom-jaar"
 datasets = ["gediplomeerde-mbo-studenten"]
 kolommen = ["DIPMAN<j>", "DIPVROUW<j>"]
 betekenis = "DIPMAN<j> en DIPVROUW<j> tellen de mbo-diploma's op peildatum 1 oktober van jaar j: de diploma's van studiejaar j-1/j. Kolom 2025 is studiejaar 2024/25 (voorlopige cijfers), kolom 2024 is studiejaar 2023/24. Vraagt iemand naar studiejaar 2024/25, neem dan kolom 2025; noem anders 'diplomajaar 2024' zonder studiejaarlabel."
+gebruikerszin = "Kolom <j> telt de diploma's op 1 oktober <j>: studiejaar <studiejaar>."
+voorlopig = [2025]
 bron = """
 DUO-datasetbeschrijving van gediplomeerde-mbo-studenten (riodata-catalogus, sectie Selectie):
 "Per instelling wordt per student 1 diploma geteld op peildatum 1 oktober van het studiejaar

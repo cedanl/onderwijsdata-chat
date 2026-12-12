@@ -13,6 +13,7 @@ Faalt gesloten: een ongeldig bestand geeft bij het laden een DomeinregelFout, no
 of standaardwaarden. Omdat core.sentinels bij import laadt, start de app dan niet.
 """
 
+import re
 import tomllib
 import unicodedata
 from collections.abc import Callable, Iterable, Mapping
@@ -93,15 +94,21 @@ class Jaarkolomregel(Regel):
     """Wat het jaar in een kolomnaam betekent, voor bestanden met het jaar in de kolom (DIPMAN2025, #1591).
 
     `kolommen` zijn patronen met `<j>` voor het jaar ("DIPMAN<j>"); `betekenis` zegt welk studiejaar of welke peildatum
-    kolom j is. get_duo_data en dataset_details geven haar als 'jaarkolommen', het Telling-blok als jaarnoot.
+    kolom j is. get_duo_data en dataset_details geven haar als 'jaarkolommen' (voor het model). Het Telling-blok toont
+    per jaar `gebruikerszin`, met `<j>` en `<studiejaar>` (j-1/j) ingevuld, en "voorlopige cijfers" bij een jaar uit
+    `voorlopig` (#1591): de gebruiker ziet een concreet jaar, geen sjabloon of aanwijzing aan het model.
     """
 
     datasets: tuple[str, ...]
     kolommen: tuple[str, ...]
     betekenis: str
+    gebruikerszin: str
+    voorlopig: tuple[int, ...] = ()
 
 
 JAAR = "<j>"
+STUDIEJAAR = "<studiejaar>"
+_PLAATSHOUDER = re.compile(r"<[^<>\s]*>")
 
 
 @dataclass(frozen=True)
@@ -295,6 +302,15 @@ def _valideer(ruw: dict) -> Domeinregels:
         if zonder := [k for k in regel.kolommen if k.count(JAAR) != 1]:
             naam = _naam("jaarkolom", 0, regel.id)
             raise DomeinregelFout(f"{naam}: elk kolompatroon heeft precies één {JAAR}, niet {_opsomming(zonder)}")
+        if onbekend := sorted(set(_PLAATSHOUDER.findall(regel.gebruikerszin)) - {JAAR, STUDIEJAAR}):
+            naam = _naam("jaarkolom", 0, regel.id)
+            raise DomeinregelFout(
+                f"{naam}: 'gebruikerszin' heeft een onbekende plaatshouder {_opsomming(onbekend)}; "
+                f"toegestaan: {JAAR}, {STUDIEJAAR}"
+            )
+        if JAAR not in regel.gebruikerszin and STUDIEJAAR not in regel.gebruikerszin:
+            naam = _naam("jaarkolom", 0, regel.id)
+            raise DomeinregelFout(f"{naam}: 'gebruikerszin' noemt geen {JAAR} of {STUDIEJAAR}: dan mist het jaar")
     _uniek(regels.alle(), lambda r: [r.id], "id '{sleutel}' staat ook bij een andere regel ({soort})")
     _uniek(
         regels.kolomcorrecties,

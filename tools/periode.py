@@ -55,22 +55,45 @@ def _jaarpatroon(patroon: str) -> re.Pattern[str]:
     return re.compile(re.escape(patroon).replace(re.escape(domeinregels.JAAR), r"(\d{4})"), re.IGNORECASE)
 
 
-def jaar_in_kolom(kolom: object) -> tuple[str, int] | None:
-    """(betekenis, j) als de kolom het jaar in haar naam heeft volgens een jaarkolomregel (DIPMAN2025, #1591)."""
+def _jaarkolomregel(kolom: object) -> tuple[domeinregels.Jaarkolomregel, int] | None:
+    """(regel, j) als de kolom het jaar in haar naam heeft volgens een jaarkolomregel (DIPMAN2025, #1591)."""
     for regel in domeinregels.laad().jaarkolommen:
         for patroon in regel.kolommen:
             if isinstance(kolom, str) and (treffer := _jaarpatroon(patroon).fullmatch(kolom.strip())):
-                return regel.betekenis, int(treffer.group(1))
+                return regel, int(treffer.group(1))
     return None
 
 
+def jaar_in_kolom(kolom: object) -> tuple[str, int] | None:
+    """(betekenis, j) als de kolom het jaar in haar naam heeft volgens een jaarkolomregel (DIPMAN2025, #1591)."""
+    gevonden = _jaarkolomregel(kolom)
+    return None if gevonden is None else (gevonden[0].betekenis, gevonden[1])
+
+
+VOORLOPIG = "voorlopige cijfers"
+
+
+def jaarzin(regel: domeinregels.Jaarkolomregel, j: int) -> str:
+    """De gebruikerszin van de regel voor kolomjaar j: "Kolom 2025 telt … studiejaar 2024/25 (voorlopige cijfers)."
+
+    Voor de gebruiker, niet voor het model: geen <j>, geen opdracht. Alleen een jaar uit `voorlopig` heet voorlopig."""
+    zin = regel.gebruikerszin.replace(domeinregels.STUDIEJAAR, label(j - 1)).replace(domeinregels.JAAR, str(j))
+    if j not in regel.voorlopig:
+        return zin
+    kern = zin.rstrip().removesuffix(".")
+    return f"{kern} ({VOORLOPIG})" + ("." if kern != zin.rstrip() else "")
+
+
 def jaarnoten(kolommen) -> list[str]:
-    """Wat een antwoord moet zeggen over de jaarkolommen van deze data die geen schooljaar zijn: DIPLOMAJAAR, en de
-    betekenis van een jaar in de kolomnaam (domeinregel jaarkolom: DIPMAN2025 is studiejaar 2024/25, #1591)."""
+    """Wat het Telling-blok zegt over de jaarkolommen van deze data die geen schooljaar zijn: DIPLOMAJAAR, en per
+    jaar in een kolomnaam de gebruikerszin van de domeinregel (DIPMAN2025: studiejaar 2024/25, #1591). Eén zin per
+    jaar, oplopend; DIPMAN2025 en DIPVROUW2025 geven samen één zin. De `betekenis` met de aanwijzing aan het model
+    blijft in de tool-uitvoer."""
     noten = [noot for kolom, noot in GEEN_SCHOOLJAAR.items() if kolom in kolommen]
-    for kolom in kolommen:
-        if (gevonden := jaar_in_kolom(kolom)) is not None and gevonden[0] not in noten:
-            noten.append(gevonden[0])
+    jaren = {gevonden for kolom in kolommen if (gevonden := _jaarkolomregel(kolom)) is not None}
+    for regel, j in sorted(jaren, key=lambda gevonden: (gevonden[0].id, gevonden[1])):
+        if (zin := jaarzin(regel, j)) not in noten:
+            noten.append(zin)
     return noten
 
 

@@ -449,7 +449,9 @@ def _effect_jaarkolom(regel: Jaarkolomregel) -> None:
         assert regel.betekenis in duo_meta.jaarkolommen(dataset)
         assert regel.betekenis in json.loads(dataset_details(dataset))["jaarkolommen"]
     kolommen = [patroon.replace("<j>", "2025") for patroon in regel.kolommen]
-    assert periode.jaarnoten(kolommen) == [regel.betekenis]
+    # Het Telling-blok krijgt de gebruikerszin met het jaar ingevuld, niet de betekenis voor het model (#1591).
+    assert periode.jaarnoten(kolommen) == [periode.jaarzin(regel, 2025)]
+    assert "<" not in periode.jaarzin(regel, 2025) and "2025" in periode.jaarzin(regel, 2025)
 
 
 _CONTRACT = {
