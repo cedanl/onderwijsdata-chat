@@ -139,6 +139,7 @@ df = duo.load("p01hoinges", "b88721ef-9787-4299-afc7-5d74380d29ba")  # op CKAN r
 
 # Herkomst van wat er geladen is: dataset, resource en url, plus de bestandsversie
 df.attrs["bron"]["last_modified"]  # '2026-04-08T12:51:36.650779': wanneer DUO het bestand verving (UTC)
+df.attrs["bron"]["metadata_modified"]  # wanneer DUO het pakket het laatst wijzigde; de chat neemt die dag als versie als hij later is
 df.attrs["bron"]["hash"]           # md5 die DUO opgeeft; None bij een datastore-dump
 df.attrs["bron"]["md5"]            # md5 van de geladen bytes: gelijk aan hash als het DUO's bestand is
 df.attrs["bron"]["etag"]           # ETag van de download

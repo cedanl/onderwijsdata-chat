@@ -277,9 +277,12 @@ def metadata(record: dict) -> dict:
 def resources(dataset_id: str) -> list[dict]:
     """Geef beschikbare bestanden (resources) voor een dataset.
 
-    Returns lijst van dicts met: naam, url, format, id, last_modified, hash. De laatste twee zijn
-    de bestandsversie volgens CKAN: wanneer DUO het bestand verving (ISO, UTC) en de md5 die DUO
-    ervan opgeeft. Een datastore-dump heeft ze niet (None).
+    Returns lijst van dicts met: naam, url, format, id, last_modified, hash, metadata_modified.
+    last_modified en hash zijn de bestandsversie volgens CKAN: wanneer DUO het bestand verving
+    (ISO, UTC) en de md5 die DUO ervan opgeeft. Een datastore-dump heeft ze niet (None).
+    metadata_modified is van het pakket, niet van het bestand: wanneer DUO de dataset het laatst
+    wijzigde. last_modified loopt soms achter op een nieuw bestand (gediplomeerde-mbo-studenten:
+    2025-02-05 bij kolommen 2025, pakket 2026-02-02); de chat neemt dan die dag als versie (#1593).
     """
     pkg = _ckan("package_show", id=dataset_id)
     return [
@@ -290,6 +293,7 @@ def resources(dataset_id: str) -> list[dict]:
             "id": r.get("id", ""),
             "last_modified": r.get("last_modified") or None,
             "hash": r.get("hash") or None,
+            "metadata_modified": pkg.get("metadata_modified") or None,
         }
         for r in pkg.get("resources", [])
     ]
@@ -356,6 +360,8 @@ def load(
         # Is md5 gelijk aan hash, dan is dit het bestand dat DUO registreerde. Een datastore-dump
         # heeft geen last_modified, hash of ETag; md5 is er altijd.
         "last_modified": res.get("last_modified"),
+        # Wanneer DUO het pakket het laatst wijzigde (package_show), naast de bestandsdatum (#1593).
+        "metadata_modified": res.get("metadata_modified"),
         "hash": res.get("hash"),
         "etag": r.headers.get("ETag"),
         "md5": hashlib.md5(r.content, usedforsecurity=False).hexdigest(),

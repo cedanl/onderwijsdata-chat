@@ -23,6 +23,8 @@ from urllib.parse import urlparse
 import httpx
 from onderwijsbronnen.rio import Stap, fetch, get, opvolgers, related
 
+from core.plaatsnaam import plaatsnaam
+
 from . import bronretry, fouten, fusies, scopeprofiel
 from .catalog import catalogus_titel
 
@@ -52,13 +54,26 @@ def _naam(erkenning: dict) -> str:
     return " ".join(str(erkenning.get("volledigeNaam") or "").split())
 
 
-def _plaats(erkenning: dict) -> str:
-    """De plaats van een vestiging: RIO zet haar achter de laatste puntkomma ("Aeres Hogeschool; Ede" → "Ede").
+def _adresplaats(erkenning: dict) -> str:
+    """De plaats uit het formele instellingsadres dat RIO v3 in `_embedded` meegeeft, netjes gespeld (VLAARDINGEN →
+    Vlaardingen); leeg zonder adres of plaats."""
+    embedded = erkenning.get("_embedded")
+    adres = embedded.get("formeelInstellingsadres") if isinstance(embedded, dict) else None
+    plaats = adres.get("plaatsnaam") if isinstance(adres, dict) else None
+    return plaatsnaam(plaats) if isinstance(plaats, str) and plaats.strip() else ""
 
-    Zonder puntkomma, of zonder tekst erachter, is er geen plaats: de hele naam is dat niet.
+
+def _plaats(erkenning: dict) -> str:
+    """De plaats van een vestiging: RIO zet haar bij ho-vestigingen achter de laatste puntkomma ("Aeres Hogeschool;
+    Ede" → "Ede", #1468). Mbo-vestigingen heten zonder plaats ("Stichting Albeda"): dan de plaats uit het formele
+    instellingsadres in dezelfde erkenning (#1592).
+
+    Zonder puntkomma (of zonder tekst erachter) en zonder adres is er geen plaats: de hele naam is dat niet.
     """
     naam = _naam(erkenning)
-    return naam.rsplit(";", 1)[-1].strip() if ";" in naam else ""
+    if ";" in naam and (achter := naam.rsplit(";", 1)[-1].strip()):
+        return achter
+    return _adresplaats(erkenning)
 
 
 def _code(href: str) -> str:

@@ -37,7 +37,7 @@ import json
 import re
 from collections.abc import Iterable
 
-from tools.schemas import TOOL_GET_CBS_DIMENSION
+from tools.schemas import TOOL_GET_CBS_DIMENSION, TOOL_GET_STUDIEKEUZE
 
 from .beschermd import BESCHERMD, lopende_regels
 from .grounding import checked
@@ -71,6 +71,8 @@ _NA_CODEWOORD = re.compile(
     re.IGNORECASE,
 )
 _VENSTER = 80
+# De studiecode in de keuzemelding van get_studiekeuze: "Communicatie (HBO Associate degree, studiecode 80035)" (#1606).
+_STUDIECODE = re.compile(r"\bstudiecode:?[ \t]*(\d+)\b", re.IGNORECASE)
 
 # Een getal met een decimale punt, niet aan een letter, punt, komma of code vast (v2.5, T0.1, CROHO-1.2)
 # en niet gevolgd door nog een punt met cijfers (12.03.2024, 3.14.8, 1.234.567).
@@ -182,15 +184,29 @@ def _dimensiecodes(tool: str, result: str) -> set[str]:
     return {code.strip() for code in waarden if code.strip().isdigit()} if isinstance(waarden, dict) else set()
 
 
+def _studiecodes(tool: str, result: str) -> set[str]:
+    """De studiecodes uit de keuzemelding van get_studiekeuze (platte tekst, geen JSON): ze staan er als code (#1606).
+
+    Alleen voor die tool: een brede regel over alle tooluitvoer zou echte aantallen uit de notatie halen."""
+    if tool != TOOL_GET_STUDIEKEUZE or not isinstance(result, str):
+        return set()
+    return {m.group(1) for m in _STUDIECODE.finditer(result)}
+
+
 def _codes(stappen: Iterable[tuple[str, str]], eerder: Iterable[str]) -> frozenset[str]:
     """De cijfers die de tooluitvoer van de beurt of een eerder antwoord alleen als code geeft, nooit als meetwaarde.
 
     "Rechten (50800)" las met een punt als een aantal, naast "3.303 studenten" (#445). Een
     vervolgvraag die de code herhaalt zonder haar opnieuw te laden, vindt haar in het eerdere antwoord. De sleutels van
-    get_cbs_dimension zijn codes: "Mannen (3000)" (#1498)."""
+    get_cbs_dimension zijn codes: "Mannen (3000)" (#1498), net als de studiecodes in de keuzemelding van
+    get_studiekeuze: "Communicatie (Associate degree, 80035)" (#1606)."""
     stappen = list(stappen)
     gemeten = {c for tool, result in stappen for w in meetwaarden(result, tool) for c in w.cijfers}
-    codes = {c for tool, result in stappen for c in identificaties(result) | _dimensiecodes(tool, result)}
+    codes = {
+        c
+        for tool, result in stappen
+        for c in identificaties(result) | _dimensiecodes(tool, result) | _studiecodes(tool, result)
+    }
     codes |= _ongepunt(eerder)
     return frozenset(codes - gemeten)
 

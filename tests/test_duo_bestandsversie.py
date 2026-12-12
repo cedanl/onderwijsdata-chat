@@ -9,6 +9,8 @@ import pandas as pd
 import pytest
 
 from agent import figuurbron, manifest, publicatie
+from data import bronblok
+from data import dashboard as dashboard_module
 from tools import bestandsversie, csv_export, duo, store
 
 pytestmark = pytest.mark.usefixtures("zonder_scopegrens")
@@ -131,3 +133,64 @@ def test_de_csv_noemt_de_md5_van_het_bestand():
 
     assert any(f"md5 van het DUO-bestand: {MD5}" in r for r in kop), kop
     assert not any("inhoudshash" in r for r in kop)
+
+
+# --- een last_modified ouder dan metadata_modified is niet de versie (#1593) ---
+
+# De CKAN-waarden van gediplomeerde-mbo-studenten uit de issue: het bestand met de kolommen 2025 (gepubliceerd
+# 28-01-2026) houdt de last_modified van het bestand van een jaar eerder.
+GEDIPLOMEERD = {
+    "dataset_id": "gediplomeerde-mbo-studenten",
+    "resource_id": "c0ffee00-0000-4000-8000-000000000000",
+    "last_modified": "2025-02-05T11:58:10",
+    "metadata_modified": "2026-02-02T09:48:33",
+    "hash": MD5,
+    "md5": MD5,
+}
+
+
+@pytest.mark.parametrize(
+    ("bron", "verwacht"),
+    [
+        # last_modified ouder dan metadata_modified: de versie volgt metadata_modified.
+        ({"last_modified": "2025-02-05T11:58:10", "metadata_modified": "2026-02-02T09:48:33"}, "versie van 02-02-2026"),
+        # Gelijk of nieuwer: het bestand houdt zijn eigen datum.
+        ({"last_modified": "2026-04-08T12:51:36", "metadata_modified": "2026-04-08T12:51:40"}, "versie van 08-04-2026"),
+        ({"last_modified": "2026-04-08T12:51:36", "metadata_modified": "2026-04-01T08:00:00"}, "versie van 08-04-2026"),
+        # Zonder bruikbare metadata_modified: zoals voorheen.
+        ({"last_modified": "2026-04-08T12:51:36", "metadata_modified": None}, "versie van 08-04-2026"),
+        ({"last_modified": "2026-04-08T12:51:36", "metadata_modified": "onbekend"}, "versie van 08-04-2026"),
+        # Een datastore-dump heeft geen bestandsdatum: geen versie, ook niet uit de metadata van het pakket.
+        ({"last_modified": None, "metadata_modified": "2026-02-02T09:48:33"}, None),
+    ],
+)
+def test_een_oude_last_modified_is_niet_de_versie(bron, verwacht):
+    assert bestandsversie.peilmoment(bron) == verwacht
+
+
+def test_de_bronregel_van_gediplomeerde_mbo_noemt_geen_versie_voor_de_publicatie():
+    """Bronregel "versie van 05-02-2025" bij een bestand met DIPMAN2025: de data leek een jaar ouder dan ze is."""
+    df = pd.DataFrame({"INSTELLINGSCODE": ["00GT"], "DIPMAN2024": [800], "DIPMAN2025": [812], "DIPVROUW2025": [790]})
+    df.attrs["bron"] = GEDIPLOMEERD
+    with patch.object(duo._duo, "load", return_value=df):
+        key = json.loads(duo.get_duo_data("gediplomeerde-mbo-studenten", 0))["data_key"]
+
+    regel = figuurbron.figuurbron(key)
+    assert regel is not None
+    assert "versie van 02-02-2026" in regel["tekst"]
+    assert _meta(key).peilmoment == "versie van 02-02-2026"  # geen versiedatum vóór 28-01-2026
+
+
+def test_het_bronblok_van_een_dashboard_volgt_dezelfde_regel(monkeypatch):
+    """Bronregel en dashboard lopen niet uiteen: `_duo_bestand` meldt metadata_modified, het bronblok gebruikt hem."""
+    df = pd.DataFrame({"INSTELLINGSCODE": ["00GT"], "DIPMAN2025": [812]})
+    df.attrs["bron"] = GEDIPLOMEERD
+    monkeypatch.setattr(dashboard_module.duo, "load", lambda *a, **k: df)
+
+    _, _, melding = dashboard_module._duo_bestand("gediplomeerde-mbo-studenten", 0)
+    assert melding["metadata_modified"] == "2026-02-02T09:48:33"
+
+    (regel,) = bronblok.blok([melding])
+    assert regel["peilmoment"] == "versie van 02-02-2026"
+    # De velden per bestand blijven wat CKAN per bestand geeft.
+    assert regel["last_modified"] == "2025-02-05T11:58:10"

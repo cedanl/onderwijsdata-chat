@@ -75,6 +75,24 @@ def test_md5_volgt_de_bytes_niet_de_opgave(monkeypatch):
     assert df.attrs["bron"]["md5"] == MD5
 
 
+def test_metadata_modified_van_het_pakket_staat_naast_de_bestandsdatum(monkeypatch):
+    """gediplomeerde-mbo-studenten (#1593): last_modified bleef op het bestand van een jaar eerder staan; het pakket
+    weet wanneer DUO de dataset het laatst wijzigde."""
+    pakket = {**_pakket(last_modified="2025-02-05T11:58:10", hash=MD5), "metadata_modified": "2026-02-02T09:48:33"}
+    monkeypatch.setattr(duo, "_ckan", lambda endpoint, **p: pakket)
+    (res,) = duo.resources("gediplomeerde-mbo-studenten")
+    assert (res["last_modified"], res["metadata_modified"]) == ("2025-02-05T11:58:10", "2026-02-02T09:48:33")
+
+    bron = _laad(monkeypatch, pakket, {}).attrs["bron"]
+    assert (bron["last_modified"], bron["metadata_modified"]) == ("2025-02-05T11:58:10", "2026-02-02T09:48:33")
+
+
+def test_zonder_metadata_modified_is_het_none(monkeypatch):
+    monkeypatch.setattr(duo, "_ckan", lambda endpoint, **p: _pakket(last_modified=None, hash=""))
+    (res,) = duo.resources("p01hoinges")
+    assert res["metadata_modified"] is None
+
+
 @pytest.mark.skipif(not os.environ.get("RIODATA_LIVE"), reason="live DUO-test: zet RIODATA_LIVE=1")
 def test_live_hash_van_duo_is_de_md5_van_het_bestand():
     pytest.importorskip("pandas")

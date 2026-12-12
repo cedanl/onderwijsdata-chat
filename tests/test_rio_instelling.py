@@ -7,6 +7,7 @@ vestigingen). De route ligt nu vast; deze tests draaien op een nagebootst RIO, z
 
 import json
 import random
+import re
 from datetime import date
 
 import httpx
@@ -571,3 +572,110 @@ def test_de_plaats_is_het_deel_na_de_laatste_puntkomma_en_zonder_puntkomma_staat
     # Geen puntkomma, of niets erachter: geen verzonnen plaats, en zeker niet de hele naam.
     assert per_code["30TX01"] == {"code": "30TX01"}
     assert per_code["30TX02"] == {"code": "30TX02"}
+
+
+# --- de plaats van een mbo-vestiging komt uit het formele instellingsadres (#1592) ---
+
+# Albeda op 2026-12-11 (issue #1592): 27 vestigingen, elk "Stichting Albeda", met de plaats alleen in het adres.
+_ALBEDA_PLAATSEN = [
+    *["ROTTERDAM"] * 17,
+    "VLAARDINGEN",
+    "VLAARDINGEN",
+    "SCHIEDAM",
+    "POORTUGAAL",
+    "MAASSLUIS",
+    "RHOON",
+    "NAALDWIJK",
+    "HELLEVOETSLUIS",
+    "SPIJKENISSE",
+    "SOMMELSDIJK",
+]
+
+
+def _met_adres(erkenning: dict, plaats: str) -> dict:
+    """Zoals RIO v3 `erkenningen/<code>` het geeft: het formele instellingsadres staat in `_embedded`."""
+    adres = {"type": "VESTIGINGSADRES", "begindatum": "2000-01-01", "postcode": "3131AA", "plaatsnaam": plaats}
+    return {**erkenning, "_embedded": {"formeelInstellingsadres": adres}}
+
+
+def _albeda() -> tuple[dict, dict]:
+    codes = [f"00GT{i:02d}" for i in range(len(_ALBEDA_PLAATSEN))]
+    # 00GT05 ligt in Vlaardingen, zoals in RIO.
+    volgorde = [*_ALBEDA_PLAATSEN[:5], "VLAARDINGEN", *_ALBEDA_PLAATSEN[5:17], *_ALBEDA_PLAATSEN[18:]]
+    plaatsen = dict(zip(codes, volgorde, strict=True))
+    erkenningen = {
+        "41000": _erkenning("41000", "Stichting Albeda", "BEVOEGD_GEZAG", erkenner="HANDELSREGISTER"),
+        "00GT": _erkenning("00GT", "Albeda", "ERKENDE_ONDERWIJSINSTELLING", wet="WEB"),
+        **{
+            c: _met_adres(_erkenning(c, "Stichting Albeda", "ERKENDE_VESTIGING", wet="WEB"), p)
+            for c, p in plaatsen.items()
+        },
+    }
+    relaties = {
+        "41000": [_relatie("41000", "00GT")],
+        "00GT": [_relatie("41000", "00GT"), *(_relatie("00GT", c) for c in codes)],
+    }
+    return erkenningen, relaties
+
+
+def test_een_mbo_vestiging_zonder_plaats_in_de_naam_krijgt_de_plaats_uit_het_adres(rio):
+    erkenningen, relaties = _albeda()
+    assert len(erkenningen) == 29 and sorted(_ALBEDA_PLAATSEN) == sorted(
+        e["_embedded"]["formeelInstellingsadres"]["plaatsnaam"] for e in erkenningen.values() if "_embedded" in e
+    )
+    nep = rio(erkenningen, relaties)
+    uit = _overzicht("Albeda")
+
+    albeda = next(i for i in uit["instellingen"] if i["code"] == "00GT")
+    per_code = {v["code"]: v.get("plaats") for v in albeda["vestigingen_met_plaats"]}
+    assert albeda["vestigingen"] == 27 and len(per_code) == 27
+    assert per_code["00GT05"] == "Vlaardingen"
+    assert all(per_code.values()), "elke vestiging heeft een plaats"
+    assert set(per_code.values()) == {
+        "Rotterdam",
+        "Vlaardingen",
+        "Schiedam",
+        "Poortugaal",
+        "Maassluis",
+        "Rhoon",
+        "Naaldwijk",
+        "Hellevoetsluis",
+        "Spijkenisse",
+        "Sommelsdijk",
+    }
+    # Geen extra RIO-aanroep: het adres staat al in de erkenning die de telling las.
+    gelezen = [a[0] for a in nep.aanroepen if re.fullmatch(r"erkenningen/00GT\d\d", a[0])]
+    assert sorted(gelezen) == sorted(f"erkenningen/{c}" for c in per_code)
+
+
+def test_de_plaats_uit_de_naam_gaat_voor_het_adres(rio):
+    """Aeres blijft Ede, Dronten, Almere, Wageningen en Nijmegen geven (#1468), ook met een adres in de erkenning."""
+    erkenningen, relaties = _aeres()
+    for code in ("30TX00", "30TX01", "30TX02", "30TX03", "30TX04"):
+        erkenningen[code] = _met_adres(erkenningen[code], "WAGENINGEN" if code == "30TX03" else "EDE")
+    rio(erkenningen, relaties)
+    uit = _overzicht("Aeres Hogeschool")
+
+    aeres = next(i for i in uit["instellingen"] if i["code"] == "30TX")
+    assert [v["plaats"] for v in aeres["vestigingen_met_plaats"]] == [
+        "Ede",
+        "Dronten",
+        "Almere",
+        "Wageningen",
+        "Nijmegen",
+    ]
+
+
+def test_zonder_puntkomma_en_zonder_adres_ontbreekt_de_plaats(rio):
+    erkenningen, relaties = _albeda()
+    erkenningen["00GT01"]["_embedded"] = {}
+    erkenningen["00GT02"]["_embedded"]["formeelInstellingsadres"]["plaatsnaam"] = "  "
+    del erkenningen["00GT03"]["_embedded"]
+    rio(erkenningen, relaties)
+    uit = _overzicht("Albeda")
+
+    per_code = {v["code"]: v for i in uit["instellingen"] for v in i["vestigingen_met_plaats"]}
+    assert per_code["00GT01"] == {"code": "00GT01"}
+    assert per_code["00GT02"] == {"code": "00GT02"}
+    assert per_code["00GT03"] == {"code": "00GT03"}
+    assert per_code["00GT04"] == {"code": "00GT04", "plaats": "Rotterdam"}
