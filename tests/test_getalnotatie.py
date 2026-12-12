@@ -547,3 +547,55 @@ def test_een_aantal_3000_uit_een_datastap_krijgt_nog_de_notatie():
     ]
 
     assert nl_notatie("Er waren 3000 mannen.", stappen=stappen) == "Er waren 3.000 mannen."
+
+
+# --- een studiecode uit de keuzemelding van get_studiekeuze is een code (#1606) ---
+
+
+def _keuzemelding(*studies: tuple[str, str, str, int]) -> str:
+    """De echte keuzemelding van get_studiekeuze bij meer studies (platte tekst, geen JSON)."""
+    treffers = [{"studie": s, "soort_ho": h, "graad": g, "studiecode": c} for s, h, g, c in studies]
+    melding = studiekeuze._een_studie("zoekterm", treffers)
+    assert isinstance(melding, str)
+    return melding
+
+
+def test_een_studiecode_uit_de_keuzemelding_blijft_staan():
+    """'(Associate degree, 80035)' werd '(Associate degree, 80.035)': een code die oogt als een aantal."""
+    melding = _keuzemelding(
+        ("Communicatie", "HBO", "Associate degree", 80035), ("Communicatie", "HBO", "Bachelor", 34404)
+    )
+    stappen = [("get_studiekeuze", melding)]
+
+    assert "studiecode 80035" in melding
+    assert nl_notatie("Bedoel je Communicatie (Associate degree, 80035)?", stappen=stappen) == (
+        "Bedoel je Communicatie (Associate degree, 80035)?"
+    )
+
+
+def test_een_studiecode_na_het_opleidingsniveau_blijft_staan():
+    melding = _keuzemelding(("Geneeskunde", "WO", "Bachelor", 56551), ("Geneeskunde", "WO", "Master", 66551))
+    stappen = [("get_studiekeuze", melding)]
+
+    assert nl_notatie("Geneeskunde (WO Bachelor, 56551) of de master.", stappen=stappen) == (
+        "Geneeskunde (WO Bachelor, 56551) of de master."
+    )
+
+
+def test_een_aantal_gelijk_aan_een_studiecode_uit_een_datastap_krijgt_nog_de_notatie():
+    melding = _keuzemelding(
+        ("Communicatie", "HBO", "Associate degree", 80035), ("Communicatie", "HBO", "Bachelor", 34404)
+    )
+    stappen = [
+        ("get_studiekeuze", melding),
+        ("query_data", json.dumps({"rijen": [{"Sector": "HBO", "Aantal": 80035}]})),
+    ]
+
+    assert nl_notatie("Er waren 80035 studenten.", stappen=stappen) == "Er waren 80.035 studenten."
+
+
+def test_alleen_de_keuzemelding_van_get_studiekeuze_levert_studiecodes():
+    """Geen brede regel over alle tooluitvoer: dezelfde tekst uit een andere tool maakt het getal geen code."""
+    melding = _keuzemelding(("Communicatie", "HBO", "Associate degree", 80035), ("Communicatie", "HBO", "Bachelor", 1))
+
+    assert nl_notatie("Er waren 80035 studenten.", stappen=[("query_data", melding)]) == ("Er waren 80.035 studenten.")
