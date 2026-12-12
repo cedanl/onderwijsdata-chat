@@ -178,7 +178,7 @@ def test_de_bronregel_van_gediplomeerde_mbo_noemt_geen_versie_voor_de_publicatie
     regel = figuurbron.figuurbron(key)
     assert regel is not None
     assert "versie van 02-02-2026" in regel["tekst"]
-    assert "2025" not in _meta(key).peilmoment  # geen versiedatum vóór 28-01-2026
+    assert _meta(key).peilmoment == "versie van 02-02-2026"  # geen versiedatum vóór 28-01-2026
 
 
 def test_het_bronblok_van_een_dashboard_volgt_dezelfde_regel(monkeypatch):
