@@ -181,6 +181,8 @@ def column_definitions(columns: list[str], dataset_id: str | None = None) -> dic
     }
 
 CKAN_BASE = "https://onderwijsdata.duo.nl/api/3/action"
+# Zo lang wacht één CKAN-aanroep; de bronstatus van de chat wacht niet korter.
+CKAN_TIMEOUT_S = 30
 _PAGINA = 100  # package_search-rijen per vraag; CKAN staat tot 1000 toe
 PORTAL_BASE = "https://onderwijsdata.duo.nl"
 
@@ -451,7 +453,7 @@ def _alle_pakketten(**params) -> list[dict]:
 
 
 def _ckan(endpoint: str, **params) -> dict:
-    r = httpx.get(f"{CKAN_BASE}/{endpoint}", params=params, timeout=30)
+    r = httpx.get(f"{CKAN_BASE}/{endpoint}", params=params, timeout=CKAN_TIMEOUT_S)
     r.raise_for_status()
     body = r.json()
     if not body.get("success"):

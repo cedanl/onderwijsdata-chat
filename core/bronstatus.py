@@ -6,7 +6,9 @@ bewaart de uitkomst in het geheugen. `niet_live()` geeft alleen de bronnen die n
 die aan de frontend, die bij een lege lijst niets laat zien.
 
 Een lichte probe, geen ijkwaarden: dat blijft `scripts/bronping.py`. Een bron telt als live bij een antwoord onder de 400;
-een 404 of 410 (RIO v2 gaf op 19-10 HTTP 410 op elke aanroep) is dus niet live. Een mislukte probe wordt direct één keer
+een 404 of 410 (RIO v2 gaf op 19-10 HTTP 410 op elke aanroep) is dus niet live. De probe wacht per bron zo lang als haar
+tool op één aanroep wacht, met `MAX_TIMEOUT_S` als bovengrens (#1668): data.overheid.nl gaf op 11-12 200 in 5-9 s, de
+UWV-tool wacht 15 s, en een vaste grens van 5 s meldde UWV dus vals als niet bereikbaar. Een mislukte probe wordt direct één keer
 herhaald; pas als ook die mislukt, staat de bron als niet live. Het meldt niets over de oorzaak: alleen dat de bron niet
 antwoordt, nooit een URL of foutklasse (#1053).
 
@@ -23,17 +25,28 @@ from datetime import datetime
 
 import httpx
 from onderwijsbronnen.cbs.client import BASE_API as CBS_API
+from onderwijsbronnen.cbs.client import TIMEOUT_S as CBS_TIMEOUT_S
 from onderwijsbronnen.duo import CKAN_BASE as DUO_CKAN
+from onderwijsbronnen.duo import CKAN_TIMEOUT_S as DUO_TIMEOUT_S
 from onderwijsbronnen.rio.client import BASE_URL as RIO_API
+from onderwijsbronnen.rio.client import TIMEOUT_S as RIO_TIMEOUT_S
+from onderwijsbronnen.roa import DATAVERSE_BASE as ROA_API
+from onderwijsbronnen.skdb.export import API as SKDB_API
 from onderwijsbronnen.uwv import CKAN_BASE as UWV_CKAN
+from onderwijsbronnen.uwv import CKAN_TIMEOUT_S as UWV_TIMEOUT_S
 
-from core import actualiteit
+from core import actualiteit, config
 from core.logging_util import foutkenmerk
 
 logger = logging.getLogger(__name__)
 
-# Het antwoord van een probe mag niet langer duren dan dit; een hangende bron is niet live.
+# Het antwoord van een probe mag niet langer duren dan dit, tenzij de bron een eigen `timeout_s` heeft; een hangende
+# bron is niet live.
 TIMEOUT_S = 5.0
+# De langste eigen time-out van een probe. De inspectie-, ROA- en SKDB-tools wachten 60-180 s, maar dat is op een download
+# van megabytes; op een kleine probe-aanroep is 30 s ruim. Twee pogingen en de pauze passen zo in het standaardinterval
+# van 120 s, en een ronde blijft kort genoeg om een uitval op tijd te melden (#1668).
+MAX_TIMEOUT_S = 30.0
 # Tussen een mislukte probe en de herpoging, zodat één haperende verbinding niet meteen telt.
 HERPOGING_PAUZE_S = 2.0
 # De inspectie heeft geen API; haar basispagina (tools/inspectie.py leest de ods-bestanden daarvandaan) is de probe.
@@ -46,16 +59,27 @@ class Bron:
     label: str
     url: str
     params: dict | None = None
+    timeout_s: float = TIMEOUT_S  # zo lang als de tool van de bron op één aanroep wacht, hooguit MAX_TIMEOUT_S
+    met_sleutel: bool = False  # alleen proberen met STUDIEKEUZEDATABASE_API_KEY, en dan met die sleutel als bearer
+
+
+def _actief(bron: Bron) -> bool:
+    """Wordt de bron nu bewaakt? Een bron met sleutel alleen als de sleutel er is; bij elke ronde opnieuw gelezen."""
+    return not bron.met_sleutel or bool(config.STUDIEKEUZEDATABASE_API_KEY)
 
 
 # De bronnen waarvoor de chat live aanroept. De basis-URL's komen uit de bronpakketten; geen tweede lijst per bron.
-# Een stabiele, goedkope aanroep per bron: de tabelinfo van één CBS-tabel, CKAN's status_show, één RIO-erkenning.
+# Een stabiele, goedkope aanroep per bron: de tabelinfo van één CBS-tabel, CKAN's status_show, één RIO-erkenning, de
+# versie van DataverseNL (waar ROA publiceert) en de openbare OpenAPI-spec van de Studiekeuzedatabase (#1669). De
+# Studiekeuzedatabase alleen met sleutel: zonder sleutel heeft de chat die bron niet en blijft ze "onbekend".
 BRONNEN = (
-    Bron("cbs", "CBS", f"{CBS_API}/85423NED/TableInfos"),
-    Bron("duo", "DUO", f"{DUO_CKAN}/status_show"),
-    Bron("rio", "RIO", f"{RIO_API}/erkenningen", {"pageSize": 1}),
-    Bron("uwv", "UWV", f"{UWV_CKAN}/status_show"),
-    Bron("inspectie", "Onderwijsinspectie", INSPECTIE_URL),
+    Bron("cbs", "CBS", f"{CBS_API}/85423NED/TableInfos", timeout_s=CBS_TIMEOUT_S),
+    Bron("duo", "DUO", f"{DUO_CKAN}/status_show", timeout_s=DUO_TIMEOUT_S),
+    Bron("rio", "RIO", f"{RIO_API}/erkenningen", {"pageSize": 1}, timeout_s=RIO_TIMEOUT_S),
+    Bron("uwv", "UWV", f"{UWV_CKAN}/status_show", timeout_s=UWV_TIMEOUT_S),
+    Bron("roa", "ROA", f"{ROA_API}/info/version", timeout_s=MAX_TIMEOUT_S),
+    Bron("skdb", "Studiekeuzedatabase", f"{SKDB_API}/openapi.json", timeout_s=MAX_TIMEOUT_S, met_sleutel=True),
+    Bron("inspectie", "Onderwijsinspectie", INSPECTIE_URL, timeout_s=MAX_TIMEOUT_S),
 )
 
 
@@ -68,9 +92,18 @@ class _Stand:
 _stand: dict[str, _Stand] = {}
 
 
+def _kop(bron: Bron) -> dict[str, str] | None:
+    """De bearer-kop voor een bron met sleutel. Alleen in de kop: nooit in de URL, een log of een melding."""
+    if not bron.met_sleutel:
+        return None
+    return {"Authorization": f"Bearer {config.STUDIEKEUZEDATABASE_API_KEY}"}
+
+
 async def _antwoordt(client: httpx.AsyncClient, bron: Bron) -> bool:
     try:
-        antwoord = await client.get(bron.url, params=bron.params)
+        antwoord = await client.get(
+            bron.url, params=bron.params, headers=_kop(bron), timeout=min(bron.timeout_s, MAX_TIMEOUT_S)
+        )
     except httpx.HTTPError:
         return False
     return antwoord.status_code < 400
@@ -96,9 +129,15 @@ def _bewaar(bron: Bron, live: bool) -> None:
 
 
 async def controleer(client: httpx.AsyncClient) -> None:
-    """Eén ronde: elke bron tegelijk, met één herpoging per mislukte probe."""
-    uitkomsten = await asyncio.gather(*(_live(client, bron) for bron in BRONNEN))
-    for bron, live in zip(BRONNEN, uitkomsten, strict=True):
+    """Eén ronde: elke bewaakte bron tegelijk, met één herpoging per mislukte probe.
+
+    Een bron die niet (meer) bewaakt wordt, verliest haar stand: ze is dan onbekend, niet bereikbaar of niet."""
+    bronnen = [bron for bron in BRONNEN if _actief(bron)]
+    for bron in BRONNEN:
+        if not _actief(bron):
+            _stand.pop(bron.naam, None)
+    uitkomsten = await asyncio.gather(*(_live(client, bron) for bron in bronnen))
+    for bron, live in zip(bronnen, uitkomsten, strict=True):
         _bewaar(bron, live)
 
 

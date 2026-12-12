@@ -19,6 +19,8 @@ from ._filtercontract import filtercontract
 
 BASE_URL = "https://lod.onderwijsregistratie.nl/api/rio/v3"
 PAGE_SIZE = 100  # API maximum
+# Zo lang wacht één aanroep van de API; de bronstatus van de chat wacht niet korter.
+TIMEOUT_S = 30
 
 
 def _extract(response: dict) -> tuple[list, str | None]:
@@ -46,7 +48,7 @@ def zonder_lijstendpoint(resource: str) -> str | None:
 
 def get(resource: str, id: str, **params) -> dict:
     """Haal één resource op via ID."""
-    r = httpx.get(f"{BASE_URL}/{resource}/{id}", params=params, timeout=30)
+    r = httpx.get(f"{BASE_URL}/{resource}/{id}", params=params, timeout=TIMEOUT_S)
     r.raise_for_status()
     return r.json()
 
@@ -73,7 +75,7 @@ def fetch(resource: str, **params) -> list:
         # Geef params alleen mee als ze niet leeg zijn —
         # httpx overschrijft anders de query-string in de URL
         kwargs = {"params": query} if query else {}
-        r = httpx.get(url, timeout=30, **kwargs)
+        r = httpx.get(url, timeout=TIMEOUT_S, **kwargs)
         r.raise_for_status()
         data = r.json()
 
@@ -102,7 +104,7 @@ def link(href: str) -> dict:
     """
     if not href.startswith(f"{BASE_URL}/"):
         raise ValueError(f"RIO-link buiten {BASE_URL}: {href[:80]}")
-    r = httpx.get(href, timeout=30)
+    r = httpx.get(href, timeout=TIMEOUT_S)
     r.raise_for_status()
     return r.json()
 
@@ -119,7 +121,7 @@ def related(resource: str, id: str, sub: str, **params) -> list:
     query: dict | None = params
     results: list = []
     while url:
-        r = httpx.get(url, timeout=30, **({"params": query} if query else {}))
+        r = httpx.get(url, timeout=TIMEOUT_S, **({"params": query} if query else {}))
         r.raise_for_status()
         data = r.json()
         if "_embedded" not in data:

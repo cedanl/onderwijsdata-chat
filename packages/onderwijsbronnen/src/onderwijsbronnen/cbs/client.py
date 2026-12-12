@@ -4,12 +4,14 @@ import httpx
 
 BASE_API  = "https://opendata.cbs.nl/ODataApi/OData"
 BASE_FEED = "https://opendata.cbs.nl/ODataFeed/OData"
+# Zo lang wacht een gewone API-aanroep (`get`); de bronstatus van de chat wacht niet korter.
+TIMEOUT_S = 30
 
 
 def get(dataset_id: str, endpoint: str, **params):
     params.setdefault("$format", "json")
     url = f"{BASE_API}/{dataset_id}/{endpoint}"
-    r = httpx.get(url, params=params, timeout=30)
+    r = httpx.get(url, params=params, timeout=TIMEOUT_S)
     r.raise_for_status()
     return r.json()["value"]
 

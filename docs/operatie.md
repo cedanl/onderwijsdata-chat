@@ -158,14 +158,20 @@ Korter onderbreken kan met een snellere start of een kleinere pod. Zonder onderb
 
 ### Bronstatus in de app
 
-De app meet vanuit de pod of de bronnen waarvoor de chat live aanroept nu antwoorden: CBS, DUO, RIO, UWV en de
-inspectie (`core/bronstatus.py`, elke `BRONSTATUS_INTERVAL_S` seconden, standaard 120). Antwoordt een bron niet, dan
-staat er bij het openen van de app (en bij herverbinden) een melding boven de pagina; antwoorden alle bronnen, dan staat
-er niets.
+De app meet vanuit de pod of de bronnen waarvoor de chat live aanroept nu antwoorden: CBS, DUO, RIO, UWV, ROA (de
+API van DataverseNL), de Studiekeuzedatabase en de inspectie (`core/bronstatus.py`, elke `BRONSTATUS_INTERVAL_S`
+seconden, standaard 120). De Studiekeuzedatabase alleen als `STUDIEKEUZEDATABASE_API_KEY` staat (test en playground):
+de probe stuurt die sleutel als bearer-kop mee, nooit in een URL, log of melding; zonder sleutel wordt ze niet geprobeerd
+en staat ze op `/bronnen` niet. Antwoordt een bron niet, dan staat er bij het openen van de app (en bij herverbinden)
+een melding boven de pagina; antwoorden alle bronnen, dan staat er niets.
 
-- **Wat telt als live:** een antwoord onder de 400 binnen 5 seconden. Een mislukte probe wordt direct één keer
-  herhaald; pas als ook die mislukt, staat de bron als niet live. Een 404 of 410 telt dus niet als live (RIO v2 gaf op
-  19-10 HTTP 410).
+- **Wat telt als live:** een antwoord onder de 400 binnen de time-out van de tool van die bron: 30 seconden voor CBS,
+  DUO en RIO, 15 voor UWV, en 30 als bovengrens voor ROA, de Studiekeuzedatabase en de inspectie (hun tools wachten
+  langer, maar op een download van megabytes, niet op een kleine aanroep). Een trage bron die binnen die grens antwoordt,
+  is dus live en krijgt geen melding: de tool haalt haar data dan ook binnen (#1668; tot 12-2026 gold 5 seconden voor
+  elke bron, en wisselde UWV bij antwoorden van 5-9 s tussen live en "niet bereikbaar"). Een mislukte probe wordt direct
+  één keer herhaald; pas als ook die mislukt, staat de bron als niet live. Een 404 of 410 telt dus niet als live (RIO v2
+  gaf op 19-10 HTTP 410). Twee pogingen van 30 s passen in het interval; een ronde wacht op de traagste bron.
 - **Eindpunt:** `GET /api/bronstatus` (openbaar) geeft `{"niet_live": [...]}`, per bron `bron`, `naam`, `tekst` en
   `laatst_live`. Nooit een URL of foutklasse.
 - **Per pod en per omgeving:** elke pod meet zelf wat hij ziet, dus een omgeving kan een andere uitkomst geven dan
