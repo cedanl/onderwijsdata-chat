@@ -387,6 +387,7 @@ def _roa_laadregels(args: dict) -> list[str]:
     die keuze staat als commentaar, de rijen van beide staan in `df`.
     """
     regio = args.get("regio") or "Nederland"
+    sleutel = arbeidsmarkt.roa_naamsleutel(regio)
     niveau = arbeidsmarkt.ROA_AGGREGATIE["niveau"]
     if sector := args.get("sector"):
         # Dezelfde laag als de tool: voor het mbo ook een subsector of opleidingstype (#1500).
@@ -401,7 +402,9 @@ def _roa_laadregels(args: dict) -> list[str]:
         "",
         f"# ROA AIS 2030, editie {bestand.editie}: het bestand dat de app laadt.",
         f'df = roa.load("ais2030", {_lit(bestand.resource)})',
-        f'df = df[df["regionaam"].str.lower().isin([{_lit(regio.lower())}, "nederland", "provincie " + {_lit(regio.lower())}])]',
+        # De regio ongeacht hoofdletters, koppeltekens en spaties, zoals de app hem zoekt (#1615).
+        r'regio = df["regionaam"].str.casefold().str.replace(r"[-_\u2010\u2013]", " ", regex=True).str.split().str.join(" ")',
+        f'df = df[regio.isin([{_lit(sleutel)}, "nederland", "provincie " + {_lit(sleutel)}])]',
     ]
     if onderdeel := args.get("onderdeel"):
         regels += _roa_ho_regels(onderdeel)

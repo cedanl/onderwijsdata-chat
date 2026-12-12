@@ -5,6 +5,9 @@ Herkenning: hoeveel of aantal, met studenten, lerenden, leerlingen, deelnemers, 
 voor dit profiel, dat daarom het laatste is. Het profiel nam de afbakeningsvraag van "Hoeveel studenten?" over (#932, #1021, #1049): geen formulier bij
 een waarom-vraag of een genoemde dataset, en de onderwijsvraag valt weg bij een sector, studierichting, gebied,
 eigennaam of instelling in de vraag, of een instelling of sector in het profiel van de gebruiker (`afbakening.py`).
+Een vraag naar het NSE-oordeel, de tevredenheid of de doorstroom naar jaar 2 ("hoeveel gaan er door naar het tweede
+jaar?") herkent het niet (#1603): die beantwoordt de Studiekeuzedatabase per opleiding, met één jaar en dus zonder trend
+(`bepaald.STUDIEKEUZE`).
 
 Wat de opties betekenen, volgt uit wat de app kan laden (tools/maten.py):
 
@@ -37,7 +40,7 @@ from __future__ import annotations
 import re
 
 from .afbakening import afgebakend
-from .bepaald import HO, MBO, leerweg, periode, regio, sector
+from .bepaald import HO, MBO, leerweg, periode, regio, sector, studiekeuze_gevraagd
 from .motor import Context, Dimensie, Profiel
 from .opties import PERIODE, regio_van_studenten
 
@@ -54,7 +57,9 @@ PER_SECTOR = "Per sector: mbo, hbo en wo naast elkaar"
 
 
 def _herkent(ctx: Context) -> bool:
-    return bool(_TELLING.search(ctx.vraag) and _PERSONEN.search(ctx.vraag))
+    """Een telling van personen; niet als de vraag het NSE-oordeel, de tevredenheid of de doorstroom naar jaar 2 vraagt
+    (#1603): dat geeft de Studiekeuzedatabase per opleiding, met één jaar, dus zonder de vragen van dit profiel."""
+    return bool(_TELLING.search(ctx.vraag) and _PERSONEN.search(ctx.vraag)) and not studiekeuze_gevraagd(ctx)
 
 
 def _onderwijs(ctx: Context) -> str | None:

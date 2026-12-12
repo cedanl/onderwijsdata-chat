@@ -1,5 +1,8 @@
 """Het profiel diploma's en rendement (#1308): kaal, half gevuld en volledig."""
 
+import re
+from pathlib import Path
+
 import pytest
 
 from agent.telprofielen import diplomas as profielmodule
@@ -15,7 +18,15 @@ from agent.telprofielen.diplomas import (
     RENDEMENT_MBO,
 )
 from agent.vaste_vragen import vaste_vragen
-from tests.telprofiel_hulp import controleer_profiel, controleer_vaste_regels, profielnaam, sleutels, zet_register
+from tests.telprofiel_hulp import (
+    MBO4_SCHRIJFWIJZEN,
+    aanbevolen,
+    controleer_profiel,
+    controleer_vaste_regels,
+    profielnaam,
+    sleutels,
+    zet_register,
+)
 
 
 @pytest.fixture(autouse=True)
@@ -207,3 +218,44 @@ def test_studeerden_af_vraagt_geen_personen_of_inschrijvingen():
 @pytest.mark.parametrize("vraag", ["Wat is het studiesucces van onze instelling?", "Hoeveel studenten slagen bij ons?"])
 def test_studiesucces_en_slagen_blijven_diplomas(vraag):
     assert profielnaam(vraag) == "diplomas"
+
+
+# ── Elke schrijfwijze van een mbo-niveau is het mbo en legt het niveau vast (#1609) ──
+# Live: "Hoeveel mbo-4 gediplomeerden Horeca…" kreeg "Welk mbo-niveau? Alle niveaus samen*", "Hoeveel mbo4
+# gediplomeerden Horeca…" kreeg "Diploma's in welk onderwijs? Hoger onderwijs (hbo en wo)*".
+
+_HORECA = "Hoeveel {} gediplomeerden Horeca waren er?"
+
+
+@pytest.mark.parametrize("niveau", MBO4_SCHRIJFWIJZEN)
+def test_elke_schrijfwijze_van_mbo_4_geeft_dezelfde_vragen_als_mbo_4(niveau):
+    vraag = _HORECA.format(niveau)
+    assert profielnaam(vraag) == "diplomas"
+    assert aanbevolen(vraag) == aanbevolen(_HORECA.format("mbo 4"))
+    assert not {"sector", "niveau"} & set(sleutels(vraag))
+
+
+@pytest.mark.parametrize("niveau", ["mbo-4", "mbo4"])
+def test_geen_aanbeveling_voor_hoger_onderwijs_of_alle_niveaus_bij_mbo4(niveau):
+    gekozen = {label for _, labels in aanbevolen(_HORECA.format(niveau)) for label in labels}
+    assert not gekozen & {HO, "Alle niveaus samen"}
+
+
+def test_mbo4_is_een_mbo_woord_voor_de_sector():
+    """`_WOORD_MBO` (bepaald.py) telt "mbo4" mee: zonder dat werd het hoger onderwijs aanbevolen."""
+    kaarten = profielvragen("Wat is het rendement van mbo4 Horeca?", {}) or []
+    assert "sector" not in [k.slot for k in kaarten]
+    assert "diploma_mbo" in [k.slot for k in kaarten]
+
+
+def test_een_procent_achter_niveau_is_geen_mbo_niveau():
+    assert "niveau" in sleutels("Hoeveel gediplomeerden in het mbo? Ligt het niveau 4% hoger?")
+
+
+def test_er_is_een_gedeelde_regex_voor_het_mbo_niveau():
+    """Prognose, diploma's en uitval lezen het mbo-niveau uit `bepaald.MBO_NIVEAU`, niet uit een eigen variant."""
+    map_ = Path(profielmodule.__file__).parent
+    for naam in ("prognose.py", "diplomas.py", "uitval.py"):
+        bron = (map_ / naam).read_text(encoding="utf-8")
+        assert not re.search(r"mbo \?\[", bron), naam
+        assert "MBO_NIVEAU" in bron, naam

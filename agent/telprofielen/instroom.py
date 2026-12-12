@@ -39,7 +39,7 @@ from __future__ import annotations
 
 import re
 
-from .bepaald import HO, MBO, instellingtypen, nooit_bepaald, periode, regio, sector
+from .bepaald import HO, MBO, instellingtypen, nooit_bepaald, periode, regio, sector, studiekeuze_gevraagd
 from .diplomas import MBO_MAAT
 from .motor import Context, Dimensie, Profiel
 from .opties import PERIODE
@@ -72,8 +72,14 @@ BRONNEN = ("p02ho1ejrs", "85422NED", "85569NED", "instromende-mbo-studenten")
 def _herkent(ctx: Context) -> bool:
     """De eerstejaars in de mbo-maat "diploma's na 3 jaar per eerstejaars" zijn de noemer van een rendement, geen
     instroom (#1465): zonder die maat leest dit profiel de rest van de vraag. Een ROA-begrip maakt van de instroom die
-    van schoolverlaters op de arbeidsmarkt (#1608): dan wijkt dit profiel voor de prognose."""
-    return bool(_INSTROOM.search(MBO_MAAT.sub(" ", ctx.vraag))) and not roa_gevraagd(ctx.vraag)
+    van schoolverlaters op de arbeidsmarkt (#1608): dan wijkt dit profiel voor de prognose. De doorstroom van
+    eerstejaars naar jaar 2 of hun oordeel geeft de Studiekeuzedatabase per opleiding, één jaar en dus zonder trend
+    (#1603): dan legt dit profiel niets voor."""
+    return (
+        bool(_INSTROOM.search(MBO_MAAT.sub(" ", ctx.vraag)))
+        and not roa_gevraagd(ctx.vraag)
+        and not studiekeuze_gevraagd(ctx)
+    )
 
 
 def _fase_genoemd(ctx: Context) -> str | None:

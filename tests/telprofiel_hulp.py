@@ -7,7 +7,7 @@ aanbevolen, geen dubbele labels, en twee aanroepen geven woordelijk hetzelfde.
 from agent import formulier
 from agent import scopevraag as module
 from agent.scopevraag import Kaart
-from agent.telprofielen import kies
+from agent.telprofielen import kies, profielvragen
 from agent.telprofielen.motor import MAX_ZICHTBAAR, Context, Profiel
 from agent.vaste_vragen import vaste_vragen
 from tools import instelling
@@ -26,6 +26,17 @@ def zet_register(monkeypatch) -> None:
 
 def sleutels(vraag: str, settings: dict | None = None) -> list[str]:
     return [k.slot for k in vaste_vragen(vraag, settings)]
+
+
+def aanbevolen(vraag: str, settings: dict | None = None) -> list[tuple[str, list[str]]]:
+    """Per formuliervraag van `profielvragen` de sleutel en de aanbevolen optie(s)."""
+    return [
+        (k.slot, [o["label"] for o in k.opties if o.get("aanbevolen")]) for k in profielvragen(vraag, settings) or []
+    ]
+
+
+# De schrijfwijzen van mbo-niveau 4 (#1609): elk moet hetzelfde formulier geven als "mbo 4".
+MBO4_SCHRIJFWIJZEN = ("mbo-4", "mbo4", "Mbo4", "mbo-niveau 4", "mbo 4")
 
 
 def profielnaam(vraag: str) -> str | None:

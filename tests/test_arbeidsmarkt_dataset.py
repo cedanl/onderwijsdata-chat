@@ -261,7 +261,8 @@ def test_snippet_laadt_de_tabel_zonder_store(bronnen):
     assert 'df = df.rename(columns={"AANTAL": "VACATURES"})' in regels_uwv
     assert "from onderwijsbronnen import roa" in regels_roa
     assert 'df = df[df["detailniveau"] == "Mbo4 - techniek en ict"]' in regels_roa
-    assert any("midden-utrecht" in r for r in regels_roa)
+    # De regio als sleutel zonder hoofdletters en koppeltekens, zoals de app hem zoekt (#1615).
+    assert any('regio.isin(["midden utrecht", "nederland"' in r for r in regels_roa)
 
 
 def test_manifest_en_bronregel_noemen_het_peilmoment(bronnen):

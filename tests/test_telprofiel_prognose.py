@@ -5,7 +5,15 @@ import pytest
 from agent.telprofielen import prognose as profielmodule
 from agent.telprofielen.prognose import PROGNOSE, PROGNOSE_2030, SCHOOLVERLATERS
 from agent.vaste_vragen import vaste_vragen
-from tests.telprofiel_hulp import controleer_profiel, controleer_vaste_regels, profielnaam, sleutels, zet_register
+from tests.telprofiel_hulp import (
+    MBO4_SCHRIJFWIJZEN,
+    aanbevolen,
+    controleer_profiel,
+    controleer_vaste_regels,
+    profielnaam,
+    sleutels,
+    zet_register,
+)
 
 
 @pytest.fixture(autouse=True)
@@ -182,3 +190,22 @@ def test_de_verwachte_instroom_van_schoolverlaters_is_de_prognose_en_niet_de_sis
 )
 def test_een_gewone_instroom_of_diplomavraag_houdt_haar_profiel(vraag, profiel):
     assert profielnaam(vraag) == profiel
+
+
+# ── Elke schrijfwijze van een mbo-niveau legt de indeling vast (#1609) ─────────
+# Live: "…voor mbo-4 Verzorgende IG…" kreeg "Per opleidingsniveau of per sector?"; "mbo 4" en "mbo4" niet.
+
+_VERZORGENDE = "Wat is het arbeidsmarktperspectief tot 2030 voor {} Verzorgende IG in de regio Rijnmond?"
+
+
+@pytest.mark.parametrize("niveau", MBO4_SCHRIJFWIJZEN)
+def test_elke_schrijfwijze_van_mbo_4_geeft_dezelfde_vragen_als_mbo_4(niveau):
+    vraag = _VERZORGENDE.format(niveau)
+    assert profielnaam(vraag) == "prognose"
+    assert aanbevolen(vraag) == aanbevolen(_VERZORGENDE.format("mbo 4"))
+    assert "indeling" not in sleutels(vraag)
+
+
+@pytest.mark.parametrize("niveau", ["mbo-3", "Mbo3", "mbo-niveau 2"])
+def test_een_ander_mbo_niveau_in_elke_schrijfwijze_legt_de_indeling_vast(niveau):
+    assert "indeling" not in sleutels(f"Wat is de baankans voor {niveau} Pedagogisch werk?")

@@ -196,7 +196,8 @@ def test_roa_regio_zonder_cijfers_voor_de_sector_valt_terug_op_landelijk(bronnen
     assert uit["herkomst"]["prognose_tot_2030"] == "Nederland"
 
 
-@pytest.mark.parametrize("regio", ["Atlantis", "Utrech", "Midden Utrecht"])
+# "Midden Utrecht" is sinds #1615 wel Midden-Utrecht: koppeltekens tellen niet (tests/test_roa_namen.py).
+@pytest.mark.parametrize("regio", ["Atlantis", "Utrech", "Utrecht Midden"])
 def test_roa_onbekende_regio_noemt_de_geldige_en_raadt_niet(bronnen, regio):
     uit = get_roa_benchmark(regio=regio)
 
