@@ -296,8 +296,9 @@ def test_zonder_sleutel_wordt_de_studiekeuzedatabase_niet_geprobeerd(monkeypatch
 
 
 def test_met_sleutel_wordt_de_studiekeuzedatabase_met_bearer_geprobeerd(monkeypatch):
-    from core import config
     from onderwijsbronnen.skdb.export import API
+
+    from core import config
 
     monkeypatch.setattr(config, "STUDIEKEUZEDATABASE_API_KEY", "geheime-proefsleutel")
     gezien: list[httpx.Request] = []
