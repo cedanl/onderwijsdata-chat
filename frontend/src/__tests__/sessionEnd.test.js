@@ -100,9 +100,21 @@ describe('refreshAuthToken', () => {
     expect(ended).toHaveBeenCalledTimes(1)
   })
 
-  it.each([404, 500])('keeps the token on %i', async (status) => {
-    vi.stubGlobal('fetch', vi.fn(async () => response(status)))
+  it('keeps the token on 404 and has nothing to retry (no OIDC)', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => response(404)))
     expect(await refreshAuthToken('tok')).toBeNull()
+    expect(localStorage.getItem(STORAGE_TOKEN)).toBe('tok')
+    expect(ended).not.toHaveBeenCalled()
+  })
+
+  // #1666: a passing failure asks for another try instead of giving up the session.
+  it.each([
+    ['500', async () => response(500)],
+    ['503', async () => response(503)],
+    ['a network error', async () => { throw new TypeError('Failed to fetch') }],
+  ])('keeps the token and asks for a retry on %s', async (_, answer) => {
+    vi.stubGlobal('fetch', vi.fn(answer))
+    expect(await refreshAuthToken('tok')).toEqual({ retry: true })
     expect(localStorage.getItem(STORAGE_TOKEN)).toBe('tok')
     expect(ended).not.toHaveBeenCalled()
   })

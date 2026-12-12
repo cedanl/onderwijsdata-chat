@@ -11,7 +11,7 @@ import ZoekPalet from './components/ZoekPalet'
 import { useZoekSneltoets } from './hooks/useZoekSneltoets'
 import { rondAfVoorUitloggen, wachtOpOpslag } from './gesprekOpslag'
 import { verstuurWachtrij } from './verwijderWachtrij'
-import { fetchAuthStatus, getToken, clearToken, onSessionEnded, consumeTokenFromUrl, getStoredUserInfo, fetchUserInfo, bewaardeSessieNaam, refreshAuthToken, tokenExpiresAt, logout } from './auth'
+import { fetchAuthStatus, getToken, clearToken, onSessionEnded, consumeTokenFromUrl, getStoredUserInfo, fetchUserInfo, bewaardeSessieNaam, startTokenRefresh, stopTokenRefresh, logout } from './auth'
 import { zetTermijnen } from './termijnen'
 import { zetBronnenLijst } from './bronnenLijst'
 import { matchKnownInstelling, instellingType } from './instellingenMatch'
@@ -50,20 +50,6 @@ export default function App() {
       </RunBewaking>
     </BrowserRouter>
   )
-}
-
-let _tokenRefreshTimer = null
-
-function startTokenRefreshTimer(token) {
-  const expiresAt = tokenExpiresAt(token)
-  if (!expiresAt || expiresAt <= Date.now()) return
-  // Refresh 5 minutes before expiration
-  const refreshIn = Math.max(60000, expiresAt - Date.now() - 5 * 60 * 1000)
-  if (_tokenRefreshTimer) clearTimeout(_tokenRefreshTimer)
-  _tokenRefreshTimer = setTimeout(async () => {
-    const result = await refreshAuthToken(token)
-    if (result) startTokenRefreshTimer(result.newToken)
-  }, refreshIn)
 }
 
 function AppShell() {
@@ -105,7 +91,7 @@ function AppShell() {
 
   // Logout and a session the server ended (#480) leave the same state behind.
   const resetSession = useCallback(() => {
-    if (_tokenRefreshTimer) clearTimeout(_tokenRefreshTimer)
+    stopTokenRefresh()
     clearLocalSessionData()
     wisPwaCaches()
     // The profile belongs to whoever logged out; on a shared device the next person starts fresh.
@@ -146,15 +132,15 @@ function AppShell() {
 
         // Fetch user info from server (bestaat alleen met OIDC ingesteld)
         // Zonder OIDC (alleen wachtwoordlogin of geen login) geeft het endpoint 404 en valt dit terug op localStorage.
-        // Met OIDC aan werkt het ook voor een token uit de wachtwoordlogin: dan start ook hier de verversing.
+        // De verversing start voor elk bewaard token, ook als de gebruikersinfo even faalde (#1666): met OIDC aan
+        // vernieuwt /api/auth/refresh ook een token uit de wachtwoordlogin, zonder OIDC stopt ze stil op de 404.
         try {
           const userInfo = await fetchUserInfo(token)
           if (!getToken()) return  // The server refused the token: the session has ended
+          startTokenRefresh(token)
           if (userInfo) {
             setUserInfo(userInfo)
             setUser(userInfo.name || userInfo.username)
-            // Start token refresh timer (refresh 5 min before expiration)
-            startTokenRefreshTimer(token)
           } else {
             // Geen OIDC ingesteld (het endpoint bestaat niet) of de server faalde
             // Fallback to localStorage if available
@@ -248,6 +234,8 @@ function AppShell() {
     setSessionExpired(false)
     setGegevensVerwijderd(false)
     setUser(u)
+    // Ook na het wachtwoordformulier, zonder herladen (#1666); zonder OIDC geeft de verversing een 404 en stopt ze stil.
+    startTokenRefresh(getToken())
   }
 
   // De instellingen komen samen uit de dialoog; "Geavanceerd" gaat apart naar de server (met login) of deze browser,
