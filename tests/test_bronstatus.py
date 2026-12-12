@@ -207,3 +207,152 @@ def test_het_eindpunt_vraagt_geen_inlog():
     """De lijst bevat alleen of een openbare bron antwoordt; ook het loginscherm mag hem lezen."""
     resp = LokaleTestClient(server.app).get("/api/bronstatus")
     assert resp.status_code != 401
+
+
+# ── een trage bron (#1668) en de nieuwe bronnen ROA en Studiekeuzedatabase (#1669) ──────────────────────────────
+
+
+UWV = "data.overheid.nl"
+ROA = "dataverse.nl"
+SKDB = "api.skdb.nl"
+
+
+def _vertraagde_client(vertraging_s: dict[str, float], gezien: list | None = None):
+    """Een httpx-client waarvan de bron per host `vertraging_s` seconden 'nodig heeft', zonder echte wachttijd.
+
+    De handler leest de lees-time-out die httpx bij het verzoek meegeeft: is de gemockte vertraging langer, dan komt er
+    een ReadTimeout, zoals bij een echte bron die te traag is; anders een 200."""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if gezien is not None:
+            gezien.append(request)
+        vertraging = vertraging_s.get(request.url.host, 0.0)
+        if vertraging > request.extensions["timeout"]["read"]:
+            raise httpx.ReadTimeout("te traag", request=request)
+        return httpx.Response(200)
+
+    return httpx.AsyncClient(transport=httpx.MockTransport(handler), timeout=bronstatus.TIMEOUT_S)
+
+
+def _controleer_vertraagd(vertraging_s, gezien=None):
+    async def loop():
+        async with _vertraagde_client(vertraging_s, gezien) as client:
+            await bronstatus.controleer(client)
+
+    asyncio.run(loop())
+
+
+def test_een_bron_die_na_6_seconden_antwoordt_is_live():
+    """Op 11-12 gaf data.overheid.nl 200 in 5-9 s en stond UWV als niet bereikbaar, terwijl de tool 15 s wacht (#1668)."""
+    _controleer_vertraagd({UWV: 6.0})
+    assert bronstatus.niet_live() == []
+    assert bronstatus.live("uwv") is True
+
+
+def test_de_probe_wacht_minstens_zo_lang_als_de_tool_van_de_bron():
+    from onderwijsbronnen import duo, uwv
+    from onderwijsbronnen.cbs import client as cbs
+    from onderwijsbronnen.rio import client as rio
+
+    tijd = {b.naam: b.timeout_s for b in bronstatus.BRONNEN}
+    assert tijd["uwv"] >= uwv.CKAN_TIMEOUT_S == 15
+    assert tijd["duo"] >= duo.CKAN_TIMEOUT_S
+    assert tijd["cbs"] >= cbs.TIMEOUT_S
+    assert tijd["rio"] >= rio.TIMEOUT_S
+
+
+def test_een_ronde_duurt_korter_dan_het_interval():
+    """Twee pogingen met de langste time-out en de pauze ertussen passen in het standaardinterval van 120 s."""
+    langste = max(b.timeout_s for b in bronstatus.BRONNEN)
+    assert 2 * langste + bronstatus.HERPOGING_PAUZE_S < 120
+
+
+def test_een_bron_die_langer_dan_haar_time_out_nodig_heeft_is_niet_bereikbaar():
+    _controleer_vertraagd({UWV: 40.0})
+    (melding,) = bronstatus.niet_live()
+    assert melding["bron"] == "uwv"
+    assert "niet bereikbaar" in melding["tekst"]
+
+
+def test_roa_wordt_bewaakt_via_de_api_van_dataversenl():
+    from onderwijsbronnen.roa import DATAVERSE_BASE
+
+    (roa,) = [b for b in bronstatus.BRONNEN if b.naam == "roa"]
+    assert roa.url.startswith(DATAVERSE_BASE)
+    _controleer({ROA: 503})
+    (melding,) = bronstatus.niet_live()
+    assert (melding["bron"], melding["naam"]) == ("roa", "ROA")
+    assert bronstatus.live("roa") is False
+
+
+def test_zonder_sleutel_wordt_de_studiekeuzedatabase_niet_geprobeerd(monkeypatch):
+    from core import config
+
+    monkeypatch.setattr(config, "STUDIEKEUZEDATABASE_API_KEY", None)
+    teller = _controleer({SKDB: 503})
+    assert SKDB not in teller
+    assert bronstatus.live("skdb") is None
+    assert bronstatus.niet_live() == []
+
+
+def test_met_sleutel_wordt_de_studiekeuzedatabase_met_bearer_geprobeerd(monkeypatch):
+    from onderwijsbronnen.skdb.export import API
+
+    from core import config
+
+    monkeypatch.setattr(config, "STUDIEKEUZEDATABASE_API_KEY", "geheime-proefsleutel")
+    gezien: list[httpx.Request] = []
+    _controleer_vertraagd({}, gezien)
+    (verzoek,) = [r for r in gezien if r.url.host == SKDB]
+    assert str(verzoek.url).startswith(API)
+    assert "geheime-proefsleutel" not in str(verzoek.url)
+    assert verzoek.headers["Authorization"] == "Bearer geheime-proefsleutel"
+    assert bronstatus.live("skdb") is True
+    # de sleutel gaat alleen naar de Studiekeuzedatabase
+    assert all("Authorization" not in r.headers for r in gezien if r.url.host != SKDB)
+
+
+def test_een_uitgevallen_studiekeuzedatabase_meldt_naam_en_tekst_zonder_sleutel(monkeypatch, caplog):
+    from core import config
+
+    monkeypatch.setattr(config, "STUDIEKEUZEDATABASE_API_KEY", "geheime-proefsleutel")
+    caplog.set_level("DEBUG")
+    _controleer({SKDB: httpx.ConnectError("geen route naar https://api.skdb.nl/v1")})
+    (melding,) = bronstatus.niet_live()
+    assert set(melding) == {"bron", "naam", "tekst", "laatst_live"}
+    assert melding["bron"] == "skdb"
+    assert "Studiekeuzedatabase" in melding["naam"]
+    assert "niet bereikbaar" in melding["tekst"]
+    tekst = " ".join(str(v) for v in melding.values())
+    assert "geheime-proefsleutel" not in tekst
+    assert "http" not in tekst
+    assert "geheime-proefsleutel" not in caplog.text
+
+
+def test_zonder_sleutel_vervalt_een_eerdere_stand_van_de_studiekeuzedatabase(monkeypatch):
+    from core import config
+
+    monkeypatch.setattr(config, "STUDIEKEUZEDATABASE_API_KEY", "geheime-proefsleutel")
+    _controleer({SKDB: 503})
+    assert bronstatus.live("skdb") is False
+    monkeypatch.setattr(config, "STUDIEKEUZEDATABASE_API_KEY", None)
+    _controleer({})
+    assert bronstatus.live("skdb") is None
+    assert bronstatus.niet_live() == []
+
+
+def test_bronactualiteit_noemt_roa_en_skdb_bereikbaar_of_niet_bereikbaar(monkeypatch):
+    from core import config
+
+    monkeypatch.setattr(config, "STUDIEKEUZEDATABASE_API_KEY", "geheime-proefsleutel")
+    _controleer({ROA: 503})
+    bronnen = {b["bron"]: b for b in LokaleTestClient(server.app).get("/api/bronactualiteit").json()["bronnen"]}
+    assert bronnen["roa"]["bereikbaar"] == "niet bereikbaar"
+    assert bronnen["skdb"]["bereikbaar"] == "bereikbaar"
+
+
+def test_het_eindpunt_noemt_een_uitgevallen_roa_zonder_url():
+    _controleer({ROA: httpx.ConnectError("geen route naar https://dataverse.nl/api")})
+    (melding,) = LokaleTestClient(server.app).get("/api/bronstatus").json()["niet_live"]
+    assert (melding["bron"], melding["naam"]) == ("roa", "ROA")
+    assert "http" not in melding["tekst"]

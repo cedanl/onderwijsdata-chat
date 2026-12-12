@@ -35,6 +35,8 @@ from .._kern import broncontract, sleutels, verrijking
 
 CKAN_BASE = "https://data.overheid.nl/data/api/3/action"
 DATASET_ID = "uwv-open-match-data"
+# Zo lang wacht de CKAN-aanroep (`package_show`); de bronstatus van de chat wacht niet korter (#1668).
+CKAN_TIMEOUT_S = 15
 
 
 def catalog(live: bool = False) -> list[dict]:
@@ -186,7 +188,7 @@ def _iso(datum: str) -> str:
     return datum
 
 def _get_snapshots() -> list[dict]:
-    r = httpx.get(f"{CKAN_BASE}/package_show", params={"id": DATASET_ID}, timeout=15)
+    r = httpx.get(f"{CKAN_BASE}/package_show", params={"id": DATASET_ID}, timeout=CKAN_TIMEOUT_S)
     r.raise_for_status()
     pkg = r.json()["result"]
     zips = [

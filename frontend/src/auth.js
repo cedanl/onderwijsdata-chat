@@ -22,6 +22,15 @@ export function onSessionEnded(cb) {
   return () => { sessionEndedListeners.delete(cb) }
 }
 
+const tokenRefreshedListeners = new Set()
+
+// Een geslaagde verversing (#1667): wie een verbinding op het oude token heeft (de chatsocket), zet die over op het
+// nieuwe. De socket draagt het token van de handshake, en de server weigert dat 5 minuten later (4001).
+export function onTokenRefreshed(cb) {
+  tokenRefreshedListeners.add(cb)
+  return () => { tokenRefreshedListeners.delete(cb) }
+}
+
 // A 401 for an older token (a parallel request, or one from before a new login) has no
 // session left to end.
 export function endSessionIfCurrent(token) {
@@ -50,11 +59,16 @@ export async function fetchAuthStatus() {
   return res.json()
 }
 
+// Alleen het verzoek, nog zonder uitleg van het antwoord: bij het laden gaat het meteen weg, naast /api/auth/status
+// (#1662); fetchUserInfo leest het pas na de statuscheck, zodat een 401 alleen telt als de app een login vraagt.
+export const vraagUserInfo = (token) => fetch('/api/auth/user', { headers: { Authorization: `Bearer ${token}` } })
+
 // Fetch user info from server (OIDC only, server is source of truth)
 // Zonder OIDC (wachtwoordlogin of geen login) bestaat het endpoint niet: 404, geen fout.
-export async function fetchUserInfo(token) {
+// `verzoek`: een verzoek van vraagUserInfo(token) dat al loopt; zonder gaat er nu een weg.
+export async function fetchUserInfo(token, verzoek) {
   try {
-    const res = await fetch('/api/auth/user', { headers: { Authorization: `Bearer ${token}` } })
+    const res = await (verzoek ?? vraagUserInfo(token))
     if (res.status === 401) {
       endSessionIfCurrent(token)
       return null
@@ -111,6 +125,7 @@ export async function refreshAuthToken(token) {
   if (token !== getToken()) return null
   setToken(newToken)
   if (user) setUserInfo(user)
+  tokenRefreshedListeners.forEach(cb => cb(newToken))
   return { newToken, user }
 }
 

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { chatSocket, checkSession, endSession, getToken } from '../auth'
+import { chatSocket, checkSession, endSession, getToken, onTokenRefreshed } from '../auth'
 import { trimHistory } from '../contextLimits'
 import { zijnBronlinks } from '../bronLink'
 import { endStep, stopOpenSteps } from '../toolSteps'
@@ -81,6 +81,11 @@ export function useChat({ maxHistory, geavanceerd = false } = {}) {
   // De stand van het tokenbudget (#1463): uit het event `usage` en GET /api/usage; null zolang er niets te tonen is.
   const [verbruik, verbruikUitEvent] = useVerbruik(connected)
   const verbindOpnieuwRef = useRef(() => {})
+  // Zet de socket over op een ververst token (#1667); het grote effect hieronder vult hem, het effect bij
+  // onTokenRefreshed roept hem aan zodra de chat stil is.
+  const wisselTokenRef = useRef(() => {})
+  // Telt elke geslaagde verversing: een nieuwe waarde laat dat effect opnieuw kijken.
+  const [tokenVerversingen, setTokenVerversingen] = useState(0)
   const [reportBusy, setReportBusy] = useState(false)
   const [reportSpec, setReportSpec] = useState(null)
   // Steps of the report run, shown while the report is being made (#339).
@@ -651,6 +656,22 @@ export function useChat({ maxHistory, geavanceerd = false } = {}) {
       }
     }
 
+    // Na een geslaagde verversing (#1667) draagt de socket nog het oude token, en dat weigert de server 5 minuten later
+    // vóór de volgende vraag (4001): die vraag ging dan verloren. Daarom stil overzetten op het nieuwe token, maar
+    // alleen op een open socket zonder run, rapport of reset; anders kijkt het effect hieronder opnieuw als die klaar is.
+    // Eerst de nieuwe socket in wsRef, dan de oude dicht: haar late onclose telt zo niet meer (#522).
+    wisselTokenRef.current = () => {
+      const ws = wsRef.current
+      const huidig = getToken()
+      if (!huidig || huidig === socketToken || !isCurrent(ws) || ws.readyState !== WebSocket.OPEN) return
+      if (busyRef.current || reportingRef.current || reportRequestedRef.current || resettingRef.current) return
+      heartbeat.stop()
+      // Even niet verbonden: bij het openen van de nieuwe socket stuurt ChatPage het open gesprek opnieuw (#756).
+      setConnected(false)
+      connect()
+      ws.close()
+    }
+
     connect()
 
     // Offline: the melding may not wait for a socket error (#489).
@@ -666,6 +687,7 @@ export function useChat({ maxHistory, geavanceerd = false } = {}) {
 
     return () => {
       manualCloseRef.current = true
+      wisselTokenRef.current = () => {}
       detachNetwork()
       heartbeat.stop()
       retry.reset()
@@ -673,6 +695,19 @@ export function useChat({ maxHistory, geavanceerd = false } = {}) {
       wsRef.current?.close()
     }
   }, [addToast, cancelDeltaFrame, closeCurrentMsg, endReport, failReport, verbruikUitEvent])
+
+  useEffect(() => onTokenRefreshed(() => setTokenVerversingen(n => n + 1)), [])
+
+  // Na een verversing, en daarna bij elke stap terug naar een stille chat, kijkt wisselToken of de socket nog het oude
+  // token draagt (#1667). Niet zolang er een run, rapport of reset loopt, en niet zolang de gebruiker iets ziet dat bij
+  // deze serversessie hoort: een plan of formulier waarop de server wacht, een rapport of de checklist die nog laadt.
+  // Een nieuwe verbinding maakt die leeg; ze wachten dus tot ze dicht zijn.
+  const checklistLaadt = reportChecklist?.status === 'laden'
+  useEffect(() => {
+    if (!tokenVerversingen || !connected) return
+    if (busy || reportBusy || resetting || reportSpec || openPlanId || openFormulierId || checklistLaadt) return
+    wisselTokenRef.current()
+  }, [tokenVerversingen, connected, busy, reportBusy, resetting, reportSpec, openPlanId, openFormulierId, checklistLaadt])
 
   // A question can go out: connected, no run, no reset and no report going (#417).
   const canSend = useCallback(() =>

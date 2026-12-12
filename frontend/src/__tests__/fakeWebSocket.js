@@ -20,7 +20,10 @@ export class FakeWebSocket {
     return FakeWebSocket.instances.filter(ws => ws.readyState <= FakeWebSocket.OPEN)
   }
 
-  constructor() {
+  // `protocols`: het token van de handshake, ['bearer', token] (#103), zodat een test ziet met welk token hij opende.
+  constructor(url, protocols) {
+    this.url = url
+    this.protocols = protocols
     this.readyState = FakeWebSocket.CONNECTING
     this.sent = []
     FakeWebSocket.instances.push(this)
