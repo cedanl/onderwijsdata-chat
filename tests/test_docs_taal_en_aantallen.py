@@ -12,7 +12,9 @@ from tools.scopeprofiel import VO_CONTEXT
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
-_TELWOORD = dict(enumerate("nul een twee drie vier vijf zes zeven acht negen tien elf twaalf".split()))
+_TELWOORD = dict(
+    enumerate(["nul", "een", "twee", "drie", "vier", "vijf", "zes", "zeven", "acht", "negen", "tien", "elf", "twaalf"])
+)
 
 
 def _nl(n: int) -> str:
@@ -76,7 +78,9 @@ def test_databronnen_vo_aantallen_volgen_vo_context():
     woord = _TELWOORD.get(len(cbs), str(len(cbs)))
     assert f"{woord} vo-tabellen" in tekst, f"docs/product/databronnen.md: verwacht '{woord} vo-tabellen' (VO_CONTEXT)"
     in_docs = re.findall(r"`(\w+)` over het vo is alleen vo-context", tekst)
-    assert sorted(in_docs) == sorted(duo), f"docs/product/databronnen.md noemt {in_docs} als DUO-vo-context, VO_CONTEXT {duo}"
+    assert sorted(in_docs) == sorted(duo), (
+        f"docs/product/databronnen.md noemt {in_docs} als DUO-vo-context, VO_CONTEXT {duo}"
+    )
 
 
 def test_routing_noemt_alleen_bestaande_apppaden():
