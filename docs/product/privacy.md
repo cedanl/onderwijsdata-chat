@@ -24,6 +24,8 @@ Dit is een samenvatting van [Privacy-informatie](../privacy.md). Die pagina is d
 
 Alles gaat eerder weg als je het zelf verwijdert. De volledige tabel, met ook de tellers en het bewijs per antwoord, staat in [Privacy-informatie](../privacy.md#wat-de-server-bewaart). De serverlogs en de back-ups van de beheerder vallen buiten de opschoning.
 
+Het serverlog bevat een pseudoniem van je accountnaam (geen kale naam), zodat de beheerder bij een storing of misbruik regels van één gebruiker kan volgen. "Verwijder al mijn gegevens" raakt het log niet; het logplatform bewaart het volgens zijn eigen termijn.
+
 ## Wat in je browser staat
 
 Een kopie van je gesprekken, rapporten en profiel, en het sessietoken. Uitloggen wist dat. De assistent gebruikt geen cookies behalve kort tijdens het inloggen met SRAM, en geen analytics.

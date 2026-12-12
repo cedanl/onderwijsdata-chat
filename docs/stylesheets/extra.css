@@ -8,8 +8,6 @@
    of lichte tint. npuls-zwart (#000000) alleen voor tekst en lijnen.
    ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
-
 :root,
 [data-md-color-scheme="default"] {
   /* Npuls-kleuren */
