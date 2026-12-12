@@ -265,6 +265,8 @@ export function Message({ msg, gesprekId = null, vraag = null, figures = null, v
               {msg.weggegaan && !msg.isError && (
                 <div className="message-stopped" role="status">
                   {WEGGEGAAN}
+                  {/* Weg tijdens het antwoord, ook door herladen of het tabblad te sluiten (#1625): de controle zag het niet. */}
+                  {verborgen && <>{' '}<span className="message-niet-gecontroleerd">{AFGEBROKEN_GETALLEN}</span></>}
                   {herhaal && (
                     <>
                       {' '}

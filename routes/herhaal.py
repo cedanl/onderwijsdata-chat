@@ -42,7 +42,7 @@ async def herhaal_analyse(
     """
     if (wacht := await asyncio.to_thread(chat._berichtlimiter.probeer, username)) is not None:
         logger.warning("HERHAAL berichtlimiet bereikt  wacht=%ds", wacht)
-        raise HTTPException(429, chat._LIMIET_MELDING.format(wacht=wacht), headers={"Retry-After": str(wacht)})
+        raise HTTPException(429, chat.limiet_melding(wacht), headers={"Retry-After": str(wacht)})
     if melding := await asyncio.to_thread(tokenbudget.over_budget, username):
         logger.warning("HERHAAL tokenbudget op")
         raise HTTPException(402, melding)

@@ -12,7 +12,8 @@ De gebruiker van een run komt uit een ContextVar die de WebSocket bij het openen
 taken en `asyncio.to_thread` erven hem. Gast (zonder login) heeft geen budget; daar gelden de berichtlimiet en de
 verbindingsgrens. Een account in `TOKENBUDGET_VRIJGESTELD` (#1234) heeft ook geen budget, maar zijn runs tellen wel
 mee in de database. Faalt de database, dan gaat het chatten door met een WARNING: liever even geen budget dan geen chat
-(zoals core/rate_limit.py). De dag is UTC.
+(zoals core/rate_limit.py). De dag is UTC: hij begint om 01:00 Nederlandse tijd (zomer 02:00), en dat moment noemt de
+melding (#1673), niet "morgen".
 
 De client ziet zijn stand (#1462): `stand()` geeft het percentage van de strengste periode, ongeveer hoeveel vragen er
 nog in passen en wanneer het budget vernieuwt; zonder pseudoniemsleutel of accountnaam. De chat stuurt hem als event
@@ -28,6 +29,7 @@ from contextvars import ContextVar
 from agent.stream import Tokens
 from core.config import TOKENBUDGET_DAG, TOKENBUDGET_MAAND, TOKENBUDGET_VRIJGESTELD
 from core.pseudoniem import pseudoniem
+from core.tijd import NL
 
 logger = logging.getLogger(__name__)
 
@@ -44,7 +46,7 @@ _gebruiker: ContextVar[str | None] = ContextVar("tokenbudget_gebruiker", default
 _laatste_foutmelding = float("-inf")
 
 MELDING_DAG = (
-    "Je hebt het budget voor vandaag bereikt. Morgen kun je weer vragen stellen; je gesprekken en rapporten blijven "
+    "Je hebt het budget voor vandaag bereikt. {wanneer} kun je weer vragen stellen; je gesprekken en rapporten blijven "
     "gewoon staan."
 )
 MELDING_MAAND = (
@@ -88,8 +90,31 @@ def huidige_gebruiker() -> str | None:
     return _gebruiker.get()
 
 
+def _nu() -> dt.datetime:
+    return dt.datetime.now(dt.UTC)
+
+
 def _vandaag() -> dt.date:
-    return dt.datetime.now(dt.UTC).date()
+    return _nu().date()
+
+
+def dag_vernieuwing(nu: dt.datetime | None = None) -> str:
+    """Wanneer het dagbudget terugkomt, in Nederlandse tijd (#1673): "vandaag om 01:00" of "morgen om 01:00".
+
+    De grens is de volgende middernacht UTC: 01:00 in de winter, 02:00 in de zomer. "Vandaag" als die grens nog op de
+    Nederlandse datum van nu valt (tussen middernacht en 01:00 's nachts), anders "morgen". `nu` zet de klok vast.
+    """
+    moment = nu or _nu()
+    grens = dt.datetime.combine(moment.astimezone(dt.UTC).date() + dt.timedelta(days=1), dt.time(), dt.UTC)
+    lokaal = grens.astimezone(NL)
+    dag = "vandaag" if lokaal.date() == moment.astimezone(NL).date() else "morgen"
+    return f"{dag} om {lokaal:%H:%M}"
+
+
+def melding_dag(nu: dt.datetime | None = None) -> str:
+    """De melding als het dagbudget op is, met het moment waarop het terugkomt (#1673)."""
+    wanneer = dag_vernieuwing(nu)
+    return MELDING_DAG.format(wanneer=wanneer[0].upper() + wanneer[1:])
 
 
 def _sleutel(gebruiker: str) -> str:
@@ -142,7 +167,7 @@ def _melding(vandaag: int, maand: int) -> str | None:
     if TOKENBUDGET_MAAND > 0 and maand >= TOKENBUDGET_MAAND:
         return MELDING_MAAND.format(volgende=_volgende_maand(_vandaag()))
     if TOKENBUDGET_DAG > 0 and vandaag >= TOKENBUDGET_DAG:
-        return MELDING_DAG
+        return melding_dag()
     return None
 
 
@@ -173,7 +198,8 @@ def stand(gebruiker: str | None) -> dict | None:
     als de database niet antwoordt (met een WARNING, zoals `over_budget`).
 
     `periode` is de periode die het eerst op is (de minste ruimte; gelijk: de maand), met haar `percentage`,
-    `vragen_over` (de ruimte gedeeld door `VRAAGKOSTEN`) en `reset` ("morgen" of "1 <maand>"). `dag` en `maand` zijn de
+    `vragen_over` (de ruimte gedeeld door `VRAAGKOSTEN`) en `reset` ("vandaag om 01:00", "morgen om 01:00" of
+    "1 <maand>", #1673). `dag` en `maand` zijn de
     percentages per periode (None als die periode geen budget heeft), `melding` de tekst van `over_budget` als het op
     is. Geen sleutel en geen accountnaam: de payload gaat naar de browser.
     """
@@ -195,7 +221,7 @@ def stand(gebruiker: str | None) -> dict | None:
         "periode": periode,
         "percentage": _procent(gebruikt, budget),
         "vragen_over": max(0, budget - gebruikt) // VRAAGKOSTEN,
-        "reset": "morgen" if periode == "dag" else _volgende_maand(_vandaag()),
+        "reset": dag_vernieuwing() if periode == "dag" else _volgende_maand(_vandaag()),
         "dag": _procent(vandaag, TOKENBUDGET_DAG) if TOKENBUDGET_DAG > 0 else None,
         "maand": _procent(maand, TOKENBUDGET_MAAND) if TOKENBUDGET_MAAND > 0 else None,
         "melding": _melding(vandaag, maand),

@@ -511,6 +511,8 @@ export function useChat({ maxHistory, geavanceerd = false } = {}) {
         setMessages(prev => [...prev, {
           id: nextId(), role: 'assistant', content: ev.message, done: true, isError: true,
           modelafhankelijk: ev.modelafhankelijk !== false,
+          // De berichtlimiet (#1670): "Opnieuw" pas als de wachttijd voorbij is.
+          ...(Number.isInteger(ev.retry_after) && ev.retry_after > 0 ? { wachtTot: Date.now() + ev.retry_after * 1000 } : {}),
         }])
         busyRef.current = false
         setBusy(false)
