@@ -209,6 +209,119 @@ def test_een_optie_met_anders_in_een_langer_label_mag():
     assert _afgekeurd(args) is None
 
 
+# ── Een optie vraagt geen instelling die nergens vastligt (#1596) ─────────────
+# Live: "Wat is de uitval?" kreeg een modelformulier met een optie "Per instelling (DUO)" ("je noemt daarna de
+# instelling"); die keuze eindigde met een wedervraag welke instelling.
+
+
+def _uitvalformulier(label: str, beschrijving: str | None = None) -> dict:
+    optie = _optie(label, beschrijving=beschrijving) if beschrijving else _optie(label)
+    return {
+        "vragen": [
+            {
+                "vraag": "Welke uitval bedoel je?",
+                "opties": [_optie("Landelijk (CBS)", True), optie],
+            }
+        ]
+    }
+
+
+@pytest.mark.parametrize(
+    ("label", "beschrijving"),
+    [
+        ("Per instelling (DUO)", "Uitval per instelling; je noemt daarna de instelling."),
+        ("Vsv van één instelling (DUO)", "Voortijdig schoolverlaters van één roc; je noemt daarna de instelling."),
+        ("Eén instelling (DUO)", "Uitval van één instelling; noem de instelling in 'Anders'."),
+    ],
+)
+def test_een_optie_die_een_instelling_vraagt_wordt_afgekeurd(label, beschrijving):
+    melding = modelformulier.toets(_uitvalformulier(label, beschrijving))
+
+    assert isinstance(melding, str) and label in melding and "'Anders'" in melding
+
+
+@pytest.mark.parametrize(
+    "tekst",
+    [
+        "je noemt daarna de instelling",
+        "Je typt daarna de naam van de school.",
+        "noem de instelling in 'Anders'",
+        "Noem de opleiding via Anders.",
+        'noem de regio bij "Anders"',
+    ],
+)
+def test_noemen_daarna_of_in_anders_is_vrije_invoer(tekst):
+    assert modelformulier._VRIJE_INVOER.search(tekst)
+
+
+@pytest.mark.parametrize(
+    "tekst",
+    [
+        "Kies Anders voor een vrij antwoord.",
+        "Kies Anders als je een andere hogeschool bedoelt.",
+        "Alle mbo-instellingen naast elkaar, per instelling de uitval.",
+        "Toont eerst het totaal en daarna de verdeling.",
+    ],
+)
+def test_geen_vrije_invoer_blijft_geen_vrije_invoer(tekst):
+    assert modelformulier._VRIJE_INVOER.search(tekst) is None
+
+
+@pytest.mark.parametrize(
+    "label",
+    [
+        "Vsv van één instelling (DUO)",
+        "Eén instelling",
+        "Een instelling",
+        "Een specifieke instelling",
+        "Uitval van een instelling",
+    ],
+)
+def test_een_optie_voor_een_instelling_zonder_vaste_instelling_wordt_afgekeurd(label):
+    """Ook zonder "noem…": wie zo'n optie kiest, krijgt een wedervraag, want vraag en profiel noemen geen instelling."""
+    melding = modelformulier.toets(_uitvalformulier(label))
+
+    assert isinstance(melding, str)
+    assert "vraag 1" in melding and label in melding and "instelling via 'Anders'" in melding
+
+
+def test_met_een_vaste_instelling_mag_de_optie_voor_een_instelling():
+    vragen = modelformulier.toets(_uitvalformulier("Vsv van één instelling (DUO)"), frozenset({"instelling"}))
+
+    assert isinstance(vragen, list)
+
+
+def test_met_een_instellingsvraag_in_het_formulier_mag_de_optie_voor_een_instelling():
+    args = _uitvalformulier("Vsv van één instelling (DUO)")
+    args["vragen"].append(
+        {"vraag": "Welke instelling bedoel je?", "opties": [_optie("Albeda", True), _optie("ROC Mondriaan")]}
+    )
+
+    assert isinstance(modelformulier.toets(args), list)
+
+
+@pytest.mark.parametrize(
+    ("label", "beschrijving"),
+    [
+        ("Alle mbo-instellingen naast elkaar", "De uitval per instelling, alle instellingen in één tabel (DUO)."),
+        ("Per instelling", None),
+        ("Per instelling (DUO)", "Een rij per instelling, gesorteerd op uitval."),
+        ("Landelijk per sector", "Kies Anders voor een vrij antwoord."),
+        # Een beschrijving die met "Een instelling" begint, legt iets uit; alleen een label met die woorden is een keuze.
+        ("Per sector", "Een instelling heeft vaak meerdere sectoren; dit is de uitval per sector."),
+    ],
+)
+def test_een_optie_die_per_instelling_telt_maar_niets_vraagt_mag(label, beschrijving):
+    assert isinstance(modelformulier.toets(_uitvalformulier(label, beschrijving)), list)
+
+
+def test_de_toolbeschrijving_zegt_dat_een_instelling_via_anders_komt():
+    functie = modelformulier.SCHEMA["function"]
+    assert isinstance(functie, dict)
+
+    assert "één instelling" in functie["description"]
+
+
 def test_het_getoonde_formulier_biedt_het_vrije_antwoord_via_code():
     form = formulier.maak(modelformulier.vragen(GOED))
 

@@ -92,7 +92,10 @@ Open slots herkent de app zelf, vóór het model de vraag ziet (`agent/vaste_vra
   bachelor en associate degree, geen hbo-masters) of "Ook masters" (CBS,
   bachelor en master naast elkaar, alleen landelijk), en landelijk of per instelling is de regiovraag, of volgt uit
   de instelling in het profiel of de vraag; de beschrijving van elke definitie zegt vóór de keuze of ze per instelling
-  kan, en een fasevraag na "Ook masters" is er niet; in het mbo de instroom uit het vmbo, CBS alleen landelijk of DUO
+  kan, en een fasevraag na "Ook masters" is er niet; een fase in de vraag (bachelor, master, propedeuse, Ad) legt
+  de definitie vast, "eerstejaars" alleen niet: "Hoeveel eerstejaars in het wo?" krijgt de definitievraag, want beide
+  opties tellen eerstejaars, de ene zonder en de andere met masters; in het mbo de instroom uit het vmbo, CBS alleen
+  landelijk of DUO
   per instelling, of altijd ook de hele instroom: alle nieuwe mbo-studenten met elke vooropleiding, DUO per
   instelling en landelijk op te tellen, aanbevolen als het profiel of de vraag een mbo-instelling noemt; wat de vraag
   zelf noemt, gaat voor het profiel: "Instroom hbo 2024" is hoger onderwijs, ook bij een mbo-profiel), **studenten** (herkent hoeveel of aantal met studenten, lerenden, leerlingen, deelnemers, ingeschrevenen of
@@ -1538,8 +1541,13 @@ wo", "bij hbo/wo") ook niet: `alleen_bij` noemt één optie.
 **"Anders" komt van code.** Het model levert geen optie "Anders" (ook niet "Iets anders" of "Anders, namelijk"): zo'n
 optie keurt code af. Het formulier zet bij elke vraag zelf een optie "Anders" met een tekstveld, net als bij de vragen
 uit code; alleen daar kan de gebruiker vrij typen. Een optie die vrije invoer vraagt ("noem de naam in het vrije
-antwoord", "typ de studie bij je antwoord", "vul de regio zelf in") keurt code daarom ook af: elke optie van het model
-geeft zonder extra invoer een antwoord, en wie een naam wil noemen, kiest "Anders".
+antwoord", "typ de studie bij je antwoord", "vul de regio zelf in", "je noemt daarna de instelling", "noem de
+instelling in 'Anders'") keurt code daarom ook af: elke optie van het model geeft zonder extra invoer een antwoord, en
+wie een naam wil noemen, kiest "Anders". Om dezelfde reden keurt code een optie voor één instelling af ("Vsv van één
+instelling (DUO)", "Een specifieke instelling") als de vraag en het profiel geen instelling vastleggen en geen vraag
+van het formulier naar de instelling vraagt: zo'n keuze zou eindigen met een wedervraag welke instelling. De melding
+zegt de gebruiker de instelling via "Anders" te laten noemen. "Per instelling" of "Alle mbo-instellingen naast elkaar"
+telt een lijst, vraagt niets en mag.
 
 **Afgekeurd** betekent: geen formulier in beeld, geen `clarification`-event; het model krijgt de reden als
 toolresultaat en de beurt gaat door, met een nieuwe aanroep of zonder formulier. **Goedgekeurd** eindigt de beurt als
