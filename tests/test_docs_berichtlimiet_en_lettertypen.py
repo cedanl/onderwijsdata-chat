@@ -19,6 +19,6 @@ def test_berichtlimiet_zin_noemt_wat_telt():
 
 def test_docs_site_laadt_geen_externe_lettertypen():
     mkdocs = (ROOT / "mkdocs.yml").read_text(encoding="utf-8")
-    assert re.search(r"^\s+font: false\s*$", mkdocs, re.M)
+    assert re.search(r"^\s+font: false\s*$", mkdocs, re.MULTILINE)
     css = (ROOT / "docs/stylesheets/extra.css").read_text(encoding="utf-8")
     assert "fonts.googleapis.com" not in css and "@import" not in css
