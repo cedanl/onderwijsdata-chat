@@ -23,6 +23,7 @@ from . import (
     cbs_preflight,
     cbs_selectie,
     cbs_standaard,
+    duo_meta,
     fouten,
     ho_markers,
     periode,
@@ -602,6 +603,8 @@ def laad_cbs_data(
         periodekolom=kolom,
         schooljaren=schooljaren,
         afronding=eenheid,
+        # Wat de tabel telt en waar de reeks eindigt, uit data/domeinregels.toml, voor het Telling-blok (#1474).
+        telregels=duo_meta.telregels(dataset_id),
         laad=("get_cbs_data", {"dataset_id": dataset_id, "filters": filters, **({"vo_context": True} if vo else {})}),
         kolomtitels=kolomtitels(col_defs, schooljaren),
         bijgewerkt_op=bijgewerkt_op,

@@ -1246,7 +1246,7 @@ _DETAILS_EXTRA = frozenset(
         "sectoren",
         "teldefinitie",
         "teldefinitie_niet_gebruikt",
-        "telregels",  # wat één eenheid is, uit data/domeinregels.toml (duo_meta.telregels)
+        "telregels",  # wat één eenheid is of een CBS-tabel telt, uit data/domeinregels.toml (duo_meta.telregels)
         "jaarkolommen",  # wat het jaar in een kolomnaam (DIPMAN2025) betekent, uit de domeinregels (#1591)
         "publicatieregels",
         "metadata_onbekend",
@@ -1698,8 +1698,10 @@ def dataset_details(dataset_id: str) -> str:
         if entry.get("_cbs_id") == cbs_id:
             logger.info("dataset_details id=%s bron=CBS", cbs_id)
             # Populatie, periodecodes, afronding en dubbeltelling vóór het model kiest, optelt of verklaart (#383, #370).
+            # Een telregel uit de domeinregels zegt wat de tabel telt en waar de reeks eindigt (#1474).
+            telregels = {"telregels": list(regels)} if (regels := duo_meta.telregels(cbs_id)) else {}
             return _build_details(
-                {"bron": "CBS", **entry, **cbs_meta.metadata(cbs_id), **_cbs_eigen_tool(entry)}, cbs_id
+                {"bron": "CBS", **entry, **cbs_meta.metadata(cbs_id), **_cbs_eigen_tool(entry), **telregels}, cbs_id
             )
 
     for entry in _rio_duo():

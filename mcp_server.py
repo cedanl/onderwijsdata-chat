@@ -96,6 +96,7 @@ BRONREGELS_UITGEZONDERD = {
     "mbo-instroom-mbo": _NIET_GELADEN,
     "mbo-instroom-opleiding": _NIET_GELADEN,
     "mbo-opleidingsaanbod-opleiding": _TELREGEL_NIET_GELADEN,
+    "cbs-vsv-archief-2004-2018": _TELREGEL_NIET_GELADEN,
     "mbo-diplomakolom-jaar": _JAARKOLOM_NIET_GELADEN,
 }
 

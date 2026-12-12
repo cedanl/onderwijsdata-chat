@@ -2,7 +2,7 @@
 
 Regels die de tools afdwingen: de -1-sentinel, correcties op kolombeschrijvingen, bestanden
 waarvan de plaatskolommen de vestiging zijn, de OPLEIDINGSVORM-codes, wat een bestand telt (telregel,
-voor bestanden zonder teleenheid in de DUO-metadata) en wat het jaar in een kolomnaam betekent (jaarkolom).
+voor bestanden zonder teleenheid in de DUO-metadata, en voor CBS-tabellen wat ze tellen en waar de reeks eindigt) en wat het jaar in een kolomnaam betekent (jaarkolom).
 Elke regel heeft een id, een bron en de datum waarop hij tegen die bron is nagegaan. Een databeheerder wijzigt het
 bestand, niet de code; tests/test_domeinregels.py loopt over elke regel (docs/domeinregels.md).
 
@@ -81,7 +81,9 @@ class HerkomstIsVestiging(Regel):
 class Telregel(Regel):
     """Wat één eenheid in een bestand is, voor het Telling-blok; de DUO-metadata noemt geen teleenheid.
 
-    `kolommen` zijn de kolommen die de regel noemt: het contract controleert ze tegen de catalogus.
+    Ook voor een CBS-tabel (#1474): wat ze telt en waar de reeks eindigt. `datasets` zijn dan CBS-ID's in de spelling
+    van de catalogus (`71291ned`). `kolommen` zijn de kolommen die de regel noemt: het contract controleert ze tegen de
+    catalogus.
     """
 
     datasets: tuple[str, ...]

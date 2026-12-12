@@ -29,7 +29,8 @@ def regels() -> domeinregels.Domeinregels:
 
 
 def telregels(dataset_id: str) -> tuple[str, ...]:
-    """Wat een eenheid in de dataset is, uit de domeinregels (telregel); leeg als er geen is.
+    """Wat een eenheid in de dataset is, uit de domeinregels (telregel); leeg als er geen is. Ook voor een CBS-tabel
+    (#1474), met het ID in de spelling van de catalogus.
 
     Niet uit _teldefinitie: dat komt uit het CKAN-record, dat bij elke verversing wordt overschreven en voor
     bestanden als mbo_opleidingsaanbod geen teleenheid heeft.
