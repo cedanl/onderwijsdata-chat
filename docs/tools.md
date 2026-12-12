@@ -590,7 +590,7 @@ peildatum. Het resultaat noemt het bevoegd gezag, per instelling de vestigingsco
 vestiging code én plaats (`vestigingen_met_plaats`, gesorteerd op code; de plaats is het deel achter de
 laatste puntkomma in de naam van de vestiging in RIO ("Aeres Hogeschool; Ede"), anders de `plaatsnaam` van het
 formele instellingsadres (`formeelInstellingsadres`) in dezelfde erkenning (mbo-vestigingen als "Stichting Albeda", "VLAARDINGEN" wordt
-"Vlaardingen", #1592; geen extra RIO-aanroep), en ontbreekt alleen als RIO geen van beide geeft), en
+"Vlaardingen"; geen extra RIO-aanroep), en ontbreekt alleen als RIO geen van beide geeft), en
 `aantallen` (erkenningen = bestuur + instellingen + vestigingen). Lijsten zijn gesorteerd: dezelfde
 registertoestand geeft hetzelfde resultaat. Past de naam op meer besturen, dan komen er
 `kandidaten` in plaats van aantallen. Een bestuur zonder mbo- of ho-instelling (WEB/WHW) valt
