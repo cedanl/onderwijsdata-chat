@@ -1,22 +1,27 @@
-"""Vaste teksten die elke gebruiker ziet, houden zich aan B1: geen zin boven 25 woorden (#1139, #1426).
+"""Vaste teksten die elke gebruiker ziet, houden zich aan B1: geen zin boven 25 woorden (#1139, #1426, #1578).
 
-Een zin eindigt op `.`, `;` of `:` gevolgd door een hoofdletter; woorden telt `split()`. Dezelfde splitsing staat in
-frontend/src/__tests__/zinslengteVasteTeksten.test.js voor de teksten in de frontend.
+Elke regel is een eigen blok (een alinea of een opsommingspunt, zonder het `-` ervoor), zoals privacyPage.test.js per
+alinea en opsommingspunt telt. Binnen een regel eindigt een zin op `.`, `!`, `?`, `;` of `:` gevolgd door een
+hoofdletter; woorden telt `split()`. Dezelfde splitsing staat in frontend/src/__tests__/zinslengteVasteTeksten.test.js
+voor de teksten in de frontend.
 """
 
 import re
 
 import pytest
 
+from agent import probleem, vaste_antwoorden
 from data import sbi_koppeling
-from tools import financien
+from tools import financien, terugrekenen
 
 MAX_WOORDEN = 25
-_ZINSGRENS = re.compile(r"(?<=[.;:])\s+(?=[A-ZÀ-ÖØ-Þ])")
+_ZINSGRENS = re.compile(r"(?<=[.!?;:])\s+(?=[A-ZÀ-ÖØ-Þ])")
+_OPSOMMINGSTEKEN = re.compile(r"^\s*(?:[-*•]|\d{1,2}[.)])\s+")
 
 
 def zinnen(tekst: str) -> list[str]:
-    return [z for z in _ZINSGRENS.split(tekst.strip()) if z]
+    regels = (_OPSOMMINGSTEKEN.sub("", regel).strip() for regel in tekst.strip().splitlines())
+    return [z for regel in regels if regel for z in _ZINSGRENS.split(regel) if z]
 
 
 def te_lang(tekst: str) -> list[tuple[int, str]]:
@@ -26,6 +31,41 @@ def te_lang(tekst: str) -> list[tuple[int, str]]:
 def test_de_splitsing_knipt_op_punt_puntkomma_en_dubbele_punt_voor_een_hoofdletter():
     assert zinnen("Een zin. Twee; Drie: Vier: vijf; zes.") == ["Een zin.", "Twee;", "Drie:", "Vier: vijf; zes."]
     assert te_lang(" ".join(["woord"] * 26) + ".") == [(26, " ".join(["woord"] * 26) + ".")]
+
+
+def test_de_splitsing_telt_elke_regel_en_elk_opsommingspunt_apart():
+    assert zinnen("Vragen die wel kunnen:\n- Hoeveel? Echt!\n- Welke?\n\nKlaar.") == [
+        "Vragen die wel kunnen:",
+        "Hoeveel?",
+        "Echt!",
+        "Welke?",
+        "Klaar.",
+    ]
+
+
+# De vaste antwoorden uit code (#1578): alle publieke tekstconstanten, de melding van het terugrekenen en de melding
+# als de controle niet op tijd klaar was.
+VASTE_ANTWOORDEN = {
+    naam: waarde for naam, waarde in vars(vaste_antwoorden).items() if naam.isupper() and isinstance(waarde, str)
+} | {"terugrekenen.MELDING": terugrekenen.MELDING, "probleem.niet_op_tijd": probleem.niet_op_tijd().melding}
+
+
+def test_de_vaste_antwoorden_zijn_er_allemaal():
+    assert {
+        "SENTINEL_ANTWOORD",
+        "WEIGER_ANTWOORD",
+        "TERUGREKEN_ANTWOORD",
+        "PERSOON_ANTWOORD",
+        "VO_ANTWOORD",
+        "SCOPE_UITLEG",
+        "SCOPE_UITLEG_ALLE_NIVEAUS",
+        "HO_UITVAL_ANTWOORD",
+    } <= set(VASTE_ANTWOORDEN)
+
+
+@pytest.mark.parametrize("naam", sorted(VASTE_ANTWOORDEN))
+def test_de_vaste_antwoorden_blijven_onder_de_grens(naam):
+    assert te_lang(VASTE_ANTWOORDEN[naam]) == []
 
 
 @pytest.mark.parametrize("tekst", financien.VOORBEHOUDEN)

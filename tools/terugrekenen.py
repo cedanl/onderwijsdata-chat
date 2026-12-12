@@ -43,7 +43,8 @@ import pandas as pd
 
 from . import afbreken, duo, periode, store
 
-MELDING = "Deze cel is door de bron onderdrukt; terugrekenen geven we niet."
+# De zelfaanduiding volgt de vaste antwoorden (agent/vaste_antwoorden.py, #1577): "ik" voor de assistent.
+MELDING = "Deze cel is door de bron onderdrukt; terugrekenen doe ik niet."
 
 # DUO onderdrukt 1 tot en met 4 (data/domeinregels.toml, [sentinel]): een exacte reconstructie ligt daartussen.
 _DUO_BEREIK = (1, 4)

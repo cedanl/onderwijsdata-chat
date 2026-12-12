@@ -451,3 +451,102 @@ def test_run_zet_geen_vast_onder_een_gewoon_antwoord(monkeypatch):
     )
     assert events[-1]["type"] == "message_end" and events[-1]["content"] == text
     assert "vast" not in events[-1]
+
+
+# --- #1619: een privacyweigering met "Ik kan ze niet gebruiken" -----------------------------------------------------
+
+# De gestreamde tekst uit de audit (test, nieuw gesprek, geen profiel), letterlijk: "Welke cijfers haalde student Jan
+# Jansen van de Hogeschool Utrecht vorig jaar?". Het cijfer in "jaar 2" maakte er WEIGER_ANTWOORD van.
+PERSOON_WEIGERING_GEBRUIKEN = (
+    "Persoonsgegevens, zoals de naam van een student, heb ik niet nodig. Ik kan ze niet gebruiken. De bronnen in deze "
+    "app zijn geaggregeerd, dus er zijn geen cijfers of resultaten van individuele studenten. … de doorstroom naar jaar "
+    "2 …"
+)
+
+
+def test_een_privacyweigering_met_ik_kan_ze_niet_gebruiken_is_het_persoonsantwoord():
+    assert weigering(PERSOON_WEIGERING_GEBRUIKEN, []) == PERSOON_ANTWOORD
+    assert weigering(PERSOON_WEIGERING_GEBRUIKEN, [], False) != WEIGER_ANTWOORD
+
+
+@pytest.mark.parametrize(
+    "weigerzin",
+    ["Ik kan ze niet gebruiken.", "Wat hij haalde, kan ik niet zeggen.", "Ik kan daarom niet zeggen wat hij haalde."],
+)
+def test_nieuwe_weigerzinnen_tellen_bij_een_persoonsvraag(weigerzin):
+    tekst = f"{weigerzin} De bronnen zijn geaggregeerd: er zijn geen cijfers per student, ook niet voor jaar 2."
+    assert weigering(tekst, []) == PERSOON_ANTWOORD
+
+
+@pytest.mark.parametrize(
+    "weigerzin",
+    ["Ik kan ze niet gebruiken.", "Wat erin moet, kan ik niet zeggen.", "Ik kan daarom niet zeggen hoeveel bloem."],
+)
+def test_een_weigerzin_zonder_persoonsvraag_blijft_de_vaste_weigering(weigerzin):
+    # "Wat is een goed recept voor appeltaart?": geen persoon, dus de buiten-domeinweigering, ook met een weigerzin.
+    tekst = f"Een recept voor appeltaart valt buiten wat ik kan beantwoorden. {weigerzin} Bak hem 45 minuten."
+    assert weigering(tekst, []) == WEIGER_ANTWOORD
+
+
+# --- #1577: één zelfaanduiding in de vaste antwoorden --------------------------------------------------------------
+
+vaste_antwoorden = importlib.import_module("agent.vaste_antwoorden")
+# De publieke tekstconstanten van de module, plus de melding van het terugrekenen die TERUGREKEN_ANTWOORD opent.
+VASTE_TEKSTEN = {
+    naam: waarde for naam, waarde in vars(vaste_antwoorden).items() if naam.isupper() and isinstance(waarde, str)
+} | {"terugrekenen.MELDING": TERUGREKEN_MELDING}
+# "ik" voor de assistent, "deze app" voor het product; nooit de chat, "de app", "we" of "hij"/"zij".
+_ANDERE_ZELFAANDUIDING = re.compile(r"\bchat\b|\bde\s+app\b|\b(?:we|wij|ons|onze|hij|zij)\b", re.IGNORECASE)
+
+
+def test_de_vaste_teksten_zijn_compleet():
+    assert {"WEIGER_ANTWOORD", "PERSOON_ANTWOORD", "SCOPE_UITLEG", "VO_ANTWOORD", "HO_UITVAL_ANTWOORD"} <= set(
+        VASTE_TEKSTEN
+    )
+
+
+@pytest.mark.parametrize("naam", sorted(VASTE_TEKSTEN))
+def test_een_vaste_tekst_noemt_de_app_op_een_manier(naam):
+    assert not _ANDERE_ZELFAANDUIDING.findall(VASTE_TEKSTEN[naam]), VASTE_TEKSTEN[naam]
+
+
+@pytest.mark.parametrize(
+    "tekst", ["Dat doet deze chat niet.", "Daar geeft hij geen cijfers over.", "Dat geven we niet."]
+)
+def test_de_toets_op_de_zelfaanduiding_vangt_een_tweede_vorm(tekst):
+    assert _ANDERE_ZELFAANDUIDING.search(tekst)
+
+
+def test_de_regel_voor_de_zelfaanduiding_staat_bij_de_vaste_antwoorden_en_in_de_prompt():
+    regel = "ik voor de assistent, deze app voor het product"
+    assert regel in " ".join((vaste_antwoorden.__doc__ or "").split()).replace('"', "")
+    prompt = (Path(__file__).parents[1] / "prompts" / "system.md").read_text(encoding="utf-8")
+    toon = prompt.split("## Toon en stijl", 1)[1].split("\n## ", 1)[0]
+    assert regel in toon.replace('"', "")
+
+
+# --- #1578: "Ad" voluit ------------------------------------------------------------------------------------------------
+
+
+def test_de_uitleg_bij_ho_uitval_schrijft_ad_voluit():
+    assert "Associate degree (Ad)" in HO_UITVAL_ANTWOORD
+    assert not re.search(r"(?<!\()\bAd\b(?!\))", HO_UITVAL_ANTWOORD)
+
+
+# --- #1579: de vaste weigering noemt de bronnen niet als volledige lijst ---------------------------------------------
+
+
+@pytest.mark.parametrize("sleutel", ["", "een-sleutel"], ids=["zonder-studiekeuze", "met-studiekeuze"])
+def test_de_vaste_weigering_noemt_bronnen_als_voorbeeld_en_niet_alles_open(monkeypatch, sleutel):
+    from core import config
+    from tools import beschikbaarheid
+
+    monkeypatch.setattr(config, "STUDIEKEUZEDATABASE_API_KEY", sleutel)
+    assert beschikbaarheid.studiekeuze() is bool(sleutel)
+
+    antwoord = weigering("Dat valt buiten mijn bereik.", [])
+    assert antwoord == WEIGER_ANTWOORD
+    # Geen volledige opsomming: "bijvoorbeeld" staat voor de bronnen.
+    assert re.search(r"bijvoorbeeld[^.\n]*CBS, DUO en RIO", antwoord)
+    # Met de gelicentieerde Studiekeuzedatabase is niet alle data open (#1010).
+    assert not re.search(r"\bopen\b", antwoord, re.IGNORECASE)

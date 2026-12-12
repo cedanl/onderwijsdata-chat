@@ -14,6 +14,14 @@ gegevens van één persoon op te zoeken (#1495): `PERSOON_ANTWOORD`, met de geag
 
 Een vraag over po, so of vo krijgt de vaste scope-uitleg (BEV-12): het model gaf op "groep 8"
 de tooltaal door ("De tool weigerde mijn selectie") zonder de reden in gewone taal.
+
+Regels voor de tekst van elk vast antwoord (de gebruiker leest ze letterlijk):
+
+- Zelfaanduiding (#1577): "ik" voor de assistent, "deze app" voor het product. Nooit "deze chat", "de chat", "de app",
+  "we" of "hij"/"zij" voor de app; ook niet in `tools.terugrekenen.MELDING`, die `TERUGREKEN_ANTWOORD` opent.
+  prompts/system.md (Toon en stijl) geeft het model dezelfde regel; tests/test_vaste_antwoorden.py bewaakt hem.
+- B1 (#1139, #1578): geen zin boven 25 woorden, ook niet in een opsommingspunt; een afkorting staat er voluit bij
+  ("Associate degree (Ad)"). tests/test_zinslengte_vaste_teksten.py meet elke publieke tekstconstante hier.
 """
 
 import json
@@ -59,8 +67,8 @@ SENTINEL_ANTWOORD = (
     f"In DUO-bestanden is −1 een {BETEKENIS}. Een totaal over zulke cellen is daarom een ondergrens: "
     "de onderdrukte aantallen ontbreken erin.\n\n"
     "Voor kleine aantallen noemt DUO in de bestandsbeschrijving de regel '1 t/m 4 gepubliceerd als 4'. "
-    "Niet elk bestand volgt die: de vo-bestanden publiceren een aantal van 1 t/m 4 als 4 (een som is dan een "
-    "bovengrens), andere bestanden, zoals die van het hoger onderwijs, zetten kleine aantallen op −1. Welk aantal "
+    "Niet elk bestand volgt die. De vo-bestanden publiceren een aantal van 1 t/m 4 als 4: een som is dan een "
+    "bovengrens. Andere bestanden, zoals die van het hoger onderwijs, zetten kleine aantallen op −1. Welk aantal "
     "achter een −1 zit, staat niet in de DUO-beschrijving.\n\n"
     "Bron: de DUO-bestandsbeschrijving, getoetst aan de data van de bestanden."
 )
@@ -74,8 +82,12 @@ _WEIGERING = re.compile(
     re.IGNORECASE,
 )
 
+# De bronnen staan er als voorbeeld, niet als volledige lijst (#1579): de app gebruikt ook UWV, ROA en de
+# Onderwijsinspectie, en per omgeving de Studiekeuzedatabase en WOPI (tools/beschikbaarheid.py). Geen "open": met de
+# gelicentieerde Studiekeuzedatabase is niet alle data open (#1010). Zo klopt de tekst in elke omgeving.
 WEIGER_ANTWOORD = (
-    "Deze vraag valt buiten wat ik kan beantwoorden: ik werk met open Nederlandse onderwijsdata (CBS, DUO en RIO).\n\n"
+    "Deze vraag valt buiten wat ik kan beantwoorden: ik werk met Nederlandse onderwijsdata, bijvoorbeeld van CBS, DUO "
+    "en RIO.\n\n"
     "Vragen die wel kunnen:\n"
     "- Hoeveel eerstejaars had de Hogeschool Utrecht in 2024/25?\n"
     "- Hoe ontwikkelde het aantal wo-studenten zich de afgelopen vijf jaar?\n"
@@ -98,14 +110,15 @@ _REKEN_WEIGERING = re.compile(
 TERUGREKEN_ANTWOORD = (
     f"{TERUGREKEN_MELDING}\n\n"
     "Een cel die de bron onderdrukt, is bewust weggelaten, bijvoorbeeld omdat het aantal te klein is om te publiceren. "
-    "Haal je de zichtbare cellen van het totaal af, dan reconstrueer je precies die waarde. Dat doet deze chat niet. "
-    "De zichtbare cellen, het totaal en het aandeel dat daaruit volgt kan ik je wel laten zien."
+    "Haal je de zichtbare cellen van het totaal af, dan reconstrueer je precies die waarde. Daarom doe ik dat niet. "
+    "De zichtbare cellen, het totaal en het aandeel dat daaruit volgt, kan ik je wel laten zien."
 )
 
 # Een weigering om gegevens van één persoon op te zoeken (#1495): de vraag gaat wel over onderwijsdata, en de modeltekst
 # noemt vaak een jaar of studiejaar ("eerstejaars in 2019/20", "jaar 2") bij de geaggregeerde route. Smal: de tekst moet
 # weigeren, één persoon of gegevens per persoon noemen én zeggen dat de bronnen geaggregeerd zijn. Een vraag buiten het
-# domein ("Het weer in 2024 kan ik niet opzoeken") noemt geen persoon en blijft de vaste weigering.
+# domein ("Het weer in 2024 kan ik niet opzoeken") noemt geen persoon en blijft de vaste weigering. Weigerzinnen (#1619):
+# ook "Ik kan ze niet gebruiken" en "Ik kan daarom niet zeggen"; de persoon en het geaggregeerde blijven de smalle poort.
 _PERSOON = re.compile(
     r"\b(?:per|één|een\s+specifieke|individuele?|enkele?)\s+(?:student|persoon|leerling|deelnemer)\b"
     r"|\bindividueel\s+niveau\b|\bpersoonsgegevens\b",
@@ -113,13 +126,15 @@ _PERSOON = re.compile(
 )
 _GEAGGREGEERD = re.compile(r"\bgeaggregeerd\w*|\baggregat\w*", re.IGNORECASE)
 _PERSOON_WEIGERING = re.compile(
-    r"\bkan\s+ik\s+niet\b|\bniet\s+(?:opzoeken|ophalen|opvragen|herleiden|inzien)\b|\bgeen\s+gegevens\b",
+    r"\bkan\s+ik\s+niet\b|\bniet\s+(?:opzoeken|ophalen|opvragen|herleiden|inzien|gebruiken)\b|\bgeen\s+gegevens\b"
+    r"|\bkan\s+(?:ik\s+)?(?:daarom\s+)?niet\s+zeggen\b",
     re.IGNORECASE,
 )
 
 PERSOON_ANTWOORD = (
-    "Gegevens over één persoon zoek ik niet op. De bronnen van deze chat zijn geaggregeerd: ze bevatten geen gegevens "
-    "per student, en kleine aantallen zijn onderdrukt, zodat een cijfer niet naar een persoon te herleiden is. Ook een combinatie van kenmerken gebruik ik niet om één persoon terug te vinden.\n\n"
+    "Gegevens over één persoon zoek ik niet op. De bronnen van deze app zijn geaggregeerd: ze bevatten geen gegevens "
+    "per student. Kleine aantallen zijn onderdrukt, zodat een cijfer niet naar een persoon te herleiden is. Ook een "
+    "combinatie van kenmerken gebruik ik niet om één persoon terug te vinden.\n\n"
     "Wel kan ik geaggregeerde cijfers ophalen als context, bijvoorbeeld:\n"
     "- Hoeveel eerstejaars begonnen vorig studiejaar aan een wo-bachelor Psychologie?\n"
     "- Hoeveel procent van de eerstejaars in het wo stroomt door naar het tweede jaar?"
@@ -127,7 +142,7 @@ PERSOON_ANTWOORD = (
 
 # Een vraag over een vo-school (#549): de scope is mbo/hbo/wo (#355). Geen cijfers, en niet "de bron bestaat niet".
 VO_ANTWOORD = (
-    "Deze chat behandelt alleen het mbo, hbo en wo. Scholen voor primair, speciaal en voortgezet onderwijs, "
+    "Deze app behandelt alleen het mbo, hbo en wo. Scholen voor primair, speciaal en voortgezet onderwijs, "
     "zoals een gymnasium of lyceum, vallen daarbuiten: daarover geef ik geen cijfers.\n\n"
     "Vragen die wel kunnen:\n"
     "- Hoeveel eerstejaars had de Erasmus Universiteit Rotterdam vorig studiejaar?\n"
@@ -136,13 +151,12 @@ VO_ANTWOORD = (
 )
 
 
-# De uitleg als de beurt op de scopegrens van de chat stuit (#355, BEV-12). Gewone taal: geen tool,
+# De uitleg als de beurt op de scopegrens van de app stuit (#355, BEV-12). Gewone taal: geen tool,
 # selectie of weigering, en niet dat de bron niet bestaat (zoals scopeprofiel.MELDING het model vraagt).
 SCOPE_UITLEG = (
-    "Deze chat beantwoordt alleen vragen over het mbo, hbo en wo. Het primair, speciaal en voortgezet onderwijs "
-    "(po, so en vo, zoals de basisschool en de middelbare school) behandelt de chat niet, dus daar geeft hij "
-    "geen cijfers over. Alleen bij een vraag over de doorstroom van het vo naar het mbo, hbo of wo gebruikt hij "
-    "vo-cijfers als context.\n\n"
+    "Deze app beantwoordt alleen vragen over het mbo, hbo en wo. Het primair, speciaal en voortgezet onderwijs (po, so "
+    "en vo, zoals de basisschool en de middelbare school) behandelt deze app niet. Daarover geef ik geen cijfers. "
+    "Alleen bij een vraag over de doorstroom van het vo naar het mbo, hbo of wo gebruik ik vo-cijfers als context.\n\n"
     "Vragen die wel kunnen:\n"
     "- Hoeveel eerstejaars had de Hogeschool Utrecht in 2024/25?\n"
     "- Hoeveel vmbo-leerlingen stromen door naar het mbo?"
@@ -151,8 +165,8 @@ SCOPE_UITLEG = (
 # Een tabel over alle onderwijsniveaus zonder sectorselectie (CBS en DUO labelen hem 'Allen') is geen po/so/vo-bron:
 # de reden is dat de chat er geen mbo/hbo/wo-deel uit kan selecteren (scopeprofiel.REDEN_ALLE_NIVEAUS).
 SCOPE_UITLEG_ALLE_NIVEAUS = (
-    "Deze tabel bevat alle onderwijsniveaus samen, zonder selectie op mbo, hbo of wo. Deze chat beantwoordt alleen "
-    "vragen over het mbo, hbo en wo en laadt zo'n tabel daarom niet.\n\n"
+    "Deze tabel bevat alle onderwijsniveaus samen, zonder selectie op mbo, hbo of wo. Deze app beantwoordt alleen "
+    "vragen over het mbo, hbo en wo. Zo'n tabel laad ik daarom niet.\n\n"
     "Vaak bestaat er een variant van de tabel alleen voor het mbo, hbo of wo. Stel je vraag met de sector erbij, "
     "dan zoek ik die variant op, bijvoorbeeld:\n"
     "- Hoeveel mbo-gediplomeerden waren er in 2023?\n"
@@ -216,10 +230,10 @@ _HO_UITVAL_VERWIJZING = (
 _PERCENTAGE = re.compile(r"\d+(?:[,.]\d+)?\s?(?:%|procent)", re.IGNORECASE)
 
 HO_UITVAL_ANTWOORD = (
-    "Voor het hbo en het wo heeft deze app geen uitvalcijfer. De CBS-cohorttabellen tellen wie 'uit het hbo' is "
-    "op een peilmoment: wie naar het wo overstapt telt daar mee, en het gaat om alle starters, ook Ad en deeltijd. "
-    "De Vereniging Hogescholen telt uitval uit het hoger onderwijs bij voltijd bachelors. Ik reken daarom geen "
-    "eigen percentage uit.\n\n"
+    "Voor het hbo en het wo heeft deze app geen uitvalcijfer. De CBS-cohorttabellen tellen wie op een peilmoment "
+    "'uit het hbo' is: wie naar het wo overstapt, telt daar mee. Ze tellen alle starters, ook in een Associate degree "
+    "(Ad) en in deeltijd. De Vereniging Hogescholen telt uitval uit het hoger onderwijs bij voltijd bachelors. Ik reken "
+    "daarom geen eigen percentage uit.\n\n"
     "Het uitvalcijfer staat in de Factsheet Studiesucces van de Vereniging Hogescholen."
 )
 
