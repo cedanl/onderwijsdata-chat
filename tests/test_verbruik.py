@@ -120,7 +120,7 @@ def test_bij_het_openen_komt_de_stand_zonder_naam_of_sleutel(client, budget, mon
     assert [e["type"] for e in events] == ["usage"]
     event = events[0]
     assert set(event) == VELDEN | {"type"}
-    assert event["periode"] == "dag" and event["percentage"] == 62 and event["reset"] == "morgen"
+    assert event["periode"] == "dag" and event["percentage"] == 62 and event["reset"] == budget.dag_vernieuwing()
     assert event["vragen_over"] == 1
     tekst = repr(event)
     assert "anna" not in tekst and "hu.nl" not in tekst
@@ -155,7 +155,7 @@ def test_na_runs_boven_het_budget_is_het_percentage_gekapt_op_100(client, runs, 
         events = _wacht_op(ws, "usage")
     assert [e["type"] for e in events] == ["usage"]
     assert events[0]["percentage"] == 100 and events[0]["vragen_over"] == 0
-    assert events[0]["melding"] == budget.MELDING_DAG
+    assert events[0]["melding"] == budget.melding_dag()
 
 
 def test_een_gast_krijgt_geen_stand(gastclient, runs):

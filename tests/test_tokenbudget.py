@@ -272,7 +272,7 @@ def test_de_stand_van_vandaag(budget):
         "periode": "dag",
         "percentage": 62,
         "vragen_over": 1,
-        "reset": "morgen",
+        "reset": budget.dag_vernieuwing(),
         "dag": 62,
         "maand": 20,
         "melding": None,
@@ -317,7 +317,7 @@ def test_het_percentage_is_gekapt_op_100_met_de_melding_van_de_dag(budget):
     assert stand["periode"] == "dag"
     assert stand["percentage"] == 100 and stand["dag"] == 100
     assert stand["vragen_over"] == 0
-    assert stand["melding"] == budget.MELDING_DAG == budget.over_budget("anna@hu.nl")
+    assert stand["melding"] == budget.melding_dag() == budget.over_budget("anna@hu.nl")
 
 
 def test_een_volle_maand_geeft_de_melding_van_de_maand(budget, monkeypatch):
@@ -371,3 +371,50 @@ def test_een_databasefout_geeft_geen_stand_maar_een_warning(budget, monkeypatch,
     with caplog.at_level("WARNING"):
         assert budget.stand("anna@hu.nl") is None
     assert "TOKENBUDGET niet beschikbaar" in caplog.text
+
+
+# ── Wanneer het dagbudget terugkomt, in Nederlandse tijd (#1673) ────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    ("nu", "tekst"),
+    [
+        # Winter (CET, UTC+1): de UTC-grens is 01:00 Nederlandse tijd.
+        (dt.datetime(2026, 1, 15, 22, 30, tzinfo=dt.UTC), "morgen om 01:00"),  # 23:30 NL
+        (dt.datetime(2026, 1, 15, 23, 30, tzinfo=dt.UTC), "vandaag om 01:00"),  # 00:30 NL, al de 16e
+        (dt.datetime(2026, 1, 16, 0, 30, tzinfo=dt.UTC), "morgen om 01:00"),  # 01:30 NL: de grens is net voorbij
+        # Zomer (CEST, UTC+2): 02:00 Nederlandse tijd.
+        (dt.datetime(2026, 7, 15, 21, 30, tzinfo=dt.UTC), "morgen om 02:00"),  # 23:30 NL
+        (dt.datetime(2026, 7, 15, 22, 30, tzinfo=dt.UTC), "vandaag om 02:00"),  # 00:30 NL
+        (dt.datetime(2026, 7, 16, 0, 30, tzinfo=dt.UTC), "morgen om 02:00"),  # 02:30 NL
+        # De nacht van de overgang naar zomertijd (29 maart 2026): die grens valt nog in de wintertijd.
+        (dt.datetime(2026, 3, 28, 23, 30, tzinfo=dt.UTC), "vandaag om 01:00"),
+        (dt.datetime(2026, 3, 29, 12, 0, tzinfo=dt.UTC), "morgen om 02:00"),
+    ],
+)
+def test_de_dag_vernieuwt_om_de_utc_grens_in_nederlandse_tijd(nu, tekst):
+    from core import tokenbudget
+
+    assert tokenbudget.dag_vernieuwing(nu) == tekst
+
+
+def test_de_melding_van_de_dag_noemt_het_moment_in_nederlandse_tijd():
+    """#1673: "Morgen kun je weer vragen stellen" was om 00:30 's nachts fout; de grens is 01:00 (zomer 02:00)."""
+    from core import tokenbudget
+
+    assert tokenbudget.melding_dag(dt.datetime(2026, 1, 15, 23, 30, tzinfo=dt.UTC)) == (
+        "Je hebt het budget voor vandaag bereikt. Vandaag om 01:00 kun je weer vragen stellen; je gesprekken en "
+        "rapporten blijven gewoon staan."
+    )
+    assert tokenbudget.melding_dag(dt.datetime(2026, 1, 15, 22, 30, tzinfo=dt.UTC)).startswith(
+        "Je hebt het budget voor vandaag bereikt. Morgen om 01:00 kun je weer vragen stellen;"
+    )
+
+
+def test_de_stand_en_de_melding_volgen_dezelfde_klok(budget, monkeypatch):
+    monkeypatch.setattr(budget, "_nu", lambda: dt.datetime(2026, 7, 15, 22, 30, tzinfo=dt.UTC))
+    budget.zet_gebruiker("anna@hu.nl")
+    budget.boek(Tokens(invoer=150_000))
+    stand = budget.stand("anna@hu.nl")
+    assert stand["reset"] == "vandaag om 02:00"
+    assert "Vandaag om 02:00 kun je weer vragen stellen" in stand["melding"]

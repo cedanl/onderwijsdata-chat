@@ -23,3 +23,8 @@ export function markeerWeggegaan(messages, { rapport = false, id = crypto.random
 // Eindigt het gesprek op zo'n markering, dan opent /chat het bij terugkeer weer (#772). Een grafiek van de gestopte run
 // komt als eigen bericht ná het antwoord, en telt niet mee.
 export const eindigtWeggegaan = messages => !!messages.findLast(m => !m.figures?.length)?.weggegaan
+
+// Wat de pagina bij pagehide bewaart (#1625): herladen of het tabblad sluiten tijdens een antwoord of rapport is ook
+// weggaan. `soort` is de lopende run ('antwoord', 'rapport' of null); zonder run blijft het gesprek zoals het is, zodat
+// een antwoord dat al door een verbroken verbinding afbrak "Verbinding verbroken" houdt.
+export const bijVertrek = (messages, soort) => (soort ? markeerWeggegaan(messages, { rapport: soort === 'rapport' }) : messages)

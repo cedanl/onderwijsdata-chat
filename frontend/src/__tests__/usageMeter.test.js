@@ -126,7 +126,25 @@ describe('Composer en het budget (#1463)', () => {
     expect(knop.getAttribute('aria-describedby')).toBe(VERBRUIK_MELDING_ID)
     act(() => knop.click())
     expect(onSubmit).not.toHaveBeenCalled()
-    expect(container.textContent).toContain('Budget op')
+    // #1624: de verstuurmelding stond over de budgetmelding heen. Die staat er al en de knop wijst ernaar: geen tweede.
+    expect(container.querySelector('.send-notice').textContent).toBe('')
+    expect(container.textContent).not.toContain('Budget op')
+    act(() => root.unmount())
+  })
+
+  it('zegt ook bij een geweigerd "Opnieuw" niets over de budgetmelding heen (#1624)', () => {
+    const { container, root } = render(createElement(Composer, props({ verbruik: stand({ percentage: 100, vragen_over: 0 }), refusal: {}, clearRefusal: vi.fn() })))
+    expect(container.querySelector('.send-notice').textContent).toBe('')
+    act(() => root.unmount())
+  })
+
+  it('zegt wel waarom bij een andere reden, ook als het budget bijna op is', () => {
+    const { container, root } = render(createElement(Composer, props({ connected: false, verbruik: stand({ percentage: 90 }) })))
+    const veld = container.querySelector('textarea')
+    const zet = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set
+    act(() => { zet.call(veld, 'Hoeveel studenten?'); veld.dispatchEvent(new Event('input', { bubbles: true })) })
+    act(() => container.querySelector('[aria-label="Verstuur bericht"]').click())
+    expect(container.querySelector('.send-notice').textContent).toBe('Geen verbinding')
     act(() => root.unmount())
   })
 })

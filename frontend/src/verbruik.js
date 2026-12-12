@@ -52,17 +52,35 @@ export function waarschuwing(verbruik) {
   return `Bijna op: nog ongeveer ${vragen(verbruik.vragenOver)} ${binnen(verbruik.periode)}. Zware vragen kosten meer.`
 }
 
+const NL_TIJD = new Intl.DateTimeFormat('nl-NL', { timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+const NL_DATUM = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Amsterdam', year: 'numeric', month: '2-digit', day: '2-digit' })
+
+// Wanneer het dagbudget terugkomt, in Nederlandse tijd (#1673), zoals de server het zegt (core/tokenbudget.py,
+// dag_vernieuwing): de dag wisselt om middernacht UTC, 01:00 in de winter en 02:00 in de zomer. "vandaag" als dat
+// moment nog op de Nederlandse datum van nu valt (na middernacht, vóór 01:00), anders "morgen".
+export function dagVernieuwing(nu = Date.now()) {
+  const grens = new Date(nu)
+  grens.setUTCHours(24, 0, 0, 0)
+  const dag = NL_DATUM.format(grens) === NL_DATUM.format(nu) ? 'vandaag' : 'morgen'
+  return `${dag} om ${NL_TIJD.format(grens)}`
+}
+
+const metHoofdletter = tekst => tekst.charAt(0).toUpperCase() + tekst.slice(1)
+
 // De melding als het op is: die van de server (MELDING_DAG/MAAND), anders een eigen zin met dezelfde strekking.
-export function opMelding(verbruik) {
+export function opMelding(verbruik, nu = Date.now()) {
   if (verbruik.melding) return verbruik.melding
   return verbruik.periode === 'maand'
     ? `Je hebt het budget voor deze maand bereikt. Vanaf ${verbruik.reset || 'de 1e van de volgende maand'} kun je weer vragen stellen.`
-    : 'Je hebt het budget voor vandaag bereikt. Morgen kun je weer vragen stellen.'
+    : `Je hebt het budget voor vandaag bereikt. ${metHoofdletter(vernieuwing(verbruik, nu))} kun je weer vragen stellen.`
 }
 
-// "morgen" of "op 1 januari".
-export function vernieuwing(verbruik) {
-  if (verbruik.periode === 'dag' || verbruik.reset === 'morgen') return 'morgen'
+// "morgen om 01:00", "vandaag om 01:00" of "op 1 januari". De server zegt het moment van de dag zelf; een oudere
+// server zei alleen "morgen", en dan rekent de client het uit.
+export function vernieuwing(verbruik, nu = Date.now()) {
+  if (verbruik.periode === 'dag' || verbruik.reset === 'morgen') {
+    return verbruik.reset && verbruik.reset !== 'morgen' ? verbruik.reset : dagVernieuwing(nu)
+  }
   return verbruik.reset ? `op ${verbruik.reset}` : 'aan het begin van de volgende maand'
 }
 

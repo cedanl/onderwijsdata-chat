@@ -306,7 +306,7 @@ def test_over_het_budget_de_bestaande_melding(client, monkeypatch):
         resp = _herhaal(client, h)
 
     assert resp.status_code == 402
-    assert resp.json()["detail"] == tokenbudget.MELDING_DAG == tokenbudget.over_budget("alice")
+    assert resp.json()["detail"] == tokenbudget.melding_dag() == tokenbudget.over_budget("alice")
     data.assert_not_called()  # geen aanroep naar de bron
 
 
@@ -321,7 +321,7 @@ def test_over_de_berichtlimiet_de_bestaande_melding(client, monkeypatch):
     assert eerst.status_code == 200
     assert daarna.status_code == 429
     wacht = int(daarna.headers["Retry-After"])
-    assert daarna.json()["detail"] == chat._LIMIET_MELDING.format(wacht=wacht)
+    assert daarna.json()["detail"] == chat.limiet_melding(wacht)
 
 
 def test_er_wordt_geen_model_aangeroepen(client, geen_model):

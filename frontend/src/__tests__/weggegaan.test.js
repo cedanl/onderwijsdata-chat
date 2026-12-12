@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // #772: de markering van een antwoord of rapport dat stopte omdat de gebruiker wegging, en hoe die een herstel overleeft.
 import { describe, it, expect, beforeEach } from 'vitest'
-import { eindigtWeggegaan, markeerWeggegaan, RAPPORT_WEGGEGAAN } from '../weggegaan'
+import { bijVertrek, eindigtWeggegaan, markeerWeggegaan, RAPPORT_WEGGEGAAN } from '../weggegaan'
 import { buildHistory } from '../hooks/useChat'
 import { loadCurrentChat, persistCurrentChat } from '../conversationStore'
 
@@ -60,5 +60,32 @@ describe('herstel na verversen of terugkeer (#772)', () => {
     expect(messages).toHaveLength(2)
     expect(messages[1]).toMatchObject({ weggegaan: true, stopped: true })
     expect(messages[1].interrupted).toBeUndefined()
+  })
+})
+
+// #1625: herladen of het tabblad sluiten tijdens een antwoord gaf bij terugkeer "Verbinding verbroken — antwoord
+// onvolledig". De pagina bewaart bij pagehide wat er staat; liep er een run, dan stopte de gebruiker die zelf.
+describe('bijVertrek: bewaren bij pagehide (#1625)', () => {
+  beforeEach(() => localStorage.clear())
+  const LOPEND = [VRAAG, { id: 2, role: 'assistant', content: 'Half antwoord', done: false }]
+
+  it('markeert een lopend antwoord als weggegaan, zodat het herstel "Gestopt omdat je wegging" toont', () => {
+    persistCurrentChat('g1', bijVertrek(LOPEND, 'antwoord'))
+    const { messages } = loadCurrentChat()
+    expect(messages[1]).toMatchObject({ content: 'Half antwoord', done: true, stopped: true, weggegaan: true })
+    expect(messages[1].interrupted).toBeUndefined()
+  })
+
+  it('markeert een lopend rapport met zijn eigen regel', () => {
+    const klaar = [VRAAG, { id: 2, role: 'assistant', content: 'Antwoord', done: true }]
+    expect(bijVertrek(klaar, 'rapport').at(-1)).toMatchObject({ content: RAPPORT_WEGGEGAAN, weggegaan: true })
+  })
+
+  it('laat het gesprek zoals het is zonder lopende run: een afgebroken antwoord blijft "Verbinding verbroken"', () => {
+    expect(bijVertrek(LOPEND, null)).toBe(LOPEND)
+    persistCurrentChat('g1', bijVertrek(LOPEND, null))
+    const { messages } = loadCurrentChat()
+    expect(messages[1]).toMatchObject({ interrupted: true })
+    expect(messages[1].weggegaan).toBeUndefined()
   })
 })

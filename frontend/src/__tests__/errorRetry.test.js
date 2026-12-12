@@ -2,7 +2,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { createElement, act } from 'react'
 import { createRoot } from 'react-dom/client'
-import ErrorRetry, { alternativeModel, offersRetry, offersRetryAt } from '../components/ErrorRetry'
+import ErrorRetry, { alternativeModel, offersHerhaalAt, offersRetry, offersRetryAt } from '../components/ErrorRetry'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -28,6 +28,7 @@ const buttons = () => [...container.querySelectorAll('button')]
 afterEach(() => {
   act(() => root.unmount())
   container.remove()
+  vi.useRealTimers()
 })
 
 // #333: a failed answer had no way back but retyping the question.
@@ -157,5 +158,60 @@ describe('offersRetryAt (#703)', () => {
     expect(offersRetryAt([vraag, tijd], 1)).toBe(true)
     expect(offersRetryAt([vraag, stop], 1)).toBe(false)
     expect(offersRetryAt([vraag, tijd, { ...vraag, id: 3 }, antwoord], 1)).toBe(false)
+  })
+})
+
+// #1670: boven de berichtlimiet stuurde "Opnieuw" de vraag meteen weer, en kwam dezelfde melding terug.
+describe('ErrorRetry na de berichtlimiet (#1670)', () => {
+  it('is uitgeschakeld tot de wachttijd voorbij is, en daarna actief', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(Date.UTC(2026, 11, 12, 10, 0, 0))
+    const onRetry = vi.fn()
+    await render({ failedModel: 'gpt-oss-120b', modelafhankelijk: false, onRetry, wachtTot: Date.now() + 547_000 })
+    expect(buttons().map(b => b.textContent)).toEqual(['Opnieuw'])
+    expect(buttons()[0].disabled).toBe(true)
+    await act(async () => { buttons()[0].click() })
+    expect(onRetry).not.toHaveBeenCalled()
+
+    await act(async () => { vi.advanceTimersByTime(546_000) })
+    expect(buttons()[0].disabled).toBe(true)
+    await act(async () => { vi.advanceTimersByTime(1_000) })
+    expect(buttons()[0].disabled).toBe(false)
+    await act(async () => { buttons()[0].click() })
+    expect(onRetry).toHaveBeenCalledWith('Hoeveel studenten heeft de HU?')
+  })
+
+  it('is meteen actief als de wachttijd al voorbij is (een herladen gesprek)', async () => {
+    await render({ failedModel: 'gpt-oss-120b', modelafhankelijk: false, wachtTot: Date.now() - 1 })
+    expect(buttons()[0].disabled).toBe(false)
+  })
+})
+
+// #1626: een afgebroken antwoord dat later alsnog beantwoord is, bood nog steeds "Probeer opnieuw".
+describe('offersHerhaalAt (#1626)', () => {
+  const vraag = { id: 1, role: 'user', content: 'Hoeveel?' }
+  const afgebroken = { id: 2, role: 'assistant', content: 'Half', done: true, interrupted: true }
+  const weg = { id: 2, role: 'assistant', content: 'Half', done: true, stopped: true, weggegaan: true }
+  const antwoord = { id: 4, role: 'assistant', content: 'Zoveel.', done: true }
+
+  it('biedt geen "Probeer opnieuw" meer bij een afgebroken antwoord dat later een volledig antwoord kreeg', () => {
+    expect(offersHerhaalAt([vraag, afgebroken, { ...vraag, id: 3 }, antwoord], 1)).toBe(false)
+    expect(offersHerhaalAt([vraag, weg, { ...vraag, id: 3 }, antwoord], 1)).toBe(false)
+  })
+
+  it('houdt de knop bij het laatste afgebroken antwoord zonder later antwoord', () => {
+    expect(offersHerhaalAt([vraag, afgebroken], 1)).toBe(true)
+    const tweeKeer = [vraag, afgebroken, { ...vraag, id: 3 }, { ...afgebroken, id: 4 }]
+    expect(offersHerhaalAt(tweeKeer, 1)).toBe(true)
+    expect(offersHerhaalAt(tweeKeer, 3)).toBe(true)
+  })
+
+  it('laat de knop bij een gewoon antwoord staan (Herhaal deze analyse, eigen getal)', () => {
+    expect(offersHerhaalAt([vraag, antwoord, { ...vraag, id: 3 }, { ...antwoord, id: 5 }], 1)).toBe(true)
+  })
+
+  it('telt een afgebroken antwoord niet als antwoord op een eerdere fout', () => {
+    const fout = { id: 2, role: 'assistant', isError: true, done: true }
+    expect(offersRetryAt([vraag, fout, { ...vraag, id: 3 }, { ...afgebroken, id: 4 }], 1)).toBe(true)
   })
 })

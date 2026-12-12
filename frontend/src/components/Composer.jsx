@@ -24,10 +24,12 @@ const COMPOSER_EXTRA = '--composer-extra'
 
 // The reason a tap brought up (#585), only while it is still why sending is blocked. A refused question
 // (send() said no) keeps a notice: the reason the chat gives by now, or a general one.
+// Is het budget op, dan staat de melding daarover al boven het invoerveld en wijst de verstuurknop ernaar: de notice
+// zou er precies overheen vallen en de tekst afdekken (#1624), dus die blijft dan leeg.
 function noticeText(tap, reason, chat) {
   if (!tap) return ''
-  if (tap.key === REFUSED) return refusalReason(chat).text
-  return reason?.key === tap.key ? reason.text : ''
+  const getoond = tap.key === REFUSED ? refusalReason(chat) : reason?.key === tap.key ? reason : null
+  return getoond && getoond.key !== 'budget' ? getoond.text : ''
 }
 
 // MAX_TEXTAREA_HEIGHT geldt bij het veld van 16 px; met grotere tekst groeit de grens mee, anders paste er bij 200%
