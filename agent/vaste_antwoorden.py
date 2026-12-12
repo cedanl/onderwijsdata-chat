@@ -39,6 +39,21 @@ _BETEKENISWOORD = re.compile(
 )
 # Een feitelijke bewering: een getal of jaartal. Zonder opgehaalde data heeft die geen bron.
 _GETAL = re.compile(r"\d")
+# Een getal als feit, ook in een overzicht (#1627): een aantal van twee of meer cijfers, een getal met een duizendtal-
+# of decimaalteken of een percentage. Een tijdsaanduiding (2030, 2024/25, 2021-2025, 1 oktober) telt hier niet: dat
+# zoekt _GETAL; een niveaunaam (mbo-4, niveau 2) is geen getal.
+_MAANDEN = "januari|februari|maart|april|mei|juni|juli|augustus|september|oktober|november|december"
+_TIJD = re.compile(
+    rf"(?<![\d.,])(?:19|20)\d{{2}}(?:\s*[/\-–]\s*'?(?:(?:19|20)\d{{2}}|\d{{2}}))?(?![\d.,]\d|\d)"
+    rf"|\b\d{{1,2}}\s+(?:{_MAANDEN})\b",
+    re.IGNORECASE,
+)
+_NIVEAUNAAM = re.compile(r"\b(?:mbo|niveau)[-\s]?[1-4]\b", re.IGNORECASE)
+_GETAL_ALS_FEIT = re.compile(r"\d{2,}|\d[.,]\d|\d\s?(?:%|procent\b)", re.IGNORECASE)
+# Een overzicht van wat je kunt vragen (#1627): een lijst of kopjes, minstens drie regels. "mbo-4", "jaar 2" of
+# "ROA-prognoses tot 2030" zijn daarin een omschrijving, geen bewering; een getal als feit blijft een bewering.
+_LIJSTREGEL = re.compile(r"^\s*(?:[-*•]|\d{1,2}[.)]|#{1,6})\s+\S", re.MULTILINE)
+_MIN_LIJSTREGELS = 3
 
 SENTINEL_ANTWOORD = (
     f"In DUO-bestanden is −1 een {BETEKENIS}. Een totaal over zulke cellen is daarom een ondergrens: "
@@ -220,7 +235,9 @@ def weigering(tekst: str, tool_calls: list[dict], eerder_gesprek: bool = False) 
     """Het vaste weigerantwoord als het model zonder tools weigert of iets beweert.
 
     Een vervolgvraag op een eerder antwoord of eerder opgehaalde data (`eerder_gesprek`)
-    mag zonder tools een getal noemen; een eerste antwoord zonder enige data niet.
+    mag zonder tools een getal noemen; een eerste antwoord zonder enige data niet (`_bewering_zonder_bron`). Een
+    overzicht van wat je kunt vragen ("Wat kan ik hier allemaal vragen?") blijft staan, ook met "mbo-4", "jaar 2" of
+    "tot 2030" erin (#1627); met een aantal of percentage erin wordt het de vaste weigering.
 
     Uitzondering: de verwijzing voor ho-uitval (Factsheet Studiesucces van de Vereniging Hogescholen)
     blijft staan, ook met een jaartal; met een eigen percentage of een weigerzin wordt het `HO_UITVAL_ANTWOORD`.
@@ -235,9 +252,21 @@ def weigering(tekst: str, tool_calls: list[dict], eerder_gesprek: bool = False) 
         return HO_UITVAL_ANTWOORD if _PERCENTAGE.search(tekst) or _WEIGERING.search(tekst) else None
     if _ONDERDRUKT.search(tekst) and _REKEN_WEIGERING.search(tekst):
         return TERUGREKEN_ANTWOORD
-    if _WEIGERING.search(tekst) or (not eerder_gesprek and _GETAL.search(tekst)):
+    if _WEIGERING.search(tekst) or (not eerder_gesprek and _bewering_zonder_bron(tekst)):
         return PERSOON_ANTWOORD if _privacyweigering(tekst) else WEIGER_ANTWOORD
     return None
+
+
+def _bewering_zonder_bron(tekst: str) -> bool:
+    """Noemt een antwoord zonder opgehaalde data een getal als feit (#403, #1627)?
+
+    Een aantal of percentage altijd. Een jaartal, datum of los cijfer ("in 2024", "op 30 september 2023", "jaar 2")
+    alleen buiten een overzicht van wat je kunt vragen: "Het weer in 2024 was zonnig" blijft een bewering,
+    "- ROA-prognoses tot 2030" in een lijst niet. Een niveaunaam (mbo-4) is geen getal."""
+    zonder_namen = _NIVEAUNAAM.sub(" ", tekst)
+    if _GETAL_ALS_FEIT.search(_TIJD.sub(" ", zonder_namen)):
+        return True
+    return bool(_GETAL.search(zonder_namen)) and len(_LIJSTREGEL.findall(tekst)) < _MIN_LIJSTREGELS
 
 
 def _privacyweigering(tekst: str) -> bool:

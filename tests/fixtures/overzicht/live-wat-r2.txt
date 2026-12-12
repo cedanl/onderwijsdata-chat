@@ -1,0 +1,44 @@
+Je kunt hier vragen stellen over het mbo, hbo en wo, op basis van open data van CBS, DUO, RIO, de Onderwijsinspectie, ROA en andere openbare bronnen. Po en vo vallen erbuiten, behalve als context voor doorstroom naar vervolgonderwijs.
+
+### Studenten en instroom
+- Aantal studenten, inschrijvingen of eerstejaars per hbo- of wo-instelling, per opleidingsvorm (voltijd, deeltijd, duaal).
+- Mbo-studenten per instelling, of landelijk (ook per bol/bbl).
+- Doorstroom van vmbo naar mbo.
+- Verdeling man/vrouw van één opleiding.
+- Prognoses van instroom en diplomering (DUO).
+
+### Kwaliteit en resultaten
+- **Mbo:** jaarresultaat, diplomaresultaat en voortijdig schoolverlaten (vsv) per instelling, diploma's na 3 jaar per eerstejaars, en het oordeel van de Onderwijsinspectie over het bestuur.
+- **Hbo/wo:** studentoordeel (NSE), doorstroom naar jaar 2, diplomarendement, numerus fixus, toelatingseisen, salaris en baankansen (Studiekeuzedatabase), en de accreditatie van een opleiding.
+- **Landelijk vsv:** het CBS-cijfer.
+
+### Instellingen en financiën
+- Bestuur, instellingen, vestigingen en erkenningen (RIO).
+- Financiële positie van een bestuur: solvabiliteit, liquiditeit, rentabiliteit en rijksbijdragen.
+- Personeel van universiteiten (fte, hoogleraren, promovendi, tijdelijke contracten).
+- Wettelijk collegegeld per studiejaar.
+- Vergelijking met vergelijkbare instellingen (de peergroep van het dashboard Mijn instelling).
+
+### Arbeidsmarkt
+- Openstaande vacatures landelijk of per provincie, per bedrijfstak (CBS).
+- Ontstane vacatures per beroep (CBS).
+- ROA-prognoses tot 2030 en schoolverlatersinformatie, landelijk of per regio.
+
+### Analyse en visualisatie
+- Trends over meerdere schooljaren, met grafieken en kaarten per provincie of gemeente.
+- Koppelingen tussen bronnen, bijvoorbeeld op instelling (BRIN) of opleiding (CROHO).
+- Zoeken in de catalogus naar beschikbare datasets over een onderwerp.
+
+### Voorbeeldvragen
+- "Hoeveel studenten heeft de Hogeschool Utrecht, per schooljaar?"
+- "Wat is het diplomaresultaat van ROC Mondriaan ten opzichte van de vergelijkingsgroep?"
+- "Hoe ontwikkelt het aantal eerstejaars Verpleegkunde zich?"
+- "Wat is de financiële positie van de Universiteit Utrecht?"
+- "Hoeveel vacatures staan er open in de zorg in Gelderland?"
+
+### Beperkingen
+- Er is geen uitvalcijfer voor hbo en wo.
+- Er zijn geen NVAO-oordelen, geen instellingscollegegeld en geen vacatures per instelling.
+- De data is geaggregeerd. Kleine aantallen worden door de bronnen onderdrukt.
+
+Noem bij een vraag zo mogelijk de instelling, het schooljaar en de sector (mbo, hbo of wo). Dan kan ik direct beginnen.

@@ -1,0 +1,35 @@
+Je kunt hier vragen stellen over open data van het mbo, hbo en wo (CBS, DUO, RIO en een paar andere bronnen). Voorbeelden per thema:
+
+### Studenten en instroom
+- Aantal studenten, inschrijvingen of eerstejaars per hbo- of wo-instelling, per opleidingsvorm (voltijd, deeltijd, duaal).
+- Aantal mbo-studenten per instelling of landelijk, bol of bbl.
+- Doorstroom van vmbo naar mbo, mbo-4 naar hbo, en bachelor naar master.
+- Verdeling naar geslacht per opleiding bij een hbo- of wo-instelling.
+- Prognoses voor instroom en diplomering (DUO).
+
+### Rendement, uitval en kwaliteit
+- Mbo: jaarresultaat, diplomaresultaat, voortijdig schoolverlaten (vsv) per instelling, en diploma's na 3 jaar per eerstejaars. Telkens naast de vergelijkingsgroep.
+- Inspectieoordeel over het bestuur van een mbo-instelling.
+- Hbo en wo: studentoordeel (NSE), doorstroom naar jaar 2, diplomarendement, numerus fixus en toelatingseisen (Studiekeuzedatabase).
+- Accreditatiedatums per hbo- of wo-opleiding.
+- Vsv landelijk (CBS).
+
+### Instellingen en financiën
+- Bestuur, instellingen, vestigingen en erkenningen van een instelling (RIO).
+- Financiële positie van een bestuur: solvabiliteit, liquiditeit, rentabiliteit en rijksbijdragen.
+- Personeel van een universiteit (fte, hoogleraren, promovendi, vast of tijdelijk).
+- Wettelijk collegegeld per studiejaar.
+- Vergelijking met "peers": de vergelijkingsgroep van het dashboard Mijn instelling.
+
+### Arbeidsmarkt
+- Openstaande vacatures landelijk of per provincie, per bedrijfstak.
+- Ontstane vacatures per beroep.
+- ROA-prognoses tot 2030 en schoolverlatersinformatie, per opleidingsniveau, sector of regio.
+
+### Werkwijze
+- Je kunt resultaten laten weergeven als tabel, grafiek of kaart (per provincie, gemeente of COROP).
+- Je kunt datasets zoeken, bijvoorbeeld met "welke data is er over …".
+- Ik werk alleen met mbo, hbo en wo, dus niet met po, vo of so.
+- Cijfers per opleiding of instelling bestaan niet altijd. Vacatures zijn er bijvoorbeeld niet per instelling, en uitval in hbo/wo heb ik niet.
+
+Een goede vraag noemt de instelling, de maat en het schooljaar, bijvoorbeeld: "Hoeveel eerstejaars had de Hogeschool Utrecht in de afgelopen vijf schooljaren?"
