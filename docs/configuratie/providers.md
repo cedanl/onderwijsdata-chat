@@ -84,14 +84,14 @@ ollama pull qwen2.5:14b        # alternatief
 
 ```dotenv
 MODEL=ollama_chat/gpt-oss:20b
-OPENAI_API_BASE=http://localhost:11434/v1
+OLLAMA_API_BASE=http://localhost:11434
 ```
 
 In Docker (als Ollama op de host draait):
 
 ```dotenv
 MODEL=ollama_chat/gpt-oss:20b
-OPENAI_API_BASE=http://host.docker.internal:11434/v1
+OLLAMA_API_BASE=http://host.docker.internal:11434
 ```
 
 !!! warning "Gebruik `ollama_chat/` — niet `ollama/`"
@@ -138,7 +138,7 @@ LiteLLM leest omgevingsvariabelen automatisch per provider:
 | Azure OpenAI | `AZURE_API_KEY`, `AZURE_API_BASE`, `AZURE_API_VERSION` |
 | Azure AI Foundry | `AZURE_AI_API_KEY`, `AZURE_AI_API_BASE` |
 | Gemini | `GEMINI_API_KEY` |
-| Ollama | `OPENAI_API_BASE` (bijv. `http://localhost:11434/v1`) |
+| Ollama | `OLLAMA_API_BASE` (bijv. `http://localhost:11434`, zonder `/v1`) |
 | SURF Willma | `WILLMA_API_KEY`, `WILLMA_BASE_URL` |
 
 Je hoeft dus alleen de variabelen in te stellen die bij jouw gekozen provider horen — de rest kan leeg blijven. Alle providers zijn ook gedocumenteerd in [`.env.example`](https://github.com/cedanl/onderwijsdata-chat/blob/main/.env.example).
