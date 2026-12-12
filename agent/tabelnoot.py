@@ -6,19 +6,26 @@ rust (#414): toonde het antwoord alleen een tabel zonder totaal, dan stond nerge
 (mobiel N39). Nu staat direct onder zo'n tabel wat de cel is, in de woorden van de bron (`BETEKENIS`): de uitleg staat
 waar de lege cellen staan, ook zonder totaal in de tekst.
 
-Een lege cel in de tabel is pas een onderdrukte cel als de selectie een rij heeft met een lege waarde (#1599): een
--1 in de bron, of een groep waarvan elke cel -1 is. Een groepstotaal zonder zo'n rij geeft een streepje alleen voor
-een combinatie die niet in de data staat (Flevoland heeft geen wo-rij: geen universiteit), en dan staat er geen noot.
-De -1-cellen in zo'n groepstotaal maken een totaal een ondergrens; dat zegt het Telling-blok. Bij twijfel geen noot.
+Een lege cel in de tabel is pas een onderdrukte cel als ze een rij van de selectie met een lege waarde (null) aanwijst
+(#1599): een -1 in de bron, of een groep waarvan elke cel -1 is. De kolomkop noemt een waarde van die rij of haar lege
+kolom, en elke labelcel van de tabelrij (de provincie, de sector, het jaar) noemt een waarde ervan. Een streepje voor
+een combinatie die niet in de data staat (Flevoland heeft geen wo-rij: geen universiteit) wijst zo'n rij niet aan, ook
+niet als de selectie elders een -1 heeft, en krijgt geen noot. De -1-cellen in een groepstotaal maken een totaal een
+ondergrens; dat zegt het Telling-blok. Bij twijfel geen noot.
+
+Grens: een draaitabel van run_analysis zet een ontbrekende combinatie ook als null neer; daar is een streepje van een
+ontbrekende rij niet te onderscheiden van een onderdrukte cel, en krijgt het de noot als de selectie -1-cellen heeft.
 """
 
 import json
 import re
+from collections.abc import Iterable, Iterator
+from dataclasses import dataclass
 
 from core.sentinels import BETEKENIS, CBS_BETEKENIS
 from tools import bron_ids, duo
 
-from .mdtabel import tabellen
+from .mdtabel import Tabel, tabellen
 from .selectie import stapkeys
 
 # Per bron de voetnoot, in de woorden van de Ondergrens-regel (agent/telling.py).
@@ -33,55 +40,104 @@ _LEGE_CEL = re.compile(
     re.IGNORECASE,
 )
 
+# De woorden waarmee een cel en een waarde van de selectie elkaar noemen: een woord, of een getal van vier cijfers of
+# meer (een jaar, een code). De "00" van 2023SJ00 en de "1" van Studenten_1 tellen niet.
+_WOORD = re.compile(r"[^\W\d_]+|\d{4,}")
 
-def _lege_waarde(waarde: object, in_rij: bool = False) -> bool:
-    """Staat er ergens een rij (een dict in een lijst) met een lege waarde (null) in het toolresultaat?"""
-    if isinstance(waarde, dict):
-        return any((v is None and in_rij) or _lege_waarde(v) for v in waarde.values())
-    if isinstance(waarde, list):
-        return any(_lege_waarde(v, in_rij=True) for v in waarde)
-    return False
+# Een (school)jaar in een cel: 2023, 2023/24, 2022-2023.
+_JAAR = re.compile(r"(?<!\d)(?:19|20)\d\d(?:\s?[/–-]\s?(?:(?:19|20)\d\d|\d\d))?(?!\d)")
 
 
-def _met_lege_cel(result: str) -> bool:
-    try:
-        return _lege_waarde(json.loads(result))
-    except (TypeError, ValueError):
+@dataclass(frozen=True)
+class _LegeRij:
+    """Een rij van een toolstap met een lege waarde, uit een selectie met onderdrukte cellen van `bron`."""
+
+    bron: str
+    waarden: tuple[frozenset[str], ...]  # de woorden van elke gevulde waarde: Groningen, HBO, 2023
+    leeg: tuple[frozenset[str], ...]  # de woorden van elke kolom met de lege waarde: AANTAL
+
+
+def _woorden(tekst: object) -> frozenset[str]:
+    return frozenset(_WOORD.findall(str(tekst).casefold()))
+
+
+def _noemt(cel: str, kenmerken: Iterable[frozenset[str]]) -> bool:
+    """Noemt de cel een van de kenmerken? Alle woorden van het een staan in het ander: "Utrecht" noemt "Hogeschool
+    Utrecht", "2023/2024" noemt 2023 en "Studenten" de kolom Studenten_1; "Noord-Holland" noemt "Zuid-Holland" niet."""
+    woorden = _woorden(cel)
+    return bool(woorden) and any(k and (k <= woorden or woorden <= k) for k in kenmerken)
+
+
+def _label(cel: str) -> bool:
+    """Wijst de cel de rij aan, met een naam of een jaar? Een getal ("1.316", "ten minste 5.200") of een lege cel niet."""
+    if _LEGE_CEL.fullmatch(cel) or re.search(r"\d", rest := _JAAR.sub("", cel)):
         return False
+    return rest != cel or re.search(r"[^\W\d_]", rest) is not None
 
 
-def _bronnen(tool_results: list[str]) -> list[str]:
-    """De bronnen met een onderdrukte cel achter een stap van de beurt die die cel als lege waarde toont (#1599), in de
-    volgorde van NOTEN."""
+def _rijen(waarde: object) -> Iterator[dict]:
+    """Elke rij (een dict in een lijst) van een toolresultaat, ook dieper genest."""
+    if isinstance(waarde, dict):
+        for v in waarde.values():
+            yield from _rijen(v)
+    elif isinstance(waarde, list):
+        for v in waarde:
+            if isinstance(v, dict):
+                yield v
+            yield from _rijen(v)
+
+
+def _lege_rijen(tool_results: list[str]) -> list[_LegeRij]:
+    """De rijen met een lege waarde uit de stappen van de beurt die op een selectie met onderdrukte cellen rusten."""
+    gevonden: list[_LegeRij] = []
+    for result in tool_results:
+        bronnen = {bron_ids.bron_van(key) for key in stapkeys(result) if duo.onderdrukt(key)} & NOTEN.keys()
+        if not bronnen:
+            continue
+        for rij in _rijen(json.loads(result)):  # stapkeys vond keys: het resultaat is JSON
+            if leeg := tuple(_woorden(kolom) for kolom, v in rij.items() if v is None):
+                waarden = tuple(_woorden(v) for v in rij.values() if isinstance(v, str | int | float))
+                gevonden += [_LegeRij(bron, waarden, leeg) for bron in sorted(bronnen)]
+    return gevonden
+
+
+def _wijst_aan(kop: str, rij: tuple[str, ...], k: int, lege: _LegeRij) -> bool:
+    """Is cel k van de tabelrij de lege waarde van deze rij? De kolomkop noemt een waarde of de lege kolom ervan, en elke
+    labelcel van de tabelrij noemt een waarde ervan. Zonder labelcel is de rij niet aan te wijzen: geen noot."""
+    labels = [cel for i, cel in enumerate(rij) if i != k and _label(cel)]
+    return bool(labels) and _noemt(kop, lege.waarden + lege.leeg) and all(_noemt(cel, lege.waarden) for cel in labels)
+
+
+def _bronnen(tabel: Tabel, lege_rijen: list[_LegeRij]) -> list[str]:
+    """De bronnen waarvan een lege waarde als lege cel in de tabel staat (#1599), in de volgorde van NOTEN."""
     gevonden = {
-        bron_ids.bron_van(key)
-        for result in tool_results
-        if _met_lege_cel(result)
-        for key in stapkeys(result)
-        if duo.onderdrukt(key)
+        lege.bron
+        for rij in tabel.rijen
+        for k, cel in enumerate(rij)
+        if _LEGE_CEL.fullmatch(cel)
+        for lege in lege_rijen
+        if _wijst_aan(tabel.kop[k] if k < len(tabel.kop) else "", rij, k, lege)
     }
     return [bron for bron in NOTEN if bron in gevonden]
 
 
-def _tabellen(regels: list[str]) -> list[tuple[int, bool]]:
-    """Per tabel in lopende tekst: de index van haar laatste rij en of een datarij een lege cel heeft."""
-    return [(t.einde, any(_LEGE_CEL.fullmatch(cel) for rij in t.rijen for cel in rij)) for t in tabellen(regels)]
-
-
 def met_tabelnoot(tekst: str, tool_results: list[str]) -> str:
-    """Het antwoord met onder elke tabel met een lege cel de voetnoot van elke bron met onderdrukte cellen.
+    """Het antwoord met onder elke tabel met een onderdrukte cel de voetnoot van de bron van die cel.
 
-    Alleen als de beurt een selectie met onderdrukte cellen las: een lege cel in een tabel zonder zulke data is iets
-    anders, en dan zegt de app er niets over. Staat de noot er al (een tweede keer verwerkt), dan komt er geen bij.
+    Alleen als de beurt een selectie met onderdrukte cellen las en een lege cel van de tabel een rij met een lege waarde
+    daarvan aanwijst: een lege cel in een tabel zonder zulke data is iets anders, en dan zegt de app er niets over. Staat
+    de noot er al (een tweede keer verwerkt), dan komt er geen bij.
     """
-    if not (bronnen := _bronnen(tool_results)):
+    if not (lege_rijen := _lege_rijen(tool_results)):
         return tekst
-    noten = [NOTEN[bron] for bron in bronnen]
     regels = tekst.split("\n")
-    for einde, leeg in reversed(_tabellen(regels)):
-        na = regels[einde + 1 :]
-        if not leeg or na[:2] == ["", noten[0]]:
+    for tabel in reversed(tabellen(regels)):
+        if not (bronnen := _bronnen(tabel, lege_rijen)):
+            continue
+        noten = [NOTEN[bron] for bron in bronnen]
+        na = regels[tabel.einde + 1 :]
+        if na[:2] == ["", noten[0]]:
             continue
         # Een eigen alinea: een lege regel erboven, en eronder als er direct tekst volgt.
-        regels[einde + 1 : einde + 1] = ["", *noten, *([""] if na and na[0].strip() else [])]
+        regels[tabel.einde + 1 : tabel.einde + 1] = ["", *noten, *([""] if na and na[0].strip() else [])]
     return "\n".join(regels)
