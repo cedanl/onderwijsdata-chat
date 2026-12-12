@@ -526,10 +526,13 @@ is tegenstrijdig). Alleen `unsupported` houdt de datacall tegen; de weigering no
 wat wél in de tabel staat. `unknown` (bronuitval, een dimensie die het contract niet kent) laat door.
 
 Een tabel over meer onderwijssoorten (`scopeprofiel.CBS_SECTORFILTER`: de VSV-tabellen `85368NED`/`85367NED`, de
-woonregiotabellen `85701NED`/`85702NED`) laadt alleen haar mbo/hbo/wo-rijen, ook als het model iets anders vraagt.
+woonregiotabellen `85701NED`/`85702NED`, de gearchiveerde VSV-tabellen `71291ned`-`71294ned`) laadt alleen haar
+mbo/hbo/wo-rijen, ook als het model iets anders vraagt.
 Haar vo- en vavo-rijen komen alleen mee als `ho_markers.vo_deel_poort` waar is: de vraag van de gebruiker
 opent de vo-context én noemt zelf een vo-niveau of voortijdig schoolverlaters, zonder po of (v)so. Een hbo-vraag
-zonder vo-niveau opent de zoekpoort wel, maar laadt geen vo-rijen. Buiten de chat (MCP) blijven ze dicht. Code
+zonder vo-niveau opent de zoekpoort wel, maar laadt geen vo-rijen. Buiten de chat (MCP) blijven ze dicht. De
+gearchiveerde VSV-tabellen hebben geen vo-codes: daar blijven de vo- en vavo-rijen en het totaal over alle
+onderwijssoorten altijd dicht, ook bij een doorstroomvraag. Code
 beslist dat, niet het model: `get_cbs_data` kent geen argument ervoor, de lading houdt het vast (`KeyMeta.vo_context`,
 een eigen `data_key` en `vo_context` in het herlaadrecept), en het resultaat draagt dan `context` met het etiket van
 de vo-context. De bronregel, de Bronnen, de bronregel onder een rapportgrafiek, de kop van een CSV-export en de
