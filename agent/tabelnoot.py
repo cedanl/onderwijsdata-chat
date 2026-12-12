@@ -5,8 +5,14 @@ of een lege cel. De Ondergrens-regel in het Telling-blok verschijnt alleen als e
 rust (#414): toonde het antwoord alleen een tabel zonder totaal, dan stond nergens waarom die cellen leeg waren
 (mobiel N39). Nu staat direct onder zo'n tabel wat de cel is, in de woorden van de bron (`BETEKENIS`): de uitleg staat
 waar de lege cellen staan, ook zonder totaal in de tekst.
+
+Een lege cel in de tabel is pas een onderdrukte cel als de selectie een rij heeft met een lege waarde (#1599): een
+-1 in de bron, of een groep waarvan elke cel -1 is. Een groepstotaal zonder zo'n rij geeft een streepje alleen voor
+een combinatie die niet in de data staat (Flevoland heeft geen wo-rij: geen universiteit), en dan staat er geen noot.
+De -1-cellen in zo'n groepstotaal maken een totaal een ondergrens; dat zegt het Telling-blok. Bij twijfel geen noot.
 """
 
+import json
 import re
 
 from core.sentinels import BETEKENIS, CBS_BETEKENIS
@@ -28,9 +34,32 @@ _LEGE_CEL = re.compile(
 )
 
 
+def _lege_waarde(waarde: object, in_rij: bool = False) -> bool:
+    """Staat er ergens een rij (een dict in een lijst) met een lege waarde (null) in het toolresultaat?"""
+    if isinstance(waarde, dict):
+        return any((v is None and in_rij) or _lege_waarde(v) for v in waarde.values())
+    if isinstance(waarde, list):
+        return any(_lege_waarde(v, in_rij=True) for v in waarde)
+    return False
+
+
+def _met_lege_cel(result: str) -> bool:
+    try:
+        return _lege_waarde(json.loads(result))
+    except (TypeError, ValueError):
+        return False
+
+
 def _bronnen(tool_results: list[str]) -> list[str]:
-    """De bronnen met een onderdrukte cel achter een stap van de beurt, in de volgorde van NOTEN."""
-    gevonden = {bron_ids.bron_van(key) for result in tool_results for key in stapkeys(result) if duo.onderdrukt(key)}
+    """De bronnen met een onderdrukte cel achter een stap van de beurt die die cel als lege waarde toont (#1599), in de
+    volgorde van NOTEN."""
+    gevonden = {
+        bron_ids.bron_van(key)
+        for result in tool_results
+        if _met_lege_cel(result)
+        for key in stapkeys(result)
+        if duo.onderdrukt(key)
+    }
     return [bron for bron in NOTEN if bron in gevonden]
 
 

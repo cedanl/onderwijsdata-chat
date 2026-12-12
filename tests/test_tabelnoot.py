@@ -124,3 +124,55 @@ def test_een_lege_cbs_cel_krijgt_de_woorden_van_cbs():
 
     assert tekst.endswith(f"\n\n{NOTEN['cbs']}") and CBS_BETEKENIS in NOTEN["cbs"]
     assert NOTEN["duo"] not in tekst
+
+
+# --- een streepje voor een combinatie zonder rij is geen onderdrukte cel (#1599) ---
+
+_PROVINCIES = "duo:p02ho1ejrs:1"
+
+
+def _provinciesom(aantallen_wo_utrecht: list[int]) -> str:
+    """Eerstejaars per provincie en sector, als groepstotaal van query_data. Flevoland en Drenthe hebben geen
+    universiteit, dus geen wo-rij; de -1 in Flevoland hbo maakt de selectie een selectie met onderdrukte cellen."""
+    df = pd.DataFrame(
+        {
+            "PROVINCIE": ["Flevoland", "Flevoland", "Drenthe", *["Utrecht"] * (1 + len(aantallen_wo_utrecht))],
+            "SECTOR": ["HBO", "HBO", "HBO", "HBO", *["WO"] * len(aantallen_wo_utrecht)],
+            "AANTAL": [1316, -1, 487, 5200, *aantallen_wo_utrecht],
+        }
+    )
+    store.put(_PROVINCIES, df, KeyMeta(bron="duo", dataset="p02ho1ejrs"))
+    return query_data(_PROVINCIES, group_by=["PROVINCIE", "SECTOR"], aggregate={"AANTAL": "sum"})
+
+
+_PER_PROVINCIE = (
+    "| Provincie | hbo | wo |\n"
+    "|---|---:|---:|\n"
+    "| Flevoland | 1.316 | - |\n"
+    "| Drenthe | 487 | - |\n"
+    "| Utrecht | 5.200 | {wo} |"
+)
+
+
+def test_een_streepje_voor_een_ontbrekende_rij_krijgt_geen_noot():
+    """Flevoland en Drenthe hebben geen wo-rij: dat streepje is geen -1 in het DUO-bestand (weekend-audit 2026-12-11)."""
+    uit = _provinciesom([7400])
+    assert '"AANTAL (onderdrukte cellen)":1' in uit and "null" not in uit
+    tabel = _PER_PROVINCIE.format(wo="7.400")
+
+    assert met_tabelnoot(tabel, [uit]) == tabel
+
+
+def test_een_onderdrukte_groep_als_streepje_krijgt_de_noot_nog():
+    """Utrecht wo bestaat wel, maar elke cel ervan is -1: query_data geeft null, en dat streepje is wel onderdrukt."""
+    uit = _provinciesom([-1, -1])
+    assert '"AANTAL":null' in uit
+    tabel = _PER_PROVINCIE.format(wo="-")
+
+    assert met_tabelnoot(tabel, [uit]).endswith(f"\n\n{NOTEN['duo']}")
+
+
+def test_een_echte_min_een_cel_als_streepje_krijgt_de_noot_nog():
+    tabel = "| Opleiding | 2023 | 2024 |\n|---|---:|---:|\n| Sterrenkunde | - | 21 |"
+
+    assert met_tabelnoot(tabel, [_selectie()]).endswith(f"\n\n{NOTEN['duo']}")
