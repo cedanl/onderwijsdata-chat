@@ -331,6 +331,20 @@ def test_onder_een_antwoord_op_gediplomeerde_mbo_studenten_geen_knop_naar_rendem
         assert not [k for k in knoppen if re.search(r"rendement|ranglijst|hoogste", k, re.IGNORECASE)], knoppen
 
 
+def test_ook_de_ho_gediplomeerden_houden_geen_knop_naar_een_rendement():
+    # p04hogdipl telt net zo alleen diploma's per jaar, zonder instroomcohort; de catalogus geeft het bestand twee
+    # vragen naar een diplomarendement mee. Een vraag naar het aantal diploma's blijft.
+    vragen = catalog.voorbeeldvragen()["p04hogdipl"]
+    rendement = [v for v in vragen if "rendement" in v]
+    assert len(rendement) == 2, vragen
+
+    assert not set(rendement) & set(vervolgvragen._beantwoordbaar("p04hogdipl"))
+    assert all(vervolgvragen.vraagt_ontbrekende_maat(v, "p04hogdipl") for v in rendement)
+    assert not vervolgvragen.vraagt_ontbrekende_maat(
+        "Hoeveel diploma's werden per sector en jaar uitgereikt?", "p04hogdipl"
+    )
+
+
 # --- de keuze voor één beurt ---
 
 
