@@ -11,7 +11,7 @@ import ZoekPalet from './components/ZoekPalet'
 import { useZoekSneltoets } from './hooks/useZoekSneltoets'
 import { rondAfVoorUitloggen, wachtOpOpslag } from './gesprekOpslag'
 import { verstuurWachtrij } from './verwijderWachtrij'
-import { fetchAuthStatus, getToken, clearToken, onSessionEnded, consumeTokenFromUrl, getStoredUserInfo, fetchUserInfo, bewaardeSessieNaam, startTokenRefresh, stopTokenRefresh, logout } from './auth'
+import { fetchAuthStatus, getToken, clearToken, onSessionEnded, consumeTokenFromUrl, getStoredUserInfo, fetchUserInfo, vraagUserInfo, bewaardeSessieNaam, startTokenRefresh, stopTokenRefresh, logout } from './auth'
 import { zetTermijnen } from './termijnen'
 import { zetBronnenLijst } from './bronnenLijst'
 import { matchKnownInstelling, instellingType } from './instellingenMatch'
@@ -32,10 +32,29 @@ import { useVraagUitLink, wachtVoorgevuldeVraag } from './voorgevuldeVraag'
 import { RunBewaking, useBewaak } from './runBewaking'
 
 // Plotly and syntax highlighting are most of the bundle; the login and home routes do not need them (#110).
-const ChatPage = lazy(() => import('./pages/ChatPage'))
-const DashboardPage = lazy(() => import('./pages/DashboardPage'))
-const RapportenPage = lazy(() => import('./pages/RapportenPage'))
-const BronActualiteitPage = lazy(() => import('./pages/BronActualiteitPage'))
+const laadChatPage = () => import('./pages/ChatPage')
+const laadDashboardPage = () => import('./pages/DashboardPage')
+const laadRapportenPage = () => import('./pages/RapportenPage')
+const laadBronActualiteitPage = () => import('./pages/BronActualiteitPage')
+const ChatPage = lazy(laadChatPage)
+const DashboardPage = lazy(laadDashboardPage)
+const RapportenPage = lazy(laadRapportenPage)
+const BronActualiteitPage = lazy(laadBronActualiteitPage)
+
+// De chunk van de route waarop de pagina opent, haalt de browser meteen (#1662), niet pas na de auth-check: een koude
+// lading van /chat wachtte eerst op /api/auth/status en /api/auth/user en begon dan pas aan de grootste chunk. Alleen
+// het pad van deze lading, dus de andere routes blijven buiten de eerste lading (#110). lazy() vraagt dezelfde import
+// later nog eens; de browser haalt een module maar één keer. Een mislukte preload meldt lazy() zelf, bij het tonen.
+export const ROUTE_CHUNKS = {
+  '/chat': laadChatPage,
+  '/dashboards': laadDashboardPage,
+  '/rapporten': laadRapportenPage,
+  '/bronnen': laadBronActualiteitPage,
+}
+export function preloadRouteChunk(pad) {
+  ROUTE_CHUNKS[pad]?.().catch(() => {})
+}
+if (typeof window !== 'undefined') preloadRouteChunk(window.location.pathname)
 
 function loadSettings() {
   try { return JSON.parse(localStorage.getItem(STORAGE_SETTINGS) || '{}') } catch { return {} }
@@ -115,6 +134,12 @@ function AppShell() {
     // redirect — a fresh login, same as the password form's handleLogin.
     if (consumeTokenFromUrl()) clearLocalSessionData()
 
+    // Met een bewaard token gaat /api/auth/user meteen mee, naast de statuscheck (#1662): die twee na elkaar kostten
+    // een koude lading een extra rondgang. Wat het antwoord betekent (ook een 401), volgt pas na de status.
+    const tokenBijLaden = getToken()
+    const userVerzoek = tokenBijLaden ? vraagUserInfo(tokenBijLaden) : null
+    userVerzoek?.catch(() => {})  // gelezen na de statuscheck, of niet als er geen login nodig is
+
     Promise.all([
       fetchAuthStatus().then(async ({ required, oidc_enabled }) => {
         setAuthRequired(required)
@@ -135,7 +160,7 @@ function AppShell() {
         // De verversing start voor elk bewaard token, ook als de gebruikersinfo even faalde (#1666): met OIDC aan
         // vernieuwt /api/auth/refresh ook een token uit de wachtwoordlogin, zonder OIDC stopt ze stil op de 404.
         try {
-          const userInfo = await fetchUserInfo(token)
+          const userInfo = await fetchUserInfo(token, token === tokenBijLaden ? userVerzoek : undefined)
           if (!getToken()) return  // The server refused the token: the session has ended
           startTokenRefresh(token)
           if (userInfo) {

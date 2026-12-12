@@ -59,11 +59,16 @@ export async function fetchAuthStatus() {
   return res.json()
 }
 
+// Alleen het verzoek, nog zonder uitleg van het antwoord: bij het laden gaat het meteen weg, naast /api/auth/status
+// (#1662); fetchUserInfo leest het pas na de statuscheck, zodat een 401 alleen telt als de app een login vraagt.
+export const vraagUserInfo = (token) => fetch('/api/auth/user', { headers: { Authorization: `Bearer ${token}` } })
+
 // Fetch user info from server (OIDC only, server is source of truth)
 // Zonder OIDC (wachtwoordlogin of geen login) bestaat het endpoint niet: 404, geen fout.
-export async function fetchUserInfo(token) {
+// `verzoek`: een verzoek van vraagUserInfo(token) dat al loopt; zonder gaat er nu een weg.
+export async function fetchUserInfo(token, verzoek) {
   try {
-    const res = await fetch('/api/auth/user', { headers: { Authorization: `Bearer ${token}` } })
+    const res = await (verzoek ?? vraagUserInfo(token))
     if (res.status === 401) {
       endSessionIfCurrent(token)
       return null
