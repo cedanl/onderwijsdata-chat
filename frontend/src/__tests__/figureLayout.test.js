@@ -3,7 +3,7 @@ import { LABEL_WIDTH, NAMEN_PLOTVLAK, TOUCH_WIDTH, chatFigureData, chatFigureLay
 import STAVEN from './fixtures/liggendeStavenTelefoon.json'
 import { figuurTabel } from '../figuurTabel'
 import { figureCsvFilename } from '../figureCsv'
-import { DARK_ASSEN } from '../darkFigure'
+import { DARK_ASSEN, DARK_FIGURE_JS } from '../darkFigure'
 
 // Horizontal bars grow with the number of categories; a fixed 340 px squashed 18 of them.
 describe('figureHeight', () => {
@@ -311,6 +311,9 @@ describe('chatFigureLayout: raster en aslijnen in het donkere thema', () => {
     expect(layout.yaxis.tickformat).toBe(',d')
     expect(layout.yaxis2.overlaying).toBe('y')
     expect(layout.xaxis.showgrid).toBe(true)
+    // Het rapport (DARK_FIGURE_JS) zet dezelfde asstijl, letterlijk zoals voorheen in het inline script.
+    expect(DARK_FIGURE_JS).toContain(`_w(l[k],{gridcolor:'${DARK_ASSEN.gridcolor}',linecolor:'${DARK_ASSEN.linecolor}'})`)
+    expect(DARK_ASSEN).toEqual({ gridcolor: '#374151', linecolor: '#4B5563' })
   })
 
   it('houdt het donkere raster ook op de afgebroken namen van liggende staven op een telefoon', () => {
