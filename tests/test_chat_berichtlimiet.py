@@ -56,7 +56,29 @@ def test_boven_de_limiet_komt_een_melding_met_wachttijd_en_geen_taak(limiet):
 
     assert taak is None
     [fout] = [e for e in events if e.get("type") == "error"]
-    assert "seconden" in fout["message"] and fout["modelafhankelijk"] is False
+    assert fout["modelafhankelijk"] is False
+    # Het venster is 600 s: de wachttijd staat in minuten (#1670), en als getal in het event voor de knop "Opnieuw".
+    assert 590 <= fout["retry_after"] <= 600
+    assert fout["message"] == "Te veel verzoeken in korte tijd. Probeer het over 10 minuten opnieuw."
+
+
+@pytest.mark.parametrize(
+    ("seconden", "tekst"),
+    [
+        (1, "1 seconde"),
+        (45, "45 seconden"),
+        (60, "60 seconden"),
+        (61, "2 minuten"),
+        (120, "2 minuten"),
+        (547, "10 minuten"),
+        (600, "10 minuten"),
+        (3600, "60 minuten"),
+    ],
+)
+def test_de_wachttijd_staat_tot_een_minuut_in_seconden_en_daarboven_in_minuten(seconden, tekst):
+    """#1670: "over 547 seconden" moest de gebruiker zelf omrekenen; boven 60 s naar boven afgeronde minuten."""
+    assert chat.wachttijd_tekst(seconden) == tekst
+    assert chat.limiet_melding(seconden) == f"Te veel verzoeken in korte tijd. Probeer het over {tekst} opnieuw."
 
 
 def test_de_limiet_geldt_per_gebruiker(limiet):

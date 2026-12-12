@@ -8,7 +8,7 @@ import { VERBRUIK_MELDING_ID, verbruikUit } from '../verbruik'
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 // De melding over het tokenbudget boven het invoerveld (#1463).
-const MELDING_DAG = 'Je hebt het budget voor vandaag bereikt. Morgen kun je weer vragen stellen; je gesprekken en rapporten blijven gewoon staan.'
+const MELDING_DAG = 'Je hebt het budget voor vandaag bereikt. Morgen om 01:00 kun je weer vragen stellen; je gesprekken en rapporten blijven gewoon staan.'
 const stand = (percentage, vragenOver, extra = {}) => verbruikUit({
   periode: 'dag', percentage, vragen_over: vragenOver, reset: 'morgen', dag: percentage, maand: 10, melding: null, ...extra,
 })

@@ -32,6 +32,7 @@ vi.mock('react-plotly.js', () => ({ default: function PlotStub() { return null }
 import App from '../App'
 import { WEGGAAN_VRAAG } from '../runBewaking'
 import { RAPPORT_WEGGEGAAN, WEGGEGAAN } from '../weggegaan'
+import { loadCurrentChat } from '../conversationStore'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 globalThis.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} }
@@ -179,6 +180,30 @@ describe('weggaan tijdens een antwoord (#772)', APP_TEST, () => {
     await opChat()
     expect(gesprek()).toContain(WEGGEGAAN)
     expect(gesprek()).not.toContain(VERBROKEN)
+  })
+
+  // #1625: herladen of het tabblad sluiten gaat niet langs de bevestiging en niet langs de unmount; pagehide is het
+  // laatste moment. Wat daar bewaard wordt, komt na het herladen terug.
+  it('herladen of het tabblad sluiten tijdens een antwoord bewaart het als "Gestopt omdat je wegging"', async () => {
+    const ws = await openApp()
+    await antwoordLoopt(ws)
+
+    await act(async () => { window.dispatchEvent(new Event('pagehide')) })
+    const terug = loadCurrentChat().messages.at(-1)
+    expect(terug).toMatchObject({ role: 'assistant', content: 'Half antwoord', stopped: true, weggegaan: true })
+    expect(terug.interrupted).toBeUndefined()
+  })
+
+  it('een echte verbindingsbreuk blijft "Verbinding verbroken", ook als de pagina daarna sluit', async () => {
+    const ws = await openApp()
+    await antwoordLoopt(ws)
+
+    await act(async () => { ws.finishClose(1006) })
+    expect(gesprek()).toContain(VERBROKEN)
+    await act(async () => { window.dispatchEvent(new Event('pagehide')) })
+    const terug = loadCurrentChat().messages.at(-1)
+    expect(terug).toMatchObject({ role: 'assistant', interrupted: true })
+    expect(terug.weggegaan).toBeUndefined()
   })
 
   it('begint /chat na een gewoon bezoek elders leeg, zoals voorheen', async () => {

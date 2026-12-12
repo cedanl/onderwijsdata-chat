@@ -33,12 +33,14 @@ export function inloggegevens(env = process.env) {
 // inlogpogingen per minuut. Een eval-run stelt er meer, en na een mislukte test logt een nieuwe worker opnieuw in.
 // Zonder te wachten faalde de run van 04-11 vanaf de tiende minuut op elke vraag (#909).
 const MAX_WACHTRONDES = 5
-const LIMIET = /Te veel verzoeken in korte tijd\. Probeer het over (\d+) seconden opnieuw\./
+// Boven een minuut noemt de melding minuten, naar boven afgerond (#1670): "over 10 minuten", "over 45 seconden".
+const LIMIET = /Te veel verzoeken in korte tijd\. Probeer het over (\d+) (seconden?|minuut|minuten) opnieuw\./
 
 /** De wachttijd in seconden uit de melding van de berichtlimiet; null bij een andere of geen melding. */
 export function limietWacht(melding) {
   const m = LIMIET.exec(melding || '')
-  return m ? Number(m[1]) : null
+  if (!m) return null
+  return m[2].startsWith('minu') ? Number(m[1]) * 60 : Number(m[1])
 }
 
 export const slaap = (ms) => new Promise(klaar => setTimeout(klaar, ms))

@@ -56,7 +56,22 @@ router = APIRouter(tags=["chat"])
 # Per gebruiker, niet per IP: achter de ingress delen alle bezoekers één adres (zie routes/feedback.py).
 # Zonder login heet iedereen "gast": dan per verbinding, zodat een zaal vol gasten elkaar niet blokkeert.
 _berichtlimiter = RateLimiter(max_attempts=CHAT_RATE_LIMIT, window_seconds=CHAT_RATE_WINDOW_S, naam="bericht")
-_LIMIET_MELDING = "Te veel verzoeken in korte tijd. Probeer het over {wacht} seconden opnieuw."
+_LIMIET_MELDING = "Te veel verzoeken in korte tijd. Probeer het over {wacht} opnieuw."
+
+
+def wachttijd_tekst(seconden: int) -> str:
+    """De wachttijd zoals de gebruiker hem leest (#1670): tot en met een minuut in seconden, daarboven in minuten,
+    naar boven afgerond ("over 547 seconden" moest je zelf omrekenen)."""
+    if seconden <= 60:
+        return "1 seconde" if seconden == 1 else f"{seconden} seconden"
+    minuten = -(-seconden // 60)
+    return "1 minuut" if minuten == 1 else f"{minuten} minuten"
+
+
+def limiet_melding(wacht: int) -> str:
+    """De melding boven de berichtlimiet; ook `/herhaal` (routes/herhaal.py) geeft haar."""
+    return _LIMIET_MELDING.format(wacht=wachttijd_tekst(wacht))
+
 
 # Wat er tegelijk mag (#688): open verbindingen per gebruiker en in totaal, en runs die het model aanroepen.
 _verbindingen = Verbindingen(per_sleutel=MAX_WS_PER_USER, totaal=MAX_WS_TOTAL)
@@ -544,7 +559,8 @@ async def _binnen_limiet(session: dict, emit) -> bool:
         return await _binnen_budget(session, emit)
     # Geen gebruikersnaam in het log; de verbinding is aan de regels van die verbinding te koppelen.
     logger.warning("BERICHTLIMIET bereikt  limiet=%d/%ds  wacht=%ds", CHAT_RATE_LIMIT, CHAT_RATE_WINDOW_S, wacht)
-    await emit({"type": "error", "message": _LIMIET_MELDING.format(wacht=wacht), "modelafhankelijk": False})
+    # `retry_after`: de wachttijd in seconden, zodat de client "Opnieuw" pas daarna aanbiedt (#1670).
+    await emit({"type": "error", "message": limiet_melding(wacht), "modelafhankelijk": False, "retry_after": wacht})
     return False
 
 

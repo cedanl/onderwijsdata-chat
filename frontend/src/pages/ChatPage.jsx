@@ -42,7 +42,7 @@ import ScrollToBottom from '../components/ScrollToBottom'
 import useAutoScroll from '../hooks/useAutoScroll'
 import Composer from '../components/Composer'
 import { GESPREK_ID } from '../components/SkipLink'
-import { offersRetryAt } from '../components/ErrorRetry'
+import { offersHerhaalAt, offersRetryAt } from '../components/ErrorRetry'
 import RunProgress, { countRunSteps, currentRunStep, heavyRun } from '../components/RunProgress'
 import ReportProgress from '../components/ReportProgress'
 import OnderzoeksvraagDialoog from '../components/OnderzoeksvraagDialoog'
@@ -59,7 +59,7 @@ import { onderwijsdata, useBronnenLijst } from '../bronnenLijst'
 import { neemVoorgevuldeVraag, useVraagUitLink } from '../voorgevuldeVraag'
 import { Message } from '../components/Message'
 import { useBewaak, useLopendeRun } from '../runBewaking'
-import { eindigtWeggegaan, markeerWeggegaan } from '../weggegaan'
+import { bijVertrek, eindigtWeggegaan, markeerWeggegaan } from '../weggegaan'
 import { NIEUW_TABBLAD, promptLibrarySjablonen } from '../promptLibrary'
 
 // De berichtweergave staat in components/ (#696); bestaande imports van Message uit deze pagina blijven werken.
@@ -271,20 +271,24 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
   // Bij pagehide is de zichtbaarheid vaak nog 'visible' (Safari/iOS), dus die check hoort
   // alleen bij visibilitychange. De deltabuffer wordt meegelezen: een verborgen tab pauzeert
   // het frame dat hem leegt.
+  // Bij pagehide gaat de pagina echt weg (herladen, tabblad dicht): liep er een antwoord of rapport, dan stopte de
+  // gebruiker het zelf, en dat zegt het herstel ("Gestopt omdat je wegging", #1625), niet "Verbinding verbroken".
+  // Alleen verborgen (een ander tabblad) loopt de run door; die markering volgt dan niet.
   useEffect(() => {
-    const opslaan = () => {
+    const opslaan = (vertrek = false) => {
       if (sessionEndedSince(tokenAtMount)) return
       const { id, messages: open } = openChatRef.current
-      const all = withBufferedText(open)
+      const all = bijVertrek(withBufferedText(open), vertrek ? runSoortRef.current : null)
       if (all.length && !isVerwijderd(verwijderdRef.current, id, all)) persistMetMelding(id, all)
     }
+    const bijVertrekken = () => opslaan(true)
     const bijZichtbaarheid = () => {
       if (document.visibilityState === 'hidden') opslaan()
     }
-    window.addEventListener('pagehide', opslaan)
+    window.addEventListener('pagehide', bijVertrekken)
     document.addEventListener('visibilitychange', bijZichtbaarheid)
     return () => {
-      window.removeEventListener('pagehide', opslaan)
+      window.removeEventListener('pagehide', bijVertrekken)
       document.removeEventListener('visibilitychange', bijZichtbaarheid)
     }
   }, [tokenAtMount, persistMetMelding, withBufferedText])
@@ -917,7 +921,7 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
                 onPlanAanpassen={msg.plan ? () => pasPlanAan(msg) : null}
                 settings={settings} modelLabel={modelLabels[laatsteId] ?? modelLabels[msg.id]}
                 settled={roundSettled(displayMessages, i, busy)}
-                herhaal={msg.role === 'assistant' ? herhaalVoor(i) : null}
+                herhaal={msg.role === 'assistant' && offersHerhaalAt(displayMessages, i) ? herhaalVoor(i) : null}
                 retry={offersRetryAt(displayMessages, i) ? {
                   question: questionBefore(displayMessages, i),
                   // Zonder Geavanceerd geen "Opnieuw met <ander model>" (#1269): de server zou het niet laten gelden.
@@ -926,6 +930,8 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
                   // Een geweigerd rapport opnieuw (#515), alleen als er nu een rapport kan komen.
                   herstel: msg.herstel, onRapport: reportState === 'ready' ? handleMakeRapport : null,
                   reportBusy,
+                  // Boven de berichtlimiet pas na de wachttijd (#1670).
+                  wachtTot: msg.wachtTot ?? null,
                 } : null}
               />
             ))}
