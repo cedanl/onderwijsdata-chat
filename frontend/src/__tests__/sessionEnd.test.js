@@ -5,6 +5,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { createElement, act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { endSession, onSessionEnded, fetchUserInfo, refreshAuthToken, checkSession } from '../auth'
+import { FakeWebSocket as SluitendeSocket } from './fakeWebSocket'
 import { fetchWorkbooks, downloadDataCsv, fetchSettingsConfig } from '../api'
 import { useChat } from '../hooks/useChat'
 import App from '../App'
@@ -344,6 +345,127 @@ describe('useChat close code 4001', () => {
     expect(loggedOut()).toBe(true)
     expect(ended).toHaveBeenCalledTimes(1)
     act(() => root.unmount())
+  })
+})
+
+// #1667: na een geslaagde verversing droeg de socket nog het oude token. De server weigert dat vóór de eerste vraag na
+// het verlopen (4001); de app verbond dan wel opnieuw, maar de vraag was weg ("De verbinding viel weg …"). Nu zet de chat
+// de socket stil over op het nieuwe token, zodra er geen run of rapport loopt.
+describe('useChat na een tokenverversing', () => {
+  let root
+  let hook
+
+  const bearer = (ws) => ws.protocols?.[1]
+  const verbindingViel = () => hook.messages.some(m => /De verbinding viel weg/.test(m.content || ''))
+
+  async function mount() {
+    SluitendeSocket.reset()
+    vi.stubGlobal('WebSocket', SluitendeSocket)
+    function Harness() {
+      hook = useChat()
+      return null
+    }
+    root = createRoot(document.createElement('div'))
+    await act(async () => { root.render(createElement(Harness)) })
+    await act(async () => { SluitendeSocket.last.open() })
+    return SluitendeSocket.last
+  }
+
+  // Een echte verversing via refreshAuthToken: de server geeft een nieuw token terug.
+  async function ververs(oud, nieuw) {
+    vi.stubGlobal('fetch', vi.fn(async () => response(200, { token: nieuw, user: { name: 'Anna' } })))
+    await act(async () => { await refreshAuthToken(oud) })
+  }
+
+  async function beantwoord(ws, vraag, antwoord) {
+    let weg
+    await act(async () => { weg = hook.send(vraag) })
+    expect(weg).toBe(true)
+    expect(ws.sent).toContainEqual(expect.objectContaining({ action: 'message', content: vraag }))
+    await act(async () => {
+      ws.emit({ type: 'message_start' })
+      ws.emit({ type: 'text_delta', content: antwoord })
+      ws.emit({ type: 'message_end' })
+    })
+  }
+
+  afterEach(() => {
+    act(() => root.unmount())
+  })
+
+  it('verbindt stil opnieuw met het nieuwe token, en een vraag na het verlopen van het oude krijgt een antwoord', async () => {
+    logIn('oud')
+    const oud = await mount()
+    expect(bearer(oud)).toBe('oud')
+
+    await ververs('oud', 'nieuw')
+
+    const nieuw = SluitendeSocket.last
+    expect(nieuw).not.toBe(oud)
+    expect(bearer(nieuw)).toBe('nieuw')
+    expect(oud.readyState).toBe(SluitendeSocket.CLOSING)
+    expect(SluitendeSocket.live()).toEqual([nieuw])
+    await act(async () => { nieuw.open() })
+    expect(hook.connected).toBe(true)
+
+    // De server weigert het oude token (4001), te laat voor de socket die al vervangen is: dat telt niet meer.
+    await act(async () => { oud.finishClose(4001) })
+    expect(ended).not.toHaveBeenCalled()
+    expect(localStorage.getItem(STORAGE_TOKEN)).toBe('nieuw')
+
+    await beantwoord(nieuw, 'Hoeveel studenten telt het mbo?', 'Ruim een half miljoen.')
+    expect(verbindingViel()).toBe(false)
+    expect(hook.messages.at(-1)).toMatchObject({ role: 'assistant', content: 'Ruim een half miljoen.' })
+    expect(SluitendeSocket.instances).toHaveLength(2)
+  })
+
+  it('wacht met overzetten tot de lopende run klaar is', async () => {
+    logIn('oud')
+    const oud = await mount()
+    await act(async () => { hook.send('Hoeveel studenten telt het hbo?') })
+    await act(async () => { oud.emit({ type: 'message_start' }) })
+
+    await ververs('oud', 'nieuw')
+
+    expect(SluitendeSocket.last).toBe(oud)
+    expect(oud.readyState).toBe(SluitendeSocket.OPEN)
+
+    await act(async () => {
+      oud.emit({ type: 'text_delta', content: 'Bijna een half miljoen.' })
+      oud.emit({ type: 'message_end' })
+    })
+
+    const nieuw = SluitendeSocket.last
+    expect(nieuw).not.toBe(oud)
+    expect(bearer(nieuw)).toBe('nieuw')
+    expect(hook.messages.at(-1)).toMatchObject({ role: 'assistant', content: 'Bijna een half miljoen.' })
+    expect(verbindingViel()).toBe(false)
+  })
+
+  it('wacht ook tot een rapport klaar is', async () => {
+    logIn('oud')
+    const oud = await mount()
+    await act(async () => { hook.generateReport('Anna') })
+    await act(async () => { oud.emit({ type: 'report_generating' }) })
+
+    await ververs('oud', 'nieuw')
+    expect(SluitendeSocket.last).toBe(oud)
+
+    await act(async () => { oud.emit({ type: 'report_ready', spec: { titel: 'Rapport' } }) })
+    expect(SluitendeSocket.last).toBe(oud)  // het rapport staat open: dat hoort bij deze serversessie
+
+    await act(async () => { hook.clearReport() })
+    expect(SluitendeSocket.last).not.toBe(oud)
+    expect(bearer(SluitendeSocket.last)).toBe('nieuw')
+  })
+
+  it('verbindt niet opnieuw als de verversing mislukt', async () => {
+    logIn('oud')
+    const oud = await mount()
+    vi.stubGlobal('fetch', vi.fn(async () => response(503)))
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    await act(async () => { await refreshAuthToken('oud') })
+    expect(SluitendeSocket.instances).toEqual([oud])
   })
 })
 

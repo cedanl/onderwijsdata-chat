@@ -22,6 +22,15 @@ export function onSessionEnded(cb) {
   return () => { sessionEndedListeners.delete(cb) }
 }
 
+const tokenRefreshedListeners = new Set()
+
+// Een geslaagde verversing (#1667): wie een verbinding op het oude token heeft (de chatsocket), zet die over op het
+// nieuwe. De socket draagt het token van de handshake, en de server weigert dat 5 minuten later (4001).
+export function onTokenRefreshed(cb) {
+  tokenRefreshedListeners.add(cb)
+  return () => { tokenRefreshedListeners.delete(cb) }
+}
+
 // A 401 for an older token (a parallel request, or one from before a new login) has no
 // session left to end.
 export function endSessionIfCurrent(token) {
@@ -111,6 +120,7 @@ export async function refreshAuthToken(token) {
   if (token !== getToken()) return null
   setToken(newToken)
   if (user) setUserInfo(user)
+  tokenRefreshedListeners.forEach(cb => cb(newToken))
   return { newToken, user }
 }
 
