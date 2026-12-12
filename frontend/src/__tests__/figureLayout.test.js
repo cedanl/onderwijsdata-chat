@@ -3,6 +3,7 @@ import { LABEL_WIDTH, NAMEN_PLOTVLAK, TOUCH_WIDTH, chatFigureData, chatFigureLay
 import STAVEN from './fixtures/liggendeStavenTelefoon.json'
 import { figuurTabel } from '../figuurTabel'
 import { figureCsvFilename } from '../figureCsv'
+import { DARK_ASSEN } from '../darkFigure'
 
 // Horizontal bars grow with the number of categories; a fixed 340 px squashed 18 of them.
 describe('figureHeight', () => {
@@ -249,5 +250,100 @@ describe('namen van liggende staven op een telefoon (#1516)', () => {
   it('laat korte namen, die al passen, zoals ze zijn', () => {
     const kort = { data: [{ type: 'bar', orientation: 'h', x: [1, 2], y: ['HU', 'UU'] }], layout: { yaxis: { automargin: true } } }
     expect(chatFigureLayout(kort, false, 318).yaxis).toEqual({ automargin: true })
+  })
+})
+
+// In het donkere thema lichtte het raster dat de server in de figuur bakt (#f0f0f0) bijna wit op, feller dan de reeksen.
+// De chat krijgt nu het zachte raster van het rapport (DARK_ASSEN in darkFigure.js).
+describe('chatFigureLayout: raster en aslijnen in het donkere thema', () => {
+  // De asstijl en het palet van create_plot (tools/plot.py: _AXIS_STYLE, _PALETTE en het grijs van een uitgelichte staaf).
+  const AXIS_STYLE = { showgrid: true, gridcolor: '#f0f0f0', linecolor: '#ccc', zeroline: false }
+  const REEKSEN = ['#3D68EC', '#D55E00', '#009E73', '#A855F7', '#B8860B', '#1F8FA6', '#D14B8F', '#808080']
+  const figuur = () => ({
+    data: [
+      { type: 'bar', x: ['mbo', 'hbo'], y: [3, 4], marker: { color: REEKSEN[0] } },
+      { type: 'scatter', mode: 'lines', x: ['mbo', 'hbo'], y: [1, 2], xaxis: 'x2', yaxis: 'y2', line: { color: REEKSEN[1] } },
+    ],
+    layout: {
+      title: { text: 'Studenten per sector' },
+      xaxis: { ...AXIS_STYLE, title: { text: 'Sector' } },
+      yaxis: { ...AXIS_STYLE, tickformat: ',d' },
+      xaxis2: { ...AXIS_STYLE },
+      yaxis2: { ...AXIS_STYLE, overlaying: 'y' },
+    },
+  })
+
+  // WCAG 2.2: relatieve luminantie en contrastverhouding.
+  const kanaal = c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
+  const luminantie = hex => {
+    const h = hex.replace('#', '')
+    const vol = h.length === 3 ? [...h].map(c => c + c).join('') : h
+    const [r, g, b] = [0, 2, 4].map(i => kanaal(parseInt(vol.slice(i, i + 2), 16) / 255))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  const contrast = (a, b) => {
+    const [l1, l2] = [luminantie(a), luminantie(b)].sort((x, y) => y - x)
+    return (l1 + 0.05) / (l2 + 0.05)
+  }
+  const ASSEN = ['xaxis', 'yaxis', 'xaxis2', 'yaxis2']
+
+  it('geeft elke as een raster en aslijn met hoogstens 3:1 contrast tegen de achtergrond', () => {
+    const layout = chatFigureLayout(figuur(), true, 336)
+    for (const as of ASSEN) {
+      expect(contrast(layout[as].gridcolor, layout.paper_bgcolor), `${as}.gridcolor`).toBeLessThanOrEqual(3)
+      expect(contrast(layout[as].linecolor, layout.paper_bgcolor), `${as}.linecolor`).toBeLessThanOrEqual(3)
+    }
+  })
+
+  it('laat elke reeks meer contrast houden dan het raster', () => {
+    const layout = chatFigureLayout(figuur(), true, 336)
+    const raster = Math.max(...ASSEN.flatMap(as => [layout[as].gridcolor, layout[as].linecolor]).map(k => contrast(k, layout.paper_bgcolor)))
+    for (const kleur of REEKSEN) expect(contrast(kleur, layout.paper_bgcolor), kleur).toBeGreaterThan(raster)
+  })
+
+  it('gebruikt de asstijl van het rapport en houdt de rest van elke as', () => {
+    const layout = chatFigureLayout(figuur(), true, 336)
+    for (const as of ASSEN) {
+      expect(layout[as].gridcolor).toBe(DARK_ASSEN.gridcolor)
+      expect(layout[as].linecolor).toBe(DARK_ASSEN.linecolor)
+    }
+    expect(layout.xaxis.title).toEqual({ text: 'Sector' })
+    expect(layout.yaxis.tickformat).toBe(',d')
+    expect(layout.yaxis2.overlaying).toBe('y')
+    expect(layout.xaxis.showgrid).toBe(true)
+  })
+
+  it('houdt het donkere raster ook op de afgebroken namen van liggende staven op een telefoon', () => {
+    const lang = Array.from({ length: 6 }, (_, i) => `Hogeschool voor Toegepaste Wetenschappen en Kunsten nummer ${i + 1}`)
+    const liggend = { data: [{ type: 'bar', orientation: 'h', x: lang.map((_, i) => i + 1), y: lang }], layout: { yaxis: { ...AXIS_STYLE } } }
+    const layout = chatFigureLayout(liggend, true, 304)
+    expect(layout.yaxis.ticktext).toBeDefined()
+    expect(layout.yaxis.gridcolor).toBe(DARK_ASSEN.gridcolor)
+  })
+
+  it('laat de figuur zelf ongemoeid', () => {
+    const f = figuur()
+    chatFigureLayout(f, true, 336)
+    expect(f).toEqual(figuur())
+  })
+
+  it('verandert in het lichte thema niets aan de assen of de rest van de layout', () => {
+    const layout = chatFigureLayout(figuur(), false, 800)
+    expect(layout).toEqual({
+      title: { text: 'Studenten per sector' },
+      xaxis: { ...AXIS_STYLE, title: { text: 'Sector' } },
+      yaxis: { ...AXIS_STYLE, tickformat: ',d' },
+      xaxis2: { ...AXIS_STYLE },
+      yaxis2: { ...AXIS_STYLE, overlaying: 'y' },
+      paper_bgcolor: '#fff',
+      plot_bgcolor: '#fff',
+      margin: { l: 48, r: 24, b: 40, t: 32 },
+      font: { family: 'system-ui, sans-serif', size: 12, color: '#374151' },
+      legend: { orientation: 'h', x: 0, xanchor: 'left', yref: 'container', y: 0, yanchor: 'bottom', bgcolor: 'rgba(255,255,255,0.8)', bordercolor: '#ddd', font: { color: '#374151' } },
+      hovermode: 'closest',
+      hoverdistance: 40,
+      hoverlabel: { bgcolor: 'rgba(255,255,255,0.8)', bordercolor: '#ddd', font: { color: '#374151', size: 13 } },
+      autosize: true,
+    })
   })
 })
