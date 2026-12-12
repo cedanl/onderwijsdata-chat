@@ -27,6 +27,8 @@ function expectAtLeastTouch(value, selector) {
 // the sidebar and the settings dialog.
 const NAMED = [
   '.resend-btn', '.copy-btn', '.modal-close', '.modal-overlay-close',
+  // "Pas vraag aan" naast "Opnieuw sturen" (#1584).
+  '.pas-aan-btn',
   '.scroll-to-bottom-btn', '.message-continue', '.data-export-btn',
   '.chat-sidebar button', '.settings-modal button',
   // "Anders formuleren" on a clarification card (#494).

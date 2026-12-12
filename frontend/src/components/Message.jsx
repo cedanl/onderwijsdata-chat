@@ -114,8 +114,10 @@ function kopieVan(msg) {
 // formulier, onFormulier: het verduidelijkingsformulier (#1306): { status, antwoord, wijzigbaar } uit formulierStatus
 // (formulierState.js) en (antwoorden) => verstuurd?.
 // vraagNummer: het hoeveelste vraag dit antwoord beantwoordt; een tabel erin noemt het in zijn naam (#1534).
+// onAanpassen: (tekst) => void; "Pas vraag aan" naast "Opnieuw sturen" zet de vraag in het invoerveld (#1584). Null
+// tijdens een rapport of in een vol gesprek: dan staat de knop uit, zoals tijdens een antwoord (busy).
 // Elke beurt heeft een kop voor een schermlezer, "Jouw vraag" of "Antwoord", en de avatar is versiering (#1528).
-export function Message({ msg, gesprekId = null, vraag = null, figures = null, verbinding = false, onClarification, onSend, busy, settled = true, settings = {}, retry = null, herhaal = null, modelLabel = null, clarification = null, onVervolgvraag = null, onAndersFormuleren = null, onEigenGetal = null, eigenGetal = 'open', planStatus = null, onPlanBevestig = null, onPlanAanpassen = null, formulier = null, onFormulier = null, vraagNummer = null }) {
+export function Message({ msg, gesprekId = null, vraag = null, figures = null, verbinding = false, onClarification, onSend, busy, settled = true, settings = {}, retry = null, herhaal = null, modelLabel = null, clarification = null, onVervolgvraag = null, onAndersFormuleren = null, onEigenGetal = null, eigenGetal = 'open', planStatus = null, onPlanBevestig = null, onPlanAanpassen = null, formulier = null, onFormulier = null, vraagNummer = null, onAanpassen = null }) {
   const smal = useMediaQuery(NARROW_SCREEN)
   const geavanceerd = useGeavanceerd()
   // Het antwoord op een formulier (#1306) staat ingeklapt in het formulier zelf, niet als losse bubbel; in de
@@ -142,6 +144,19 @@ export function Message({ msg, gesprekId = null, vraag = null, figures = null, v
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 14, height: 14 }}>
             <polyline points="1 4 1 10 7 10" />
             <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+          </svg>
+        </button>
+        {/* Zoals "Opnieuw sturen" altijd in de rij, uit maar op zijn plek als hij niet kan (#661): bewerken zonder versturen. */}
+        <button type="button"
+          className="pas-aan-btn"
+          title="Pas vraag aan"
+          aria-label="Pas vraag aan"
+          disabled={busy || !onAanpassen}
+          onClick={() => onAanpassen(msg.content)}
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 14, height: 14 }}>
+            <path d="M12 20h9" />
+            <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z" />
           </svg>
         </button>
       </div>

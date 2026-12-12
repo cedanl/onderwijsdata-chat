@@ -646,11 +646,19 @@ p.prompt-library-tip { max-width: none; margin: 14px 0 0; padding: 0 8px; font-s
   color: var(--muted-text); padding: 4px; border-radius: 4px; align-self: center; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
 }
-.resend-btn:hover { color: var(--accent-text); background: var(--gray-100); }
+/* "Pas vraag aan" (#1584) naast "Opnieuw sturen": hetzelfde icoon-knopje, met dezelfde regels hieronder. */
+.pas-aan-btn {
+  opacity: 0; transition: opacity .15s; background: none; border: none; cursor: pointer;
+  color: var(--muted-text); padding: 4px; border-radius: 4px; align-self: center; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+.resend-btn:hover, .pas-aan-btn:hover { color: var(--accent-text); background: var(--gray-100); }
 /* Verborgen tijdens een antwoord, maar de plek blijft staan (#661): visibility houdt de breedte vast en haalt de knop uit de tabvolgorde. */
-.resend-btn:disabled { visibility: hidden; }
+.resend-btn:disabled, .pas-aan-btn:disabled { visibility: hidden; }
 .message.user:hover .resend-btn,
-.message.user:focus-within .resend-btn { opacity: 1; }
+.message.user:focus-within .resend-btn,
+.message.user:hover .pas-aan-btn,
+.message.user:focus-within .pas-aan-btn { opacity: 1; }
 .csv-download-btn {
   position: absolute; top: 4px; right: 4px; z-index: 1;
   opacity: 0; transition: opacity .15s;
@@ -915,7 +923,7 @@ p.prompt-library-tip { max-width: none; margin: 14px 0 0; padding: 0 8px; font-s
    de focus in hun bericht, codeblok of figuur staat (regels hierboven); zonder hover en in een smal venster staan ze
    er altijd, zoals de gespreksacties (#496 F12). Na de basisregels, zodat dit wint. */
 @media (hover: none), (max-width: 768px) {
-  .resend-btn, .csv-download-btn, .copy-btn { opacity: 1; }
+  .resend-btn, .pas-aan-btn, .csv-download-btn, .copy-btn { opacity: 1; }
   /* De vaste kopieerknop lag over de eerste regel van een lange vraag (320 px). Een lege float van één regel houdt die
      regel vrij; de regels eronder houden de volle breedte. Het antwoord heeft hiervoor de goot van #623. */
   .message.user .message-bubble::before { content: ''; float: right; width: 24px; height: 1lh; }
@@ -2320,7 +2328,7 @@ html.dark .suggested-btn:hover {
    Last in the file, so no rule above lowers them again. */
 @media (pointer: coarse), (max-width: 1024px) {
   .chat-sidebar button, .settings-modal button, .suggested-btn, .navbar-profile-btn, .navbar-menu-btn, .navbar-icon-btn, .navbar-zoek-btn, .wb-delete-btn, .wb-fav-btn,
-  .resend-btn, .copy-btn, .modal-close, .modal-overlay-close,
+  .resend-btn, .pas-aan-btn, .copy-btn, .modal-close, .modal-overlay-close,
   .scroll-to-bottom-btn, .message-continue, .data-export-btn, .bewijs-btn, .clarification-reformulate {
     min-width: var(--tap-min); min-height: var(--tap-min);
   }
@@ -2335,7 +2343,10 @@ html.dark .suggested-btn:hover {
      as the negative margin above pulls it in. Without room below, it lies over the feedback buttons that follow (#625). */
   .message-stopped:has(.message-continue) { margin-bottom: calc((var(--tap-min) - 1lh) / 2); }
   /* The hit box grows on both sides; the negative margin keeps the old 22px footprint next to the bubble. */
-  .resend-btn { margin-inline: calc((22px - var(--tap-min)) / 2); }
+  .resend-btn, .pas-aan-btn { margin-inline: calc((22px - var(--tap-min)) / 2); }
+  /* "Pas vraag aan" staat links van "Opnieuw sturen", met de gap van .message ertussen: aan die kant geen negatieve
+     marge, anders lag zijn tikvlak over dat van de buurknop (#1584). */
+  .pas-aan-btn { margin-inline-end: 0; }
   /* The copy button keeps its 28px frame, drawn on ::before; the box around it is the tap target.
      Moved up and right by the growth, so the frame stays where it was. */
   .copy-btn, .copy-btn:hover { border-color: transparent; background: transparent; }

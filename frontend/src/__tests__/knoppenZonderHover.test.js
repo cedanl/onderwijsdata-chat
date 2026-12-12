@@ -14,6 +14,8 @@ const zichtbaar = body => /opacity:\s*1\b/.test(body)
 // De knop en de container waarin hij met de muis verschijnt.
 const KNOPPEN = [
   ['.message.user', '.resend-btn'],
+  // "Pas vraag aan" naast "Opnieuw sturen" (#1584).
+  ['.message.user', '.pas-aan-btn'],
   ['.plotly-figure-wrap', '.csv-download-btn'],
   ['.message-bubble-assistant', '.copy-btn-message'],
   ['.message.user .message-bubble', '.copy-btn-message'],
@@ -46,7 +48,7 @@ describe('knoppen die niet alleen bij hover bestaan (#773)', () => {
     expect(zichtbaar(regel.body)).toBe(true)
   })
 
-  it.each(['.resend-btn', '.csv-download-btn', '.copy-btn'])('%s staat altijd zichtbaar zonder hover en in een smal venster', knop => {
+  it.each(['.resend-btn', '.pas-aan-btn', '.csv-download-btn', '.copy-btn'])('%s staat altijd zichtbaar zonder hover en in een smal venster', knop => {
     const blok = zonderHoverBlokken().find(b => [...b.tekst.matchAll(/([^{}]+){([^{}]*)}/g)]
       .some(([, kiezer, body]) => kiezer.split(',').map(s => s.trim()).includes(knop) && zichtbaar(body)))
     expect(blok, knop).toBeDefined()
@@ -64,8 +66,14 @@ describe('knoppen die niet alleen bij hover bestaan (#773)', () => {
     expect(regel[2]).toMatch(/height:\s*1lh/)
   })
 
+  it('"Pas vraag aan" houdt zijn plek als hij uit staat, zoals "Opnieuw sturen" (#661, #1584)', () => {
+    const regel = regels.find(r => r.kiezer.split(',').map(s => s.trim()).includes('.pas-aan-btn:disabled'))
+    expect(regel?.body).toMatch(/visibility:\s*hidden/)
+    expect(regel?.body).not.toMatch(/display:\s*none/)
+  })
+
   it('met een muis op een breed scherm blijven de knoppen verborgen tot hover', () => {
-    for (const knop of ['.resend-btn', '.csv-download-btn', '.copy-btn']) {
+    for (const knop of ['.resend-btn', '.pas-aan-btn', '.csv-download-btn', '.copy-btn']) {
       const basis = regels.find(r => r.kiezer === knop)
       expect(basis?.body, knop).toMatch(/opacity:\s*0\b/)
     }
