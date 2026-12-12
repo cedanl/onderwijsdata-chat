@@ -1,5 +1,6 @@
 """Docs-claims die de code of de manifests herhalen: verbruik, Ollama, vo-context, routes, sectornamen."""
 
+import contextlib
 import re
 from pathlib import Path
 
@@ -62,10 +63,8 @@ def test_ollama_chat_leest_ollama_api_base(monkeypatch):
         raise RuntimeError("geen netwerk")
 
     monkeypatch.setattr(httpx.Client, "send", send)
-    try:
+    with contextlib.suppress(Exception):
         litellm.completion(model="ollama_chat/x", messages=[{"role": "user", "content": "hoi"}], num_retries=0)
-    except Exception:
-        pass
     assert "http://x:1/api/chat" in urls, urls
 
 
