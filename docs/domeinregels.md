@@ -21,7 +21,7 @@ bron, en de tests lopen vanzelf over elke regel in het bestand.
 | `[opleidingsvorm]` | Geven de codes een definitie en een woord (VT → Voltijd), alleen bij de genoemde bestanden; de antwoordcontrole toetst "deeltijd (DU)" eraan. | kolomdefinitie in `get_duo_data`, grafieklabels, rapportdefinities |
 | `[[kolomcorrectie]]` | Vervangen de definitie uit `onderwijsbronnen` van één kolom in de genoemde bestanden. | `get_duo_data`, `dataset_details`, `search_catalog` |
 | `[[herkomst_is_vestiging]]` | Zetten een melding `niet_geschikt_voor` op de genoemde bestanden en herschrijven voorbeeldvragen die naar woonplaats vragen. | `dataset_details`, `search_catalog` |
-| `[[jaarkolom]]` | Zeggen wat het jaar in een kolomnaam betekent, voor bestanden met het jaar in de kolom in plaats van een `JAAR`-kolom. Nu: de mbo-diplomakolommen `DIPMAN<j>` en `DIPVROUW<j>` van `gediplomeerde-mbo-studenten` tellen de diploma's op peildatum 1 oktober van jaar j, dus de diploma's van studiejaar j-1/j: kolom 2025 is studiejaar 2024/25 (voorlopige cijfers). | `jaarkolommen` in `get_duo_data` en `dataset_details`, een jaarnoot in het Telling-blok bij data met zo'n kolom, de prompt |
+| `[[jaarkolom]]` | Zeggen wat het jaar in een kolomnaam betekent, voor bestanden met het jaar in de kolom in plaats van een `JAAR`-kolom. Nu: de mbo-diplomakolommen `DIPMAN<j>` en `DIPVROUW<j>` van `gediplomeerde-mbo-studenten` tellen de diploma's op peildatum 1 oktober van jaar j, dus de diploma's van studiejaar j-1/j: kolom 2025 is studiejaar 2024/25 (voorlopige cijfers). | `jaarkolommen` in `get_duo_data` en `dataset_details` (de betekenis, met de aanwijzing aan het model), de prompt, en een jaarnoot in het Telling-blok bij data met zo'n kolom: per jaar van de geladen kolommen één zin voor de gebruiker met dat jaar ingevuld ("Kolom 2025 telt de diploma's op 1 oktober 2025: studiejaar 2024/25 (voorlopige cijfers)."), niet de ruwe betekenis |
 | `[[telregel]]` | Zeggen wat één eenheid in een bestand is, voor bestanden waarvan de DUO-metadata geen teleenheid noemt (bijv. wat "een opleiding" is in `mbo_opleidingsaanbod`). Het CKAN-record wordt bij elke verversing overschreven; deze regel niet. Eén telregel per bestand. | het Telling-blok onder het antwoord (na `get_duo_data`; rust een getal van het antwoord op een stap, dan alleen de regels van die stappen), `telregels` in `get_duo_data` en `dataset_details` |
 
 `[soort]` komt precies één keer voor; `[[soort]]` is een lijst: elk blok met die kop is één regel.
@@ -77,6 +77,8 @@ Daarnaast per soort:
 | `jaarkolom` | `datasets` | lijst van dataset-ID's | De bestanden met het jaar in de kolomnaam. |
 | | `kolommen` | lijst van teksten | Kolompatronen met precies één `<j>` voor het jaar, bijv. `"DIPMAN<j>"`; de contracttest zoekt passende kolommen in de catalogus. |
 | | `betekenis` | tekst | Welk studiejaar of welke peildatum kolom j is, in één zin, met een voorbeeld. |
+| | `gebruikerszin` | tekst | De zin die de gebruiker in het Telling-blok ziet, één per jaar van de geladen kolommen. `<j>` wordt het jaar van de kolom (2025), `<studiejaar>` het studiejaar j-1/j (2024/25); andere plaatshouders weigert het laden, en de zin noemt er minstens één. Geen aanwijzing aan het model: die staat in `betekenis`. |
+| | `voorlopig` | lijst van gehele getallen, optioneel | Kolomjaren met voorlopige cijfers, bijv. `[2025]`; de zin van zo'n jaar eindigt op "(voorlopige cijfers)". Publiceert de bron het jaar definitief, haal het dan weg. |
 
 Alle teksten behalve `bron` staan op één regel tussen `"…"`: wat je ziet is wat het model krijgt. Het
 laden weigert daarin een regeleinde (ook `\n` of `"""…"""`), een tab en onzichtbare tekens. `betekenis`
@@ -156,7 +158,7 @@ opnieuw nagaat, ook als de tekst niet verandert.
 - **effect**: de regel is zichtbaar in de tools: in `column_definitions` en `dataset_details`
   (kolomcorrectie), `dataset_details` en `search_catalog` (herkomst), de kolomdefinitie en de
   grafieklabels (opleidingsvorm), `mask_sentinels` en de -1-melding (sentinel), `telregels` in
-  `dataset_details` (telregel), `jaarkolommen` in `dataset_details` en de jaarnoot (jaarkolom).
+  `dataset_details` (telregel), `jaarkolommen` in `dataset_details` en de jaarnoot met de ingevulde `gebruikerszin` (jaarkolom).
 
 Daarnaast controleert het laden zelf het schema; zie hieronder. `test_duo_correcties.py` loopt ook over
 de kolomcorrecties; `test_duo_kolomdefinities.py` en `test_sentinel_masking.py` testen het gedrag van de

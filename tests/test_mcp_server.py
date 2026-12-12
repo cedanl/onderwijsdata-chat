@@ -439,6 +439,7 @@ def test_een_nieuwe_jaarkolom_buiten_de_datatools_valt_op():
             datasets=(dataset,),
             kolommen=("MAN<j>",),
             betekenis="Kolom j is studiejaar j-1/j.",
+            gebruikerszin="Kolom <j> is studiejaar <studiejaar>.",
         )
         return dataclasses.replace(regels, jaarkolommen=(*regels.jaarkolommen, nieuw))
 

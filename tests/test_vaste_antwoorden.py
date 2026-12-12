@@ -3,6 +3,7 @@
 import asyncio
 import importlib
 import re
+from pathlib import Path
 
 import pytest
 
@@ -284,6 +285,76 @@ def test_run_vervangt_een_verzonnen_feit_zonder_tools(monkeypatch):
         [StreamResult(text="Ajax speelt thuis tegen PSV op 30 september 2023.", tool_calls=[])] * 3,
     )
     assert text == WEIGER_ANTWOORD
+
+
+# --- #1627: een overzicht van wat je kunt vragen is geen bewering zonder bron ------------------
+
+_OVERZICHTEN = Path(__file__).parent / "fixtures" / "overzicht"
+# De gestreamde tekst van live-wat-r2 (hermeting 2026-12-12) en de ingetrokken tekst uit de auditrun (p4-v1): beide
+# met "mbo-4" of "jaar 2", "3 jaar", "tot 2030" en "po, vo", en beide werden WEIGER_ANTWOORD.
+OVERZICHT_LIVE = (_OVERZICHTEN / "live-wat-r2.txt").read_text(encoding="utf-8").strip()
+OVERZICHT_AUDIT = (_OVERZICHTEN / "auditrun-p4-ingetrokken.txt").read_text(encoding="utf-8").strip()
+
+
+@pytest.mark.parametrize("tekst", [OVERZICHT_LIVE, OVERZICHT_AUDIT])
+def test_een_overzicht_van_wat_je_kunt_vragen_blijft_staan(tekst):
+    assert re.search(r"\d", tekst)  # de oude regel: elk cijfer zonder bron werd de weigering
+    assert weigering(tekst, [], eerder_gesprek=False) is None
+    assert _vast(tekst, "Wat kan ik hier allemaal vragen?") is None
+
+
+def test_een_kort_overzicht_met_een_niveau_en_een_prognosejaar_blijft_staan():
+    tekst = (
+        "Je kunt hier vragen stellen over het mbo, hbo en wo (niet over po/vo):\n\n"
+        "- Doorstroom van mbo-4 naar het hbo.\n"
+        "- ROA-prognoses tot 2030.\n"
+        "- Hoeveel eerstejaars had de Hogeschool Utrecht in 2024/25?\n"
+    )
+    assert weigering(tekst, []) is None
+
+
+@pytest.mark.parametrize(
+    "tekst",
+    [
+        "Je kunt vragen stellen over de doorstroom van mbo-4 naar het hbo.",
+        "Vraag bijvoorbeeld naar studenten op niveau 2 of de peildatum van DUO:\n- 1 oktober\n- per instelling\n- per sector",
+    ],
+)
+def test_een_niveaunaam_of_een_peildatum_in_een_lijst_is_geen_bewering(tekst):
+    assert weigering(tekst, []) is None
+
+
+@pytest.mark.parametrize(
+    "tekst",
+    [
+        "In 2024 waren er 1.234 studenten.",
+        "In 2024 waren er 1234 studenten aan de HU.",
+        "De uitval in het hbo was 15% in 2023.",
+        # een overzicht met een getal als feit erin is geen overzicht meer
+        f"{OVERZICHT_LIVE}\n\n- De Hogeschool Utrecht had in 2024/25 ruim 1.234 eerstejaars.",
+        "Je kunt hier vragen stellen over het mbo:\n- Studenten: 12 instellingen\n- Diploma's\n- Vsv",
+        "Je kunt vragen stellen over:\n- Mbo: 3,5 procent uitval\n- Hbo\n- Wo",
+    ],
+)
+def test_een_getal_als_feit_zonder_tools_blijft_de_weigering(tekst):
+    assert weigering(tekst, []) == WEIGER_ANTWOORD
+    assert weigering(tekst, [], eerder_gesprek=True) is None
+
+
+def test_een_weigerzin_in_een_lijst_blijft_de_weigering():
+    tekst = "Dat valt buiten mijn bereik. Wel kan ik:\n- mbo-cijfers\n- hbo-cijfers\n- wo-cijfers"
+    assert weigering(tekst, []) == WEIGER_ANTWOORD
+
+
+def test_run_laat_het_overzicht_staan(monkeypatch):
+    """Het pad van run.py (_eindtekst → _vast_antwoord → weigering) met een gemockt model dat het overzicht geeft."""
+    text, events = _run(
+        monkeypatch, "Wat kan ik hier allemaal vragen?", [StreamResult(text=OVERZICHT_LIVE, tool_calls=[])] * 3
+    )
+    assert text != WEIGER_ANTWOORD and "valt buiten wat ik kan beantwoorden" not in text
+    assert "### Voorbeeldvragen" in text and "ROA-prognoses tot 2030" in text
+    assert events[-1]["type"] == "message_end" and events[-1]["content"] == text
+    assert not events[-1].get("vast")
 
 
 # --- ho-uitval: de verwijzing naar de VH bereikt de gebruiker --------------------------------
