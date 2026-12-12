@@ -126,7 +126,10 @@ Open slots herkent de app zelf, vóór het model de vraag ziet (`agent/vaste_vra
   de uitval?") met een hbo- of wo-profiel, en een jaartal ernaast maakt haar geen weigering; noemt het model er een
   eigen percentage of een weigerzin bij, dan komt een vast antwoord uit code met dezelfde verwijzing), **vacatures**
   (openstaand of ontstaan, met elk een eigen uitsplitsing), **prognose** (ROA: prognose of wat schoolverlaters doen,
-  per niveau of sector, regio) en **personeel** (medewerkers, personeel, fte of hoogleraren van een universiteit, alleen
+  per niveau of sector, regio; een vraag met ROA, ITA, baanopeningen of "instroom van schoolverlaters", of naar
+  werkloosheid, een vast contract of werk buiten de vakrichting van gediplomeerden of schoolverlaters, krijgt dit
+  profiel en niet dat van instroom of diploma's; een regio met koppelteken als Groot-Amsterdam legt de regio vast) en
+  **personeel** (medewerkers, personeel, fte of hoogleraren van een universiteit, alleen
   met `ENABLE_WO_PERSONEEL`: met of zonder het HOOP-gebied Gezondheid, "Met Gezondheid (zoals het kopcijfer van UNL)"
   aanbevolen; de keuze stuurt `gezo` van `get_wo_personeel`, waarvan de standaard voor een directe aanroep `excl`
   blijft; vervalt als de vraag Gezondheid, de umc's of "zonder geneeskunde" noemt). Een periode-optie noemt niet meer

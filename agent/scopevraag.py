@@ -341,6 +341,9 @@ def noemt_dataset(vraag: str) -> bool:
 
 
 def _eigennaam(vraag: str) -> bool:
-    """Staat er midden in de zin een woord met een hoofdletter (een plaats, opleiding of afkorting)?"""
-    woorden = [_kaal(w).strip("?!") for w in vraag.split()[1:]]
-    return any(len(w) >= 2 and w[0].isupper() and w.isalpha() for w in woorden)
+    """Staat er midden in de zin een woord met een hoofdletter (een plaats, opleiding of afkorting)?
+
+    Ook een naam met koppelteken of schuine streep, zoals de ROA-regio's Groot-Amsterdam, Midden-Utrecht en
+    Zaanstreek/Waterland (#1610): elk deel is dan letters. "Mbo-4" is daarom geen eigennaam."""
+    woorden = [_kaal(d).strip("?!") for w in vraag.split()[1:] for d in w.split("/")]
+    return any(len(w) >= 2 and w[0].isupper() and all(deel.isalpha() for deel in w.split("-")) for w in woorden)

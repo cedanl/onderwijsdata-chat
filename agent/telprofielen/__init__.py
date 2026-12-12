@@ -27,8 +27,11 @@ if TYPE_CHECKING:
 # uitval, geen instroom (#1369), en voor prognose, want "voortijdig schoolverlaters" is geen "schoolverlaters"; personeel
 # staat erna en voor de tellingen van studenten (#1356): "hoeveel medewerkers" telt geen studenten;
 # instroom en vacatures noemen een eigen woord ("eerstejaars", "vacatures") dat ook in een telling van studenten of
-# diploma's kan staan, behalve in de mbo-maat "diploma's na 3 jaar per eerstejaars", die instroom overslaat (#1465); prognose staat voor diploma's ("arbeidsmarktperspectief van afgestudeerden"); studenten is het
-# laatste, de telling van personen waar geen ander woord bij staat.
+# diploma's kan staan, behalve in de mbo-maat "diploma's na 3 jaar per eerstejaars", die instroom overslaat (#1465);
+# instroom wijkt voor een ROA-begrip (ROA, ITA, baanopeningen, "instroom van schoolverlaters", #1608), want dan is het de
+# instroom op de arbeidsmarkt; prognose staat voor diploma's ("arbeidsmarktperspectief van afgestudeerden", "hoeveel
+# gediplomeerden zijn werkloos", #1608); studenten is het laatste, de telling van personen waar geen ander woord bij
+# staat.
 PROFIELEN: tuple[Profiel, ...] = (UITVAL, PERSONEEL, INSTROOM, VACATURES, PROGNOSE, DIPLOMAS, STUDENTEN)
 
 

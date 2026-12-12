@@ -112,3 +112,73 @@ def test_de_opties_van_het_onderwerp_zijn_de_twee_onderdelen_van_get_roa_benchma
 
 def test_de_moduledocstring_noemt_wat_bewust_ontbreekt():
     assert "Bewust niet als optie" in (profielmodule.__doc__ or "")
+
+
+# ── Een ROA-vraag krijgt geen formulier van instroom of diploma's (#1608) ──────
+
+
+@pytest.mark.parametrize(
+    "vraag",
+    [
+        "Vergelijk het arbeidsmarktperspectief tot 2030 van mbo-4 ICT- en mediabeheer, mbo-4 Elektro- en "
+        "installatietechniek en mbo-4 Bouw en infra: baanopeningen, instroom van schoolverlaters en het ROA-oordeel.",
+        "Hoe is de baankans na mbo 4 verpleegkunde?",
+        "En hoeveel van de gediplomeerden werken buiten hun vakrichting?",
+        "Hoeveel mbo-4 gediplomeerden Horeca zijn werkloos, hoeveel hebben een vast contract en hoeveel werken buiten "
+        "hun vakrichting?",
+        "Wat is volgens het ROA de verwachte instroom van schoolverlaters tot 2030 voor mbo 4 verpleegkunde?",
+        "Hoeveel baanopeningen en hoeveel instroom verwacht het ROA tot 2030 voor mbo 4 logistiek?",
+    ],
+)
+def test_de_roa_vragen_uit_de_audit_krijgen_het_prognoseprofiel(vraag):
+    assert profielnaam(vraag) == "prognose"
+
+
+@pytest.mark.parametrize(
+    "vraag",
+    [
+        "Hoeveel instroom verwacht het ROA voor mbo 4 zorg?",  # ROA
+        "Hoeveel instroom en hoeveel baanopeningen zijn er voor mbo 4 logistiek?",  # baanopeningen
+        "Hoe groot is de instroom van schoolverlaters voor mbo 4 zorg?",  # instroom van schoolverlaters
+        "Welke ITA hoort bij de instroom in mbo 4 techniek?",  # ITA, de indicator toekomstig arbeidsmarktperspectief
+        "Hoeveel gediplomeerden van mbo 4 zorg zijn werkloos?",  # werkloos
+        "Hoeveel gediplomeerden van het hbo hebben een vast contract?",  # vast contract
+        "Hoeveel schoolverlaters van het mbo hebben een vast dienstverband?",  # vast dienstverband
+        "Hoeveel afgestudeerden werken buiten de vakrichting?",  # buiten de vakrichting
+    ],
+)
+def test_een_roa_begrip_wint_van_instroom_en_diplomas(vraag):
+    assert profielnaam(vraag) == "prognose"
+
+
+@pytest.mark.parametrize(
+    "vraag",
+    [
+        "Hoeveel gediplomeerden van mbo 4 zorg zijn werkloos?",
+        "En hoeveel van de gediplomeerden werken buiten hun vakrichting?",
+    ],
+)
+def test_wat_schoolverlaters_nu_doen_legt_het_onderwerp_vast(vraag):
+    """Werkloosheid, vast dienstverband en werk buiten de vakrichting zijn de SIS: geen vraag naar het onderwerp."""
+    assert "onderwerp" not in sleutels(vraag)
+
+
+def test_de_verwachte_instroom_van_schoolverlaters_is_de_prognose_en_niet_de_sis():
+    """ "Instroom van schoolverlaters tot 2030" is een deel van de prognose: de regio blijft daarom een vraag."""
+    vraag = "Wat is volgens het ROA de verwachte instroom van schoolverlaters tot 2030 voor mbo 4 verpleegkunde?"
+    assert sleutels(vraag) == ["regio"]
+
+
+@pytest.mark.parametrize(
+    ("vraag", "profiel"),
+    [
+        ("Hoeveel mbo-4 eerstejaars waren er in 2024?", "instroom"),
+        ("Hoeveel diploma's mbo 4 in 2024?", "diplomas"),
+        # Schoolverlaters uit het vmbo die in het mbo instromen: instroom, geen ROA.
+        ("Hoe groot is de instroom van vmbo-schoolverlaters in het mbo in 2024?", "instroom"),
+        # Werkloos zonder gediplomeerden of schoolverlaters is geen vraag aan de SIS.
+        ("Hoeveel werklozen telt Nederland?", None),
+    ],
+)
+def test_een_gewone_instroom_of_diplomavraag_houdt_haar_profiel(vraag, profiel):
+    assert profielnaam(vraag) == profiel

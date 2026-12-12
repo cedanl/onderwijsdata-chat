@@ -2,8 +2,10 @@
 
 Herkenning: instroom, instromers, ingestroomd, nieuwe studenten of deelnemers, eerstejaars. "Hoeveel studenten zijn er
 ingestroomd?" is instroom: dit profiel staat in `PROFIELEN` voor studenten (#1450). De eerstejaars in de mbo-maat
-"diploma's na 3 jaar per eerstejaars" tellen niet: die vraag is het diplomaprofiel (#1465). Wat de opties betekenen, volgt uit
-wat de app erover kan laden (tools/maten.py); een optie die geen bron onderscheidt, staat er niet:
+"diploma's na 3 jaar per eerstejaars" tellen niet: die vraag is het diplomaprofiel (#1465). Een vraag met een ROA-begrip
+("hoeveel instroom verwacht het ROA", "instroom van schoolverlaters", baanopeningen, ITA) is het prognoseprofiel (#1608).
+Wat de opties betekenen, volgt uit wat de app erover kan laden (tools/maten.py); een optie die geen bron onderscheidt,
+staat er niet:
 
 - **Hoger onderwijs, definitie**: alleen wat er geteld wordt, niet waar (#1355). "Eerstejaars ho" is DUO p02ho1ejrs: wie
   voor het eerst in het ho staat, in het wo alleen bachelor, in het hbo bachelor en associate degree (geen hbo-masters),
@@ -41,6 +43,7 @@ from .bepaald import HO, MBO, instellingtypen, nooit_bepaald, periode, regio, se
 from .diplomas import MBO_MAAT
 from .motor import Context, Dimensie, Profiel
 from .opties import PERIODE
+from .prognose import roa_gevraagd
 
 _INSTROOM = re.compile(
     r"\b(instroom\w*|instromers?|instromen|ingestroomd\w*|nieuwe (?:studenten|deelnemers)|eerstejaars\w*|"
@@ -68,8 +71,9 @@ BRONNEN = ("p02ho1ejrs", "85422NED", "85569NED", "instromende-mbo-studenten")
 
 def _herkent(ctx: Context) -> bool:
     """De eerstejaars in de mbo-maat "diploma's na 3 jaar per eerstejaars" zijn de noemer van een rendement, geen
-    instroom (#1465): zonder die maat leest dit profiel de rest van de vraag."""
-    return bool(_INSTROOM.search(MBO_MAAT.sub(" ", ctx.vraag)))
+    instroom (#1465): zonder die maat leest dit profiel de rest van de vraag. Een ROA-begrip maakt van de instroom die
+    van schoolverlaters op de arbeidsmarkt (#1608): dan wijkt dit profiel voor de prognose."""
+    return bool(_INSTROOM.search(MBO_MAAT.sub(" ", ctx.vraag))) and not roa_gevraagd(ctx.vraag)
 
 
 def _fase_genoemd(ctx: Context) -> str | None:
