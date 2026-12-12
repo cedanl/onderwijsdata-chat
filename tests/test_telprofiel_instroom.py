@@ -8,6 +8,7 @@ instelling kan. Er is geen aparte fasevraag meer.
 import asyncio
 import importlib
 import json
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -528,6 +529,7 @@ def test_eerstejaars_bij_een_ho_instelling_vraagt_de_definitie_met_duo_aanbevole
         "Hoeveel eerstejaars bachelor in het wo?",
         "Hoeveel nieuwe eerstejaars bachelor in het hbo?",
         "Hoeveel eerstejaars master in het wo?",
+        "Hoeveel eerstejaars master in het hbo?",
         "Wat is de instroom in masteropleidingen in het wo?",
     ],
 )
@@ -546,3 +548,25 @@ def test_eerstejaars_in_het_wo_volgt_na_de_keuze_de_gekozen_definitie(definitie,
     assert route is not None and route.bron == bron and route.tools == tools
     if definitie == DUO_ERSTEJAARS:
         assert route.geweigerd == {"85422NED", "85421NED"}
+
+
+# De eval-cases van #1598 (tests/e2e/evaluations.json) volgen de code: hun vraag geeft wel of niet de slot definitie, zodat
+# de case niet los van het gedrag kan driften.
+_EVALS = {
+    ev["label"]: ev
+    for ev in json.loads((Path(__file__).parent / "e2e" / "evaluations.json").read_text(encoding="utf-8"))[
+        "evaluations"
+    ]
+}
+
+
+def test_de_eval_eerstejaars_wo_vraagt_de_definitie_zoals_de_code():
+    ev = _EVALS["eerstejaars-wo-definitievraag"]
+    assert "definitie" in ev["expected"]["formulier"]["sleutels"]
+    assert "definitie" in _sleutels(ev["message"])
+
+
+def test_de_eval_eerstejaars_bachelor_vraagt_de_definitie_niet_zoals_de_code():
+    ev = _EVALS["eerstejaars-bachelor-legt-definitie-vast"]
+    assert ev["expected"]["formulier"] == {"zonder_sleutels": ["definitie"]}
+    assert "definitie" not in _sleutels(ev["message"])

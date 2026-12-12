@@ -244,7 +244,9 @@ schooljaar, CBS-status en ophaaldag; een eval verwijst ernaar (`data_points.ijkw
 tolerantie. Zonder `--schrijf` toont het script elk verschil met de bron en faalt het; een nieuwe stand is een
 bewuste stap in een MR. Definities: `tests/ijkwaarden/README.md`. Met `TEST_REPEATS=3` loopt elke vraag drie
 keer per model en schrijft de runner het slagingspercentage per model en vraag naar
-`eval_results/slagingspercentage-<datum>.json`; één fout in drie beurten telt. `scripts/betrouwbaarheid.py` maakt van een
+`eval_results/slagingspercentage-<datum>.json`; één fout in drie beurten telt. Een case met `expected.herhalingen`
+(een geheel getal vanaf 1) loopt minstens dat aantal keer per model, ook bij `TEST_REPEATS=1`; de verslagen tellen de
+runs per vraag uit de runs zelf, en de drempel van een kritieke vraag volgt dat aantal. `scripts/betrouwbaarheid.py` maakt van een
 run de rij voor de pagina "Betrouwbaarheid per release"; die pagina staat pas op de site als er een eerste run is. Het
 script weigert een verslag waarin `gebruikt` bij een model een ander model noemt, en ook een verslag zonder `gebruikt`
 (van een runner van vóór deze controle): daarvan is de herkomst van het model onbekend. Draai zo'n run opnieuw.
@@ -343,8 +345,11 @@ Zes cases hebben er nu een: `ijk-hu-voltijd-reeks` (`get_maat` met vorm en schoo
   (`alleen_bij`). Een misser: `formulier: vraag ontbreekt: termijn`.
 - `niet_aanbevolen`: hoofdletterongevoelige regexen, zoals `must_mention`. Bij geen vraag mag het label van de
   aanbevolen optie erop passen. Een misser: `formulier: diploma_ho: aanbevolen "Aantal diploma's" mag niet (Aantal)`.
-- Zonder formulier faalt de case (`formulier: geen formulier`). Een ongeldige assertie (geen object, een onbekende
-  sleutel, geen lijst van namen, een kapotte regex) laat de run falen (`formulier ongeldig: …`).
+- `zonder_sleutels`: de `sleutel` van elke vraag die niet in het formulier mag staan, bijvoorbeeld `definitie` bij
+  "Hoeveel eerstejaars bachelor in het wo?". Een misser: `formulier: vraag mag niet: definitie`.
+- Met `sleutels` of `niet_aanbevolen` faalt de case zonder formulier (`formulier: geen formulier`). Een case met alleen
+  `zonder_sleutels` slaagt ook zonder formulier: geen formulier vraagt niets wat niet mag. Een ongeldige assertie (geen
+  object, een onbekende sleutel, geen lijst van namen, een kapotte regex) laat de run falen (`formulier ongeldig: …`).
 - De missers staan altijd in `fouten`, ook als de beurt op het formulier stopt of een beperking is aanvaard. De uitslag
   staat in de log van de run (`Formulier: …`).
 
