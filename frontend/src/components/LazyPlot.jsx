@@ -3,7 +3,21 @@ import { Component, Suspense, lazy } from 'react'
 // Plotly is 4,7 MB raw / 1,4 MB gzip (#512). Statisch geïmporteerd zat het in de
 // gedeelde chunk van /chat en downloadde elk gesprek het, ook zonder één grafiek.
 // Lazy laadt de chunk pas bij de eerste figuur.
-const Plot = lazy(() => import('react-plotly.js'))
+let plotBelofte = null
+
+// Start het laden van de Plotly-chunk vóór de eerste figuur er is (de chat doet dat zodra het model een grafiek gaat
+// maken, de kaart van Mijn instelling als haar sectie bijna in beeld is). Eén import: de belofte wordt onthouden en
+// lazy() hieronder wacht op dezelfde, zodat er geen tweede download komt. Mislukt het laden (netwerkfout), dan gaat de
+// belofte terug naar null en probeert de volgende aanroep het opnieuw; de aanroeper vangt de fout zelf af.
+export function preloadPlot() {
+  plotBelofte ??= import('react-plotly.js').catch(fout => {
+    plotBelofte = null
+    throw fout
+  })
+  return plotBelofte
+}
+
+const Plot = lazy(preloadPlot)
 
 // Hoogte van de plaatsvervanger als de aanroeper geen hoogte meegeeft; gelijk aan de
 // hoogte van de dashboardkaart (KAART_HOOGTE, kaart-figuur.js), zodat die niet verspringt als Plotly laadt.
