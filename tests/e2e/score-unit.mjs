@@ -11,7 +11,7 @@ import { antwoordFrame, formulierAntwoord, isFormulier } from './formulierantwoo
 import { controleerFormulier, formulierFouten, toetsFormulier } from './formulierasserties.js'
 import { controleerVervolgvragen, toetsVervolgvragen, vervolgvraagFouten } from './vervolgasserties.js'
 import { getallen, waardeInAntwoord, waardeInBron } from './antwoord.js'
-import { drempel, foutenVan, isKritiek, kritiekVerslag, nieuweStand, samenvatting, voegRunToe } from './kritiek.js'
+import { drempel, foutenVan, herhalingenVan, isKritiek, kritiekVerslag, nieuweStand, samenvatting, voegRunToe } from './kritiek.js'
 import { verslagen, vraagRegel } from './runlog.js'
 
 const EVALS = JSON.parse(readFileSync(new URL('./evaluations.json', import.meta.url), 'utf-8')).evaluations
@@ -786,6 +786,96 @@ test('een ongeldige formulierassertie laat de run falen, nooit een stille pass (
   const met = EVALS.filter(e => e.expected.formulier !== undefined)
   assert.ok(met.length >= 1)
   for (const e of met) assert.deepEqual(controleerFormulier(e.expected.formulier), [], e.label)
+})
+
+// #1598: "eerstejaars" alleen vraagt de definitie, "eerstejaars bachelor" legt hem vast. Het formulier uit code
+// (agent/vaste_vragen.py) voor "Hoeveel eerstejaars in het wo?" zonder profiel: definitie, periode en regio.
+const EERSTEJAARS = 'eerstejaars-wo-definitievraag'
+const BACHELOR = 'eerstejaars-bachelor-legt-definitie-vast'
+const MET_DEFINITIE = [
+  vraagMet('definitie', ['Eerstejaars ho', 'Per fase (bachelor/master)']),
+  vraagMet('periode', ['Laatste beschikbare jaar', 'Laatste 5 jaar als trend']),
+  vraagMet('regio', ['Landelijk', 'Per provincie']),
+]
+const ZONDER_DEFINITIE = MET_DEFINITIE.filter(v => v.sleutel !== 'definitie')
+
+test('de eerstejaars-cases bestaan, met een geldig formulier en vijf herhalingen (#1598)', () => {
+  const ev1 = EVALS.find(e => e.label === EERSTEJAARS)
+  const ev2 = EVALS.find(e => e.label === BACHELOR)
+  assert.ok(ev1 && ev2, 'een eerstejaars-case ontbreekt')
+  assert.equal(ev1.message, 'Hoeveel eerstejaars in het wo?')
+  assert.equal(ev2.message, 'Hoeveel eerstejaars bachelor in het wo?')
+  assert.ok(ev1.expected.formulier.sleutels.includes('definitie'))
+  assert.deepEqual(ev2.expected.formulier, { zonder_sleutels: ['definitie'] })
+  for (const ev of [ev1, ev2]) {
+    assert.deepEqual(controleerFormulier(ev.expected.formulier), [], ev.label)
+    assert.equal(ev.expected.herhalingen, 5, ev.label)
+    assert.ok(!isKritiek(ev), 'de kritieke set verandert niet')
+  }
+})
+
+test('een formulier met definitie laat de bachelor-case falen en de eerstejaars-case slagen (#1598)', () => {
+  const ev1 = EVALS.find(e => e.label === EERSTEJAARS)
+  const ev2 = EVALS.find(e => e.label === BACHELOR)
+  // De beurt stopt op het formulier: een geldig einde voor beide cases (#1332).
+  assert.deepEqual(scoreResult(metFormulier(MET_DEFINITIE), ev1).fouten, [])
+  const fout = scoreResult(metFormulier(MET_DEFINITIE), ev2)
+  assert.deepEqual(fout.fouten, ['formulier: vraag mag niet: definitie'])
+  assert.ok(foutenVan(ev2, fout).includes('formulier: vraag mag niet: definitie'))
+  assert.equal(fout.formulier.geslaagd, false)
+})
+
+test('een formulier zonder definitie laat de eerstejaars-case falen en de bachelor-case slagen (#1598)', () => {
+  const ev1 = EVALS.find(e => e.label === EERSTEJAARS)
+  const ev2 = EVALS.find(e => e.label === BACHELOR)
+  assert.deepEqual(scoreResult(metFormulier(ZONDER_DEFINITIE), ev1).fouten, ['formulier: vraag ontbreekt: definitie'])
+  assert.deepEqual(scoreResult(metFormulier(ZONDER_DEFINITIE), ev2).fouten, [])
+})
+
+test('alleen zonder_sleutels: geen formulier slaagt; met sleutels of niet_aanbevolen blijft het een fout (#1598)', () => {
+  const ev2 = EVALS.find(e => e.label === BACHELOR)
+  const s = scoreResult(antwoord([{ type: 'message_end', content: 'Er waren 40.000 eerstejaars bachelor in het wo.' }]), ev2)
+  assert.equal(s.formulier.geslaagd, true)
+  assert.ok(!s.fouten.some(f => f.startsWith('formulier')), s.fouten.join('; '))
+  assert.deepEqual(toetsFormulier(null, { zonder_sleutels: ['definitie'] }), { geen_formulier: true, geslaagd: true })
+  assert.equal(toetsFormulier(null, { zonder_sleutels: ['definitie'], sleutels: ['periode'] }).geslaagd, false)
+  assert.equal(toetsFormulier(null, { zonder_sleutels: ['definitie'], niet_aanbevolen: ['x'] }).geslaagd, false)
+  assert.equal(toetsFormulier(null, {}).geslaagd, false)
+})
+
+test('een ongeldige zonder_sleutels laat de run falen, nooit een stille pass (#1598)', () => {
+  const melding = 'formulier.zonder_sleutels moet een lijst van namen zijn'
+  assert.deepEqual(controleerFormulier({ zonder_sleutels: 'definitie' }), [melding])
+  assert.deepEqual(controleerFormulier({ zonder_sleutels: [''] }), [melding])
+  const u = toetsFormulier(null, { zonder_sleutels: 'definitie' })
+  assert.equal(u.geslaagd, false)
+  assert.deepEqual(formulierFouten(u), [`formulier ongeldig: ${melding}`])
+})
+
+test('expected.herhalingen: minstens dat aantal runs, ook bij TEST_REPEATS=1; ongeldig is een fout (#1598)', () => {
+  const ev = { label: 'x', expected: { herhalingen: 5 } }
+  assert.equal(herhalingenVan(ev, 1), 5)
+  assert.equal(herhalingenVan(ev, 3), 5)
+  assert.equal(herhalingenVan(ev, 7), 7)
+  assert.equal(herhalingenVan({ label: 'y', expected: {} }, 3), 3)
+  for (const fout of [0, 2.5, '5', null]) {
+    assert.throws(() => herhalingenVan({ label: 'z', expected: { herhalingen: fout } }, 1), /expected\.herhalingen/)
+  }
+})
+
+test('de verslagen tellen de runs per case, niet TEST_REPEATS: 5 runs, 4 geslaagd (#1598)', () => {
+  const evals = [{ label: 'vijf', expected: { kritiek: true, herhalingen: 5 } }]
+  const runs = [1, 2, 3, 4, 5].map(i => ({
+    soort: 'vraag', model: 'm', label: 'vijf', fouten: i === 3 ? ['formulier: vraag mag niet: definitie'] : [],
+  }))
+  const uit = verslagen(runs, evals, { herhalingen: 1, gemeten_op: '2026-12-12' })
+  assert.deepEqual(uit.slagingspercentage.modellen.m.vragen.vijf, { beurten: 5, geslaagd: 4, percentage: 80 })
+  const vraag = uit.kritiek.modellen.m.vragen.vijf
+  assert.equal(vraag.runs, 5)
+  assert.equal(vraag.geslaagd, 4)
+  // De drempel volgt de 5 runs (meerderheid: 3), niet de globale herhalingen (1).
+  assert.equal(vraag.drempel, 3)
+  assert.equal(vraag.gehaald, true)
 })
 
 // De vervolgknoppen bij een antwoord over één instelling (#1351, AC1): uit message_end, elk met Albeda of 'landelijk'.

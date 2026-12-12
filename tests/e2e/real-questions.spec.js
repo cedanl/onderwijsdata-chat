@@ -9,7 +9,8 @@
  * Run: TEST_MODELS=azure_ai/claude-sonnet-5-5 npx playwright test real-questions
  * Elk model in TEST_MODELS moet in het aanbod van de server staan (AVAILABLE_MODELS/USER_MODELS): anders stopt de run vóór
  * de eerste vraag. Noemt een antwoord een ander model dan het gevraagde (`manifest.model`), dan faalt de beurt en de test.
- * Herhaling: TEST_REPEATS=3 laat elke vraag drie keer per model lopen; één fout telt (#190). Het
+ * Herhaling: TEST_REPEATS=3 laat elke vraag drie keer per model lopen; één fout telt (#190). Een case met
+ * expected.herhalingen loopt minstens dat aantal keer, ook bij TEST_REPEATS=1 (#1598). Het
  * slagingspercentage per model en vraag gaat als JSON naar eval_results/slagingspercentage-<datum>.json, de kritieke
  * set met haar drempel (besluit #693) naar eval_results/kritiek-<datum>.json, met één regel per model in de log
  * ("kritiek …: 14 van 15 gehaald; rood: …"); eval-teardown.js schrijft ze uit de runs van alle workers (runlog.js).
@@ -25,7 +26,7 @@ import { fileURLToPath } from 'url'
 import { scoreResult, scoreWeigering } from './score.js'
 import { mustCallFouten } from './toolasserties.js'
 import { laadIjkwaarden, metIjkwaarden } from './ijkwaarden.js'
-import { foutenVan } from './kritiek.js'
+import { foutenVan, herhalingenVan } from './kritiek.js'
 import { legVast, vraagRegel } from './runlog.js'
 import { controleerAanbod, haalToken } from './chatstream.js'
 import { losseVraag } from './gesprek.js'
@@ -48,11 +49,12 @@ test.describe('Productie-vragen (evaluatie)', () => {
 
   for (const ev of EVALS) {
     test(`${ev.label}: ${ev.description}`, async () => {
-      test.setTimeout(300_000 * MODELS.length * REPEATS)
+      const herhalingen = herhalingenVan(ev, REPEATS)
+      test.setTimeout(300_000 * MODELS.length * herhalingen)
       const allScores = {}
 
-      for (const model of MODELS) for (let beurt = 1; beurt <= REPEATS; beurt++) {
-        const short = REPEATS > 1 ? `${model.split('/').pop()}#${beurt}` : model.split('/').pop()
+      for (const model of MODELS) for (let beurt = 1; beurt <= herhalingen; beurt++) {
+        const short = herhalingen > 1 ? `${model.split('/').pop()}#${beurt}` : model.split('/').pop()
         // Een eval met een profielinstelling (#1267) stuurt die mee, zoals de instellingen van de app.
         const r = await losseVraag(token, ev.message, model, undefined, ev.instelling ? { instelling: ev.instelling } : {})
         const scores = ev.expected.must_refuse ? scoreWeigering(r, ev) : scoreResult(r, ev)
