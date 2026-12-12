@@ -15,6 +15,9 @@ chat ze kan beantwoorden. Een voorbeeldvraag valt af als ze
   (`scopeprofiel.VO_CONTEXT`) houdt zo'n vraag als ze over vervolgonderwijs gaat (`opent_vo_context`: het ho, of
   doorstroom uit het vo): dezelfde regel als de zoekpoort voor die records (#557, #558, #877);
 - om een aantal uit een RIO-register vraagt: get_rio_data levert één pagina en geen totalen (#170);
+- een maat vraagt die haar dataset niet heeft (`vraagt_ontbrekende_maat`): de DUO-catalogus geeft de bestanden met
+  gediplomeerden "Welke opleidingen kennen het hoogste diplomarendement?" mee, maar ze tellen alleen diploma's, zonder
+  instroomcohort, dus zonder rendement; als knop liep die vraag uit op een weigering (#1629);
 - haar eigen dataset niet terugvindt met search_catalog: dan vindt het model hem ook niet.
 
 Toetsen kost een zoekactie per vraag; dat gebeurt per dataset één keer per proces, pas als een beurt
@@ -71,6 +74,13 @@ _VERWIJZEND = re.compile(r"\b(?:dit|de data)\b", re.IGNORECASE)
 _AANTAL = re.compile(r"\b(?:hoeveel|aantal)\b", re.IGNORECASE)
 # Een vraag naar significantie belooft een statistische toets die de chat niet doet (#1480).
 _SIGNIFICANT = re.compile(r"\bsignifican\w*", re.IGNORECASE)
+# Per dataset de maten die haar voorbeeldvragen noemen maar die ze niet heeft (#1629). De bestanden met gediplomeerden
+# tellen diploma's per jaar; een rendement vraagt het instroomcohort erbij, en dat staat er niet in.
+_RENDEMENT = re.compile(r"rendement", re.IGNORECASE)
+_ONTBREKENDE_MATEN: dict[str, re.Pattern] = {
+    "gediplomeerde-mbo-studenten": _RENDEMENT,
+    "p04hogdipl": _RENDEMENT,
+}
 
 
 def _noemt_dataset_id(vraag: str) -> bool:
@@ -100,6 +110,12 @@ def _leesbaar(vraag: str, dataset_id: str | None = None) -> bool:
     )
 
 
+def vraagt_ontbrekende_maat(vraag: str, dataset_id: str) -> bool:
+    """Vraagt de voorbeeldvraag een maat die haar dataset niet heeft (#1629)?"""
+    patroon = _ONTBREKENDE_MATEN.get(dataset_id)
+    return bool(patroon and patroon.search(vraag))
+
+
 def _vindt_eigen_dataset(vraag: str, dataset_id: str) -> bool:
     """Zet search_catalog de dataset van de vraag bij zijn treffers?"""
     try:
@@ -123,6 +139,7 @@ def _beantwoordbaar(dataset_id: str) -> tuple[str, ...]:
             for vraag in catalog.voorbeeldvragen().get(dataset_id, [])
             if _leesbaar(vraag, dataset_id)
             and not (rio and _AANTAL.search(vraag))
+            and not vraagt_ontbrekende_maat(vraag, dataset_id)
             and _vindt_eigen_dataset(vraag, dataset_id)
         )
 

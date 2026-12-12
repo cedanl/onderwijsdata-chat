@@ -297,6 +297,40 @@ def test_toetsen_laat_geen_zoekregels_in_het_log(eigen_catalogus, caplog):
     assert any(r.message.startswith("search_catalog ") for r in caplog.records)
 
 
+# --- een maat die de dataset niet heeft (#1629) ---
+
+# De DUO-catalogus geeft de bestanden met gediplomeerden deze vraag mee, maar ze tellen alleen diploma's: er is geen
+# instroomcohort en dus geen rendement per opleiding. Als knop liep ze uit op een weigering.
+_RENDEMENTVRAAG = "Welke opleidingen kennen het hoogste diplomarendement?"
+_GEDIPLOMEERDEN_MBO = "gediplomeerde-mbo-studenten"
+
+
+def test_een_voorbeeldvraag_naar_een_maat_die_de_dataset_mist_valt_af():
+    assert _RENDEMENTVRAAG in catalog.voorbeeldvragen()[_GEDIPLOMEERDEN_MBO]
+    assert vervolgvragen.vraagt_ontbrekende_maat(_RENDEMENTVRAAG, _GEDIPLOMEERDEN_MBO)
+    assert _RENDEMENTVRAAG not in vervolgvragen._beantwoordbaar(_GEDIPLOMEERDEN_MBO)
+
+
+def test_een_maat_die_de_dataset_wel_heeft_blijft():
+    assert not vervolgvragen.vraagt_ontbrekende_maat("Hoeveel diploma's haalden mbo-studenten?", _GEDIPLOMEERDEN_MBO)
+    assert not vervolgvragen.vraagt_ontbrekende_maat(_RENDEMENTVRAAG, "duo-eerstejaars")
+
+
+def test_onder_een_antwoord_op_gediplomeerde_mbo_studenten_geen_knop_naar_rendement_of_ranglijst():
+    steps = [("get_duo_data", _laad(f"duo:{_GEDIPLOMEERDEN_MBO}:0", _GEDIPLOMEERDEN_MBO))]
+    afbakening = Gespreksafbakening(
+        vraag="Hoe heeft het aantal gediplomeerden van ROC van Amsterdam zich de afgelopen jaren ontwikkeld?",
+        sectoren=frozenset({"mbo"}),
+        instellingen=("ROC van Amsterdam",),
+    )
+
+    for knoppen in (
+        vervolgvragen.kies(steps, "Hoeveel gediplomeerden?", []),
+        vervolgvragen.kies(steps, afbakening.vraag, [], afbakening=afbakening),
+    ):
+        assert not [k for k in knoppen if re.search(r"rendement|ranglijst|hoogste", k, re.IGNORECASE)], knoppen
+
+
 # --- de keuze voor één beurt ---
 
 
