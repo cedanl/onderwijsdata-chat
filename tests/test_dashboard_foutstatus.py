@@ -11,6 +11,7 @@ import logging
 import re
 import threading
 import time
+from dataclasses import replace
 
 import pandas as pd
 import pytest
@@ -194,7 +195,11 @@ def client(dashboards_aan, monkeypatch):
 
 
 def _nep_lader(monkeypatch, lader):
-    monkeypatch.setattr(routes.instellingen, "load_dashboard_regio", lader)
+    """De lader van /api/dashboard/regio in de ene lijst van dashboards (data/dashboards/register.py)."""
+    from data.dashboards import register
+
+    vervangen = tuple(replace(d, lader=lader) if d.naam == "regio" else d for d in register.DASHBOARDS)
+    monkeypatch.setattr(register, "DASHBOARDS", vervangen)
 
 
 def test_bron_niet_beschikbaar_geeft_503_met_de_melding(client, monkeypatch):

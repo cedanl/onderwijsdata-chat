@@ -207,3 +207,14 @@ def load_ho_gediplomeerden() -> pd.DataFrame:
 
 def load_ho_full() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     return load_ho_ingeschrevenen(), _load_ho_dataset("p02ho1ejrs"), load_ho_gediplomeerden()
+
+
+# De caches van deze module, met naam (register.wis_caches); tests/test_dashboard_register.py houdt de lijst compleet.
+CACHES = (
+    load_mbo_studenten,
+    load_mbo_gediplomeerden,
+    load_instromende_mbo_historisch,
+    load_instromende_mbo_hoofdgroep,
+    _load_ho_dataset,
+    load_ho_geslacht,
+)
