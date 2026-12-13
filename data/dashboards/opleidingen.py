@@ -26,10 +26,11 @@ from core import brongebruik
 from core.logging_util import foutkenmerk
 from tools import studiekeuze
 
-from . import bronblok, instellingen
-from .dashboard import _GEEN_SUGGESTIES, _MAX_SUGGESTIONS, BronNietBeschikbaar, tikfout_suggesties
+from .. import bronblok, instellingen
+from . import lading
 
-logger = logging.getLogger(__name__)
+# De naam van vóór de verhuizing naar data/dashboards (#1681), zoals het log hem kent.
+logger = logging.getLogger("data.dashboard_opleidingen")
 
 BRON = "LCSK"
 DATASET = "studiekeuzedatabase"  # het `_skdb_id` van het catalogusrecord, voor titel en link in het bronblok
@@ -98,7 +99,7 @@ _ARBEIDSMARKTVORM = "voltijd"
 _NUMERUS_FIXUS_VELDEN = ("opleiding", "croho", "vorm", "voertaal", "studiejaar", "capaciteit", "aanmelden_uiterlijk")
 
 
-class StudiekeuzeNietBeschikbaar(BronNietBeschikbaar):
+class StudiekeuzeNietBeschikbaar(lading.BronNietBeschikbaar):
     """De export van LCSK laadde niet: een storing (503), geen "niet gevonden". Nooit de fouttekst zelf, die kan de
     URL of de status noemen."""
 
@@ -242,12 +243,12 @@ def _export() -> tuple[skdb.Export, dict]:
 def _niet_gevonden(instelling: str, register: list[dict], eerst: str | None = None) -> dict:
     """Een naam die het register niet kent: de namen die erop lijken, zoals bij Mijn instelling (#901, #929). `eerst`
     is de registernaam van de instelling die de export onder deze naam kent (#980)."""
-    dichtst = tikfout_suggesties(instelling, (i["naam"] for i in register))
+    dichtst = lading.tikfout_suggesties(instelling, (i["naam"] for i in register))
     if eerst:
-        dichtst = [eerst, *(n for n in dichtst if n != eerst)][:_MAX_SUGGESTIONS]
+        dichtst = [eerst, *(n for n in dichtst if n != eerst)][: lading.MAX_SUGGESTIONS]
     uit = {"instelling": instelling, "gevonden": False, "beschikbare_instellingen": dichtst}
     if not dichtst:
-        uit["geen_suggesties"] = _GEEN_SUGGESTIES
+        uit["geen_suggesties"] = lading.GEEN_SUGGESTIES
     return uit
 
 
@@ -257,7 +258,7 @@ def _buiten_register(instelling: str) -> dict:
     een andere naam van een registerinstelling en komt die naam bovenaan de suggesties. Anders "niet gevonden"."""
     register = instellingen.get_all()
     if not register:  # het register (DUO) laadde niet: een storing, geen onbekende naam
-        raise BronNietBeschikbaar
+        raise lading.BronNietBeschikbaar
     try:
         export, _ = _export()
     except StudiekeuzeNietBeschikbaar:  # dan is alleen te zeggen wat waar blijft: DUO kent de naam niet

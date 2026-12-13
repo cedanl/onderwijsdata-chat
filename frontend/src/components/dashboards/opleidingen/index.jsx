@@ -6,7 +6,7 @@ import {
 } from '../shared/index'
 
 // Het dashboard Opleidingen (#957): per opleiding van een hogeschool of universiteit de cijfers uit de
-// Studiekeuzedatabase van LCSK (/api/dashboard/opleidingen, data/dashboard_opleidingen.py). De backend rekent; hier
+// Studiekeuzedatabase van LCSK (/api/dashboard/opleidingen, data/dashboards/opleidingen.py). De backend rekent; hier
 // staat alleen hoe het eruitziet. Geen rangorde (art. 5 van de leveringsvoorwaarden): de tabel sorteert alleen op
 // naam, graad, vorm en plaats, en een cijfer naast landelijk krijgt geen label en geen kleur als oordeel. Het zoekveld
 // (#1524) laat rijen weg, maar verandert de volgorde niet.

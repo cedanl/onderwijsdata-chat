@@ -83,7 +83,7 @@ LANDELIJK = (
     "nse_oordeel_landelijk is het oordeel over dezelfde studie in dezelfde vorm over alle instellingen samen, zoals LCSK "
     "het berekent; geen gemiddelde van de rijen hierboven."
 )
-# De definities van doorstroom en rendement, voor de tool en het dashboard Opleidingen (data/dashboard_opleidingen.py).
+# De definities van doorstroom en rendement, voor de tool en het dashboard Opleidingen (data/dashboards/opleidingen.py).
 DOORSTROOM_JAAR2 = "aandeel eerstejaars dat een jaar later nog aan dezelfde opleiding staat ingeschreven"
 DIPLOMARENDEMENT = (
     "aandeel eerstejaars dat het diploma van de opleiding haalt binnen de nominale duur plus 1 jaar (voltijd en duaal) "

@@ -25,9 +25,9 @@ from data.dashboard import (
     load_dashboard_regio,
     load_dashboard_rendement,
 )
-from data.dashboard_financien import load_dashboard_financien
-from data.dashboard_opleidingen import load_dashboard_opleidingen
-from data.dashboard_personeel import load_dashboard_personeel
+from data.dashboards.financien import load_dashboard_financien
+from data.dashboards.opleidingen import load_dashboard_opleidingen
+from data.dashboards.personeel import load_dashboard_personeel
 from data.instellingen import get_all as get_all_instellingen
 from tools import beschikbaarheid
 from tools.catalog import _cbs as _cbs_catalog

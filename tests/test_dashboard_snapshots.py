@@ -25,7 +25,10 @@ from onderwijsbronnen.unl import proefbestand as unl_proefbestand
 
 import data.dashboard as dashboard
 from core import actualiteit, config
-from data import dashboard_financien, dashboard_opleidingen, dashboard_personeel, instellingen
+from data import instellingen
+from data.dashboards import financien as dashboard_financien
+from data.dashboards import opleidingen as dashboard_opleidingen
+from data.dashboards import personeel as dashboard_personeel
 from tests import test_financien
 from tools import financien as financien_tool
 from tools import fusies, studiekeuze, wo_personeel

@@ -9,12 +9,12 @@ dashboard. Geen ranking van besturen en geen gemiddelde over besturen; de LLM ko
 
 from __future__ import annotations
 
-from data import instellingen
 from tools import financien
 
-from .dashboard import _dashboardlading, _niet_beschikbaar, _Onderdeel
+from .. import instellingen
+from . import lading
 
-ONDERDEEL = _Onderdeel("Financiën van het bestuur", financien.BRONNAAM)
+ONDERDEEL = lading.Onderdeel("Financiën van het bestuur", financien.BRONNAAM)
 
 
 def _oorzaak(e: Exception) -> Exception:
@@ -22,7 +22,7 @@ def _oorzaak(e: Exception) -> Exception:
     return e.__cause__ if isinstance(e.__cause__, Exception) else e
 
 
-@_dashboardlading
+@lading.dashboardlading
 def load_dashboard_financien(instelling: str) -> dict:
     profiel = instellingen.instellingsprofiel(instelling)
     if profiel is None:
@@ -31,7 +31,7 @@ def load_dashboard_financien(instelling: str) -> dict:
     try:
         uitkomst = financien.voor_instelling(profiel)
     except Exception as e:
-        _niet_beschikbaar(_oorzaak(e), "financien: niet beschikbaar", onderdeel=ONDERDEEL)
+        lading.niet_beschikbaar(_oorzaak(e), "financien: niet beschikbaar", onderdeel=ONDERDEEL)
         return result
     if isinstance(uitkomst, str):
         result["melding"] = uitkomst

@@ -1,4 +1,4 @@
-"""Personeel van een universiteit op Mijn instelling (#936): `/api/dashboard/personeel`, `data/dashboard_personeel.py`.
+"""Personeel van een universiteit op Mijn instelling (#936): `/api/dashboard/personeel`, `data/dashboards/personeel.py`.
 
 Op het synthetische proefbestand van `onderwijsbronnen.unl`, zonder netwerk. Het dashboard rekent met `reken` van de
 tool, dus elk getal is dat van de chat (tests/test_wo_personeel.py): Universiteit Utrecht 6.184,36 fte zonder GEZO in
@@ -13,8 +13,8 @@ from onderwijsbronnen import unl
 from onderwijsbronnen.unl import proefbestand
 
 from core import actualiteit
-from data import dashboard_personeel as dashboard
 from data import instellingen
+from data.dashboards import personeel as dashboard
 from tools import store, wo_personeel
 
 _NU = datetime(2026, 11, 6, 9, 30, tzinfo=UTC)

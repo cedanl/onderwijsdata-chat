@@ -14,7 +14,7 @@ import pytest
 from onderwijsbronnen import skdb
 from onderwijsbronnen.skdb import proefbestand
 
-import data.dashboard_opleidingen as opleidingen
+import data.dashboards.opleidingen as opleidingen
 from core import actualiteit, config
 from data import instellingen
 from tools import studiekeuze

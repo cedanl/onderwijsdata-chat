@@ -2,7 +2,7 @@
 
 De laders melden elk bestand dat ze met succes laadden (`core.brongebruik`): DUO in `_duo_load` van data/dashboard.py,
 ROA in `_roa` van data/arbeidsmarkt.py, de vacatures van CBS (83599NED) in `_tabel` van data/vacatures_cbs.py, LCSK in
-`_export` van data/dashboard_opleidingen.py. Een bron die niet laadde, meldt niets en staat er dus niet in;
+`_export` van data/dashboards/opleidingen.py. Een bron die niet laadde, meldt niets en staat er dus niet in;
 hij staat in `niet_beschikbaar` (#901). Per dataset één regel, in de volgorde waarin het dashboard ze laadde:
 
 - `bron`, `dataset`, `titel` en `url`: de titel uit de riodata-catalogus, zoals de chat de bron noemt
