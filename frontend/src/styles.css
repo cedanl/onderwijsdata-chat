@@ -1447,6 +1447,14 @@ html.dark .send-notice:not(:empty) {
 
 .wb-card-body { padding: 14px 16px 12px; }
 .wb-card-title { font-size: .9rem; font-weight: 700; color: var(--gray-900); margin-bottom: 4px; }
+/* Rapportkaart (#1653): de titel is de link, haar ::after ligt over de hele kaart zodat een klik overal opent; de knoppen
+   liggen erboven. De focusring staat om de kaart, zoals toen de kaart zelf de link was. */
+.wb-card-rapport { position: relative; }
+.wb-card-link { display: block; text-decoration: none; }
+.wb-card-link::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
+.wb-card-link:focus-visible { outline: none; }
+.wb-card-rapport:has(.wb-card-link:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.wb-card-rapport .wb-card-footer button { position: relative; z-index: 2; }
 .wb-card-desc { font-size: .78rem; color: var(--gray-500); line-height: 1.4; margin-bottom: 10px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .wb-card-footer { display: flex; align-items: center; justify-content: space-between; }
 .wb-card-date { font-size: .72rem; color: var(--muted-text); }

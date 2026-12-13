@@ -11,7 +11,7 @@ import { useDocumentTitle, pageTitle } from '../hooks/useDocumentTitle'
 import { groupByMonth } from '../workbookGroups'
 import { filterWorkbooks } from '../workbookFilter'
 import { inVolgorde, noteerRapport, useRecent, wisselFavoriet } from '../recentBekeken'
-import { focusEerste } from '../focusNa'
+import { focusEerste, kiezerMetId } from '../focusNa'
 
 // A star to mark a favourite (#603): kept in this browser only, like "recent bekeken".
 function FavorietKnop({ wb, aan }) {
@@ -21,7 +21,7 @@ function FavorietKnop({ wb, aan }) {
       aria-pressed={aan}
       aria-label={`Favoriet: ${wb.title}`}
       title={aan ? 'Uit je favorieten halen' : 'Markeer als favoriet'}
-      onClick={e => { e.preventDefault(); e.stopPropagation(); wisselFavoriet(wb.id) }}
+      onClick={() => wisselFavoriet(wb.id)}
     >
       <svg viewBox="0 0 24 24" fill={aan ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
@@ -45,19 +45,25 @@ function SnelRij({ kop, rapporten, onOpen }) {
   )
 }
 
+// Een kaart met een link en twee knoppen ernaast (#1653): knoppen in een link hebben geen eigen rol voor een schermlezer,
+// en de naam van de link las "Favoriet" en "Verwijder" mee. De link is de titel; zijn ::after ligt over de hele kaart,
+// zodat een klik op de kaart het rapport opent. De miniatuur is alleen beeld (#1652): `inert` en `aria-hidden`, dus geen
+// Tab-stop in het iframe en geen iframe in de toegankelijkheidsboom.
 function RapportCard({ wb, onOpen, onDelete, mode, favoriet = false }) {
   return (
-    <a
-      href={`/rapporten?id=${encodeURIComponent(wb.id)}`}
-      className="wb-card"
-      data-wb-id={wb.id}
-      onClick={e => { e.preventDefault(); onOpen() }}
-    >
-      <div className="wb-card-thumb">
+    <div className="wb-card wb-card-rapport" data-wb-id={wb.id}>
+      <div className="wb-card-thumb" aria-hidden="true" inert>
         <WorkbookPreview wb={wb} mode={mode} />
       </div>
       <div className="wb-card-body">
-        <div className="wb-card-title">{wb.title}</div>
+        <a
+          href={`/rapporten?id=${encodeURIComponent(wb.id)}`}
+          className="wb-card-title wb-card-link"
+          data-wb-id={wb.id}
+          onClick={e => { e.preventDefault(); onOpen() }}
+        >
+          {wb.title}
+        </a>
         <div className="wb-card-desc">{wb.description}</div>
         <div className="wb-card-footer">
           <span className="wb-card-date">{korteDatum(wb.createdAt)}</span>
@@ -66,15 +72,15 @@ function RapportCard({ wb, onOpen, onDelete, mode, favoriet = false }) {
             className="wb-delete-btn"
             title="Verwijder"
             aria-label={`Verwijder rapport ${wb.title}`}
-            onClick={e => { e.preventDefault(); e.stopPropagation(); onDelete() }}
+            onClick={onDelete}
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14H6L5 6" /><path d="M10 11v6" /><path d="M14 11v6" /><path d="M9 6V4h6v2" />
             </svg>
           </button>
         </div>
       </div>
-    </a>
+    </div>
   )
 }
 
@@ -139,7 +145,45 @@ export default function RapportenPage({ settings, feedbackEnabled = false }) {
   const recent = useRecent()
   const favorieten = inVolgorde(recent.favorieten, rapporten)
   const recentBekeken = inVolgorde(recent.rapporten, rapporten).slice(0, 4)
-  const openRapport = wb => { setSelected(wb); setSearchParams({ id: wb.id }, { replace: true }) }
+  // Openen voegt een geschiedenisregel toe (#1632): de terugknop van de browser brengt je weer bij de galerij. De state
+  // zegt dat de regel ervoor de galerij is, zodat "← Rapporten" daar terug kan gaan zonder een lus te maken.
+  const openRapport = wb => { setSelected(wb); setSearchParams({ id: wb.id }, { state: { uitGalerij: true } }) }
+  const uitGalerij = Boolean(location.state?.uitGalerij)
+  // Waar de focus heen gaat zodra de galerij er weer staat: de kaart die open was ("← Rapporten"), anders de kop.
+  const focusNaGalerij = useRef(null)
+  const terugNaarGalerij = () => {
+    focusNaGalerij.current = selected && [kiezerMetId('.wb-grid .wb-card-link', 'data-wb-id', selected.id)]
+    if (uitGalerij) {
+      navigate(-1)
+      return
+    }
+    // Een directe link of een rapport uit de chat: er is geen galerij om naar terug te gaan, dus de galerij vervangt
+    // het rapport in de geschiedenis (geen extra regel die een lus geeft).
+    setSelected(null)
+    setSearchParams({}, { replace: true })
+  }
+
+  // Een nieuwe plek zonder rapport erin (de terugknop van de browser, "← Rapporten", of "Rapporten" in de
+  // navigatiebalk terwijl een rapport open is) toont de galerij, met de focus op haar kop (#1631, #1632), zoals bij
+  // de dashboards. Een nieuw rapport uit de chat (navigatiestate) blijft bij de eerste render staan.
+  const vorigeSleutel = useRef(location.key)
+  useEffect(() => {
+    if (vorigeSleutel.current === location.key) return
+    vorigeSleutel.current = location.key
+    if (navWorkbook) {
+      setSelected(navWorkbook)
+      return
+    }
+    if (pendingId || !selected) return
+    setSelected(null)
+    focusNaGalerij.current ??= []
+  }, [location.key, navWorkbook, pendingId, selected, setSelected])
+  useEffect(() => {
+    if (selected || !focusNaGalerij.current) return
+    const kiezers = focusNaGalerij.current
+    focusNaGalerij.current = null
+    focusEerste(...kiezers, '.wb-gallery-title')
+  })
 
   // An opened report counts as viewed in this browser (#603).
   useEffect(() => { if (selected?.id) noteerRapport(selected.id) }, [selected?.id])
@@ -171,7 +215,7 @@ export default function RapportenPage({ settings, feedbackEnabled = false }) {
           workbook={selected}
           instelling={instelling}
           gekozenInstelling={settings?.instelling?.trim() || ''}
-          onBack={() => { setSelected(null); setSearchParams({}, { replace: true }) }}
+          onBack={terugNaarGalerij}
           onUpdate={handleUpdate}
           backLabel="Rapporten"
           feedbackEnabled={feedbackEnabled}

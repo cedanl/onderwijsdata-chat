@@ -8,6 +8,19 @@ Met een gebouwde frontend (`frontend/dist`) serveert de server ook de React-app.
 krijgt `index.html` met 200: de app kiest dan zelf de pagina (`/chat`, `/rapporten`, `/dashboards?id=…` voor een dashboard). Dat staat
 in `frontend_static.py`.
 
+## Rapporten en dashboards openen
+
+Een rapport of dashboard openen vanuit de galerij voegt een regel aan de geschiedenis van de browser toe
+(`/rapporten?id=…`, `/dashboards?id=…`). De terugknop van de browser brengt je dan weer bij de galerij.
+
+- De knop "← Rapporten" of "← Dashboards" in de werkbalk gaat terug naar die galerij. Kwam je via een directe link
+  binnen, dan vervangt de galerij het rapport of dashboard in de geschiedenis. Een tweede keer terug verlaat dus altijd
+  de galerij, zonder lus.
+- "Rapporten" in de navigatiebalk toont de galerij, ook als er een rapport open is. De focus staat dan op de kop
+  "Rapporten".
+- Een rapport dat net in de chat klaar is, opent zonder extra geschiedenisregel: het gaat mee als navigatiestate, niet
+  in de URL.
+
 ## Gereserveerde paden
 
 Een paar paden geven nooit de app-shell (`GERESERVEERDE_PADEN` in `frontend_static.py`). Zonder echte

@@ -7,6 +7,9 @@ icon: lucide/layout-dashboard
 De app heeft op de pagina `/dashboards` vaste dashboards per onderwijsinstelling: drie (Mijn instelling, Arbeidsmarkt
 en Landelijk), en waar de Studiekeuzedatabase aan staat vier, met Opleidingen (test en playground). De LLM-gestuurde dashboardbouwer is verwijderd; een analyse delen gaat met een rapport.
 
+Een dashboard openen voegt een regel aan de geschiedenis van de browser toe: de terugknop van de browser en
+"← Dashboards" brengen je terug naar de galerij (zie [Routing](routing.md#rapporten-en-dashboards-openen)).
+
 ---
 
 _Verschillen die bewust zijn, zoals twee vergelijkingskoppen met een ander aantal: [Bekende afwijkingen](bekende-afwijkingen.md)._

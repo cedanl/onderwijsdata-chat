@@ -6,6 +6,7 @@ import { useFocusNaRender } from './useFocusNaRender'
 // De kaarten in de galerij, niet die in "Snel terug" (#603): daar staat hetzelfde rapport nog een keer.
 const KAART_ZONDER_ID = '.wb-grid .wb-card'
 const KAART = `${KAART_ZONDER_ID}[data-wb-id]`
+const LINK = '.wb-card-link'
 
 export function useWorkbookGallery({ type, pendingId, clearPending, deleteMessage, initialSelected = null }) {
   const [workbooks, setWorkbooks] = useState(() => {
@@ -91,7 +92,9 @@ export function useWorkbookGallery({ type, pendingId, clearPending, deleteMessag
     lijstNu()
     if (gekozen?.id === id) setSelected(null)
     // Zonder dit viel de focus op <body>: de verwijderknop is met zijn kaart weg.
-    focusNa(buur && kiezerMetId(KAART_ZONDER_ID, 'data-wb-id', buur), KAART, '.wb-gallery-title')
+    // Een rapportkaart is geen link meer, haar titel wel (#1653): de focus gaat naar die link.
+    const kaart = buur && kiezerMetId(KAART_ZONDER_ID, 'data-wb-id', buur)
+    focusNa(kaart && `${kaart} ${LINK}`, kaart, `${KAART} ${LINK}`, KAART, '.wb-gallery-title')
   }, [type, workbooks, gekozen, focusNa])
 
   const handleDelete = useCallback((id) => {
