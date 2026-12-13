@@ -374,3 +374,43 @@ def test_mbo_subsector_en_type_dragen_key_args_tabel_en_snippet(monkeypatch):
         ruimte: dict = {}
         exec("\n".join(snippet._laadregels(uit["data_key"])), ruimte)
         assert len(ruimte["df"]) and set(ruimte["df"]["detailniveau"]) == set(store.get(uit["data_key"])["OPLEIDING"])
+
+
+# ── #1612: een mbo-type en een mbo-subsector in dezelfde regio krijgen één Regio-regel per laag ─────────────────────────
+# Op "Wat is het arbeidsmarktperspectief tot 2030 voor mbo-4 Pedagogisch werk en voor mbo-4 Sociaal werk in de regio
+# Rijnmond?" las het model het type (alleen landelijk) en de subsector gezondheidszorg en welzijn (prognose ook voor
+# Rijnmond). De twee `terugval`-zinnen naast elkaar zeiden eerst dat de prognose voor Rijnmond landelijk is, en daarna
+# niets meer over de prognose; de schoolverlaterszin stond er twee keer.
+_PEDAGOGISCH = "Mbo4 - pedagogisch werk"
+_ZORG_WELZIJN = "Mbo4 - gezondheidszorg en welzijn"
+
+
+def test_mbo_type_en_subsector_in_rijnmond_krijgen_een_regio_regel_per_laag():
+    uit = [
+        get_roa_benchmark(sector=_PEDAGOGISCH, regio="Rijnmond"),
+        get_roa_benchmark(sector=_ZORG_WELZIJN, regio="Rijnmond"),
+    ]
+    # De oude blokzinnen, zoals het model ze kan overschrijven: die vallen weg.
+    blokzinnen = [json.loads(u)["terugval"] for u in uit]
+
+    tekst = met_terugval(f"De arbeidsmarkt voor zorg en welzijn in Rijnmond is matig. {blokzinnen[0]}", uit)
+
+    assert tekst.count("**Regio:**") == 1
+    regel = tekst.split("\n\n")[-1]
+    assert regel == (
+        "**Regio:** ROA heeft voor Rijnmond geen cijfers voor schoolverlaters (SIS 2025) per subsector en "
+        "opleidingstype, en voor prognose tot 2030 per opleidingstype; daar staan de landelijke cijfers. ROA publiceert "
+        "opleidingstypen niet per regio. Wel voor Rijnmond: prognose tot 2030 per subsector."
+    )
+    zinnen = [z.strip() for z in regel.removeprefix("**Regio:**").split(".") if z.strip()]
+    assert len(zinnen) == len(set(zinnen)), "geen zin twee keer"
+    assert not any(z in tekst for z in blokzinnen)
+
+
+def test_mbo_type_alleen_houdt_de_zin_van_de_tool():
+    """Eén mbo-resultaat in de regio: de zin van de tool, zoals voorheen."""
+    uit = get_roa_benchmark(sector=_PEDAGOGISCH, regio="Rijnmond")
+
+    regel = met_terugval("Antwoord.", [uit]).split("\n\n")[-1]
+
+    assert regel == f"**Regio:** {json.loads(uit)['terugval']}"

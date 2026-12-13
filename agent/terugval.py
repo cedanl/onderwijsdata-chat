@@ -4,11 +4,17 @@ Op "Hoe staat de arbeidsmarkt voor Mbo4 - zorg en dienstverlening in Midden-Utre
 prognose voor Midden-Utrecht en de schoolverlatersinformatie landelijk, met de zin in `terugval`. Of die in het antwoord
 kwam, hing van het model af: dan las een landelijk cijfer als regionaal. Nu zet de app de zin zelf onder het antwoord,
 één keer; schreef het model hem letterlijk over, dan vervalt die kopie.
+
+Twee of meer mbo-resultaten in dezelfde regio met elk een andere zin (een opleidingstype, alleen landelijk, naast een
+subsector, ook per regio) krijgen samen één zin per laag, net als een ho-resultaat (#1391, #1612): naast elkaar zeiden
+hun zinnen eerst dat de prognose voor de regio landelijk is en daarna niets meer over de prognose.
 """
 
 import json
+import logging
 import re
 
+from data import arbeidsmarkt
 from data.arbeidsmarkt import ROA_LANDELIJK
 from tools.arbeidsmarkt import (
     ROA_ID,
@@ -18,7 +24,12 @@ from tools.arbeidsmarkt import (
     roa_onderdeel_in_zin,
 )
 
+logger = logging.getLogger(__name__)
+
 KOP = "**Regio:**"
+# De laag van een mbo-resultaat (`roa_categorielaag`) zoals de regel haar noemt, in de volgorde van grof naar fijn.
+_MBO_LAAGNAMEN = {"niveau": "niveau", "sector": "sector", "subsector": "subsector", "type": "opleidingstype"}
+_LAAGVOLGORDE = tuple(_MBO_LAAGNAMEN.values())
 _LEGE_REGELS = re.compile(r"\n{3,}")
 # Wat er van een regel overblijft als de zin eruit is en die regel verder niets zei: leeg, een opsommingsteken, de kop.
 _RESTEN = {"", "-", "*", "+", KOP}
@@ -49,19 +60,59 @@ def _ho_lagen(parsed: dict) -> list[tuple[str, dict]]:
     return lagen
 
 
+def _regio(parsed: dict) -> str | None:
+    """De gevraagde regio van een resultaat; None landelijk of zonder regio."""
+    regio = parsed.get("regio")
+    return regio if isinstance(regio, str) and regio != ROA_LANDELIJK else None
+
+
+def _sis(parsed: dict) -> str | None:
+    return parsed.get("sis") if isinstance(parsed.get("sis"), str) else None
+
+
 def _ho_zin(parsed: dict) -> str | None:
     """Eén regel voor een ho-resultaat in een regio, per laag: wat landelijk is en wat voor de regio (#1391).
 
     Elk blok had zijn eigen `terugval`-zin; naast elkaar zeiden die over de prognose eerst "voor de regio" (niveau,
     subsector) en dan "landelijk" (opleidingstype). Nu noemt de regel elk onderdeel met de lagen waarin het landelijk
     is, en de regionale delen erbij."""
-    regio = parsed.get("regio")
-    if not isinstance(regio, str) or regio == ROA_LANDELIJK:
+    if not (regio := _regio(parsed)):
         return None
-    sis = parsed.get("sis") if isinstance(parsed.get("sis"), str) else None
+    return _laagzin(regio, _sis(parsed), _ho_lagen(parsed))
+
+
+def _mbo_laag(parsed: dict) -> str | None:
+    """De laag van een resultaat zonder ho-onderdeel, zoals de tool haar las (`roa_categorielaag`, #1500): "niveau"
+    zonder sector, anders sector, subsector of opleidingstype. None als ze niet vast te stellen is."""
+    namen = {naam for sleutel in ROA_ONDERDELEN for naam in (parsed.get(sleutel) or {})}
+    if namen and not any(" - " in naam for naam in namen):
+        return "niveau"
+    if len(namen) != 1:
+        return None
+    try:
+        lagen = arbeidsmarkt.roa_sectorlagen(next(iter(namen)))
+        laag = arbeidsmarkt.roa_categorielaag(lagen, parsed["regio"]) if lagen else None
+    except Exception as exc:  # de regel valt dan terug op de zinnen van de tool, het antwoord gaat door
+        logger.warning("ROA-laag niet vast te stellen voor de Regio-regel: %s", type(exc).__name__)
+        return None
+    return _MBO_LAAGNAMEN.get(laag) if laag else None
+
+
+def _mbo_zin(resultaten: list[dict]) -> str | None:
+    """Eén regel voor de mbo-resultaten van één regio, per laag (#1612); None als een laag niet vast te stellen is."""
+    lagen = [(laag, parsed) for parsed in resultaten if (laag := _mbo_laag(parsed))]
+    if len(lagen) < len(resultaten):
+        return None
+    lagen.sort(key=lambda lb: _LAAGVOLGORDE.index(lb[0]))
+    return _laagzin(resultaten[0]["regio"], _sis(resultaten[0]), lagen)
+
+
+def _laagzin(regio: str, sis: str | None, lagen: list[tuple[str, dict]]) -> str | None:
+    """De zin over `regio` per laag: elk onderdeel met de lagen waarin het landelijk is, en de regionale erbij. Een
+    laag staat per onderdeel één keer; None als niets landelijk is."""
     landelijk: dict[str, list[str]] = {}
     regionaal: dict[str, list[str]] = {}
-    for laag, blok in _ho_lagen(parsed):
+    for laag, blok in lagen:
         herkomst = blok.get("herkomst")
         if not isinstance(herkomst, dict):
             continue
@@ -72,7 +123,9 @@ def _ho_zin(parsed: dict) -> str | None:
                 naam = roa_onderdeel_in_zin(sleutel, sis)
             else:
                 continue
-            (landelijk if plek == ROA_LANDELIJK else regionaal).setdefault(naam, []).append(laag)
+            per_laag = (landelijk if plek == ROA_LANDELIJK else regionaal).setdefault(naam, [])
+            if laag not in per_laag:
+                per_laag.append(laag)
     if not landelijk:
         return None
 
@@ -93,20 +146,43 @@ def _ho_zin(parsed: dict) -> str | None:
     return zin
 
 
+def _blokzinnen(parsed: dict) -> list[str]:
+    return [zin.strip() for blok in roa_blokken(parsed) if isinstance(zin := blok.get("terugval"), str) and zin.strip()]
+
+
+def _mbo_zinnen(resultaten: list[dict]) -> dict[int, str]:
+    """Per regio met mbo-resultaten die elk een andere zin hebben: de zin per laag, bij de plek van het eerste
+    resultaat van die regio (#1612). Eén resultaat, of steeds dezelfde zin: geen; dan blijft de zin van de tool."""
+    per_regio: dict[str, list[tuple[int, dict]]] = {}
+    for plek, parsed in enumerate(resultaten):
+        if not isinstance(parsed.get("ho_opleiding"), dict) and (regio := _regio(parsed)):
+            per_regio.setdefault(regio, []).append((plek, parsed))
+    uit: dict[int, str] = {}
+    for groep in per_regio.values():
+        if len({z for _, parsed in groep for z in _blokzinnen(parsed)}) < 2:
+            continue
+        if zin := _mbo_zin([parsed for _, parsed in groep]):
+            uit[groep[0][0]] = zin
+    return uit
+
+
 def _zinnen(tool_results: list[str]) -> tuple[list[str], list[str]]:
-    """De zinnen voor de regel, en de `terugval`-zinnen per blok die een ho-regel vervangt (die vallen uit het
+    """De zinnen voor de regel, en de `terugval`-zinnen per blok die een regel per laag vervangt (die vallen uit het
     antwoord als het model ze overschreef: los gelezen spreken ze elkaar tegen)."""
     zinnen: dict[str, None] = {}
     vervangen: dict[str, None] = {}
-    for result in tool_results:
-        if (parsed := _json(result)).get("dataset") != ROA_ID:
-            continue
-        blokzinnen = [
-            zin.strip() for blok in roa_blokken(parsed) if isinstance(zin := blok.get("terugval"), str) and zin.strip()
-        ]
+    resultaten = [parsed for result in tool_results if (parsed := _json(result)).get("dataset") == ROA_ID]
+    mbo_zinnen = _mbo_zinnen(resultaten)
+    mbo_regios = {resultaten[plek]["regio"] for plek in mbo_zinnen}
+    for plek, parsed in enumerate(resultaten):
+        blokzinnen = _blokzinnen(parsed)
         if isinstance(parsed.get("ho_opleiding"), dict) and (ho_zin := _ho_zin(parsed)):
             zinnen[ho_zin] = None
             vervangen.update(dict.fromkeys(z for z in blokzinnen if z != ho_zin))
+        elif not isinstance(parsed.get("ho_opleiding"), dict) and _regio(parsed) in mbo_regios:
+            if mbo_zin := mbo_zinnen.get(plek):
+                zinnen[mbo_zin] = None
+            vervangen.update(dict.fromkeys(blokzinnen))
         else:
             zinnen.update(dict.fromkeys(blokzinnen))
     return list(zinnen), [z for z in vervangen if z not in zinnen]
@@ -114,7 +190,8 @@ def _zinnen(tool_results: list[str]) -> tuple[list[str], list[str]]:
 
 def terugvalzinnen(tool_results: list[str]) -> list[str]:
     """De zinnen van de Regio-regel uit de ROA-resultaten van de beurt, elk één keer: de `terugval`-zin, en bij een
-    ho-onderdeel één zin per laag (`_ho_zin`)."""
+    ho-onderdeel of bij mbo-resultaten met verschillende zinnen in dezelfde regio één zin per laag (`_ho_zin`,
+    `_mbo_zinnen`)."""
     return _zinnen(tool_results)[0]
 
 
