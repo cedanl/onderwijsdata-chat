@@ -39,7 +39,7 @@ from __future__ import annotations
 
 import re
 
-from .bepaald import HO, MBO, instellingtypen, nooit_bepaald, periode, regio, sector, studiekeuze_gevraagd
+from .bepaald import HO, MBO, lees, nooit_bepaald, periode, regio, sector, studiekeuze_gevraagd
 from .diplomas import MBO_MAAT
 from .motor import Context, Dimensie, Profiel
 from .opties import PERIODE
@@ -88,7 +88,7 @@ def _fase_genoemd(ctx: Context) -> str | None:
 
 def _aanbeveling_mbo(ctx: Context) -> str | None:
     """De hele mbo-instroom per instelling als het profiel of de vraag een mbo-instelling noemt (#1355)."""
-    return ALLE_MBO if "mbo" in instellingtypen(ctx) else None
+    return ALLE_MBO if "mbo" in lees(ctx).instellingtypen else None
 
 
 _REGIO = (

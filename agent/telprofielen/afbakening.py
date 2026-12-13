@@ -12,9 +12,9 @@ import re
 from collections.abc import Iterable
 
 from data.arbeidsmarkt import SECTOR_INDELING
-from tools import instelling
 
 from ..scopevraag import MIN_LETTERS, eigennaam
+from .bepaald import lees
 from .motor import Context
 
 # Een afbakening die de vraag al noemt: sector, niveau, gebied, of de optie die de gebruiker koos.
@@ -55,10 +55,4 @@ def richting_genoemd(ctx: Context) -> bool:
 
 def afgebakend(ctx: Context) -> bool:
     """Noemt de vraag een sector, studierichting, gebied, eigennaam of instelling, of legt het profiel de instelling vast?"""
-    return bool(
-        _AFGEBAKEND.search(ctx.vraag)
-        or richting_genoemd(ctx)
-        or eigennaam(ctx.vraag)
-        or instelling.genoemde_namen(ctx.vraag)
-        or str(ctx.settings.get("instelling") or "").strip()
-    )
+    return bool(_AFGEBAKEND.search(ctx.vraag) or richting_genoemd(ctx) or eigennaam(ctx.vraag) or lees(ctx).instelling)

@@ -75,7 +75,7 @@ from __future__ import annotations
 import json
 import re
 
-from tools import instelling, store
+from tools import store
 from tools.canoniek import parse_filter_key
 from tools.schemas import TOOL_GET_RENDEMENT_MBO
 
@@ -84,13 +84,11 @@ from .bepaald import (
     HO,
     MBO,
     MBO_NIVEAU,
-    instellingtypen,
+    lees,
     periode,
     regio,
     sector,
     studiekeuze_gevraagd,
-    typen,
-    vraagtypen,
 )
 from .motor import Context, Dimensie, Profiel
 from .opties import PERIODE, regio_van_studenten
@@ -207,10 +205,10 @@ def met_mbo_instelling(ctx: Context) -> bool:
     """Noemt de vraag of het profiel een instelling waarvoor de mbo-maten per instelling een getal geven? Een
     mbo-instelling uit het register, of een instelling die het register niet kent (geen gok over haar sector); een
     hogeschool of universiteit niet."""
-    soorten = instellingtypen(ctx)
-    if soorten:
-        return "mbo" in soorten
-    return bool(instelling.genoemde_namen(ctx.vraag) or str(ctx.settings.get("instelling") or "").strip())
+    lezing = lees(ctx)
+    if lezing.instellingtypen:
+        return "mbo" in lezing.instellingtypen
+    return lezing.instelling
 
 
 def _aanbeveling_mbo(ctx: Context) -> str | None:
@@ -275,7 +273,7 @@ _DIPLOMA_HO_AANTAL = {
 
 def ho_sectoren_in_vraag(ctx: Context) -> set[str]:
     """Het hbo en het wo die de vraag zelf noemt: een sectorwoord of een genoemde instelling; zonder het profiel."""
-    uit = vraagtypen(ctx) & {"hbo", "wo"}
+    uit = set(lees(ctx).vraagtypen & {"hbo", "wo"})
     if _HBO.search(ctx.vraag):
         uit.add("hbo")
     if _WO.search(ctx.vraag):
@@ -288,7 +286,7 @@ def cohorttabel(ctx: Context) -> str:
 
     De sector in de vraag gaat voor die van het profiel: "rendement in het wo" is 83285NED, ook met een hogeschool in
     het profiel. Pas als de vraag geen hbo of wo noemt, beslist het profiel (de instelling of het domein)."""
-    soorten = ho_sectoren_in_vraag(ctx) or typen(ctx) & {"hbo", "wo"}
+    soorten = ho_sectoren_in_vraag(ctx) or lees(ctx).typen & {"hbo", "wo"}
     if soorten == {"hbo"}:
         return "83286NED"
     return "83285NED" if soorten == {"wo"} else "83282NED"

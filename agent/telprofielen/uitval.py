@@ -42,9 +42,7 @@ from __future__ import annotations
 
 import re
 
-from tools import instelling
-
-from .bepaald import HO, MBO, MBO_NIVEAU, leerweg, periode, sector
+from .bepaald import HO, MBO, MBO_NIVEAU, leerweg, lees, periode
 from .motor import Context, Dimensie, Profiel
 
 _TELLING = re.compile(r"\b(hoeveel|aantal(?:len)?|percentage|aandeel)\b", re.IGNORECASE)
@@ -99,25 +97,24 @@ def _buiten_bron(ctx: Context) -> bool:
     een opleidingsnaam: "Verpleegkunde niveau 4"), dan een opleiding van het ho ("Geneeskunde", "de bachelor
     Psychologie"). Noemt ze niets, dan het vorige antwoord in het gesprek (een vervolg als "hoeveel stoppen er bij die
     twee?" na een antwoord over twee hbo-opleidingen), en pas daarna het profiel."""
-    in_vraag = sector(Context(ctx.vraag))
-    if in_vraag is not None:
-        return in_vraag == HO
+    lezing = lees(ctx)
+    if lezing.sector_in_vraag is not None:
+        return lezing.sector_in_vraag == HO
     if MBO_NIVEAU.search(ctx.vraag) or leerweg(ctx) is not None:
         return False
     if HO_OPLEIDING.search(ctx.vraag):
         return True
     if ctx.vorige is not None and _buiten_bron(Context(ctx.vorige.tekst)):
         return True
-    return sector(ctx) == HO
+    return lezing.sector == HO
 
 
 def _definitie(ctx: Context) -> str | None:
     """Het label van de bron die de vraag al kiest: een mbo-instelling is DUO, "landelijk" is CBS."""
     if _buiten_bron(ctx):
         return ""
-    if sector(ctx) == MBO and (
-        instelling.genoemde_namen(ctx.vraag) or str(ctx.settings.get("instelling") or "").strip()
-    ):
+    lezing = lees(ctx)
+    if lezing.sector == MBO and lezing.instelling:
         return DUO_VSV
     return CBS_VSV if _LANDELIJK.search(ctx.vraag) else None
 
