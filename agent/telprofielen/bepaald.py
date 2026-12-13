@@ -55,6 +55,10 @@ _REGIO = re.compile(
     r"woonplaats\w*|noord|zuid|oost|west)\b",
     re.IGNORECASE,
 )
+# Een opleiding met haar korte naam: "B Informatica", "M Rechten", "Ad Ondernemen". Een stuk van een patroon, geen
+# patroon op zich: instroom, diploma's en uitval zetten het in hun eigen patroon, altijd met hoofdletters (uitval met
+# `(?-i:…)`, want de rest van haar patroon negeert ze).
+OPLEIDINGSNAAM = r"(?<!\w)(?:B|M|Ad) [A-Z]"
 _LEERWEG = re.compile(r"\b(bol|bbl|beroepsopleidende|beroepsbegeleidende|leerweg\w*)\b", re.IGNORECASE)
 
 

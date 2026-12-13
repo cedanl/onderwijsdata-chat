@@ -39,7 +39,7 @@ from __future__ import annotations
 
 import re
 
-from .bepaald import HO, MBO, lees, nooit_bepaald, periode, regio, sector, studiekeuze_gevraagd
+from .bepaald import HO, MBO, OPLEIDINGSNAAM, lees, nooit_bepaald, periode, regio, sector, studiekeuze_gevraagd
 from .diplomas import MBO_MAAT
 from .motor import Context, Dimensie, Profiel
 from .opties import PERIODE
@@ -56,7 +56,7 @@ _FASE = re.compile(
     r"\b(bachelor\w*|master\w*|propedeuse|associate degree|ad-\w+|vervolgopleiding\w*|pre-?master\w*)\b",
     re.IGNORECASE,
 )
-_OPLEIDINGSNAAM = re.compile(r"(?<!\w)(?:B|M|Ad) [A-Z]")
+_OPLEIDINGSNAAM = re.compile(OPLEIDINGSNAAM)
 
 DUO_ERSTEJAARS = "Eerstejaars ho"
 CBS_PER_FASE = "Ook masters"

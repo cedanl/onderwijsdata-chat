@@ -42,7 +42,7 @@ from __future__ import annotations
 
 import re
 
-from .bepaald import HO, MBO, MBO_NIVEAU, leerweg, lees, periode
+from .bepaald import HO, MBO, MBO_NIVEAU, OPLEIDINGSNAAM, leerweg, lees, periode
 from .motor import Context, Dimensie, Profiel
 
 _TELLING = re.compile(r"\b(hoeveel|aantal(?:len)?|percentage|aandeel)\b", re.IGNORECASE)
@@ -72,7 +72,7 @@ HO_OPLEIDING = re.compile(
     r"\b(?:(?!\w*bouwkunde\b|verpleegkunde\b)\w+kunde|\w+geleerdheid|\w+wetenschap(?:pen)?|\w*(?:psycho|bio|socio|crimino|antropo|theo|politico|"
     r"archeo)logie|farmacie|filosofie|informatica|econometrie|fysiotherapie|logopedie|ergotherapie|pabo|social work|"
     r"propedeuse\w*|bindend studieadvies|bsa|bachelor\w*|master\w*|associate degree)\b"
-    r"|(?-i:(?<!\w)(?:B|M|Ad) [A-Z])",
+    rf"|(?-i:{OPLEIDINGSNAAM})",
     re.IGNORECASE,
 )
 

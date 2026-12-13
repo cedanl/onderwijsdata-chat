@@ -84,6 +84,7 @@ from .bepaald import (
     HO,
     MBO,
     MBO_NIVEAU,
+    OPLEIDINGSNAAM,
     lees,
     periode,
     regio,
@@ -116,7 +117,7 @@ MBO_MAAT = re.compile(
 _DIPLOMARESULTAAT = re.compile(r"\b(diplomaresultaat|jaarresultaat)\b", re.IGNORECASE)
 _SOORT = re.compile(r"\b(bachelor\w*|master\w*|associate degree|ad-\w+|doctoraal)\b", re.IGNORECASE)
 # Een opleiding met haar naam: "de bachelor Psychologie", "master Rechten", "de opleiding Geneeskunde", "B Informatica".
-_OPLEIDING = re.compile(r"(?<!\w)(?:B|M|Ad) [A-Z]|\b(?:[Bb]achelor|[Mm]aster|[Oo]pleiding)(?:opleiding)? [A-Z]\w")
+_OPLEIDING = re.compile(OPLEIDINGSNAAM + r"|\b(?:[Bb]achelor|[Mm]aster|[Oo]pleiding)(?:opleiding)? [A-Z]\w")
 # Een termijn die de vraag noemt: "na 5 jaar", "binnen vijf jaar".
 _TERMIJN = re.compile(r"\b(?:na|binnen) (\d+|een|twee|drie|vier|vijf|zes|zeven|acht|negen|tien) jaar\b", re.IGNORECASE)
 
