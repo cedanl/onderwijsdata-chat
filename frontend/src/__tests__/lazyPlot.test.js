@@ -112,3 +112,64 @@ describe('LazyPlot plaatsvervanger en fout', () => {
   })
 })
 
+
+// Voorladen: de chat start Plotly al bij de stap create_plot, de kaart van Mijn instelling als ze bijna in beeld is.
+// Eén download: preloadPlot onthoudt de belofte en lazy() wacht op dezelfde. Elke test laadt LazyPlot vers, zodat de
+// onthouden belofte van een vorige test niet meetelt.
+describe('preloadPlot', () => {
+  let pagina
+
+  afterEach(async () => {
+    if (pagina) await pagina.actie(async () => pagina.wortel.unmount())
+    pagina?.houder.remove()
+    pagina = null
+    vi.doUnmock('react-plotly.js')
+    vi.restoreAllMocks()
+  })
+
+  async function laadTeller(fabriek) {
+    const teller = { keer: 0 }
+    pagina = await laadMet(() => {
+      teller.keer += 1
+      return fabriek(teller.keer)
+    })
+    const { preloadPlot } = await import('../components/LazyPlot')
+    return { teller, preloadPlot }
+  }
+
+  const stub = () => ({ default: (props) => createElement('div', { 'data-testid': 'plot', style: props.style }) })
+
+  it('start de import één keer en geeft elke aanroep dezelfde belofte', async () => {
+    const { teller, preloadPlot } = await laadTeller(stub)
+    const eerste = preloadPlot()
+    const tweede = preloadPlot()
+    expect(tweede).toBe(eerste)
+    await eerste
+    expect(preloadPlot()).toBe(eerste)
+    expect(teller.keer).toBe(1)
+  })
+
+  it('laat de grafiek na een voorlading geen tweede keer laden', async () => {
+    const { teller, preloadPlot } = await laadTeller(stub)
+    await preloadPlot()
+    await pagina.toon({ style: { width: '100%', height: 340 } })
+    await pagina.actie(async () => {})
+    expect(pagina.houder.querySelector('[data-testid="plot"]')).not.toBeNull()
+    expect(teller.keer).toBe(1)
+  })
+
+  it('zet een mislukte voorlading terug, zodat de grafiek het daarna opnieuw probeert en tekent', async () => {
+    const { teller, preloadPlot } = await laadTeller(keer => {
+      if (keer === 1) throw new Error('Failed to fetch dynamically imported module')
+      return stub()
+    })
+    const mislukt = preloadPlot()
+    await expect(mislukt).rejects.toThrow()
+    expect(preloadPlot()).not.toBe(mislukt)
+    await pagina.toon({ style: { width: '100%', height: 340 } })
+    await pagina.actie(async () => {})
+    expect(pagina.houder.querySelector('[data-testid="plot"]')).not.toBeNull()
+    expect(pagina.houder.querySelector('[role="alert"]')).toBeNull()
+    expect(teller.keer).toBe(2)
+  })
+})

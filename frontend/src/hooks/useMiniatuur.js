@@ -10,15 +10,21 @@ const IN_BEELD_MARGE = '300px'
 
 // True while the element is on or near the screen. Without IntersectionObserver (old browser, tests)
 // everything counts as in view, as before #633.
-export function useInBeeld(ref, aan = true) {
+// `marge`: how far outside the screen counts as near. `blijvend`: once near, it stays true and the observer stops; for
+// something that is drawn once and must not disappear when it scrolls away again (a Plotly chart or map).
+export function useInBeeld(ref, aan = true, { marge = IN_BEELD_MARGE, blijvend = false } = {}) {
   const [inBeeld, setInBeeld] = useState(() => typeof IntersectionObserver === 'undefined')
+  const klaar = blijvend && inBeeld
   useEffect(() => {
     const el = ref.current
-    if (!aan || !el || typeof IntersectionObserver === 'undefined') return
-    const obs = new IntersectionObserver(([entry]) => setInBeeld(entry.isIntersecting), { rootMargin: IN_BEELD_MARGE })
+    if (!aan || klaar || !el || typeof IntersectionObserver === 'undefined') return
+    const obs = new IntersectionObserver(([entry]) => {
+      if (blijvend && !entry.isIntersecting) return
+      setInBeeld(entry.isIntersecting)
+    }, { rootMargin: marge })
     obs.observe(el)
     return () => obs.disconnect()
-  }, [ref, aan])
+  }, [ref, aan, marge, blijvend, klaar])
   return inBeeld
 }
 

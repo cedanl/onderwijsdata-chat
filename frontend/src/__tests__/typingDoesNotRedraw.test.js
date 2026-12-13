@@ -43,7 +43,13 @@ vi.mock('../hooks/useChat', () => ({
 import ChatPage from '../pages/ChatPage'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
-globalThis.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} }
+// Alles staat in beeld: een grafiek tekent pas als ze (bijna) in beeld is, en hier moet ze getekend zijn.
+globalThis.IntersectionObserver = class {
+  constructor(cb) { this.cb = cb }
+  observe(el) { this.cb([{ isIntersecting: true, target: el }]) }
+  unobserve() {}
+  disconnect() {}
+}
 window.matchMedia ??= q => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })
 
 let root

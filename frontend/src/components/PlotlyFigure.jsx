@@ -7,6 +7,7 @@ import { KAART_HOOGTE } from '../kaartBeeld'
 import { useDarkMode } from '../hooks/useDarkMode'
 import { useElementWidth } from '../hooks/useElementWidth'
 import { useKaartStatus } from '../hooks/useKaartStatus'
+import { useInBeeld } from '../hooks/useMiniatuur'
 import { figureToCsv, figureCsvProblem, figureCsvFilename } from '../figureCsv'
 import { figuurBeschrijving } from '../figuurBeschrijving'
 import { figuurTabel, figuurTitel } from '../figuurTabel'
@@ -37,6 +38,11 @@ const GEEN_VOORBEHOUD = []
 export const PlotlyFigure = memo(function PlotlyFigure({ figureJson, label, voorbehoud = GEEN_VOORBEHOUD }) {
   const dark = useDarkMode()
   const [wrapRef, width] = useElementWidth(WIDTH_STEP)
+  // Plotly tekent een grafiek pas als ze (bijna) in beeld komt: twee grafieken die tegelijk tekenden hielden een
+  // telefoon seconden vast, ook als ze ver onder de vouw stonden. Eenmaal getekend blijft ze staan, ook als ze weer
+  // uit beeld scrolt. Zonder IntersectionObserver tekent ze meteen.
+  const plotRef = useRef(null)
+  const inBeeld = useInBeeld(plotRef, true, { blijvend: true })
   // De afrondingsnoot als tekstregel onder de grafiek, niet in de figuur (#651).
   const { figure, noot } = useMemo(() => scheidNoot(leesFiguur(figureJson)), [figureJson])
   const isMap = Boolean(figure && isMapFigure(figure))
@@ -73,6 +79,7 @@ export const PlotlyFigure = memo(function PlotlyFigure({ figureJson, label, voor
   if (!figure) return null
   // Een kaart die niet getekend is, heet niet "Kaart aangemaakt" (#632): de melding en de tabel nemen haar plaats in.
   const kaartMislukt = isMap && kaart.status === 'mislukt'
+  const plotStijl = { width: '100%', height: isMap ? KAART_HOOGTE : hoogte || 340 }
   return (
     <div ref={wrapRef} style={{ margin: '8px 0', position: 'relative' }} className="plotly-figure-wrap">
       {label && <div style={{ fontSize: 'var(--font-klein)', color: 'var(--gray-500)', marginBottom: 4 }}>{kaartMislukt ? 'Kaart niet getekend' : label}</div>}
@@ -96,18 +103,23 @@ export const PlotlyFigure = memo(function PlotlyFigure({ figureJson, label, voor
       )}
       {/* The chart's accessible name (#588), on the chart only: role="img" makes its children
           presentational, and the CSV button above must stay a button. */}
-      <div hidden={kaartMislukt} {...(beschrijving && { role: 'img', 'aria-label': beschrijving })}>
-        {/* De hoogte uit de chatlayout: op een telefoon groeit een liggende staafgrafiek met haar afgebroken namen (#1516). */}
-        <Plot
-          data={data || NO_TRACES}
-          layout={layout}
-          config={PLOT_CONFIG}
-          useResizeHandler
-          onInitialized={onInitialized}
-          onRelayout={onRelayout}
-          onError={kaart.onError}
-          style={{ width: '100%', height: isMap ? KAART_HOOGTE : hoogte || 340 }}
-        />
+      <div ref={plotRef} hidden={kaartMislukt} {...(beschrijving && { role: 'img', 'aria-label': beschrijving })}>
+        {/* De hoogte uit de chatlayout: op een telefoon groeit een liggende staafgrafiek met haar afgebroken namen (#1516).
+            Buiten beeld een lege plaats van dezelfde hoogte, zodat de pagina niet verspringt als de grafiek tekent. */}
+        {inBeeld ? (
+          <Plot
+            data={data || NO_TRACES}
+            layout={layout}
+            config={PLOT_CONFIG}
+            useResizeHandler
+            onInitialized={onInitialized}
+            onRelayout={onRelayout}
+            onError={kaart.onError}
+            style={plotStijl}
+          />
+        ) : (
+          <div className="plotly-figure-plaats" style={plotStijl} />
+        )}
       </div>
       {noot && <p className="figuur-noot">{noot}</p>}
       {/* Trendbreuk, grafiekregel, ondergrens (#1261, #1262, #1264): elke noot een eigen regel, als tekst. */}

@@ -15,6 +15,7 @@ import { actualiteitRegels } from '../voorbehoud'
 import { aanpasTekst, planUit } from '../planState'
 import { antwoordTekst, formulierTekst, formulierUit } from '../formulierState'
 import { useVerbruik } from './useVerbruik'
+import { preloadPlot } from '../components/LazyPlot'
 
 // A report without report_ready after this long counts as failed (#219). Reports take
 // a few minutes (#417); the server ends a report itself after GENEREER_TIMEOUT_S (8 min, #759), which
@@ -352,6 +353,10 @@ export function useChat({ maxHistory, geavanceerd = false } = {}) {
       },
       tool_start(ev) {
         setThinking(false)
+        // Het model gaat een grafiek maken: Plotly laadt nu al, terwijl de server de figuur bouwt, en niet pas als
+        // die binnen is. Een gesprek zonder grafiek haalt de chunk nooit op. Een mislukte voorlading is stil: de grafiek
+        // probeert het zelf opnieuw en meldt dan een fout.
+        if (ev.name === 'create_plot') preloadPlot().catch(() => {})
         // The arguments as sent go with the step and the stored conversation: the evidence file of the answer names
         // them (#1244), also after reopening. Only a plain object; the tool's output never goes in.
         const args = ev.input && typeof ev.input === 'object' && !Array.isArray(ev.input) ? { arguments: ev.input } : {}

@@ -1,3 +1,4 @@
+import { DARK_ASSEN } from './darkFigure'
 import { titelOpBreedte } from './figureTitel'
 import { afbreken, liggendeNamen } from './figuurAfbreken'
 import { KAART_HOOGTE, kaartPassend, kaartStijl } from './kaartBeeld'
@@ -52,6 +53,19 @@ export function isMapFigure(figure) {
 function darkTitle(title) {
   if (!title || typeof title !== 'object') return title
   return { ...title, font: { ...title.font, color: '#F9FAFB' } }
+}
+
+// De server bakt een licht raster (#f0f0f0) en lichte aslijnen in de figuur; op de donkere achtergrond lichtten die
+// bijna wit op, feller dan de reeksen. In het donkere thema krijgt elke as het zachte raster van het rapport
+// (DARK_ASSEN); alleen kopieën, de figuur zelf blijft ongemoeid.
+const AS = /^[xy]axis\d*$/
+
+function donkereAssen(layout) {
+  const assen = {}
+  for (const [sleutel, as] of Object.entries(layout)) {
+    if (AS.test(sleutel) && as && typeof as === 'object' && !Array.isArray(as)) assen[sleutel] = { ...as, ...DARK_ASSEN }
+  }
+  return assen
 }
 
 // The layout of a chart in the chat, for the theme and the width the chart really has (0 while that
@@ -140,6 +154,11 @@ function liggendeNamenOpBreedte(figure, width, top) {
 }
 
 export function chatFigureLayout(figure, dark, width) {
+  const layout = chatFigureLayoutVoorThema(figure, dark, width)
+  return dark ? { ...layout, ...donkereAssen(layout) } : layout
+}
+
+function chatFigureLayoutVoorThema(figure, dark, width) {
   const isMap = isMapFigure(figure)
   const colours = dark ? DARK : LIGHT
   const top = BASE_TOP_MARGIN
