@@ -167,7 +167,12 @@ def _duo_duo() -> None:
     """Geen SKDB-kant: geen van de verrijkingen."""
     _hu()
     tweede = pd.DataFrame(
-        {"STUDIEJAAR": 2025, "INSTELLINGSCODE_ACTUEEL": ["25DW", "25DW"], "OPLEIDINGSCODE_ACTUEEL": [30020, 1], "AANTAL": 1}
+        {
+            "STUDIEJAAR": 2025,
+            "INSTELLINGSCODE_ACTUEEL": ["25DW", "25DW"],
+            "OPLEIDINGSCODE_ACTUEEL": [30020, 1],
+            "AANTAL": 1,
+        }
     )
     store.put(DUO2, tweede, DUO2_META)
 
