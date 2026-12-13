@@ -231,23 +231,14 @@ def per_opleiding(ctx: Context) -> bool:
 
 def _sector(ctx: Context) -> str | None:
     """De mbo-maat in de vraag bestaat alleen voor het mbo: zonder sectorwoord, instelling of profiel ligt het onderwijs
-    daarop vast (#1465). Een vraag per opleiding legt het onderwijs vast zonder optie: de vragen die bij één sector
-    horen (de termijn, de mbo-definitie) vallen dan weg."""
-    if per_opleiding(ctx):
-        return ""
+    daarop vast (#1465)."""
     gelezen = sector(ctx)
     return MBO if gelezen is None and MBO_MAAT.search(ctx.vraag) else gelezen
 
 
-def _periode(ctx: Context) -> str | None:
-    """Een vraag per opleiding krijgt geen formulier van dit profiel, dus ook geen periodevraag."""
-    return "" if per_opleiding(ctx) else periode(ctx)
-
-
 def _regio(ctx: Context) -> str | None:
-    """Een rendement legt de regio vast: het ho-rendement is landelijk, het diplomaresultaat per instelling, een vraag
-    per opleiding per aanbieder."""
-    if rendement_gevraagd(ctx) or _DIPLOMARESULTAAT.search(ctx.vraag) or per_opleiding(ctx):
+    """Een rendement legt de regio vast: het ho-rendement is landelijk, het diplomaresultaat per instelling."""
+    if rendement_gevraagd(ctx) or _DIPLOMARESULTAAT.search(ctx.vraag):
         return ""
     return regio(ctx)
 
@@ -505,7 +496,7 @@ DIPLOMAS = Profiel(
             _niveau,
             alleen_bij=("sector", MBO),
         ),
-        Dimensie("periode", "Periode", "Welk jaar?", _PERIODE, _periode),
+        Dimensie("periode", "Periode", "Welk jaar?", _PERIODE, periode),
         Dimensie(
             "regio",
             "Regio",
@@ -516,4 +507,5 @@ DIPLOMAS = Profiel(
             _regio,
         ),
     ),
+    zonder_formulier=per_opleiding,
 )

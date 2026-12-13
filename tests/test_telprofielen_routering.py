@@ -21,7 +21,7 @@ import pytest
 from agent.gespreksafbakening import Gespreksafbakening
 from agent.modelformulier import vastgelegd
 from agent.telprofielen import kies, profielvragen
-from agent.telprofielen.motor import Context
+from agent.telprofielen.motor import Context, Dimensie, Profiel, vragen
 from tests.telprofiel_hulp import zet_register
 
 # De profielen van de gebruiker, met de instellingen uit `telprofiel_hulp.REGISTER`; "onbekend" staat niet in het register.
@@ -1093,3 +1093,47 @@ def test_de_korte_opleidingsnaam_per_patroon(tekst, instroom_, diplomas_, uitval
     assert bool(instroom._OPLEIDINGSNAAM.search(tekst)) is instroom_
     assert bool(diplomas._OPLEIDING.search(tekst)) is diplomas_
     assert bool(uitval.HO_OPLEIDING.search(tekst)) is uitval_
+
+
+# ── Profiel.zonder_formulier ──────────────────────────────────────────────────
+def _proefprofiel() -> Profiel:
+    """Een profiel met een dimensie zonder voorwaarde, één die van haar afhangt en een losse; geen formulier bij "skdb"."""
+
+    def opties(*labels: str) -> tuple[dict, ...]:
+        return ({"label": labels[0], "aanbevolen": True}, *({"label": label} for label in labels[1:]))
+
+    return Profiel(
+        "proef",
+        lambda ctx: True,
+        (
+            Dimensie("sector", "Sector", "Welke?", opties("A", "B"), lambda ctx: None),
+            Dimensie(
+                "deel",
+                "Deel",
+                "Welk deel?",
+                opties("D1", "D2"),
+                lambda ctx: "D1" if "deel 1" in ctx.vraag else None,
+                alleen_bij=("sector", "A"),
+            ),
+            Dimensie("periode", "Periode", "Wanneer?", opties("P1", "P2"), lambda ctx: None),
+        ),
+        zonder_formulier=lambda ctx: "skdb" in ctx.vraag,
+    )
+
+
+def _sleutels(ctx: Context) -> list[str]:
+    return [k.slot for k in vragen(_proefprofiel(), ctx)]
+
+
+def test_zonder_formulier_legt_niets_voor():
+    assert _sleutels(Context("telling")) == ["sector", "deel", "periode"]
+    assert _sleutels(Context("telling skdb")) == []
+
+
+def test_zonder_formulier_in_het_vorige_antwoord_legt_de_dimensies_zonder_voorwaarde_vast():
+    """Een dimensie die de vraag open laat, ligt vast op een vorig antwoord zonder formulier; een keuze op het vorige
+    formulier gaat daarvoor."""
+    assert _sleutels(Context("telling", {}, Gespreksafbakening(vraag="skdb"))) == []
+    vorige = Gespreksafbakening(vraag="skdb", keuzes=("A",))
+    assert _sleutels(Context("telling", {}, vorige)) == ["deel"]
+    assert _sleutels(Context("telling deel 1", {}, vorige)) == []

@@ -111,8 +111,6 @@ def _buiten_bron(ctx: Context) -> bool:
 
 def _definitie(ctx: Context) -> str | None:
     """Het label van de bron die de vraag al kiest: een mbo-instelling is DUO, "landelijk" is CBS."""
-    if _buiten_bron(ctx):
-        return ""
     lezing = lees(ctx)
     if lezing.sector == MBO and lezing.instelling:
         return DUO_VSV
@@ -121,10 +119,6 @@ def _definitie(ctx: Context) -> str | None:
 
 def _deel(ctx: Context) -> str | None:
     return "" if leerweg(ctx) is not None or MBO_NIVEAU.search(ctx.vraag) else None
-
-
-def _periode(ctx: Context) -> str | None:
-    return "" if _buiten_bron(ctx) else periode(ctx)
 
 
 UITVAL = Profiel(
@@ -175,7 +169,8 @@ UITVAL = Profiel(
                 },
                 {"label": "Laatste 5 jaar als trend", "beschrijving": "Eén cijfer per schooljaar; DUO heeft er drie."},
             ),
-            _periode,
+            periode,
         ),
     ),
+    zonder_formulier=_buiten_bron,
 )
