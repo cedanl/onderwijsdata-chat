@@ -145,14 +145,11 @@ export default function SettingsModal({ settings, onSave, onClose, onLogout, onG
               {FUNCTIES.map(f => (
                 <button type="button"
                   key={f}
+                  className="settings-keuze"
                   aria-pressed={functie === f}
                   onClick={() => setFunctie(functie === f ? '' : f)}
                   style={{
                     padding: '7px 14px', borderRadius: 'var(--radius-sm)', fontSize: '.82rem', fontWeight: 600,
-                    border: `1.5px solid ${functie === f ? 'var(--blue-500)' : 'var(--gray-200)'}`,
-                    background: functie === f ? 'var(--blue-50)' : 'var(--white)',
-                    color: functie === f ? 'var(--blue-700)' : 'var(--gray-600)',
-                    transition: 'all .15s',
                   }}
                 >
                   {f}
@@ -169,15 +166,13 @@ export default function SettingsModal({ settings, onSave, onClose, onLogout, onG
               {MODES.map(m => (
                 <button type="button"
                   key={m.id}
+                  className="settings-keuze"
                   aria-pressed={mode === m.id}
                   onClick={() => setMode(m.id)}
                   style={{
                     padding: '10px 8px', borderRadius: 'var(--radius-sm)',
-                    border: `1.5px solid ${mode === m.id ? 'var(--blue-500)' : 'var(--gray-200)'}`,
-                    background: mode === m.id ? 'var(--blue-50)' : 'var(--white)',
-                    color: mode === m.id ? 'var(--blue-700)' : 'var(--gray-600)',
                     display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8,
-                    fontSize: '.8rem', fontWeight: 600, transition: 'all .15s',
+                    fontSize: '.8rem', fontWeight: 600,
                   }}
                 >
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 18, height: 18 }}>
@@ -198,14 +193,11 @@ export default function SettingsModal({ settings, onSave, onClose, onLogout, onG
                 {GEAVANCEERD_KEUZES.map(k => (
                   <button type="button"
                     key={k.label}
+                    className="settings-keuze"
                     aria-pressed={geavanceerdAan === k.aan}
                     onClick={() => setGeavanceerdAan(k.aan)}
                     style={{
                       padding: '7px 18px', borderRadius: 'var(--radius-sm)', fontSize: '.82rem', fontWeight: 600,
-                      border: `1.5px solid ${geavanceerdAan === k.aan ? 'var(--blue-500)' : 'var(--gray-200)'}`,
-                      background: geavanceerdAan === k.aan ? 'var(--blue-50)' : 'var(--white)',
-                      color: geavanceerdAan === k.aan ? 'var(--blue-700)' : 'var(--gray-600)',
-                      transition: 'all .15s',
                     }}
                   >
                     {k.label}

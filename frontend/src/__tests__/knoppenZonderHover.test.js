@@ -58,12 +58,17 @@ describe('knoppen die niet alleen bij hover bestaan (#773)', () => {
     expect(blok.start).toBeGreaterThan(basis)
   })
 
-  it('de vaste kopieerknop houdt de eerste regel van een vraag vrij', () => {
-    const regel = zonderHoverBlokken().flatMap(b => [...b.tekst.matchAll(/([^{}]+){([^{}]*)}/g)])
-      .find(([, kiezer]) => kiezer.trim() === '.message.user .message-bubble::before')
+  // Eerst alleen zonder hover (#623); sinds #1641 in de basisregels, want ook bij hover en focus op een breed scherm
+  // lag de knop over de vraag. De regel staat dus buiten elk media-blok en geldt op elk scherm.
+  it('de kopieerknop houdt de eerste regel van een vraag vrij, op elk scherm', () => {
+    const regel = regels.find(r => r.kiezer === '.message.user .message-bubble::before')
     expect(regel).toBeDefined()
-    expect(regel[2]).toMatch(/float:\s*right/)
-    expect(regel[2]).toMatch(/height:\s*1lh/)
+    expect(regel.body).toMatch(/float:\s*right/)
+    expect(regel.body).toMatch(/width:\s*24px/)
+    expect(regel.body).toMatch(/height:\s*1lh/)
+    const plek = css.search(/\n\.message\.user \.message-bubble::before\s*{/)
+    expect(plek).toBeGreaterThan(-1)
+    expect(zonderHoverBlokken().some(b => b.tekst.includes('.message.user .message-bubble::before'))).toBe(false)
   })
 
   it('"Pas vraag aan" houdt zijn plek als hij uit staat, zoals "Opnieuw sturen" (#661, #1584)', () => {
