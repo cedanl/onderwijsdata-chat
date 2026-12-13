@@ -1,0 +1,296 @@
+{
+ "uitvoer": {
+  "data_key": "koppel:8b195d7835f0",
+  "rijen": [
+   {
+    "brin": "07GR",
+    "croho": "30020",
+    "koppelstatus": "alleen SKDB",
+    "koppelreden": "nieuw per 1-9-2026, nog niet in DUO 2025",
+    "onzeker": true,
+    "SKDB_brin": "07GR",
+    "SKDB_croho": 30020,
+    "graad": "Bachelor",
+    "nse_oordeel": 3.4,
+    "nse_respondenten": null,
+    "STUDIEJAAR": null,
+    "INSTELLINGSCODE_ACTUEEL": null,
+    "OPLEIDINGSCODE_ACTUEEL": null,
+    "OPLEIDINGSNAAM_ACTUEEL": null,
+    "AANTAL_INGESCHREVENEN": null
+   },
+   {
+    "brin": "07GR",
+    "croho": "34475",
+    "koppelstatus": "beide",
+    "koppelreden": null,
+    "onzeker": false,
+    "SKDB_brin": "07GR",
+    "SKDB_croho": 34475,
+    "graad": "Bachelor",
+    "nse_oordeel": 3.6,
+    "nse_respondenten": 40,
+    "STUDIEJAAR": 2025,
+    "INSTELLINGSCODE_ACTUEEL": "07GR",
+    "OPLEIDINGSCODE_ACTUEEL": 34475,
+    "OPLEIDINGSNAAM_ACTUEEL": "B Technische Informatica",
+    "AANTAL_INGESCHREVENEN": 206
+   },
+   {
+    "brin": "07GR",
+    "croho": "34479",
+    "koppelstatus": "alleen DUO",
+    "koppelreden": null,
+    "onzeker": null,
+    "SKDB_brin": null,
+    "SKDB_croho": null,
+    "graad": null,
+    "nse_oordeel": null,
+    "nse_respondenten": null,
+    "STUDIEJAAR": 2025,
+    "INSTELLINGSCODE_ACTUEEL": "07GR",
+    "OPLEIDINGSCODE_ACTUEEL": 34479,
+    "OPLEIDINGSNAAM_ACTUEEL": "B Informatica",
+    "AANTAL_INGESCHREVENEN": 928
+   },
+   {
+    "brin": "07GR",
+    "croho": "80000",
+    "koppelstatus": "alleen SKDB",
+    "koppelreden": "geen DUO-rij",
+    "onzeker": true,
+    "SKDB_brin": "07GR",
+    "SKDB_croho": 80000,
+    "graad": "Master",
+    "nse_oordeel": 3.9,
+    "nse_respondenten": 12,
+    "STUDIEJAAR": null,
+    "INSTELLINGSCODE_ACTUEEL": null,
+    "OPLEIDINGSCODE_ACTUEEL": null,
+    "OPLEIDINGSNAAM_ACTUEEL": null,
+    "AANTAL_INGESCHREVENEN": null
+   },
+   {
+    "brin": "25DW",
+    "croho": "30020",
+    "koppelstatus": "beide",
+    "koppelreden": null,
+    "onzeker": false,
+    "SKDB_brin": "25DW",
+    "SKDB_croho": 30020,
+    "graad": "Bachelor",
+    "nse_oordeel": null,
+    "nse_respondenten": null,
+    "STUDIEJAAR": 2025,
+    "INSTELLINGSCODE_ACTUEEL": "25DW",
+    "OPLEIDINGSCODE_ACTUEEL": 30020,
+    "OPLEIDINGSNAAM_ACTUEEL": "B HBO-ICT",
+    "AANTAL_INGESCHREVENEN": 512
+   }
+  ],
+  "sleutels": [
+   "brin",
+   "croho"
+  ],
+  "kolommen": {
+   "SKDB": {
+    "brin": "brin",
+    "croho": "croho"
+   },
+   "DUO": {
+    "brin": "INSTELLINGSCODE_ACTUEEL",
+    "croho": "OPLEIDINGSCODE_ACTUEEL"
+   }
+  },
+  "korrel": {
+   "SKDB": "one",
+   "DUO": "one",
+   "koppeling": "one_to_one"
+  },
+  "kardinaliteit": "1:1",
+  "uniek": {
+   "SKDB": 4,
+   "DUO": 3,
+   "totaal": 5
+  },
+  "telling": {
+   "alleen SKDB": 2,
+   "beide": 2,
+   "alleen DUO": 1
+  },
+  "toelichting": {
+   "beide": "Rij met een match in SKDB en DUO op brin, croho. Een rij met onzeker: true heeft minder dan 30 NSE-respondenten of geen bekend aantal: noem het NSE-oordeel en de thema's van die rij onzeker. De code zette de vlag; neem haar over en tel de respondenten niet zelf. Vraagt de gebruiker naar alle opleidingen, toon dan één tabel per graad: de rijen beide per graad uit gekoppeld_per_graad (bachelor, associate degree, master) en een graad zonder DUO-rij maar met NSE-score (met_score in niet_gekoppeld_per_graad, zoals master); daarna de rijen zonder match uit niet_gekoppeld_per_graad en alleen_duo, elk met hun reden. Een rij met onzeker: true staat erin met dat label: laat ze niet weg; vernauw de graad niet zonder dat de gebruiker erom vroeg (doe je een aanname, noem die dan vóór het getal). De aantallen per graad (rijen, met_score, onzeker) staan in die velden: neem ze over, tel niet zelf.",
+   "alleen SKDB": "Rij uit SKDB zonder rij in DUO met dezelfde brin, croho: de kolommen van DUO zijn leeg, geen 0. Reden: DUO is een andere bron die deze brin, croho niet telt, of heeft een andere afbakening (jaar, vorm, sector, selectie). Noem deze rijen en de reden in je antwoord. Een rij met koppelreden 'nieuw per …' (zie opvolgers) is een opleiding die volgens RIO pas na de DUO-peildatum begint: zeg dat ze nieuw is en nog niet in dat DUO-jaar zit, niet dat er data mist. Noem haar voorgangers met hun eigen DUO-aantal; tel die niet op bij de nieuwe opleiding en reken er geen groei of krimp mee uit. Een rij met onzeker: true heeft minder dan 30 NSE-respondenten of geen bekend aantal: noem het NSE-oordeel en de thema's van die rij onzeker. De code zette de vlag; neem haar over en tel de respondenten niet zelf. niet_gekoppeld_per_graad telt deze rijen per graad (bachelor, master, associate degree; zonder graad: onbekend), met per graad rijen, met_score (een NSE-cijfer) en onzeker, in code: noem die aantallen zoals ze er staan en tel de rijen niet zelf.",
+   "alleen DUO": "Rij uit DUO zonder rij in SKDB met dezelfde brin, croho: de kolommen van SKDB zijn leeg, geen 0. Reden: SKDB is een andere bron die deze brin, croho niet telt, of heeft een andere afbakening (jaar, vorm, sector, selectie). Noem deze rijen en de reden in je antwoord. alleen_duo noemt deze rijen met hun reden en hun aantal, in code: neem ze over en tel niet zelf."
+  },
+  "opvolgers": [
+   {
+    "brin": "07GR",
+    "croho": "30020",
+    "reden": "nieuw per 1-9-2026, nog niet in DUO 2025",
+    "voorgangers": [
+     {
+      "croho": "34479",
+      "einde": "1-9-2026",
+      "duo_jaar": 2025,
+      "naam": "B Informatica",
+      "duo_aantal": 928
+     }
+    ],
+    "tekst": "07GR/30020: nieuw per 1-9-2026, nog niet in DUO 2025. Voorganger volgens RIO: 34479 B Informatica (instroom tot 1-9-2026; in DUO 2025: 928). Genoemd, niet opgeteld bij 30020."
+   }
+  ],
+  "gekoppeld_per_graad": {
+   "bachelor": {
+    "rijen": 2,
+    "met_score": 1,
+    "onzeker": 0
+   }
+  },
+  "niet_gekoppeld_per_graad": {
+   "bachelor": {
+    "rijen": 1,
+    "met_score": 1,
+    "onzeker": 1
+   },
+   "master": {
+    "rijen": 1,
+    "met_score": 1,
+    "onzeker": 1
+   }
+  },
+  "alleen_duo": {
+   "rijen": 1,
+   "opleidingen": [
+    {
+     "brin": "07GR",
+     "croho": "34479",
+     "reden": "alleen in DUO: de Studiekeuzedatabase heeft geen opleiding met deze brin en croho"
+    }
+   ]
+  }
+ },
+ "tabel": {
+  "kolommen": [
+   "brin",
+   "croho",
+   "koppelstatus",
+   "koppelreden",
+   "onzeker",
+   "SKDB_brin",
+   "SKDB_croho",
+   "graad",
+   "nse_oordeel",
+   "nse_respondenten",
+   "STUDIEJAAR",
+   "INSTELLINGSCODE_ACTUEEL",
+   "OPLEIDINGSCODE_ACTUEEL",
+   "OPLEIDINGSNAAM_ACTUEEL",
+   "AANTAL_INGESCHREVENEN"
+  ],
+  "dtypes": [
+   "object",
+   "object",
+   "str",
+   "str",
+   "object",
+   "str",
+   "float64",
+   "str",
+   "float64",
+   "float64",
+   "float64",
+   "str",
+   "float64",
+   "str",
+   "float64"
+  ],
+  "rijen": [
+   [
+    "07GR",
+    "30020",
+    "alleen SKDB",
+    "nieuw per 1-9-2026, nog niet in DUO 2025",
+    true,
+    "07GR",
+    30020.0,
+    "Bachelor",
+    3.4,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   [
+    "07GR",
+    "34475",
+    "beide",
+    null,
+    false,
+    "07GR",
+    34475.0,
+    "Bachelor",
+    3.6,
+    40.0,
+    2025.0,
+    "07GR",
+    34475.0,
+    "B Technische Informatica",
+    206.0
+   ],
+   [
+    "07GR",
+    "34479",
+    "alleen DUO",
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    2025.0,
+    "07GR",
+    34479.0,
+    "B Informatica",
+    928.0
+   ],
+   [
+    "07GR",
+    "80000",
+    "alleen SKDB",
+    "geen DUO-rij",
+    true,
+    "07GR",
+    80000.0,
+    "Master",
+    3.9,
+    12.0,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   [
+    "25DW",
+    "30020",
+    "beide",
+    null,
+    false,
+    "25DW",
+    30020.0,
+    "Bachelor",
+    null,
+    null,
+    2025.0,
+    "25DW",
+    30020.0,
+    "B HBO-ICT",
+    512.0
+   ]
+  ]
+ }
+}
