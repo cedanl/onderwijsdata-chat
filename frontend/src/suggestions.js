@@ -32,3 +32,22 @@ export function suggestionsFor(sector, { profiel = true, bronnen = {} } = {}, ca
     .map(({ category, questions }) => ({ category, questions: questions.filter(holds).map(q => tekstVoor(q, sector)) }))
     .filter(c => c.questions.length > 0)
 }
+
+// De voorbeeldvragen als kaarten in een lege chat op desktop (#1583): de eerste vraag van elke categorie, met
+// dezelfde sector- en profielfilters als de zijbalk. Zonder de vragen die op een bron wachten (`bronnen` doet hier
+// niet mee): die komen pas als /api/config antwoordt, en dan zouden de kaarten verspringen (CLS). Ze staan wel in de
+// zijbalk, waar de bron antwoord geeft.
+export const AANTAL_STARTVRAGEN = 4
+export function startvragen(sector, { profiel = true } = {}, aantal = AANTAL_STARTVRAGEN) {
+  return suggestionsFor(sector, { profiel })
+    .slice(0, aantal)
+    .map(({ category, questions }) => ({ category, vraag: questions[0] }))
+}
+
+// De placeholder van een lege chat (#1690): de eerste vraag voor deze sector, met de naam van de instelling, in plaats
+// van een vaste mbo-vraag die een hogeschool of universiteit niets zegt.
+export function voorbeeldPlaceholder(sector, instelling) {
+  const naam = instelling?.trim()
+  const vraag = suggestionsFor(sector, { profiel: Boolean(naam) })[0]?.questions[0]
+  return vraag ? `Bijv.: ${personalizeQuestion(vraag, naam)}` : 'Stel je vraag...'
+}

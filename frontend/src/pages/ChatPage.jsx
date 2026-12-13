@@ -2,7 +2,7 @@ import { useRef, useEffect, useState, useCallback } from 'react'
 import { useChat } from '../hooks/useChat'
 import { useEscape } from '../hooks/useEscape'
 import { useDocumentTitle, pageTitle } from '../hooks/useDocumentTitle'
-import { useMediaQuery, NARROW_SCREEN } from '../hooks/useMediaQuery'
+import { useMediaQuery, NARROW_SCREEN, STARTKAARTEN } from '../hooks/useMediaQuery'
 import { MAX_CHAT_TURNS, MAX_HISTORY, MAX_MESSAGE_CHARS } from '../constants'
 import { warnChatTurns } from '../contextLimits'
 import { saveWorkbookWithSync, syncWorkbook } from '../workbooks'
@@ -10,7 +10,7 @@ import { pickModel, loadModelChoice, saveModelChoice, conversationModel } from '
 import { canGenerateReport, lastDataQuestion } from '../reportEligibility'
 import { answerModels } from '../answerModel'
 import { useGeavanceerd } from '../geavanceerd'
-import { personalizeQuestion, suggestionsFor } from '../suggestions'
+import { personalizeQuestion, startvragen, suggestionsFor } from '../suggestions'
 import { PERSOONSGEGEVENS_WAARSCHUWING } from '../persoonsgegevens'
 import { refusalReason } from '../sendBlockReason'
 import { afsplitsing, appendPage, clearCurrentChat, conversationMessages, conversationRecord, HISTORY_FETCH_LIMIT, historyPage, loadConversationHistory, loadCurrentChat, newConversationId, nextPageQuery, persistConversationHistory, persistCurrentChat, upsertConversation } from '../conversationStore'
@@ -99,6 +99,8 @@ const GESPREKSKNOP = '.history-btn[data-conv-id]'
 const gespreksKnop = id => kiezerMetId('.history-btn', 'data-conv-id', id)
 const NIEUW_GESPREK = '.new-chat-btn'
 const GESPREK = '.chat-messages'
+// Geen startkaarten (een gesprek, of een telefoon): de zijbalk laat dan geen vraag weg (#1583).
+const GEEN_KAARTEN = []
 
 export default function ChatPage({ openRapport, settings = {}, sector = null, bronnen = {}, user, feedbackEnabled = false, maxMessageChars = MAX_MESSAGE_CHARS, maxChatTurns = MAX_CHAT_TURNS, maxHistory = MAX_HISTORY, teOpenenGesprek = null, onGesprekGeopend, promptLibraryBaseUrl = '' }) {
   useDocumentTitle(pageTitle('Chat'))
@@ -135,6 +137,7 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
   // Below the breakpoint the sidebar is a drawer: closed, it is out of reach (inert), and the
   // welcome block carries the suggestions instead, so they are never in the page twice (#341).
   const narrowScreen = useMediaQuery(NARROW_SCREEN)
+  const kaartenPassen = useMediaQuery(STARTKAARTEN)
   const focusNa = useFocusNaRender()
   // Kwam de gebruiker hier met een knop die met zijn pagina verdween ("Probeer de chat →"), dan de focus naar het doel
   // dat die knop zette (#1532); via het menu of na herladen blijft hij waar hij is.
@@ -761,6 +764,11 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
   const vervolgIndex = lastAnswerIndex(displayMessages)
   const modelLabels = answerModels(displayMessages, models)
   const hasMessages = displayMessages.length > 0
+  // Op desktop staan in een lege chat voorbeeldvragen als kaarten onder het welkom (#1583): in de dichte categorieën
+  // van de zijbalk vond een nieuwe gebruiker ze niet. Op een telefoon blijven de categorieën in het midden staan.
+  const startkaarten = !hasMessages && (!narrowScreen || kaartenPassen)
+    ? startvragen(sector, { profiel: Boolean(settings.instelling?.trim()) })
+    : GEEN_KAARTEN
   const userTurnCount = displayMessages.filter(m => m.role === 'user' && !m.isError).length
   // Per bericht het nummer van de laatste vraag ervoor (#1534): een tabel in een antwoord noemt het in zijn naam.
   const vraagNummers = displayMessages.reduce((nummers, m, i) => {
@@ -859,7 +867,8 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
           )}
           <div style={{ marginTop: 20 }}>
             <h2 className="sidebar-section-title" style={{ marginBottom: 10 }}>Voorbeeldvragen</h2>
-            <SuggestedQuestions onSend={verstuur} busy={busy} instelling={settings.instelling} sector={sector} bronnen={bronnen} />
+            {/* Wat als kaart in het midden staat, niet nog eens hier: geen vraag twee keer in beeld (#1583). */}
+            <SuggestedQuestions onSend={verstuur} busy={busy} instelling={settings.instelling} sector={sector} bronnen={bronnen} zonder={startkaarten.map(k => k.vraag)} />
             {/* Alleen in de lege chat, en op een telefoon niet hier maar in het welkomstblok: nooit twee keer (#1324). */}
             {!narrowScreen && !hasMessages && <PromptLibraryTip baseUrl={promptLibraryBaseUrl} />}
           </div>
@@ -906,8 +915,15 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
                     Ga verder met <span className="ga-verder-titel">{gaVerder.title}</span>
                   </button>
                 )}
+                {startkaarten.length > 0 && (
+                  <>
+                    <Startkaarten kaarten={startkaarten} onSend={verstuur} busy={busy} instelling={settings.instelling} />
+                    {/* Op 1024 px is de zijbalk een lade: de verwijzing staat dan hier, zoals op een telefoon (#1324). */}
+                    {narrowScreen && <PromptLibraryTip baseUrl={promptLibraryBaseUrl} />}
+                  </>
+                )}
                 {/* On phones and tablets the sidebar is a drawer; without this, nobody finds the suggestions. */}
-                {narrowScreen && (
+                {narrowScreen && startkaarten.length === 0 && (
                   <div className="chat-welcome-suggestions">
                     <SuggestedQuestions onSend={verstuur} busy={busy} instelling={settings.instelling} sector={sector} bronnen={bronnen} />
                     <PromptLibraryTip baseUrl={promptLibraryBaseUrl} />
@@ -1055,6 +1071,8 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
               vragenInGesprek={userTurnCount}
               maxVragen={maxChatTurns}
               gesprekId={conversationId}
+              sector={sector}
+              instelling={settings.instelling}
             />
             {!narrowScreen && <p className="chat-disclaimer">openEDUdata+ gebruikt <button type="button" className="disclaimer-link" onClick={() => setShowSources(true)}>{onderwijsdata(bronnenLijst)}</button>. Controleer altijd de bronnen bij beleidsbeslissingen. {PERSOONSGEGEVENS_WAARSCHUWING} <PrivacyLink className="disclaimer-link" />{feedbackEnabled && <> · <FeedbackLink className="disclaimer-link" /></>}</p>}
           </div>
@@ -1309,12 +1327,34 @@ export function ConversationHistory({ history, hasMore = false, loadingMore = fa
   )
 }
 
-export function SuggestedQuestions({ onSend, busy, instelling, sector = null, bronnen = {} }) {
+export function SuggestedQuestions({ onSend, busy, instelling, sector = null, bronnen = {}, zonder = GEEN_KAARTEN }) {
   // Without an institution only the general questions: "onze instelling" ended in a scope refusal (CH-42).
   // `bronnen` from /api/config: a question about the finances or WOPI only where that source answers (#956).
-  return suggestionsFor(sector, { profiel: Boolean(instelling?.trim()), bronnen }).map(cat => (
-    <SuggestedCategory key={cat.category} category={cat.category} questions={cat.questions} onSend={onSend} busy={busy} instelling={instelling} />
-  ))
+  // `zonder`: de vragen die als kaart in het midden staan (#1583); een categorie die dan leeg is, valt weg.
+  return suggestionsFor(sector, { profiel: Boolean(instelling?.trim()), bronnen })
+    .map(cat => ({ ...cat, questions: cat.questions.filter(q => !zonder.includes(q)) }))
+    .filter(cat => cat.questions.length > 0)
+    .map(cat => (
+      <SuggestedCategory key={cat.category} category={cat.category} questions={cat.questions} onSend={onSend} busy={busy} instelling={instelling} />
+    ))
+}
+
+// De voorbeeldvragen als kaarten in een lege chat op desktop (#1583, #1690): per kaart de categorie als klein label
+// boven de vraag. Een klik doet wat een vraag in de zijbalk doet: hij verstuurt de vraag, met de naam van de instelling.
+function Startkaarten({ kaarten, onSend, busy, instelling }) {
+  return (
+    <div className="startkaarten" role="group" aria-label="Voorbeeldvragen">
+      {kaarten.map(({ category, vraag }) => {
+        const label = personalizeQuestion(vraag, instelling)
+        return (
+          <button type="button" key={vraag} className="startkaart" onClick={() => !busy && onSend(label)}>
+            <span className="startkaart-categorie">{category}</span>
+            <span className="startkaart-vraag">{label}</span>
+          </button>
+        )
+      })}
+    </div>
+  )
 }
 
 function SuggestedCategory({ category, questions, onSend, busy, instelling }) {

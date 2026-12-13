@@ -11,6 +11,7 @@ import { persoonsgegevensMelding } from '../persoonsgegevens'
 import { refusalReason, sendBlockReason } from '../sendBlockReason'
 import { niveau } from '../verbruik'
 import { bewaarConcept, leesConcept } from '../conceptOpslag'
+import { voorbeeldPlaceholder } from '../suggestions'
 
 const NO_PREFILL = () => {}
 const NO_MODELS = []
@@ -18,10 +19,15 @@ const NO_MODELS = []
 // Op een telefoon staat de privacyzin niet meer onder het veld (#596); de placeholder draagt hem, zonder
 // hoogte te kosten. Hij staat weg zodra je typt, maar de waarschuwing bij een persoonsgegeven (#478) blijft.
 export const PLACEHOLDER_COMPACT = 'Stel je vraag, zonder persoonsgegevens'
-function placeholderTekst(hasMessages, compact) {
+// Een lege chat op desktop geeft een voorbeeld voor de sector van het profiel (#1690), geen vaste mbo-vraag.
+function placeholderTekst(hasMessages, compact, sector, instelling) {
   if (compact) return PLACEHOLDER_COMPACT
-  return hasMessages ? 'Stel een vervolgvraag...' : 'Bijv. hoeveel mbo-studenten zijn er in mijn regio?'
+  return hasMessages ? 'Stel een vervolgvraag...' : voorbeeldPlaceholder(sector, instelling)
 }
+// Een vraag die de app in het veld zette (een vervolgvraag, #1691): eronder staat wat je ermee kunt, en een
+// schermlezer hoort één keer dat ze er staat.
+export const VERVOLG_HINT = 'Pas de vraag aan of druk op Enter'
+export const VERVOLG_MELDING = 'De vraag staat in het invoerveld. Pas haar aan of druk op Enter om te versturen.'
 const REFUSED = 'refused'
 const COMPOSER_EXTRA = '--composer-extra'
 
@@ -95,18 +101,23 @@ function useComposerExtra(slotRef, wrapRef, active) {
 // With `vervangt` ("Pas vraag aan" bij een eigen vraag, #1584) vraagt het veld eerst of een ander concept weg mag.
 // gesprekId: het open gesprek; het niet-verstuurde concept staat per gesprek in de browser (#1623, conceptOpslag.js).
 // refusal ({}): a question sent from elsewhere ("Opnieuw") was refused; the notice here says why (#585).
+// sector, instelling: uit het profiel, voor het voorbeeld in de placeholder van een lege chat (#1690).
 export default function Composer({
   hasMessages, connected, opgegeven = null, bijwerken = false, onVerbindOpnieuw, busy, stopping = false, resetting = false, reportBusy = false, atContextLimit = false, models, selectedModel,
   onModelChange, onStop, onSubmit, max, rejectedDraft, clearRejectedDraft, prefill = null, clearPrefill = NO_PREFILL,
   refusal = null, clearRefusal = NO_PREFILL, compact = false, verbruik = null, vragenInGesprek = 0, maxVragen = 0,
-  gesprekId = null,
+  gesprekId = null, sector = null, instelling = '',
 }) {
   const [input, setInput] = useState(() => leesConcept(gesprekId))
+  // De vraag die de app in het veld zette (#1691). De hint eronder staat zolang die vraag er onveranderd en
+  // onverstuurd staat: versturen, Wis of zelf aanpassen haalt hem weg.
+  const [ingevuld, setIngevuld] = useState(null)
   // Een ander gesprek open: zijn eigen concept in het veld, of een leeg veld (#1623).
   const [conceptVan, setConceptVan] = useState(gesprekId)
   if (conceptVan !== gesprekId) {
     setConceptVan(gesprekId)
     setInput(leesConcept(gesprekId))
+    setIngevuld(null)
   }
   // Bij elke wijziging: één kleine map, en zo is er bij herladen of weggaan niets dat nog moet.
   useEffect(() => { bewaarConcept(gesprekId, input) }, [gesprekId, input])
@@ -120,6 +131,7 @@ export default function Composer({
   const endNotice = useCallback(() => setTap(null), [])
   // The prefill just applied: once the box holds its text, it gets the focus and its height.
   const [applied, setApplied] = useState(null)
+  const hint = ingevuld !== null && input === ingevuld
   const textareaRef = useRef(null)
   const slotRef = useRef(null)
   const wrapRef = useRef(null)
@@ -141,6 +153,7 @@ export default function Composer({
     else {
       setInput(prefill.tekst)
       setApplied(prefill)
+      setIngevuld(prefill.tekst)
     }
     clearPrefill()
   }, [prefill, clearPrefill])
@@ -148,7 +161,18 @@ export default function Composer({
   const vervang = () => {
     setInput(teBevestigen.tekst)
     setApplied(teBevestigen)
+    setIngevuld(teBevestigen.tekst)
     setTeBevestigen(null)
+  }
+  const wis = () => {
+    setInput('')
+    setIngevuld(null)
+    const el = textareaRef.current
+    if (el) {
+      el.style.height = 'auto'
+      el.focus()
+    }
+    syncExtra()
   }
   const behoudConcept = useCallback(() => setTeBevestigen(null), [])
 
@@ -200,6 +224,7 @@ export default function Composer({
     }
     setTap(null)
     setInput('')
+    setIngevuld(null)
     if (textareaRef.current) textareaRef.current.style.height = 'auto'
     syncExtra()
   }
@@ -223,13 +248,23 @@ export default function Composer({
           className="chat-input"
           aria-label="Chatbericht"
           rows={1}
-          placeholder={placeholderTekst(hasMessages, compact)}
+          placeholder={placeholderTekst(hasMessages, compact, sector, instelling)}
           value={input}
           maxLength={2 * max}
           aria-describedby={MESSAGE_COUNTER_ID}
           onChange={e => { setInput(e.target.value); autoResize(e.target); syncExtra() }}
           onKeyDown={handleKey}
         />
+        {/* Geen live regio: de melding hieronder zegt het al één keer, anders klonk hij twee keer. */}
+        {hint && (
+          <p className="vervolg-hint">
+            {VERVOLG_HINT}
+            <button type="button" className="vervolg-hint-wis" onClick={wis}>Wis</button>
+          </p>
+        )}
+        {/* Altijd gemount, leeg zonder ingevulde vraag: een regio die met zijn tekst verschijnt, wordt vaak niet
+            voorgelezen (#532). */}
+        <p className="sr-only vervolg-melding" aria-live="polite">{hint ? VERVOLG_MELDING : ''}</p>
         <SendNotice text={notice} tap={tap} onExpire={endNotice} />
         <ChatInputFooter
           connected={connected}

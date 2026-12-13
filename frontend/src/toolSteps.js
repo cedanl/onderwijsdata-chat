@@ -24,11 +24,17 @@ export function endStep(tools, ev) {
 
 // A failed or empty step that a later run of the same tool made good (#426): the app
 // recovered by itself, so the card says so instead of leaving a bare "Filter mislukt".
-export function markRecovered(steps) {
+// Zolang de run loopt (`loopt`) en een latere stap van dezelfde tool nog bezig is, probeert de app het al opnieuw
+// (#1694): de stap krijgt `retrying` en staat neutraal in plaats van als rode fout. Eindigt de run zonder geslaagde
+// poging, dan is er geen open stap meer en blijft hij rood (#386, #1072). Elke render rekent het opnieuw uit uit de
+// stappen van dat moment, dus `retrying` blijft nooit hangen na de run.
+export function markRecovered(steps, { loopt = true } = {}) {
   return steps.map((step, i) => {
     if (!step.done || !step.status) return step
-    const later = steps.slice(i + 1).some(s => s.name === step.name && s.done && !s.status)
-    return later ? { ...step, recovered: true } : step
+    const later = steps.slice(i + 1).filter(s => s.name === step.name)
+    if (later.some(s => s.done && !s.status)) return { ...step, recovered: true }
+    if (loopt && step.status === 'error' && later.some(s => !s.done)) return { ...step, retrying: true }
+    return step
   })
 }
 
