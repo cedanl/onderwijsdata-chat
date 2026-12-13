@@ -40,6 +40,7 @@ export const DATATOOLS = Object.freeze([
   'compute_kpi', 'koppel_data', 'get_uwv_vacatures', 'get_vacatures', 'get_ontstane_vacatures', 'get_roa_benchmark',
   'get_inspectieoordeel', 'get_inspectieoordeel_vo', 'get_mbo_indicatoren', 'get_rendement_mbo', 'get_accreditatie',
   'get_collegegeld', 'get_wo_personeel', 'get_bestuursfinancien', 'get_studiekeuze', 'get_kwaliteitsafspraken_mbo',
+  'get_mbo_studenten_locatie',
 ])
 
 export function scoreResult(r, ev) {

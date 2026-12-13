@@ -114,7 +114,7 @@ hbo en wo niets aan toe (onderzoek 04-11-2026, no-go): de chat gebruikt alleen R
 [Hergebruik open onderwijsdata](https://duo.nl/open_onderwijsdata/veelgestelde-vragen/hergebruik.jsp) dat op de open
 onderwijsdata die DUO beschikbaar stelt een CC0-verklaring van toepassing is, met de Engelse Legal Code als leidend
 (nagelezen 06-11-2026). Dat geldt voor de CKAN-portal onderwijsdata.duo.nl en voor de bestanden op
-duo.nl/open_onderwijsdata (de indicatoren mbo, de financiën uit XBRL), ook als een bestand of pagina zelf geen licentie
+duo.nl/open_onderwijsdata (de indicatoren mbo, de financiën uit XBRL, de mbo-studenten per onderwijslocatie), ook als een bestand of pagina zelf geen licentie
 noemt. Het CKAN-veld `license_id` zegt bij 51 van de 57 datasets `cc-by` en bij 6 niets; de app volgt de verklaring van
 DUO zelf. Omdat de app bij elk antwoord DUO en de URL noemt, voldoet ze ook aan CC-BY. Een DUO-bestand als testfixture
 in de repo (en dus op de publieke spiegel) valt onder dezelfde regel, met de URL in `tests/fixtures/gouden/bronnen.json`.
@@ -166,8 +166,10 @@ geslacht-bestanden: voor dezelfde instelling en hetzelfde jaar gaven ze een ande
 groep heet nog leidend: over alle jaren zijn daarin de minste cellen onderdrukt, en `get_duo_data` zonder resource
 laadt het.
 
-**Regio en nevenlocaties (mbo):** adressen en studentaantallen bestaan bij DUO alleen per instelling (BRIN), met
-de plaats van de hoofdvestiging. Zone.college (31JC) heeft zijn hoofdvestiging in Lochem en geeft 22 opleidingen in
+**Regio en nevenlocaties (mbo):** in de mbo-bestanden van DUO in CKAN (zoals mbo-studenten-per-instelling) bestaan
+adressen en studentaantallen alleen per instelling (BRIN), met de plaats van de hoofdvestiging. Eén bron telt wel per
+locatie: de [mbo-studenten per onderwijslocatie en onderwijsaanbieder](#duo-mbo-studenten-per-onderwijslocatie-en-onderwijsaanbieder)
+(`get_mbo_studenten_locatie`), met hoofdinschrijvingen per locatie, zonder uitsplitsing naar opleiding. Zone.college (31JC) heeft zijn hoofdvestiging in Lochem en geeft 22 opleidingen in
 Doetinchem, waar het Graafschap College (24ZZ) staat; het is geen vestiging van het Graafschap College. Filtert
 `query_data` een mbo-bestand op de plaats, de gemeente, de provincie of de arbeidsmarktregio van de instelling
 (`PLAATSNAAM INSTELLING`, `GEMEENTE INSTELLING`/`GEMEENTENUMMER INSTELLING`, `PROVINCIE INSTELLING`,
@@ -184,11 +186,13 @@ CBS-indeling van `data/arbeidsmarktregio.py`, dezelfde als in het instellingspro
 regio blijft leeg. Op 05-11-2026 kregen alle 55 instellingen van mbo-studenten-per-instelling een regio (28 regio's).
 De snippet zet de kolom op dezelfde manier, met de CBS-tabel via `onderwijsbronnen.cbs.data`.
 
-**Totalen blijven bij de hoofdvestiging.** Een som over de instellingen heen (bijvoorbeeld per jaar) telt alleen de
-instellingen met hun hoofdvestiging in het gebied, zoals eerder: anders telde een instelling met één locatie in het
+**Totalen blijven bij de hoofdvestiging** in deze mbo-bestanden per instelling. Een som over de instellingen heen
+(bijvoorbeeld per jaar) telt alleen de instellingen met hun hoofdvestiging in het gebied, zoals eerder: anders telde een instelling met één locatie in het
 gebied met al haar studenten mee (Gelderland 2025: 53.761 werd 104.040, met KW1C, Landstede en Yuverta). Een lezing in
 de toolresponse zegt hoeveel instellingen met alleen een onderwijslocatie in het gebied niet in het totaal zitten; die
-telling gebruikt dezelfde dagcache als de vergelijking per instelling.
+telling gebruikt dezelfde dagcache als de vergelijking per instelling. Deze grens geldt niet voor
+`get_mbo_studenten_locatie`: die telt de hoofdinschrijvingen op de locaties in het gebied zelf, ook van een instelling
+met haar hoofdvestiging elders. Die twee tellingen mengt de app niet: een locatietelling is geen instellingstotaal.
 
 - **Locaties:** `mbo_opleidingsaanbod`, DUO's dagelijkse export van het RIO-aanbod per onderwijslocatie (plaats en
   aanbieder, `ONDERWIJSAANBIEDERID`). RIO zelf filtert locaties niet op plaats: de lijst telt 13.655 locaties in pagina's
@@ -633,6 +637,64 @@ de chat via `get_kwaliteitsafspraken_mbo`, alleen voor mbo-instellingen; in het 
 | Inhoud | Zes indicatoren van de kwaliteitsafspraken mbo per instelling, met definitie, peildatum en onderdrukking |
 | Formaat | xlsx, één levering per jaar (levering 2026: peildatum 1 oktober 2025, gepubliceerd 4 juni 2026) |
 | Koppeling | `instellingscode` (BRIN) uit het register |
+
+---
+
+## DUO — mbo-studenten per onderwijslocatie en onderwijsaanbieder
+
+DUO publiceert per jaar twee CSV's met hoofdinschrijvingen uit het Register Onderwijsdeelnemers (ROD), op de pagina
+[Mbo-studenten per onderwijslocatie en onderwijsaanbieder](https://duo.nl/open_onderwijsdata/middelbaar-beroepsonderwijs/aantal-studenten/studenten-mbo-rio.jsp).
+In de chat via `get_mbo_studenten_locatie`; in het pakket `onderwijsbronnen.duo.mbo_locaties`, in de catalogus als
+`duo:mbo-studenten-locatie` (geen CKAN-dataset; `get_duo_data` verwijst naar de tool).
+
+- **Wat:** per instelling (BRIN) en onderwijslocatie het aantal hoofdinschrijvingen, met plaats en adres van de
+  locatie (`02.-onderwijslocaties-mbo-met-inschrijvingen-en-geografische-gegevens-per-1-oktober-<jaar>.csv`), en per
+  instelling, onderwijsaanbieder en locatie
+  (`03.-onderwijsaanbieders-locatie-mbo-met-inschrijvingen-en-geografische-gegevens-per-1-oktober-<jaar>.csv`).
+- **Definities:** een hoofdinschrijving is per instelling per student één inschrijving op peildatum 1 oktober: bol en
+  bbl bekostigd, bol en bbl niet-bekostigd en examendeelnemers (niet-bekostigd). Het zijn geen unieke personen: een
+  student bij twee instellingen telt bij beide. Een rij in het locatiebestand is één locatie (RIO-code zoals 100X927)
+  van één instelling; een gebouw dat meer instellingen gebruiken, staat per instelling op een eigen rij. Een rij in
+  het aanbiedersbestand is één onderwijsaanbieder (RIO-code zoals 100A352) op één locatie. Er is geen uitsplitsing
+  naar opleiding, niveau, leerweg of sector.
+- **Scope:** alleen mbo. Een hbo- of wo-instelling krijgt een weigering.
+- **Actualiteit:** alle jaren op de pagina, nu 2021-2025, elk met peildatum 1 oktober en een eigen publicatiedatum
+  (2025: 21 januari 2026; 2021: 31 mei 2022). Het laatste jaar is voorlopig, zo gelabeld in het resultaat. De tien
+  bestanden (samen ongeveer 1 MB) staan een dag in de cache en worden daarna met If-Modified-Since opnieuw gevraagd.
+- **Gebied:** de bron noemt de plaats van de locatie, geen gemeente. De gemeente volgt uit de plaats en de CBS-indeling
+  van woonplaatsen (86312NED); een plaatsnaam in meer gemeenten (Velp, Hoorn, Beek, Valkenburg) krijgt geen gemeente.
+  De arbeidsmarktregio staat alleen in de locatiebestanden van 2024 en 2025; de tool neemt haar ook voor dezelfde
+  locatiecode in eerdere jaren, en anders de regio van de gemeente uit de CBS-indeling 86247NED (dan staat `regio_uit`
+  bij de locatie). Op 13-12-2026 gaven de bron en de CBS-indeling voor elke locatie met één gemeente dezelfde regio.
+- **Onderdrukking:** aantallen van 1 tot en met 4 staan als `<5` (2021 en 2023), `minder dan 5` (2022) of `< 5` (2024
+  en 2025), volgens de [statistische beveiliging](https://duo.nl/open_onderwijsdata/statistische-beveiliging.jsp) van
+  DUO; het kleinste getal in de bestanden is 5. Het locatie- en het aanbiedersbestand zijn elk apart beveiligd. De app
+  leest elke schrijfwijze als de markering `<5`: nooit 0, nooit teruggerekend uit het andere bestand, en een som met
+  zo'n cel heet in het resultaat een ondergrens.
+- **Verschil met de aantallen per instelling:** de som over de locaties van een instelling is een andere telling dan
+  haar aantal in mbo-studenten-per-instelling. ROC Graafschap College 2024: 8.485 over haar locaties tegenover 8.483
+  (BBL, BOL en examendeelnemers) in het instellingsbestand; 2025: beide 8.304. Het resultaat, het Telling-blok en de
+  systeemprompt zeggen dat een locatietelling niet bij een instellingstotaal mag worden opgeteld of ermee gemengd.
+- **Bestanden en kop:** in 2021 en 2022 staat de inhoud van het aanbiedersbestand onder de naam `02.-onderwijslocaties-…`
+  en andersom; de app herkent de soort aan de kop. De koppen, de codering (cp1252, of utf-8 met BOM in 2022) en de
+  schrijfwijze van aantallen (voorloopnullen in 2023) verschillen per jaar; elke kolom staat in een vaste lijst, en een
+  onbekende kolom of een onbekende tekst in een aantal geeft een foutmelding zonder cijfers. De GPS-coördinaten worden
+  niet gelezen (in 2021 en 2022 zonder decimaalteken), net als het bestand `01.-onderwijsaanbieders-…` zonder locatie.
+- **Bekende beperkingen:** een locatie heet in 2025 bij één instelling `onbekend` (Firda, `<5`): ze staat alleen bij
+  een filter op de instelling. De locaties volgen uit de inschrijvingen, niet uit het aanbod in RIO.
+- **Licentie:** CC0 1.0, zoals alle open onderwijsdata van DUO ([de regel](#duo-dienst-uitvoering-onderwijs)); de
+  pagina noemt zelf geen licentie. Dezelfde regel als de financiën (`LICENTIE_BEVESTIGD` in `tools/beschikbaarheid.py`).
+- **Bereikbaarheid en nieuwe jaren:** `bron:ping` (`duo-mbo-locaties`) leest dagelijks alle bestanden door dezelfde
+  parser. Ze wordt rood bij een nieuw jaar, een nieuwe publicatiedatum of bestandsnaam, een andere peildatum dan 1
+  oktober, een verwisseling in een ander jaar of te weinig locaties. De wekelijkse broncontrole van CKAN ziet deze
+  bestanden niet: ze staan niet in CKAN.
+
+| Eigenschap | Details |
+|------------|---------|
+| Toegang | duo.nl, open onderwijsdata (CC0) |
+| Inhoud | Hoofdinschrijvingen mbo per onderwijslocatie en per onderwijsaanbieder op een locatie |
+| Formaat | CSV (en xlsx), twee bestanden per jaar, peildatum 1 oktober (2021-2025; 2025 gepubliceerd 21 januari 2026) |
+| Koppeling | `instellingscode` (BRIN) uit het register, onderwijslocatiecode uit RIO |
 
 ---
 
