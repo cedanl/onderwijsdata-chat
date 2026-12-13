@@ -12,11 +12,11 @@ from datetime import date
 
 import pytest
 
-import data.dashboard as dashboard
 import data.instellingen as instellingen
+from data.dashboards import kaart
 from data.instellingen import ALIASSEN, DOMEINEN, SRAM_ORGS
 
-_LIJSTEN = [(module, naam) for module in (instellingen, dashboard) for naam in module.REFERENTIELIJSTEN]
+_LIJSTEN = [(module, naam) for module in (instellingen, kaart) for naam in module.REFERENTIELIJSTEN]
 
 
 def _sleutels(module, naam: str) -> list:

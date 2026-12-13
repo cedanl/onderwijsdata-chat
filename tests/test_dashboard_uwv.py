@@ -4,15 +4,15 @@ Tot #1225 kwamen de vacatures uit UWV Open Match (beroepenclusters, een momentop
 bleven: geen stille terugval op alle vacatures (#229) en een gedeelde bedrijfstak telt naar rato (#455).
 """
 
-import inspect
 import json
+from pathlib import Path
 from unittest.mock import patch
 
 import pandas as pd
 import pytest
 
 import data.dashboard as dashboard
-from data import arbeidsmarkt, sbi_koppeling, vacatures_cbs
+from data import arbeidsmarkt, dashboards, sbi_koppeling, vacatures_cbs
 
 _KW = tuple(vacatures_cbs.Periode(f"2026KW0{i}", f"2026 {i}e kwartaal", True) for i in (1, 2, 3))
 _VIER = (vacatures_cbs.Periode("2025KW04", "2025 4e kwartaal", True), *_KW)
@@ -210,8 +210,8 @@ def test_mbo_dashboard_sluit_minus_een_uit(mbo_met_sentinels):
 
 def test_dashboard_laadt_duo_alleen_via_de_maskerende_helper():
     # Elke nieuwe duo.load in het dashboard zou het -1-gat opnieuw openen.
-    bron = inspect.getsource(dashboard)
-    assert bron.count("duo.load(") == 1, "laad DUO-data in data/dashboard.py via _duo_load"
+    bron = "".join(p.read_text(encoding="utf-8") for p in sorted(Path(dashboards.__file__).parent.glob("*.py")))
+    assert bron.count("duo.load(") == 1, "laad DUO-data in data/dashboards/ via duo_bronnen._duo_load"
 
 
 # --- #313: de sector-clustermapping draagt haar peildatum ---
