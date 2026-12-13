@@ -39,8 +39,6 @@ DATASET = {TOOL_GET_VACATURES: vacatures_cbs.DATASET, TOOL_GET_ONTSTANE_VACATURE
 LAATSTE_KWARTAAL = vacatures_openstaand.LAATSTE_KWARTAAL
 GEMIDDELDE = vacatures_openstaand.GEMIDDELDE
 NIVEAUS = (vacatures_ontstaan.SEGMENT, vacatures_ontstaan.KLASSE)
-_VOORLOPIG, _DEFINITIEF = "Voorlopig", "Definitief"  # zoals CBS de Periodestatus schrijft
-_ONTSTAAN_KOLOMMEN = ["BEROEP", "NIVEAU", "KLASSE", "Perioden", "Periodestatus", "ONTSTANE_VACATURES"]
 _GEEN_GEGEVENS = "Een waarde null is bij CBS 'geen gegevens' (een lege cel): noem er geen getal voor, ook geen 0."
 _VOORLOPIG_TEKST = "Voorlopige cijfers kan CBS nog herzien: noem ze voorlopig."
 _TELLING_STAND = (
@@ -88,10 +86,6 @@ def _bewaar(
 
 def _bron(dataset: str, titel: str, link: str, licentie: str) -> dict:
     return {"naam": "CBS", "titel": titel, "dataset": dataset, "link": link, "licentie": licentie}
-
-
-def _periodestatus(voorlopig: bool) -> str:
-    return _VOORLOPIG if voorlopig else _DEFINITIEF
 
 
 def peilmoment(tool: str) -> str | None:
@@ -278,46 +272,8 @@ def _jarentekst(jaren: tuple[vacatures_ontstaan.Jaar, ...]) -> str:
     return f"jaren {jaren[0].titel} t/m {jaren[-1].titel}" if len(jaren) > 1 else f"jaar {jaren[0].titel}"
 
 
-def _selectie(beroep: vacatures_ontstaan.Beroep | None, niveau: str) -> list[vacatures_ontstaan.Beroep]:
-    """Het totaal, en dan het gevraagde beroep (een klasse met haar segmenten, tenzij `niveau` klasse is) of alle
-    beroepen op `niveau`."""
-    totaal = vacatures_ontstaan.totaal()
-    if beroep is None:
-        return [totaal, *vacatures_ontstaan.beroepen(niveau)]
-    if beroep.niveau == vacatures_ontstaan.KLASSE and niveau == vacatures_ontstaan.SEGMENT:
-        return [totaal, beroep, *vacatures_ontstaan.segmenten(beroep)]
-    return [totaal, beroep]
-
-
-def _klasselabel(beroep: vacatures_ontstaan.Beroep) -> str | None:
-    if beroep.niveau != vacatures_ontstaan.SEGMENT:
-        return None
-    klasse = vacatures_ontstaan.klasse_van(beroep)
-    return klasse.label if klasse else None
-
-
-def ontstaantabel(beroepen: list[vacatures_ontstaan.Beroep]) -> pd.DataFrame:
-    """De tabel in de store: per beroep en jaar één rij, met de status van het jaar en het aantal (leeg: geen
-    gegevens)."""
-    rijen = [
-        {
-            "BEROEP": beroep.label,
-            "NIVEAU": beroep.niveau,
-            "KLASSE": _klasselabel(beroep),
-            "Perioden": waarde.jaar.titel,
-            "Periodestatus": _periodestatus(waarde.jaar.voorlopig),
-            "ONTSTANE_VACATURES": waarde.vacatures,
-        }
-        for beroep in beroepen
-        for waarde in vacatures_ontstaan.waarden(beroep)
-    ]
-    tabel = pd.DataFrame(rijen, columns=_ONTSTAAN_KOLOMMEN)
-    tabel["ONTSTANE_VACATURES"] = tabel["ONTSTANE_VACATURES"].astype("Int64")
-    return tabel
-
-
 def _reeks(beroep: vacatures_ontstaan.Beroep) -> dict:
-    klasse = _klasselabel(beroep)
+    klasse = vacatures_ontstaan.klasselabel(beroep)
     return {
         "beroep": beroep.label,
         "niveau": beroep.niveau,
@@ -347,10 +303,11 @@ def laad_ontstane_vacatures(
                 f"Beroep '{beroep}' staat niet (of niet eenduidig) in de BRC 2014 van CBS 85081NED. Geef een code of "
                 f"naam van een beroepsklasse of -segment, bijv. een van de klassen: {klassen}."
             )
-        selectie = _selectie(gevonden, niveau)
+        # De selectie en de tabel komen uit dezelfde pakketfuncties als de snippet (#1682).
+        selectie = vacatures_ontstaan.selectie(gevonden, niveau)
         jaren = vacatures_ontstaan.jaren()
         eenheid = vacatures_ontstaan.eenheid()
-        tabel = ontstaantabel(selectie)
+        tabel = vacatures_ontstaan.frame(selectie)
         reeksen = [_reeks(b) for b in selectie]
     except Exception as e:
         return fouten.bronfout("CBS", e)

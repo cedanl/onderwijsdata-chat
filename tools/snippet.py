@@ -251,66 +251,25 @@ def _vacatures_laadregels(args: dict) -> list[str]:
 
 def _ontstane_vacatures_laadregels(args: dict) -> list[str]:
     """Dezelfde tabel als get_ontstane_vacatures in de store zet (#1227): CBS 85081NED via de client van
-    onderwijsbronnen, met de eenheid uit de metadata, alle economische activiteiten en de beroepen die de app koos."""
-    niveau, beroep = args.get("niveau", vacatures_ontstaan.SEGMENT), args.get("beroep")
-    if beroep is None:
-        keuze = f"niveau(t) == {_lit(niveau)}"
-    elif len(beroep) == 2 and niveau == vacatures_ontstaan.SEGMENT:
-        keuze = f'code(t) == {_lit(beroep)} or (niveau(t) == "segment" and code(t)[:2] == {_lit(beroep)})'
-    else:
-        keuze = f"code(t) == {_lit(beroep)}"
+    onderwijsbronnen, met dezelfde pakketfuncties als de app (#1682): de eenheid uit de metadata, alle economische
+    activiteiten en de beroepen die de app koos (het niveau, en de BRC-code van het beroep)."""
+    niveau = args.get("niveau", vacatures_ontstaan.SEGMENT)
+    beroep = f", beroep={_lit(args['beroep'])}" if args.get("beroep") is not None else ""
     return [
-        "import re",
-        "",
         "import pandas as pd",
-        "from onderwijsbronnen.cbs import client",
+        "from onderwijsbronnen.cbs import client, ontstane_tabel, ontstane_vacatures",
         "",
         f"# CBS {vacatures_ontstaan.DATASET} {_lit(vacatures_ontstaan.TITEL)} ({vacatures_ontstaan.LICENTIE}), "
         f"{vacatures_ontstaan.STATLINE_URL}",
         f"dataset = {_lit(vacatures_ontstaan.DATASET)}",
-        "# De eenheid uit de metadata van de tabel: x 1 000 is een aantal in duizendtallen.",
-        "eenheid = next(",
-        f'    str(p.get("Unit") or "").strip() for p in client.properties(dataset) if str(p.get("Key") or "").strip() == {_lit(vacatures_ontstaan.MEETWAARDE)}',
+        "# De eenheid uit de metadata van de tabel (x 1 000 is een aantal in duizendtallen), alle economische activiteiten.",
+        "tabel = ontstane_tabel(",
+        "    client.properties(dataset),",
+        f"    client.dimension(dataset, {_lit(vacatures_ontstaan.BEROEP)}),",
+        f"    client.get(dataset, {_lit(vacatures_ontstaan.PERIODEN)}),",
+        f'    client.data(dataset, **{{"$filter": {_lit(vacatures_ontstaan.FILTER)}}}),',
         ")",
-        f'factor = {vacatures_ontstaan.EENHEDEN!r}[re.sub(r"\\s+", "", eenheid).lower()]',
-        "jaren = [",
-        '    (str(r["Key"]).strip(), str(r["Title"]).strip(), "voorlopig" in str(r.get("Status") or "").lower())',
-        '    for r in client.get(dataset, "Perioden")',
-        "]",
-        "waarde = {",
-        f'    (r["Beroepenindeling"], r["Perioden"]): float(r[{_lit(vacatures_ontstaan.MEETWAARDE)}])',
-        f'    for r in client.data(dataset, **{{"$filter": {_lit(vacatures_ontstaan.FILTER)}}})',
-        f"    if r.get({_lit(vacatures_ontstaan.MEETWAARDE)}) is not None and r.get({_lit(vacatures_ontstaan.SBI)}) == {_lit(vacatures_ontstaan.SBI_TOTAAL)}",
-        "}",
-        'titels = client.dimension(dataset, "Beroepenindeling")',
-        "",
-        "",
-        "def code(titel):",
-        "    # BRC 2014: twee cijfers is een beroepsklasse, drie een beroepssegment; zonder code het totaal.",
-        '    gevonden = re.match(r"^(\\d{2,3})\\s+(.+)$", titel)',
-        '    return gevonden[1] if gevonden else ""',
-        "",
-        "",
-        "def niveau(titel):",
-        '    return "totaal" if not code(titel) else "klasse" if len(code(titel)) == 2 else "segment"',
-        "",
-        "",
-        'klassen = {code(t): t for t in titels.values() if niveau(t) == "klasse"}',
-        f'gekozen = [k for k, t in titels.items() if niveau(t) == "totaal" or {keuze}]',
-        "rijen = [",
-        "    {",
-        '        "BEROEP": titels[k],',
-        '        "NIVEAU": niveau(titels[k]),',
-        '        "KLASSE": klassen.get(code(titels[k])[:2]) if niveau(titels[k]) == "segment" else None,',
-        '        "Perioden": jaar,',
-        '        "Periodestatus": "Voorlopig" if voorlopig else "Definitief",',
-        '        "ONTSTANE_VACATURES": None if (cel := waarde.get((k, sleutel))) is None else round(cel * factor),',
-        "    }",
-        "    for k in gekozen",
-        "    for sleutel, jaar, voorlopig in jaren",
-        "]",
-        "df = pd.DataFrame(rijen)",
-        'df["ONTSTANE_VACATURES"] = df["ONTSTANE_VACATURES"].astype("Int64")',
+        f"df = ontstane_vacatures(tabel, {_lit(niveau)}{beroep})",
     ]
 
 
