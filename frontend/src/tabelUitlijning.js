@@ -6,7 +6,7 @@
 
 // Een getal zoals het model het schrijft: 1.234, 12,5, 12,5%, -3, +4,2 %, € 1.200. Leeg, "-", "–" en "—" betekenen
 // "geen waarde" en tellen niet mee.
-const GETAL = /^[+\-−]?(?:€\s?)?\d+(?:[.\s ]\d{3})*(?:,\d+)?(?:\.\d+)?\s?%?$/
+const GETAL = /^[+\-−]?(?:€\s?)?\d+(?:[.\s\u00A0]\d{3})*(?:,\d+)?(?:\.\d+)?\s?%?$/
 const LEEG = /^(?:[-–—]|n\.?v\.?t\.?|\.)?$/i
 // Een kolom met alleen jaartallen (2023, 2024) is een labelkolom, geen kolom met getallen: die blijft links.
 const JAARTAL = /^(?:19|20)\d{2}$/
