@@ -219,7 +219,7 @@ _DIMENSIES = {
 def vastgelegd(vraag: str, settings: dict | None, vorige: Gespreksafbakening | None = None) -> frozenset[str]:
     """De dimensies die de vraag of het profiel van de gebruiker al vastlegt: een deel van `_DIMENSIES`.
 
-    De sector zoals de telprofielen hem lezen (`bepaald.sector`: de vraag, een genoemde instelling of het profiel), de
+    De sector zoals de telprofielen hem lezen (`bepaald.lees`: de vraag, een genoemde instelling of het profiel), de
     instelling als de vraag er een uit het register noemt of het profiel er een heeft, het schooljaar als de vraag een
     jaar noemt. In een gesprek ook wat het vorige antwoord met data vastlegde (`vorige`, #1353): zijn onderwijs, zijn
     instelling en zijn schooljaren of gekozen periode. Het register laadt over het netwerk: roep dit niet op de event

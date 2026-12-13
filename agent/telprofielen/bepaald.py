@@ -3,6 +3,10 @@
 Elke functie hier is een `bepaald` van de motor (motor.py): `None` als de dimensie nog open staat, anders het label van
 de optie die de vraag al kiest, of "" als de vraag of het profiel haar vastlegt zonder dat een optie het is (een jaar,
 een instelling). Zo komt in het formulier alleen wat de gebruiker nog niet zei, en nooit iets dat het profiel al weet.
+
+Wat de vraag, het profiel en het vorige antwoord over het onderwijs en de instelling zeggen, en welke van de drie voor
+gaat, leest `lees(ctx)` (een `Lezing`); de profielen, agent/formulierroute.py en `modelformulier.vastgelegd` lezen het
+daar, niet elk zelf.
 """
 
 from __future__ import annotations
