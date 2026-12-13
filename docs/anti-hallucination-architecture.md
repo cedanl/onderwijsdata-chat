@@ -18,7 +18,7 @@ laatste kolom zegt wie beslist: **code** (deterministisch) of **model**.
 | # | Stap | Waar | Beslist |
 |---|---|---|---|
 | 1 | Vast antwoord vooraf: de betekenis van -1, een vo-school, een po/so/vo-vraag zonder ho-context. Geen kaart en geen model. | `_vast_vooraf` | code |
-| 2 | Open slot (plaats, instelling, maat, fase van de instroom): een vaste verduidelijkingskaart, hooguit `_MAX_CLARIFY_RONDES` keer. | `scopevraag`, `_vaste_verduidelijking` | code |
+| 2 | Open slot (plaats, instelling, maat, fase van de instroom): een vaste verduidelijkingskaart, hooguit `MAX_RONDES` keer (`verduidelijkstaat`). | `scopevraag`, `_vaste_verduidelijking` | code |
 | 3 | Context opbouwen: gesprek inkorten, systeemprompt, eerdere antwoorden (na heropenen alleen die met een rij in `beurtbewijs`) en vragen van de gebruiker als bewijs voor de getalcontrole. | `trim`, `build_system`, `_beurtcontext`, `eerdere_antwoorden` | code |
 | 4 | Toolloop: het model kiest een tool en formuleert; de tools halen data op, selecteren en rekenen (laag 1 en 2 hieronder). Elke toolstap gaat naar de redeneerkaart. | `tool_loop`, `tools/` | model kiest, code voert uit |
 | 5 | Antwoordcontroles na elke modelronde (laag 3). Een gevonden probleem trekt het antwoord in en geeft het model één correctieronde; blijft een hard probleem staan, dan houdt de loop het antwoord in. | `antwoordcontrole` (`check`, `agent/controles.py`), `tool_loop` | code |

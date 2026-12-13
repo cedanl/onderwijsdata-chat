@@ -9,7 +9,16 @@ from typing import TypeGuard
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
-from agent import beurtbewijs, formulier, plankaart, rapportselectie, rapportvorm, recepten, verschilverklaring
+from agent import (
+    beurtbewijs,
+    formulier,
+    plankaart,
+    rapportselectie,
+    rapportvorm,
+    recepten,
+    verduidelijkstaat,
+    verschilverklaring,
+)
 from agent import run as agent_run
 from agent.history import afgebroken_beurt, trim, zonder_vaste_blokken
 from agent.onder_antwoord import is_verschilverklaring
@@ -206,7 +215,7 @@ async def _process_message(content: str, session: dict, emit, model: str | None,
     try:
         response_text = await agent_run(messages, session, emit, stop_event, model=model)
     except Exception as e:
-        session.pop(plankaart.BEVESTIGD, None)
+        verduidelijkstaat.vergeet_bevestigd_plan(session)
         # Zonder Geavanceerd kiest de gebruiker geen model (#1269), dus stelt de melding dat ook niet voor.
         ander_model = bool(session.get("modelkeuze")) and ander_model_te_kiezen(session.get("username"))
         await emit(error_event(e, ander_model=ander_model, actie=_actie.get()))
@@ -216,7 +225,7 @@ async def _process_message(content: str, session: dict, emit, model: str | None,
         return
 
     # Een bevestigd plan geldt voor de beurt die het uitvoert, niet voor een volgende kaart of vraag (#1268).
-    session.pop(plankaart.BEVESTIGD, None)
+    verduidelijkstaat.vergeet_bevestigd_plan(session)
     clarified = session.pop("_clarified", False)
     aborted = stop_event.is_set()
     if aborted:
@@ -584,14 +593,10 @@ async def _handle_message(msg: dict, session: dict, emit, current_task: asyncio.
     await _ververs_modelkeuze(session)
     await _ververs_plankaart(session, msg)
     # Een nieuwe vraag: een plan of formulier dat nog openstond, is voorbij (#1268, #1306).
-    session.pop(plankaart.OPEN, None)
-    session.pop(plankaart.BEVESTIGD, None)
-    session.pop(formulier.OPEN, None)
+    verduidelijkstaat.sluit_open(session)
     model = _model(session)
     session["current_model"] = model
-    session["clarify_rondes"] = 0
-    session["clarify_keuzes"] = []
-    session["clarify_code_opties"] = []
+    verduidelijkstaat.reset_clarify(session)
     if content in TAG_STARTERS:
         tags = TAG_STARTERS[content]
         label = content.removeprefix("Verken ")
@@ -615,11 +620,10 @@ async def _handle_clarification(
         return current_task
     model = session.get("current_model")
     await _ververs_plankaart(session, msg)
-    session.pop(plankaart.OPEN, None)
-    session.pop(formulier.OPEN, None)
-    session["clarify_rondes"] = session.get("clarify_rondes", 0) + 1
+    verduidelijkstaat.sluit_plan(session)
+    verduidelijkstaat.sluit_formulier(session)
     # Afbakening voor de controle na het antwoord, niet alleen tekst in het gesprek (#246).
-    session.setdefault("clarify_keuzes", []).append(choice)
+    verduidelijkstaat.kies(session, choice)
     return asyncio.create_task(_in_een_runplaats(lambda: _process_message(choice, session, emit, model), emit))
 
 
@@ -637,7 +641,7 @@ async def _handle_formulier(msg: dict, session: dict, emit, current_task: asynci
         # Code zet zo'n formulier niet (#1305): een bug, dus onder een fout-ID in het log, maar voor de gebruiker is het
         # formulier verlopen. Zo sluit geen uitzondering de verbinding, en wist een `na` buiten het gesprek niets.
         log_interne_fout(ValueError("open formulier klopt niet"), "formulier in de sessie")
-        session.pop(formulier.OPEN, None)
+        verduidelijkstaat.sluit_formulier(session)
         open_form = None
     if not open_form or msg.get("id") != open_form["id"]:
         # `formulier_verlopen`: de frontend haalt dan "Wijzig" weg, zonder op de tekst te vergelijken.
@@ -654,13 +658,12 @@ async def _handle_formulier(msg: dict, session: dict, emit, current_task: asynci
         return current_task
     model = session.get("current_model")
     await _ververs_plankaart(session, msg)
-    session.pop(plankaart.OPEN, None)
+    verduidelijkstaat.sluit_plan(session)
     del session["messages"][open_form["na"] :]
-    session["clarify_rondes"] = open_form["rondes"] + 1
-    # Elke keuze los, voor de controle na het antwoord (#246) en de zoekpoort (#968), niet de hele beurt.
-    session["clarify_keuzes"] = [*open_form["keuzes"], *(w for a in antwoorden for w in a.waarden)]
-    logger.info("FORMULIER  vragen=%d  wijzig=%s", len(antwoorden), open_form.get("beantwoord", False))
-    open_form["beantwoord"] = True
+    # De rondes en de keuzes van het formulier plus dit antwoord; elke keuze los, voor de controle na het antwoord
+    # (#246) en de zoekpoort (#968).
+    wijzig = verduidelijkstaat.beantwoord_formulier(session, open_form, antwoorden)
+    logger.info("FORMULIER  vragen=%d  wijzig=%s", len(antwoorden), wijzig)
     return asyncio.create_task(_in_een_runplaats(lambda: _process_message(content, session, emit, model), emit))
 
 
@@ -698,13 +701,12 @@ async def _handle_plan_bevestigen(
         return current_task
     await _ververs_plankaart(session, msg)
     if not session.get(plankaart.AAN):
-        session.pop(plankaart.OPEN, None)
+        verduidelijkstaat.sluit_plan(session)
         await emit({"type": "error", "message": PLAN_ZONDER_GEAVANCEERD, "modelafhankelijk": False})
         return current_task
     if not await _binnen_limiet(session, emit):
         return current_task
-    session.pop(plankaart.OPEN, None)
-    session[plankaart.BEVESTIGD] = plan
+    verduidelijkstaat.bevestig_plan(session, plan)
     _zet_planresultaat(session, plan, plankaart.bevestigd_melding(plan["stappen"]))
     logger.info("PLANKAART bevestigd  bronnen=%d", len(plan["stappen"]))
     model = session.get("current_model")
@@ -719,7 +721,7 @@ async def _handle_plan_aanpassen(
     """ "Pas aan" op de plankaart (#1268): het plan vervalt, er loopt niets. De frontend zet de vraag en de plankeuzes in
     het invoerveld; het model hoort bij de volgende vraag dat er niets geladen is."""
     if plan := _open_plan(msg, session):
-        session.pop(plankaart.OPEN, None)
+        verduidelijkstaat.sluit_plan(session)
         _zet_planresultaat(session, plan, plankaart.AANGEPAST_MELDING)
         logger.info("PLANKAART aanpassen  bronnen=%d", len(plan["stappen"]))
     return current_task

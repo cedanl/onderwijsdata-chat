@@ -18,15 +18,18 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import TypeGuard
 
+from . import verduidelijkstaat
+
 # Hoogstens zoveel vragen in één formulier, uit code en van het model (besluit 7 in #1304).
 MAX_VRAGEN = 4
 # Hoogstens zoveel formulieren voor één vraag, uit code of van het model (#1304, besluit 4); daarna gaat het model door
-# met aannames, die het onder "Uitgangspunt" noemt.
-MAX_RONDES = 1
+# met aannames, die het onder "Uitgangspunt" noemt. De sessiestaat staat in agent/verduidelijkstaat.py.
+MAX_RONDES = verduidelijkstaat.MAX_RONDES
 # Een vrij antwoord is een korte afbakening, geen nieuwe vraag.
 MAX_ANDERS = 300
 # Het open formulier in de sessie: wat de server bij `clarification_form` verwacht, en waarmee "Wijzig" terugzet.
-OPEN = "clarify_formulier"
+# Alleen agent/verduidelijkstaat.py schrijft het.
+OPEN = verduidelijkstaat.FORMULIER_OPEN
 
 # De korte naam van een vraag, in het ingeklapte formulier en in de tekst die het gesprek in gaat.
 _KOPPEN = {
@@ -171,9 +174,9 @@ def _vraag_klopt(v: object) -> bool:
 
 
 def klopt_open(open_form: object, berichten: object) -> bool:
-    """Heeft het open formulier in de sessie de vorm die `_open_formulier` (agent/run.py) zet, en valt `na` binnen het
-    gesprek? Code zet geen ander formulier; dit vangt een bug af vóór `toets` en de route erop leunen (#1305). Een `na`
-    buiten het gesprek wiste anders de verkeerde beurten (None of -1), of liet het formulier weg uit de vraag."""
+    """Heeft het open formulier in de sessie de vorm die `open_formulier` (agent/verduidelijkstaat.py) zet, en valt `na`
+    binnen het gesprek? Code zet geen ander formulier; dit vangt een bug af vóór `toets` en de route erop leunen (#1305).
+    Een `na` buiten het gesprek wiste anders de verkeerde beurten (None of -1), of liet het formulier weg uit de vraag."""
     if not isinstance(open_form, dict) or not isinstance(berichten, list):
         return False
     id_, na, vragen, keuzes = (open_form.get(k) for k in ("id", "na", "vragen", "keuzes"))
