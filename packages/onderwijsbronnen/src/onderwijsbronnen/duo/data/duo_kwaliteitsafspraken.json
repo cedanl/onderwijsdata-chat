@@ -20,7 +20,7 @@
       "Wat is het vsv-percentage van ROC Midden Nederland per leerweg volgens de kwaliteitsafspraken?",
       "Hoeveel practoraten heeft ROC Midden Nederland?"
     ],
-    "tags": ["kwaliteitsafspraken", "kwaliteitsagenda", "vsv", "voortijdig schoolverlaten", "studiesucces", "doorstroom hbo", "startersresultaat", "arbeidsmarktrendement", "werk verwant", "practoraten", "mbo", "duo"],
+    "tags": ["kwaliteitsafspraken", "kwaliteitsagenda", "vsv", "voortijdig schoolverlaten", "studiesucces", "hbo-studiesucces", "startersresultaat", "arbeidsmarktrendement", "werk verwant", "practoraten", "mbo", "duo"],
     "combineerbaar_met": ["DUO adressen van mbo-instellingen (via instellingscode)", "RIO erkenningen (via instellingscode)"],
     "niet_geschikt_voor": [
       "Vergelijking met het vsv-cijfer van CBS (85368NED, 71291ned-71294ned): andere definitie en populatie",
