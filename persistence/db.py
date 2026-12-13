@@ -15,9 +15,22 @@ from typing import Any
 
 from core.pseudoniem import VERSIE, pseudoniem
 
-# De sleutel van `tokengebruik` staat in core/pseudoniem.py, naast het boeken (core/tokenbudget.py); hier opnieuw
-# uitgevoerd, zodat de persistence-laag hem als `db.tokengebruik_sleutel` kent, naast `oidc_sleutel` en de andere.
+# De sleutel van `tokengebruik` komt uit core/pseudoniem.py, dezelfde als bij het boeken (core/tokenbudget.py); hier
+# opnieuw uitgevoerd, zodat de persistence-laag hem als `db.tokengebruik_sleutel` kent, naast `oidc_sleutel` e.d.
 from core.pseudoniem import tokengebruik_sleutel as tokengebruik_sleutel
+
+# De pseudoniemdomeinen en de vaste termijnen staan in het tabelregister (persistence/gebruikersgegevens.py); de
+# termijnen hier opnieuw uitgevoerd, zodat `db.TOKENGEBRUIK_DAGEN` e.d. blijven bestaan.
+from persistence.gebruikersgegevens import (
+    GEAVANCEERD_PSEUDONIEM_DOMEIN,
+    HERLAADVLAG_PSEUDONIEM_DOMEIN,
+    OIDC_PSEUDONIEM_DOMEIN,
+    WACHTEND_RECEPT_PSEUDONIEM_DOMEIN,
+)
+from persistence.gebruikersgegevens import HERLAADVLAG_DAGEN as HERLAADVLAG_DAGEN
+from persistence.gebruikersgegevens import INTERNE_FOUTEN_DAGEN as INTERNE_FOUTEN_DAGEN
+from persistence.gebruikersgegevens import TOKENGEBRUIK_DAGEN as TOKENGEBRUIK_DAGEN
+from persistence.gebruikersgegevens import WACHTENDE_RECEPTEN_DAGEN as WACHTENDE_RECEPTEN_DAGEN
 
 logger = logging.getLogger(__name__)
 
@@ -637,7 +650,6 @@ _HERLAADVLAGGEN_TABLE = """
     )
 """
 _HERLAADVLAGGEN_INDEX = "CREATE INDEX IF NOT EXISTS idx_herlaadvlag_gewijzigd ON herlaadvlaggen(gewijzigd)"
-HERLAADVLAG_DAGEN = 30
 
 # De wachtende recepten (agent/recepten.py, #472, #1314): het recept van een datakey die een beurt net maakte, tot het
 # gesprek is opgeslagen; pas dan kent de server het gesprek-id en gaat het recept naar `data_recipes`. Stond per proces
@@ -657,7 +669,6 @@ _WACHTENDE_RECEPTEN_TABLE = """
     )
 """
 _WACHTENDE_RECEPTEN_INDEX = "CREATE INDEX IF NOT EXISTS idx_wachtend_recept_gewijzigd ON wachtende_recepten(gewijzigd)"
-WACHTENDE_RECEPTEN_DAGEN = 30
 
 
 # Tellers van de limieten (core/rate_limit.py), gedeeld door alle pods (#984). Eén rij per meegetelde poging; `verloopt`
@@ -684,7 +695,6 @@ _TOKENGEBRUIK_TABLE = """
         PRIMARY KEY (sleutel, dag)
     )
 """
-TOKENGEBRUIK_DAGEN = 62
 
 # Een interne fout onder haar fout-ID (#1305, core/errors.py): het log van een pod is weg na een uitrol of herstart, en
 # dan was een gemelde fout niet meer na te gaan. Geen accountnaam, vraag, antwoord of fouttekst: het type met lengte en
@@ -700,7 +710,6 @@ _INTERNE_FOUTEN_TABLE = """
         versie  TEXT   NOT NULL
     )
 """
-INTERNE_FOUTEN_DAGEN = 30
 
 
 _CONVERSATIONS_TABLE = """
@@ -904,10 +913,6 @@ def is_token_revoked(token_hash: str, user_hash: str, start: int) -> bool:
     return row is not None
 
 
-# Het domein van het pseudoniem in `oidc_gebruikers` (core/pseudoniem.py): een andere sleutel dan in `tokengebruik`.
-OIDC_PSEUDONIEM_DOMEIN = "oidc_gebruiker"
-
-
 def oidc_sleutel(gebruiker: str) -> str:
     """De sleutel van `gebruiker` in `oidc_gebruikers`: een pseudoniem van de accountnaam, niet de naam zelf (#984).
 
@@ -968,10 +973,6 @@ def oidc_gebruiker_vergeet(sleutel: str) -> None:
         conn.commit()
 
 
-# Het domein van het pseudoniem in `geavanceerd` (#1269): een andere sleutel dan in `oidc_gebruikers` en `tokengebruik`.
-GEAVANCEERD_PSEUDONIEM_DOMEIN = "geavanceerd"
-
-
 def geavanceerd_sleutel(gebruiker: str) -> str:
     """De sleutel van `gebruiker` in `geavanceerd`; één afleiding voor de route, de login, de export en het verwijderen."""
     return pseudoniem(GEAVANCEERD_PSEUDONIEM_DOMEIN, gebruiker)
@@ -1010,10 +1011,6 @@ def geavanceerd_zet_als_nieuw(sleutel: str, aan: bool, nu: float) -> bool:
         nieuw = cursor.rowcount == 1
         conn.commit()
     return nieuw
-
-
-# Het domein van het pseudoniem in `herlaadvlaggen` (#1313): een andere sleutel dan in de andere tabellen.
-HERLAADVLAG_PSEUDONIEM_DOMEIN = "herlaadvlag"
 
 
 def herlaadvlag_sleutel(gebruiker: str) -> str:
@@ -1079,8 +1076,6 @@ def herlaadvlag_leeg() -> None:
         conn.commit()
 
 
-# Het domein van het pseudoniem in `wachtende_recepten` (#1314): een andere sleutel dan in de andere tabellen.
-WACHTEND_RECEPT_PSEUDONIEM_DOMEIN = "wachtend_recept"
 # Het merkteken van een recept dat een controlestap maakte (`CONTROLESTAP` in agent/recepten.py, #1275).
 _CONTROLESTAP = "controlestap"
 
