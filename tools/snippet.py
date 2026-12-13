@@ -20,6 +20,7 @@ import ast
 import json
 import textwrap
 
+from onderwijsbronnen import unl
 from onderwijsbronnen.cbs import vacatures_openstaand
 
 from core.config import RIO_PAGE_SIZE
@@ -39,7 +40,6 @@ from . import (
     scriptcontrole,
     store,
     studiekeuze,
-    wo_personeel,
 )
 from .bron_ids import cbs_tabel_id
 from .canoniek import parse_filter_key
@@ -333,61 +333,47 @@ def _roa_laadregels(args: dict) -> list[str]:
     return regels
 
 
-def _wopi_jaarfilter(args: dict) -> list[str]:
-    """Eén jaar, of de reeks vanaf de breuk in de reeks: met GEZO vanaf 2006, vast/tijdelijk vanaf 2003 (#936)."""
+def _wopi_selectie(args: dict, naam: str) -> list[str]:
+    """De records van de keuze van de app: één jaar, of de reeks vanaf de breuk in de reeks (`unl.reeks_vanaf`: met GEZO
+    vanaf 2006, vast/tijdelijk vanaf 2003, #936), en de BRIN (of landelijk)."""
     if not args.get("reeks"):
-        return [f'df = df[df["jaar"] == {args["jaar"]!r}]']
-    grenzen = [wo_personeel.GEZO_VANAF] * (args["gezo"] == "incl")
-    grenzen += [wo_personeel.AANSTELLING_VANAF] * (args["uitsplitsing"] == "vast_tijdelijk")
-    return [f'df = df[df["jaar"] >= {max(grenzen)}]  # de reeks begint na de breuk'] if grenzen else []
+        regels = [f'{naam} = {naam}[{naam}["jaar"] == {args["jaar"]!r}]']
+    elif (vanaf := unl.reeks_vanaf(args["gezo"], args["uitsplitsing"])) is not None:
+        regels = [f'{naam} = {naam}[{naam}["jaar"] >= {vanaf}]  # de reeks begint na de breuk']
+    else:
+        regels = []
+    if args["instelling"] != "landelijk":
+        regels.append(f'{naam} = {naam}[{naam}["brin"] == {_lit(args["instelling"])}]')
+    return regels
 
 
 def _wopi_laadregels(args: dict) -> list[str]:
-    """Dezelfde stappen als `wo_personeel.reken` en `wo_personeel.tabel` (#936, #956), op `unl.load`, met de laadaanroep
-    van de tabel in de store: de BRIN (of landelijk) en één jaar of de reeks."""
-    maat, tabel = ("fte", "functie") if args["eenheid"] == "fte" else ("personen", "personen")
+    """Dezelfde tabel als get_wo_personeel in de store zet (#936, #956): de records van `unl.load` met de selectie uit
+    de laadaanroep (de BRIN, of landelijk, en één jaar of de reeks), en dezelfde pakketfunctie als `wo_personeel.reken`
+    (#1682)."""
+    tabel = "functie" if args["eenheid"] == "fte" else "personen"
+    maat = unl.TABELLEN[tabel].maat
     gezo, uitsplitsing = _lit(args["gezo"]), args["uitsplitsing"]
-    selectie = _wopi_jaarfilter(args)
-    if args["instelling"] != "landelijk":
-        selectie.append(f'df = df[df["brin"] == {_lit(args["instelling"])}]')
     regels = [
         "import pandas as pd",
         "from onderwijsbronnen import unl",
         "",
         "# Totalen zijn sommen over de records van de draaitabellen, nooit over een rij 'Totaal'.",
         f"df = unl.load({_lit(tabel)}, gezo={gezo})",
-        *selectie,
-        f'uit = df.groupby("jaar")[{_lit(maat)}].sum().rename("totaal").to_frame()',
+        *_wopi_selectie(args, "df"),
     ]
-    if uitsplitsing == "wp_obp":
+    vrouwen = ""
+    if uitsplitsing == "geslacht":
         regels += [
-            'groep = df["functie"].eq("OBP").map({True: "obp", False: "wetenschappelijk_personeel"})',
-            f'uit = uit.join(df.groupby(["jaar", groep])[{_lit(maat)}].sum().unstack(fill_value=0))',
+            "# De vrouwen komen uit een eigen tabel van dezelfde variant.",
+            f'vrouwen = unl.load({_lit(tabel)}, gezo={gezo}, geslacht="vrouwen")',
+            *_wopi_selectie(args, "vrouwen"),
         ]
-    elif kolom := wo_personeel.KOLOM.get(uitsplitsing):
-        regels.append(f'uit = uit.join(df.groupby(["jaar", {_lit(kolom)}])[{_lit(maat)}].sum().unstack(fill_value=0))')
-    elif uitsplitsing == "geslacht":
-        regels += [
-            "# Het totaal staat al in `uit`; de vrouwen komen uit een eigen tabel van dezelfde variant.",
-            f'df = unl.load({_lit(tabel)}, gezo={gezo}, geslacht="vrouwen")',
-            *selectie,
-            f'uit["vrouwen"] = df.groupby("jaar")[{_lit(maat)}].sum()',
-            'uit["vrouwen"] = uit["vrouwen"].fillna(0)',
-            'uit["aandeel_vrouwen_procent"] = (100 * uit["vrouwen"] / uit["totaal"]).round(1)',
-        ]
-    afronden = "round(2)" if maat == "fte" else "astype(int)"
+        vrouwen = ", vrouwen=vrouwen"
     regels += [
-        "df = uit.fillna(0).reset_index()",
-        'waarden = [k for k in df.columns if k not in ("jaar", "aandeel_vrouwen_procent")]',
-        f"df[waarden] = df[waarden].{afronden}",
+        f"df = unl.personeel_per_jaar(df, {_lit(maat)}, {_lit(uitsplitsing)}{vrouwen})",
+        "# De selectie als kolommen, zoals de app de tabel bewaart en exporteert.",
     ]
-    if uitsplitsing == "vast_tijdelijk":
-        regels += [
-            "# Het aandeel tijdelijk is berekend over vast plus tijdelijk, zonder de restpost 'onbekend'.",
-            'bekend = df.get("vast", 0) + df.get("tijdelijk", 0)',
-            'df["aandeel_tijdelijk_procent"] = (100 * df.get("tijdelijk", 0) / bekend).round(1)',
-        ]
-    regels.append("# De selectie als kolommen, zoals de app de tabel bewaart en exporteert.")
     return regels + [
         f"df.insert({plek}, {_lit(kolom)}, {_lit(args[kolom])})"
         for plek, kolom in enumerate(("instelling", "eenheid", "gezo"))
