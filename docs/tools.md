@@ -1124,7 +1124,7 @@ hbo/wo-onderdeel van DUO; niet per instelling.
   de instroom van schoolverlaters tot 2030. Naast `aantal` en `typering` staan daar de percentages van de bron:
   `perc_werkgelegenheid_tot_2030` (kolom `totaal6jrperc`) en `perc_werkgelegenheid_per_jaar` (kolom
   `gemjaarlijksperc`); `eenheden` noemt hun eenheid ("% van de werkgelegenheid tot 2030", "… per jaar"). Per regio
-  heeft ROA vaak alleen die percentages en de typering, geen aantallen: voor `Mbo4 - handel, ondernemerschap, transport
+  heeft ROA voor deze onderwerpen alleen die percentages en de typering, geen aantallen: voor `Mbo4 - handel, ondernemerschap, transport
   en logistiek` in Rijnmond een uitbreidingsvraag van 1%, een vervangingsvraag van 14% en een instroom van 34% van de
   werkgelegenheid tot 2030.
 - **Met een regio** ook `regiotype` en per onderdeel `herkomst`. Heeft ROA voor die regio geen cijfers voor een
