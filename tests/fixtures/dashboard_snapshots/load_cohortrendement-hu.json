@@ -1,0 +1,13 @@
+{
+ "'bronnen'": [],
+ "'geen_rendement'": "Voor hbo en wo staat hier geen rendement. DUO publiceert voor het hoger onderwijs geen cohorten: alleen eerstejaars per jaar en diploma's per diplomajaar, en die zijn niet op elkaar te delen. De diploma's tellen ook masters, associate degrees en studenten uit eerdere cohorten; de eerstejaars geen hbo-masters en niemand die eerder in het hoger onderwijs stond. Het rendement per cohort staat landelijk in de CBS-cohorttabellen: vraag het in de chat of zet het in een rapport.",
+ "'gevonden'": true,
+ "'instelling'": "Hogeschool Utrecht",
+ "'perioden'": {
+  "'cohorten'": "schooljaar",
+  "'eerstejaars'": "schooljaar",
+  "'gediplomeerden'": "diplomajaar",
+  "'ingeschrevenen'": "schooljaar"
+ },
+ "'type'": "ho"
+}

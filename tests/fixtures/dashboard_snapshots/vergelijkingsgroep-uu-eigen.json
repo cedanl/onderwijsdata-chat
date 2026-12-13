@@ -1,0 +1,60 @@
+{
+ "'eigen_ingeschrevenen'": {
+  "2021": 36932,
+  "2022": 37676,
+  "2023": 38288,
+  "2024": 37701,
+  "2025": 37099
+ },
+ "'eigen_omvang'": 37099,
+ "'geen_gegevens'": [],
+ "'groep'": "eigen",
+ "'instelling'": "Universiteit Utrecht",
+ "'instellingscode'": "21PD",
+ "'label'": "Eigen eigen groep, 3 andere universiteiten",
+ "'min_peer_omvang'": 0.1,
+ "'min_peers'": 3,
+ "'n_instellingen'": 3,
+ "'n_per_jaar'": {
+  "2021": 3,
+  "2022": 3,
+  "2023": 3,
+  "2024": 3,
+  "2025": 3
+ },
+ "'onbekend'": [
+  "Onbekende Universiteit"
+ ],
+ "'peergemiddelde'": {
+  "2021": 36523.7,
+  "2022": 36821.0,
+  "2023": 37038.0,
+  "2024": 37112.7,
+  "2025": 36348.7
+ },
+ "'peers'": [
+  {
+   "'code'": "25DW",
+   "'naam'": "Hogeschool Utrecht",
+   "'omvang'": 35064,
+   "'reden'": "gekozen door de gebruiker"
+  },
+  {
+   "'code'": "21PK",
+   "'naam'": "Universiteit van Amsterdam",
+   "'omvang'": 43242,
+   "'reden'": "gekozen door de gebruiker"
+  },
+  {
+   "'code'": "21PL",
+   "'naam'": "Vrije Universiteit Amsterdam",
+   "'omvang'": 30740,
+   "'reden'": "gekozen door de gebruiker"
+  }
+ ],
+ "'regio'": "eigen groep",
+ "'regio_trede'": "eigen",
+ "'soort'": "wo",
+ "'te_weinig_peers'": null,
+ "'terugval'": null
+}

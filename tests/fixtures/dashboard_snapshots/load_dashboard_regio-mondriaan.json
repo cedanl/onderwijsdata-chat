@@ -1,0 +1,466 @@
+{
+ "'arbeidsmarkt_prognose'": {
+  "'Mbo2'": {
+   "'ITA toekomstige arbeidsmarktsituatie in 2030'": "matig",
+   "'verwachte baanopeningen tot 2030'": 103900,
+   "'verwachte instroom van schoolverlaters tot 2030'": 130800
+  },
+  "'Mbo3'": {
+   "'ITA toekomstige arbeidsmarktsituatie in 2030'": "matig",
+   "'verwachte baanopeningen tot 2030'": 141300,
+   "'verwachte instroom van schoolverlaters tot 2030'": 168300
+  },
+  "'Mbo4'": {
+   "'ITA toekomstige arbeidsmarktsituatie in 2030'": "redelijk",
+   "'verwachte baanopeningen tot 2030'": 335200,
+   "'verwachte instroom van schoolverlaters tot 2030'": 358700
+  }
+ },
+ "'arbeidsmarkt_roa'": {
+  "'Mbo2'": {
+   "'buiten de vakrichting'": 50,
+   "'vast dienstverband'": 78,
+   "'werkloosheid'": 5
+  },
+  "'Mbo3'": {
+   "'buiten de vakrichting'": 37,
+   "'vast dienstverband'": 84,
+   "'werkloosheid'": 2
+  },
+  "'Mbo4'": {
+   "'buiten de vakrichting'": 34,
+   "'vast dienstverband'": 80,
+   "'werkloosheid'": 3
+  }
+ },
+ "'arbeidsmarktregio'": "Haaglanden",
+ "'benchmark'": {
+  "'eerstejaars'": {
+   "2021": 5917.5,
+   "2022": 5877.5,
+   "2023": 6118.0,
+   "2024": 6567.0,
+   "2025": 6633.5
+  },
+  "'gediplomeerden'": {
+   "2021": 5416.0,
+   "2022": 5284.0,
+   "2023": 5346.5,
+   "2024": 5272.0,
+   "2025": 5408.5
+  },
+  "'ingeschrevenen'": {
+   "2021": 14257.0,
+   "2022": 13899.3,
+   "2023": 13676.3,
+   "2024": 13942.3,
+   "2025": 14081.0
+  },
+  "'label'": "Provincie Zuid-Holland, 3 andere mbo-instellingen — te weinig mbo-instellingen in arbeidsmarktregio Haaglanden (0 andere)",
+  "'n_instellingen'": 3,
+  "'n_per_jaar'": {
+   "'eerstejaars'": {
+    "2021": 2,
+    "2022": 2,
+    "2023": 2,
+    "2024": 2,
+    "2025": 2
+   },
+   "'gediplomeerden'": {
+    "2021": 2,
+    "2022": 2,
+    "2023": 2,
+    "2024": 2,
+    "2025": 2
+   },
+   "'ingeschrevenen'": {
+    "2021": 3,
+    "2022": 3,
+    "2023": 3,
+    "2024": 3,
+    "2025": 3
+   }
+  },
+  "'n_totaal_regio'": {
+   "2021": 3,
+   "2022": 3,
+   "2023": 3,
+   "2024": 3,
+   "2025": 3
+  },
+  "'onderdrukt'": {
+   "'eerstejaars'": {
+    "2021": 237,
+    "2022": 249,
+    "2023": 296,
+    "2024": 332,
+    "2025": 286
+   },
+   "'gediplomeerden'": {
+    "2021": 412,
+    "2022": 455,
+    "2023": 494,
+    "2024": 527,
+    "2025": 491
+   },
+   "'ingeschrevenen'": {
+    "2022": 1,
+    "2023": 1
+   },
+   "'totaal_regio'": {
+    "2022": 1,
+    "2023": 1
+   }
+  },
+  "'peers'": {
+   "'eerstejaars'": {
+    "'Albeda'": {
+     "2021": 6487,
+     "2022": 6639,
+     "2023": 6704,
+     "2024": 6928,
+     "2025": 6843
+    },
+    "'Zadkine'": {
+     "2021": 5348,
+     "2022": 5116,
+     "2023": 5532,
+     "2024": 6206,
+     "2025": 6424
+    }
+   },
+   "'gediplomeerden'": {
+    "'Albeda'": {
+     "2021": 6210,
+     "2022": 6243,
+     "2023": 6345,
+     "2024": 6084,
+     "2025": 6252
+    },
+    "'Zadkine'": {
+     "2021": 4622,
+     "2022": 4325,
+     "2023": 4348,
+     "2024": 4460,
+     "2025": 4565
+    }
+   },
+   "'ingeschrevenen'": {
+    "\"Grafisch Lyceum R'dam\"": {
+     "2021": 3678,
+     "2022": 3545,
+     "2023": 3430,
+     "2024": 3467,
+     "2025": 3411
+    },
+    "'Albeda'": {
+     "2021": 21795,
+     "2022": 21102,
+     "2023": 20737,
+     "2024": 20787,
+     "2025": 20609
+    },
+    "'Zadkine'": {
+     "2021": 17298,
+     "2022": 17051,
+     "2023": 16862,
+     "2024": 17573,
+     "2025": 18223
+    }
+   }
+  },
+  "'populatie'": "mbo-instellingen in provincie Zuid-Holland",
+  "'regio_naam'": "Zuid-Holland",
+  "'regio_type'": "provincie",
+  "'soort'": "mbo",
+  "'te_weinig_peers'": {
+   "'eerstejaars'": "te weinig vergelijkbare instellingen met cijfers",
+   "'gediplomeerden'": "te weinig vergelijkbare instellingen met cijfers"
+  },
+  "'terugval'": "te weinig mbo-instellingen in arbeidsmarktregio Haaglanden (0 andere)",
+  "'totaal_regio'": {
+   "2021": 62788,
+   "2022": 61021,
+   "2023": 59618,
+   "2024": 60294,
+   "2025": 61464
+  }
+ },
+ "'bronnen'": [
+  {
+   "'bestanden'": [
+    {
+     "'last_modified'": "2026-04-08T03:04:43.123456",
+     "'resource'": 0,
+     "'resource_id'": "mbo-studenten-per-instelling-r0"
+    }
+   ],
+   "'bron'": "DUO",
+   "'dataset'": "mbo-studenten-per-instelling",
+   "'editie'": null,
+   "'last_modified'": "2026-04-08T03:04:43.123456",
+   "'opgehaald_op'": "2026-11-05T09:30:00+00:00",
+   "'peildatum'": "1 oktober van het studiejaar",
+   "'peilmoment'": "versie van 08-04-2026",
+   "'titel'": "Mbo-studenten per instelling",
+   "'url'": "https://onderwijsdata.duo.nl/datasets/mbo-studenten-per-instelling",
+   "'voorlopig'": true,
+   "'voorlopig_jaren'": [
+    "2025"
+   ]
+  },
+  {
+   "'bestanden'": [
+    {
+     "'last_modified'": "2026-04-08T03:04:43.123456",
+     "'resource'": 8,
+     "'resource_id'": "instromende-mbo-studenten-r8"
+    },
+    {
+     "'last_modified'": "2026-04-08T03:04:43.123456",
+     "'resource'": 1,
+     "'resource_id'": "instromende-mbo-studenten-r1"
+    },
+    {
+     "'last_modified'": "2026-04-08T03:04:43.123456",
+     "'resource'": 3,
+     "'resource_id'": "instromende-mbo-studenten-r3"
+    },
+    {
+     "'last_modified'": "2026-04-08T03:04:43.123456",
+     "'resource'": 5,
+     "'resource_id'": "instromende-mbo-studenten-r5"
+    },
+    {
+     "'last_modified'": "2026-04-08T03:04:43.123456",
+     "'resource'": 7,
+     "'resource_id'": "instromende-mbo-studenten-r7"
+    },
+    {
+     "'last_modified'": "2026-04-08T03:04:43.123456",
+     "'resource'": 9,
+     "'resource_id'": "instromende-mbo-studenten-r9"
+    }
+   ],
+   "'bron'": "DUO",
+   "'dataset'": "instromende-mbo-studenten",
+   "'editie'": null,
+   "'last_modified'": "2026-04-08T03:04:43.123456",
+   "'opgehaald_op'": "2026-11-05T09:30:00+00:00",
+   "'peildatum'": "1 oktober van het studiejaar",
+   "'peilmoment'": "versie van 08-04-2026",
+   "'titel'": "Instromende mbo-studenten",
+   "'url'": "https://onderwijsdata.duo.nl/datasets/instromende-mbo-studenten",
+   "'voorlopig'": true,
+   "'voorlopig_jaren'": [
+    "2025"
+   ]
+  },
+  {
+   "'bestanden'": [
+    {
+     "'last_modified'": "2026-04-08T03:04:43.123456",
+     "'resource'": 0,
+     "'resource_id'": "gediplomeerde-mbo-studenten-r0"
+    }
+   ],
+   "'bron'": "DUO",
+   "'dataset'": "gediplomeerde-mbo-studenten",
+   "'editie'": null,
+   "'last_modified'": "2026-04-08T03:04:43.123456",
+   "'opgehaald_op'": "2026-11-05T09:30:00+00:00",
+   "'peildatum'": "1 oktober van het studiejaar",
+   "'peilmoment'": "peildatum 1 oktober 2025",
+   "'titel'": "Gediplomeerde mbo-studenten",
+   "'url'": "https://onderwijsdata.duo.nl/datasets/gediplomeerde-mbo-studenten",
+   "'voorlopig'": true,
+   "'voorlopig_jaren'": [
+    "2025"
+   ]
+  },
+  {
+   "'bron'": "ROA",
+   "'dataset'": "ais2030",
+   "'editie'": "2026",
+   "'last_modified'": null,
+   "'opgehaald_op'": "2026-11-05T09:30:00+00:00",
+   "'peildatum'": null,
+   "'peilmoment'": "editie 2026, SIS 2025, versie v20260901",
+   "'sis'": "SIS 2025",
+   "'titel'": "AIS tot 2030",
+   "'url'": "https://doi.org/10.34894/DVQTOG",
+   "'versie'": "v20260901",
+   "'voorlopig'": false,
+   "'voorlopig_jaren'": []
+  },
+  {
+   "'bron'": "CBS",
+   "'dataset'": "83599NED",
+   "'editie'": null,
+   "'last_modified'": null,
+   "'licentie'": "CC BY 4.0",
+   "'opgehaald_op'": "2026-11-05T09:30:00+00:00",
+   "'peildatum'": null,
+   "'peilmoment'": "2026 3e kwartaal; gemiddelde 2025 4e kwartaal t/m 2026 3e kwartaal",
+   "'titel'": "Openstaande vacatures; SBI 2008, regio",
+   "'url'": "https://opendata.cbs.nl/#/CBS/nl/dataset/83599NED/table",
+   "'voorlopig'": true,
+   "'voorlopig_jaren'": [
+    "2025 4e kwartaal",
+    "2026 1e kwartaal",
+    "2026 2e kwartaal",
+    "2026 3e kwartaal"
+   ]
+  }
+ ],
+ "'eerstejaars'": {
+  "2021": 5749,
+  "2022": 5676,
+  "2023": 5831,
+  "2024": 6063,
+  "2025": 6421
+ },
+ "'gediplomeerden'": {
+  "2021": 6129,
+  "2022": 5702,
+  "2023": 5798,
+  "2024": 5547,
+  "2025": 4940
+ },
+ "'gevonden'": true,
+ "'ingeschrevenen'": {
+  "2021": 20017,
+  "2022": 19323,
+  "2023": 18589,
+  "2024": 18467,
+  "2025": 19221
+ },
+ "'ingeschrevenen_per_hoofdgroep'": {
+  "'Afbouw, hout en onderhoud'": 137,
+  "'Bouw en infra'": 446,
+  "'Economie en administratie'": 2402,
+  "'Entree'": 879,
+  "'Handel en ondernemerschap'": 1012,
+  "'Horeca en bakkerij'": 1784,
+  "'Informatie en communicatietechnologie'": 701,
+  "'Mobiliteit en voertuigen'": 852,
+  "'Techniek en procesindustrie'": 1364,
+  "'Toerisme en recreatie'": 394,
+  "'Transport, scheepvaart en logistiek'": 166,
+  "'Uiterlijke verzorging'": 528,
+  "'Veiligheid en sport'": 1210,
+  "'Zorg en welzijn'": 7287
+ },
+ "'ingeschrevenen_per_hoofdgroep_jaar'": 2025,
+ "'instelling'": "ROC Mondriaan",
+ "'kaart_figure_json'": "{\"data\":[{\"colorscale\":[[0,\"#F8FAFC\"],[1,\"#F8FAFC\"]],\"featureidkey\":\"id\",\"geojson\":{\"type\":\"FeatureCollection\",\"features\":[{\"type\":\"Feature\",\"id\":\"PV26\",\"properties\":{\"naam\":\"Utrecht\"},\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[5.042,52.23],[5.043,52.225],[5.042,52.225],[5.036,52.206],[5.022,52.203],[5.039,52.196],[5.033,52.185],[5.047,52.167],[5.079,52.174],[5.125,52.182],[5.193,52.179],[5.217,52.207],[5.225,52.226],[5.266,52.283],[5.307,52.279],[5.321,52.273],[5.357,52.271],[5.404,52.248],[5.397,52.231],[5.394,52.222],[5.41,52.22],[5.44,52.203],[5.44,52.172],[5.47,52.167],[5.49,52.149],[5.512,52.135],[5.498,52.131],[5.489,52.117],[5.485,52.107],[5.487,52.095],[5.46,52.081],[5.484,52.071],[5.523,52.079],[5.538,52.09],[5.532,52.103],[5.544,52.103],[5.551,52.106],[5.555,52.101],[5.563,52.079],[5.558,52.05],[5.571,52.049],[5.587,52.032],[5.588,52.012],[5.592,52.008],[5.614,51.991],[5.627,51.975],[5.627,51.958],[5.625,51.953],[5.606,51.944],[5.562,51.955],[5.541,51.968],[5.511,51.975],[5.487,51.985],[5.473,51.984],[5.443,51.987],[5.419,51.978],[5.383,51.97],[5.349,51.969],[5.334,51.958],[5.271,51.966],[5.247,51.978],[5.23,51.977],[5.206,51.96],[5.19,51.964],[5.181,51.968],[5.174,51.961],[5.163,51.948],[5.155,51.939],[5.149,51.93],[5.117,51.899],[5.115,51.89],[5.088,51.885],[5.082,51.877],[5.056,51.874],[5.064,51.862],[5.06,51.859],[5.053,51.858],[5.047,51.86],[5.044,51.86],[5.027,51.86],[5.028,51.865],[5.022,51.87],[5.024,51.882],[5,51.885],[4.995,51.903],[4.957,51.917],[4.94,51.93],[4.93,51.951],[4.914,51.943],[4.878,51.939],[4.876,51.944],[4.872,51.955],[4.861,51.969],[4.836,51.987],[4.818,52.001],[4.857,52.007],[4.847,52.019],[4.804,52.015],[4.83,52.051],[4.869,52.064],[4.827,52.076],[4.826,52.108],[4.792,52.123],[4.813,52.141],[4.833,52.146],[4.856,52.138],[4.875,52.14],[4.874,52.157],[4.893,52.163],[4.856,52.18],[4.844,52.181],[4.814,52.203],[4.799,52.22],[4.806,52.229],[4.829,52.232],[4.852,52.243],[4.858,52.249],[4.869,52.253],[4.911,52.254],[4.93,52.269],[4.927,52.281],[4.957,52.28],[4.984,52.291],[4.998,52.29],[5.013,52.305],[5.043,52.283],[5.027,52.265],[5.057,52.236],[5.042,52.23]]]}},{\"type\":\"Feature\",\"id\":\"PV27\",\"properties\":{\"naam\":\"Noord-Holland\"},\"geometry\":{\"type\":\"MultiPolygon\",\"coordinates\":[[[[4.682,52.961],[4.663,52.97],[4.667,52.984],[4.693,52.981],[4.682,52.961]]],[[[5.288,52.692],[5.287,52.691],[5.247,52.687],[5.236,52.658],[5.199,52.637],[5.175,52.634],[5.16,52.624],[5.128,52.621],[5.089,52.644],[5.068,52.636],[5.046,52.643],[5.019,52.631],[5.021,52.597],[5.032,52.568],[5.055,52.546],[5.067,52.524],[5.086,52.505],[5.06,52.487],[5.068,52.473],[5.049,52.456],[5.05,52.44],[5.078,52.438],[5.087,52.438],[5.093,52.441],[5.093,52.453],[5.103,52.468],[5.134,52.461],[5.095,52.449],[5.094,52.442],[5.092,52.438],[5.075,52.43],[5.068,52.414],[5.053,52.414],[5.015,52.386],[4.974,52.373],[5.01,52.354],[5.035,52.346],[5.037,52.335],[5.078,52.341],[5.139,52.327],[5.14,52.326],[5.148,52.316],[5.174,52.305],[5.197,52.31],[5.249,52.313],[5.292,52.298],[5.314,52.304],[5.298,52.294],[5.307,52.279],[5.266,52.283],[5.225,52.226],[5.217,52.207],[5.193,52.179],[5.125,52.182],[5.047,52.167],[5.042,52.185],[5.033,52.185],[5.039,52.196],[5.022,52.203],[5.036,52.206],[5.042,52.225],[5.043,52.225],[5.042,52.23],[5.057,52.236],[5.027,52.265],[5.043,52.283],[5.013,52.305],[4.998,52.29],[4.984,52.291],[4.957,52.28],[4.927,52.281],[4.93,52.269],[4.911,52.254],[4.869,52.253],[4.858,52.249],[4.852,52.243],[4.829,52.232],[4.806,52.229],[4.795,52.228],[4.779,52.229],[4.748,52.216],[4.735,52.208],[4.733,52.208],[4.725,52.214],[4.724,52.217],[4.724,52.233],[4.705,52.235],[4.697,52.233],[4.671,52.232],[4.633,52.217],[4.603,52.216],[4.557,52.22],[4.569,52.27],[4.589,52.281],[4.612,52.315],[4.569,52.317],[4.564,52.31],[4.494,52.329],[4.555,52.424],[4.563,52.447],[4.554,52.462],[4.605,52.468],[4.575,52.48],[4.593,52.515],[4.616,52.597],[4.627,52.666],[4.638,52.709],[4.637,52.73],[4.643,52.752],[4.681,52.811],[4.712,52.894],[4.718,52.949],[4.731,52.964],[4.764,52.966],[4.78,52.956],[4.802,52.954],[4.792,52.937],[4.809,52.912],[4.875,52.889],[4.909,52.895],[4.935,52.905],[4.969,52.931],[5.055,52.942],[5.166,53.001],[5.167,53],[5.039,52.932],[5.049,52.925],[5.114,52.847],[5.105,52.776],[5.118,52.771],[5.124,52.757],[5.146,52.743],[5.181,52.742],[5.193,52.756],[5.259,52.755],[5.283,52.742],[5.288,52.716],[5.3,52.704],[5.288,52.692]]],[[[4.879,53.158],[4.894,53.153],[4.908,53.136],[4.901,53.126],[4.898,53.08],[4.874,53.066],[4.874,53.056],[4.848,53.035],[4.82,53.03],[4.785,53.003],[4.737,52.99],[4.714,52.998],[4.709,53.023],[4.724,53.069],[4.758,53.107],[4.798,53.142],[4.841,53.184],[4.861,53.184],[4.879,53.158]]]]}},{\"type\":\"Feature\",\"id\":\"PV28\",\"properties\":{\"naam\":\"Zuid-Holland\"},\"geometry\":{\"type\":\"MultiPolygon\",\"coordinates\":[[[[4.312,51.748],[4.354,51.738],[4.337,51.728],[4.311,51.729],[4.263,51.748],[4.264,51.755],[4.312,51.748]]],[[[3.956,51.779],[3.905,51.772],[3.935,51.791],[3.956,51.779]]],[[[4.697,52.233],[4.705,52.235],[4.724,52.233],[4.724,52.217],[4.725,52.214],[4.733,52.208],[4.735,52.208],[4.748,52.216],[4.779,52.229],[4.795,52.228],[4.799,52.22],[4.814,52.203],[4.844,52.181],[4.856,52.18],[4.893,52.163],[4.874,52.157],[4.875,52.14],[4.856,52.138],[4.833,52.146],[4.813,52.141],[4.792,52.123],[4.826,52.108],[4.827,52.076],[4.869,52.064],[4.83,52.051],[4.804,52.015],[4.847,52.019],[4.857,52.007],[4.818,52.001],[4.836,51.987],[4.861,51.969],[4.878,51.939],[4.914,51.943],[4.93,51.951],[4.94,51.93],[4.957,51.917],[4.995,51.903],[5,51.885],[5.024,51.882],[5.022,51.87],[5.027,51.86],[4.999,51.856],[5,51.845],[5.01,51.844],[5.032,51.842],[5.027,51.82],[5.013,51.822],[5.001,51.822],[4.988,51.822],[4.97,51.825],[4.919,51.828],[4.89,51.82],[4.846,51.8],[4.798,51.801],[4.774,51.794],[4.756,51.783],[4.737,51.757],[4.676,51.725],[4.645,51.72],[4.644,51.72],[4.637,51.718],[4.619,51.724],[4.589,51.713],[4.531,51.702],[4.468,51.716],[4.439,51.717],[4.406,51.723],[4.399,51.712],[4.404,51.7],[4.395,51.695],[4.368,51.686],[4.357,51.672],[4.339,51.666],[4.281,51.655],[4.233,51.662],[4.22,51.675],[4.189,51.684],[4.158,51.683],[4.156,51.684],[4.155,51.698],[4.111,51.709],[4.07,51.709],[4.059,51.713],[4.023,51.744],[4.017,51.757],[4.021,51.78],[3.989,51.803],[3.95,51.804],[3.936,51.799],[3.897,51.795],[3.896,51.786],[3.87,51.782],[3.856,51.759],[3.843,51.757],[3.839,51.759],[3.86,51.772],[3.866,51.783],[3.856,51.803],[3.86,51.815],[3.893,51.827],[3.91,51.828],[3.948,51.841],[4,51.85],[4.036,51.825],[4.068,51.85],[4.03,51.887],[4.053,51.919],[4.04,51.925],[3.999,51.916],[3.984,51.919],[3.964,51.955],[3.965,51.968],[3.984,51.986],[4.004,51.99],[4.042,51.987],[4.047,51.995],[4.094,51.986],[4.138,52.011],[4.192,52.053],[4.226,52.075],[4.262,52.104],[4.303,52.13],[4.332,52.151],[4.375,52.188],[4.448,52.268],[4.494,52.329],[4.564,52.31],[4.569,52.317],[4.612,52.315],[4.589,52.281],[4.569,52.27],[4.557,52.22],[4.603,52.216],[4.633,52.217],[4.671,52.232],[4.697,52.233]],[[4.058,51.839],[4.044,51.82],[4.094,51.805],[4.127,51.79],[4.188,51.776],[4.243,51.746],[4.263,51.728],[4.299,51.718],[4.33,51.704],[4.384,51.703],[4.405,51.724],[4.35,51.744],[4.249,51.767],[4.23,51.789],[4.212,51.801],[4.182,51.806],[4.157,51.823],[4.132,51.821],[4.094,51.83],[4.074,51.844],[4.058,51.839]]]]}},{\"type\":\"Feature\",\"id\":\"PV30\",\"properties\":{\"naam\":\"Noord-Brabant\"},\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[5.865,51.759],[5.88,51.751],[5.886,51.729],[5.9,51.721],[5.934,51.717],[5.956,51.71],[5.965,51.677],[5.964,51.658],[5.973,51.647],[5.997,51.638],[6.021,51.623],[6.027,51.597],[6.04,51.583],[6.034,51.556],[6.019,51.564],[6.012,51.568],[6.006,51.571],[5.936,51.555],[5.907,51.553],[5.892,51.561],[5.839,51.567],[5.848,51.526],[5.853,51.505],[5.861,51.493],[5.872,51.451],[5.932,51.386],[5.874,51.354],[5.673,51.316],[5.626,51.274],[5.619,51.23],[5.567,51.222],[5.555,51.245],[5.558,51.263],[5.516,51.296],[5.485,51.301],[5.465,51.285],[5.442,51.283],[5.418,51.263],[5.347,51.277],[5.337,51.264],[5.297,51.262],[5.264,51.268],[5.238,51.262],[5.226,51.269],[5.243,51.306],[5.201,51.324],[5.163,51.311],[5.135,51.316],[5.132,51.348],[5.117,51.362],[5.072,51.394],[5.105,51.432],[5.079,51.472],[5.046,51.472],[5.023,51.483],[5.011,51.473],[5.005,51.445],[4.964,51.423],[4.929,51.397],[4.886,51.417],[4.84,51.415],[4.79,51.41],[4.772,51.416],[4.767,51.431],[4.787,51.433],[4.829,51.424],[4.824,51.45],[4.836,51.462],[4.841,51.479],[4.821,51.484],[4.816,51.496],[4.753,51.501],[4.729,51.485],[4.717,51.47],[4.693,51.453],[4.667,51.445],[4.67,51.427],[4.63,51.427],[4.575,51.434],[4.536,51.424],[4.53,51.45],[4.548,51.474],[4.538,51.483],[4.487,51.478],[4.443,51.47],[4.385,51.45],[4.397,51.443],[4.395,51.428],[4.384,51.422],[4.392,51.409],[4.432,51.376],[4.422,51.366],[4.385,51.355],[4.342,51.358],[4.335,51.379],[4.278,51.377],[4.269,51.384],[4.264,51.417],[4.276,51.426],[4.219,51.506],[4.236,51.544],[4.228,51.565],[4.192,51.595],[4.192,51.61],[4.215,51.629],[4.238,51.635],[4.318,51.647],[4.351,51.649],[4.388,51.67],[4.395,51.695],[4.404,51.7],[4.427,51.698],[4.491,51.684],[4.527,51.686],[4.602,51.698],[4.637,51.718],[4.644,51.72],[4.645,51.72],[4.676,51.725],[4.737,51.757],[4.756,51.783],[4.774,51.794],[4.798,51.801],[4.846,51.8],[4.89,51.82],[4.919,51.828],[4.97,51.825],[5.001,51.822],[5.01,51.818],[5.016,51.809],[5.049,51.799],[5.067,51.781],[5.096,51.789],[5.138,51.774],[5.139,51.752],[5.127,51.739],[5.164,51.744],[5.212,51.744],[5.245,51.735],[5.284,51.741],[5.296,51.738],[5.354,51.756],[5.369,51.791],[5.402,51.822],[5.44,51.811],[5.475,51.816],[5.486,51.83],[5.504,51.83],[5.518,51.82],[5.541,51.817],[5.559,51.828],[5.589,51.831],[5.618,51.821],[5.636,51.82],[5.658,51.799],[5.694,51.789],[5.703,51.779],[5.733,51.773],[5.746,51.76],[5.78,51.753],[5.853,51.76],[5.865,51.759]]]}}]},\"hoverinfo\":\"skip\",\"locations\":[\"PV26\",\"PV27\",\"PV28\",\"PV30\"],\"marker\":{\"line\":{\"color\":\"#94A3B8\",\"width\":1}},\"name\":\"Provincies\",\"showlegend\":false,\"showscale\":false,\"z\":[0,0,0,0],\"type\":\"choropleth\"},{\"hovertemplate\":\"%{hovertext}\\u003cextra\\u003e\\u003c\\u002fextra\\u003e\",\"hovertext\":[\"3 instellingen in Rotterdam:\\u003cbr\\u003eAlbeda\\u003cbr\\u003eGrafisch Lyceum R'dam\\u003cbr\\u003eZadkine\"],\"lat\":[51.922],\"lon\":[4.48],\"marker\":{\"color\":\"#64748B\",\"line\":{\"color\":\"white\",\"width\":1},\"size\":[22]},\"meta\":\"aantal\",\"mode\":\"markers+text\",\"name\":\"Vergelijkingsgroep\",\"text\":[\"3\"],\"textfont\":{\"color\":\"#1F2937\",\"size\":13},\"textposition\":\"middle right\",\"type\":\"scattergeo\"},{\"hovertemplate\":\"%{hovertext}\\u003cextra\\u003e\\u003c\\u002fextra\\u003e\",\"hovertext\":[\"ROC Mondriaan\"],\"lat\":[52.081],\"lon\":[4.313],\"marker\":{\"color\":\"#2563EB\",\"line\":{\"color\":\"white\",\"width\":1.5},\"size\":16,\"symbol\":\"star\"},\"meta\":\"eigen\",\"mode\":\"markers+text\",\"name\":\"ROC Mondriaan\",\"text\":[\"ROC Mondriaan\"],\"textfont\":{\"color\":\"#1E40AF\",\"size\":12},\"textposition\":\"top right\",\"type\":\"scattergeo\"}],\"layout\":{\"template\":{\"data\":{\"histogram2dcontour\":[{\"type\":\"histogram2dcontour\",\"colorbar\":{\"outlinewidth\":0,\"ticks\":\"\"},\"colorscale\":[[0.0,\"#0d0887\"],[0.1111111111111111,\"#46039f\"],[0.2222222222222222,\"#7201a8\"],[0.3333333333333333,\"#9c179e\"],[0.4444444444444444,\"#bd3786\"],[0.5555555555555556,\"#d8576b\"],[0.6666666666666666,\"#ed7953\"],[0.7777777777777778,\"#fb9f3a\"],[0.8888888888888888,\"#fdca26\"],[1.0,\"#f0f921\"]]}],\"choropleth\":[{\"type\":\"choropleth\",\"colorbar\":{\"outlinewidth\":0,\"ticks\":\"\"}}],\"histogram2d\":[{\"type\":\"histogram2d\",\"colorbar\":{\"outlinewidth\":0,\"ticks\":\"\"},\"colorscale\":[[0.0,\"#0d0887\"],[0.1111111111111111,\"#46039f\"],[0.2222222222222222,\"#7201a8\"],[0.3333333333333333,\"#9c179e\"],[0.4444444444444444,\"#bd3786\"],[0.5555555555555556,\"#d8576b\"],[0.6666666666666666,\"#ed7953\"],[0.7777777777777778,\"#fb9f3a\"],[0.8888888888888888,\"#fdca26\"],[1.0,\"#f0f921\"]]}],\"heatmap\":[{\"type\":\"heatmap\",\"colorbar\":{\"outlinewidth\":0,\"ticks\":\"\"},\"colorscale\":[[0.0,\"#0d0887\"],[0.1111111111111111,\"#46039f\"],[0.2222222222222222,\"#7201a8\"],[0.3333333333333333,\"#9c179e\"],[0.4444444444444444,\"#bd3786\"],[0.5555555555555556,\"#d8576b\"],[0.6666666666666666,\"#ed7953\"],[0.7777777777777778,\"#fb9f3a\"],[0.8888888888888888,\"#fdca26\"],[1.0,\"#f0f921\"]]}],\"contourcarpet\":[{\"type\":\"contourcarpet\",\"colorbar\":{\"outlinewidth\":0,\"ticks\":\"\"}}],\"contour\":[{\"type\":\"contour\",\"colorbar\":{\"outlinewidth\":0,\"ticks\":\"\"},\"colorscale\":[[0.0,\"#0d0887\"],[0.1111111111111111,\"#46039f\"],[0.2222222222222222,\"#7201a8\"],[0.3333333333333333,\"#9c179e\"],[0.4444444444444444,\"#bd3786\"],[0.5555555555555556,\"#d8576b\"],[0.6666666666666666,\"#ed7953\"],[0.7777777777777778,\"#fb9f3a\"],[0.8888888888888888,\"#fdca26\"],[1.0,\"#f0f921\"]]}],\"surface\":[{\"type\":\"surface\",\"colorbar\":{\"outlinewidth\":0,\"ticks\":\"\"},\"colorscale\":[[0.0,\"#0d0887\"],[0.1111111111111111,\"#46039f\"],[0.2222222222222222,\"#7201a8\"],[0.3333333333333333,\"#9c179e\"],[0.4444444444444444,\"#bd3786\"],[0.5555555555555556,\"#d8576b\"],[0.6666666666666666,\"#ed7953\"],[0.7777777777777778,\"#fb9f3a\"],[0.8888888888888888,\"#fdca26\"],[1.0,\"#f0f921\"]]}],\"mesh3d\":[{\"type\":\"mesh3d\",\"colorbar\":{\"outlinewidth\":0,\"ticks\":\"\"}}],\"scatter\":[{\"fillpattern\":{\"fillmode\":\"overlay\",\"size\":10,\"solidity\":0.2},\"type\":\"scatter\"}],\"parcoords\":[{\"type\":\"parcoords\",\"line\":{\"colorbar\":{\"outlinewidth\":0,\"ticks\":\"\"}}}],\"scatterpolargl\":[{\"type\":\"scatterpolargl\",\"marker\":{\"colorbar\":{\"outlinewidth\":0,\"ticks\":\"\"}}}],\"bar\":[{\"error_x\":{\"color\":\"#2a3f5f\"},\"error_y\":{\"color\":\"#2a3f5f\"},\"marker\":{\"line\":{\"color\":\"#E5ECF6\",\"width\":0.5},\"pattern\":{\"fillmode\":\"overlay\",\"size\":10,\"solidity\":0.2}},\"type\":\"bar\"}],\"scattergeo\":[{\"type\":\"scattergeo\",\"marker\":{\"colorbar\":{\"outlinewidth\":0,\"ticks\":\"\"}}}],\"scatterpolar\":[{\"type\":\"scatterpolar\",\"marker\":{\"colorbar\":{\"outlinewidth\":0,\"ticks\":\"\"}}}],\"histogram\":[{\"marker\":{\"pattern\":{\"fillmode\":\"overlay\",\"size\":10,\"solidity\":0.2}},\"type\":\"histogram\"}],\"scattergl\":[{\"type\":\"scattergl\",\"marker\":{\"colorbar\":{\"outlinewidth\":0,\"ticks\":\"\"}}}],\"scatter3d\":[{\"type\":\"scatter3d\",\"line\":{\"colorbar\":{\"outlinewidth\":0,\"ticks\":\"\"}},\"marker\":{\"colorbar\":{\"outlinewidth\":0,\"ticks\":\"\"}}}],\"scattermap\":[{\"type\":\"scattermap\",\"marker\":{\"colorbar\":{\"outlinewidth\":0,\"ticks\":\"\"}}}],\"scatterternary\":[{\"type\":\"scatterternary\",\"marker\":{\"colorbar\":{\"outlinewidth\":0,\"ticks\":\"\"}}}],\"scattercarpet\":[{\"type\":\"scattercarpet\",\"marker\":{\"colorbar\":{\"outlinewidth\":0,\"ticks\":\"\"}}}],\"carpet\":[{\"aaxis\":{\"endlinecolor\":\"#2a3f5f\",\"gridcolor\":\"white\",\"linecolor\":\"white\",\"minorgridcolor\":\"white\",\"startlinecolor\":\"#2a3f5f\"},\"baxis\":{\"endlinecolor\":\"#2a3f5f\",\"gridcolor\":\"white\",\"linecolor\":\"white\",\"minorgridcolor\":\"white\",\"startlinecolor\":\"#2a3f5f\"},\"type\":\"carpet\"}],\"table\":[{\"cells\":{\"fill\":{\"color\":\"#EBF0F8\"},\"line\":{\"color\":\"white\"}},\"header\":{\"fill\":{\"color\":\"#C8D4E3\"},\"line\":{\"color\":\"white\"}},\"type\":\"table\"}],\"barpolar\":[{\"marker\":{\"line\":{\"color\":\"#E5ECF6\",\"width\":0.5},\"pattern\":{\"fillmode\":\"overlay\",\"size\":10,\"solidity\":0.2}},\"type\":\"barpolar\"}],\"pie\":[{\"automargin\":true,\"type\":\"pie\"}]},\"layout\":{\"autotypenumbers\":\"strict\",\"colorway\":[\"#636efa\",\"#EF553B\",\"#00cc96\",\"#ab63fa\",\"#FFA15A\",\"#19d3f3\",\"#FF6692\",\"#B6E880\",\"#FF97FF\",\"#FECB52\"],\"font\":{\"color\":\"#2a3f5f\"},\"hovermode\":\"closest\",\"hoverlabel\":{\"align\":\"left\"},\"paper_bgcolor\":\"white\",\"plot_bgcolor\":\"#E5ECF6\",\"polar\":{\"bgcolor\":\"#E5ECF6\",\"angularaxis\":{\"gridcolor\":\"white\",\"linecolor\":\"white\",\"ticks\":\"\"},\"radialaxis\":{\"gridcolor\":\"white\",\"linecolor\":\"white\",\"ticks\":\"\"}},\"ternary\":{\"bgcolor\":\"#E5ECF6\",\"aaxis\":{\"gridcolor\":\"white\",\"linecolor\":\"white\",\"ticks\":\"\"},\"baxis\":{\"gridcolor\":\"white\",\"linecolor\":\"white\",\"ticks\":\"\"},\"caxis\":{\"gridcolor\":\"white\",\"linecolor\":\"white\",\"ticks\":\"\"}},\"coloraxis\":{\"colorbar\":{\"outlinewidth\":0,\"ticks\":\"\"}},\"colorscale\":{\"sequential\":[[0.0,\"#0d0887\"],[0.1111111111111111,\"#46039f\"],[0.2222222222222222,\"#7201a8\"],[0.3333333333333333,\"#9c179e\"],[0.4444444444444444,\"#bd3786\"],[0.5555555555555556,\"#d8576b\"],[0.6666666666666666,\"#ed7953\"],[0.7777777777777778,\"#fb9f3a\"],[0.8888888888888888,\"#fdca26\"],[1.0,\"#f0f921\"]],\"sequentialminus\":[[0.0,\"#0d0887\"],[0.1111111111111111,\"#46039f\"],[0.2222222222222222,\"#7201a8\"],[0.3333333333333333,\"#9c179e\"],[0.4444444444444444,\"#bd3786\"],[0.5555555555555556,\"#d8576b\"],[0.6666666666666666,\"#ed7953\"],[0.7777777777777778,\"#fb9f3a\"],[0.8888888888888888,\"#fdca26\"],[1.0,\"#f0f921\"]],\"diverging\":[[0,\"#8e0152\"],[0.1,\"#c51b7d\"],[0.2,\"#de77ae\"],[0.3,\"#f1b6da\"],[0.4,\"#fde0ef\"],[0.5,\"#f7f7f7\"],[0.6,\"#e6f5d0\"],[0.7,\"#b8e186\"],[0.8,\"#7fbc41\"],[0.9,\"#4d9221\"],[1,\"#276419\"]]},\"xaxis\":{\"gridcolor\":\"white\",\"linecolor\":\"white\",\"ticks\":\"\",\"title\":{\"standoff\":15},\"zerolinecolor\":\"white\",\"automargin\":true,\"zerolinewidth\":2},\"yaxis\":{\"gridcolor\":\"white\",\"linecolor\":\"white\",\"ticks\":\"\",\"title\":{\"standoff\":15},\"zerolinecolor\":\"white\",\"automargin\":true,\"zerolinewidth\":2},\"scene\":{\"xaxis\":{\"backgroundcolor\":\"#E5ECF6\",\"gridcolor\":\"white\",\"linecolor\":\"white\",\"showbackground\":true,\"ticks\":\"\",\"zerolinecolor\":\"white\",\"gridwidth\":2},\"yaxis\":{\"backgroundcolor\":\"#E5ECF6\",\"gridcolor\":\"white\",\"linecolor\":\"white\",\"showbackground\":true,\"ticks\":\"\",\"zerolinecolor\":\"white\",\"gridwidth\":2},\"zaxis\":{\"backgroundcolor\":\"#E5ECF6\",\"gridcolor\":\"white\",\"linecolor\":\"white\",\"showbackground\":true,\"ticks\":\"\",\"zerolinecolor\":\"white\",\"gridwidth\":2}},\"shapedefaults\":{\"line\":{\"color\":\"#2a3f5f\"}},\"annotationdefaults\":{\"arrowcolor\":\"#2a3f5f\",\"arrowhead\":0,\"arrowwidth\":1},\"geo\":{\"bgcolor\":\"white\",\"landcolor\":\"#E5ECF6\",\"subunitcolor\":\"white\",\"showland\":true,\"showlakes\":true,\"lakecolor\":\"white\"},\"title\":{\"x\":0.05}}},\"legend\":{\"font\":{\"size\":11},\"orientation\":\"h\",\"x\":0,\"y\":0,\"yanchor\":\"top\",\"bgcolor\":\"rgba(255,255,255,0.9)\",\"bordercolor\":\"#E2E8F0\",\"borderwidth\":1},\"margin\":{\"t\":10,\"b\":56,\"l\":10,\"r\":10},\"geo\":{\"lataxis\":{\"range\":[51.759499999999996,52.243500000000004]},\"lonaxis\":{\"range\":[3.9124999999999908,4.8805000000000085]},\"scope\":\"europe\",\"resolution\":50,\"showcountries\":true,\"countrycolor\":\"#CBD5E1\",\"showcoastlines\":false,\"showland\":true,\"landcolor\":\"#F8FAFC\",\"showocean\":true,\"oceancolor\":\"#EFF6FF\",\"showlakes\":false,\"bgcolor\":\"rgba(0,0,0,0)\"},\"meta\":{\"data\":[{\"Instelling\":\"ROC Mondriaan\",\"Plaats\":\"'s-Gravenhage\",\"Rol\":\"eigen instelling\"},{\"Instelling\":\"Albeda\",\"Plaats\":\"Rotterdam\",\"Rol\":\"vergelijking\"},{\"Instelling\":\"Grafisch Lyceum R'dam\",\"Plaats\":\"Rotterdam\",\"Rol\":\"vergelijking\"},{\"Instelling\":\"Zadkine\",\"Plaats\":\"Rotterdam\",\"Rol\":\"vergelijking\"}],\"zonder_locatie\":[]},\"showlegend\":true,\"paper_bgcolor\":\"rgba(0,0,0,0)\",\"height\":340}}",
+ "'laatste_jaar'": 2025,
+ "'leerwegen'": {
+  "2021": {
+   "'BBL'": 4507,
+   "'BOL deeltijd'": 0,
+   "'BOL voltijd'": 15282,
+   "'Extraneus'": 228
+  },
+  "2022": {
+   "'BBL'": 4610,
+   "'BOL deeltijd'": 0,
+   "'BOL voltijd'": 14459,
+   "'Extraneus'": 254
+  },
+  "2023": {
+   "'BBL'": 4500,
+   "'BOL deeltijd'": 0,
+   "'BOL voltijd'": 13783,
+   "'Extraneus'": 306
+  },
+  "2024": {
+   "'BBL'": 4339,
+   "'BOL deeltijd'": 0,
+   "'BOL voltijd'": 13851,
+   "'Extraneus'": 277
+  },
+  "2025": {
+   "'BBL'": 4468,
+   "'BOL deeltijd'": 0,
+   "'BOL voltijd'": 14519,
+   "'Extraneus'": 234
+  }
+ },
+ "'onderdrukt'": {
+  "'eerstejaars'": {
+   "2021": 136,
+   "2022": 157,
+   "2023": 138,
+   "2024": 159,
+   "2025": 177
+  },
+  "'gediplomeerden'": {
+   "2021": 167,
+   "2022": 164,
+   "2023": 212,
+   "2024": 216,
+   "2025": 209
+  },
+  "'ingeschrevenen_per_hoofdgroep'": {
+   "'Bouw en infra'": 6,
+   "'Economie en administratie'": 5,
+   "'Handel en ondernemerschap'": 1,
+   "'Horeca en bakkerij'": 1,
+   "'Informatie en communicatietechnologie'": 5,
+   "'Mobiliteit en voertuigen'": 8,
+   "'Techniek en procesindustrie'": 9,
+   "'Toerisme en recreatie'": 2,
+   "'Transport, scheepvaart en logistiek'": 3,
+   "'Uiterlijke verzorging'": 7,
+   "'Veiligheid en sport'": 1,
+   "'Zorg en welzijn'": 3
+  }
+ },
+ "'perioden'": {
+  "'cohorten'": "schooljaar",
+  "'eerstejaars'": "schooljaar",
+  "'gediplomeerden'": "diplomajaar",
+  "'ingeschrevenen'": "schooljaar"
+ },
+ "'provincie'": "Zuid-Holland",
+ "'provincie_herkomst'": "adres",
+ "'sectoren'": {
+  "'BBL'": 4468,
+  "'BOL voltijd'": 14519,
+  "'Extraneus'": 234
+ },
+ "'type'": "mbo",
+ "'vacatureaanbod'": {
+  "'bedrijfstakken'": {
+   "'A Landbouw, bosbouw en visserij'": 600,
+   "'B Delfstoffenwinning'": 0,
+   "'C Industrie'": 4300,
+   "'D Energievoorziening'": 300,
+   "'E Waterbedrijven en afvalbeheer'": 400,
+   "'F Bouwnijverheid'": 5600,
+   "'G Handel'": 14200,
+   "'H Vervoer en opslag'": 3500,
+   "'I Horeca'": 4500,
+   "'J Informatie en communicatie'": 2800,
+   "'K Financiële dienstverlening'": 1200,
+   "'L Verhuur en handel van onroerend goed'": 500,
+   "'M Specialistische zakelijke diensten'": 6900,
+   "'N Verhuur en overige zakelijke diensten'": 6200,
+   "'O Openbaar bestuur en overheidsdiensten'": 7600,
+   "'P Onderwijs'": 2300,
+   "'Q Gezondheids- en welzijnszorg'": 15400,
+   "'R Cultuur, sport en recreatie'": 900,
+   "'S Overige dienstverlening'": 1100
+  },
+  "'bron'": "CBS",
+  "'dataset'": "83599NED",
+  "'geen_gegevens'": [],
+  "'peildatum_ouderdom_maanden'": 1,
+  "'periode'": "2026 3e kwartaal",
+  "'provincie'": "Zuid-Holland",
+  "'totaal'": 78200,
+  "'verouderd'": false,
+  "'voorlopig'": true
+ }
+}

@@ -1,0 +1,75 @@
+{
+ "'eigen_ingeschrevenen'": {
+  "2021": 15914,
+  "2022": 15353,
+  "2023": 14993,
+  "2024": 15168,
+  "2025": 15288
+ },
+ "'eigen_omvang'": 15288,
+ "'geen_gegevens'": [],
+ "'groep'": "dashboard",
+ "'instelling'": "Curio",
+ "'instellingscode'": "21CY",
+ "'label'": "Provincie Noord-Brabant, 6 andere mbo-instellingen — te weinig mbo-instellingen in arbeidsmarktregio West-Brabant (0 andere)",
+ "'min_peer_omvang'": 0.1,
+ "'min_peers'": 3,
+ "'n_instellingen'": 6,
+ "'n_per_jaar'": {
+  "2021": 6,
+  "2022": 6,
+  "2023": 6,
+  "2024": 6,
+  "2025": 6
+ },
+ "'peergemiddelde'": {
+  "2021": 9953.5,
+  "2022": 9663.8,
+  "2023": 9385.7,
+  "2024": 9510.0,
+  "2025": 9469.3
+ },
+ "'peers'": [
+  {
+   "'code'": "04FO",
+   "'naam'": "Koning Willem I College",
+   "'omvang'": 17801,
+   "'reden'": "mbo-instelling, in provincie Noord-Brabant, 17801 ingeschrevenen: ten minste 10% van de eigen omvang (15288)"
+  },
+  {
+   "'code'": "25LV",
+   "'naam'": "SG De Rooi Pannen",
+   "'omvang'": 6233,
+   "'reden'": "mbo-instelling, in provincie Noord-Brabant, 6233 ingeschrevenen: ten minste 10% van de eigen omvang (15288)"
+  },
+  {
+   "'code'": "30BC",
+   "'naam'": "SiNTLUCAS",
+   "'omvang'": 2804,
+   "'reden'": "mbo-instelling, in provincie Noord-Brabant, 2804 ingeschrevenen: ten minste 10% van de eigen omvang (15288)"
+  },
+  {
+   "'code'": "25MB",
+   "'naam'": "Summa College",
+   "'omvang'": 16851,
+   "'reden'": "mbo-instelling, in provincie Noord-Brabant, 16851 ingeschrevenen: ten minste 10% van de eigen omvang (15288)"
+  },
+  {
+   "'code'": "25LJ",
+   "'naam'": "Ter AA",
+   "'omvang'": 3030,
+   "'reden'": "mbo-instelling, in provincie Noord-Brabant, 3030 ingeschrevenen: ten minste 10% van de eigen omvang (15288)"
+  },
+  {
+   "'code'": "25LZ",
+   "'naam'": "Yonder",
+   "'omvang'": 10097,
+   "'reden'": "mbo-instelling, in provincie Noord-Brabant, 10097 ingeschrevenen: ten minste 10% van de eigen omvang (15288)"
+  }
+ ],
+ "'regio'": "Noord-Brabant",
+ "'regio_trede'": "provincie",
+ "'soort'": "mbo",
+ "'te_weinig_peers'": null,
+ "'terugval'": "te weinig mbo-instellingen in arbeidsmarktregio West-Brabant (0 andere)"
+}

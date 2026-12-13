@@ -1,0 +1,57 @@
+{
+ "'eigen_ingeschrevenen'": {
+  "2021": 36844,
+  "2022": 36616,
+  "2023": 36206,
+  "2024": 35797,
+  "2025": 35064
+ },
+ "'eigen_omvang'": 35064,
+ "'geen_gegevens'": [],
+ "'groep'": "dashboard",
+ "'instelling'": "Hogeschool Utrecht",
+ "'instellingscode'": "25DW",
+ "'label'": "Landelijk, 3 andere hogescholen — te weinig hogescholen in provincie Utrecht (1 andere)",
+ "'min_peer_omvang'": 0.1,
+ "'min_peers'": 3,
+ "'n_instellingen'": 3,
+ "'n_per_jaar'": {
+  "2021": 3,
+  "2022": 3,
+  "2023": 3,
+  "2024": 3,
+  "2025": 3
+ },
+ "'peergemiddelde'": {
+  "2021": 26009.3,
+  "2022": 25267.3,
+  "2023": 24109.3,
+  "2024": 23870.7,
+  "2025": 23266.7
+ },
+ "'peers'": [
+  {
+   "'code'": "27UM",
+   "'naam'": "De Haagse Hogeschool",
+   "'omvang'": 23729,
+   "'reden'": "hogeschool, landelijk, 23729 ingeschrevenen: ten minste 10% van de eigen omvang (35064)"
+  },
+  {
+   "'code'": "28DN",
+   "'naam'": "Hogeschool van Amsterdam",
+   "'omvang'": 41949,
+   "'reden'": "hogeschool, landelijk, 41949 ingeschrevenen: ten minste 10% van de eigen omvang (35064)"
+  },
+  {
+   "'code'": "00MF",
+   "'naam'": "Hogeschool voor de Kunsten Utrecht",
+   "'omvang'": 4122,
+   "'reden'": "hogeschool, landelijk, 4122 ingeschrevenen: ten minste 10% van de eigen omvang (35064)"
+  }
+ ],
+ "'regio'": "Nederland",
+ "'regio_trede'": "nationaal",
+ "'soort'": "hbo",
+ "'te_weinig_peers'": null,
+ "'terugval'": "te weinig hogescholen in provincie Utrecht (1 andere)"
+}

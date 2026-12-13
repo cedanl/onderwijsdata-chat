@@ -1,0 +1,57 @@
+{
+ "'eigen_ingeschrevenen'": {
+  "2021": 20017,
+  "2022": 19323,
+  "2023": 18589,
+  "2024": 18467,
+  "2025": 19221
+ },
+ "'eigen_omvang'": 19221,
+ "'geen_gegevens'": [],
+ "'groep'": "dashboard",
+ "'instelling'": "ROC Mondriaan",
+ "'instellingscode'": "27GZ",
+ "'label'": "Provincie Zuid-Holland, 3 andere mbo-instellingen — te weinig mbo-instellingen in arbeidsmarktregio Haaglanden (0 andere)",
+ "'min_peer_omvang'": 0.1,
+ "'min_peers'": 3,
+ "'n_instellingen'": 3,
+ "'n_per_jaar'": {
+  "2021": 3,
+  "2022": 3,
+  "2023": 3,
+  "2024": 3,
+  "2025": 3
+ },
+ "'peergemiddelde'": {
+  "2021": 14257.0,
+  "2022": 13899.3,
+  "2023": 13676.3,
+  "2024": 13942.3,
+  "2025": 14081.0
+ },
+ "'peers'": [
+  {
+   "'code'": "00GT",
+   "'naam'": "Albeda",
+   "'omvang'": 20609,
+   "'reden'": "mbo-instelling, in provincie Zuid-Holland, 20609 ingeschrevenen: ten minste 10% van de eigen omvang (19221)"
+  },
+  {
+   "'code'": "23JA",
+   "'naam'": "Grafisch Lyceum R'dam",
+   "'omvang'": 3411,
+   "'reden'": "mbo-instelling, in provincie Zuid-Holland, 3411 ingeschrevenen: ten minste 10% van de eigen omvang (19221)"
+  },
+  {
+   "'code'": "25LP",
+   "'naam'": "Zadkine",
+   "'omvang'": 18223,
+   "'reden'": "mbo-instelling, in provincie Zuid-Holland, 18223 ingeschrevenen: ten minste 10% van de eigen omvang (19221)"
+  }
+ ],
+ "'regio'": "Zuid-Holland",
+ "'regio_trede'": "provincie",
+ "'soort'": "mbo",
+ "'te_weinig_peers'": null,
+ "'terugval'": "te weinig mbo-instellingen in arbeidsmarktregio Haaglanden (0 andere)"
+}

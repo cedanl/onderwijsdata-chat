@@ -1,0 +1,224 @@
+{
+ "'alle_instellingen'": [
+  {
+   "'ingeschrevenen'": 20609,
+   "'naam'": "Albeda",
+   "'type'": "mbo"
+  },
+  {
+   "'ingeschrevenen'": 19221,
+   "'naam'": "ROC Mondriaan",
+   "'type'": "mbo"
+  },
+  {
+   "'ingeschrevenen'": 18223,
+   "'naam'": "Zadkine",
+   "'type'": "mbo"
+  },
+  {
+   "'ingeschrevenen'": 17961,
+   "'naam'": "ROC Midden Nederland",
+   "'type'": "mbo"
+  },
+  {
+   "'ingeschrevenen'": 17801,
+   "'naam'": "Koning Willem I College",
+   "'type'": "mbo"
+  },
+  {
+   "'ingeschrevenen'": 16853,
+   "'naam'": "Deltion College",
+   "'type'": "mbo"
+  },
+  {
+   "'ingeschrevenen'": 16851,
+   "'naam'": "Summa College",
+   "'type'": "mbo"
+  },
+  {
+   "'ingeschrevenen'": 15288,
+   "'naam'": "Curio",
+   "'type'": "mbo"
+  },
+  {
+   "'ingeschrevenen'": 10097,
+   "'naam'": "Yonder",
+   "'type'": "mbo"
+  },
+  {
+   "'ingeschrevenen'": 8304,
+   "'naam'": "ROC Graafschap College",
+   "'type'": "mbo"
+  },
+  {
+   "'ingeschrevenen'": 6233,
+   "'naam'": "SG De Rooi Pannen",
+   "'type'": "mbo"
+  },
+  {
+   "'ingeschrevenen'": 3411,
+   "'naam'": "Grafisch Lyceum R'dam",
+   "'type'": "mbo"
+  },
+  {
+   "'ingeschrevenen'": 3030,
+   "'naam'": "Ter AA",
+   "'type'": "mbo"
+  },
+  {
+   "'ingeschrevenen'": 2804,
+   "'naam'": "SiNTLUCAS",
+   "'type'": "mbo"
+  },
+  {
+   "'ingeschrevenen'": 0,
+   "'naam'": "BBO de Schalm",
+   "'onderdrukt'": 2,
+   "'type'": "mbo"
+  }
+ ],
+ "'bronnen'": [
+  {
+   "'bestanden'": [
+    {
+     "'last_modified'": "2026-04-08T03:04:43.123456",
+     "'resource'": 0,
+     "'resource_id'": "mbo-studenten-per-instelling-r0"
+    }
+   ],
+   "'bron'": "DUO",
+   "'dataset'": "mbo-studenten-per-instelling",
+   "'editie'": null,
+   "'last_modified'": "2026-04-08T03:04:43.123456",
+   "'opgehaald_op'": "2026-11-05T09:30:00+00:00",
+   "'peildatum'": "1 oktober van het studiejaar",
+   "'peilmoment'": "versie van 08-04-2026",
+   "'titel'": "Mbo-studenten per instelling",
+   "'url'": "https://onderwijsdata.duo.nl/datasets/mbo-studenten-per-instelling",
+   "'voorlopig'": true,
+   "'voorlopig_jaren'": [
+    "2025"
+   ]
+  }
+ ],
+ "'eigen_positie'": {
+  "'BBL'": 6,
+  "'BOL voltijd'": 8,
+  "'Extraneus'": 6
+ },
+ "'eigen_sectoren'": {
+  "'BBL'": {
+   "2021": 4444,
+   "2022": 4559,
+   "2023": 4680,
+   "2024": 4581,
+   "2025": 4616
+  },
+  "'BOL deeltijd'": {
+   "2021": 0,
+   "2022": 0,
+   "2023": 0,
+   "2024": 0,
+   "2025": 0
+  },
+  "'BOL voltijd'": {
+   "2021": 10951,
+   "2022": 10291,
+   "2023": 9974,
+   "2024": 10166,
+   "2025": 10299
+  },
+  "'Extraneus'": {
+   "2021": 519,
+   "2022": 503,
+   "2023": 339,
+   "2024": 421,
+   "2025": 373
+  }
+ },
+ "'gevonden'": true,
+ "'instelling'": "Curio",
+ "'laatste_jaar'": 2025,
+ "'landelijk'": {
+  "'chat_dataset'": "85354NED",
+  "'chat_maat'": "mbo_studenten_landelijk",
+  "'chat_naam'": "de CBS-cijfers over mbo-studenten",
+  "'dataset'": "mbo-studenten-per-instelling",
+  "'definitie'": "de som van de DUO-aantallen mbo-studenten per instelling over alle mbo-instellingen; onderdrukte cellen tellen niet mee, dus een totaal kan een ondergrens zijn",
+  "'maat'": "duo_som_per_instelling",
+  "'naam'": "de DUO-aantallen mbo-studenten per instelling",
+  "'verschil_met_chat'": "De chat geeft het landelijke aantal uit de CBS-cijfers over mbo-studenten. Dat is een andere telling, dus het getal in de chat kan van deze som afwijken."
+ },
+ "'onderdrukt'": {
+  "'eigen_positie'": {
+   "'BBL'": 1,
+   "'BOL voltijd'": 1
+  },
+  "'sectoren_landelijk'": {
+   "'BBL'": {
+    "2021": 1,
+    "2022": 1,
+    "2023": 1,
+    "2024": 1,
+    "2025": 1
+   },
+   "'BOL voltijd'": {
+    "2025": 1
+   },
+   "'Extraneus'": {
+    "2021": 1,
+    "2022": 2,
+    "2023": 1
+   }
+  }
+ },
+ "'perioden'": {
+  "'cohorten'": "schooljaar",
+  "'eerstejaars'": "schooljaar",
+  "'gediplomeerden'": "diplomajaar",
+  "'ingeschrevenen'": "schooljaar"
+ },
+ "'populatie'": {
+  "'n'": 15,
+  "'soort'": "mbo"
+ },
+ "'positie_populatie'": {
+  "'BBL'": 13,
+  "'BOL voltijd'": 14,
+  "'Extraneus'": 13
+ },
+ "'positie_weggelaten'": [
+  "BOL deeltijd"
+ ],
+ "'sectoren_landelijk'": {
+  "'BBL'": {
+   "2021": 48135,
+   "2022": 49927,
+   "2023": 50819,
+   "2024": 50975,
+   "2025": 51673
+  },
+  "'BOL deeltijd'": {
+   "2021": 0,
+   "2022": 0,
+   "2023": 0,
+   "2024": 0,
+   "2025": 0
+  },
+  "'BOL voltijd'": {
+   "2021": 132335,
+   "2022": 124723,
+   "2023": 119086,
+   "2024": 120378,
+   "2025": 121283
+  },
+  "'Extraneus'": {
+   "2021": 4163,
+   "2022": 4361,
+   "2023": 4273,
+   "2024": 4158,
+   "2025": 3730
+  }
+ },
+ "'type'": "mbo"
+}
