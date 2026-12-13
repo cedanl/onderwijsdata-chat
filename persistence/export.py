@@ -24,8 +24,9 @@ en verhoogt `SCHEMA_VERSION` niet: hij voegt alleen een sleutel toe. Zo ook `red
 import json
 import logging
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from datetime import UTC, datetime
+from typing import Protocol
 
 from persistence import db
 from persistence.gebruikersgegevens import PER_SOORT
@@ -60,7 +61,14 @@ def _ids(sql: str, username: str) -> list[str]:
     return [r["id"] for r in _rijen(sql, (username,))]
 
 
-Lezer = Callable[[str], Iterator[dict]]
+class Lezer(Protocol):
+    """De rijen van één soort voor één gebruiker; de naam van de functie is die van de soort."""
+
+    __name__: str
+
+    def __call__(self, username: str, /) -> Iterator[dict]: ...
+
+
 _LEZERS: dict[str, Lezer] = {}
 
 
