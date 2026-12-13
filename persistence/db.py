@@ -9,7 +9,7 @@ import time
 import uuid
 from collections.abc import Callable, Generator, Iterable
 from contextlib import contextmanager
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -26,6 +26,7 @@ from persistence.gebruikersgegevens import (
     HERLAADVLAG_PSEUDONIEM_DOMEIN,
     OIDC_PSEUDONIEM_DOMEIN,
     WACHTEND_RECEPT_PSEUDONIEM_DOMEIN,
+    met_termijn,
 )
 from persistence.gebruikersgegevens import HERLAADVLAG_DAGEN as HERLAADVLAG_DAGEN
 from persistence.gebruikersgegevens import INTERNE_FOUTEN_DAGEN as INTERNE_FOUTEN_DAGEN
@@ -848,22 +849,12 @@ def verlopen_staat(nu: datetime) -> dict[str, tuple[str, tuple]]:
     (`oidc_gebruikers`) na SESSION_MAX, een poging in `rate_limit_hits` als zij uit het venster van de limiet valt, en
     tokengebruik na `TOKENGEBRUIK_DAGEN`, een interne fout na `INTERNE_FOUTEN_DAGEN` (#1305) en een herlaadvlag
     `HERLAADVLAG_DAGEN` nadat ze voor het laatst werd gezet (#1313), en een wachtend recept `WACHTENDE_RECEPTEN_DAGEN`
-    nadat het voor het laatst werd onthouden (#1314). Eén plek voor
-    twee gebruikers: `purge_expired_revocations` bij de start en bij intrekken, en de nachtelijke opschoning
-    (persistence/opschonen.py), die ook een pod bereikt die weken niet herstart.
+    nadat het voor het laatst werd onthouden (#1314). De tabellen en hun voorwaarden zijn die met termijnsoort `kort` in
+    het tabelregister (persistence/gebruikersgegevens.py). Twee gebruikers: `purge_expired_revocations` bij de start en
+    bij intrekken, en de nachtelijke opschoning (persistence/opschonen.py), die ook een pod bereikt die weken niet
+    herstart.
     """
-    seconden = int(nu.timestamp())
-    grens = (nu.astimezone(UTC).date() - timedelta(days=TOKENGEBRUIK_DAGEN)).isoformat()
-    return {
-        "revoked_tokens": ("expires_at < ?", (seconden,)),
-        "revoked_users": ("expires_at < ?", (seconden,)),
-        "oidc_gebruikers": ("expires_at <= ?", (seconden,)),
-        "rate_limit_hits": ("verloopt <= ?", (seconden * 1000,)),
-        "tokengebruik": ("dag < ?", (grens,)),
-        "interne_fouten": ("tijd < ?", (seconden - INTERNE_FOUTEN_DAGEN * 86400,)),
-        "herlaadvlaggen": ("gewijzigd < ?", ((seconden - HERLAADVLAG_DAGEN * 86400) * 1000,)),
-        "wachtende_recepten": ("gewijzigd < ?", ((seconden - WACHTENDE_RECEPTEN_DAGEN * 86400) * 1000,)),
-    }
+    return {tabel.naam: tabel.termijn.voorwaarde(nu) for tabel in met_termijn("kort")}
 
 
 def purge_expired_revocations(conn: Any) -> None:

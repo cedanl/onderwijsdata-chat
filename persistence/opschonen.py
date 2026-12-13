@@ -21,6 +21,10 @@ Termijnen (besluit 21-10-2026), in te stellen in core/config.py:
   De app ruimt die ook op bij de start en bij intrekken, maar een pod die weken niet herstart en waar niemand uitlogt,
   behield ze anders langer dan de termijn in de privacytekst.
 
+Welke tabel welke termijn heeft, staat in het tabelregister (persistence/gebruikersgegevens.py, `Termijn`); de tabellen
+en voorwaarden hieronder komen daaruit. Alleen het pad van het gesprek staat hier: wat het gesprek volgt (termijnsoort
+`volgt_gesprek`), gaat met het gesprek mee of, zonder gesprek, na de termijn van gesprekken.
+
 Veiligheid: de grens is één expliciet tijdstip (`grenzen`, uit een opgegeven `nu`); een rij precies op de grens
 blijft. Een termijn die geen geheel getal is of korter dan 7 dagen, verwijdert niets. Alles gebeurt in één
 transactie: bij een fout blijft alles staan (rollback; de verbinding gaat zonder commit dicht). `--droog` telt met
@@ -40,28 +44,22 @@ from typing import Any
 
 from core import config
 from persistence import db
+from persistence.gebruikersgegevens import MET_VOORWAARDE, TABELLEN, met_termijn
 
 logger = logging.getLogger(__name__)
 
 MINIMUM_DAGEN = 7
 
-# Tabellen waarvan de verlopen rijen met één DELETE op hun voorwaarde weggaan; de andere drie volgen het gesprek.
-_PER_RIJ = (
-    "feedback",
-    "algemene_feedback",
-    "workbooks",
-    "tokengebruik",
-    "revoked_tokens",
-    "revoked_users",
-    "oidc_gebruikers",
-    "rate_limit_hits",
-    "interne_fouten",
-    "herlaadvlaggen",
-    "wachtende_recepten",
-)
+# Het gesprek, en de tabellen die het volgen: hun rijen gaan met hun gesprek mee (`db.ruim_gesprek_op`).
+_GESPREK = "conversations"
+_VOLGT_GESPREK = tuple(tabel.naam for tabel in met_termijn("volgt_gesprek"))
+
+# Tabellen waarvan de verlopen rijen met één DELETE op hun voorwaarde weggaan: elke andere tabel met een termijn, op
+# termijnsoort (gesprekken, rapporten, korte staat) en daarbinnen in de volgorde van het register.
+_PER_RIJ = tuple(tabel.naam for soort in MET_VOORWAARDE for tabel in met_termijn(soort) if tabel.naam != _GESPREK)
 
 # De tabellen die de opschoning raakt, in de volgorde van de uitvoer.
-SOORTEN = ("conversations", "data_recipes", "beurtbewijs", *_PER_RIJ)
+SOORTEN = (_GESPREK, *_VOLGT_GESPREK, *_PER_RIJ)
 
 
 class OngeldigeTermijn(ValueError):
@@ -138,16 +136,14 @@ def _voorwaarden(g: Grenzen) -> dict[str, tuple[str, tuple]]:
     """Per tabel wat verlopen is, als WHERE met parameters. `tel` gebruikt ze letterlijk; `schoon_op` komt op
     hetzelfde uit (tests/test_opschonen.py vergelijkt beide)."""
     gesprek_s, gesprek_iso = int(g.gesprekken.timestamp()), _iso(g.gesprekken)
-    return {
-        "conversations": ("timestamp < ?", (gesprek_s,)),
-        # Van een verlopen gesprek, of zonder gesprek en ouder dan de termijn.
-        "data_recipes": _zonder_actief_gesprek("data_recipes", gesprek_s, gesprek_iso),
-        "beurtbewijs": _zonder_actief_gesprek("beurtbewijs", gesprek_s, gesprek_iso),
-        "feedback": ("created_at < ?", (gesprek_iso,)),
-        "algemene_feedback": ("created_at < ?", (gesprek_iso,)),
-        "workbooks": ("laatst_gebruikt < ?", (int(g.rapporten.timestamp()),)),
-        **db.verlopen_staat(g.nu),
-    }
+    # Van een verlopen gesprek, of zonder gesprek en ouder dan de termijn.
+    voorwaarden = {tabel: _zonder_actief_gesprek(tabel, gesprek_s, gesprek_iso) for tabel in _VOLGT_GESPREK}
+    # De andere elk op hun eigen termijn; de korte staat zoals `db.verlopen_staat`, op `nu`.
+    momenten = {"gesprekken": g.gesprekken, "rapporten": g.rapporten, "kort": g.nu}
+    for tabel in (_GESPREK, *_PER_RIJ):
+        termijn = TABELLEN[tabel].termijn
+        voorwaarden[tabel] = termijn.voorwaarde(momenten[termijn.soort])
+    return {tabel: voorwaarden[tabel] for tabel in SOORTEN}
 
 
 def tel(g: Grenzen) -> dict[str, int]:
@@ -176,13 +172,13 @@ def _verwijder(conn: Any, g: Grenzen) -> dict[str, int]:
     waar, params = voorwaarden["conversations"]
     gesprekken = db._execute(conn, f"DELETE FROM conversations WHERE {waar} RETURNING id, username", params).fetchall()
     # Per verwijderd gesprek hetzelfde als bij verwijderen door de gebruiker: recepten en bewijsrijen weg.
-    aantallen = {"conversations": len(gesprekken), "data_recipes": 0, "beurtbewijs": 0}
+    aantallen = {_GESPREK: len(gesprekken), **dict.fromkeys(_VOLGT_GESPREK, 0)}
     for rij in gesprekken:
         for tabel, aantal in db.ruim_gesprek_op(conn, rij["username"], rij["id"]).items():
             aantallen[tabel] += aantal
     # Daarna heeft geen recept of bewijsrij nog een verlopen gesprek: wat overblijft van de voorwaarde zijn de rijen
     # zonder gesprek (wezen).
-    for tabel in ("data_recipes", "beurtbewijs"):
+    for tabel in _VOLGT_GESPREK:
         wezen = f"DELETE FROM {tabel} WHERE created_at < ? AND NOT {_bij_gesprek(tabel, 'conv_id', False)}"
         aantallen[tabel] += db._execute(conn, wezen, (_iso(g.gesprekken),)).rowcount
     for tabel in _PER_RIJ:
