@@ -17,7 +17,7 @@ from fastapi.testclient import TestClient
 from agent import beurtbewijs, recepten
 from core import foutmeldingen
 from core.pseudoniem import pseudoniem
-from core.tokenbudget import _sleutel
+from core.pseudoniem import tokengebruik_sleutel as _sleutel
 from persistence import db, export, verwijderen
 from tests.lokaal import LokaleTestClient
 from tests.test_mijn_gegevens_export import _vul
@@ -225,9 +225,9 @@ def test_het_tokengebruik_van_de_gebruiker_gaat_mee_dat_van_een_ander_blijft(cli
     toch bij het account. De export toont alleen de eigen dagen, het verwijderen wist alleen die, met het aantal."""
     from core import tokenbudget
 
-    db.tokengebruik_boek(tokenbudget._sleutel("anna"), "2026-11-01", 100)
-    db.tokengebruik_boek(tokenbudget._sleutel("anna"), "2026-11-02", 200)
-    db.tokengebruik_boek(tokenbudget._sleutel("bert"), "2026-11-02", 999)
+    db.tokengebruik_boek(_sleutel("anna"), "2026-11-01", 100)
+    db.tokengebruik_boek(_sleutel("anna"), "2026-11-02", 200)
+    db.tokengebruik_boek(_sleutel("bert"), "2026-11-02", 999)
     anna, bert = _token("anna"), _token("bert")
 
     export = client.get("/api/mijn-gegevens/export", headers={"Authorization": f"Bearer {anna}"}).json()
@@ -240,7 +240,7 @@ def test_het_tokengebruik_van_de_gebruiker_gaat_mee_dat_van_een_ander_blijft(cli
     assert _aantal("tokengebruik", "anna") == 0
     with db._connection() as conn:
         over = [tuple(r) for r in db._execute(conn, "SELECT sleutel, dag, eenheden FROM tokengebruik")]
-    assert over == [(tokenbudget._sleutel("bert"), "2026-11-02", 999)]
+    assert over == [(_sleutel("bert"), "2026-11-02", 999)]
     export_bert = client.get("/api/mijn-gegevens/export", headers={"Authorization": f"Bearer {bert}"}).json()
     assert export_bert["tokengebruik"] == [{"dag": "2026-11-02", "eenheden": 999}]
 

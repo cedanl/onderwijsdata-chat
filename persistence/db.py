@@ -15,6 +15,10 @@ from typing import Any
 
 from core.pseudoniem import VERSIE, pseudoniem
 
+# De sleutel van `tokengebruik` staat in core/pseudoniem.py, naast het boeken (core/tokenbudget.py); hier opnieuw
+# uitgevoerd, zodat de persistence-laag hem als `db.tokengebruik_sleutel` kent, naast `oidc_sleutel` en de andere.
+from core.pseudoniem import tokengebruik_sleutel as tokengebruik_sleutel
+
 logger = logging.getLogger(__name__)
 
 _MAX_CONVERSATIONS = 15
@@ -1207,15 +1211,6 @@ def wachtend_recept_leeg() -> None:
 def deelt_staat() -> bool:
     """Waar de database de staat van meerdere pods deelt: Postgres. SQLite is één proces, daar telt het geheugen (#984)."""
     return _USE_POSTGRES
-
-
-def tokengebruik_sleutel(gebruiker: str) -> str:
-    """De sleutel van `gebruiker` in `tokengebruik`: dezelfde als bij het boeken (`core.tokenbudget._sleutel`), zodat
-    export en verwijderen (#1074) precies de rijen van dit account vinden. Pas bij de aanroep geïmporteerd: tokenbudget
-    haalt de agent binnen, en die de persistence-laag."""
-    from core.tokenbudget import _sleutel
-
-    return _sleutel(gebruiker)
 
 
 def tokengebruik_boek(sleutel: str, dag: str, eenheden: int) -> None:

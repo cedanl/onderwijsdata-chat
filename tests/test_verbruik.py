@@ -10,6 +10,7 @@ import time
 import pytest
 
 from agent.stream import Tokens
+from core.pseudoniem import tokengebruik_sleutel
 from core.rate_limit import RateLimiter
 from tests.lokaal import LokaleTestClient
 
@@ -124,7 +125,7 @@ def test_bij_het_openen_komt_de_stand_zonder_naam_of_sleutel(client, budget, mon
     assert event["vragen_over"] == 1
     tekst = repr(event)
     assert "anna" not in tekst and "hu.nl" not in tekst
-    assert budget._sleutel("anna@hu.nl") not in tekst
+    assert tokengebruik_sleutel("anna@hu.nl") not in tekst
 
 
 @pytest.mark.parametrize(

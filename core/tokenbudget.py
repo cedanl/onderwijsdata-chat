@@ -28,7 +28,7 @@ from contextvars import ContextVar
 
 from agent.stream import Tokens
 from core.config import TOKENBUDGET_DAG, TOKENBUDGET_MAAND, TOKENBUDGET_VRIJGESTELD
-from core.pseudoniem import pseudoniem
+from core.pseudoniem import tokengebruik_sleutel
 from core.tijd import NL
 
 logger = logging.getLogger(__name__)
@@ -117,12 +117,6 @@ def melding_dag(nu: dt.datetime | None = None) -> str:
     return MELDING_DAG.format(wanneer=wanneer[0].upper() + wanneer[1:])
 
 
-def _sleutel(gebruiker: str) -> str:
-    """Alleen een HMAC met een servergeheim gaat de database in (#1112): de accountnaam is een e-mailadres en een kale
-    hash ervan is terug te rekenen."""
-    return pseudoniem("tokengebruik", gebruiker)
-
-
 def _aan() -> bool:
     return TOKENBUDGET_DAG > 0 or TOKENBUDGET_MAAND > 0
 
@@ -144,7 +138,7 @@ def boek(t: Tokens) -> None:
     if not gebruiker or not _aan() or not (n := eenheden(t)):
         return
     try:
-        db.tokengebruik_boek(_sleutel(gebruiker), _vandaag().isoformat(), n)
+        db.tokengebruik_boek(tokengebruik_sleutel(gebruiker), _vandaag().isoformat(), n)
     except Exception as exc:
         _databasefout(exc)
 
@@ -154,7 +148,7 @@ def gebruik(gebruiker: str) -> tuple[int, int]:
     from persistence import db
 
     dag = _vandaag()
-    return db.tokengebruik_stand(_sleutel(gebruiker), dag.isoformat(), dag.replace(day=1).isoformat())
+    return db.tokengebruik_stand(tokengebruik_sleutel(gebruiker), dag.isoformat(), dag.replace(day=1).isoformat())
 
 
 def _volgende_maand(dag: dt.date) -> str:

@@ -34,3 +34,18 @@ def pseudoniem(domein: str, waarde: str) -> str:
     """
     bericht = f"{domein}\0{waarde}".encode("utf-8", "surrogatepass")
     return VERSIE + hmac.new(_sleutel(), bericht, hashlib.sha256).hexdigest()
+
+
+# Het domein van het pseudoniem in `tokengebruik` (#1112).
+TOKENGEBRUIK_DOMEIN = "tokengebruik"
+
+
+def tokengebruik_sleutel(gebruiker: str) -> str:
+    """De sleutel van `gebruiker` in `tokengebruik`: alleen een HMAC met een servergeheim gaat de database in (#1112),
+    want de accountnaam is een e-mailadres en een kale hash ervan is terug te rekenen.
+
+    Eén afleiding voor het boeken (core/tokenbudget.py), de export en het verwijderen (persistence/, #1074), zodat die
+    precies dezelfde rijen vinden. Hier en niet in core/tokenbudget.py: dat haalt de agent binnen, en die de
+    persistence-laag.
+    """
+    return pseudoniem(TOKENGEBRUIK_DOMEIN, gebruiker)
