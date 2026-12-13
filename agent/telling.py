@@ -12,7 +12,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from core.sentinels import BETEKENIS, CBS_BETEKENIS
-from tools import cbs_afronding, duo, duo_bestandskeuze, periode, regiolocaties, store
+from tools import cbs_afronding, duo, duo_bestandskeuze, mbo_locaties, periode, regiolocaties, store
 from tools import ondergrens as ondergrens_mod
 from tools.catalog import bron_naam
 from tools.rio_instelling import FUSIEMELDING
@@ -22,7 +22,7 @@ from .claimbinding import betekenis, kenmerken, kies
 from .dimensielabels import selectie_regels
 from .grounding import bewijs_getallen, getallen_met_positie
 from .meetwaarden import Meetwaarde, meetwaarden
-from .selectie import data_keys, laadkey, stapkeys
+from .selectie import SCHEIDING, data_keys, laadkey, stapkeys
 
 _KOP = "**Telling**"
 # De eigen Definities-paragraaf van het model, tot de volgende vetgedrukte kop of het einde.
@@ -220,6 +220,28 @@ def _telregels(tool_results: list[str], dragers: set[str] | None = None) -> list
     return [f"- {regel}" for regel in regels]
 
 
+# Tools met een eigen resultaatvorm zonder tabel in de store, met hun bron in woorden en de maker van hun vaste regels
+# voor het Telling-blok. De regels komen uit de module van de tool; het resultaat zegt alleen welke gelden.
+_TOOLREGELS = {
+    mbo_locaties.DATASET: (f"{mbo_locaties.BRONNAAM}{SCHEIDING}{mbo_locaties.BRONTITEL}", mbo_locaties.telregels),
+}
+
+
+def _toolregels(tool_results: list[str]) -> list[str]:
+    """Wat de getallen van een tool zonder tabel in de store tellen, elk één keer: de mbo-studenten per onderwijslocatie
+    zijn hoofdinschrijvingen zonder uitsplitsing naar opleiding, en geen instellingstotaal."""
+    regels: dict[str, None] = {}
+    for result in tool_results:
+        try:
+            parsed = json.loads(result)
+        except (TypeError, ValueError):
+            continue
+        if isinstance(parsed, dict) and (eigen := _TOOLREGELS.get(parsed.get("dataset"))):
+            naam, maak = eigen
+            regels.update(dict.fromkeys(f"- {naam}: {regel}" for regel in maak(parsed)))
+    return list(regels)
+
+
 def _nevenlocatieregels(tool_results: list[str]) -> list[str]:
     """Wie alleen via een onderwijslocatie in het gefilterde gebied meedoet, uit code (#744); staat op de selectie."""
     locaties = {n: None for key in data_keys(tool_results) if (known := store.meta(key)) for n in known.nevenlocaties}
@@ -278,8 +300,8 @@ def _teldefinities(tool_results: list[str]) -> dict[str, str]:
 
 def telling_blok(tool_results: list[str], tekst: str = "") -> str:
     """Het blok onder het antwoord; leeg als de beurt geen teldefinitie, ondergrens, afronding, CBS-selectie,
-    jaarkolom zonder schooljaar, Historie-jaren uit een prognosebestand, telregel van een eigen tool (#956), fusie (#728)
-    of instelling via een onderwijslocatie (#744) raakte.
+    jaarkolom zonder schooljaar, Historie-jaren uit een prognosebestand, telregel van een eigen tool (#956, ook zonder
+    tabel in de store: `_toolregels`), fusie (#728) of instelling via een onderwijslocatie (#744) raakte.
 
     Onder- en bovengrens horen bij de selecties waarop de getallen in `tekst` rusten, niet
     bij elke verkenning van de beurt (#414). Rust er geen getal op een selectie, dan gelden
@@ -303,6 +325,7 @@ def telling_blok(tool_results: list[str], tekst: str = "") -> str:
     regels += [f"- {bron_naam(dataset)}: {noot}" for dataset, noot in _historienoten(tool_results).items()]
     regels += selectie_regels(tool_results)
     regels += _telregels(tool_results, _dragers(tool_results, tekst))
+    regels += _toolregels(tool_results)
     regels += _fusieregels(tool_results)
     regels += _nevenlocatieregels(tool_results)
     regels += _ondergrensregels(ondergrens)

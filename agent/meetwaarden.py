@@ -24,6 +24,7 @@ from tools import (
     financien,
     kwaliteitsafspraken,
     mbo_indicatoren,
+    mbo_locaties,
     studiekeuze,
     wo_personeel,
 )
@@ -454,6 +455,45 @@ def _uit_kwaliteitsafspraken(parsed: dict) -> Iterator[Meetwaarde]:
                 )
 
 
+def _uit_mbo_locaties(parsed: dict) -> Iterator[Meetwaarde]:
+    """get_mbo_studenten_locatie: per locatie en jaar het aantal hoofdinschrijvingen, en de sommen per jaar, instelling
+    en gemeente die de tool maakte, met het gebied, de instelling, de locatie en het jaar als selectie. Een onderdrukt
+    aantal ("<5") is geen getal en heeft geen meetwaarde."""
+    bron = _blok(parsed, "bron")
+    regel = f"{bron.get('naam')}, peildatum {bron.get('peildatum')}"
+    maat = "Hoofdinschrijvingen mbo"
+    gebied = tuple(
+        f"{label}: {waarde}"
+        for veld, label in (("plaats", "Plaats"), ("gemeente", "Gemeente"), ("arbeidsmarktregio", "Arbeidsmarktregio"))
+        if (waarde := _blok(parsed, "selectie").get(veld))
+    )
+    for jaar, som in _blok(parsed, "totaal_per_jaar").items():
+        if isinstance(som, dict):
+            yield from _afgerond(som.get("aantal"), maat, (*gebied, "Totaal", f"Jaar: {jaar}"), None, None, regel)
+    for blok in _blok(parsed, "per_instelling").values():
+        if isinstance(blok, dict) and isinstance(blok.get("per_jaar"), dict):
+            for jaar, som in blok["per_jaar"].items():
+                selectie = (*gebied, f"Instelling: {blok.get('instelling')}", f"Jaar: {jaar}")
+                if isinstance(som, dict):
+                    yield from _afgerond(som.get("aantal"), maat, selectie, None, None, regel)
+    for gemeente, per_jaar in _blok(parsed, "per_gemeente").items():
+        for jaar, som in per_jaar.items() if isinstance(per_jaar, dict) else ():
+            if isinstance(som, dict):
+                selectie = (f"Gemeente: {gemeente}", f"Jaar: {jaar}")
+                yield from _afgerond(som.get("aantal"), maat, selectie, None, None, regel)
+    for locatie in parsed.get("locaties") or ():
+        if not isinstance(locatie, dict) or not isinstance(locatie.get("aantallen"), dict):
+            continue
+        delen = (
+            f"Instelling: {locatie.get('instelling')}",
+            f"Onderwijslocatie: {locatie.get('onderwijslocatie')}",
+            f"Plaats: {locatie.get('plaats')}",
+            *((f"Onderwijsaanbieder: {a}",) if (a := locatie.get("naam_onderwijsaanbieder")) else ()),
+        )
+        for jaar, waarde in locatie["aantallen"].items():
+            yield from _afgerond(waarde, maat, (*delen, f"Jaar: {jaar}"), None, None, regel)
+
+
 def _uit_ontstane_vacatures(parsed: dict) -> Iterator[Meetwaarde]:
     """get_ontstane_vacatures (#1227): per beroep en jaar het aantal ontstane vacatures, met beroep en jaar als
     selectie. De rij is die in de tabel achter data_key: per beroep elk jaar, in de volgorde van het resultaat. Een
@@ -472,7 +512,8 @@ def _uit_ontstane_vacatures(parsed: dict) -> Iterator[Meetwaarde]:
 
 
 # Per dataset de vertaler van een tool met een eigen resultaatvorm: arbeidsmarkt (CH-39), financien en WOPI (#956), de
-# Studiekeuzedatabase (#957), het wettelijk collegegeld (#970), de mbo-indicatoren (#982), de kwaliteitsafspraken mbo.
+# Studiekeuzedatabase (#957), het wettelijk collegegeld (#970), de mbo-indicatoren (#982), de kwaliteitsafspraken mbo en
+# de mbo-studenten per onderwijslocatie.
 _EIGEN_VORM = {
     UWV_ID: _uit_uwv,
     ROA_ID: _uit_roa,
@@ -482,6 +523,7 @@ _EIGEN_VORM = {
     collegegeld.DATASET: _uit_collegegeld,
     mbo_indicatoren.DATASET: _uit_mbo_indicatoren,
     kwaliteitsafspraken.DATASET: _uit_kwaliteitsafspraken,
+    mbo_locaties.DATASET: _uit_mbo_locaties,
     vacatures_ontstaan.DATASET: _uit_ontstane_vacatures,
 }
 

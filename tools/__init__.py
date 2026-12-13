@@ -16,6 +16,7 @@ from .kpi import compute_kpi
 from .kwaliteitsafspraken import get_kwaliteitsafspraken_mbo
 from .maten import get_maat
 from .mbo_indicatoren import get_mbo_indicatoren
+from .mbo_locaties import get_mbo_studenten_locatie
 from .outcome import outcome  # noqa: F401
 from .plot import create_choropleth_map, create_plot
 from .profiel import dataset_profiel
@@ -43,6 +44,7 @@ from .schemas import (
     TOOL_GET_KWALITEITSAFSPRAKEN_MBO,
     TOOL_GET_MAAT,
     TOOL_GET_MBO_INDICATOREN,
+    TOOL_GET_MBO_STUDENTEN_LOCATIE,
     TOOL_GET_ONTSTANE_VACATURES,
     TOOL_GET_RENDEMENT_MBO,
     TOOL_GET_RIO_DATA,
@@ -94,6 +96,7 @@ LABELS = {
     TOOL_GET_MBO_INDICATOREN: "Mbo-indicatoren opgehaald",
     TOOL_GET_RENDEMENT_MBO: "Diploma's na 3 jaar per eerstejaars opgehaald",
     TOOL_GET_KWALITEITSAFSPRAKEN_MBO: "Kwaliteitsafspraken mbo opgehaald",
+    TOOL_GET_MBO_STUDENTEN_LOCATIE: "Mbo-studenten per onderwijslocatie opgehaald",
     TOOL_GET_ACCREDITATIE: "Accreditatie opgezocht",
     TOOL_GET_COLLEGEGELD: "Collegegeld opgezocht",
     TOOL_GET_WO_PERSONEEL: "Personeel universiteiten opgehaald",
@@ -129,6 +132,7 @@ _HANDLERS = {
     TOOL_GET_MBO_INDICATOREN: get_mbo_indicatoren,
     TOOL_GET_RENDEMENT_MBO: get_rendement_mbo,
     TOOL_GET_KWALITEITSAFSPRAKEN_MBO: get_kwaliteitsafspraken_mbo,
+    TOOL_GET_MBO_STUDENTEN_LOCATIE: get_mbo_studenten_locatie,
     TOOL_GET_ACCREDITATIE: get_accreditatie,
     TOOL_GET_COLLEGEGELD: get_collegegeld,
     TOOL_GET_BESTUURSFINANCIEN: get_bestuursfinancien,

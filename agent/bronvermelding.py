@@ -29,6 +29,7 @@ from tools import (
     inspectie_vo,
     kwaliteitsafspraken,
     mbo_indicatoren,
+    mbo_locaties,
     periode,
     rendement_mbo,
     store,
@@ -53,6 +54,7 @@ from tools.schemas import (
     TOOL_GET_INSPECTIEOORDEEL_VO,
     TOOL_GET_KWALITEITSAFSPRAKEN_MBO,
     TOOL_GET_MBO_INDICATOREN,
+    TOOL_GET_MBO_STUDENTEN_LOCATIE,
     TOOL_GET_RENDEMENT_MBO,
     TOOL_GET_RIO_INSTELLING,
     TOOL_GET_ROA_BENCHMARK,
@@ -274,6 +276,8 @@ _BESTANDSBRONNEN = {
     TOOL_GET_RENDEMENT_MBO: rendement_mbo.BRONNAAM,
     # De kwaliteitsafspraken mbo: de levering, de peildatum en de publicatiedatum uit `bron`.
     TOOL_GET_KWALITEITSAFSPRAKEN_MBO: f"{kwaliteitsafspraken.BRONNAAM}{SCHEIDING}{kwaliteitsafspraken.BRONTITEL}",
+    # De mbo-studenten per onderwijslocatie: de jaren, de peildatum 1 oktober en de publicatiedatum uit `bron`.
+    TOOL_GET_MBO_STUDENTEN_LOCATIE: f"{mbo_locaties.BRONNAAM}{SCHEIDING}{mbo_locaties.BRONTITEL}",
 }
 # Welke velden van `bron` in de bronregel komen, en met welk woord ervoor.
 _BRONVELDEN = {"editie": "editie", "peildatum": "peildatum", "versie": "versie van", "opgehaald": "opgehaald op"}

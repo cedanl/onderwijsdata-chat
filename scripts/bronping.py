@@ -46,6 +46,7 @@ sys.path.insert(0, str(ROOT))
 
 from onderwijsbronnen.duo import financien as xbrl
 from onderwijsbronnen.duo import kwaliteitsafspraken as ka
+from onderwijsbronnen.duo import mbo_locaties as ml
 from onderwijsbronnen.skdb import spec as skdb_spec
 
 from data import dashboard
@@ -245,6 +246,54 @@ def _kwaliteitsafspraken_bewijs(uitkomst: dict) -> str | None:
     return "; ".join(meldingen) or None
 
 
+# Zoveel locatierijen staan er minstens in elk locatiebestand; 2021-2025: 563 tot 940 (verwisseld: 940 en 915 zijn de
+# aanbiedersrijen van 2021 en 2022 onder de naam 02).
+_MIN_MBO_LOCATIES = 450
+
+
+def _mbo_locaties() -> dict:
+    # Dezelfde weg als get_mbo_studenten_locatie: de indexpagina en elk CSV, soft 404 herkend, elke kop door de parser
+    # (een onbekende kolom is een fout, dus een rode ping).
+    gelezen = ml.laad()
+    laatste = gelezen.jaren()[-1]
+    return {
+        "jaren": gelezen.jaren(),
+        "bestanden": sorted(t.bestand.naam for t in gelezen.tabellen),
+        "publicatiedatum": gelezen.tabel(ml.LOCATIE, laatste).bestand.publicatiedatum,
+        "peildatums": {t.bestand.naam: t.bestand.peildatum for t in gelezen.tabellen},
+        "verwisseld": gelezen.verwisseld(),
+        "locaties": {str(j): len(gelezen.tabel(ml.LOCATIE, j).rijen) for j in gelezen.jaren()},
+    }
+
+
+def _mbo_locaties_bewijs(uitkomst: dict) -> str | None:
+    """Rood bij een nieuw jaar, een nieuwe publicatiedatum of bestandsnaam, een andere peildatum dan 1 oktober, een
+    verwisseling in een ander jaar, of te weinig locaties: dan moet iemand de kop en de definities naast het nieuwe
+    bestand leggen (en BEKENDE_JAREN, BEKENDE_PUBLICATIEDATUM en BEKEND_VERWISSELD bijwerken)."""
+    meldingen = []
+    jaren = list(uitkomst.get("jaren") or [])
+    if jaren != list(ml.BEKENDE_JAREN):
+        meldingen.append(f"andere jaren: {jaren} (nagekeken: {list(ml.BEKENDE_JAREN)}); loop de kop en definities na")
+    bekend = sorted(n.format(jaar=j) for j in ml.BEKENDE_JAREN for n in ml.BESTANDSNAMEN.values())
+    if nieuw := sorted(set(uitkomst.get("bestanden") or []) - set(bekend)):
+        meldingen.append(f"nieuwe bestandsnaam: {', '.join(nieuw)}")
+    if uitkomst.get("publicatiedatum") != ml.BEKENDE_PUBLICATIEDATUM:
+        meldingen.append(
+            f"nieuwe levering: publicatiedatum {uitkomst.get('publicatiedatum')} (nagekeken: {ml.BEKENDE_PUBLICATIEDATUM})"
+        )
+    afwijkend = [n for n, p in (uitkomst.get("peildatums") or {}).items() if not str(p or "").startswith(ml.PEILDATUM)]
+    if afwijkend:
+        meldingen.append(f"peildatum niet 1 oktober: {', '.join(afwijkend)}")
+    if list(uitkomst.get("verwisseld") or []) != list(ml.BEKEND_VERWISSELD):
+        meldingen.append(
+            f"andere verwisselde jaren: {uitkomst.get('verwisseld')} (bekend: {list(ml.BEKEND_VERWISSELD)})"
+        )
+    te_weinig = [f"{j} {n}" for j, n in (uitkomst.get("locaties") or {}).items() if n < _MIN_MBO_LOCATIES]
+    if s := ", ".join(te_weinig):
+        meldingen.append(f"te weinig locaties: {s}")
+    return "; ".join(meldingen) or None
+
+
 def _instroom_mbo() -> dict:
     # De vaste bestanden van de mbo-eerstejaars en -hoofdgroepen in de dashboards tegen wat DUO nu publiceert (#924, #934).
     return {"afwijkingen": dashboard.instromende_mbo_afwijkingen()}
@@ -319,6 +368,13 @@ PINGS: tuple[Ping, ...] = (
         "nieuwste levering van de kwaliteitsafspraken mbo 2024-2027 (get_kwaliteitsafspraken_mbo)",
         _kwaliteitsafspraken,
         _kwaliteitsafspraken_bewijs,
+    ),
+    Ping(
+        "duo-mbo-locaties",
+        "duo",
+        "mbo-studenten per onderwijslocatie en onderwijsaanbieder, alle jaren (get_mbo_studenten_locatie)",
+        _mbo_locaties,
+        _mbo_locaties_bewijs,
     ),
     Ping(
         "duo-instroom-mbo",

@@ -41,6 +41,7 @@ TOOL_GET_INSPECTIEOORDEEL_VO = "get_inspectieoordeel_vo"
 TOOL_GET_MBO_INDICATOREN = "get_mbo_indicatoren"
 TOOL_GET_RENDEMENT_MBO = "get_rendement_mbo"
 TOOL_GET_KWALITEITSAFSPRAKEN_MBO = "get_kwaliteitsafspraken_mbo"
+TOOL_GET_MBO_STUDENTEN_LOCATIE = "get_mbo_studenten_locatie"
 TOOL_GET_ACCREDITATIE = "get_accreditatie"
 TOOL_GET_COLLEGEGELD = "get_collegegeld"
 TOOL_GET_WO_PERSONEEL = "get_wo_personeel"
@@ -580,6 +581,60 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
                     },
                 },
                 "required": ["instelling"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": TOOL_GET_MBO_STUDENTEN_LOCATIE,
+            "description": (
+                "Hoofdinschrijvingen mbo per onderwijslocatie, uit de bestanden van DUO (peildatum 1 oktober, "
+                "2021-2025): per locatie en jaar het aantal, met de sommen per jaar, instelling en gemeente uit code. "
+                "Gebruik dit bij een vraag naar mbo-studenten op de locaties in een plaats, gemeente of "
+                "arbeidsmarktregio, of per locatie van een mbo-instelling; ook instellingen met hun hoofdvestiging "
+                "elders tellen dan mee. Het zijn hoofdinschrijvingen zonder uitsplitsing naar opleiding: voor "
+                "aantallen per instelling, opleiding of niveau gebruik je de andere mbo-bestanden, en meng die niet "
+                "met deze telling. Neem de getallen letterlijk over en reken niet zelf; een onderdrukt aantal (<5) "
+                "heeft geen getal. Alleen mbo."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "plaats": {
+                        "type": "string",
+                        "maxLength": MAX_NAAM_TEKENS,
+                        "description": "Woonplaats van de onderwijslocatie, zoals Doetinchem.",
+                    },
+                    "gemeente": {
+                        "type": "string",
+                        "maxLength": MAX_NAAM_TEKENS,
+                        "description": "Gemeente van de onderwijslocatie (CBS-naam), zoals Doetinchem of Rheden.",
+                    },
+                    "arbeidsmarktregio": {
+                        "type": "string",
+                        "maxLength": MAX_NAAM_TEKENS,
+                        "description": "Arbeidsmarktregio van de onderwijslocatie (een van de 35 van UWV), zoals Achterhoek.",
+                    },
+                    "instelling": {
+                        "type": "string",
+                        "maxLength": MAX_NAAM_TEKENS,
+                        "description": "Officiële naam, alias of instellingscode (BRIN) van de mbo-instelling.",
+                    },
+                    "jaar": {
+                        "type": "integer",
+                        "description": "Eén jaar (peildatum 1 oktober van dat jaar). Weglaten: alle jaren 2021-2025.",
+                    },
+                    "niveau": {
+                        "type": "string",
+                        "enum": ["locatie", "aanbieder"],
+                        "description": (
+                            "locatie (standaard): per instelling en onderwijslocatie. aanbieder: per onderwijsaanbieder "
+                            "(eenheid van de instelling) op een locatie."
+                        ),
+                    },
+                },
+                "required": [],
             },
         },
     },

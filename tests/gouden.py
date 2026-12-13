@@ -122,6 +122,23 @@ def _arbeidsmarkt(monkeypatch) -> None:
     monkeypatch.setattr(arbeidsmarkt, "_roa", lambda: roa.copy())
 
 
+def mbo_locaties():
+    """De mbo-studenten per onderwijslocatie en onderwijsaanbieder uit de bevroren fragmenten van alle tien CSV's
+    (ROC Graafschap College en Zone.college, de instellingen met een locatie in Doetinchem), gelezen door het pakket."""
+    import gzip
+
+    from onderwijsbronnen.duo import mbo_locaties as ml
+
+    bestanden = []
+    for naam, info in sorted(bronnen().items()):
+        if not naam.startswith("duo-mbo-locaties-"):
+            continue
+        naamsoort = ml.LOCATIE if "/02." in info["url"] else ml.AANBIEDER
+        bestand = ml.Bestand(info["jaar"], naamsoort, info["url"], info["peildatum"], info["publicatiedatum"])
+        bestanden.append((bestand, gzip.decompress((g.MAP / naam).read_bytes())))
+    return ml.lees(bestanden)
+
+
 def wis_caches() -> None:
     import tools.cbs
     from tools import inspectie_vo
