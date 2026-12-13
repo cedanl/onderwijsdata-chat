@@ -57,7 +57,7 @@ rows = data("85380NED", **{
 props = properties("85353NED")
 ```
 
-De vacaturetabellen hebben eigen rekenstappen, dezelfde als de chat-app (#1682): de functies rekenen op de antwoorden
+De vacaturetabellen hebben eigen rekenstappen, dezelfde als de chat-app: de functies rekenen op de antwoorden
 van de client, dus zonder netwerk te testen.
 
 ```python
