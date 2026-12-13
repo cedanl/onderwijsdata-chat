@@ -4,7 +4,7 @@ import logging
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from functools import partial
-from typing import Any, TypeVar, cast
+from typing import Any, TypedDict, TypeVar, Unpack, cast
 
 import plotly.io as pio
 
@@ -37,6 +37,7 @@ from . import (
     vervolgvragen,
 )
 from .aanspreekvorm import in_je_vorm
+from .antwoordsoort import GEWEIGERD_ANTWOORD, LEEG_ANTWOORD, Antwoordsoort, Eindtekst
 from .antwoordtaal import taalinstructie
 from .beurtbewijs import eerdere_antwoorden
 from .bronkeuze import met_bronregel
@@ -82,17 +83,7 @@ from .telling import met_telling
 from .terugval import met_terugval
 from .timebox import harde_grens, timebox
 from .uitgangspunt import uitgangspunt_en_rest
-from .vaste_antwoorden import (
-    PERSOON_ANTWOORD,
-    SCOPE_UITLEG,
-    SENTINEL_ANTWOORD,
-    TERUGREKEN_ANTWOORD,
-    VO_ANTWOORD,
-    WEIGER_ANTWOORD,
-    scope_uitleg,
-    sentinelvraag,
-    weigering,
-)
+from .vaste_antwoorden import scope_uitleg, sentinelvraag, weigering
 from .vaste_maat import vaste_maat
 from .vaste_vragen import vaste_vragen
 from .verklaringsverzoek import verklaringinstructie
@@ -102,17 +93,7 @@ from .zelfcorrectie import zonder_zelfcorrectie
 
 logger = logging.getLogger(__name__)
 
-# Een lege modelrespons zonder reden van de provider (CH-32): "stuur je vraag opnieuw" helpt dan niet.
-LEEG_ANTWOORD = (
-    "Het model gaf op deze vraag geen antwoord, ook geen weigering. Opnieuw sturen helpt meestal niet: "
-    "formuleer de vraag anders, of stel een vraag over de open onderwijsdata."
-)
-# Een lege modelrespons die de provider als weigering of filtertreffer afsloot (#1022). Hetzelfde filter raakt
-# ook andere vragen dan een codeverzoek, dus de serverbestanden staan er als voorbeeld, niet als reden.
-GEWEIGERD_ANTWOORD = (
-    "De AI-dienst weigerde deze vraag. Dat gebeurt bijvoorbeeld bij een verzoek om code die de server, zijn "
-    "bestanden of zijn instellingen uitleest: zulke code voer ik niet uit. Stel een vraag over de open onderwijsdata."
-)
+# LEEG_ANTWOORD en GEWEIGERD_ANTWOORD staan bij hun soort in agent/antwoordsoort.py.
 # LiteLLM zet Anthropics "refusal" om naar "content_filter"; Azure OpenAI stuurt dat zelf. "refusal" staat erbij
 # voor het geval LiteLLM die waarde ooit doorgeeft.
 _WEIGERREDENEN = frozenset({"content_filter", "refusal"})
@@ -452,17 +433,20 @@ def _verklaring_gevraagd(messages: list[dict], session: dict) -> bool:
 
 
 async def _vast_vooraf(vraag: str, messages: list[dict], session: dict) -> str | None:
-    """Een vast antwoord uit code, vóór elke kaart en vóór het model; anders None.
+    """Een vast antwoord uit code, vóór elke kaart en vóór het model, met zijn soort (`Eindtekst`); anders None.
 
     De betekenis van -1, een vo-school (#549), of een po/so/vo-vraag zonder ho-context (#647). Die laatste alleen
     bij een nieuwe vraag: een keuze op een verduidelijkingskaart beslist het model. Het register laadt bij een
     schoolnaam of een po/so/vo-vraag over het netwerk: niet op de event loop."""
-    if vast := sentinelvraag(vraag) or await asyncio.to_thread(vo_schoolvraag, vraag):
-        return vast
+    if vast := sentinelvraag(vraag):
+        return Eindtekst(vast, Antwoordsoort.SENTINEL)
+    if vast := await asyncio.to_thread(vo_schoolvraag, vraag):
+        return Eindtekst(vast, Antwoordsoort.VO)
     if session.get("clarify_rondes", 0):
         return None
     vragen = _vragen(messages)
-    return await asyncio.to_thread(po_vraag, vraag, vragen[-2] if len(vragen) > 1 else "")
+    vast = await asyncio.to_thread(po_vraag, vraag, vragen[-2] if len(vragen) > 1 else "")
+    return Eindtekst(vast, Antwoordsoort.SCOPE) if vast else None
 
 
 def _met_kopregels(
@@ -597,11 +581,12 @@ def _onthoudt_code(session: dict, emit: Emit) -> Emit:
     return door
 
 
-def _codeblok_bij_verzoek(tekst: str, vraag: str, session: dict) -> str:
-    """Het codeblok onder het antwoord als de vraag om code vraagt (#959); anders leeg.
+def _codeblok_bij_verzoek(soort: Antwoordsoort, vraag: str, session: dict) -> str:
+    """Het codeblok onder het antwoord als de vraag om code vraagt (#959); anders leeg. Niet onder een antwoord dat niet
+    op de data van de beurt rust (`soort.zonder_bronnen`).
 
     Apart van de antwoordtekst: een getal in de code is geen bewering, dus de citaties lezen alleen de tekst (#969)."""
-    if tekst in _ZONDER_BRONNEN or not is_codeverzoek(vraag):
+    if soort.zonder_bronnen or not is_codeverzoek(vraag):
         return ""
     blok = codeblok(session)
     logger.info("CODEVERZOEK  onder het antwoord  %s", tekst_kenmerk(blok, "code_"))
@@ -703,23 +688,27 @@ def _vast_antwoord(result: LoopResult, antwoord: str, vraag: str, earlier: list[
 
 def _eindtekst(
     result: LoopResult, antwoord: str, vraag: str, earlier: list[str], session: dict, model: str, bronnen: list[str]
-) -> str:
-    """Het antwoord zoals de gebruiker het ziet: weigering, scope-uitleg of antwoord met Telling, of ingehouden.
+) -> Eindtekst:
+    """Het antwoord zoals de gebruiker het ziet: weigering, scope-uitleg of antwoord met Telling, of ingehouden. Met de
+    soort die deze keuze maakt (`Eindtekst`): de rest van de beurt leest die, niet opnieuw de tekst.
 
-    Een vast antwoord rust niet op de modeltekst: wat de controle daarin vond, houdt het niet tegen."""
+    Een vast antwoord rust niet op de modeltekst: wat de controle daarin vond, houdt het niet tegen. Het vaste
+    antwoord krijgt de soort van zijn tekst; een modelantwoord dat precies een vaste zin is ook (zo besliste de app
+    vóór de soort al)."""
     if vast := _vast_antwoord(result, antwoord, vraag, earlier, session):
         logger.info("VAST ANTWOORD  %s  controles=%s", tekst_kenmerk(vast), controlenamen(result.problems))
-        return vast
+        return Eindtekst(vast, Antwoordsoort.van(vast))
     text_content = _antwoordtekst(result, antwoord, earlier, bronnen)
     if result.wrapped_up:
         text_content = f"{DEELANTWOORD}\n\n{text_content}"
     # Geen antwoordtekst op INFO: het log valt buiten "gesprek verwijderen" (#475).
     logger.info("FINALE ANTWOORD  %s", tekst_kenmerk(text_content))
     logger.debug("FINALE ANTWOORD TEKST  %r", text_content[:500])
+    eind = Eindtekst(text_content, Antwoordsoort.van(text_content))
     if not text_content.strip():
         # Zonder tekst: een weigering van de provider of een lege respons; opnieuw sturen geeft weer niets (CH-32).
         logger.warning("LEEG ANTWOORD  model=%s  finish_reason=%s", model, result.finish_reason)
-        text_content = _leeg_antwoord(result)
+        eind = _leeg_antwoord(result)
     if result.problems:
         logger.warning(
             "CONTROLE niet in orde of niet gecontroleerd  model=%s  controles=%s",
@@ -728,29 +717,25 @@ def _eindtekst(
         )
         logger.debug("CONTROLE MELDINGEN  %s", result.problems)
     if harde(result.problems):
-        logger.warning("ANTWOORD INGEHOUDEN  model=%s  %s", model, tekst_kenmerk(text_content))
+        logger.warning("ANTWOORD INGEHOUDEN  model=%s  %s", model, tekst_kenmerk(eind))
         meet_ingehouden()
-        text_content = INGEHOUDEN
-    return text_content
+        return Eindtekst(INGEHOUDEN, Antwoordsoort.INGEHOUDEN)
+    return eind
 
 
-def _leeg_antwoord(result: LoopResult) -> str:
+def _leeg_antwoord(result: LoopResult) -> Eindtekst:
     """De tekst voor een beurt zonder modeltekst: een weigering als de provider de beurt zo afsloot (#1022)."""
-    return GEWEIGERD_ANTWOORD if result.finish_reason in _WEIGERREDENEN else LEEG_ANTWOORD
+    if result.finish_reason in _WEIGERREDENEN:
+        return Eindtekst(GEWEIGERD_ANTWOORD, Antwoordsoort.GEWEIGERD)
+    return Eindtekst(LEEG_ANTWOORD, Antwoordsoort.LEEG)
 
 
-# Vaste antwoorden uit code: ze rusten niet op de data van de beurt, dus ook geen bronnen eronder.
-# Een weigering komt nu alleen zonder tools (dus zonder bronnen), maar hoort er ook met tools bij.
-_VASTE_ANTWOORDEN = frozenset({WEIGER_ANTWOORD, SCOPE_UITLEG, TERUGREKEN_ANTWOORD, PERSOON_ANTWOORD})
-_ZONDER_BRONNEN = frozenset({INGEHOUDEN, LEEG_ANTWOORD, GEWEIGERD_ANTWOORD, *_VASTE_ANTWOORDEN})
-# Teksten die helemaal uit code komen, zonder model als schrijver: de frontend noemt er geen model onder (#565).
-# Code beslist op de eindtekst: een modelantwoord waar zo'n zin in staat, is niet gelijk en houdt het label.
-_UIT_CODE = frozenset({SENTINEL_ANTWOORD, VO_ANTWOORD, GEWEIGERD_ANTWOORD, *_VASTE_ANTWOORDEN})
+def _vast(soort: Antwoordsoort) -> dict:
+    """`{"vast": True}` voor een message_end met een tekst die helemaal uit code komt; anders leeg.
 
-
-def _vast(text_content: str) -> dict:
-    """`{"vast": True}` voor een message_end met een tekst die helemaal uit code komt; anders leeg."""
-    return {"vast": True} if text_content in _UIT_CODE else {}
+    Code beslist op de soort van de eindtekst: een modelantwoord waar een vaste zin in staat, is geen vaste zin en
+    houdt het label."""
+    return {"vast": True} if soort.uit_code else {}
 
 
 @dataclass
@@ -766,19 +751,27 @@ class Controleverslag:
         return overzicht(self.per_controle, antwoord, citaties, self.ingetrokken, self.gecorrigeerd)
 
 
+class Slotvelden(TypedDict, total=False):
+    """De optionele velden van `_slotbericht` (parameterobject). `soort` is de soort antwoord die de beurt koos; zonder
+    soort geldt die van de tekst (`Antwoordsoort.van`)."""
+
+    bronlinks: dict[str, str] | None
+    manifest: dict | None
+    vervolgvragen: list[str] | None
+    code: str
+    controleverslag: Controleverslag | None
+    hoofdgetal: dict | None
+    modelstappen: list[tuple[str, str]] | None
+    soort: Antwoordsoort
+
+
 def _slotbericht(
     text_content: str,
     result: LoopResult,
     herzien: list[str],
     truncated: bool,
     bronnen: list[str],
-    bronlinks: dict[str, str] | None = None,
-    manifest: dict | None = None,
-    vervolgvragen: list[str] | None = None,
-    code: str = "",
-    controleverslag: Controleverslag | None = None,
-    hoofdgetal: dict | None = None,
-    modelstappen: list[tuple[str, str]] | None = None,
+    **velden: Unpack[Slotvelden],
 ) -> dict:
     """Het message_end-event van een gewoon antwoord, met alleen de velden die er zijn.
 
@@ -787,24 +780,21 @@ def _slotbericht(
     `code` (het codeblok bij een codeverzoek) komt onder de tekst, na de citaties: die gaan alleen over de tekst.
     `controles` (wat de antwoordcontrole deed, #1260) alleen onder een data-antwoord: met bronnen, geen vast antwoord.
     `actualiteit` (#1266) net zo: "Let op: voorlopig cijfer" en een verwachte editie die de bron zelf noemt.
-    `vaste_maat` (#1242) alleen als elke datastap een get_maat was, uit de stappen en het recept; nooit onder een tekst
-    uit code (#565) of een ingehouden antwoord: die rusten niet op de maat. Het leest `modelstappen` als die er zijn:
-    de stappen van het model, zonder de stappen van code onder het antwoord (#1271). Een andere definitie of de DUO-kant
-    van een bronpaar verandert de route van het hoofdgetal niet; `result.steps` draagt ze wel, voor de citaties."""
-    vast_zonder_bronnen = text_content in _ZONDER_BRONNEN
+    De velden na `partial` staan in `_onder_het_antwoord`."""
+    soort = velden.get("soort") or Antwoordsoort.van(text_content)
+    met_data = bool(bronnen) and not soort.zonder_bronnen
     cites = _veilige_citaties(text_content, result.steps)
-    controles = (
-        controleverslag.overzicht(result.text, cites)
-        if controleverslag is not None and bronnen and not vast_zonder_bronnen
-        else None
-    )
-    actualiteit = _veilige_actualiteit(result.steps) if bronnen and not vast_zonder_bronnen else []
+    verslag = velden.get("controleverslag")
+    controles = verslag.overzicht(result.text, cites) if verslag is not None and met_data else None
+    actualiteit = _veilige_actualiteit(result.steps) if met_data else []
+    bronlinks = velden.get("bronlinks")
+    manifest = velden.get("manifest")
     return {
         "type": "message_end",
-        "content": met_code(text_content, code),
+        "content": met_code(text_content, velden.get("code", "")),
         "actions": [],
-        "bronnen": [] if vast_zonder_bronnen else bronnen,
-        **({"bronlinks": bronlinks} if bronlinks and not vast_zonder_bronnen else {}),
+        "bronnen": [] if soort.zonder_bronnen else bronnen,
+        **({"bronlinks": bronlinks} if bronlinks and not soort.zonder_bronnen else {}),
         **({"manifest": manifest} if manifest else {}),
         **({"citaties": cites} if cites else {}),
         **({"controles": controles} if controles is not None else {}),
@@ -812,23 +802,34 @@ def _slotbericht(
         **({"tussentekst": herzien} if herzien else {}),
         **({"truncated": True} if truncated else {}),
         **({"partial": True} if result.wrapped_up else {}),
+        **_onder_het_antwoord(soort, result, velden),
+    }
+
+
+def _onder_het_antwoord(soort: Antwoordsoort, result: LoopResult, velden: Slotvelden) -> dict:
+    """De laatste velden van message_end: de controlemeldingen, de vervolgvragen, het hoofdgetal, de vaste maat en `vast`.
+
+    `vaste_maat` (#1242) alleen als elke datastap een get_maat was, uit de stappen en het recept; nooit onder een tekst
+    uit code (#565) of een ingehouden antwoord: die rusten niet op de maat. Het leest `modelstappen` als die er zijn:
+    de stappen van het model, zonder de stappen van code onder het antwoord (#1271). Een andere definitie of de DUO-kant
+    van een bronpaar verandert de route van het hoofdgetal niet; `result.steps` draagt ze wel, voor de citaties."""
+    vervolg = velden.get("vervolgvragen")
+    hoofdgetal = velden.get("hoofdgetal")
+    stappen = velden.get("modelstappen")
+    return {
         # Een vast antwoord rust niet op de modeltekst: de meldingen over die tekst horen er niet onder.
-        **(
-            {"controle": meldingen(result.problems)}
-            if result.problems and text_content not in _VASTE_ANTWOORDEN
-            else {}
-        ),
-        **({"vervolgvragen": vervolgvragen} if vervolgvragen else {}),
+        **({"controle": meldingen(result.problems)} if result.problems and not soort.vast_antwoord else {}),
+        **({"vervolgvragen": vervolg} if vervolg else {}),
         # Precies één hoofdgetal uit een vaste maat of een enkele selectie: de knop "Wijkt af van je eigen cijfer?"
         # (#1258). Nooit onder een vast of ingehouden antwoord.
-        **({"hoofdgetal": hoofdgetal} if hoofdgetal and not vast_zonder_bronnen else {}),
+        **({"hoofdgetal": hoofdgetal} if hoofdgetal and not soort.zonder_bronnen else {}),
         **(
             {"vaste_maat": maat}
-            if text_content not in _ZONDER_BRONNEN | _UIT_CODE
-            and (maat := _veilige_vaste_maat(result.steps if modelstappen is None else modelstappen))
+            if not (soort.zonder_bronnen or soort.uit_code)
+            and (maat := _veilige_vaste_maat(result.steps if stappen is None else stappen))
             else {}
         ),
-        **_vast(text_content),
+        **_vast(soort),
     }
 
 
@@ -851,7 +852,12 @@ def _log_export(text_content: str, steps: list[tuple[str, str]]) -> None:
 
 
 async def _vervolgvragen(
-    result: LoopResult, text_content: str, vraag: str, session: dict, met_keuzes: str | None = None
+    result: LoopResult,
+    text_content: str,
+    vraag: str,
+    session: dict,
+    met_keuzes: str | None = None,
+    soort: Antwoordsoort | None = None,
 ) -> list[str]:
     """Vervolgvragen onder elk gewoon antwoord met data (#364): code biedt ze aan, geen keuze van het model (#539).
     De eerste twee uit de vraag zelf (zelfde maat, ander schooljaar, ontwikkeling; #615), de rest uit de dataset.
@@ -860,8 +866,13 @@ async def _vervolgvragen(
     Wat dit gesprek al aanbood, onthoudt de sessie: een nieuw gesprek begint met een lege sessie.
 
     Een antwoord met toolstappen legt zijn afbakening in de sessie (#1351, #1353): de knoppen blijven erbinnen, en het
-    formulier van de volgende vraag vraagt niet opnieuw wat ze vastlegt. `met_keuzes` is de vraag met haar keuzes."""
-    if result.wrapped_up or result.finish_reason == "length" or text_content in _ZONDER_BRONNEN:
+    formulier van de volgende vraag vraagt niet opnieuw wat ze vastlegt. `met_keuzes` is de vraag met haar keuzes;
+    `soort` de soort antwoord die de beurt koos (zonder: die van de tekst)."""
+    if (
+        result.wrapped_up
+        or result.finish_reason == "length"
+        or (soort or Antwoordsoort.van(text_content)).zonder_bronnen
+    ):
         return []
     getoond = session.setdefault("vervolgvragen_getoond", [])
     datasets: list[str] = []
@@ -893,6 +904,35 @@ async def _vervolgvragen(
     return gekozen
 
 
+@dataclass
+class Beurtstaat:
+    """Wat de drie fasen van `run` delen: de beurt zoals de voorbereiding haar maakte, en wat de modelloop vastlegt
+    voor het afwerken (`deadline`, `gestopt`)."""
+
+    messages: list[dict]
+    session: dict
+    emit: Emit
+    stop: asyncio.Event
+    vraag: str  # het laatste bericht van de gebruiker
+    model: str
+    plan: dict | None  # een bevestigd plan (#1268)
+    settings: dict
+    history: list[dict]
+    initial_history_len: int
+    earlier: list[str]
+    getalcontrole: Callable[[str, list[str]], Sequence[str]]
+    verslag: Controleverslag
+    check: Callable[[str, list[str]], list[str]]
+    route: formulierroute.Route | None
+    system: list[dict]
+    deadline: float = 0.0
+    gestopt: dict = field(default_factory=dict)
+
+    def nieuw(self) -> list[dict]:
+        """De berichten die de modelloop in deze beurt aan de history toevoegde."""
+        return self.history[self.initial_history_len :]
+
+
 async def run(
     messages: list[dict],
     session: dict,
@@ -900,36 +940,58 @@ async def run(
     stop_event: asyncio.Event | None = None,
     model: str | None = None,
 ) -> str:
-    settings: dict = session.get("chat_settings") or {}
-    chosen_model = model or MODEL
+    """Eén beurt: voorbereiden (of code antwoordt zelf), de modelloop, en het antwoord afwerken."""
+    beurt = await _bereid_beurt_voor(messages, session, emit, stop_event, model or MODEL)
+    if isinstance(beurt, str):
+        return beurt
+    result = await _modelloop(beurt)
+    return await _werk_af(beurt, result)
 
-    last_user_msg = _laatste_vraag(messages)
-    logger.info("RUN START  model=%s  %s", chosen_model, tekst_kenmerk(last_user_msg, "vraag_"))
-    logger.debug("RUN VRAAG  %r", last_user_msg[:200])
 
-    # Een bevestigd plan (#1268) hervat de vraag die al door de vaste antwoorden en de kaarten uit code kwam.
-    plan = session.get(plankaart.BEVESTIGD)
+async def _zonder_model(
+    messages: list[dict], session: dict, emit: Emit, vraag: str, plan: dict | None, settings: dict
+) -> str | None:
+    """Het einde van een beurt die code zelf afhandelt, vóór het model: een vast antwoord of het formulier uit code.
+    None als het model aan de beurt is."""
     # Wat code zelf beantwoordt (-1, een vo-school, een po/so/vo-vraag), krijgt geen kaart en geen model.
-    if not plan and (vast := await _vast_vooraf(last_user_msg, messages, session)):
+    if not plan and (vast := await _vast_vooraf(vraag, messages, session)):
+        soort, vast = Antwoordsoort.van(vast), str(vast)
         await emit(_berichtstart())
-        await emit({"type": "message_end", "content": vast, "actions": [], "bronnen": [], **_vast(vast)})
+        await emit({"type": "message_end", "content": vast, "actions": [], "bronnen": [], **_vast(soort)})
         return vast
 
     # De open slots (plaats of instelling, maat, fase, afbakening) komen samen in één formulier uit code, vóór het model
     # (#348, #1306), alleen bij een nieuwe vraag. Het register en de catalogus laden over het netwerk: niet op de event
     # loop. Een codeverzoek vraagt naar een stap die er al is, niet naar nieuwe data: "Geef de code" kreeg een maatkaart
     # (#969).
-    if not plan and session.get("clarify_rondes", 0) < _MAX_CLARIFY_RONDES and not is_codeverzoek(last_user_msg):
+    if not plan and session.get("clarify_rondes", 0) < _MAX_CLARIFY_RONDES and not is_codeverzoek(vraag):
         # Wat het vorige antwoord met data vastlegde, vraagt het formulier niet opnieuw (#1353); zonder vorig antwoord
         # (een nieuw of heropend gesprek) is de aanroep die van vóór #1353.
         vorig = {"vorige": vorige} if (vorige := session.get(gespreksafbakening.SESSIE)) else {}
         kaarten = await asyncio.to_thread(vaste_vragen, _vraag_met_keuzes(messages, session), settings, **vorig)
         if kaarten:
             return await _vaste_verduidelijking(kaarten, messages, session, emit)
+    return None
+
+
+async def _bereid_beurt_voor(
+    messages: list[dict], session: dict, emit: Emit, stop_event: asyncio.Event | None, chosen_model: str
+) -> Beurtstaat | str:
+    """Fase 1: de beurt voorbereiden. Beantwoordt code de vraag zelf of legt ze een formulier voor, dan is dat het
+    einde van de beurt (een str); anders de beurtstaat voor de modelloop: de ingekorte history, de systeemtekst en de
+    antwoordcontrole."""
+    settings: dict = session.get("chat_settings") or {}
+    last_user_msg = _laatste_vraag(messages)
+    logger.info("RUN START  model=%s  %s", chosen_model, tekst_kenmerk(last_user_msg, "vraag_"))
+    logger.debug("RUN VRAAG  %r", last_user_msg[:200])
+
+    # Een bevestigd plan (#1268) hervat de vraag die al door de vaste antwoorden en de kaarten uit code kwam.
+    plan = session.get(plankaart.BEVESTIGD)
+    if (einde := await _zonder_model(messages, session, emit, last_user_msg, plan, settings)) is not None:
+        return einde
 
     # Zonder de Uitgangspunt-regel en het Telling-blok van eerdere antwoorden: die zet de app er zelf bij (#1083).
     history, was_trimmed = trim([zonder_vaste_blokken(m) for m in messages])
-    initial_history_len = len(history)
     if was_trimmed:
         await emit(
             {
@@ -953,8 +1015,8 @@ async def run(
     # Na een formulier legt de keuze de bron vast; code stuurt het model erheen (#1568, #1569, #1570). Niet bij een
     # bevestigd plan: dat legt zijn eigen laadstappen vast.
     route = None if plan else await asyncio.to_thread(_formulierroute, taalvraag, session)
-    beurt = _beurtcontext(last_user_msg, session, verklaring, taalvraag, route)
-    system = await asyncio.to_thread(build_system, settings, beurt=beurt)
+    context = _beurtcontext(last_user_msg, session, verklaring, taalvraag, route)
+    system = await asyncio.to_thread(build_system, settings, beurt=context)
     stop = stop_event or asyncio.Event()
     # De tools van deze beurt zien de vraag van de gebruiker: de zoekpoort voor vo-context beslist erop (#597). En
     # alle vragen van het gesprek: een uitsluiting als "zonder extranei" geldt ook voor een vervolgvraag (#653).
@@ -973,9 +1035,34 @@ async def run(
         verslag.per_controle,
         taalvraag,
     )
+    return Beurtstaat(
+        messages=messages,
+        session=session,
+        emit=emit,
+        stop=stop,
+        vraag=last_user_msg,
+        model=chosen_model,
+        plan=plan,
+        settings=settings,
+        history=history,
+        initial_history_len=len(history),
+        earlier=earlier,
+        getalcontrole=getalcontrole,
+        verslag=verslag,
+        check=check,
+        route=route,
+        system=system,
+    )
+
+
+async def _modelloop(beurt: Beurtstaat) -> LoopResult:
+    """Fase 2: de modelloop met de tools, binnen de tijdsgrens van de beurt. Legt in de beurtstaat de deadline voor het
+    schrappen vast en hoe de run eindigde (`gestopt`, Timebox.einde, #775)."""
+    session, emit, stop, plan = beurt.session, beurt.emit, beurt.stop, beurt.plan
+    settings, route = beurt.settings, beurt.route
 
     async def ingetrokken(problems: list[str]) -> None:
-        verslag.ingetrokken += 1
+        beurt.verslag.ingetrokken += 1
         await _intrekken(emit, problems)
 
     # De plankaart (#1268): of er in deze run al geladen is, welke halt-tools er zijn en welke laadaanroep niet mag.
@@ -989,7 +1076,7 @@ async def run(
 
     # Het formulier van het model (#1317): wat de vraag of het profiel al vastlegt, één keer per beurt en buiten de event
     # loop (het register laadt over het netwerk); alleen nodig zolang de tool er is.
-    formuliervraag = _vraag_met_keuzes(messages, session)
+    formuliervraag = _vraag_met_keuzes(beurt.messages, session)
     formulier_vast = (
         await asyncio.to_thread(
             modelformulier.vastgelegd, formuliervraag, settings, session.get(gespreksafbakening.SESSIE)
@@ -1019,8 +1106,8 @@ async def run(
     tools = [t for t in tools_for(session) if not route or t.get("function", {}).get("name") not in route.zonder_tools]
 
     # De tijdsgrens van de beurt geldt ook voor het schrappen na de loop: dat draait een controle opnieuw.
-    deadline = asyncio.get_running_loop().time() + RUN_TIMEOUT_S
-    with ho_markers.beurtvraag(_poortvraag(messages, session)), cbs_standaard.gesprek(_vragen(messages)):
+    beurt.deadline = asyncio.get_running_loop().time() + RUN_TIMEOUT_S
+    with ho_markers.beurtvraag(_poortvraag(beurt.messages, session)), cbs_standaard.gesprek(_vragen(beurt.messages)):
         async with timebox(emit, stop, RUN_SLOW_S, RUN_TIMEOUT_S) as box:
             try:
                 async with harde_grens(box.afbreken_s):
@@ -1029,12 +1116,12 @@ async def run(
                         # De laadstappen van het plan lopen vóór de eerste modelronde: hun stappen staan in dit antwoord.
                         await emit(_berichtstart())
                     result = await tool_loop(
-                        history,
-                        model=chosen_model,
+                        beurt.history,
+                        model=beurt.model,
                         tools=tools,
                         emit=_onthoudt_code(session, emit),
                         stop_event=stop,
-                        system=system,
+                        system=beurt.system,
                         stream_text=True,
                         on_llm_start=lambda: emit(_berichtstart()),
                         on_tool_result=na_stap if met_plan else partial(_bewaar_stap, session, emit),
@@ -1050,7 +1137,7 @@ async def run(
                         halt_check=halt_afgekeurd,
                         max_iterations=MAX_TOOL_ITERATIONS,
                         max_result_chars=_MAX_TOOL_RESULT_CHARS,
-                        check=check,
+                        check=beurt.check,
                         correction=correctie,
                         on_correction=ingetrokken,
                         wrap_up=AFRONDEN,
@@ -1064,64 +1151,80 @@ async def run(
             except Exception:
                 # Bijvoorbeeld een rate limit na alle pogingen: wat al opgehaald is, blijft in het
                 # gesprek, zodat een nieuwe poging erop voortbouwt (#431).
-                messages.extend(afgeronde_stappen(history[initial_history_len:]))
+                beurt.messages.extend(afgeronde_stappen(beurt.nieuw()))
                 raise
     if box.verlopen:
-        logger.warning("RUN TIMEOUT na %ss  model=%s", RUN_TIMEOUT_S, chosen_model)
+        logger.warning("RUN TIMEOUT na %ss  model=%s", RUN_TIMEOUT_S, beurt.model)
 
-    gestopt = box.einde()
+    beurt.gestopt = box.einde()
     if session.get(plankaart.AAN) and not plan and not result.halted_on:
         _log_plan_overgeslagen(result)
-    if (
-        einde := await _vroeg_einde(result, history[initial_history_len:], messages, session, emit, gestopt)
-    ) is not None:
+    return result
+
+
+def _bronnen_en_links(result: LoopResult, antwoord: str, session: dict) -> tuple[list[str], dict[str, str]]:
+    """De bronregels en hun links onder het antwoord, uit de stappen van de beurt."""
+    bronnen = _veilige_bronnen(result.steps)
+    bronlinks = _veilige_bronlinks(result.steps) if bronnen else {}
+    if not result.steps:
+        # Een vervolgantwoord zonder toolaanroep dat data uit een eerdere beurt noemt, houdt haar bronregels (#975).
+        bronnen, bronlinks = _veilige_vervolgbronnen(antwoord, session)
+    return bronnen, bronlinks
+
+
+async def _werk_af(beurt: Beurtstaat, result: LoopResult) -> str:
+    """Fase 3: het antwoord afwerken. Hier bepaalt de beurt de soort antwoord (`_eindtekst`), één keer; de regels uit
+    code, de controlestappen, het hoofdgetal, het codeblok, de vervolgvragen en message_end lezen die soort."""
+    messages, session, emit = beurt.messages, beurt.session, beurt.emit
+    if (einde := await _vroeg_einde(result, beurt.nieuw(), messages, session, emit, beurt.gestopt)) is not None:
         return einde
 
     # Blijven alleen zinnen met een ongedekt getal over, dan vervalt alleen die zin, niet het antwoord (#619).
-    geschrapt = await _geschrapt_op_tijd(result, check, getalcontrole, deadline - asyncio.get_running_loop().time())
+    rest_s = beurt.deadline - asyncio.get_running_loop().time()
+    geschrapt = await _geschrapt_op_tijd(result, beurt.check, beurt.getalcontrole, rest_s)
     if geschrapt.text != result.text:
-        verslag.gecorrigeerd += 1
+        beurt.verslag.gecorrigeerd += 1
     result = geschrapt
     # Wat het model onderweg herzag, gaat naar de redeneerkaart; het antwoord zelf herziet niets (#412).
     antwoord, herzien = zonder_zelfcorrectie(result.text)
     if herzien:
         logger.info("ZELFCORRECTIE naar redeneerkaart  herzien=%d", len(herzien))
         logger.debug("ZELFCORRECTIE TEKST  %r", herzien)
-    bronnen = _veilige_bronnen(result.steps)
-    bronlinks = _veilige_bronlinks(result.steps) if bronnen else {}
-    if not result.steps:
-        # Een vervolgantwoord zonder toolaanroep dat data uit een eerdere beurt noemt, houdt haar bronregels (#975).
-        bronnen, bronlinks = _veilige_vervolgbronnen(antwoord, session)
-    text_content = _eindtekst(result, antwoord, last_user_msg, earlier, session, chosen_model, bronnen)
-    if result.steps and bronnen and text_content not in _ZONDER_BRONNEN:
+    bronnen, bronlinks = _bronnen_en_links(result, antwoord, session)
+    eind = _eindtekst(result, antwoord, beurt.vraag, beurt.earlier, session, beurt.model, bronnen)
+    # De soort die _eindtekst koos; de rest van de beurt leest die, ook als de tekst er regels bij krijgt.
+    soort, text_content = Antwoordsoort.van(eind), str(eind)
+    if result.steps and bronnen and not soort.zonder_bronnen:
         # De regels uit code, op één plek in hun volgorde (#1536): de premisse (#1255), de kernzin met haar
         # voorbehouden (#1320), dan de lezing (#514), het Uitgangspunt (#620) en "Niet meegeteld" (#743).
         text_content = _met_kopregels(text_content, messages, session, result.steps, antwoord)
     controles = controlestappen.Controles()
-    if result.steps and text_content not in _ZONDER_BRONNEN:
+    if result.steps and not soort.zonder_bronnen:
         # Onder het antwoord, uit code: andere definities, de kruiscontrole en de vergelijkingsgroep (#1271). Hun
         # stappen tellen voor de citaties, de bronnen en het manifest, niet voor de modeltekst en haar controle.
-        controles = await _veilige_controles(result, messages, session, emit, stop)
+        controles = await _veilige_controles(result, messages, session, emit, beurt.stop)
         text_content = controlestappen.met_regels(text_content, controles)
         bronnen = [*bronnen, *(b for b in _veilige_bronnen(controles.stappen) if b not in bronnen)]
         bronlinks = {**_veilige_bronlinks(controles.stappen), **bronlinks} if controles.stappen else bronlinks
-    hoofdgetal = _veilig_hoofdgetal(session, result, controles) if text_content not in _ZONDER_BRONNEN else None
+    hoofdgetal = None if soort.zonder_bronnen else _veilig_hoofdgetal(session, result, controles)
     met_controles = replace(result, steps=[*result.steps, *controles.stappen])
-    code = _codeblok_bij_verzoek(text_content, last_user_msg, session)
+    code = _codeblok_bij_verzoek(soort, beurt.vraag, session)
     session["_last_turn_tool_calls"] = result.tool_calls
     _log_export(text_content, result.steps)
     truncated = result.finish_reason == "length"
     if truncated:
-        logger.warning("ANTWOORD AFGEKAPT op outputlimiet  model=%s", chosen_model)
+        logger.warning("ANTWOORD AFGEKAPT op outputlimiet  model=%s", beurt.model)
     # Herkomst van dit antwoord: model, prompt-, catalogus- en dataversie (#345).
     mani = manifest.bouw(
-        chosen_model,
+        beurt.model,
         data_keys(met_controles.tool_results),
         model_versie=result.model_versie,
         username=session.get("username"),
     )
-    gekozen = await _vervolgvragen(result, text_content, last_user_msg, session, _vraag_met_keuzes(messages, session))
-    if text_content not in _ZONDER_BRONNEN:
+    gekozen = await _vervolgvragen(
+        result, text_content, beurt.vraag, session, _vraag_met_keuzes(messages, session), soort=soort
+    )
+    if not soort.zonder_bronnen:
         log_publicatie(ANTWOORD, data_keys(met_controles.tool_results), mani, username=session.get("username"))
     await emit(
         _slotbericht(
@@ -1130,13 +1233,14 @@ async def run(
             herzien,
             truncated,
             bronnen,
-            bronlinks,
+            bronlinks=bronlinks,
             manifest=mani,
             vervolgvragen=gekozen,
             code=code,
-            controleverslag=verslag,
+            controleverslag=beurt.verslag,
             hoofdgetal=hoofdgetal,
             modelstappen=result.steps,
+            soort=soort,
         )
     )
     return met_code(text_content, code)
