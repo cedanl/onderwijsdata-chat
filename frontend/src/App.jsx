@@ -22,7 +22,7 @@ import { fetchGeavanceerd, putGeavanceerd } from './api'
 import { clearLocalSessionData } from './sessionData'
 import { resolveMaxMessageChars } from './messageLength'
 import { resolveMaxChatTurns, resolveMaxHistory } from './contextLimits'
-import { applyMode } from './theme'
+import { applyMode, stopSysteemLuisteraar } from './theme'
 import { wisPwaCaches } from './pwaCaches'
 import { wisRecent } from './recentBekeken'
 import { NavSlotContext } from './navSlot'
@@ -106,7 +106,8 @@ function AppShell() {
   const [zoekOpen, setZoekOpen] = useState(false)
   const [teOpenenGesprek, setTeOpenenGesprek] = useState(null)
 
-  useEffect(() => { applyMode(settings.mode || 'system') }, [settings.mode])
+  // Bij unmount gaat de luisteraar voor een OS-wissel weg (#1639); een nieuwe modus vervangt hem in applyMode zelf.
+  useEffect(() => { applyMode(settings.mode || 'system'); return stopSysteemLuisteraar }, [settings.mode])
 
   // Logout and a session the server ended (#480) leave the same state behind.
   const resetSession = useCallback(() => {

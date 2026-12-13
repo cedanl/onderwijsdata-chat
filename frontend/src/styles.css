@@ -298,7 +298,13 @@ html.dark .login-melding { color: var(--accent-text); }
 /* Wraps at 320px (WCAG reflow), where three figures with a 40px gap no longer fit side by side (#639). */
 .hero-stats { display: flex; flex-wrap: wrap; gap: 20px 40px; margin-top: 56px; padding-top: 40px; border-top: 1px solid rgba(255,255,255,.15); }
 .hero-stat-value { font-size: 2rem; font-weight: 800; color: var(--on-color); letter-spacing: -.03em; }
-.hero-stat-label { font-size: .85rem; color: rgba(255,255,255,.65); margin-top: 2px; }
+/* "of" tussen de knoppen en de statlabels: .9 wit haalt 4,5:1 op de lichtste plek van de gradient eronder (#1642);
+   .5 en .65 haalden dat niet. */
+.hero-stat-label { font-size: .85rem; color: rgba(255,255,255,.9); margin-top: 2px; }
+.hero-of { color: rgba(255,255,255,.9); font-size: .9rem; align-self: center; }
+/* De hero en het CTA-blok zijn in beide thema's donkerblauw: --focus-ring (#2563EB) haalde daar in licht maar 1,9-2,4:1
+   (#1640, Tab-ronde). Wit haalt 3,7:1 op het lichtste uiteinde (--teal-600) en meer op het blauw. */
+.hero :focus-visible, .cta-section :focus-visible { outline-color: var(--on-color); }
 
 .section { padding: 80px 0; }
 .section-label {
@@ -909,6 +915,13 @@ p.prompt-library-tip { max-width: none; margin: 14px 0 0; padding: 0 8px; font-s
 
 /* User message copy button */
 .message.user .message-bubble { position: relative; }
+/* De kopieerknop staat in de vraag (8 px van de rand) en verschijnt bij hover en focus; zonder ruimte lag hij over het
+   eind van de eerste regel (#1641). Een lege float van één regel houdt die regel vrij; de regels eronder houden de volle
+   breedte. Op een telefoon gold dit al (#623); nu op elk scherm. */
+.message.user .message-bubble::before { content: ''; float: right; width: 24px; height: 1lh; }
+/* De focusring ligt in de blauwe bubbel, niet op de pagina: --focus-ring (#2563EB) is daar onzichtbaar. Wit op
+   --blue-600 is 5,2:1, in beide thema's (--blue-600 wisselt niet mee) (#1640). */
+.message.user .message-bubble :focus-visible { outline-color: var(--on-color); }
 .message.user .message-bubble:hover .copy-btn-message,
 .message.user .message-bubble:focus-within .copy-btn-message { opacity: 1; }
 
@@ -924,9 +937,8 @@ p.prompt-library-tip { max-width: none; margin: 14px 0 0; padding: 0 8px; font-s
    er altijd, zoals de gespreksacties (#496 F12). Na de basisregels, zodat dit wint. */
 @media (hover: none), (max-width: 768px) {
   .resend-btn, .pas-aan-btn, .csv-download-btn, .copy-btn { opacity: 1; }
-  /* De vaste kopieerknop lag over de eerste regel van een lange vraag (320 px). Een lege float van één regel houdt die
-     regel vrij; de regels eronder houden de volle breedte. Het antwoord heeft hiervoor de goot van #623. */
-  .message.user .message-bubble::before { content: ''; float: right; width: 24px; height: 1lh; }
+  /* De vaste kopieerknop houdt de eerste regel van een vraag vrij met de float hierboven (.message-bubble::before);
+     het antwoord heeft hiervoor de goot van #623. */
 }
 
 .clarification-btns { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
@@ -2306,6 +2318,21 @@ html.dark .suggested-btn:hover {
   background: transparent; color: var(--muted-text); font-size: .78rem; cursor: pointer;
 }
 .report-cancel-btn:hover { border-color: var(--gray-400); color: inherit; }
+
+/* ─── Keuzeknoppen in Instellingen (#1638) ──────────────────── */
+/* Functie, Weergave en de onboardingvraag. De gekozen knop: rand in --accent-text (4,2:1 tegen de rand --gray-200 van
+   een niet-gekozen knop in licht, 4,7:1 in donker) en tekst in --blue-700 op --blue-50 (licht). --blue-700 blijft in
+   donker donker (1,8:1 op het donkere --blue-50), dus daar is de tekst --accent-text (6,5:1); ook in de
+   prefers-color-scheme-terugval. settingsKeuze.test.js rekent deze verhoudingen na. */
+.settings-keuze {
+  border: 1.5px solid var(--gray-200); background: var(--white); color: var(--gray-600);
+  transition: all .15s;
+}
+.settings-keuze[aria-pressed="true"] { border-color: var(--accent-text); background: var(--blue-50); color: var(--blue-700); }
+html.dark .settings-keuze[aria-pressed="true"] { color: var(--accent-text); }
+@media (prefers-color-scheme: dark) {
+  html:not(.dark):not(.light) .settings-keuze[aria-pressed="true"] { color: var(--accent-text); }
+}
 
 /* ─── Instelling "Geavanceerd" (#1269) ───────────────────────── */
 /* De hele rij is de schakelaar: tekst links, baan rechts. Uit een omlijnde baan met een kleine knop, aan een gevulde
