@@ -14,7 +14,7 @@ from collections.abc import Iterable
 from data.arbeidsmarkt import SECTOR_INDELING
 from tools import instelling
 
-from ..scopevraag import _MIN_LETTERS, _eigennaam
+from ..scopevraag import MIN_LETTERS, eigennaam
 from .motor import Context
 
 # Een afbakening die de vraag al noemt: sector, niveau, gebied, of de optie die de gebruiker koos.
@@ -35,7 +35,7 @@ def _domeindelen(naam: str) -> list[str]:
     """'Transport, scheepvaart en logistiek' → transport, scheepvaart, logistiek; 'TAAL_EN_CULTUUR' → taal, cultuur."""
     delen = re.split(r",|\ben\b", naam.replace("_", " ").lower())
     kaal = (" ".join(deel.split()) for deel in delen)
-    return [deel for deel in kaal if len(deel) >= _MIN_LETTERS and deel not in _GEEN_DOMEIN]
+    return [deel for deel in kaal if len(deel) >= MIN_LETTERS and deel not in _GEEN_DOMEIN]
 
 
 def domeinpatroon(sectoren: Iterable[str]) -> re.Pattern[str]:
@@ -58,7 +58,7 @@ def afgebakend(ctx: Context) -> bool:
     return bool(
         _AFGEBAKEND.search(ctx.vraag)
         or richting_genoemd(ctx)
-        or _eigennaam(ctx.vraag)
+        or eigennaam(ctx.vraag)
         or instelling.genoemde_namen(ctx.vraag)
         or str(ctx.settings.get("instelling") or "").strip()
     )

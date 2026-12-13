@@ -135,7 +135,7 @@ def _instroom(ctx: Context) -> Route | None:
 
 def _rendement(ctx: Context) -> Route | None:
     """Een termijn bij het ho-rendement: de cohorttabel van het formulier, landelijk, ook met een instelling (#1570)."""
-    if not diplomas._rendement_gevraagd(ctx):
+    if not diplomas.rendement_gevraagd(ctx):
         return None
     termijn = next((label for label in _TERMIJNEN if _gekozen(label, ctx.vraag)), None)
     if termijn is None:

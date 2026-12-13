@@ -2,7 +2,7 @@
 
 import pytest
 
-from agent.scopevraag import _eigennaam
+from agent.scopevraag import eigennaam
 from agent.telprofielen.bepaald import regio
 from agent.telprofielen.motor import Context
 from agent.vaste_vragen import vaste_vragen
@@ -44,7 +44,7 @@ def test_een_roa_regio_met_koppelteken_krijgt_geen_regiovraag(plaats):
     ],
 )
 def test_een_niveau_met_koppelteken_is_geen_eigennaam(vraag):
-    assert not _eigennaam(vraag)
+    assert not eigennaam(vraag)
 
 
 @pytest.mark.parametrize(
@@ -52,4 +52,4 @@ def test_een_niveau_met_koppelteken_is_geen_eigennaam(vraag):
     ["Hoe is het in Midden-Utrecht?", "Hoe is het in Noordoost-Brabant?", "Hoe is het in Zaanstreek/Waterland?"],
 )
 def test_een_samengestelde_plaatsnaam_is_een_eigennaam(vraag):
-    assert _eigennaam(vraag)
+    assert eigennaam(vraag)

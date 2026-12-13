@@ -11,7 +11,7 @@ import re
 
 from tools import instelling
 
-from ..scopevraag import _eigennaam, _profielinstelling, _register
+from ..scopevraag import eigennaam, instellingsregister, profielinstelling
 from .motor import Context
 
 HO = "Hoger onderwijs (hbo en wo)"
@@ -59,7 +59,7 @@ _LEERWEG = re.compile(r"\b(bol|bbl|beroepsopleidende|beroepsbegeleidende|leerweg
 
 def vraagtypen(ctx: Context, register: list[dict] | None = None) -> set[str]:
     """De soorten onderwijs (hbo, wo, mbo) van de instellingen die de vraag noemt."""
-    register = _register() if register is None else register
+    register = instellingsregister() if register is None else register
     namen = set(instelling.genoemde_namen(ctx.vraag))
     return {t for i in register if i["naam"] in namen and (t := i.get("type")) in _SECTOREN}
 
@@ -67,9 +67,9 @@ def vraagtypen(ctx: Context, register: list[dict] | None = None) -> set[str]:
 def instellingtypen(ctx: Context) -> set[str]:
     """De soorten onderwijs (hbo, wo, mbo) van de instelling in de vraag of in het profiel van de gebruiker; zonder het
     domein van het profiel."""
-    register = _register()
+    register = instellingsregister()
     uit = vraagtypen(ctx, register)
-    if eigen := _profielinstelling(ctx.settings, register):
+    if eigen := profielinstelling(ctx.settings, register):
         uit |= {t for i in register if i["naam"] == eigen and (t := i.get("type")) in _SECTOREN}
     return uit
 
@@ -112,7 +112,7 @@ def regio(ctx: Context) -> str | None:
     """ "" als de vraag of het profiel een plek vastlegt: landelijk, een gebied, een instelling of een eigennaam."""
     if (
         _REGIO.search(ctx.vraag)
-        or _eigennaam(ctx.vraag)
+        or eigennaam(ctx.vraag)
         or instelling.genoemde_namen(ctx.vraag)
         or str(ctx.settings.get("instelling") or "").strip()
     ):

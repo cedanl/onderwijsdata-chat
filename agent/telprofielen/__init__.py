@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from ..scopevraag import _VERKLARING, Kaart
+from ..scopevraag import VERKLARING, Kaart
 from .diplomas import DIPLOMAS
 from .instroom import INSTROOM
 from .motor import Context, Profiel, vragen
@@ -48,7 +48,7 @@ def profielvragen(
     `vorige`: waarop het vorige antwoord met data in dit gesprek rustte (#1353); wat het vastlegde, vraagt het profiel
     niet opnieuw, tenzij de vraag zelf iets anders noemt."""
     # Een waarom-vraag zoekt een verklaring, geen aantal: de dimensies van een telling bakenen haar niet af (#1049).
-    if _VERKLARING.search(vraag):
+    if VERKLARING.search(vraag):
         return None
     ctx = Context(vraag, settings or {}, vorige)
     profiel = kies(ctx)
