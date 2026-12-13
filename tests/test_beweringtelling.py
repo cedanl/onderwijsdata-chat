@@ -284,6 +284,11 @@ def test_een_telling_zonder_benadering_na_bij_is_hard():
     assert probleem.hard
 
 
+def test_ca_met_een_punt_knipt_de_zin_niet_door():
+    """De punt van "ca." is geen zinseinde: de benadering hoort bij de telling erachter en de controle zwijgt."""
+    assert _controle("Bij ca. 10 van de 12 hogescholen daalde de instroom.", _verschiltabel()) == []
+
+
 # --- Begrensd werk: de controle draait synchroon in de chatloop ----------------------------------------------------
 
 _HERHAALD = "10 van de 12 hogescholen daalden, "

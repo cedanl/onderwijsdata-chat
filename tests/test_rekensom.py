@@ -111,3 +111,9 @@ def test_een_som_na_een_echt_zinseinde_staat_in_een_eigen_zin():
     [probleem] = onjuiste_rekensommen("Ongeveer de helft. 3 × 4 = 13 groepen.")
 
     assert "3 × 4 is 12, niet 13" in probleem
+
+
+@pytest.mark.parametrize("afkorting", ["bijv.", "ca.", "o.a."])
+def test_een_som_na_een_afkorting_hoort_bij_dezelfde_zin(afkorting):
+    """Een afkorting is geen zinseinde: "ongeveer" vooraan maakt ook de som erachter een benadering (#1689)."""
+    assert onjuiste_rekensommen(f"Ongeveer de helft, {afkorting} 3 × 4 = 13 groepen.") == []
