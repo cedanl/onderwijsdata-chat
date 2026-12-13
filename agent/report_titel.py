@@ -53,9 +53,18 @@ _RELATIEF_SCHOOLJAAR = re.compile(
     r"(?:,\s*20\d{2}(?:/(?:20)?\d{2})?(?:,|$))?",
     re.IGNORECASE,
 )
-# "(ingeschreven personen, hoofdinschrijvingen)": een definitie, geen onderwerp. Valt weg als de titel te lang is (#1003);
-# een tussenzin met een getal (een jaar, een code) blijft.
-_TUSSENZIN = re.compile(r"\s*\([^()\d]*\)")
+# "(ingeschreven personen, hoofdinschrijvingen)": een definitie, geen onderwerp. Valt weg als de titel te lang is (#1003),
+# ook met een peildatum erin ("peildatum 1 oktober", #1633); een tussenzin met een jaar of een code (drie of meer
+# cijfers achter elkaar) blijft.
+_TUSSENZIN = re.compile(r"\s*\((?![^()]*\d{3})[^()]*\)")
+# "Hoe verhoudt het aantal X zich tot Y", "Hoe ontwikkelde het aantal X zich", "Het aantal X": vraagwoorden en telwoord
+# vooraan zijn geen onderwerp. Past de titel ook zonder tussenzin niet, dan vallen ze weg vóór het onderwerp (#1633):
+# "X tegenover Y", "X". Een andere opening ("Hoe ontwikkelde de instroom") blijft: daar overleeft het onderwerp.
+_VRAAGOPENING = re.compile(
+    r"^(?:hoe\s+(verh(?:oud|ield)|ontwikkel|verander)\w*\s+)?het\s+aantal\s+(?=\S)", re.IGNORECASE
+)
+_ZICH_TOT = re.compile(r"\s+zich\s+(?:tot|met)\b", re.IGNORECASE)
+_ZICH = re.compile(r"\s+zich\b", re.IGNORECASE)
 _JAAR = re.compile(r"(?<!\d)20\d{2}(?!\d)")
 
 
@@ -83,11 +92,36 @@ def _achtervoegsel(tekst: str, label: str | None) -> str:
     return "" if label is None or _JAAR.search(tekst) else f" ({label})"
 
 
-def _zonder_tussenzin(tekst: str, label: str | None) -> str:
-    """Past de titel niet, met de periode erachter als er geen jaar in staat, dan valt eerst een tussenzin weg."""
-    if len(tekst) + len(_achtervoegsel(tekst, label)) <= _MAX_TEKENS:
+def _past(tekst: str, label: str | None) -> bool:
+    return len(tekst) + len(_achtervoegsel(tekst, label)) <= _MAX_TEKENS
+
+
+def _met_hoofdletter(tekst: str) -> str:
+    return tekst[0].upper() + tekst[1:] if tekst else tekst
+
+
+def _zonder_vraagopening(tekst: str) -> str:
+    """ "Hoe verhoudt het aantal X zich tot Y" wordt "X tegenover Y", "Hoe ontwikkelde het aantal X zich" en "Het
+    aantal X" worden "X"."""
+    if not (opening := _VRAAGOPENING.match(tekst)):
         return tekst
-    return _TUSSENZIN.sub("", tekst).strip() or tekst
+    rest = tekst[opening.end() :]
+    werkwoord = (opening.group(1) or "verander").lower()
+    if werkwoord.startswith("verh"):
+        rest = _ZICH_TOT.sub(" tegenover", rest, count=1)
+    if werkwoord != "verander":
+        rest = _ZICH.sub("", rest, count=1)
+    return _met_hoofdletter(rest)
+
+
+def _zonder_tussenzin(tekst: str, label: str | None) -> str:
+    """Past de titel niet, met de periode erachter als er geen jaar in staat, dan valt eerst een tussenzin weg, dan de
+    vraagwoorden met "het aantal" ervoor, zodat het onderwerp de inkorting overleeft (#1003, #1633)."""
+    for inkorten in (lambda t: _TUSSENZIN.sub("", t).strip(), _zonder_vraagopening):
+        if _past(tekst, label):
+            break
+        tekst = inkorten(tekst) or tekst
+    return tekst
 
 
 def _met_periode(tekst: str, label: str | None) -> str:
