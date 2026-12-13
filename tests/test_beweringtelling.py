@@ -277,6 +277,13 @@ def test_een_benadering_met_extra_spaties_geeft_geen_melding():
     assert _controle("Ten  minste\t 10 van de 12 hogescholen is gedaald.", _verschiltabel()) == []
 
 
+def test_een_telling_zonder_benadering_na_bij_is_hard():
+    """De tegenhanger van de zin met "ca." hieronder (#1689): zonder benadering is 10 van de 12 gewoon fout."""
+    [probleem] = _controle("Bij 10 van de 12 hogescholen daalde de instroom.", _verschiltabel())
+
+    assert probleem.hard
+
+
 # --- Begrensd werk: de controle draait synchroon in de chatloop ----------------------------------------------------
 
 _HERHAALD = "10 van de 12 hogescholen daalden, "

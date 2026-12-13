@@ -104,3 +104,10 @@ def test_elke_foute_som_in_een_tekst_geeft_een_probleem():
 
     assert len(problemen) == 2
     assert "2 × 3 is 6, niet 7" in problemen[0] and "4 × 4 is 16, niet 15" in problemen[1]
+
+
+def test_een_som_na_een_echt_zinseinde_staat_in_een_eigen_zin():
+    """Het woord "ongeveer" in de zin ervoor maakt de som niet tot een benadering (#1689)."""
+    [probleem] = onjuiste_rekensommen("Ongeveer de helft. 3 × 4 = 13 groepen.")
+
+    assert "3 × 4 is 12, niet 13" in probleem
