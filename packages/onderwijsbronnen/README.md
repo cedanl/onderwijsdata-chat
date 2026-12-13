@@ -5,7 +5,7 @@ Python client voor Nederlandse onderwijs- en arbeidsmarktdata uit acht bronnen, 
 - **CBS** — StatLine-tabellen over onderwijs via de OData API (`onderwijsbronnen.cbs`, zie [CBS.md](CBS.md))
 
 - **RIO LOD API v3** — dagelijks bijgewerkt register van instellingen en opleidingen (14 resources, waarvan 3 alleen als sub-resource) (`onderwijsbronnen.rio`)
-- **DUO Open Data** — 57 datasets: 56 via [onderwijsdata.duo.nl](https://onderwijsdata.duo.nl) (CKAN API) en de financiële verantwoording uit XBRL per bestuur (`onderwijsbronnen.duo`, `duo.financien`)
+- **DUO Open Data** — 58 datasets: 56 via [onderwijsdata.duo.nl](https://onderwijsdata.duo.nl) (CKAN API), de financiële verantwoording uit XBRL per bestuur (`onderwijsbronnen.duo`, `duo.financien`) en de kwaliteitsafspraken mbo 2024-2027 per instelling (`duo.kwaliteitsafspraken`)
 - **ROA** — arbeidsmarktprognoses (2 datasets) (`onderwijsbronnen.roa`)
 - **UWV** — Open Match Data (1 dataset) (`onderwijsbronnen.uwv`)
 - **Inspectie van het Onderwijs** — open data (2 datasets) (`onderwijsbronnen.inspectie`)
@@ -165,6 +165,24 @@ f.sectorcijfer("MBO", 2025, "liquiditeit").waarde
 Bestuurssleutel.parse("40833-25PZ")    # bestuur 40833 heeft drie eenheden, één per BRIN: nooit optellen
 ```
 
+### Kwaliteitsafspraken mbo 2024-2027
+
+DUO publiceert de indicatoren van de kwaliteitsafspraken mbo per levering als één xlsx op een eigen pagina, niet in
+CKAN. `duo.kwaliteitsafspraken` leest de nieuwste levering en zes tabbladen, elk met een eigen parser: vsv per leerweg
+en niveau (de definitie van DUO, niet die van CBS), studiesucces in het hbo van mbo-4-doorstromers, werk verwant aan de
+opleiding en arbeidsmarktrendement (CBS/OCW), startersresultaat en practoraten. Een cel zonder getal (`<5`,
+`verborgen`, `.`, `NA`, leeg, een percentage dat CBS/OCW op 0 zette) wordt een `Markering`, nooit 0. De JOB-monitor
+in hetzelfde bestand wordt niet gelezen.
+
+```python
+from onderwijsbronnen.duo import kwaliteitsafspraken as ka
+
+k = ka.laad()
+k.levering.peildatum                  # '1 oktober 2025'
+rijen = k.van("25LH")["hbo_studiesucces"]
+ka.INDICATOR["vsv"].kanttekening      # waarom de vsv niet te vergelijken is met CBS
+```
+
 ## Datasetcontract
 
 Modelonafhankelijk contract voor de zes bronnen naast CBS, afgestemd op `onderwijsbronnen.cbs.contract`:
@@ -297,8 +315,8 @@ alleen op verzoek: `RIODATA_LIVE=1 uv run pytest tests/test_rio_live.py` (de naa
 import onderwijsbronnen
 
 onderwijsbronnen.catalog(source="rio")   # 14 RIO-resources (offline, lokale JSON)
-onderwijsbronnen.catalog(source="duo")   # 57 DUO-datasets (offline, lokale JSON; met financien)
-onderwijsbronnen.catalog(source="all")   # 78 gecombineerd (RIO, DUO, ROA, UWV, Inspectie, SBB)
+onderwijsbronnen.catalog(source="duo")   # 58 DUO-datasets (offline, lokale JSON; met financien en kwaliteitsafspraken)
+onderwijsbronnen.catalog(source="all")   # 79 gecombineerd (RIO, DUO, ROA, UWV, Inspectie, SBB)
 
 # Live DUO-catalogus vernieuwen vanuit CKAN
 onderwijsbronnen.catalog(source="duo", live=True)
