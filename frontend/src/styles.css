@@ -74,10 +74,14 @@
   --verbruik-vulling: var(--npuls-zwart);
   --verbruik-bijna: #B45309;
   --verbruik-op: #B91C1C;
+  /* Native onderdelen (keuzerondjes, scrollbalken) volgen het thema: licht als standaard en bij html.light. */
+  color-scheme: light;
 }
 
 /* ─── Dark mode ───────────────────────────────────────────── */
+html.light { color-scheme: light; }
 html.dark {
+  color-scheme: dark;
   --white:    #1A1F2E;
   --gray-50:  #111827;
   --gray-100: #1E2535;
@@ -103,6 +107,7 @@ html.dark {
 
 @media (prefers-color-scheme: dark) {
   html:not(.dark):not(.light) {
+    color-scheme: dark;
     --white:    #1A1F2E;
     --gray-50:  #111827;
     --gray-100: #1E2535;
@@ -329,6 +334,13 @@ html.dark .login-melding { color: var(--accent-text); }
 .feature-icon.teal { background: var(--teal-50); color: var(--teal-600); }
 .feature-icon.purple { background: #F3E8FF; color: #7C3AED; }
 .feature-icon svg { width: 24px; height: 24px; }
+/* De lichte tegels in het donkere thema: een donkere tint met een licht icoon, ruim 3:1 (donkerThema.test.js). */
+html.dark .feature-icon.teal, html.dark .benefit-icon { background: #0F2F2C; color: #2DD4BF; }
+html.dark .feature-icon.purple { background: #2A1B47; color: #C4B5FD; }
+@media (prefers-color-scheme: dark) {
+  html:not(.dark):not(.light) .feature-icon.teal, html:not(.dark):not(.light) .benefit-icon { background: #0F2F2C; color: #2DD4BF; }
+  html:not(.dark):not(.light) .feature-icon.purple { background: #2A1B47; color: #C4B5FD; }
+}
 .feature-card h3 { font-size: 1.1rem; font-weight: 700; margin-bottom: 8px; }
 .feature-card p { font-size: .9rem; color: var(--gray-500); line-height: 1.65; }
 
@@ -698,6 +710,9 @@ p.prompt-library-tip { max-width: none; margin: 14px 0 0; padding: 0 8px; font-s
    Ruimte tussen de kolommen en een dunne lijn onder elke rij; de eerste en laatste kolom houden hun padding. De
    waardentabel (.figuur-tabel) heeft haar eigen maat en houdt die (regel eronder). */
 .message-bubble .tabel-scroll :is(th, td) { padding: 4px 12px; border-bottom: 1px solid var(--gray-200); }
+/* Een antwoordtabel: cijfers even breed, zodat ze in een kolom onder elkaar staan. De uitlijning per kolom zet
+   tabelUitlijning.js op kop en cellen samen. */
+.antwoord-tabel :is(th, td) { font-variant-numeric: tabular-nums; }
 .message-bubble .tabel-scroll .figuur-tabel :is(th, td) { padding: 4px 16px 4px 0; }
 .message-bubble .tabel-scroll .figuur-tabel :is(th, td):last-child { padding-right: 0; }
 /* Een tabel breder dan het antwoord (#1515): een schaduw aan de rand waar nog kolommen achter liggen, zodat ook op een
@@ -974,6 +989,11 @@ p.prompt-library-tip { max-width: none; margin: 14px 0 0; padding: 0 8px; font-s
   font-size: .875rem; line-height: 1.45; cursor: pointer; overflow-wrap: anywhere; min-width: 0;
 }
 .formulier-optie input { flex: none; margin: 3px 0 0; width: 16px; height: 16px; accent-color: var(--blue-600); }
+/* Donker: color-scheme vult het rondje donker; het lichtere blauw houdt het gekozen rondje 3:1 op de kaart. */
+html.dark .formulier-optie input { accent-color: var(--blue-400); }
+@media (prefers-color-scheme: dark) {
+  html:not(.dark):not(.light) .formulier-optie input { accent-color: var(--blue-400); }
+}
 .formulier-anders {
   box-sizing: border-box; width: calc(100% - 24px); max-width: 100%; margin: 2px 0 0 24px;
   padding: 8px 10px; border: 1.5px solid var(--gray-300); border-radius: var(--radius-sm);
@@ -1553,6 +1573,15 @@ span.wb-viewer-title { display: inline-flex; align-items: center; gap: 6px; }
 .kpi-label { font-size: 12.5px; color: var(--gray-500); font-weight: 500; }
 .kpi-icon { width: 36px; height: 36px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; }
 .kpi-icon svg { width: 18px; height: 18px; }
+/* De gekleurde KPI-iconen: de lijn volgt currentColor, de tegel het thema; icoon minstens 3:1 op de tegel. */
+.kpi-icon--paars { background: #F5F3FF; color: #7C3AED; }
+.kpi-icon--oranje { background: #FFF7ED; color: #B45309; }
+html.dark .kpi-icon--paars { background: #2A1B47; color: #C4B5FD; }
+html.dark .kpi-icon--oranje { background: #3B2A0B; color: #FBBF24; }
+@media (prefers-color-scheme: dark) {
+  html:not(.dark):not(.light) .kpi-icon--paars { background: #2A1B47; color: #C4B5FD; }
+  html:not(.dark):not(.light) .kpi-icon--oranje { background: #3B2A0B; color: #FBBF24; }
+}
 .kpi-value { font-size: 1.9rem; font-weight: 800; letter-spacing: -.03em; margin-bottom: 4px; }
 .kpi-trend { font-size: 12.5px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 /* Tekst, dus 4,5:1 (#905): --green-500 en --red-500 haalden op wit 2,3:1 en 3,8:1. */
@@ -1574,6 +1603,15 @@ html.dark .kpi-trend.down { color: #F87171; }
 .chart-card {
   background: var(--white); border: 1px solid var(--gray-200);
   border-radius: var(--radius-lg); padding: 20px; box-shadow: var(--shadow-sm);
+}
+/* De foutkaart en de kaart "staat niet in het DUO-bestand" van een dashboard: tekst 4,5:1 in beide thema's. */
+.chart-card.db-melding--fout { background: #FEF2F2; border-color: #FECACA; color: #991B1B; }
+.chart-card.db-melding--info { background: #FFFBEB; border-color: #FDE68A; color: #92400E; }
+html.dark .chart-card.db-melding--fout { background: #2A1215; border-color: #7F1D1D; color: #FCA5A5; }
+html.dark .chart-card.db-melding--info { background: #2B200A; border-color: #92400E; color: #FDE68A; }
+@media (prefers-color-scheme: dark) {
+  html:not(.dark):not(.light) .chart-card.db-melding--fout { background: #2A1215; border-color: #7F1D1D; color: #FCA5A5; }
+  html:not(.dark):not(.light) .chart-card.db-melding--info { background: #2B200A; border-color: #92400E; color: #FDE68A; }
 }
 .chart-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
 .chart-title { font-size: .9rem; font-weight: 700; margin: 0; }
