@@ -31,12 +31,13 @@ from __future__ import annotations
 import json
 import logging
 import re
-from collections.abc import Callable, Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Sequence
 
 from core.errors import log_interne_fout
 from tools.arbeidsmarkt import ROA_ID, UWV_ID, roa_blokken
 
 from .telprofielen.vacatures import is_archiefvraag
+from .zinnen import _zinseinden, zinnen
 
 logger = logging.getLogger(__name__)
 
@@ -44,8 +45,6 @@ Stappen = list[tuple[str, str]]
 
 # --- Hulp: de eerste zin en getallen ---------------------------------------------------------------------------------
 
-# Het einde van een zin: een punt, uitroep- of vraagteken met daarna wit of het einde. "1.108" loopt door.
-_ZINSEINDE = re.compile(r"[.!?](?=\s|$)")
 # Een getal zoals het in een antwoord staat: 1.108, 1 108, 1108 (geen decimalen: aantallen).
 _GETAL = re.compile(r"(?<![\d,])\d{1,3}(?:[.   ]\d{3})+(?![\d,])|(?<![\d.,])\d+(?![\d.,]\d)")
 
@@ -58,82 +57,6 @@ def _json(result: str) -> dict:
     return parsed if isinstance(parsed, dict) else {}
 
 
-# Een afkorting met een punt is geen zinseinde: "bijv.", "ca.", en letters met punten als "o.a." of "n.a.b.".
-_AFKORTINGEN = frozenset(
-    {
-        "bijv",
-        "bv",
-        "ca",
-        "incl",
-        "excl",
-        "resp",
-        "nl",
-        "zgn",
-        "evt",
-        "vgl",
-        "nr",
-        "ong",
-        "gem",
-        "dhr",
-        "mevr",
-        "dr",
-        "drs",
-        "prof",
-        "mr",
-        "ir",
-        "ing",
-        "jl",
-        "max",
-    }
-)
-# Afkortingen die ook een zin kunnen afsluiten ("… 12,3 mln. Daarna daalde het."): alleen geen zinseinde als er een
-# cijfer of een kleine letter op volgt ("1 okt. 2025", "12,3 mln. euro") (#1565).
-_AFKORTINGEN_MET_CONTEXT = frozenset(
-    {
-        "jan",
-        "feb",
-        "febr",
-        "mrt",
-        "apr",
-        "jun",
-        "jul",
-        "aug",
-        "sep",
-        "sept",
-        "okt",
-        "nov",
-        "dec",
-        "mln",
-        "mld",
-        "mrd",
-        "blz",
-        "art",
-        "min",
-    }
-)
-# Minstens twee letters met een punt ertussen ("o.a", "n.a.b"); één losse letter voor een punt ("niveau b.") is een
-# zinseinde.
-_LETTERS_MET_PUNTEN = re.compile(r"(?:[a-z]\.)+[a-z]")
-
-
-def _is_afkorting(voor: str, na: str = "") -> bool:
-    """Eindigt `voor` (de tekst vóór een punt) op een afkorting? `na` is de tekst na de punt."""
-    woord = re.search(r"[^\s(\[\"'«]*$", voor)
-    token = woord.group(0).lower() if woord else ""
-    if token in _AFKORTINGEN_MET_CONTEXT:
-        # De zin loopt door als het volgende woord met een cijfer of een kleine letter begint.
-        volgend = na.lstrip()[:1]
-        return volgend.isdigit() or volgend.islower()
-    return token in _AFKORTINGEN or _LETTERS_MET_PUNTEN.fullmatch(token) is not None
-
-
-def _zinseinden(regel: str) -> Iterator[re.Match[str]]:
-    """De zinseinden in `regel`, zonder de punt achter een afkorting."""
-    for einde in _ZINSEINDE.finditer(regel):
-        if einde.group(0) != "." or not _is_afkorting(regel[: einde.start()], regel[einde.end() :]):
-            yield einde
-
-
 def eerste_zin(tekst: str) -> str:
     """De eerste zin van de lopende tekst: na koppen, tabelregels en lege regels; leeg zonder tekst."""
     for regel in tekst.strip().splitlines():
@@ -143,18 +66,6 @@ def eerste_zin(tekst: str) -> str:
         einde = next(_zinseinden(regel), None)
         return regel[: einde.end()] if einde else regel
     return ""
-
-
-def zinnen(tekst: str) -> list[str]:
-    """De zinnen van `tekst`, per regel gesplitst op zinseinden (zonder het leesteken zelf)."""
-    uit = []
-    for regel in tekst.splitlines():
-        begin = 0
-        for einde in _zinseinden(regel):
-            uit.append(regel[begin : einde.start()])
-            begin = einde.end()
-        uit.append(regel[begin:])
-    return [z.strip() for z in uit if z.strip()]
 
 
 def getallen(tekst: str) -> set[int]:

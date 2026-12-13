@@ -3,7 +3,6 @@
 import asyncio
 import importlib
 import json
-import time
 
 import pandas as pd
 import pytest
@@ -12,6 +11,7 @@ from agent import beweringtelling
 from agent.beweringtelling import onjuiste_tabelbeweringen
 from agent.probleem import INGEHOUDEN
 from agent.stream import StreamResult
+from tests.lineair import assert_lineair
 from tools import store
 from tools.store import KeyMeta
 
@@ -277,6 +277,18 @@ def test_een_benadering_met_extra_spaties_geeft_geen_melding():
     assert _controle("Ten  minste\t 10 van de 12 hogescholen is gedaald.", _verschiltabel()) == []
 
 
+def test_een_telling_zonder_benadering_na_bij_is_hard():
+    """De tegenhanger van de zin met "ca." hieronder (#1689): zonder benadering is 10 van de 12 gewoon fout."""
+    [probleem] = _controle("Bij 10 van de 12 hogescholen daalde de instroom.", _verschiltabel())
+
+    assert probleem.hard
+
+
+def test_ca_met_een_punt_knipt_de_zin_niet_door():
+    """De punt van "ca." is geen zinseinde: de benadering hoort bij de telling erachter en de controle zwijgt."""
+    assert _controle("Bij ca. 10 van de 12 hogescholen daalde de instroom.", _verschiltabel()) == []
+
+
 # --- Begrensd werk: de controle draait synchroon in de chatloop ----------------------------------------------------
 
 _HERHAALD = "10 van de 12 hogescholen daalden, "
@@ -295,23 +307,19 @@ def test_een_zin_met_veel_tellingen_wordt_een_keer_op_jaren_gescand(monkeypatch)
 
 def test_een_zin_met_duizenden_tellingen_kost_lineair_werk():
     """Voor de fix: 4000 tellingen in één zin kostte ruim een minuut (elke telling scande de hele zin opnieuw)."""
-    zin = _HERHAALD * 4000
-
-    begin = time.perf_counter()
-    gevonden = list(beweringtelling._tellingen(zin))
-    duur = time.perf_counter() - begin
-
-    assert len(gevonden) == 4000
-    assert duur < 2
+    assert len(list(beweringtelling._tellingen(_HERHAALD * 4000))) == 4000
+    assert_lineair(lambda zin: list(beweringtelling._tellingen(zin)), lambda n: _HERHAALD * n, n=1_000)
 
 
-def test_een_antwoord_met_duizenden_tellingen_is_snel_en_stil():
-    begin = time.perf_counter()
-    problemen = _controle(_HERHAALD * 4000 + "einde.", _verschiltabel())
-    duur = time.perf_counter() - begin
+def test_een_antwoord_met_duizenden_tellingen_is_lineair_en_stil():
+    assert _controle(_HERHAALD * 4000 + "einde.", _verschiltabel()) == []
+    assert_lineair(lambda zin: _controle(zin, _verschiltabel()), lambda n: _HERHAALD * n + "einde.", n=1_000)
 
-    assert problemen == []
-    assert duur < 2
+
+def test_een_antwoord_met_duizenden_zinnen_op_een_regel_is_lineair():
+    """De zinssplitser leest per punt alleen het woord ervoor, niet de hele regel (#1689)."""
+    zin = "Bij ca. 10 van de 12 hogescholen is het aantal gedaald. "
+    assert_lineair(lambda tekst: _controle(tekst, _verschiltabel()), lambda n: zin * n, n=1_000)
 
 
 def test_boven_het_maximum_aantal_beweringen_zwijgt_de_controle():

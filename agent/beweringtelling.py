@@ -65,6 +65,7 @@ from .beschermd import BESCHERMD, lopende_regels
 from .mdtabel import Tabel, tabellen
 from .probleem import Probleem, hard
 from .selectie import data_keys
+from .zinnen import zinnen_met_leesteken
 
 _TELWOORDEN = {
     "twee": 2,
@@ -162,7 +163,6 @@ _VERANDERING = re.compile(
     r"afgenomen|afname\w*|gekrompen|kromp\w*)\b",
     re.IGNORECASE,
 )
-_ZIN = re.compile(r"(?<=[.!?])\s+|\n+")
 
 _VERSCHILKOP = re.compile(
     r"verschil|groei|mutatie|ontwikkeling|verandering|toe-?\s*/\s*afname|toename|afname|delta|Δ", re.IGNORECASE
@@ -790,7 +790,7 @@ def _zinnen(regels: list[str], rasterregels: set[int]) -> list[str]:
         for i, (regel, isloop) in enumerate(lopende_regels(regels))
         if isloop and i not in rasterregels
     ]
-    return [z.strip() for z in _ZIN.split("\n".join(lopend)) if z.strip()]
+    return zinnen_met_leesteken("\n".join(lopend))
 
 
 def _beweringen(zinnen: list[str]) -> Iterator[_Telling | _Vergelijking | _Rang]:

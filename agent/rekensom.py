@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from .probleem import Probleem
+from .zinnen import zinnen_met_leesteken
 
 # Een getal zoals de grondingscontrole het leest (378.490, 7,1), maar zonder spatie als duizendtalscheiding: in een
 # som scheidt een spatie twee getallen. Niet aan een letter of cijfer vast (85423NED, 2024SJ00), behalve aan de x van
@@ -32,7 +33,6 @@ _TOKEN = re.compile(
 _KEER = "×x*"
 _DELING = "÷/"
 _MIN = "−-"
-_ZIN = re.compile(r"(?<=[.!?])\s+|\n+")
 _BIJ_BENADERING = re.compile(r"\b(?:ongeveer|circa)\b|≈", re.IGNORECASE)
 _JAREN = range(1900, 2101)
 _MAX_GETALLEN = 20
@@ -176,7 +176,7 @@ def _fout(som: _Som) -> Probleem | None:
 def _fouten(tekst: str) -> list[Probleem]:
     return [
         probleem
-        for zin in _ZIN.split(tekst)
+        for zin in zinnen_met_leesteken(tekst)
         if "=" in zin and not _BIJ_BENADERING.search(zin)
         for som in _sommen(zin)
         if (probleem := _fout(som))
