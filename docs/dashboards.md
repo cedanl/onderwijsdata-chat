@@ -686,7 +686,7 @@ bronstoring).
 
 ## De code
 
-De dashboards staan in het package `data/dashboards/`, per dashboard een module (#1681; tot dan stond alles in één
+De dashboards staan in het package `data/dashboards/`, per dashboard een module (tot december 2026 stond alles in één
 bestand van 2256 regels). Geen module is langer dan 600 regels.
 
 | Module | Wat |
@@ -697,9 +697,9 @@ bestand van 2256 regels). Geen module is langer dan 600 regels.
 | `rendement` | Rendement (`/api/dashboard/rendement`); `load_cohortrendement` voor de chattool `get_rendement_mbo` |
 | `arbeidsmarktmatch` | Arbeidsmarkt (`/api/dashboard/arbeidsmarktmatch`), met `roa` en `vacatures` |
 | `financien`, `personeel`, `opleidingen` | de dashboards op een eigen bron |
-| `lading` | wat elke lader deelt: bronblok, perioden, wat er niet laadde (#901), suggesties bij een onbekende naam |
+| `lading` | wat elke lader deelt: bronblok, perioden, wat er niet laadde, suggesties bij een onbekende naam |
 | `duo_bronnen` | de DUO-bestanden met hun caches (`CACHES`) |
-| `aggregatie`, `sectoren` | sommen met onderdrukte cellen (#902) en de kerncijfers per sector |
+| `aggregatie`, `sectoren` | sommen met onderdrukte cellen en de kerncijfers per sector |
 | `register` | de ene lijst van dashboards: naam van het eindpunt, lader en de regel van de bron |
 
 - **Eén lijst.** `routes/instellingen.py` zoekt per aanvraag de lader en de regel van de bron op in

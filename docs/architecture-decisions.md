@@ -667,7 +667,7 @@ het gesprek.
 ## ADR-013: De dashboards als package, met één lijst en zonder importcyclus met `tools`
 
 **Date:** 2026-12-13
-**Status:** Decided (#1681).
+**Status:** Decided; gebouwd.
 
 ### Problem
 `data/dashboard.py` was 2256 regels: elk dashboard, de gedeelde laders en de chattools `vergelijkingsgroep` en
