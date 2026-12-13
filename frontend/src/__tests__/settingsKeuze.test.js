@@ -101,7 +101,7 @@ describe('lichte tekst op de hero (#1642)', () => {
     .toString(16).padStart(2, '0')).join('')
   const alfa = body => Number(eigenschap(body, 'color').match(/rgba\(255,\s*255,\s*255,\s*([\d.]+)\)/)[1])
   // De lichtste pixel onder "of" en de statlabels, gemeten in Chromium op 1440x900 en 1280x800 (tekst transparant,
-  // schermafdruk van het vak): onder "Open onderwijsdata" op 1280x800. Daar haalt .9 wit 5,8:1, .65 maar 3,7:1.
+  // schermafdruk van het vak): onder "Open onderwijsdata" op 1280x800. Daar haalt .9 wit 5,8:1, .65 maar 3,9:1.
   const LICHTSTE = '#216282'
 
   it('"of" staat in een klasse, niet inline', () => {
