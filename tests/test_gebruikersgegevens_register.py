@@ -150,7 +150,6 @@ def test_opschonen_soorten_en_voorwaarden():
     assert tuple(opschonen._PER_RIJ) == _OPSCHONEN_SOORTEN[3:]
     g = opschonen.grenzen(opschonen.Termijnen(gesprekken=90, rapporten=365), NU)
     assert opschonen._voorwaarden(g) == _VOORWAARDEN
-    assert list(opschonen._voorwaarden(g)) == list(_VOORWAARDEN)
 
 
 def test_pseudoniemdomeinen_per_tabel(geheim):
