@@ -22,9 +22,9 @@ import logging
 
 from onderwijsbronnen import skdb
 
+import tools.studiekeuze as studiekeuze
 from core import brongebruik
 from core.logging_util import foutkenmerk
-from tools import studiekeuze
 
 from .. import bronblok, instellingen
 from . import lading

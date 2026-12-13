@@ -6,9 +6,10 @@ from __future__ import annotations
 import pandas as pd
 from onderwijsbronnen import duo
 
+import tools.duo_bestandskeuze as duo_bestandskeuze
+import tools.periode as periode
 from core import actualiteit, brongebruik
 from core.sentinels import mask_sentinels
-from tools import duo_bestandskeuze, periode
 
 
 def _duo_bestand(dataset_id: str, resource: int) -> tuple[pd.DataFrame, pd.DataFrame, dict]:

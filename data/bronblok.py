@@ -35,8 +35,12 @@ from collections.abc import Callable, Iterable, Mapping
 
 import onderwijsbronnen
 
+# Direct, niet via het pakket `tools`: dat registreert de chattools, en twee daarvan laden de dashboards
+# (tests/test_importcyclus.py).
+import tools.bestandsversie as bestandsversie
+import tools.catalog as catalog
+import tools.periode as periode
 from data import arbeidsmarkt
-from tools import bestandsversie, catalog, periode
 from tools.scopeprofiel import dataset_id
 
 

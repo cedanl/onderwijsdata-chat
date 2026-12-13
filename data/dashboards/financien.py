@@ -9,7 +9,7 @@ dashboard. Geen ranking van besturen en geen gemiddelde over besturen; de LLM ko
 
 from __future__ import annotations
 
-from tools import financien
+import tools.financien as financien
 
 from .. import instellingen
 from . import lading

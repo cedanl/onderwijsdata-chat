@@ -12,9 +12,9 @@ from dataclasses import dataclass, field
 
 import httpx
 
+import tools.periode as periode
 from core import brongebruik
 from core.logging_util import foutkenmerk, tekst_kenmerk
-from tools import periode
 
 from .. import bronblok
 from .. import instellingen as _instellingen

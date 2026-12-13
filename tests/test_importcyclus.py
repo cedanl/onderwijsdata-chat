@@ -1,22 +1,26 @@
 """Geen importcyclus door de dashboards (#1681).
 
 De datalaag van de dashboards gebruikt hulpmodules uit `tools` (periode, bestandskeuze, catalogus) en twee chattools
-gebruiken de dashboardladers (`get_rendement_mbo`, `vergelijkingsgroep`). Importeert een dashboardmodule het pakket
-`tools` zelf (`from tools import x`, `import tools`), dan loopt er een cyclus via `tools/__init__.py`, dat elke tool
-registreert. 8613d8a5 opende zo'n cyclus met één regel in een nieuwe tool; niets werd rood.
+gebruiken de dashboardladers (`get_rendement_mbo`, `vergelijkingsgroep`). `tools/__init__.py` registreert elke tool;
+8613d8a5 opende met één import bovenaan een nieuwe tool een cyclus via dat bestand, en niets werd rood. Twee tests:
 
-De graaf komt uit de broncode (AST), zoals in tests/test_importgrens.py: ook een import binnen een functie of achter
-`try`, relatieve imports omgerekend naar hun volledige pad, en `importlib.import_module("…")` met een letterlijk pad.
-Dezelfde regels als daar: `from a import b` telt als import van `a` en (als dat een module is) `a.b`; `from a.b import
-c` en `import a.b` tellen als import van `a.b`, niet van `a`. Een dashboardmodule importeert de hulpmodules van
-`tools` dus direct (`from tools.periode import …`, `import tools.catalog as catalog`).
-
-Rood is elke cyclus met een module van het package `data/dashboards/` of met `data/bronblok.py` erin.
+1. De graaf uit de broncode (AST), zoals in tests/test_importgrens.py: ook een import binnen een functie of achter
+   `try`, relatieve imports omgerekend naar hun volledige pad, en `importlib.import_module("…")` met een letterlijk
+   pad. Dezelfde regels als daar: `from a import b` telt als import van `a` en (als dat een module is) `a.b`;
+   `from a.b import c` en `import a.b` tellen als import van `a.b`, niet van `a`. Rood is elke cyclus met een module
+   van `data/dashboards/` of `data/bronblok.py` erin. Zo importeert een dashboardmodule nooit het pakket `tools` zelf,
+   alleen de hulpmodules (`import tools.catalog as catalog`).
+2. Python voert bij `import tools.periode` toch `tools/__init__.py` uit, en dat laadt elke tool. Laadt een tool de
+   dashboards bovenaan haar module, dan loopt een dashboardmodule die als eerste geladen wordt (een test, een script)
+   via die tool terug in een half geladen module. Daarom laadt de tweede test een dashboardmodule als eerste import in
+   een eigen interpreter; de twee tools laden de dashboards pas bij aanroep.
 """
 
 from __future__ import annotations
 
 import ast
+import subprocess
+import sys
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -33,10 +37,14 @@ def _is_dashboard(module: str) -> bool:
 
 
 def _bestanden() -> Iterator[Path]:
-    for pad in sorted(ROOT.rglob("*.py")):
-        delen = pad.relative_to(ROOT).parts
-        if not any(d.startswith(".") or d in _OVERSLAAN for d in delen):
+    """De Python-bestanden van de chat; verborgen mappen (.venv, .git) en _OVERSLAAN niet eens doorlopen."""
+    for pad in sorted(ROOT.iterdir()):
+        if pad.name.startswith(".") or pad.name in _OVERSLAAN:
+            continue
+        if pad.suffix == ".py":
             yield pad
+        elif pad.is_dir():
+            yield from (p for p in sorted(pad.rglob("*.py")) if "__pycache__" not in p.parts)
 
 
 def modules() -> dict[str, tuple[Path, str]]:
@@ -162,13 +170,28 @@ def dashboardcycli(graaf: dict[str, set[str]]) -> list[str]:
     return meldingen
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="bekende cycli (#1681): data.dashboard -> tools -> tools.vergelijkingsgroep -> data.dashboard, "
-    "data.dashboard -> data.bronblok -> tools -> tools.rendement_mbo -> data.dashboard",
-)
 def test_geen_importcyclus_door_de_dashboards():
     assert dashboardcycli(importgraaf()) == []
+
+
+def _eerste_import(module: str) -> str | None:
+    """De laatste regel van de fout als `module` in een verse interpreter de eerste import is, anders None."""
+    uit = subprocess.run(
+        [sys.executable, "-c", f"import {module}"], cwd=ROOT, capture_output=True, text=True, timeout=120, check=False
+    )
+    return None if uit.returncode == 0 else (uit.stderr.strip().splitlines() or ["?"])[-1]
+
+
+# Elke dashboardmodule gebruikt `lading` bij het laden en `lading` importeert als eerste een hulpmodule van tools: laadt
+# een tool de dashboards bovenaan, dan faalt `lading` als eerste import. duo_bronnen en het bronblok importeren tools
+# langs een eigen weg. Een verse interpreter kost een paar seconden, dus alleen deze drie.
+EERSTE_IMPORTS = ("data.dashboards.lading", "data.dashboards.duo_bronnen", "data.bronblok")
+
+
+@pytest.mark.parametrize("module", EERSTE_IMPORTS)
+def test_een_dashboardmodule_laadt_als_eerste_import(module):
+    assert module in modules()
+    assert _eerste_import(module) is None
 
 
 def test_de_graaf_ziet_imports_in_een_functie_relatief_en_dynamisch():

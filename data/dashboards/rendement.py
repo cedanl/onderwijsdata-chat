@@ -5,8 +5,8 @@ from __future__ import annotations
 
 import pandas as pd
 
+import tools.mbo_indicatoren as mbo_indicatoren
 from core import actualiteit, brongebruik
-from tools import mbo_indicatoren
 
 from . import benchmark, duo_bronnen, lading, sectoren
 

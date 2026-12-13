@@ -26,7 +26,7 @@ de versie. De md5 en `last_modified` blijven zoals ze zijn.
 from collections.abc import Iterable, Mapping
 from datetime import date, datetime
 
-from tools import periode
+from . import periode
 
 _MD5_LENGTE = 32
 

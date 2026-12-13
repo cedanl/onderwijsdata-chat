@@ -8,7 +8,7 @@ staat, krijgt de vaste melding. Of het eindpunt bestaat, beslist de route (`tool
 
 from __future__ import annotations
 
-from tools import wo_personeel
+import tools.wo_personeel as wo_personeel
 
 from .. import instellingen
 from . import lading
