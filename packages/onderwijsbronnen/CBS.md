@@ -57,6 +57,32 @@ rows = data("85380NED", **{
 props = properties("85353NED")
 ```
 
+De vacaturetabellen hebben eigen rekenstappen, dezelfde als de chat-app (#1682): de functies rekenen op de antwoorden
+van de client, dus zonder netwerk te testen.
+
+```python
+from onderwijsbronnen.cbs import client, ontstane_tabel, ontstane_vacatures, openstaande_tabel, openstaande_vacatures
+from onderwijsbronnen.cbs import vacatures_ontstaan, vacatures_openstaand
+
+# 83599NED: per regio en SBI-sectie het laatste kwartaal en het gemiddelde van vier kwartalen, als aantal
+tabel = openstaande_tabel(
+    client.dimension("83599NED", "BedrijfstakkenBranchesSBI2008"),
+    client.dimension("83599NED", "RegioS"),
+    client.get("83599NED", "Perioden"),
+    client.data("83599NED", **{"$filter": vacatures_openstaand.LAADFILTER}),
+)
+df = openstaande_vacatures(tabel, "Gelderland", sectie="Q")  # of "Nederland"; zonder sectie alle secties
+
+# 85081NED: ontstane vacatures per jaar en beroep (BRC 2014), de eenheid uit de metadata
+tabel = ontstane_tabel(
+    client.properties("85081NED"),
+    client.dimension("85081NED", "Beroepenindeling"),
+    client.get("85081NED", "Perioden"),
+    client.data("85081NED", **{"$filter": vacatures_ontstaan.FILTER}),
+)
+df = ontstane_vacatures(tabel, "segment", beroep="07")  # een klasse met haar segmenten
+```
+
 ### Catalogus (versieerbaar contract, offline)
 
 ```python
