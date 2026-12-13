@@ -12,7 +12,7 @@ import json
 
 import pytest
 
-from agent import formulier, modelformulier, plankaart
+from agent import formulier, modelformulier, plankaart, session_data
 from agent.gespreksafbakening import Gespreksafbakening
 from agent.loop import ToolCall
 from agent.run import tools_for
@@ -57,8 +57,8 @@ def _call(args, name: str = NAAM) -> ToolCall:
     return ToolCall("f1", name, json.dumps(args), args)
 
 
-def _afgekeurd(args, vraag: str = VAAG, settings: dict | None = None, session: dict | None = None) -> str | None:
-    return modelformulier.afgekeurd(_call(args), session or {}, vraag, settings or {})
+def _afgekeurd(args, vraag: str = VAAG, settings: dict | None = None, formulier_mogelijk: bool = True) -> str | None:
+    return modelformulier.afgekeurd(_call(args), vraag, settings or {}, formulier_mogelijk=formulier_mogelijk)
 
 
 # ── Criterium 2: de toets per regel ──────────────────────────────────────────
@@ -125,7 +125,7 @@ def test_een_formulier_buiten_de_regels_wordt_afgekeurd(args, in_melding):
 
 @pytest.mark.parametrize("args", [None, "geen object"])
 def test_kapotte_argumenten_worden_afgekeurd(args):
-    assert modelformulier.afgekeurd(ToolCall("f1", NAAM, "{kapot", args), {}, VAAG, {}) is not None
+    assert modelformulier.afgekeurd(ToolCall("f1", NAAM, "{kapot", args), VAAG, {}, formulier_mogelijk=True) is not None
 
 
 # ── Criterium 4: "Anders" voegt code toe ─────────────────────────────────────
@@ -482,7 +482,7 @@ def test_de_tool_telt_in_de_kwaliteitstellers_onder_zijn_eigen_naam():
 
 
 def test_na_een_formulier_keurt_code_een_aanroep_af_ook_als_hij_toch_komt():
-    melding = _afgekeurd(GOED, session={"clarify_rondes": 1})
+    melding = _afgekeurd(GOED, formulier_mogelijk=False)
 
     assert melding is not None and "al een formulier" in melding
 
@@ -658,7 +658,7 @@ def test_laatste_10_schooljaren_bij_een_bron_van_5_jaar_wordt_afgekeurd():
     melding = modelformulier.toets(args, max_jaren=5)
     assert isinstance(melding, str)
     assert "Laatste 10 schooljaren" in melding and "hoogstens 5" in melding
-    melding = modelformulier.afgekeurd(_call(args), {}, VAAG, {}, vast=frozenset(), max_jaren=5)
+    melding = modelformulier.afgekeurd(_call(args), VAAG, {}, formulier_mogelijk=True, vast=frozenset(), max_jaren=5)
     assert melding is not None and "hoogstens 5" in melding
 
 
@@ -701,8 +701,8 @@ def test_beschikbare_jaren_komt_uit_de_data_van_deze_vraag():
         "messages": [{"role": "user", "content": "Eerste vraag"}, {"role": "user", "content": "Tweede vraag"}],
         "data_vraag": {"t1352:twaalf": 1, "t1352:vijf": 2},
     }
-    assert modelformulier.beschikbare_jaren(session) == 5
-    assert modelformulier.beschikbare_jaren({"messages": session["messages"]}) is None
+    assert session_data.beschikbare_jaren(session) == 5
+    assert session_data.beschikbare_jaren({"messages": session["messages"]}) is None
 
 
 # ── #1571: een vraag voor één sector staat alleen in beeld na die keuze ───────

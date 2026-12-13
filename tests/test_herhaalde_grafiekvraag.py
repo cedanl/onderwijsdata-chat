@@ -12,6 +12,7 @@ import json
 import pandas as pd
 import pytest
 
+from agent import beurtvraag
 from agent.stream import StreamResult
 from tools import store
 from tools.store import KeyMeta
@@ -93,7 +94,7 @@ def test_herhaalde_grafiekvraag_geeft_een_antwoord(monkeypatch, rondes):
 
 def test_lege_beurt_zonder_grafiekvraag_krijgt_een_melding(monkeypatch):
     """Ook zonder grafiekverzoek: een beurt zonder tekst, figuur of formulier sluit met een Nederlandse melding."""
-    monkeypatch.setattr(run_module, "_laatste_vraag", lambda messages: "Hoeveel mbo-studenten?")
+    monkeypatch.setattr(beurtvraag, "laatste_vraag", lambda messages: "Hoeveel mbo-studenten?")
     _, events = _beurt(monkeypatch, [StreamResult(text="", tool_calls=[])])
     slot = _slot(events)
     assert slot["content"] == run_module.LEEG_ANTWOORD

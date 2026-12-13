@@ -51,6 +51,7 @@ from tools.schemas import (
     TOOL_GET_WO_PERSONEEL,
 )
 
+from . import verduidelijkstaat
 from .loop import ToolCall
 from .periodetekst import periodecode_als_label
 
@@ -59,10 +60,10 @@ logger = logging.getLogger(__name__)
 TOOL_PLAN = "plan_voorleggen"
 
 # De sessiesleutels: de stand van Geavanceerd voor dit verzoek (routes/chat.py), het plan dat op bevestiging wacht en het
-# bevestigde plan, alleen tijdens de beurt die het uitvoert.
+# bevestigde plan, alleen tijdens de beurt die het uitvoert. Die laatste twee schrijft alleen agent/verduidelijkstaat.py.
 AAN = "plankaart"
-OPEN = "plan_open"
-BEVESTIGD = "plan_bevestigd"
+OPEN = verduidelijkstaat.PLAN_OPEN
+BEVESTIGD = verduidelijkstaat.PLAN_BEVESTIGD
 
 # De tools die data uit een bron laden: alleen die staan op een plan, en alleen die weigert de guard.
 LAADSTAPPEN = frozenset(

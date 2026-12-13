@@ -983,7 +983,7 @@ def _buiten_scope(query: str) -> str | None:
     MCP-client of de chat las die als antwoord op een po/vo-vraag. Een zoekterm over vervolgonderwijs blijft erbinnen,
     en zo ook een zoekterm bij een beurt waarvan de vraag van de gebruiker over vervolgonderwijs gaat: het model zoekt
     dan op "havo" voor de instroom in het hbo (#597). Na een formulier voor één vraag is formulier_voorleggen weg
-    (`_MAX_CLARIFY_RONDES` in agent/run.py), dus de tekst van `needs_clarification` dekt beide gevallen.
+    (`MAX_RONDES` in agent/verduidelijkstaat.py), dus de tekst van `needs_clarification` dekt beide gevallen.
     """
     if not _buiten_profiel(query) or ho_markers.beurt_over_vervolgonderwijs():
         return None

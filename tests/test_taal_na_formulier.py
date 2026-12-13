@@ -3,7 +3,7 @@
 De taalinstructie en de taalcontrole lazen alleen het laatste gebruikersbericht. Na een formulier is dat de tekst
 van de keuzes ("Sector: mbo\\nDefinitie: National vsv (CBS)"): daarin is geen taal te herkennen, dus kreeg het model
 geen taalinstructie en schreef het Nederlands op een Engelse vraag. Nu beslist de vraag met haar keuzes
-(`_vraag_met_keuzes`), net als het Uitgangspunt.
+(`Beurtvraag.met_keuzes`), net als het Uitgangspunt.
 """
 
 import asyncio
@@ -11,6 +11,7 @@ import importlib
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from agent import beurtvraag
 from agent.antwoordtaal import verkeerde_antwoordtaal
 from agent.controles import antwoordcontrole
 
@@ -70,7 +71,7 @@ def test_na_een_formulier_krijgt_een_engelse_vraag_de_engelse_instructie():
 
 
 def test_de_beurtcontext_neemt_de_vraag_voor_de_taal_apart():
-    vraag = run_module._vraag_met_keuzes(_gesprek("What is the dropout rate?"), _NA_FORMULIER)
+    vraag = beurtvraag.bouw(_gesprek("What is the dropout rate?"), _NA_FORMULIER).met_keuzes
     assert _EN in run_module._beurtcontext(_FORMULIER, _NA_FORMULIER, False, taalvraag=vraag)
 
 
@@ -81,7 +82,7 @@ def test_na_een_formulier_vindt_de_taalcontrole_een_nederlands_antwoord():
 
 
 def test_de_antwoordcontrole_toetst_de_taal_aan_de_taalvraag():
-    vraag = run_module._vraag_met_keuzes(_gesprek("What is the dropout rate?"), _NA_FORMULIER)
+    vraag = beurtvraag.bouw(_gesprek("What is the dropout rate?"), _NA_FORMULIER).met_keuzes
     check = antwoordcontrole(_FORMULIER, [], [], [], [], lambda *_: [], False, taalvraag=vraag)
     assert any("de vraag is in het Engels gesteld" in p for p in check(_NL_ANTWOORD, []))
 

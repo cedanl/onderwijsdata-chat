@@ -16,7 +16,7 @@ from unittest.mock import patch
 import pandas as pd
 import pytest
 
-from agent import report
+from agent import beurtvraag, report
 from agent.beweringen import onbeschikbaar_zonder_zoekpad, ongedekte_oorzaak, verklaringsblok, zonder_blokkop
 from agent.loop import LoopResult
 from agent.report import ReportSpec
@@ -251,7 +251,7 @@ def test_een_keuze_op_een_kaart_houdt_het_verzoek():
     ]
     session = {"clarify_rondes": 1, "clarify_code_opties": ["Laatste 5 jaar"]}
 
-    assert run_module._verklaring_gevraagd(messages, session)
+    assert run_module._verklaring_gevraagd(beurtvraag.bouw(messages, session))
     assert "Verklaring gevraagd" in _beurtcontext(messages, session)
 
 
@@ -263,7 +263,7 @@ def test_een_label_uit_code_maakt_geen_verzoek():
     ]
 
     assert not run_module._verklaring_gevraagd(
-        messages, {"clarify_rondes": 1, "clarify_code_opties": ["Waarom deze keuze"]}
+        beurtvraag.bouw(messages, {"clarify_rondes": 1, "clarify_code_opties": ["Waarom deze keuze"]})
     )
 
 
@@ -274,8 +274,10 @@ def test_een_elliptische_vervolgvraag_houdt_het_verzoek_van_de_vorige_beurt():
         {"role": "user", "content": "En voor wo?"},
     ]
 
-    assert run_module._verklaring_gevraagd(messages, {})
-    assert not run_module._verklaring_gevraagd([*messages[:2], {"role": "user", "content": _HOEVEEL}], {})
+    assert run_module._verklaring_gevraagd(beurtvraag.bouw(messages, {}))
+    assert not run_module._verklaring_gevraagd(
+        beurtvraag.bouw([*messages[:2], {"role": "user", "content": _HOEVEEL}], {})
+    )
 
 
 # ── De beurt met een nagebootst model (criteria 5 en 6) ──────────────────────

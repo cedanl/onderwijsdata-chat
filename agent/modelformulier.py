@@ -20,7 +20,8 @@ het model af met `formulier_voorleggen`: het levert een lijst vragen in het form
   model nooit een formulier tonen;
 - geen periode-optie die langer is dan de bron geeft (#1352): "Laatste 10 schooljaren" bij een bron met vijf jaar keurt
   af, met het maximum in de melding. Het maximum is het grootste aantal schooljaren van de data die deze beurt laadde
-  (`beschikbare_jaren`, zoals `beschikbare_schooljaren` in het toolresultaat); zonder geladen data toetst code dit niet;
+  (`session_data.beschikbare_jaren`, zoals `beschikbare_schooljaren` in het toolresultaat); zonder geladen data toetst
+  code dit niet;
 - een vraag die maar bij één sector hoort, staat alleen in beeld na die keuze (#1571): zegt ze in tekst, kop of opties
   "alleen mbo", "(bij mbo)" of "alleen voor het hbo", en staat er in het formulier een sectorvraag, dan moet ze
   `alleen_bij` hebben op die sectorvraag met de optie van die sector. Zonder keurt code af: anders stond de mbo-vraag
@@ -41,13 +42,12 @@ import logging
 import re
 from typing import TYPE_CHECKING
 
-from tools import instelling, store
+from tools import instelling
 from tools.schemas import TOOL_FORMULIER_VOORLEGGEN
 
 from . import formulier
 from .aanspreekvorm import je_vorm
 from .loop import ToolCall
-from .session_data import gebruikersvragen
 from .telprofielen import bepaald
 from .telprofielen.motor import Context
 
@@ -472,17 +472,6 @@ def _te_lange_periode(vraag: dict, nr: int, max_jaren: int) -> str | None:
     return None
 
 
-def beschikbare_jaren(session: dict) -> int | None:
-    """Het grootste aantal schooljaren van de data die bij de huidige vraag geladen is; None zonder zulke data.
-
-    Uit de store (`KeyMeta.schooljaren`, dezelfde jaren als `beschikbare_schooljaren` in het toolresultaat), alleen voor
-    de keys die bij deze vraag ontstonden (`data_vraag`)."""
-    nummer = len(gebruikersvragen(session))
-    keys = [k for k, n in (session.get("data_vraag") or {}).items() if n == nummer]
-    aantallen = [len(m.schooljaren) for k in keys if (m := store.meta(k)) is not None and m.schooljaren]
-    return max(aantallen) if aantallen else None
-
-
 def toets(
     args: dict | None,
     vast: frozenset[str] = frozenset(),
@@ -495,7 +484,8 @@ def toets(
     `vast`: de dimensies die de vraag of het profiel al vastlegt (`vastgelegd`); een modelvraag ernaar keurt af, en zonder
     "instelling" erin ook een optie voor één instelling, tenzij een vraag van het formulier naar de instelling vraagt
     (#1596).
-    `max_jaren`: hoeveel schooljaren de bron geeft (`beschikbare_jaren`); een optie met meer jaren keurt af (#1352).
+    `max_jaren`: hoeveel schooljaren de bron geeft (`session_data.beschikbare_jaren`); een optie met meer jaren keurt af
+    (#1352).
     `sector_vast`: of de sector vastligt, voor een vraag die maar bij één sector hoort en geen sectorvraag naast zich
     heeft; zonder: "sector" in `vast`."""
     if sector_vast is None:
@@ -536,19 +526,19 @@ def toets(
 
 def afgekeurd(
     call: ToolCall,
-    session: dict,
     vraag: str,
     settings: dict | None,
     *,
+    formulier_mogelijk: bool,
     vast: frozenset[str] | None = None,
     max_jaren: int | None = None,
 ) -> str | None:
     """De melding als deze `formulier_voorleggen` geen formulier wordt; None als de beurt hier stopt voor het formulier.
 
-    Geen formulier na een formulier voor deze vraag (`formulier.MAX_RONDES`), en geen formulier dat de toets niet
-    doorstaat. `vast` is `vastgelegd(vraag, settings)` als de aanroeper het al heeft (buiten de event loop berekend);
-    `max_jaren` is `beschikbare_jaren(session)` (#1352)."""
-    if session.get("clarify_rondes", 0) >= formulier.MAX_RONDES:
+    Geen formulier na een formulier voor deze vraag (`formulier_mogelijk` onwaar, `Beurtvraag.formulier_mogelijk`), en
+    geen formulier dat de toets niet doorstaat. `vast` is `vastgelegd(vraag, settings)` als de aanroeper het al heeft
+    (buiten de event loop berekend); `max_jaren` is `session_data.beschikbare_jaren(session)` (#1352)."""
+    if not formulier_mogelijk:
         logger.info("MODELFORMULIER afgekeurd  er was al een formulier")
         return (
             f"Fout: `{TOOL_FORMULIER}` is er niet meer: deze vraag had al een formulier. Ga door met aannames en "
