@@ -284,9 +284,9 @@ def test_een_instelling_met_twee_codes_telt_over_beide_codes(instelling):
 
 @pytest.mark.usefixtures("_mbo_met_curio")
 def test_de_reeks_van_een_instelling_met_twee_codes_is_die_van_het_dashboard():
-    import data.dashboard
+    from data.dashboards import regio as regio_dashboard
 
-    regio = data.dashboard.load_dashboard_regio("Curio")
+    regio = regio_dashboard.load_dashboard_regio("Curio")
     uit = _mcp("aantallen_per_jaar", {"instelling": "Curio"})
 
     assert {int(r["schooljaar"][:4]): r["aantal"] for r in uit["reeks"]} == regio["ingeschrevenen"]

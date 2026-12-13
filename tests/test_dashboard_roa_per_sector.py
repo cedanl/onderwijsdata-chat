@@ -17,8 +17,9 @@ from unittest.mock import patch
 import pandas as pd
 import pytest
 
-import data.dashboard as dashboard
 from data import arbeidsmarkt
+from data.dashboards import arbeidsmarktmatch, lading, vacatures
+from data.dashboards import roa as roa_dashboard
 from scripts import gouden_testfixtures as g
 
 _TWENTE = Path(__file__).parent / "fixtures" / "roa-ais2030-twente.csv"
@@ -40,7 +41,7 @@ def roa_twente():
 
 
 def _per_sector(onderwijs_type: str, arbeidsmarktregio: str | None, provincie: str | None) -> dict:
-    uit = dashboard._roa_per_sector(onderwijs_type, arbeidsmarktregio, provincie)
+    uit = roa_dashboard.roa_per_sector(onderwijs_type, arbeidsmarktregio, provincie)
     assert uit is not None
     return uit
 
@@ -106,14 +107,14 @@ def test_zonder_regio_en_provincie_toont_het_dashboard_nederland(roa_twente):
 
 def test_zonder_roa_staat_het_onderdeel_in_niet_beschikbaar():
     with (
-        patch.object(dashboard, "resolve_alias", side_effect=lambda naam: naam),
-        patch.object(dashboard, "_arbeidsmarktmatch_ho", return_value=None),
-        patch.object(dashboard, "_arbeidsmarktmatch_mbo", return_value=dict(_MBO_TWENTE)),
-        patch.object(dashboard, "_vacatures_stand", return_value=None),
-        patch.object(dashboard, "_roa_schoolverlaters", return_value={}),
+        patch.object(lading, "resolve_alias", side_effect=lambda naam: naam),
+        patch.object(arbeidsmarktmatch, "_arbeidsmarktmatch_ho", return_value=None),
+        patch.object(arbeidsmarktmatch, "_arbeidsmarktmatch_mbo", return_value=dict(_MBO_TWENTE)),
+        patch.object(vacatures, "vacatures_stand", return_value=None),
+        patch.object(roa_dashboard, "roa_schoolverlaters", return_value={}),
         patch.object(arbeidsmarkt, "_roa", side_effect=ConnectionError("ROA onbereikbaar")),
     ):
-        uit = dashboard.load_dashboard_arbeidsmarktmatch("ROC van Twente")
+        uit = arbeidsmarktmatch.load_dashboard_arbeidsmarktmatch("ROC van Twente")
 
     assert uit["roa_per_sector"] is None
     assert {"onderdeel": "Arbeidsmarktperspectief per sector (ROA)", "bron": "ROA"}.items() <= next(
@@ -135,12 +136,12 @@ _MBO_TWENTE = {
 
 def test_de_payload_heeft_het_roa_oordeel_en_geen_eigen_label(roa_twente):
     with (
-        patch.object(dashboard, "resolve_alias", side_effect=lambda naam: naam),
-        patch.object(dashboard, "_arbeidsmarktmatch_ho", return_value=None),
-        patch.object(dashboard, "_arbeidsmarktmatch_mbo", return_value=dict(_MBO_TWENTE)),
-        patch.object(dashboard, "_vacatures_stand", return_value=None),
+        patch.object(lading, "resolve_alias", side_effect=lambda naam: naam),
+        patch.object(arbeidsmarktmatch, "_arbeidsmarktmatch_ho", return_value=None),
+        patch.object(arbeidsmarktmatch, "_arbeidsmarktmatch_mbo", return_value=dict(_MBO_TWENTE)),
+        patch.object(vacatures, "vacatures_stand", return_value=None),
     ):
-        uit = dashboard.load_dashboard_arbeidsmarktmatch("ROC van Twente")
+        uit = arbeidsmarktmatch.load_dashboard_arbeidsmarktmatch("ROC van Twente")
 
     assert not {k for k in uit if k.startswith("match_")}
     techniek = _rij(uit["roa_per_sector"], _TECHNIEK)
@@ -170,7 +171,7 @@ def test_de_labellaag_is_weg_uit_data():
         check=False,
     )
     assert uit.stdout == ""
-    assert not hasattr(dashboard, "_match_scores")
+    assert not hasattr(arbeidsmarktmatch, "_match_scores")
 
 
 def test_roa_sectorindeling_volgt_de_codes_van_de_bron():

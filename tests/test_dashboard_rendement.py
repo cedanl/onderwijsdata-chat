@@ -5,7 +5,7 @@ door haar eerstejaars van dat cohort, met de definitie en wat niet meetelt (zoal
 en het regiogemiddelde rekenen met dezelfde regel over dezelfde cohorten, en een cohort dat afvalt, wordt genoemd.
 Hbo en wo krijgen geen tegel tot er een echte cohortbron is, alleen de reden en waar het wel kan.
 
-De verwachte getallen zijn met pandas nagerekend uit de bevroren DUO-fixtures (#766), los van data/dashboard.py.
+De verwachte getallen zijn met pandas nagerekend uit de bevroren DUO-fixtures (#766), los van data/dashboards/.
 """
 
 from unittest.mock import patch
@@ -13,9 +13,10 @@ from unittest.mock import patch
 import pandas as pd
 import pytest
 
-import data.dashboard as dashboard
 from core import domeinregels
 from core.sentinels import mask_sentinels
+from data.dashboards import duo_bronnen
+from data.dashboards import rendement as rendement_dashboard
 from tools import duo_meta
 
 pytestmark = pytest.mark.usefixtures("duo_fixtures", "arbeidsmarkt_fixtures")
@@ -40,7 +41,7 @@ def _codes(naam: str) -> set[str]:
 
 def _eerstejaars(naam: str) -> dict[int, int]:
     """Nieuw in het mbo (INSTROOM MBO = J), over alle codes van de instelling."""
-    df = pd.concat([_duo("instromende-mbo-studenten", i) for i in dashboard._INSTROMENDE_MBO_HISTORISCH])
+    df = pd.concat([_duo("instromende-mbo-studenten", i) for i in duo_bronnen._INSTROMENDE_MBO_HISTORISCH])
     rijen = df[(df["INSTROOM MBO"] == "J") & df["INSTELLINGSCODE"].astype(str).isin(_codes(naam))]
     return {int(j): int(v) for j, v in rijen.groupby("JAAR")["AANTAL"].sum(min_count=1).dropna().items()}
 
@@ -60,7 +61,7 @@ def _diplomas(naam: str) -> dict[int, int]:
 
 
 def test_curio_deelt_de_diplomas_drie_jaar_later_door_de_eerstejaars_van_het_cohort():
-    result = dashboard.load_dashboard_rendement(_CURIO)
+    result = rendement_dashboard.load_dashboard_rendement(_CURIO)
     ej, dipl = _eerstejaars(_CURIO), _diplomas(_CURIO)
 
     # #923: de eerstejaars van beide codes (21CY en 25LX), niet alleen die van 21CY.
@@ -84,15 +85,15 @@ def test_curio_deelt_de_diplomas_drie_jaar_later_door_de_eerstejaars_van_het_coh
 
 @pytest.mark.parametrize("naam", _MBO)
 def test_instelling_en_peers_rekenen_met_dezelfde_regel_over_dezelfde_cohorten(naam):
-    echte_regel = dashboard._rendement
+    echte_regel = rendement_dashboard._rendement
     aanroepen: list[tuple] = []
 
     def regel(cohorten, instroom, dipl):
         aanroepen.append((tuple(cohorten), instroom, dipl))
         return echte_regel(cohorten, instroom, dipl)
 
-    with patch.object(dashboard, "_rendement", regel):
-        result = dashboard.load_dashboard_rendement(naam)
+    with patch.object(rendement_dashboard, "_rendement", regel):
+        result = rendement_dashboard.load_dashboard_rendement(naam)
 
     peers = set(result["peers_rendement"]) | set(result["peers_weggelaten"])
     assert len(aanroepen) == 1 + len(peers)  # de instelling en elke peer, door dezelfde functie
@@ -100,12 +101,15 @@ def test_instelling_en_peers_rekenen_met_dezelfde_regel_over_dezelfde_cohorten(n
     for peer in result["peers_rendement"]:
         # Elke peer zoals de instelling zelf: wie peer is, krijgt hetzelfde cijfer als op zijn eigen dashboard.
         if peer in _MBO:
-            assert result["peers_rendement"][peer] == dashboard.load_dashboard_rendement(peer)["rendement_per_jaar"]
+            assert (
+                result["peers_rendement"][peer]
+                == rendement_dashboard.load_dashboard_rendement(peer)["rendement_per_jaar"]
+            )
 
 
 @pytest.mark.parametrize("naam", _MBO)
 def test_elk_cohort_met_een_diplomajaar_heeft_een_verhouding_of_een_reden(naam):
-    result = dashboard.load_dashboard_rendement(naam)
+    result = rendement_dashboard.load_dashboard_rendement(naam)
     cohorten = {2021, 2022}  # eerstejaars 2021-2025, diploma's t/m 2025: alleen 2021 en 2022 hebben er een na 3 jaar
 
     assert set(result["rendement_per_jaar"]) | set(result["weggelaten"]) == cohorten
@@ -115,15 +119,18 @@ def test_elk_cohort_met_een_diplomajaar_heeft_een_verhouding_of_een_reden(naam):
 
 
 def test_een_instelling_zonder_eerstejaars_zegt_waarom_er_geen_verhouding_staat():
-    result = dashboard.load_dashboard_rendement(_TER_AA)
+    result = rendement_dashboard.load_dashboard_rendement(_TER_AA)
 
     assert result["rendement_per_jaar"] == {}
-    assert result["weggelaten"] == {2021: dashboard._GEEN_EERSTEJAARS, 2022: dashboard._GEEN_EERSTEJAARS}
-    assert result["definitie"] == dashboard._RENDEMENT_MBO  # de uitleg staat er ook zonder één cohort
+    assert result["weggelaten"] == {
+        2021: rendement_dashboard._GEEN_EERSTEJAARS,
+        2022: rendement_dashboard._GEEN_EERSTEJAARS,
+    }
+    assert result["definitie"] == rendement_dashboard._RENDEMENT_MBO  # de uitleg staat er ook zonder één cohort
 
 
 def test_het_regiogemiddelde_is_het_gemiddelde_van_de_peers_met_hun_aantal_en_label():
-    result = dashboard.load_dashboard_rendement(_TER_AA)
+    result = rendement_dashboard.load_dashboard_rendement(_TER_AA)
     peers = result["peers_rendement"]
 
     assert set(peers) == {_CURIO, "SiNTLUCAS"}
@@ -141,7 +148,7 @@ def test_het_label_telt_de_peers_in_het_gemiddelde_niet_de_gevonden():
     # viel af. De kerncijfers zeiden "6 andere", de rendementgrafiek "7 andere" met 6 in de legenda. In de bevroren
     # fixtures hebben minder peers een verhouding; het label telt er net zoveel als het gemiddelde. Sinds #1008 is BBO
     # de Schalm geen peer meer (0 ingeschrevenen); Koning Willem I College heeft in de fixtures geen eerstejaars.
-    result = dashboard.load_dashboard_rendement(_CURIO)
+    result = rendement_dashboard.load_dashboard_rendement(_CURIO)
     vergeleken = result["peers_rendement"]
 
     assert _ZONDER_EERSTEJAARS in result["peers_weggelaten"] and _ZONDER_EERSTEJAARS not in vergeleken
@@ -154,7 +161,7 @@ def test_het_label_telt_de_peers_in_het_gemiddelde_niet_de_gevonden():
 
 def test_de_definitie_zegt_dat_teller_en_noemer_ondergrenzen_zijn():
     # F4 (#951): DUO laat cellen met 1 tot en met 4 studenten leeg, in de teller en in de noemer.
-    definitie = str(dashboard._RENDEMENT_MBO["definitie"])
+    definitie = str(rendement_dashboard._RENDEMENT_MBO["definitie"])
 
     assert "Teller en noemer zijn ondergrenzen" in definitie
     assert "1 tot en met 4" in definitie
@@ -162,7 +169,7 @@ def test_de_definitie_zegt_dat_teller_en_noemer_ondergrenzen_zijn():
 
 
 def test_meer_diplomas_dan_eerstejaars_is_geen_verhouding_maar_een_reden():
-    rendement, weggelaten = dashboard._rendement(
+    rendement, weggelaten = rendement_dashboard._rendement(
         [2020, 2021, 2022, 2023],
         {2020: 100, 2021: 100, 2022: 100},
         {
@@ -174,12 +181,12 @@ def test_meer_diplomas_dan_eerstejaars_is_geen_verhouding_maar_een_reden():
 
     assert rendement == {2021: 0.9}
     assert weggelaten == {
-        2020: dashboard._TE_VEEL_DIPLOMAS,
-        2022: dashboard._GEEN_DIPLOMAS,
-        2023: dashboard._GEEN_EERSTEJAARS,
+        2020: rendement_dashboard._TE_VEEL_DIPLOMAS,
+        2022: rendement_dashboard._GEEN_DIPLOMAS,
+        2023: rendement_dashboard._GEEN_EERSTEJAARS,
     }
     # Dezelfde regel voor het gemiddelde: een peer boven 1 telt niet mee, dus het gemiddelde komt nooit boven 1.
-    gemiddelde, n = dashboard._benchmark_rendement({"A": rendement, "B": {2020: 0.5, 2021: 0.7}})
+    gemiddelde, n = rendement_dashboard._benchmark_rendement({"A": rendement, "B": {2020: 0.5, 2021: 0.7}})
     assert gemiddelde == {2020: 0.5, 2021: 0.8} and n == {2020: 1, 2021: 2}
 
 
@@ -187,7 +194,7 @@ def test_meer_diplomas_dan_eerstejaars_is_geen_verhouding_maar_een_reden():
 
 
 def test_wat_niet_meetelt_staat_in_de_teldefinities_van_duo():
-    niet = str(dashboard._RENDEMENT_MBO["niet_meegeteld"])
+    niet = str(rendement_dashboard._RENDEMENT_MBO["niet_meegeteld"])
     instroom = duo_meta.teldefinitie(duo_meta.record("instromende-mbo-studenten")) or ""
     diplomas = duo_meta.teldefinitie(duo_meta.record("gediplomeerde-mbo-studenten")) or ""
     instroom_mbo = next(r for r in domeinregels.laad().kolomcorrecties if r.id == "mbo-instroom-mbo")
@@ -206,10 +213,10 @@ def test_wat_niet_meetelt_staat_in_de_teldefinities_van_duo():
 
 @pytest.mark.parametrize("naam", ["Hogeschool Utrecht", "Universiteit Utrecht"])
 def test_hbo_en_wo_krijgen_geen_rendement_maar_de_reden_en_waar_het_wel_kan(naam):
-    result = dashboard.load_dashboard_rendement(naam)
+    result = rendement_dashboard.load_dashboard_rendement(naam)
 
     assert result["gevonden"] is True and result["type"] == "ho"
-    assert result["geen_rendement"] == dashboard._GEEN_RENDEMENT_HO
+    assert result["geen_rendement"] == rendement_dashboard._GEEN_RENDEMENT_HO
     assert "chat" in result["geen_rendement"] and "rapport" in result["geen_rendement"]
     for sleutel in ("rendement_per_jaar", "benchmark_rendement", "peers_rendement", "pseudo_cohorten", "definitie"):
         assert sleutel not in result

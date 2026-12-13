@@ -1,0 +1,528 @@
+{
+ "'aanbod_vraag_duiding'": {
+  "'diplomajaren'": [
+   2022,
+   2023,
+   2024
+  ],
+  "'koppeltabel'": {
+   "'bijgewerkt'": "2026-11-26",
+   "'herkomst'": "Het team stelde de koppeltabel met de hand op, zonder taalmodel. Een arbeidsmarktdeskundige heeft haar niet getoetst: de vacatures per sector zijn daarom een indicatie."
+  },
+  "'peildatum_ouderdom_maanden'": 1,
+  "'vacatures'": {
+   "'bron'": "CBS",
+   "'dataset'": "83599NED",
+   "'kwartalen'": 4,
+   "'licentie'": "CC BY 4.0",
+   "'periode'": "2025 4e kwartaal t/m 2026 3e kwartaal",
+   "'perioden'": [
+    "2025 4e kwartaal",
+    "2026 1e kwartaal",
+    "2026 2e kwartaal",
+    "2026 3e kwartaal"
+   ],
+   "'titel'": "Openstaande vacatures; SBI 2008, regio",
+   "'url'": "https://opendata.cbs.nl/#/CBS/nl/dataset/83599NED/table",
+   "'voorlopig'": true
+  },
+  "'verouderd'": false
+ },
+ "'arbeidsmarktregio'": "Midden-Utrecht",
+ "'bronnen'": [
+  {
+   "'bestanden'": [
+    {
+     "'last_modified'": "2026-04-08T03:04:43.123456",
+     "'resource'": 2,
+     "'resource_id'": "p01hoinges-r2"
+    },
+    {
+     "'last_modified'": "2026-04-08T03:04:43.123456",
+     "'resource'": 0,
+     "'resource_id'": "p01hoinges-r0"
+    },
+    {
+     "'last_modified'": "2026-04-08T03:04:43.123456",
+     "'resource'": 4,
+     "'resource_id'": "p01hoinges-r4"
+    },
+    {
+     "'last_modified'": "2026-04-08T03:04:43.123456",
+     "'resource'": 1,
+     "'resource_id'": "p01hoinges-r1"
+    },
+    {
+     "'last_modified'": "2026-04-08T03:04:43.123456",
+     "'resource'": 5,
+     "'resource_id'": "p01hoinges-r5"
+    }
+   ],
+   "'bron'": "DUO",
+   "'dataset'": "p01hoinges",
+   "'editie'": null,
+   "'last_modified'": "2026-04-08T03:04:43.123456",
+   "'opgehaald_op'": "2026-11-05T09:30:00+00:00",
+   "'peildatum'": "1 oktober",
+   "'peilmoment'": "versie van 08-04-2026",
+   "'titel'": "Ingeschrevenen hoger onderwijs in het domein hoger onderwijs",
+   "'url'": "https://onderwijsdata.duo.nl/datasets/p01hoinges",
+   "'voorlopig'": false,
+   "'voorlopig_jaren'": []
+  },
+  {
+   "'bestanden'": [
+    {
+     "'last_modified'": "2026-04-08T03:04:43.123456",
+     "'resource'": 3,
+     "'resource_id'": "p04hogdipl-r3"
+    },
+    {
+     "'last_modified'": "2026-04-08T03:04:43.123456",
+     "'resource'": 2,
+     "'resource_id'": "p04hogdipl-r2"
+    },
+    {
+     "'last_modified'": "2026-04-08T03:04:43.123456",
+     "'resource'": 4,
+     "'resource_id'": "p04hogdipl-r4"
+    },
+    {
+     "'last_modified'": "2026-04-08T03:04:43.123456",
+     "'resource'": 1,
+     "'resource_id'": "p04hogdipl-r1"
+    }
+   ],
+   "'bron'": "DUO",
+   "'dataset'": "p04hogdipl",
+   "'editie'": null,
+   "'last_modified'": "2026-04-08T03:04:43.123456",
+   "'opgehaald_op'": "2026-11-05T09:30:00+00:00",
+   "'peildatum'": "1 oktober",
+   "'peilmoment'": "versie van 08-04-2026",
+   "'titel'": "Gediplomeerden in het hoger onderwijs in het domein soort diploma soort hoger onderwijs",
+   "'url'": "https://onderwijsdata.duo.nl/datasets/p04hogdipl",
+   "'voorlopig'": false,
+   "'voorlopig_jaren'": []
+  },
+  {
+   "'bron'": "CBS",
+   "'dataset'": "83599NED",
+   "'editie'": null,
+   "'last_modified'": null,
+   "'licentie'": "CC BY 4.0",
+   "'opgehaald_op'": "2026-11-05T09:30:00+00:00",
+   "'peildatum'": null,
+   "'peilmoment'": "2026 3e kwartaal; gemiddelde 2025 4e kwartaal t/m 2026 3e kwartaal",
+   "'titel'": "Openstaande vacatures; SBI 2008, regio",
+   "'url'": "https://opendata.cbs.nl/#/CBS/nl/dataset/83599NED/table",
+   "'voorlopig'": true,
+   "'voorlopig_jaren'": [
+    "2025 4e kwartaal",
+    "2026 1e kwartaal",
+    "2026 2e kwartaal",
+    "2026 3e kwartaal"
+   ]
+  },
+  {
+   "'bron'": "ROA",
+   "'dataset'": "ais2030",
+   "'editie'": "2026",
+   "'last_modified'": null,
+   "'opgehaald_op'": "2026-11-05T09:30:00+00:00",
+   "'peildatum'": null,
+   "'peilmoment'": "editie 2026, SIS 2025, versie v20260901",
+   "'sis'": "SIS 2025",
+   "'titel'": "AIS tot 2030",
+   "'url'": "https://doi.org/10.34894/DVQTOG",
+   "'versie'": "v20260901",
+   "'voorlopig'": false,
+   "'voorlopig_jaren'": []
+  }
+ ],
+ "'gedeelde_bedrijfstakken'": {
+  "'ECONOMIE'": [
+   {
+    "'aantal_sectoren'": 4,
+    "'bedrijfstak'": "M Specialistische zakelijke diensten",
+    "'gedeeld_met'": [
+     "RECHT",
+     "TECHNIEK",
+     "NATUUR"
+    ],
+    "'sectie'": "M"
+   },
+   {
+    "'aantal_sectoren'": 3,
+    "'bedrijfstak'": "O Openbaar bestuur en overheidsdiensten",
+    "'gedeeld_met'": [
+     "RECHT",
+     "GEDRAG_EN_MAATSCHAPPIJ"
+    ],
+    "'sectie'": "O"
+   }
+  ],
+  "'GEDRAG_EN_MAATSCHAPPIJ'": [
+   {
+    "'aantal_sectoren'": 3,
+    "'bedrijfstak'": "O Openbaar bestuur en overheidsdiensten",
+    "'gedeeld_met'": [
+     "RECHT",
+     "ECONOMIE"
+    ],
+    "'sectie'": "O"
+   },
+   {
+    "'aantal_sectoren'": 2,
+    "'bedrijfstak'": "Q Gezondheids- en welzijnszorg",
+    "'gedeeld_met'": [
+     "GEZONDHEIDSZORG"
+    ],
+    "'sectie'": "Q"
+   }
+  ],
+  "'GEZONDHEIDSZORG'": [
+   {
+    "'aantal_sectoren'": 2,
+    "'bedrijfstak'": "Q Gezondheids- en welzijnszorg",
+    "'gedeeld_met'": [
+     "GEDRAG_EN_MAATSCHAPPIJ"
+    ],
+    "'sectie'": "Q"
+   }
+  ],
+  "'NATUUR'": [
+   {
+    "'aantal_sectoren'": 2,
+    "'bedrijfstak'": "C Industrie",
+    "'gedeeld_met'": [
+     "TECHNIEK"
+    ],
+    "'sectie'": "C"
+   },
+   {
+    "'aantal_sectoren'": 2,
+    "'bedrijfstak'": "J Informatie en communicatie",
+    "'gedeeld_met'": [
+     "TAAL_EN_CULTUUR"
+    ],
+    "'sectie'": "J"
+   },
+   {
+    "'aantal_sectoren'": 4,
+    "'bedrijfstak'": "M Specialistische zakelijke diensten",
+    "'gedeeld_met'": [
+     "ECONOMIE",
+     "RECHT",
+     "TECHNIEK"
+    ],
+    "'sectie'": "M"
+   }
+  ],
+  "'RECHT'": [
+   {
+    "'aantal_sectoren'": 4,
+    "'bedrijfstak'": "M Specialistische zakelijke diensten",
+    "'gedeeld_met'": [
+     "ECONOMIE",
+     "TECHNIEK",
+     "NATUUR"
+    ],
+    "'sectie'": "M"
+   },
+   {
+    "'aantal_sectoren'": 3,
+    "'bedrijfstak'": "O Openbaar bestuur en overheidsdiensten",
+    "'gedeeld_met'": [
+     "GEDRAG_EN_MAATSCHAPPIJ",
+     "ECONOMIE"
+    ],
+    "'sectie'": "O"
+   }
+  ],
+  "'TAAL_EN_CULTUUR'": [
+   {
+    "'aantal_sectoren'": 2,
+    "'bedrijfstak'": "J Informatie en communicatie",
+    "'gedeeld_met'": [
+     "NATUUR"
+    ],
+    "'sectie'": "J"
+   }
+  ]
+ },
+ "'gediplomeerden_per_sector'": {
+  "'ECONOMIE'": 658,
+  "'GEDRAG_EN_MAATSCHAPPIJ'": 2878,
+  "'GEZONDHEIDSZORG'": 1468,
+  "'NATUUR'": 2811,
+  "'ONDERWIJS'": 100,
+  "'RECHT'": 1351,
+  "'SECTOROVERSTIJGEND'": 838,
+  "'TAAL_EN_CULTUUR'": 1555
+ },
+ "'gevonden'": true,
+ "'instelling'": "Universiteit Utrecht",
+ "'laatste_jaar'": 2025,
+ "'niveau'": "wo",
+ "'onderdrukt'": {
+  "'gediplomeerden_per_sector'": {
+   "'TAAL_EN_CULTUUR'": 1
+  }
+ },
+ "'perioden'": {
+  "'cohorten'": "schooljaar",
+  "'eerstejaars'": "schooljaar",
+  "'gediplomeerden'": "diplomajaar",
+  "'ingeschrevenen'": "schooljaar"
+ },
+ "'provincie'": "Utrecht",
+ "'provincie_herkomst'": "adres",
+ "'roa_per_niveau'": {
+  "'Bachelor'": {
+   "'buiten_vakrichting'": 26,
+   "'vast_dienstverband'": 62,
+   "'werkloosheid'": 5
+  },
+  "'Master, doctor'": {
+   "'buiten_vakrichting'": 24,
+   "'vast_dienstverband'": 49,
+   "'werkloosheid'": 4
+  }
+ },
+ "'roa_per_sector'": {
+  "'arbeidsmarktregio'": "Midden-Utrecht",
+  "'bron'": "ROA",
+  "'editie'": "2026",
+  "'regio'": "Nederland",
+  "'regiotype'": "landelijk",
+  "'rijen'": [
+   {
+    "'laag'": "sector",
+    "'naam'": "Bachelor - economie en maatschappij",
+    "'niveau'": "Bachelor",
+    "'sector'": null,
+    "'typering_nederland'": "matig",
+    "'typering_regio'": "matig"
+   },
+   {
+    "'laag'": "subsector",
+    "'naam'": "Bachelor - dienstverlening",
+    "'niveau'": "Bachelor",
+    "'sector'": "Bachelor - economie en maatschappij",
+    "'typering_nederland'": "matig",
+    "'typering_regio'": "matig"
+   },
+   {
+    "'laag'": "subsector",
+    "'naam'": "Bachelor - economie en recht",
+    "'niveau'": "Bachelor",
+    "'sector'": "Bachelor - economie en maatschappij",
+    "'typering_nederland'": "matig",
+    "'typering_regio'": "matig"
+   },
+   {
+    "'laag'": "subsector",
+    "'naam'": "Bachelor - journalistiek, gedrag en maatschappij",
+    "'niveau'": "Bachelor",
+    "'sector'": "Bachelor - economie en maatschappij",
+    "'typering_nederland'": "slecht",
+    "'typering_regio'": "slecht"
+   },
+   {
+    "'laag'": "subsector",
+    "'naam'": "Bachelor - kunst, taal en cultuur",
+    "'niveau'": "Bachelor",
+    "'sector'": "Bachelor - economie en maatschappij",
+    "'typering_nederland'": "matig",
+    "'typering_regio'": "matig"
+   },
+   {
+    "'laag'": "sector",
+    "'naam'": "Bachelor - landbouw en natuur",
+    "'niveau'": "Bachelor",
+    "'sector'": null,
+    "'typering_nederland'": "goed",
+    "'typering_regio'": "goed"
+   },
+   {
+    "'laag'": "subsector",
+    "'naam'": "Bachelor - landbouw, wiskunde en natuurwetenschappen",
+    "'niveau'": "Bachelor",
+    "'sector'": "Bachelor - landbouw en natuur",
+    "'typering_nederland'": "goed",
+    "'typering_regio'": "goed"
+   },
+   {
+    "'laag'": "sector",
+    "'naam'": "Bachelor - techniek en ict",
+    "'niveau'": "Bachelor",
+    "'sector'": null,
+    "'typering_nederland'": "goed",
+    "'typering_regio'": "goed"
+   },
+   {
+    "'laag'": "sector",
+    "'naam'": "Bachelor - zorg en onderwijs",
+    "'niveau'": "Bachelor",
+    "'sector'": null,
+    "'typering_nederland'": "redelijk",
+    "'typering_regio'": "redelijk"
+   },
+   {
+    "'laag'": "subsector",
+    "'naam'": "Bachelor - gezondheidszorg en welzijn",
+    "'niveau'": "Bachelor",
+    "'sector'": "Bachelor - zorg en onderwijs",
+    "'typering_nederland'": "redelijk",
+    "'typering_regio'": "redelijk"
+   },
+   {
+    "'laag'": "subsector",
+    "'naam'": "Bachelor - onderwijs",
+    "'niveau'": "Bachelor",
+    "'sector'": "Bachelor - zorg en onderwijs",
+    "'typering_nederland'": "redelijk",
+    "'typering_regio'": "redelijk"
+   },
+   {
+    "'laag'": "sector",
+    "'naam'": "Master - economie en maatschappij",
+    "'niveau'": "Master, doctor",
+    "'sector'": null,
+    "'typering_nederland'": "redelijk",
+    "'typering_regio'": "redelijk"
+   },
+   {
+    "'laag'": "subsector",
+    "'naam'": "Master - economie en recht",
+    "'niveau'": "Master, doctor",
+    "'sector'": "Master - economie en maatschappij",
+    "'typering_nederland'": "redelijk",
+    "'typering_regio'": "redelijk"
+   },
+   {
+    "'laag'": "subsector",
+    "'naam'": "Master - journalistiek, gedrag en maatschappij",
+    "'niveau'": "Master, doctor",
+    "'sector'": "Master - economie en maatschappij",
+    "'typering_nederland'": "matig",
+    "'typering_regio'": "matig"
+   },
+   {
+    "'laag'": "subsector",
+    "'naam'": "Master - kunst, taal en cultuur",
+    "'niveau'": "Master, doctor",
+    "'sector'": "Master - economie en maatschappij",
+    "'typering_nederland'": "goed",
+    "'typering_regio'": "goed"
+   },
+   {
+    "'laag'": "sector",
+    "'naam'": "Master - landbouw en natuur",
+    "'niveau'": "Master, doctor",
+    "'sector'": null,
+    "'typering_nederland'": "redelijk",
+    "'typering_regio'": "redelijk"
+   },
+   {
+    "'laag'": "subsector",
+    "'naam'": "Master - landbouw, wiskunde en natuurwetenschappen",
+    "'niveau'": "Master, doctor",
+    "'sector'": "Master - landbouw en natuur",
+    "'typering_nederland'": "redelijk",
+    "'typering_regio'": "redelijk"
+   },
+   {
+    "'laag'": "sector",
+    "'naam'": "Master - techniek en ict",
+    "'niveau'": "Master, doctor",
+    "'sector'": null,
+    "'typering_nederland'": "goed",
+    "'typering_regio'": "goed"
+   },
+   {
+    "'laag'": "sector",
+    "'naam'": "Master - zorg en onderwijs",
+    "'niveau'": "Master, doctor",
+    "'sector'": null,
+    "'typering_nederland'": "goed",
+    "'typering_regio'": "goed"
+   },
+   {
+    "'laag'": "subsector",
+    "'naam'": "Master - gezondheidszorg",
+    "'niveau'": "Master, doctor",
+    "'sector'": "Master - zorg en onderwijs",
+    "'typering_nederland'": "goed",
+    "'typering_regio'": "goed"
+   },
+   {
+    "'laag'": "subsector",
+    "'naam'": "Master - onderwijs",
+    "'niveau'": "Master, doctor",
+    "'sector'": "Master - zorg en onderwijs",
+    "'typering_nederland'": "goed",
+    "'typering_regio'": "goed"
+   }
+  ],
+  "'terugval'": "landelijk"
+ },
+ "'sector_sbi_mapping'": {
+  "'ECONOMIE'": [
+   "G",
+   "H",
+   "K",
+   "L",
+   "M",
+   "O"
+  ],
+  "'GEDRAG_EN_MAATSCHAPPIJ'": [
+   "O",
+   "Q"
+  ],
+  "'GEZONDHEIDSZORG'": [
+   "Q"
+  ],
+  "'NATUUR'": [
+   "C",
+   "J",
+   "M"
+  ],
+  "'ONDERWIJS'": [
+   "P"
+  ],
+  "'RECHT'": [
+   "M",
+   "O"
+  ],
+  "'SECTOROVERSTIJGEND'": [],
+  "'TAAL_EN_CULTUUR'": [
+   "J",
+   "R"
+  ]
+ },
+ "'type'": "ho",
+ "'vacatures_per_bedrijfstak'": {
+  "'C Industrie'": 1575,
+  "'G Handel'": 5775,
+  "'H Vervoer en opslag'": 1125,
+  "'J Informatie en communicatie'": 2800,
+  "'K Financiële dienstverlening'": 1000,
+  "'L Verhuur en handel van onroerend goed'": 275,
+  "'M Specialistische zakelijke diensten'": 3900,
+  "'O Openbaar bestuur en overheidsdiensten'": 2700,
+  "'P Onderwijs'": 1050,
+  "'Q Gezondheids- en welzijnszorg'": 6525,
+  "'R Cultuur, sport en recreatie'": 475
+ },
+ "'vacatures_per_sector'": {
+  "'ECONOMIE'": 10050,
+  "'GEDRAG_EN_MAATSCHAPPIJ'": 4162,
+  "'GEZONDHEIDSZORG'": 3262,
+  "'NATUUR'": 3162,
+  "'ONDERWIJS'": 1050,
+  "'RECHT'": 1875,
+  "'TAAL_EN_CULTUUR'": 1875
+ }
+}

@@ -1,7 +1,7 @@
 """De vergelijkingsgroep van het dashboard ook in de chat (#1267), met dezelfde peerregels en terugval.
 
 "Hoe doen wij het ten opzichte van vergelijkbare instellingen?" liet het model zelf peers kiezen. De tool
-`vergelijkingsgroep` geeft de groep van Mijn instelling uit dezelfde functie als het dashboard (`data/dashboard.py`):
+`vergelijkingsgroep` geeft de groep van Mijn instelling uit dezelfde functie als het dashboard (`data/dashboards/vergelijkingsgroep.py`):
 dezelfde peers, dezelfde regio-trede, dezelfde terugval en hetzelfde peergemiddelde. Een eigen groep kan, en dan zegt de
 zin uit code dat het niet de dashboardgroep is.
 
@@ -18,7 +18,8 @@ import pytest
 
 from agent import controlestappen
 from agent.onder_antwoord import KOP_GROEP
-from data import dashboard
+from data.dashboards import benchmark, duo_bronnen, lading, regio
+from data.dashboards import vergelijkingsgroep as vergelijkingsgroep_dashboard
 from tests import bestandskeuze_hulp
 from tools import LABELS, dispatch
 from tools.schemas import TOOL_SCHEMAS, TOOL_VERGELIJKINGSGROEP
@@ -40,7 +41,7 @@ def _chat(instelling: str, **args) -> dict:
 @_met_duo
 @pytest.mark.parametrize(("instelling", "soort"), _INSTELLINGEN)
 def test_de_chat_geeft_dezelfde_peers_regio_en_terugval_als_het_dashboard(instelling, soort):
-    bm = dashboard.load_dashboard_regio(instelling)["benchmark"]
+    bm = regio.load_dashboard_regio(instelling)["benchmark"]
     chat = _chat(instelling)
 
     dashboardpeers = set(bm["peers"]["ingeschrevenen"]) | set(bm.get("geen_gegevens", {}).get("ingeschrevenen", []))
@@ -53,7 +54,7 @@ def test_de_chat_geeft_dezelfde_peers_regio_en_terugval_als_het_dashboard(instel
     assert chat["groep"] == "dashboard"
     # Per peer naam, code en waarom hij erin zit: hetzelfde type, de regio en de omvangsdrempel.
     for peer in chat["peers"]:
-        assert peer["code"] and peer["reden"].startswith(dashboard._SOORTNAAM[soort][0])
+        assert peer["code"] and peer["reden"].startswith(benchmark.SOORTNAAM[soort][0])
         assert "ten minste 10% van de eigen omvang" in peer["reden"]
 
 
@@ -63,7 +64,7 @@ def test_de_chat_geeft_dezelfde_peers_regio_en_terugval_als_het_dashboard(instel
 @_met_duo
 @pytest.mark.parametrize(("instelling", "soort"), _INSTELLINGEN)
 def test_chat_en_dashboard_geven_hetzelfde_peergemiddelde_per_jaar(instelling, soort):
-    bm = dashboard.load_dashboard_regio(instelling)["benchmark"]
+    bm = regio.load_dashboard_regio(instelling)["benchmark"]
     chat = _chat(instelling)
 
     per_jaar = {int(r["Schooljaar"][:4]): r["Peergemiddelde ingeschrevenen"] for r in chat["rijen"]}
@@ -102,7 +103,7 @@ def test_de_eigen_ingeschrevenen_komen_uit_de_bestandskeuze_van_het_dashboard(in
     verwacht = {int(j): int(v) for j, v in aantal.groupby(rijen["STUDIEJAAR"]).sum().items()}
 
     eigen = {int(r["Schooljaar"][:4]): r["Ingeschrevenen eigen instelling"] for r in _chat(instelling)["rijen"]}
-    assert eigen == verwacht == dashboard.load_dashboard_regio(instelling)["ingeschrevenen"]
+    assert eigen == verwacht == regio.load_dashboard_regio(instelling)["ingeschrevenen"]
 
 
 # --- 22. de groep in een vaste zin uit code ---------------------------------------------------------------------------
@@ -146,18 +147,18 @@ def klein_register(monkeypatch):
     inges = inges.assign(GESLACHT="VROUW", ONDERDEEL="Techniek", PROVINCIENAAM="Utrecht")
     ej = inges.rename(columns={"AANTAL_INGESCHREVENEN": "AANTAL_EERSTEJAARS_INGESCHREVENEN"})
     dipl = inges.rename(columns={"STUDIEJAAR": "DIPLOMAJAAR", "AANTAL_INGESCHREVENEN": "AANTAL_GEDIPLOMEERDEN"})
-    monkeypatch.setattr(dashboard, "get_all_instellingen", lambda: registry)
-    monkeypatch.setattr(dashboard, "get_adres_lookup", lambda: adres)
-    monkeypatch.setattr(dashboard, "_omvang_per_code", lambda _type: {})  # geen omvang: geen omvangsdrempel
-    monkeypatch.setattr(dashboard, "_load_ho_full", lambda: (inges, ej, dipl))
-    monkeypatch.setattr(dashboard, "resolve_alias", lambda naam: naam)
+    monkeypatch.setattr(lading, "get_all_instellingen", lambda: registry)
+    monkeypatch.setattr(lading, "get_adres_lookup", lambda: adres)
+    monkeypatch.setattr(benchmark, "omvang_per_code", lambda _type: {})  # geen omvang: geen omvangsdrempel
+    monkeypatch.setattr(duo_bronnen, "load_ho_full", lambda: (inges, ej, dipl))
+    monkeypatch.setattr(lading, "resolve_alias", lambda naam: naam)
 
 
 def test_onder_drie_peers_met_cijfers_geen_gemiddelde_zoals_het_dashboard(klein_register):
     chat = _chat("Eigen")
 
     assert {p["code"] for p in chat["peers"]} == {"BB", "CC", "DD"}
-    assert chat["te_weinig_peers"] == dashboard.TE_WEINIG_PEERS
+    assert chat["te_weinig_peers"] == benchmark.TE_WEINIG_PEERS
     assert all("Peergemiddelde ingeschrevenen" not in r for r in chat["rijen"])
     assert (
         "minder dan 3 peers cijfers: het dashboard toont dan geen gemiddelde, en dit antwoord ook niet" in chat["zin"]
@@ -175,7 +176,7 @@ def test_de_tool_staat_in_het_schema_met_een_label_en_weigert_een_onbekende_inst
     assert "vergelijkbare instellingen" in functie["description"] and "Mijn instelling" in functie["description"]
     assert TOOL_VERGELIJKINGSGROEP in LABELS
 
-    monkeypatch.setattr(dashboard, "vergelijkingsgroep", lambda *a, **k: None)
+    monkeypatch.setattr(vergelijkingsgroep_dashboard, "vergelijkingsgroep", lambda *a, **k: None)
     melding, _ = dispatch(TOOL_VERGELIJKINGSGROEP, {"instelling": "Bestaat Niet"})
     assert melding.startswith("Onbekende instelling")
     melding, _ = dispatch(TOOL_VERGELIJKINGSGROEP, {"instelling": "HU", "peers": ["x"]})
@@ -198,7 +199,7 @@ def test_een_eigen_groep_heeft_een_grens_in_het_schema_en_in_de_code(monkeypatch
         gezien.append(tuple(eigen_groep))
         return None
 
-    monkeypatch.setattr(dashboard, "vergelijkingsgroep", nep)
+    monkeypatch.setattr(vergelijkingsgroep_dashboard, "vergelijkingsgroep", nep)
     namen = [f"Instelling {i}" for i in range(schemas.MAX_EIGEN_GROEP + 5)] + ["x" * 5000]
     tool.vergelijkingsgroep("Hogeschool Utrecht", eigen_groep=namen)
     (doorgegeven,) = gezien

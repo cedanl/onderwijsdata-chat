@@ -45,7 +45,7 @@ const P01 = duo('p01hoinges', 'Ingeschrevenen hoger onderwijs')
 const P02 = duo('p02ho1ejrs', 'Eerstejaars hoger onderwijs')
 const P04 = duo('p04hogdipl', 'Gediplomeerden in het hoger onderwijs')
 
-// Zoals data/dashboard.py (_ho_bestandskeuze) ze geeft; JSON maakt van de jaren tekst. De ingeschrevenen wisselen
+// Zoals data/dashboards/duo_bronnen.py (ho_bestandskeuze) ze geeft; JSON maakt van de jaren tekst. De ingeschrevenen wisselen
 // van bestand na 2021; eerstejaars en gediplomeerden niet. Een titel met " + " is één jaar uit twee bestanden.
 const NIVEAU = 'Ingeschrevenen hbo en wo naar niveau opleiding'
 const VORM = 'Ingeschrevenen hbo en wo naar opleidingsvorm'

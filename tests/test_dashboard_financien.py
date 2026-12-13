@@ -1,4 +1,4 @@
-"""Financiën van het bestuur op Mijn instelling (#935): `/api/dashboard/financien`, `data/dashboard_financien.py`.
+"""Financiën van het bestuur op Mijn instelling (#935): `/api/dashboard/financien`, `data/dashboards/financien.py`.
 
 Zonder netwerk, op de synthetische eenheden van tests/test_financien.py: het pakket rekent er zelf mee (sectorcijfer,
 signaleringen). Het dashboard rekent niet opnieuw: het geeft de uitkomst van `tools.financien.voor_instelling`, de
@@ -13,8 +13,8 @@ import pytest
 from onderwijsbronnen.duo import financien
 
 from core import actualiteit
-from data import dashboard_financien as dashboard
 from data import instellingen
+from data.dashboards import financien as dashboard
 from tests.test_financien import _BESTUUR, _DATA, _PROFIELEN
 from tools import financien as tool
 from tools import fusies, store

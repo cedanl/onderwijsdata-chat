@@ -18,18 +18,9 @@ from core.config import (
 )
 from core.gelijktijdig import Druk, Runplaatsen
 from core.metrics import meet_weigering, volg_plaatsen
-from data.dashboard import (
-    BronNietBeschikbaar,
-    load_dashboard_arbeidsmarktmatch,
-    load_dashboard_nationaal,
-    load_dashboard_regio,
-    load_dashboard_rendement,
-)
-from data.dashboard_financien import load_dashboard_financien
-from data.dashboard_opleidingen import load_dashboard_opleidingen
-from data.dashboard_personeel import load_dashboard_personeel
+from data.dashboards import register as dashboardregister
+from data.dashboards.lading import BronNietBeschikbaar
 from data.instellingen import get_all as get_all_instellingen
-from tools import beschikbaarheid
 from tools.catalog import _cbs as _cbs_catalog
 from tools.catalog import _rio_duo as _rio_duo_catalog
 from tools.scopeprofiel import is_vo_context
@@ -182,40 +173,47 @@ async def _laad_dashboard(
         return JSONResponse({"error": str(e)}, status_code=503)
 
 
+async def _laad_uit_register(naam: str, instelling: str) -> dict | JSONResponse:
+    """Het dashboard `naam` uit de ene lijst (data/dashboards/register.py), bij elke aanvraag opgezocht: de lader en
+    de regel van zijn bron."""
+    dashboard = dashboardregister.dashboard(naam)
+    return await _laad_dashboard(dashboard.lader, instelling, dashboard.regel)
+
+
 @router.get("/api/dashboard/regio", response_model=None, dependencies=_INGELOGD)
 async def dashboard_regio(instelling: str = Query(...)) -> dict | JSONResponse:
-    return await _laad_dashboard(load_dashboard_regio, instelling)
+    return await _laad_uit_register("regio", instelling)
 
 
 @router.get("/api/dashboard/nationaal", response_model=None, dependencies=_INGELOGD)
 async def dashboard_nationaal(instelling: str = Query(...)) -> dict | JSONResponse:
-    return await _laad_dashboard(load_dashboard_nationaal, instelling)
+    return await _laad_uit_register("nationaal", instelling)
 
 
 @router.get("/api/dashboard/rendement", response_model=None, dependencies=_INGELOGD)
 async def dashboard_rendement(instelling: str = Query(...)) -> dict | JSONResponse:
-    return await _laad_dashboard(load_dashboard_rendement, instelling)
+    return await _laad_uit_register("rendement", instelling)
 
 
 @router.get("/api/dashboard/arbeidsmarktmatch", response_model=None, dependencies=_INGELOGD)
 async def dashboard_arbeidsmarktmatch(instelling: str = Query(...)) -> dict | JSONResponse:
-    return await _laad_dashboard(load_dashboard_arbeidsmarktmatch, instelling)
+    return await _laad_uit_register("arbeidsmarktmatch", instelling)
 
 
 @router.get("/api/dashboard/financien", response_model=None, dependencies=_INGELOGD)
 async def dashboard_financien(instelling: str = Query(...)) -> dict | JSONResponse:
-    return await _laad_dashboard(load_dashboard_financien, instelling, beschikbaarheid.financien)
+    return await _laad_uit_register("financien", instelling)
 
 
 @router.get("/api/dashboard/personeel", response_model=None, dependencies=_INGELOGD)
 async def dashboard_personeel(instelling: str = Query(...)) -> dict | JSONResponse:
-    return await _laad_dashboard(load_dashboard_personeel, instelling, beschikbaarheid.wo_personeel)
+    return await _laad_uit_register("personeel", instelling)
 
 
 @router.get("/api/dashboard/opleidingen", response_model=None, dependencies=_INGELOGD)
 async def dashboard_opleidingen(instelling: str = Query(...)) -> dict | JSONResponse:
     # De Studiekeuzedatabase (#957): zonder de sleutel van LCSK bestaat het dashboard hier niet, zoals get_studiekeuze.
-    return await _laad_dashboard(load_dashboard_opleidingen, instelling, beschikbaarheid.studiekeuze)
+    return await _laad_uit_register("opleidingen", instelling)
 
 
 # ─── Wat geen dashboard-eindpunt is (#954) ───────────────────────────────────
@@ -223,7 +221,7 @@ async def dashboard_opleidingen(instelling: str = Query(...)) -> dict | JSONResp
 # /api/dashboards gaf een kale 404; nu zegt het antwoord welke er wel zijn. /api/dashboard/instroom bestond tot 2.6.0
 # (#930) en geeft 410 met waar de cijfers nu staan. Geen login nodig: er wordt niets geladen, en de paden staan in de
 # docs. De routes staan na de eindpunten, zodat die voorgaan.
-DASHBOARD_EINDPUNTEN = ("regio", "nationaal", "rendement", "arbeidsmarktmatch", "financien", "personeel", "opleidingen")
+DASHBOARD_EINDPUNTEN = tuple(d.naam for d in dashboardregister.DASHBOARDS)
 _WEL = ", ".join(f"/api/dashboard/{naam}" for naam in DASHBOARD_EINDPUNTEN) + ", elk met ?instelling=<naam>"
 INSTROOM_WEG = (
     "/api/dashboard/instroom bestaat niet meer sinds versie 2.6.0: de cijfers van de eigen instelling staan in "

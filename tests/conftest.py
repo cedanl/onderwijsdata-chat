@@ -230,8 +230,8 @@ def duo_fixtures(monkeypatch):
     """
     from onderwijsbronnen import duo
 
-    import data.dashboard
     import data.instellingen
+    from data.dashboards import register
     from scripts.duo_testfixtures import MAP, bestandsnaam
     from tools import mbo_indicatoren
 
@@ -246,9 +246,7 @@ def duo_fixtures(monkeypatch):
     def wis_caches():
         # Het register en de dashboardladers cachen in de module: anders blijft data van een andere test staan.
         data.instellingen._cache = data.instellingen._alias_lookup = data.instellingen._ADRES_CACHE = None
-        for functie in vars(data.dashboard).values():
-            if hasattr(functie, "cache_clear"):
-                functie.cache_clear()
+        register.wis_caches()
 
     monkeypatch.setattr(duo, "load", load)
     # DUO's indicatoren per instelling (het jaardocument op Mijn instelling, #1537) komen niet uit de DUO-portal maar van

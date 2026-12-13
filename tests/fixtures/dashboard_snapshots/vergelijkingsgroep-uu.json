@@ -1,0 +1,57 @@
+{
+ "'eigen_ingeschrevenen'": {
+  "2021": 36932,
+  "2022": 37676,
+  "2023": 38288,
+  "2024": 37701,
+  "2025": 37099
+ },
+ "'eigen_omvang'": 37099,
+ "'geen_gegevens'": [],
+ "'groep'": "dashboard",
+ "'instelling'": "Universiteit Utrecht",
+ "'instellingscode'": "21PD",
+ "'label'": "Landelijk, 3 andere universiteiten — te weinig universiteiten in provincie Utrecht (0 andere)",
+ "'min_peer_omvang'": 0.1,
+ "'min_peers'": 3,
+ "'n_instellingen'": 3,
+ "'n_per_jaar'": {
+  "2021": 3,
+  "2022": 3,
+  "2023": 3,
+  "2024": 3,
+  "2025": 3
+ },
+ "'peergemiddelde'": {
+  "2021": 33133.0,
+  "2022": 33479.3,
+  "2023": 33634.7,
+  "2024": 33761.0,
+  "2025": 33320.7
+ },
+ "'peers'": [
+  {
+   "'code'": "21PF",
+   "'naam'": "Technische Universiteit Delft",
+   "'omvang'": 25980,
+   "'reden'": "universiteit, landelijk, 25980 ingeschrevenen: ten minste 10% van de eigen omvang (37099)"
+  },
+  {
+   "'code'": "21PK",
+   "'naam'": "Universiteit van Amsterdam",
+   "'omvang'": 43242,
+   "'reden'": "universiteit, landelijk, 43242 ingeschrevenen: ten minste 10% van de eigen omvang (37099)"
+  },
+  {
+   "'code'": "21PL",
+   "'naam'": "Vrije Universiteit Amsterdam",
+   "'omvang'": 30740,
+   "'reden'": "universiteit, landelijk, 30740 ingeschrevenen: ten minste 10% van de eigen omvang (37099)"
+  }
+ ],
+ "'regio'": "Nederland",
+ "'regio_trede'": "nationaal",
+ "'soort'": "wo",
+ "'te_weinig_peers'": null,
+ "'terugval'": "te weinig universiteiten in provincie Utrecht (0 andere)"
+}

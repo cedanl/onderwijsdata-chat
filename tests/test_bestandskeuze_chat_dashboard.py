@@ -16,7 +16,7 @@ from unittest.mock import patch
 import pandas as pd
 import pytest
 
-import data.dashboard as dashboard
+from data.dashboards import aggregatie, duo_bronnen, register
 from tools import duo, store
 from tools.maten import get_maat
 
@@ -99,17 +99,13 @@ def bronnen():
         assert dataset_id == "p02ho1ejrs", dataset_id
         return _BESTANDEN[resource].copy()
 
-    for functie in vars(dashboard).values():
-        if hasattr(functie, "cache_clear"):
-            functie.cache_clear()
+    register.wis_caches()
     with (
         patch("onderwijsbronnen.duo.load", side_effect=laad),
         patch("tools.maten.instellingen.instellingsprofiel", return_value=_HU),
     ):
         yield
-    for functie in vars(dashboard).values():
-        if hasattr(functie, "cache_clear"):
-            functie.cache_clear()
+    register.wis_caches()
 
 
 def _chat() -> dict:
@@ -119,8 +115,8 @@ def _chat() -> dict:
 
 
 def _dashboard() -> tuple[dict[int, int], dict[int, int]]:
-    df = dashboard._load_ho_dataset("p02ho1ejrs")
-    return dashboard._reeks(df[df["INSTELLINGSCODE_ACTUEEL"] == "25DW"], "STUDIEJAAR", _KOLOM)
+    df = duo_bronnen._load_ho_dataset("p02ho1ejrs")
+    return aggregatie.reeks(df[df["INSTELLINGSCODE_ACTUEEL"] == "25DW"], "STUDIEJAAR", _KOLOM)
 
 
 @pytest.mark.usefixtures("bronnen")
@@ -161,7 +157,7 @@ def test_het_dashboard_meldt_de_gekozen_bestanden_aan_het_bronblok():
     from core import brongebruik
 
     with brongebruik.verzamel() as gebruikt:
-        dashboard._load_ho_dataset("p02ho1ejrs")
+        duo_bronnen._load_ho_dataset("p02ho1ejrs")
     # 25DW kiest 0, 2 en 3; de wo-instelling 21PD heeft alleen 2024 en kiest bij gelijke stand het eerste wo-bestand (4).
     assert sorted(m["resource"] for m in gebruikt) == [0, 2, 3, 4]
 

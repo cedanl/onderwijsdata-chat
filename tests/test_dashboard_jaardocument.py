@@ -10,8 +10,8 @@ DUO-pagina is een gat in `niet_beschikbaar`, en de rest van de lading blijft gel
 import httpx
 import pytest
 
-import data.dashboard as dashboard
 from data import instellingen
+from data.dashboards import rendement
 from tests.test_mbo_indicatoren import _URL, _editie
 from tools import mbo_indicatoren
 from tools.rendement_mbo import get_rendement_mbo
@@ -34,7 +34,7 @@ def _laatste(reeks: list[dict]) -> dict:
 
 
 def test_roc_midden_nederland_krijgt_de_acceptatiewaarden_van_727(editie_2026):
-    uit = dashboard.load_dashboard_rendement(_ROC_MN)
+    uit = rendement.load_dashboard_rendement(_ROC_MN)
 
     jd = uit["jaardocument"]
     assert jd["instelling"] == {"naam": _ROC_MN, "instellingscode": "25LH"}
@@ -68,7 +68,7 @@ def test_roc_midden_nederland_krijgt_de_acceptatiewaarden_van_727(editie_2026):
 def test_dezelfde_getallen_als_de_chattool(editie_2026):
     profiel = instellingen.instellingsprofiel(_ROC_MN)
     assert profiel is not None
-    uit = dashboard.load_dashboard_rendement(_ROC_MN)["jaardocument"]
+    uit = rendement.load_dashboard_rendement(_ROC_MN)["jaardocument"]
 
     chat = mbo_indicatoren.indicatoren_van(profiel)
     assert chat is not None
@@ -77,7 +77,7 @@ def test_dezelfde_getallen_als_de_chattool(editie_2026):
 
 
 def test_het_bronblok_noemt_de_indicatoren_met_editie(editie_2026):
-    bronnen = dashboard.load_dashboard_rendement(_ROC_MN)["bronnen"]
+    bronnen = rendement.load_dashboard_rendement(_ROC_MN)["bronnen"]
 
     regel = next(b for b in bronnen if b["dataset"] == mbo_indicatoren.DATASET)
     assert regel["bron"] == "DUO"
@@ -89,20 +89,20 @@ def test_het_bronblok_noemt_de_indicatoren_met_editie(editie_2026):
 
 @pytest.mark.parametrize("naam", ["Hogeschool Utrecht", "Universiteit Utrecht"])
 def test_hbo_en_wo_hebben_geen_jaardocument(editie_2026, naam):
-    uit = dashboard.load_dashboard_rendement(naam)
+    uit = rendement.load_dashboard_rendement(naam)
 
     assert uit["gevonden"] is True and uit["type"] == "ho"
     assert "jaardocument" not in uit
 
 
 def test_een_onbereikbare_duo_pagina_is_een_gat_en_de_rest_blijft(editie_2026, monkeypatch):
-    met = dashboard.load_dashboard_rendement(_ROC_MN)
+    met = rendement.load_dashboard_rendement(_ROC_MN)
 
     def onbereikbaar():
         raise mbo_indicatoren.IndicatorenOnbereikbaar("DUO antwoordde niet") from httpx.ConnectError("weg")
 
     monkeypatch.setattr(mbo_indicatoren, "editie", onbereikbaar)
-    zonder = dashboard.load_dashboard_rendement(_ROC_MN)
+    zonder = rendement.load_dashboard_rendement(_ROC_MN)
 
     assert "jaardocument" not in zonder
     assert zonder["niet_beschikbaar"] == [
@@ -119,7 +119,7 @@ def test_een_afwijkend_bestand_is_ook_een_gat(editie_2026, monkeypatch):
         raise mbo_indicatoren.IndicatorenAfwijkend("onbekende kop")
 
     monkeypatch.setattr(mbo_indicatoren, "editie", afwijkend)
-    uit = dashboard.load_dashboard_rendement(_ROC_MN)
+    uit = rendement.load_dashboard_rendement(_ROC_MN)
 
     assert "jaardocument" not in uit
     assert [g["onderdeel"] for g in uit["niet_beschikbaar"]] == [_ONDERDEEL]
@@ -127,7 +127,7 @@ def test_een_afwijkend_bestand_is_ook_een_gat(editie_2026, monkeypatch):
 
 
 def test_een_instelling_die_niet_in_het_bestand_staat_heeft_geen_veld_en_geen_gat(editie_2026):
-    uit = dashboard.load_dashboard_rendement("ROC Mondriaan")
+    uit = rendement.load_dashboard_rendement("ROC Mondriaan")
 
     assert uit["gevonden"] is True and uit["type"] == "mbo"
     assert "jaardocument" not in uit

@@ -5,7 +5,7 @@ peers na de omvangsdrempel (#1008): "landelijk" week dan af van het Landelijk da
 439.710). Nu telt het totaal elke andere instelling van hetzelfde type in de trede, ook onder de drempel en zonder
 gegevens; de drempel geldt alleen voor de vergelijking (gemiddelde, peers, `n_instellingen`, label).
 
-De verwachting staat los van data/dashboard.py: uit het Landelijk dashboard, met pandas uit de bevroren DUO-bestanden
+De verwachting staat los van data/dashboards/: uit het Landelijk dashboard, met pandas uit de bevroren DUO-bestanden
 (`duo_fixtures`), of uit een verzonnen register met verzonnen reeksen.
 """
 
@@ -14,7 +14,8 @@ import math
 import pandas as pd
 import pytest
 
-from data import dashboard
+from data.dashboards import benchmark, duo_bronnen, lading, vergelijkingsgroep
+from data.dashboards import regio as regio_dashboard
 from tests.lokaal import LokaleTestClient
 
 _met_duo = pytest.mark.usefixtures("duo_fixtures", "arbeidsmarkt_fixtures")
@@ -69,7 +70,7 @@ def test_het_landelijk_totaal_is_de_som_van_het_landelijk_dashboard(client, inst
 
 @_met_duo
 def test_een_instelling_onder_de_omvangsdrempel_telt_mee_in_het_totaal_niet_in_de_vergelijking():
-    regio = dashboard.load_dashboard_regio("Hogeschool Utrecht")
+    regio = regio_dashboard.load_dashboard_regio("Hogeschool Utrecht")
     bm = regio["benchmark"]
     jaar = regio["laatste_jaar"]
     codarts = "Codarts, Hogeschool voor de Kunsten"
@@ -108,9 +109,9 @@ def register(monkeypatch):
     registry = [{"naam": i[0], "instellingscode": i[1], "type": i[2]} for i in _REGISTER]
     adres = {i[1]: _adres(i[3], i[4]) for i in _REGISTER}
     omvang = {i[1]: i[5] for i in _REGISTER}
-    monkeypatch.setattr(dashboard, "get_all_instellingen", lambda: registry)
-    monkeypatch.setattr(dashboard, "get_adres_lookup", lambda: adres)
-    monkeypatch.setattr(dashboard, "_omvang_per_code", lambda _onderwijs_type: omvang)
+    monkeypatch.setattr(lading, "get_all_instellingen", lambda: registry)
+    monkeypatch.setattr(lading, "get_adres_lookup", lambda: adres)
+    monkeypatch.setattr(benchmark, "omvang_per_code", lambda _onderwijs_type: omvang)
 
 
 _NAN = float("nan")
@@ -151,8 +152,8 @@ def _dfs(zonder: frozenset[str] = frozenset()) -> tuple[pd.DataFrame, ...]:
     )
 
 
-def _context() -> dashboard.RegioContext:
-    ctx = dashboard._build_regio_context("Eigen", "ho")
+def _context() -> benchmark.RegioContext:
+    ctx = benchmark.build_regio_context("Eigen", "ho")
     assert ctx is not None
     return ctx
 
@@ -161,7 +162,7 @@ def test_het_regiototaal_telt_ook_de_instellingen_onder_de_drempel(register):
     ctx = _context()
     assert (ctx.regio_type, ctx.peer_codes) == ("arbeidsmarktregio", {"G1", "G2", "G3"})
 
-    bm = dashboard._ho_regio_benchmark(ctx, *_dfs(), "CODE", "NAAM", {2024: 990, 2025: 1000}, {2025: 2})
+    bm = benchmark.ho_regio_benchmark(ctx, *_dfs(), "CODE", "NAAM", {2024: 990, 2025: 1000}, {2025: 2})
 
     # Eigen + G1-3 + Klein + Leeg; niet Elders (andere regio) en niet de universiteit (ander type).
     assert bm["totaal_regio"] == {2024: 990 + 790 + 600 + 400 + 45 + 0, 2025: 1000 + 800 + 600 + 400 + 50 + 0}
@@ -180,7 +181,7 @@ def test_het_regiototaal_telt_ook_de_instellingen_onder_de_drempel(register):
 def test_een_jaar_zonder_lege_cellen_staat_niet_in_onderdrukt(register):
     ctx = _context()
 
-    bm = dashboard._ho_regio_benchmark(ctx, *_dfs(zonder=frozenset({"K1", "L0"})), "CODE", "NAAM", {2025: 1000})
+    bm = benchmark.ho_regio_benchmark(ctx, *_dfs(zonder=frozenset({"K1", "L0"})), "CODE", "NAAM", {2025: 1000})
 
     assert bm["totaal_regio"] == {2025: 1000 + 800 + 600 + 400}
     assert bm["n_totaal_regio"] == {2025: 3}
@@ -189,9 +190,9 @@ def test_een_jaar_zonder_lege_cellen_staat_niet_in_onderdrukt(register):
 
 def test_de_eigen_groep_van_de_chat_telt_over_de_gekozen_instellingen(register):
     # Een context zonder regiocodes (de groep die de gebruiker koos, #1267) houdt haar totaal over die groep.
-    eigen, _ = dashboard._eigen_context(_context(), "ho", ["Groot 1", "Klein"])
+    eigen, _ = vergelijkingsgroep._eigen_context(_context(), "ho", ["Groot 1", "Klein"])
 
-    bm = dashboard._ho_regio_benchmark(eigen, *_dfs(), "CODE", "NAAM", {2025: 1000})
+    bm = benchmark.ho_regio_benchmark(eigen, *_dfs(), "CODE", "NAAM", {2025: 1000})
 
     assert bm["totaal_regio"] == {2025: 1000 + 800 + 50}
     assert bm["n_totaal_regio"] == {2025: 2}
@@ -206,19 +207,19 @@ def test_het_mbo_regiototaal_telt_elke_mbo_instelling_van_de_provincie():
     # omvangsdrempel en heeft geen gegevens, maar telt mee in het totaal, met zijn lege cellen.
     from data.instellingen import get_all
 
-    regio = dashboard.load_dashboard_regio("Curio")
+    regio = regio_dashboard.load_dashboard_regio("Curio")
     bm = regio["benchmark"]
     assert (bm["regio_type"], bm["regio_naam"]) == ("provincie", "Noord-Brabant")
     assert "BBO de Schalm" not in bm["peers"]["ingeschrevenen"]
     assert bm["n_instellingen"] == 6
 
-    adres = dashboard.get_adres_lookup()
+    adres = lading.get_adres_lookup()
     codes = {
         i["instellingscode"]
         for i in get_all()
         if i["type"] == "mbo" and adres.get(i["instellingscode"], {}).get("provincie") == "Noord-Brabant"
     }
-    mbo = dashboard._load_mbo_studenten()
+    mbo = duo_bronnen.load_mbo_studenten()
     namen = set(mbo.loc[mbo["INSTELLINGSCODE"].astype(str).isin(codes), "INSTELLINGSNAAM"])
     assert "BBO de Schalm" in namen
     # Al hun codes, ook de tweede code van Curio (25LX), die niet in het register staat.

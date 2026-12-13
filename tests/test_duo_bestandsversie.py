@@ -10,7 +10,7 @@ import pytest
 
 from agent import bronvermelding, figuurbron, manifest, publicatie
 from data import bronblok
-from data import dashboard as dashboard_module
+from data.dashboards import duo_bronnen
 from tools import bestandsversie, csv_export, duo, store
 
 pytestmark = pytest.mark.usefixtures("zonder_scopegrens")
@@ -206,9 +206,9 @@ def test_het_bronblok_van_een_dashboard_volgt_dezelfde_regel(monkeypatch):
     gebruikt ze."""
     df = pd.DataFrame({"INSTELLINGSCODE": ["00GT"], "DIPMAN2025": [812]})
     df.attrs["bron"] = GEDIPLOMEERD
-    monkeypatch.setattr(dashboard_module.duo, "load", lambda *a, **k: df)
+    monkeypatch.setattr(duo_bronnen.duo, "load", lambda *a, **k: df)
 
-    _, _, melding = dashboard_module._duo_bestand("gediplomeerde-mbo-studenten", 0)
+    _, _, melding = duo_bronnen._duo_bestand("gediplomeerde-mbo-studenten", 0)
     assert melding["metadata_modified"] == "2026-02-02T09:48:33"
     assert melding["kolomjaar"] == 2025
 

@@ -1,0 +1,181 @@
+{
+ "'bronnen'": [
+  {
+   "'bron'": "DUO",
+   "'dataset'": "financien",
+   "'editie'": "verslagjaren 2021-2025",
+   "'last_modified'": null,
+   "'opgehaald_op'": "2026-11-05T09:30:00+00:00",
+   "'peildatum'": "31 december 2025",
+   "'peilmoment'": "editie verslagjaren 2021-2025, versie van 15 september 2026",
+   "'titel'": "Financiële verantwoording uit XBRL: kengetallen en rijksbijdragen per bestuur",
+   "'url'": "https://duo.nl/open_onderwijsdata/onderwijs-algemeen/financiele-overzichten/financiele-verantwoording-uit-xbrl.jsp",
+   "'voorlopig'": false,
+   "'voorlopig_jaren'": []
+  }
+ ],
+ "'financien'": {
+  "'bestuur'": {
+   "'groepering'": "ROC",
+   "'naam'": "Stichting ROC Midden Nederland",
+   "'nummer'": "40597",
+   "'sector'": "mbo"
+  },
+  "'bron'": {
+   "'editie'": "verslagjaren 2021-2025",
+   "'licentie'": "CC0 1.0 (DUO, hergebruik open onderwijsdata)",
+   "'naam'": "DUO, Financiële verantwoording uit XBRL (variant standaard)",
+   "'peildatum'": "31 december 2025",
+   "'url'": "https://duo.nl/open_onderwijsdata/onderwijs-algemeen/financiele-overzichten/financiele-verantwoording-uit-xbrl.jsp",
+   "'versie'": "15 september 2026"
+  },
+  "'databewerking'": [
+   "Kengetallen afgerond op twee decimalen, rentabiliteit in procent; het verschil is dat van de afgeronde waarden."
+  ],
+  "'dataset'": "duo:financien",
+  "'definities'": {
+   "'liquiditeit'": "Liquiditeit (current ratio): vlottende activa / kortlopende schulden (definitie DUO).",
+   "'rentabiliteit_procent'": "Rentabiliteit: resultaat vóór belastingen / (totaal baten + financiële baten) (definitie DUO), in procent.",
+   "'rijksbijdragen_eur'": "Totaal van de verantwoorde rijksbijdragen in het verslagjaar, in euro; bij een universiteit met umc zonder de rijksbijdrage voor de werkplaatsfunctie, die apart staat. Verantwoord, niet toegekend.",
+   "'solvabiliteit_1'": "Solvabiliteit I: eigen vermogen / totaal passiva (definitie DUO).",
+   "'solvabiliteit_2'": "Solvabiliteit II: (eigen vermogen + voorzieningen) / totaal passiva (definitie DUO)."
+  },
+  "'eenheden'": [
+   {
+    "'eenheid'": "40597",
+    "'melding'": "Stichting ROC Midden Nederland staat pas vanaf verslagjaar 2024 in de verantwoording.",
+    "'naam'": "Stichting ROC Midden Nederland",
+    "'onder_signaleringswaarde'": {
+     "'liquiditeit'": [],
+     "'solvabiliteit_2'": []
+    },
+    "'reeks'": [
+     {
+      "'liquiditeit'": {
+       "'bestuur'": 3.5,
+       "'sector'": 1.42,
+       "'verschil'": 2.08
+      },
+      "'liquiditeit_signaleringswaarde'": 0.5,
+      "'rentabiliteit_procent'": {
+       "'bestuur'": 3.24,
+       "'sector'": 1.45,
+       "'verschil'": 1.79
+      },
+      "'rijksbijdragen_eur'": 187000000,
+      "'rijksbijdragen_mln_eur'": 187.0,
+      "'solvabiliteit_1'": {
+       "'bestuur'": 0.68,
+       "'sector'": 0.57,
+       "'verschil'": 0.11
+      },
+      "'solvabiliteit_2'": {
+       "'bestuur'": 0.74,
+       "'sector'": 0.61,
+       "'verschil'": 0.13
+      },
+      "'variant'": "geconsolideerd",
+      "'verslagjaar'": 2024
+     },
+     {
+      "'liquiditeit'": {
+       "'bestuur'": 3.2,
+       "'sector'": 1.41,
+       "'verschil'": 1.79
+      },
+      "'liquiditeit_signaleringswaarde'": 0.5,
+      "'rentabiliteit_procent'": {
+       "'bestuur'": 2.01,
+       "'sector'": 1.09,
+       "'verschil'": 0.92
+      },
+      "'rijksbijdragen_eur'": 197021000,
+      "'rijksbijdragen_mln_eur'": 197.0,
+      "'solvabiliteit_1'": {
+       "'bestuur'": 0.69,
+       "'sector'": 0.64,
+       "'verschil'": 0.05
+      },
+      "'solvabiliteit_2'": {
+       "'bestuur'": 0.75,
+       "'sector'": 0.67,
+       "'verschil'": 0.08
+      },
+      "'variant'": "geconsolideerd",
+      "'verslagjaar'": 2025
+     }
+    ],
+    "'ten_opzichte_van_sector'": {
+     "'liquiditeit'": {
+      "'boven'": [
+       2024,
+       2025
+      ]
+     },
+     "'rentabiliteit_procent'": {
+      "'boven'": [
+       2024,
+       2025
+      ]
+     },
+     "'solvabiliteit_1'": {
+      "'boven'": [
+       2024,
+       2025
+      ]
+     },
+     "'solvabiliteit_2'": {
+      "'boven'": [
+       2024,
+       2025
+      ]
+     }
+    }
+   }
+  ],
+  "'instelling'": {
+   "'instellingscode'": "25LH",
+   "'naam'": "ROC Midden Nederland"
+  },
+  "'meldingen'": [],
+  "'sectorcijfer'": {
+   "'eenheden_per_jaar'": {
+    "'2024'": 4,
+    "'2025'": 8
+   },
+   "'methode'": "Gewogen, volgens de Inspectie van het Onderwijs: de som van de teller over alle eenheden van de sector gedeeld door de som van de noemer (een eenheid is een bestuur, bij bestuur 40833 elk van de drie verantwoordingen). Geen mediaan of gemiddelde van de kengetallen zelf.",
+   "'sector'": "mbo"
+  },
+  "'signaleringswaarden'": {
+   "'bron'": "Inspectie van het Onderwijs, Technisch rapport financiële kwaliteit, De Staat van het Onderwijs 2024",
+   "'jaar'": 2024,
+   "'liquiditeit'": {
+    "'totale baten boven € 12 tot en met € 25 miljoen'": 0.75,
+    "'totale baten boven € 25 miljoen'": 0.5,
+    "'totale baten onder € 3 miljoen'": 1.5,
+    "'totale baten van € 3 tot en met € 12 miljoen'": 1.0
+   },
+   "'rentabiliteit'": "geen signaleringswaarde",
+   "'solvabiliteit_2'": "onder 0,30"
+  },
+  "'sleutel'": "40597",
+  "'solvabiliteit_2_signaleringswaarde'": 0.3,
+  "'voorbehouden'": [
+   "Het cijfer geldt voor het hele bestuur (bevoegd gezag), niet voor één instelling, vestiging of opleiding. Het geldt ook voor de andere sectoren van dat bestuur (vo bij 18 mbo-besturen). Het is niet te splitsen naar een mbo-, hbo- of wo-deel.",
+   "Een financiële positie zegt niets over de kwaliteit van het onderwijs; daarover oordelen de Inspectie (mbo) en de NVAO (hbo, wo).",
+   "Het verslagjaar is het boekjaar, met de stand op 31 december. Het bestuur leverde de cijfers zelf aan uit de jaarrekening. DUO heeft ze niet door een accountant laten controleren. Ze kunnen afwijken van de gedrukte jaarrekening.",
+   "Eén variant: standaard, dus geconsolideerd waar het bestuur dat aanleverde en anders enkelvoudig, met de variant per jaar. Varianten zijn nooit opgeteld.",
+   "Een signalering is een berekend signaal, geen oordeel. Deze app toetst of een kengetal onder een signaleringswaarde van de Inspectie valt. Het is geen oordeel van de Inspectie over het bestuur. Geen signalering betekent alleen dat geen kengetal onder een signaleringswaarde valt, niet dat het bestuur er financieel goed of sterk voor staat. Een negatieve rentabiliteit is op zichzelf geen signaal.",
+   "Boven of onder het sectorcijfer is geen beter of slechter: een hoge solvabiliteit of liquiditeit is niet vanzelf beter."
+  ]
+ },
+ "'gevonden'": true,
+ "'instelling'": "ROC Midden Nederland",
+ "'perioden'": {
+  "'cohorten'": "schooljaar",
+  "'eerstejaars'": "schooljaar",
+  "'gediplomeerden'": "diplomajaar",
+  "'ingeschrevenen'": "schooljaar"
+ },
+ "'sector'": "mbo"
+}

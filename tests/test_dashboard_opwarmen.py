@@ -10,6 +10,7 @@ import os
 import subprocess
 import sys
 import threading
+from dataclasses import replace
 from pathlib import Path
 
 import httpx
@@ -19,6 +20,7 @@ import core.config
 import server
 from core import dashboard_opwarmen
 from core.gelijktijdig import Druk, Runplaatsen
+from data.dashboards import register as dashboardregister
 from routes import instellingen as routes_instellingen
 
 REGISTER = [
@@ -49,8 +51,8 @@ class Laders:
         self.aanroepen: list[tuple[str, str]] = []
         self.threads: set[str] = set()
         monkeypatch.setattr(dashboard_opwarmen, "get_all_instellingen", lambda: register)
-        for naam in LADERS:
-            monkeypatch.setattr(dashboard_opwarmen, naam, self._lader(naam.removeprefix("load_dashboard_")))
+        nep = tuple(replace(d, lader=self._lader(d.naam)) for d in dashboardregister.DASHBOARDS)
+        monkeypatch.setattr(dashboardregister, "DASHBOARDS", nep)
 
     def _lader(self, eindpunt):
         def laad(instelling):

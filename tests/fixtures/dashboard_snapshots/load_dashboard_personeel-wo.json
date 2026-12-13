@@ -1,0 +1,92 @@
+{
+ "'bronnen'": [
+  {
+   "'bron'": "UNL",
+   "'dataset'": "unl:wopi",
+   "'editie'": "2025",
+   "'last_modified'": null,
+   "'opgehaald_op'": "2026-11-05T09:30:00+00:00",
+   "'peildatum'": "31-12-2025",
+   "'peilmoment'": "editie 2025",
+   "'titel'": "Universiteiten van Nederland, WOPI-personeelsbestand",
+   "'url'": "https://www.universiteitenvannederland.nl/downloadbare-gegevens-personeel",
+   "'voorlopig'": false,
+   "'voorlopig_jaren'": []
+  }
+ ],
+ "'gevonden'": true,
+ "'instelling'": "Universiteit Utrecht",
+ "'perioden'": {
+  "'cohorten'": "schooljaar",
+  "'eerstejaars'": "schooljaar",
+  "'gediplomeerden'": "diplomajaar",
+  "'ingeschrevenen'": "schooljaar"
+ },
+ "'personeel'": {
+  "'bron'": {
+   "'editie'": "2025",
+   "'naam'": "Universiteiten van Nederland, WOPI-personeelsbestand",
+   "'regel'": "WOPI 2025, Universiteiten van Nederland, peildatum 31-12-2025, excl. sector Gezondheid",
+   "'url'": "https://www.universiteitenvannederland.nl/downloadbare-gegevens-personeel"
+  },
+  "'cijfers'": [
+   {
+    "'aandeel_tijdelijk_procent'": null,
+    "'jaar'": 2002,
+    "'obp'": 1820.22,
+    "'peildatum'": "31-12-2002",
+    "'tijdelijk'": null,
+    "'totaal'": 4329.05,
+    "'vast'": null,
+    "'wetenschappelijk_personeel'": 2508.83
+   },
+   {
+    "'aandeel_tijdelijk_procent'": 37.7,
+    "'jaar'": 2005,
+    "'obp'": 2080.25,
+    "'peildatum'": "31-12-2005",
+    "'tijdelijk'": 1867.24,
+    "'totaal'": 4947.49,
+    "'vast'": 3080.25,
+    "'wetenschappelijk_personeel'": 2867.24
+   },
+   {
+    "'aandeel_tijdelijk_procent'": 37.7,
+    "'jaar'": 2024,
+    "'obp'": 2548.3,
+    "'peildatum'": "31-12-2024",
+    "'tijdelijk'": 2287.37,
+    "'totaal'": 6060.67,
+    "'vast'": 3773.3,
+    "'wetenschappelijk_personeel'": 3512.37
+   },
+   {
+    "'aandeel_tijdelijk_procent'": 37.7,
+    "'jaar'": 2025,
+    "'obp'": 2600.31,
+    "'peildatum'": "31-12-2025",
+    "'tijdelijk'": 2334.05,
+    "'totaal'": 6184.36,
+    "'vast'": 3850.31,
+    "'wetenschappelijk_personeel'": 3584.05
+   }
+  ],
+  "'dataset'": "unl:wopi",
+  "'definitie'": "Wetenschappelijk personeel (WP) = hoogleraren, universitair hoofddocenten, universitair docenten, docenten, onderzoekers, overig wetenschappelijk personeel en promovendi in dienst; OBP = ondersteunend en beheerspersoneel. De app telt ze op uit de records.",
+  "'eenheid'": "fte",
+  "'gezo'": "excl",
+  "'instelling'": {
+   "'brin'": "21PD",
+   "'naam'": "Universiteit Utrecht"
+  },
+  "'noot'": "Vast en tijdelijk bestaan vanaf 2003. 'onbekend' is een kleine restpost zonder aard van de aanstelling in de bron; het aandeel tijdelijk is berekend over vast plus tijdelijk.",
+  "'voorbehouden'": [
+   "Peildatum 31 december van elk jaar: personeel in dienst op die dag. Een editie verschijnt tussen mei en november van het jaar erna.",
+   "fte is geen aantal personen: 1 fte is een volledige werkweek (38 uur).",
+   "Alleen personeel in dienst van de universiteit. Niet meegeteld: inhuur, uitzendkrachten, studentassistenten, gastmedewerkers en personeel van de umc's; promovendi alleen als ze in dienst zijn (geen beurs- of buiten-promovendi).",
+   "Zonder het HOOP-gebied Gezondheid (GEZO): personeel van de geneeskunde, diergeneeskunde en tandheelkunde dat bij de universiteit in dienst is, telt niet mee. Zo blijft de reeks vergelijkbaar over de tijd. Het kopcijfer van UNL is mét GEZO.",
+   "Een jaarverslag van een universiteit noemt vaak een ander getal (eigen afbakening, met of zonder GEZO, personen in plaats van fte)."
+  ]
+ },
+ "'sector'": "wo"
+}

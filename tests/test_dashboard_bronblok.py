@@ -10,9 +10,9 @@ import onderwijsbronnen
 import pytest
 from onderwijsbronnen import duo
 
-import data.dashboard as dashboard
 from core import actualiteit
 from data import arbeidsmarkt, bronblok, vacatures_cbs
+from data.dashboards import arbeidsmarktmatch, duo_bronnen, nationaal, regio, rendement
 from tests import bestandskeuze_hulp
 from tools import catalog, scopeprofiel
 
@@ -51,7 +51,7 @@ def _per_dataset(result: dict) -> dict[str, dict]:
 
 
 def test_de_arbeidsmarkt_noemt_de_duo_bestanden_cbs_en_roa_die_ze_laadde(bronversie):
-    result = dashboard.load_dashboard_arbeidsmarktmatch(_HU)
+    result = arbeidsmarktmatch.load_dashboard_arbeidsmarktmatch(_HU)
 
     bronnen = _per_dataset(result)
     # p02ho1ejrs (eerstejaars) gebruikt de arbeidsmarkt niet: hij staat er niet in. De vacatures zijn sinds #1225 van
@@ -77,7 +77,7 @@ def test_de_arbeidsmarkt_noemt_de_duo_bestanden_cbs_en_roa_die_ze_laadde(bronver
 
 
 def test_cbs_noemt_tabel_link_licentie_kwartalen_en_voorlopig():
-    cbs = _per_dataset(dashboard.load_dashboard_arbeidsmarktmatch(_HU))["83599NED"]
+    cbs = _per_dataset(arbeidsmarktmatch.load_dashboard_arbeidsmarktmatch(_HU))["83599NED"]
 
     assert cbs["bron"] == "CBS"
     assert cbs["titel"] == "Openstaande vacatures; SBI 2008, regio"
@@ -91,13 +91,13 @@ def test_cbs_noemt_tabel_link_licentie_kwartalen_en_voorlopig():
 
 
 def test_het_bronblok_geeft_dezelfde_link_als_de_chat(bronversie):
-    bronnen = _per_dataset(dashboard.load_dashboard_arbeidsmarktmatch(_HU))
+    bronnen = _per_dataset(arbeidsmarktmatch.load_dashboard_arbeidsmarktmatch(_HU))
     for dataset in ("p01hoinges", "p04hogdipl", "83599NED"):
         assert bronnen[dataset]["url"] == catalog.documentatie_url(dataset), dataset
 
 
 def test_een_andere_bron_heeft_geen_licentie_in_het_bronblok(bronversie):
-    bronnen = _per_dataset(dashboard.load_dashboard_arbeidsmarktmatch(_HU))
+    bronnen = _per_dataset(arbeidsmarktmatch.load_dashboard_arbeidsmarktmatch(_HU))
     assert "licentie" not in bronnen["p04hogdipl"]
 
 
@@ -108,7 +108,7 @@ def test_roa_draagt_de_editie_uit_de_data(monkeypatch):
     roa.attrs["schema"] = {"editie": "2027"}
     monkeypatch.setattr("onderwijsbronnen.roa.load", lambda *a, **k: roa)
 
-    result = _per_dataset(dashboard.load_dashboard_arbeidsmarktmatch(_HU))["ais2030"]
+    result = _per_dataset(arbeidsmarktmatch.load_dashboard_arbeidsmarktmatch(_HU))["ais2030"]
 
     assert result["titel"] == "AIS tot 2030"
     assert result["editie"] == "2027"
@@ -119,7 +119,7 @@ def test_roa_draagt_de_editie_uit_de_data(monkeypatch):
 
 
 def test_roa_zonder_editie_in_het_schema_noemt_de_editie_van_de_catalogus():
-    roa = _per_dataset(dashboard.load_dashboard_arbeidsmarktmatch(_HU))["ais2030"]
+    roa = _per_dataset(arbeidsmarktmatch.load_dashboard_arbeidsmarktmatch(_HU))["ais2030"]
 
     # De bevroren snapshot heeft geen schema: de editie is die van het bestand dat de app opvroeg (#1091).
     assert (roa["editie"], roa["sis"]) == (arbeidsmarkt.roa_bestand().editie, "SIS 2025") == ("2026", "SIS 2025")
@@ -128,14 +128,14 @@ def test_roa_zonder_editie_in_het_schema_noemt_de_editie_van_de_catalogus():
 
 def test_een_mbo_dashboard_noemt_geen_ho_bestanden_en_meldt_voorlopige_cijfers():
     # De ho-poging laadt p01hoinges om de naam te zoeken; daar komen de cijfers van een mbo-instelling niet uit.
-    result = dashboard.load_dashboard_regio(_MONDRIAAN)
+    result = regio.load_dashboard_regio(_MONDRIAAN)
 
     bronnen = _per_dataset(result)
     assert not {"p01hoinges", "p02ho1ejrs", "p04hogdipl"} & set(bronnen)
     instroom = bronnen["instromende-mbo-studenten"]
     # De eerstejaars uit de bestanden "met soorten instroom", de hoofdgroepen uit dat van het laatste jaar (#934).
     assert sorted(b["resource"] for b in instroom["bestanden"]) == sorted(
-        [*dashboard._INSTROMENDE_MBO_HISTORISCH, dashboard._INSTROMENDE_MBO_HOOFDGROEP]
+        [*duo_bronnen._INSTROMENDE_MBO_HISTORISCH, duo_bronnen._INSTROMENDE_MBO_HOOFDGROEP]
     )
     assert instroom["voorlopig"] is True
     assert instroom["voorlopig_jaren"] == ["2025"]
@@ -146,15 +146,15 @@ def test_een_mbo_dashboard_noemt_geen_ho_bestanden_en_meldt_voorlopige_cijfers()
 
 
 def test_een_cachetreffer_geeft_hetzelfde_bronblok(bronversie):
-    eerste = dashboard.load_dashboard_regio(_MONDRIAAN)["bronnen"]
+    eerste = regio.load_dashboard_regio(_MONDRIAAN)["bronnen"]
 
-    assert dashboard.load_dashboard_regio(_MONDRIAAN)["bronnen"] == eerste
+    assert regio.load_dashboard_regio(_MONDRIAAN)["bronnen"] == eerste
 
 
 def test_een_bron_die_niet_laadde_staat_niet_als_gebruikt(monkeypatch):
     monkeypatch.setattr(vacatures_cbs, "_tabel", lambda: (_ for _ in ()).throw(ConnectionError("CBS")))
 
-    result = dashboard.load_dashboard_arbeidsmarktmatch(_HU)
+    result = arbeidsmarktmatch.load_dashboard_arbeidsmarktmatch(_HU)
 
     assert "83599NED" not in _per_dataset(result)
     assert {g["bron"] for g in result["niet_beschikbaar"]} == {"CBS"}
@@ -163,11 +163,11 @@ def test_een_bron_die_niet_laadde_staat_niet_als_gebruikt(monkeypatch):
 @pytest.mark.parametrize(
     ("lader", "verwacht"),
     [
-        (dashboard.load_dashboard_nationaal, ["p01hoinges"]),
+        (nationaal.load_dashboard_nationaal, ["p01hoinges"]),
         # Hbo en wo krijgen geen rendement, alleen de reden: geen getal, dus geen bron (#898).
-        (dashboard.load_dashboard_rendement, []),
+        (rendement.load_dashboard_rendement, []),
         # In de volgorde van laden: de regio laadt ROA vóór de vacatures van CBS.
-        (dashboard.load_dashboard_regio, ["p01hoinges", "p02ho1ejrs", "p04hogdipl", "ais2030", "83599NED"]),
+        (regio.load_dashboard_regio, ["p01hoinges", "p02ho1ejrs", "p04hogdipl", "ais2030", "83599NED"]),
     ],
 )
 def test_elk_dashboard_noemt_de_bestanden_die_het_gebruikt(lader, verwacht):
@@ -175,7 +175,7 @@ def test_elk_dashboard_noemt_de_bestanden_die_het_gebruikt(lader, verwacht):
 
 
 def test_een_onbekende_instelling_heeft_geen_bronblok():
-    result = dashboard.load_dashboard_regio("Hogeschool Nergenshuizen")
+    result = regio.load_dashboard_regio("Hogeschool Nergenshuizen")
 
     assert result["gevonden"] is False
     assert "bronnen" not in result

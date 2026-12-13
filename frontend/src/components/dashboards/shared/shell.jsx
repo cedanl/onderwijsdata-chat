@@ -277,7 +277,7 @@ export function bronBadge(bronnen) {
 }
 
 // De bestandskeuze van Mijn instelling (ho, #1340): per reeks en jaar de titel van het DUO-bestand waaruit het getal komt
-// (data/dashboard.py, `_HO_REEKSEN`). Het bronblok noemt ze onder de dataset van die reeks.
+// (data/dashboards/duo_bronnen.py, `_HO_REEKSEN`). Het bronblok noemt ze onder de dataset van die reeks.
 const BESTANDSKEUZE_DATASET = { ingeschrevenen: 'p01hoinges', eerstejaars: 'p02ho1ejrs', gediplomeerden: 'p04hogdipl' }
 
 // "2021–2022, 2024": de jaren als bereiken; alleen opeenvolgende jaren vormen een bereik.

@@ -1,7 +1,7 @@
 """Ververs de bevroren DUO-bestanden waarop de instellings- en dashboardtests draaien (#766).
 
 De pytest-job blokkeert elke MR; met live DUO-data viel hij om bij elke storing van onderwijsdata.duo.nl.
-Dit script haalt de bestanden die `data/instellingen.py` en `data/dashboard.py` laden één keer op,
+Dit script haalt de bestanden die `data/instellingen.py` en `data/dashboards/` laden één keer op,
 houdt alleen de rijen van een handvol instellingen over (plus de volledige, kleine adresbestanden)
 en schrijft ze naar `tests/fixtures/duo/`. `tests/conftest.py` (fixture `duo_fixtures`) leest ze in
 plaats van `duo.load`.

@@ -1,0 +1,607 @@
+{
+ "'aanbod_vraag_duiding'": {
+  "'diplomajaren'": [
+   2023,
+   2024,
+   2025
+  ],
+  "'koppeltabel'": {
+   "'bijgewerkt'": "2026-11-26",
+   "'herkomst'": "Het team stelde de koppeltabel met de hand op, zonder taalmodel. Een arbeidsmarktdeskundige heeft haar niet getoetst: de vacatures per sector zijn daarom een indicatie."
+  },
+  "'peildatum_ouderdom_maanden'": 1,
+  "'vacatures'": {
+   "'bron'": "CBS",
+   "'dataset'": "83599NED",
+   "'kwartalen'": 4,
+   "'licentie'": "CC BY 4.0",
+   "'periode'": "2025 4e kwartaal t/m 2026 3e kwartaal",
+   "'perioden'": [
+    "2025 4e kwartaal",
+    "2026 1e kwartaal",
+    "2026 2e kwartaal",
+    "2026 3e kwartaal"
+   ],
+   "'titel'": "Openstaande vacatures; SBI 2008, regio",
+   "'url'": "https://opendata.cbs.nl/#/CBS/nl/dataset/83599NED/table",
+   "'voorlopig'": true
+  },
+  "'verouderd'": false
+ },
+ "'arbeidsmarktregio'": "Haaglanden",
+ "'bronnen'": [
+  {
+   "'bestanden'": [
+    {
+     "'last_modified'": "2026-04-08T03:04:43.123456",
+     "'resource'": 0,
+     "'resource_id'": "mbo-studenten-per-instelling-r0"
+    }
+   ],
+   "'bron'": "DUO",
+   "'dataset'": "mbo-studenten-per-instelling",
+   "'editie'": null,
+   "'last_modified'": "2026-04-08T03:04:43.123456",
+   "'opgehaald_op'": "2026-11-05T09:30:00+00:00",
+   "'peildatum'": "1 oktober van het studiejaar",
+   "'peilmoment'": "versie van 08-04-2026",
+   "'titel'": "Mbo-studenten per instelling",
+   "'url'": "https://onderwijsdata.duo.nl/datasets/mbo-studenten-per-instelling",
+   "'voorlopig'": true,
+   "'voorlopig_jaren'": [
+    "2025"
+   ]
+  },
+  {
+   "'bestanden'": [
+    {
+     "'last_modified'": "2026-04-08T03:04:43.123456",
+     "'resource'": 0,
+     "'resource_id'": "gediplomeerde-mbo-studenten-r0"
+    }
+   ],
+   "'bron'": "DUO",
+   "'dataset'": "gediplomeerde-mbo-studenten",
+   "'editie'": null,
+   "'last_modified'": "2026-04-08T03:04:43.123456",
+   "'opgehaald_op'": "2026-11-05T09:30:00+00:00",
+   "'peildatum'": "1 oktober van het studiejaar",
+   "'peilmoment'": "peildatum 1 oktober 2025",
+   "'titel'": "Gediplomeerde mbo-studenten",
+   "'url'": "https://onderwijsdata.duo.nl/datasets/gediplomeerde-mbo-studenten",
+   "'voorlopig'": true,
+   "'voorlopig_jaren'": [
+    "2025"
+   ]
+  },
+  {
+   "'bron'": "CBS",
+   "'dataset'": "83599NED",
+   "'editie'": null,
+   "'last_modified'": null,
+   "'licentie'": "CC BY 4.0",
+   "'opgehaald_op'": "2026-11-05T09:30:00+00:00",
+   "'peildatum'": null,
+   "'peilmoment'": "2026 3e kwartaal; gemiddelde 2025 4e kwartaal t/m 2026 3e kwartaal",
+   "'titel'": "Openstaande vacatures; SBI 2008, regio",
+   "'url'": "https://opendata.cbs.nl/#/CBS/nl/dataset/83599NED/table",
+   "'voorlopig'": true,
+   "'voorlopig_jaren'": [
+    "2025 4e kwartaal",
+    "2026 1e kwartaal",
+    "2026 2e kwartaal",
+    "2026 3e kwartaal"
+   ]
+  },
+  {
+   "'bron'": "ROA",
+   "'dataset'": "ais2030",
+   "'editie'": "2026",
+   "'last_modified'": null,
+   "'opgehaald_op'": "2026-11-05T09:30:00+00:00",
+   "'peildatum'": null,
+   "'peilmoment'": "editie 2026, SIS 2025, versie v20260901",
+   "'sis'": "SIS 2025",
+   "'titel'": "AIS tot 2030",
+   "'url'": "https://doi.org/10.34894/DVQTOG",
+   "'versie'": "v20260901",
+   "'voorlopig'": false,
+   "'voorlopig_jaren'": []
+  }
+ ],
+ "'gedeelde_bedrijfstakken'": {
+  "'Afbouw, hout en onderhoud'": [
+   {
+    "'aantal_sectoren'": 2,
+    "'bedrijfstak'": "F Bouwnijverheid",
+    "'gedeeld_met'": [
+     "Bouw en infra"
+    ],
+    "'sectie'": "F"
+   }
+  ],
+  "'Bouw en infra'": [
+   {
+    "'aantal_sectoren'": 2,
+    "'bedrijfstak'": "F Bouwnijverheid",
+    "'gedeeld_met'": [
+     "Afbouw, hout en onderhoud"
+    ],
+    "'sectie'": "F"
+   }
+  ],
+  "'Economie en administratie'": [
+   {
+    "'aantal_sectoren'": 2,
+    "'bedrijfstak'": "M Specialistische zakelijke diensten",
+    "'gedeeld_met'": [
+     "Media en vormgeving"
+    ],
+    "'sectie'": "M"
+   },
+   {
+    "'aantal_sectoren'": 2,
+    "'bedrijfstak'": "O Openbaar bestuur en overheidsdiensten",
+    "'gedeeld_met'": [
+     "Veiligheid en sport"
+    ],
+    "'sectie'": "O"
+   }
+  ],
+  "'Handel en ondernemerschap'": [
+   {
+    "'aantal_sectoren'": 2,
+    "'bedrijfstak'": "G Handel",
+    "'gedeeld_met'": [
+     "Mobiliteit en voertuigen"
+    ],
+    "'sectie'": "G"
+   }
+  ],
+  "'Informatie en communicatietechnologie'": [
+   {
+    "'aantal_sectoren'": 2,
+    "'bedrijfstak'": "J Informatie en communicatie",
+    "'gedeeld_met'": [
+     "Media en vormgeving"
+    ],
+    "'sectie'": "J"
+   }
+  ],
+  "'Mobiliteit en voertuigen'": [
+   {
+    "'aantal_sectoren'": 2,
+    "'bedrijfstak'": "G Handel",
+    "'gedeeld_met'": [
+     "Handel en ondernemerschap"
+    ],
+    "'sectie'": "G"
+   }
+  ],
+  "'Techniek en procesindustrie'": [
+   {
+    "'aantal_sectoren'": 2,
+    "'bedrijfstak'": "C Industrie",
+    "'gedeeld_met'": [
+     "Ambacht, laboratorium en gezondheidstechniek"
+    ],
+    "'sectie'": "C"
+   }
+  ],
+  "'Toerisme en recreatie'": [
+   {
+    "'aantal_sectoren'": 2,
+    "'bedrijfstak'": "N Verhuur en overige zakelijke diensten",
+    "'gedeeld_met'": [
+     "Veiligheid en sport"
+    ],
+    "'sectie'": "N"
+   },
+   {
+    "'aantal_sectoren'": 3,
+    "'bedrijfstak'": "R Cultuur, sport en recreatie",
+    "'gedeeld_met'": [
+     "Veiligheid en sport",
+     "Media en vormgeving"
+    ],
+    "'sectie'": "R"
+   }
+  ],
+  "'Veiligheid en sport'": [
+   {
+    "'aantal_sectoren'": 2,
+    "'bedrijfstak'": "N Verhuur en overige zakelijke diensten",
+    "'gedeeld_met'": [
+     "Toerisme en recreatie"
+    ],
+    "'sectie'": "N"
+   },
+   {
+    "'aantal_sectoren'": 2,
+    "'bedrijfstak'": "O Openbaar bestuur en overheidsdiensten",
+    "'gedeeld_met'": [
+     "Economie en administratie"
+    ],
+    "'sectie'": "O"
+   },
+   {
+    "'aantal_sectoren'": 3,
+    "'bedrijfstak'": "R Cultuur, sport en recreatie",
+    "'gedeeld_met'": [
+     "Toerisme en recreatie",
+     "Media en vormgeving"
+    ],
+    "'sectie'": "R"
+   }
+  ]
+ },
+ "'gediplomeerden_per_sector'": {
+  "'Afbouw, hout en onderhoud'": 58,
+  "'Bouw en infra'": 136,
+  "'Economie en administratie'": 536,
+  "'Entree'": 694,
+  "'Handel en ondernemerschap'": 281,
+  "'Horeca en bakkerij'": 369,
+  "'Informatie en communicatietechnologie'": 188,
+  "'Mobiliteit en voertuigen'": 175,
+  "'Techniek en procesindustrie'": 262,
+  "'Toerisme en recreatie'": 102,
+  "'Transport, scheepvaart en logistiek'": 58,
+  "'Uiterlijke verzorging'": 97,
+  "'Veiligheid en sport'": 363,
+  "'Zorg en welzijn'": 2111
+ },
+ "'gevonden'": true,
+ "'instelling'": "ROC Mondriaan",
+ "'laatste_jaar'": 2025,
+ "'niveau'": "mbo",
+ "'onderdrukt'": {
+  "'gediplomeerden_per_sector'": {
+   "'Afbouw, hout en onderhoud'": 13,
+   "'Bouw en infra'": 22,
+   "'Economie en administratie'": 91,
+   "'Entree'": 42,
+   "'Handel en ondernemerschap'": 63,
+   "'Horeca en bakkerij'": 59,
+   "'Informatie en communicatietechnologie'": 17,
+   "'Mobiliteit en voertuigen'": 57,
+   "'Techniek en procesindustrie'": 70,
+   "'Toerisme en recreatie'": 33,
+   "'Transport, scheepvaart en logistiek'": 26,
+   "'Uiterlijke verzorging'": 35,
+   "'Veiligheid en sport'": 31,
+   "'Zorg en welzijn'": 78
+  }
+ },
+ "'perioden'": {
+  "'cohorten'": "schooljaar",
+  "'eerstejaars'": "schooljaar",
+  "'gediplomeerden'": "diplomajaar",
+  "'ingeschrevenen'": "schooljaar"
+ },
+ "'provincie'": "Zuid-Holland",
+ "'provincie_herkomst'": "adres",
+ "'roa_per_niveau'": {
+  "'Mbo2'": {
+   "'buiten_vakrichting'": 50,
+   "'vast_dienstverband'": 78,
+   "'werkloosheid'": 5
+  },
+  "'Mbo3'": {
+   "'buiten_vakrichting'": 37,
+   "'vast_dienstverband'": 84,
+   "'werkloosheid'": 2
+  },
+  "'Mbo4'": {
+   "'buiten_vakrichting'": 34,
+   "'vast_dienstverband'": 80,
+   "'werkloosheid'": 3
+  }
+ },
+ "'roa_per_sector'": {
+  "'arbeidsmarktregio'": "Haaglanden",
+  "'bron'": "ROA",
+  "'editie'": "2026",
+  "'regio'": "Nederland",
+  "'regiotype'": "landelijk",
+  "'rijen'": [
+   {
+    "'laag'": "sector",
+    "'naam'": "Mbo2 - economie en maatschappij",
+    "'niveau'": "Mbo2",
+    "'sector'": null,
+    "'typering_nederland'": "redelijk",
+    "'typering_regio'": "redelijk"
+   },
+   {
+    "'laag'": "sector",
+    "'naam'": "Mbo2 - landbouw en natuur",
+    "'niveau'": "Mbo2",
+    "'sector'": null,
+    "'typering_nederland'": "matig",
+    "'typering_regio'": "matig"
+   },
+   {
+    "'laag'": "sector",
+    "'naam'": "Mbo2 - techniek en ict",
+    "'niveau'": "Mbo2",
+    "'sector'": null,
+    "'typering_nederland'": "slecht",
+    "'typering_regio'": "slecht"
+   },
+   {
+    "'laag'": "sector",
+    "'naam'": "Mbo2 - zorg en dienstverlening",
+    "'niveau'": "Mbo2",
+    "'sector'": null,
+    "'typering_nederland'": "slecht",
+    "'typering_regio'": "slecht"
+   },
+   {
+    "'laag'": "sector",
+    "'naam'": "Mbo3 - economie en maatschappij",
+    "'niveau'": "Mbo3",
+    "'sector'": null,
+    "'typering_nederland'": "matig",
+    "'typering_regio'": "matig"
+   },
+   {
+    "'laag'": "subsector",
+    "'naam'": "Mbo3 - economie en administratie",
+    "'niveau'": "Mbo3",
+    "'sector'": "Mbo3 - economie en maatschappij",
+    "'typering_nederland'": "goed",
+    "'typering_regio'": "goed"
+   },
+   {
+    "'laag'": "subsector",
+    "'naam'": "Mbo3 - handel, ondernemerschap, transport en logistiek",
+    "'niveau'": "Mbo3",
+    "'sector'": "Mbo3 - economie en maatschappij",
+    "'typering_nederland'": "matig",
+    "'typering_regio'": "matig"
+   },
+   {
+    "'laag'": "sector",
+    "'naam'": "Mbo3 - landbouw en natuur",
+    "'niveau'": "Mbo3",
+    "'sector'": null,
+    "'typering_nederland'": "goed",
+    "'typering_regio'": "goed"
+   },
+   {
+    "'laag'": "subsector",
+    "'naam'": "Mbo3 - voedsel, natuur en leefomgeving",
+    "'niveau'": "Mbo3",
+    "'sector'": "Mbo3 - landbouw en natuur",
+    "'typering_nederland'": "goed",
+    "'typering_regio'": "goed"
+   },
+   {
+    "'laag'": "sector",
+    "'naam'": "Mbo3 - techniek en ict",
+    "'niveau'": "Mbo3",
+    "'sector'": null,
+    "'typering_nederland'": "matig",
+    "'typering_regio'": "matig"
+   },
+   {
+    "'laag'": "subsector",
+    "'naam'": "Mbo3 - ict, media en vormgeving",
+    "'niveau'": "Mbo3",
+    "'sector'": "Mbo3 - techniek en ict",
+    "'typering_nederland'": "redelijk",
+    "'typering_regio'": "redelijk"
+   },
+   {
+    "'laag'": "subsector",
+    "'naam'": "Mbo3 - techniek, bouw en procesindustrie",
+    "'niveau'": "Mbo3",
+    "'sector'": "Mbo3 - techniek en ict",
+    "'typering_nederland'": "slecht",
+    "'typering_regio'": "slecht"
+   },
+   {
+    "'laag'": "sector",
+    "'naam'": "Mbo3 - zorg en dienstverlening",
+    "'niveau'": "Mbo3",
+    "'sector'": null,
+    "'typering_nederland'": "matig",
+    "'typering_regio'": "matig"
+   },
+   {
+    "'laag'": "subsector",
+    "'naam'": "Mbo3 - dienstverlening",
+    "'niveau'": "Mbo3",
+    "'sector'": "Mbo3 - zorg en dienstverlening",
+    "'typering_nederland'": "matig",
+    "'typering_regio'": "matig"
+   },
+   {
+    "'laag'": "subsector",
+    "'naam'": "Mbo3 - gezondheidszorg en welzijn",
+    "'niveau'": "Mbo3",
+    "'sector'": "Mbo3 - zorg en dienstverlening",
+    "'typering_nederland'": "matig",
+    "'typering_regio'": "matig"
+   },
+   {
+    "'laag'": "sector",
+    "'naam'": "Mbo4 - economie en maatschappij",
+    "'niveau'": "Mbo4",
+    "'sector'": null,
+    "'typering_nederland'": "redelijk",
+    "'typering_regio'": "redelijk"
+   },
+   {
+    "'laag'": "subsector",
+    "'naam'": "Mbo4 - economie en administratie",
+    "'niveau'": "Mbo4",
+    "'sector'": "Mbo4 - economie en maatschappij",
+    "'typering_nederland'": "matig",
+    "'typering_regio'": "matig"
+   },
+   {
+    "'laag'": "subsector",
+    "'naam'": "Mbo4 - handel, ondernemerschap, transport en logistiek",
+    "'niveau'": "Mbo4",
+    "'sector'": "Mbo4 - economie en maatschappij",
+    "'typering_nederland'": "redelijk",
+    "'typering_regio'": "redelijk"
+   },
+   {
+    "'laag'": "sector",
+    "'naam'": "Mbo4 - landbouw en natuur",
+    "'niveau'": "Mbo4",
+    "'sector'": null,
+    "'typering_nederland'": "zeer goed",
+    "'typering_regio'": "zeer goed"
+   },
+   {
+    "'laag'": "subsector",
+    "'naam'": "Mbo4 - voedsel, natuur en leefomgeving",
+    "'niveau'": "Mbo4",
+    "'sector'": "Mbo4 - landbouw en natuur",
+    "'typering_nederland'": "zeer goed",
+    "'typering_regio'": "zeer goed"
+   },
+   {
+    "'laag'": "sector",
+    "'naam'": "Mbo4 - techniek en ict",
+    "'niveau'": "Mbo4",
+    "'sector'": null,
+    "'typering_nederland'": "goed",
+    "'typering_regio'": "goed"
+   },
+   {
+    "'laag'": "subsector",
+    "'naam'": "Mbo4 - ict, media en vormgeving",
+    "'niveau'": "Mbo4",
+    "'sector'": "Mbo4 - techniek en ict",
+    "'typering_nederland'": "slecht",
+    "'typering_regio'": "slecht"
+   },
+   {
+    "'laag'": "subsector",
+    "'naam'": "Mbo4 - techniek, bouw en procesindustrie",
+    "'niveau'": "Mbo4",
+    "'sector'": "Mbo4 - techniek en ict",
+    "'typering_nederland'": "goed",
+    "'typering_regio'": "goed"
+   },
+   {
+    "'laag'": "sector",
+    "'naam'": "Mbo4 - zorg en dienstverlening",
+    "'niveau'": "Mbo4",
+    "'sector'": null,
+    "'typering_nederland'": "slecht",
+    "'typering_regio'": "slecht"
+   },
+   {
+    "'laag'": "subsector",
+    "'naam'": "Mbo4 - dienstverlening",
+    "'niveau'": "Mbo4",
+    "'sector'": "Mbo4 - zorg en dienstverlening",
+    "'typering_nederland'": "matig",
+    "'typering_regio'": "matig"
+   },
+   {
+    "'laag'": "subsector",
+    "'naam'": "Mbo4 - gezondheidszorg en welzijn",
+    "'niveau'": "Mbo4",
+    "'sector'": "Mbo4 - zorg en dienstverlening",
+    "'typering_nederland'": "slecht",
+    "'typering_regio'": "slecht"
+   }
+  ],
+  "'terugval'": "landelijk"
+ },
+ "'sector_sbi_mapping'": {
+  "'Afbouw, hout en onderhoud'": [
+   "F"
+  ],
+  "'Bouw en infra'": [
+   "F"
+  ],
+  "'Economie en administratie'": [
+   "K",
+   "L",
+   "M",
+   "O"
+  ],
+  "'Entree'": [],
+  "'Handel en ondernemerschap'": [
+   "G"
+  ],
+  "'Horeca en bakkerij'": [
+   "I"
+  ],
+  "'Informatie en communicatietechnologie'": [
+   "J"
+  ],
+  "'Mobiliteit en voertuigen'": [
+   "G"
+  ],
+  "'Techniek en procesindustrie'": [
+   "B",
+   "C",
+   "D",
+   "E"
+  ],
+  "'Toerisme en recreatie'": [
+   "N",
+   "R"
+  ],
+  "'Transport, scheepvaart en logistiek'": [
+   "H"
+  ],
+  "'Uiterlijke verzorging'": [
+   "S"
+  ],
+  "'Veiligheid en sport'": [
+   "N",
+   "O",
+   "R"
+  ],
+  "'Zorg en welzijn'": [
+   "P",
+   "Q"
+  ]
+ },
+ "'type'": "mbo",
+ "'vacatures_per_bedrijfstak'": {
+  "'B Delfstoffenwinning'": 75,
+  "'C Industrie'": 4175,
+  "'D Energievoorziening'": 325,
+  "'E Waterbedrijven en afvalbeheer'": 375,
+  "'F Bouwnijverheid'": 5675,
+  "'G Handel'": 13500,
+  "'H Vervoer en opslag'": 3250,
+  "'I Horeca'": 4700,
+  "'J Informatie en communicatie'": 2925,
+  "'K Financiële dienstverlening'": 1350,
+  "'L Verhuur en handel van onroerend goed'": 550,
+  "'M Specialistische zakelijke diensten'": 7275,
+  "'N Verhuur en overige zakelijke diensten'": 5900,
+  "'O Openbaar bestuur en overheidsdiensten'": 7475,
+  "'P Onderwijs'": 2425,
+  "'Q Gezondheids- en welzijnszorg'": 15050,
+  "'R Cultuur, sport en recreatie'": 975,
+  "'S Overige dienstverlening'": 1250
+ },
+ "'vacatures_per_sector'": {
+  "'Afbouw, hout en onderhoud'": 2837,
+  "'Bouw en infra'": 2837,
+  "'Economie en administratie'": 9275,
+  "'Handel en ondernemerschap'": 6750,
+  "'Horeca en bakkerij'": 4700,
+  "'Informatie en communicatietechnologie'": 1462,
+  "'Mobiliteit en voertuigen'": 6750,
+  "'Techniek en procesindustrie'": 2862,
+  "'Toerisme en recreatie'": 3275,
+  "'Transport, scheepvaart en logistiek'": 3250,
+  "'Uiterlijke verzorging'": 1250,
+  "'Veiligheid en sport'": 7012,
+  "'Zorg en welzijn'": 17475
+ }
+}

@@ -2,7 +2,7 @@
 
 "Hoe doen wij het ten opzichte van vergelijkbare instellingen?" liet het model zelf peers kiezen: elke keer misschien
 een andere groep, en een andere dan het dashboard. Deze tool geeft de groep van het dashboard, uit dezelfde functie
-(`data.dashboard.vergelijkingsgroep`): instellingen van hetzelfde type, van ten minste 10% van de eigen omvang, in de
+(`data/dashboards/vergelijkingsgroep.py`): instellingen van hetzelfde type, van ten minste 10% van de eigen omvang, in de
 smalste regio met ten minste drie (arbeidsmarktregio, provincie, landelijk). Met het peergemiddelde van de
 ingeschrevenen per jaar, zoals het kerncijfer; heeft het laatste jaar minder dan drie peers met cijfers, dan geen
 gemiddelde, zoals het dashboard (#1007). Een eigen groep van de gebruiker kan met namen of codes: dan zegt de zin uit
@@ -15,7 +15,6 @@ import json
 import logging
 
 from core.logging_util import foutkenmerk
-from data import dashboard
 
 from . import periode, schemas
 
@@ -43,9 +42,11 @@ def _aantal(n: int, soort: str) -> str:
 def zin(groep: dict, ingekort: int = 0) -> str:
     """De vaste zin over de groep: aantal, regio-trede en terugvalregel, of dat het een eigen groep is (en of die is
     ingekort tot `schemas.MAX_EIGEN_GROEP` namen)."""
+    from data.dashboards import vergelijkingsgroep as dashboardgroep  # bij aanroep: zie vergelijkingsgroep()
+
     soort = _SOORT[groep["soort"]]
     n = groep.get("n_instellingen", len(groep["peers"]))  # zoals het label van het dashboard: de peers met cijfers
-    if groep["groep"] == dashboard.EIGEN_GROEP:
+    if groep["groep"] == dashboardgroep.EIGEN_GROEP:
         tekst = f"Vergeleken met een eigen groep van {_aantal(n, soort)}, niet de dashboardgroep van Mijn instelling."
         if ingekort:
             tekst += (
@@ -99,8 +100,12 @@ def vergelijkingsgroep(instelling: str, eigen_groep: list[str] | None = None) ->
     if eigen_groep is not None and not isinstance(eigen_groep, list):
         return "`eigen_groep` is een lijst met namen of codes van instellingen."
     eigen, ingekort = eigen_groep_ingekort(eigen_groep or [])
+    # De dashboards pas bij aanroep laden: tools/__init__.py laadt deze tool, en de dashboards gebruiken hulpmodules van
+    # tools. Bovenaan maakte de import een cyclus die faalde als een dashboardmodule als eerste werd geladen (#1681).
+    from data.dashboards import vergelijkingsgroep as dashboardgroep
+
     try:
-        groep = dashboard.vergelijkingsgroep(naam, eigen)
+        groep = dashboardgroep.vergelijkingsgroep(naam, eigen)
     except Exception as e:
         logger.warning("vergelijkingsgroep niet beschikbaar: %s", foutkenmerk(e))
         return (

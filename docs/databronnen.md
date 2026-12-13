@@ -132,7 +132,7 @@ in de repo (en dus op de publieke spiegel) valt onder dezelfde regel, met de URL
 `p04hogdipl` hebben per sector (hbo, wo) drie bestanden met dezelfde telling en een andere uitsplitsing: inclusief
 geslacht, inclusief opleidingsvorm en niveau opleiding. Elk bestand onderdrukt andere kleine aantallen als -1, dus een
 totaal per instelling verschilt per bestand. De vaste maat in de chat (`get_maat`) en de dashboards
-(`data/dashboard._load_ho_dataset`) kiezen daarom per dataset, sector, instelling en jaar hetzelfde bestand, met
+(`_load_ho_dataset` in `data/dashboards/duo_bronnen.py`) kiezen daarom per dataset, sector, instelling en jaar hetzelfde bestand, met
 dezelfde functie (`tools/duo_bestandskeuze.kies_rijen`). De tiebreak:
 
 1. het bestand met de minste onderdrukte cellen (-1) in de telkolom voor die instelling en dat jaar;

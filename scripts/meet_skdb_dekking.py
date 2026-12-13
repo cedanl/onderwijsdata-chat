@@ -9,7 +9,7 @@ Gebruik:
 Twee maten, los van elkaar:
   1. Registerdekking: de instellingen van de export waarvan de BRIN-code in het DUO-register staat. De rest (de
      niet-bekostigde hogescholen, Nyenrode, de Open Universiteit) krijgt op het dashboard de grensmelding
-     (`dashboard_opleidingen.BUITEN_REGISTER`), geen cijfers.
+     (`data/dashboards/opleidingen.BUITEN_REGISTER`), geen cijfers.
   2. Naamdekking: van die instellingen de namen uit de export die het register niet als naam of alias kent. Zo'n
      naam hoort als alias in `data/instellingen.ALIASSEN`.
 

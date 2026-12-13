@@ -4,6 +4,8 @@ In productie geen API-documentatie en nergens Swagger UI of ReDoc (die haalden h
 #1161), en de dashboard-eindpunten alleen voor een ingelogde gebruiker en alleen als dashboards aan staan.
 """
 
+from dataclasses import replace
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -202,7 +204,7 @@ def test_de_fabriek_zet_dezelfde_beveiligingsheaders_als_server_app():
 
 # ── Dashboard-eindpunten ─────────────────────────────────────────────────────
 
-# Pad en de loader in routes.instellingen die het pad aanroept.
+# Pad en de loader die het pad aanroept (data/dashboards/register.py).
 DASHBOARDS = {
     "/api/dashboard/regio": "load_dashboard_regio",
     "/api/dashboard/nationaal": "load_dashboard_nationaal",
@@ -220,15 +222,17 @@ OP_EEN_BRON = {"/api/dashboard/financien": "financien", "/api/dashboard/personee
 def loaders(monkeypatch):
     """Elke dashboardloader nagebootst (geen DUO-download); de lijst zegt welke paden data laadden. De sleutel van de
     Studiekeuzedatabase staat, zodat ook het dashboard Opleidingen er is (#957)."""
-    import routes.instellingen
+    from data.dashboards import register
     from tools import beschikbaarheid
 
     monkeypatch.setattr(beschikbaarheid, "studiekeuze", lambda: True)
     geladen: list[tuple[str, str]] = []
-    for naam in DASHBOARDS.values():
-        monkeypatch.setattr(
-            routes.instellingen, naam, lambda instelling, naam=naam: geladen.append((naam, instelling)) or {"ok": naam}
-        )
+
+    def nep(naam: str):
+        return lambda instelling: geladen.append((naam, instelling)) or {"ok": naam}
+
+    vervangen = tuple(replace(d, lader=nep(f"load_dashboard_{d.naam}")) for d in register.DASHBOARDS)
+    monkeypatch.setattr(register, "DASHBOARDS", vervangen)
     return geladen
 
 

@@ -8,15 +8,15 @@ staat, krijgt de vaste melding. Of het eindpunt bestaat, beslist de route (`tool
 
 from __future__ import annotations
 
-from data import instellingen
-from tools import wo_personeel
+import tools.wo_personeel as wo_personeel
 
-from .dashboard import _dashboardlading, _niet_beschikbaar, _Onderdeel
+from .. import instellingen
+from . import lading
 
-ONDERDEEL = _Onderdeel("Personeel (WOPI)", "UNL")
+ONDERDEEL = lading.Onderdeel("Personeel (WOPI)", "UNL")
 
 
-@_dashboardlading
+@lading.dashboardlading
 def load_dashboard_personeel(instelling: str) -> dict:
     profiel = instellingen.instellingsprofiel(instelling)
     if profiel is None:
@@ -27,7 +27,7 @@ def load_dashboard_personeel(instelling: str) -> dict:
     try:
         uitkomst = wo_personeel.reeks_van(profiel["instellingscode"], profiel["naam"])
     except Exception as e:
-        _niet_beschikbaar(e, "personeel: WOPI niet beschikbaar", onderdeel=ONDERDEEL)
+        lading.niet_beschikbaar(e, "personeel: WOPI niet beschikbaar", onderdeel=ONDERDEEL)
         return result
     if isinstance(uitkomst, str):
         result["melding"] = uitkomst

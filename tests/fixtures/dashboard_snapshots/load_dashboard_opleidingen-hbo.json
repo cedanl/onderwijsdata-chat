@@ -1,0 +1,203 @@
+{
+ "'aantallen'": {
+  "'met_nse'": 3,
+  "'numerus_fixus'": 0,
+  "'opleidingen'": 2,
+  "'vormen'": 3
+ },
+ "'arbeidsmarkt'": [
+  {
+   "'baan_op_niveau_pct'": 80.0,
+   "'croho'": 30020,
+   "'graad'": "Bachelor",
+   "'opleiding'": "ICT",
+   "'reden_leeg'": null,
+   "'roa_opleidingstype'": "hbo - ict",
+   "'salaris_mediaan_bruto_maand'": 3295,
+   "'soi_rubriek'": "informatica",
+   "'soort_ho'": "HBO",
+   "'werkloos_pct'": 2.5
+  },
+  {
+   "'baan_op_niveau_pct'": null,
+   "'croho'": 34560,
+   "'graad'": "Bachelor",
+   "'opleiding'": "Verpleegkunde",
+   "'reden_leeg'": null,
+   "'roa_opleidingstype'": null,
+   "'salaris_mediaan_bruto_maand'": 3100.5,
+   "'soi_rubriek'": "verpleegkunde",
+   "'soort_ho'": "HBO",
+   "'werkloos_pct'": 0.5
+  }
+ ],
+ "'brin'": "25DW",
+ "'bronnen'": [
+  {
+   "'bron'": "LCSK",
+   "'dataset'": "studiekeuzedatabase",
+   "'editie'": "26.6",
+   "'last_modified'": null,
+   "'opgehaald_op'": "2026-11-05T09:30:00+00:00",
+   "'peildatum'": null,
+   "'peilmoment'": "versie 26.6, export van 2026-11-06, NSE 2026, 1cijferHO 2025/26",
+   "'titel'": "Studiekeuzedatabase (hbo en wo)",
+   "'url'": "https://lcsk.nl/over-ons/studiekeuzedata-raadplegen/",
+   "'vermelding'": "Studiekeuzedatabase 26.6 (NSE 2026; studieverloop uit 1cijferHO 2025; arbeidsmarkt uit CBS-microdata en de NAE/HBO-monitor; bewerkt door LCSK), Landelijk Centrum Studiekeuze, export van 2026-11-06, opgehaald op 2026-11-05, sha256 d24dba1f4eba. Er is gebruik gemaakt van de data van Landelijk Centrum Studiekeuze.",
+   "'voorlopig'": false,
+   "'voorlopig_jaren'": []
+  }
+ ],
+ "'gevonden'": true,
+ "'instelling'": "Hogeschool Utrecht",
+ "'jaren'": {
+  "'1cijferho'": 2025,
+  "'nse'": 2026
+ },
+ "'min_respondenten'": 30,
+ "'numerus_fixus'": [],
+ "'opleidingen'": [
+  {
+   "'aanbieders_landelijk'": 1,
+   "'croho'": 30020,
+   "'diploma_opleiding_pct'": null,
+   "'diploma_opleiding_pct_landelijk'": 50.0,
+   "'doorstroom_jaar2_pct'": null,
+   "'doorstroom_jaar2_pct_landelijk'": 75.5,
+   "'graad'": "Bachelor",
+   "'nse_aansluiting_beroep'": null,
+   "'nse_begeleiding'": null,
+   "'nse_betrokkenheid'": null,
+   "'nse_docenten'": 3.8,
+   "'nse_faciliteiten'": null,
+   "'nse_inhoud_opzet'": null,
+   "'nse_oordeel'": 3.7,
+   "'nse_oordeel_landelijk'": 3.66,
+   "'nse_opnieuw_kiezen'": null,
+   "'nse_respondenten'": 40,
+   "'nse_sfeer'": null,
+   "'nse_studiedruk'": null,
+   "'nse_toetsing'": null,
+   "'numerus_fixus_capaciteit'": null,
+   "'numerus_fixus_studiejaar'": null,
+   "'opleiding'": "ICT",
+   "'plaats'": "Utrecht",
+   "'soort_ho'": "HBO",
+   "'studiecode'": 30020,
+   "'vorm'": "deeltijd"
+  },
+  {
+   "'aanbieders_landelijk'": 2,
+   "'croho'": 30020,
+   "'diploma_opleiding_pct'": 45.5,
+   "'diploma_opleiding_pct_landelijk'": 50.0,
+   "'doorstroom_jaar2_pct'": 70.0,
+   "'doorstroom_jaar2_pct_landelijk'": 75.5,
+   "'graad'": "Bachelor",
+   "'nse_aansluiting_beroep'": null,
+   "'nse_begeleiding'": null,
+   "'nse_betrokkenheid'": null,
+   "'nse_docenten'": 3.8,
+   "'nse_faciliteiten'": null,
+   "'nse_inhoud_opzet'": null,
+   "'nse_oordeel'": 3.61,
+   "'nse_oordeel_landelijk'": 3.53,
+   "'nse_opnieuw_kiezen'": null,
+   "'nse_respondenten'": 120,
+   "'nse_sfeer'": null,
+   "'nse_studiedruk'": null,
+   "'nse_toetsing'": null,
+   "'numerus_fixus_capaciteit'": null,
+   "'numerus_fixus_studiejaar'": null,
+   "'opleiding'": "ICT",
+   "'plaats'": "Utrecht",
+   "'soort_ho'": "HBO",
+   "'studiecode'": 30020,
+   "'vorm'": "voltijd"
+  },
+  {
+   "'aanbieders_landelijk'": 1,
+   "'croho'": 34560,
+   "'diploma_opleiding_pct'": 60.0,
+   "'diploma_opleiding_pct_landelijk'": 50.0,
+   "'doorstroom_jaar2_pct'": 80.0,
+   "'doorstroom_jaar2_pct_landelijk'": 75.5,
+   "'graad'": "Bachelor",
+   "'nse_aansluiting_beroep'": null,
+   "'nse_begeleiding'": null,
+   "'nse_betrokkenheid'": null,
+   "'nse_docenten'": 3.8,
+   "'nse_faciliteiten'": null,
+   "'nse_inhoud_opzet'": null,
+   "'nse_oordeel'": 3.9,
+   "'nse_oordeel_landelijk'": 3.8,
+   "'nse_opnieuw_kiezen'": null,
+   "'nse_respondenten'": 200,
+   "'nse_sfeer'": null,
+   "'nse_studiedruk'": null,
+   "'nse_toetsing'": null,
+   "'numerus_fixus_capaciteit'": null,
+   "'numerus_fixus_studiejaar'": null,
+   "'opleiding'": "Verpleegkunde",
+   "'plaats'": "Utrecht",
+   "'soort_ho'": "HBO",
+   "'studiecode'": 34560,
+   "'vorm'": "voltijd"
+  }
+ ],
+ "'themas'": [
+  {
+   "'naam'": "Inhoud en opzet",
+   "'veld'": "nse_inhoud_opzet"
+  },
+  {
+   "'naam'": "Docenten",
+   "'veld'": "nse_docenten"
+  },
+  {
+   "'naam'": "Toetsing en beoordeling",
+   "'veld'": "nse_toetsing"
+  },
+  {
+   "'naam'": "Studiebegeleiding",
+   "'veld'": "nse_begeleiding"
+  },
+  {
+   "'naam'": "Betrokkenheid en contact",
+   "'veld'": "nse_betrokkenheid"
+  },
+  {
+   "'naam'": "Aansluiting op het beroep",
+   "'veld'": "nse_aansluiting_beroep"
+  },
+  {
+   "'naam'": "Studiefaciliteiten",
+   "'veld'": "nse_faciliteiten"
+  },
+  {
+   "'naam'": "Sfeer",
+   "'veld'": "nse_sfeer"
+  },
+  {
+   "'naam'": "Opnieuw kiezen",
+   "'veld'": "nse_opnieuw_kiezen"
+  },
+  {
+   "'naam'": "Studiedruk",
+   "'veld'": "nse_studiedruk"
+  }
+ ],
+ "'type'": "hbo",
+ "'uitleg'": {
+  "'aantallen'": "Aantallen studenten en eerstejaars staan op Mijn instelling (DUO): de Studiekeuzedatabase telt anders, daarom staan ze hier niet.",
+  "'arbeidsmarkt'": "De arbeidsmarktcijfers (salaris, werkloosheid, baan op niveau) gaan over een SOI-rubriek: een bundel verwante studies, niet deze ene studie. Ze bestaan alleen voor voltijd hbo-bachelor, associate degree en wo-master; voor een wo-bachelor staan ze bij de master waar de meeste afgestudeerden naartoe gaan. Bron: CBS-microdata en de NAE/HBO-monitor, bewerkt door LCSK; geen reeks met CBS StatLine. roa_opleidingstype is de sleutel naar de ROA-cijfers (get_roa_benchmark); de aansluiting studie-baan komt uit ROA, niet hieruit. Het zijn landelijke cijfers per rubriek van voltijdafgestudeerden, niet over de eigen afgestudeerden van deze instelling.",
+  "'diplomarendement'": "Diplomarendement: aandeel eerstejaars dat het diploma van de opleiding haalt binnen de nominale duur plus 1 jaar (voltijd en duaal) of plus 2 jaar (deeltijd). LCSK berekent het uit 1cijferHO (collegejaar 2025/26, niet openbaar); het cohortjaar en de omvang van het cohort staan niet in de bron.",
+  "'doorstroom'": "Doorstroom jaar 2: aandeel eerstejaars dat een jaar later nog aan dezelfde opleiding staat ingeschreven.",
+  "'landelijk'": "Landelijk is het cijfer van LCSK voor dezelfde studie in dezelfde vorm over alle instellingen samen, geen gemiddelde van de rijen in deze tabel. Is de instelling de enige aanbieder, dan is landelijk deze opleiding zelf.",
+  "'leeg'": "Een leeg vak is leeg in de bron: geen cijfer, ook geen 0.",
+  "'nse'": "Gewogen gemiddelde op een schaal van 1 (zeer ontevreden) tot 5 (zeer tevreden) uit de Nationale Studenten Enquête 2026, met het aantal respondenten. Een oordeel op minder dan 30 respondenten is onzeker. Een verschil van een paar honderdsten is geen verschil.",
+  "'numerus_fixus'": "Numerus fixus: het aantal plaatsen (capaciteit) per taaltraject (voertaal) en studiejaar, met loting of decentrale selectie en de uiterste aanmelddatum (aanmelden_uiterlijk). keren_meedoen is het maximale aantal keren dat een kandidaat over de jaren aan de selectie voor deze opleiding mag meedoen: landelijk hoogstens 3, de instelling kan minder kiezen (bron: Studiekeuze123, https://www.studiekeuze123.nl/numerus-fixus/selectiepogingen). Het is geen aantal deelnemers of pogingen. Bij opleidingen staat het nieuwste studiejaar, opgeteld over de taaltrajecten.",
+  "'themas'": "Bij de NSE-thema's is het aantal respondenten per thema onbekend; het aantal bij een opleiding is dat van het algemeen oordeel.",
+  "'volgorde'": "De opleidingen staan op naam: het dashboard rangschikt geen opleidingen of instellingen en geeft geen oordeel boven of onder landelijk."
+ }
+}
