@@ -17,6 +17,7 @@ from decimal import ROUND_HALF_EVEN, ROUND_HALF_UP, Decimal
 from onderwijsbronnen.duo.financien import KENGETALLEN
 
 from data import vacatures_ontstaan
+from data.arbeidsmarkt import ROA_EENHEDEN
 from tools import (
     TOOL_RUN_ANALYSIS,
     cbs_meta,
@@ -201,7 +202,8 @@ def _uit_roa(parsed: dict) -> Iterator[Meetwaarde]:
                     for soort, waarde in waarden.items() if isinstance(waarden, dict) else ():
                         if (cijfers := _getal(waarde)) is not None:
                             selectie = (f"Opleiding: {opleiding}", f"Regio: {regio}", naam)
-                            eenheid = "%" if soort == "perc" else None
+                            # "%" bij perc; bij de prognose ook "% van de werkgelegenheid tot 2030" (#1613).
+                            eenheid = ROA_EENHEDEN.get(soort)
                             yield Meetwaarde(cijfers, indicator, selectie, data_key, eenheid, bron)
 
 

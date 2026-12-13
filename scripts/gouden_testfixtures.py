@@ -51,8 +51,9 @@ INSPECTIE_VO_GEMEENTE = "UTRECHT"
 INSPECTIE_PO_SO_RIJEN = 3
 UWV_PROVINCIE = "Flevoland"  # de kleinste provincie in rijen, zodat het bestand klein blijft
 UWV_KOLOMMEN = ["PEILDATUM", "PROVINCIE", "GEMEENTE", "BEROEPENCLUSTER", "AANTAL"]
+# `totaal6jrperc` en `gemjaarlijksperc`: de prognose als percentage van de werkgelegenheid, tot 2030 en per jaar (#1613).
 ROA_KOLOMMEN = ["regionaam", "thema", "aggregatieniveau", "waarde", "detailniveau", "onderwerp", "perc", "aantal",
-                "typering", "versie"]  # fmt: skip
+                "typering", "totaal6jrperc", "gemjaarlijksperc", "versie"]  # fmt: skip
 # De ho-verfijning van get_roa_benchmark (#745): de RUG-vraag, wo in de regio Groningen. ROA kent Groningen als
 # arbeidsmarktregio en als provincie; `waarde` is de ONR2019-code waaruit de opleidingstypen per subsector volgen.
 ROA_HO_REGIOS = ("Groningen", "provincie Groningen")
@@ -294,13 +295,14 @@ def _roa(bronnen: dict) -> None:
     df = df.loc[
         (landelijk | ho | mbo)
         & df["thema"].isin(themas)
-        & df["onderwerp"].isin([*a.ROA_SIS_INDICATOREN, *a.ROA_PROGNOSE_INDICATOREN]),
+        & df["onderwerp"].isin([*a.ROA_SIS_INDICATOREN, *a.ROA_PROGNOSE_TOOL_INDICATOREN]),
         ROA_KOLOMMEN,
     ]
     _csv(df, ROA)
     bronnen[ROA] = {"url": f"onderwijsbronnen roa.load('ais2030', '{bestand.resource}') (ROA AIS 2030, editie "
                            f"{bestand.editie}, {bestand.bestandsnaam})", "editie": bestand.editie,
-                    "filter": "de indicatoren van get_roa_benchmark: Nederland per opleidingsniveau, en elke "
+                    "filter": "de indicatoren van get_roa_benchmark (met de uitbreidings- en vervangingsvraag en "
+                              "de kolommen totaal6jrperc en gemjaarlijksperc): Nederland per opleidingsniveau, en elke "
                               "ho-categorie (niveau, sector, subsector, type) in Nederland, Groningen en provincie "
                               f"Groningen, en elke Mbo2-4-categorie (sector, subsector, type) in Nederland en "
                               f"{ROA_MBO_REGIO}", "rijen": len(df)}  # fmt: skip

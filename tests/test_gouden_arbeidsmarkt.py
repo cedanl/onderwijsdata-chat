@@ -169,9 +169,10 @@ def test_rug_opleidingstypen_zijn_landelijk_en_de_tool_zegt_dat():
 def test_rug_recht_krijgt_het_opleidingstype_recht_en_niet_de_hele_subsector():
     ho = json.loads(get_roa_benchmark(regio="Groningen", onderdeel="RECHT"))["ho_opleiding"]
 
-    assert ho["categorie"]["prognose_tot_2030"] == {
-        "Bachelor - economie en recht": {_ITA: {"typering": "matig"}},
-        "Master - economie en recht": {_ITA: {"typering": "redelijk"}},
+    # De ITA-typering per categorie; sinds #1613 staan de percentages van de werkgelegenheid ernaast.
+    assert {naam: w[_ITA] for naam, w in ho["categorie"]["prognose_tot_2030"].items()} == {
+        "Bachelor - economie en recht": {"typering": "matig"},
+        "Master - economie en recht": {"typering": "redelijk"},
     }
     assert set(ho["opleidingstype"]["prognose_tot_2030"]) == {"Bachelor - recht", "Master - recht"}
     assert _sis(ho["opleidingstype"], "Master - recht") == (7, 52, 19)
@@ -285,7 +286,7 @@ def test_mbo_opleidingstype_landelijk():
 def test_mbo_subsector_per_regio():
     uit = json.loads(get_roa_benchmark(sector=_LOGISTIEK, regio="Rijnmond"))
 
-    assert uit["prognose_tot_2030"] == {_LOGISTIEK: {_ITA: {"typering": "slecht"}}}
+    assert uit["prognose_tot_2030"][_LOGISTIEK][_ITA] == {"typering": "slecht"}
     assert uit["herkomst"] == {"schoolverlaters": "Nederland", "prognose_tot_2030": "Rijnmond"}
     assert _sis(uit, _LOGISTIEK) == (3, 76, 57)  # landelijk: ROA heeft schoolverlaters niet per regio
     assert "meldingen" not in uit
@@ -310,7 +311,8 @@ def test_mbo_naam_in_twee_lagen_landelijk_het_type_regionaal_de_subsector():
 
     assert landelijk["prognose_tot_2030"][naam][_ITA]["typering"] == "goed"
     assert landelijk["prognose_tot_2030"][naam][_BAAN]["typering"] == "erg laag"  # die typering heeft alleen het type
-    assert regionaal["prognose_tot_2030"] == {naam: {_ITA: {"typering": "matig"}}}
+    assert set(regionaal["prognose_tot_2030"]) == {naam}
+    assert regionaal["prognose_tot_2030"][naam][_ITA] == {"typering": "matig"}
     assert regionaal["herkomst"]["prognose_tot_2030"] == "Rijnmond"
     assert "meldingen" not in regionaal
 
@@ -414,3 +416,55 @@ def test_mbo_type_alleen_houdt_de_zin_van_de_tool():
     regel = met_terugval("Antwoord.", [uit]).split("\n\n")[-1]
 
     assert regel == f"**Regio:** {json.loads(uit)['terugval']}"
+
+
+# ── #1613: de regionale prognose met de percentages van ROA ─────────────────────────────────────────────────────────────
+# Dezelfde bron, nu met de uitbreidings- en vervangingsvraag en de kolommen totaal6jrperc en gemjaarlijksperc
+# (`ROA_KOLOMMEN` in scripts/gouden_testfixtures.py, ververst 13-12-2026 uit hetzelfde bestand v20260901). Nagelezen met
+# pandas:
+#   r[(r.regionaam == "Rijnmond") & (r.detailniveau == _LOGISTIEK)][["onderwerp", "totaal6jrperc", "gemjaarlijksperc"]]
+#     uitbreidingsvraag 1 / 0,2; vervangingsvraag 14 / 2,2; instroom van schoolverlaters 34 / 5; ITA slecht
+#   Nederland, dezelfde subsector: uitbreidingsvraag 1900 (1 / 0,2), vervangingsvraag 27500 (18 / 2,8)
+_UITBREIDING = "verwachte uitbreidingsvraag tot 2030"
+_VERVANGING = "verwachte vervangingsvraag tot 2030"
+_TOT_2030 = "perc_werkgelegenheid_tot_2030"
+_PER_JAAR = "perc_werkgelegenheid_per_jaar"
+
+
+def test_mbo_subsector_in_rijnmond_geeft_de_percentages_van_de_werkgelegenheid():
+    uit = json.loads(get_roa_benchmark(sector=_LOGISTIEK, regio="Rijnmond"))
+
+    prognose = uit["prognose_tot_2030"][_LOGISTIEK]
+    assert prognose[_INSTROOM] == {_TOT_2030: 34, _PER_JAAR: 5}
+    assert prognose[_UITBREIDING] == {_TOT_2030: 1, _PER_JAAR: 0.2}
+    assert prognose[_VERVANGING] == {_TOT_2030: 14, _PER_JAAR: 2.2}
+    assert prognose[_ITA] == {"typering": "slecht"}
+    assert uit["herkomst"]["prognose_tot_2030"] == "Rijnmond"
+    assert uit["eenheden"][_TOT_2030] == "% van de werkgelegenheid tot 2030"
+    assert uit["eenheden"][_PER_JAAR] == "% van de werkgelegenheid per jaar"
+
+
+def test_mbo_subsector_landelijk_houdt_de_aantallen_naast_de_percentages():
+    uit = json.loads(get_roa_benchmark(sector=_LOGISTIEK))
+
+    prognose = uit["prognose_tot_2030"][_LOGISTIEK]
+    assert prognose[_UITBREIDING] == {"aantal": 1900, _TOT_2030: 1, _PER_JAAR: 0.2}
+    assert prognose[_VERVANGING] == {"aantal": 27500, _TOT_2030: 18, _PER_JAAR: 2.8}
+    assert prognose[_BAAN]["aantal"] == 29500
+
+
+def test_de_percentages_staan_in_de_tabel_en_krijgen_hun_eenheid_in_de_citatie():
+    from agent.meetwaarden import meetwaarden
+    from tools import store
+
+    resultaat = get_roa_benchmark(sector=_LOGISTIEK, regio="Rijnmond")
+    uit = json.loads(resultaat)
+
+    rijen = {r["INDICATOR"]: r for r in store.get(uit["data_key"]).to_dict("records") if r["REGIO"] == "Rijnmond"}
+    assert (rijen[_INSTROOM]["PERC_WERKGELEGENHEID_TOT_2030"], rijen[_INSTROOM]["PERC_WERKGELEGENHEID_PER_JAAR"]) == (
+        34,
+        5,
+    )
+    assert rijen[_VERVANGING]["PERC_WERKGELEGENHEID_TOT_2030"] == 14
+    waarden = {(w.maat, w.eenheid) for w in meetwaarden(resultaat, "get_roa_benchmark") if "34" in w.cijfers}
+    assert (_INSTROOM, "% van de werkgelegenheid tot 2030") in waarden

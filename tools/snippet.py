@@ -413,7 +413,9 @@ def _roa_laadregels(args: dict) -> list[str]:
     if sector:
         regels.append(f'df = df[df["detailniveau"] == {_lit(sector)}]')
     regels += [
-        'df = df[["thema", "regionaam", "detailniveau", "onderwerp", "perc", "aantal", "typering", "versie"]]',
+        # totaal6jrperc en gemjaarlijksperc: de prognose als percentage van de werkgelegenheid, tot 2030 en per jaar.
+        'df = df[["thema", "regionaam", "detailniveau", "onderwerp", "perc", "aantal", "typering", "totaal6jrperc", '
+        '"gemjaarlijksperc", "versie"]]',
         "# De app neemt per onderdeel (schoolverlaters, prognose) de regio en valt terug op Nederland als ROA daar geen cijfers heeft.",
     ]
     return regels

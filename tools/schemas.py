@@ -1070,7 +1070,10 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
                 "Voor hbo/wo-opleidingen: geef het DUO-onderdeel mee; dan ook de ROA-subsector (per regio) en de "
                 "opleidingstypen (alleen landelijk), en wat niet te koppelen is. "
                 "Niet per instelling. Het resultaat heeft een data_key: de tabel met elk cijfer als rij "
-                "(ONDERDEEL, REGIO, OPLEIDING, INDICATOR, PERCENTAGE, AANTAL, TYPERING) voor query_data en create_plot."
+                "(ONDERDEEL, REGIO, OPLEIDING, INDICATOR, PERCENTAGE, AANTAL, TYPERING, PERC_WERKGELEGENHEID_TOT_2030, "
+                "PERC_WERKGELEGENHEID_PER_JAAR) voor query_data en create_plot. De prognose geeft per regio ook de "
+                "uitbreidingsvraag, de vervangingsvraag en de instroom van schoolverlaters als percentage van de "
+                "werkgelegenheid (tot 2030 en per jaar; `eenheden` in het resultaat)."
             ),
             "parameters": {
                 "type": "object",

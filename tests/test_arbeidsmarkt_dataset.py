@@ -146,6 +146,8 @@ def test_roa_resultaat_is_een_tabel_met_elk_cijfer_als_rij(bronnen):
         "PERCENTAGE",
         "AANTAL",
         "TYPERING",
+        "PERC_WERKGELEGENHEID_TOT_2030",  # de prognose als percentage van de werkgelegenheid (#1613)
+        "PERC_WERKGELEGENHEID_PER_JAAR",
     ]
     rijen = {(r["ONDERDEEL"], r["REGIO"], r["OPLEIDING"], r["INDICATOR"]): r for r in tabel.to_dict("records")}
     # Schoolverlaters zijn er alleen landelijk: die rij heet landelijk, de prognose regionaal.
