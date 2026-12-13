@@ -189,7 +189,7 @@ def _mbo_zonder_instelling(ctx: Context) -> Route | None:
 
 
 def route(vraag: str, settings: dict | None = None) -> Route | None:
-    """De route van de beurt na het formulier: `vraag` is de vraag met de gekozen opties (`_vraag_met_keuzes`).
+    """De route van de beurt na het formulier: `vraag` is de vraag met de gekozen opties (`Beurtvraag.met_keuzes`).
 
     None als de keuze geen bron vastlegt. Het register kan over het netwerk laden (de instelling in het profiel): roep
     dit niet op de event loop aan."""

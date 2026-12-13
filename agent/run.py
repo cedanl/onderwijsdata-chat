@@ -24,6 +24,7 @@ from tools.csv_export import export_key, geen_export_reden
 from tools.verklaring_markers import vraagt_verklaring
 
 from . import (
+    beurtvraag,
     controlestappen,
     figuurstappen,
     formulier,
@@ -41,6 +42,7 @@ from .aanspreekvorm import in_je_vorm
 from .antwoordsoort import GEWEIGERD_ANTWOORD, LEEG_ANTWOORD, Antwoordsoort, Eindtekst
 from .antwoordtaal import taalinstructie
 from .beurtbewijs import eerdere_antwoorden
+from .beurtvraag import Beurtvraag
 from .bronkeuze import met_bronregel
 from .bronvermelding import (
     actualiteitsregels,
@@ -172,6 +174,7 @@ async def _handle_plan(
     session: dict,
     emit: Emit,
     steps: list[tuple[str, str]],
+    vraag: Beurtvraag,
 ) -> str:
     """Beëindig de beurt met de plankaart (#1268): het plan wacht in de sessie op "Klopt, ga door" of "Pas aan".
 
@@ -179,8 +182,8 @@ async def _handle_plan(
     kaart. Net als bij een verduidelijking gaat de uitwisseling het gesprek in (de assistentbeurt met de kaart als tekst,
     het toolresultaat "voorgelegd"), en bewaart de chatroute de beurt niet als antwoord (`_clarified`)."""
     # Op de kaart de vraag met haar gekozen opties ("Pas aan" zet die terug); in de beurt de vraag van deze beurt.
-    plan = plankaart.maak(call, _vraag_met_keuzes(messages, session), steps)
-    plan["vraag"] = _laatste_vraag(messages)
+    plan = plankaart.maak(call, vraag.met_keuzes, steps)
+    plan["vraag"] = vraag.laatste
     tekst = plankaart.tekst(plan["kaart"])
     for m in turn_history:
         if m.get("role") == "assistant" and any(tc.get("id") == call.id for tc in m.get("tool_calls") or []):
@@ -265,7 +268,7 @@ def _veilige_bronlinks(steps: list[tuple[str, str]]) -> dict[str, str]:
 
 
 async def _veilige_controles(
-    result: LoopResult, messages: list[dict], session: dict, emit: Emit, stop: asyncio.Event
+    result: LoopResult, vraag: Beurtvraag, session: dict, emit: Emit, stop: asyncio.Event
 ) -> controlestappen.Controles:
     """De regels onder het antwoord uit code (#1256, #1259, #1267): een extra, zoals de citaties. Lukt het niet, of
     stopte de gebruiker, dan gaat het antwoord zonder. In de context van de beurt: dezelfde zoekpoort en standaard.
@@ -277,7 +280,7 @@ async def _veilige_controles(
     if not result.steps or stop.is_set():
         return controlestappen.Controles()
     try:
-        with ho_markers.beurtvraag(_poortvraag(messages, session)), cbs_standaard.gesprek(_vragen(messages)):
+        with ho_markers.beurtvraag(vraag.poortvraag), cbs_standaard.gesprek(vraag.vragen):
             gestopt, controles = await tenzij_gestopt(
                 controlestappen.voer_uit(result.steps, emit, partial(_onthoud_controlestap, session)), stop
             )
@@ -379,67 +382,39 @@ def tools_for(session: dict) -> list[dict]:
     return tools
 
 
-def _tekst(content) -> str:
-    return (
-        " ".join(b.get("text", "") for b in content if isinstance(b, dict))
-        if isinstance(content, list)
-        else str(content)
-    )
-
-
-def _laatste_vraag(messages: list[dict]) -> str:
-    return _tekst(next((m["content"] for m in reversed(messages) if m.get("role") == "user"), ""))
-
-
-def _vragen(messages: list[dict]) -> list[str]:
-    return [_tekst(m["content"]) for m in messages if m.get("role") == "user"]
-
-
-def _vraag_met_keuzes(messages: list[dict], session: dict) -> str:
-    """De vraag van de gebruiker samen met de keuzes op de verduidelijkingskaarten die erop volgden (een keuze als
-    "2023/24" noemt zelf niets): een gekozen plaats, instelling of jaar hoort bij de vraag."""
-    return " ".join(_vragen(messages)[-(verduidelijkstaat.rondes(session) + 1) :])
-
-
-def _poortvraag(messages: list[dict], session: dict) -> str:
-    """De tekst waarop de zoekpoort voor vo-context beslist (#597): de vraag met haar keuzes, zonder de keuzes op een
-    kaart uit code (#968). Zo'n label is tekst van code, niet van de gebruiker: "Landelijk: mbo, hbo en wo samen"
-    noemt het hbo zonder dat de vraag over vervolgonderwijs gaat."""
-    vraag = (_vragen(messages)[-(verduidelijkstaat.rondes(session) + 1) :] or [""])[0]
-    uit_code = set(verduidelijkstaat.code_opties(session))
-    # Per keuze, niet per beurt: het antwoord op een formulier is één beurt met alle keuzes (#1306).
-    return " ".join([vraag, *(k for k in verduidelijkstaat.keuzes(session) if k not in uit_code)])
-
-
-def _verklaring_gevraagd(messages: list[dict], session: dict) -> bool:
+def _verklaring_gevraagd(vraag: Beurtvraag) -> bool:
     """Vraagt de gebruiker in deze beurt om een verklaring (#1036)? Op de vraag met haar keuzes zoals de zoekpoort
-    hem leest (`_poortvraag`): een antwoord op een verduidelijkingskaart houdt het verzoek, een label uit code telt
-    niet. De vraag vóór deze beurt telt voor een elliptisch vervolg ("En voor wo?")."""
-    vragen = _vragen(messages)
-    beurt = verduidelijkstaat.rondes(session) + 1
-    vorige = vragen[-beurt - 1] if len(vragen) > beurt else ""
-    return vraagt_verklaring(_poortvraag(messages, session), vorige)
+    hem leest (`Beurtvraag.poortvraag`): een antwoord op een verduidelijkingskaart houdt het verzoek, een label uit code
+    telt niet. De vraag vóór deze beurt telt voor een elliptisch vervolg ("En voor wo?")."""
+    return vraagt_verklaring(vraag.poortvraag, vraag.vorige)
 
 
-async def _vast_vooraf(vraag: str, messages: list[dict], session: dict) -> str | None:
+async def _vast_vooraf(bv: Beurtvraag) -> str | None:
     """Een vast antwoord uit code, vóór elke kaart en vóór het model, met zijn soort (`Eindtekst`); anders None.
 
     De betekenis van -1, een vo-school (#549), of een po/so/vo-vraag zonder ho-context (#647). Die laatste alleen
     bij een nieuwe vraag: een keuze op een verduidelijkingskaart beslist het model. Het register laadt bij een
     schoolnaam of een po/so/vo-vraag over het netwerk: niet op de event loop."""
+    vraag = bv.laatste
     if vast := sentinelvraag(vraag):
         return Eindtekst(vast, Antwoordsoort.SENTINEL)
     if vast := await asyncio.to_thread(vo_schoolvraag, vraag):
         return Eindtekst(vast, Antwoordsoort.VO)
-    if verduidelijkstaat.rondes(session):
+    if bv.rondes:
         return None
-    vragen = _vragen(messages)
+    vragen = bv.vragen
     vast = await asyncio.to_thread(po_vraag, vraag, vragen[-2] if len(vragen) > 1 else "")
     return Eindtekst(vast, Antwoordsoort.SCOPE) if vast else None
 
 
 def _met_kopregels(
-    tekst: str, messages: list[dict], session: dict, steps: list[tuple[str, str]], antwoord: str | None = None
+    tekst: str,
+    messages: list[dict],
+    session: dict,
+    steps: list[tuple[str, str]],
+    antwoord: str | None = None,
+    *,
+    bv: Beurtvraag | None = None,
 ) -> str:
     """Bij een antwoord met data de regels uit code, op één plek in hun volgorde (#1536): de premisse (#1255), dan de
     kernzin van het model met de voorbehouden die erin horen (UWV-weging, UWV-archief, ROA hbo en wo samen, correlatie
@@ -455,12 +430,14 @@ def _met_kopregels(
     # Een deelantwoord houdt zijn melding bovenaan: de regels horen bij het antwoord eronder.
     deel = f"{DEELANTWOORD}\n\n"
     if tekst.startswith(deel):
-        return deel + _met_kopregels(tekst.removeprefix(deel), messages, session, steps, antwoord)
+        return deel + _met_kopregels(tekst.removeprefix(deel), messages, session, steps, antwoord, bv=bv)
     antwoord = tekst if antwoord is None else antwoord
-    vraag = _laatste_vraag(messages)
+    # De vraag van de beurt; zonder (een aanroep buiten `run`) uit het gesprek en de sessie zoals ze nu zijn.
+    bv = beurtvraag.bouw(messages, session) if bv is None else bv
+    vraag = bv.laatste
     lezing = interpretatie_bij(tekst, vraag, steps, session, vervolg=is_vervolgvraag(messages))
     niet_meegeteld = niet_meegeteld_regel([result for _, result in steps]) if tekst.strip() else None
-    uitgangspunt, tekst = uitgangspunt_en_rest(tekst, _vraag_met_keuzes(messages, session), steps)
+    uitgangspunt, tekst = uitgangspunt_en_rest(tekst, bv.met_keuzes, steps)
     try:
         premisse = premisse_bij(vraag, steps)
     except Exception as exc:
@@ -493,14 +470,14 @@ def _berichtstart() -> dict:
     return {"type": "message_start", "getalregel": getalregel()}
 
 
-def _formulierroute(vraag: str, session: dict) -> formulierroute.Route | None:
+def _formulierroute(bv: Beurtvraag, session: dict) -> formulierroute.Route | None:
     """De route na een formulier (#1568, #1569, #1570): alleen in de beurt na een formulier, en als stuurtekst en
     toolkeuze een extra, faalt ze zacht zoals de werkwijze hieronder. Het register laadt over het netwerk: niet op de
-    event loop."""
-    if not verduidelijkstaat.rondes(session):
+    event loop. Op de vraag met haar keuzes."""
+    if not bv.rondes:
         return None
     try:
-        return formulierroute.route(vraag, session.get("chat_settings") or {})
+        return formulierroute.route(bv.met_keuzes, session.get("chat_settings") or {})
     except Exception as exc:
         log_interne_fout(exc, "formulierroute")
         return None
@@ -527,7 +504,7 @@ def _beurtcontext(
     verklaring vroeg (#1036) en, na een formulier, de bron die de keuze vastlegde (`route`, #1568, #1569, #1570).
 
     `taalvraag` beslist de taal, als die er is: na een verduidelijkingsformulier de vraag met haar keuzes
-    (`_vraag_met_keuzes`). De keuzes alleen ("Sector: mbo") hebben geen taal; dan kreeg een Engelse vraag een
+    (`Beurtvraag.met_keuzes`). De keuzes alleen ("Sector: mbo") hebben geen taal; dan kreeg een Engelse vraag een
     Nederlands antwoord (#1449)."""
     settings: dict = session.get("chat_settings") or {}
     delen = (
@@ -619,7 +596,13 @@ async def _geschrapt_op_tijd(
 
 
 async def _vroeg_einde(
-    result: LoopResult, nieuw: list[dict], messages: list[dict], session: dict, emit: Emit, gestopt: dict
+    result: LoopResult,
+    nieuw: list[dict],
+    messages: list[dict],
+    session: dict,
+    emit: Emit,
+    gestopt: dict,
+    bv: Beurtvraag,
 ) -> str | None:
     """Het einde van een beurt zonder gewoon antwoord; None als er een gewoon antwoord is.
 
@@ -636,7 +619,7 @@ async def _vroeg_einde(
     if result.halted_on:
         session["_last_turn_tool_calls"] = result.tool_calls
         if result.halted_on.name == plankaart.TOOL_PLAN:
-            return await _handle_plan(result.halted_on, nieuw, messages, session, emit, result.steps)
+            return await _handle_plan(result.halted_on, nieuw, messages, session, emit, result.steps, bv)
         if result.halted_on.name == modelformulier.TOOL_FORMULIER:
             return await _handle_modelformulier(result.halted_on, nieuw, messages, session, emit)
         # halt_on in run() kent alleen het plan en het formulier: een andere naam is een fout in code, geen kaart.
@@ -903,6 +886,7 @@ class Beurtstaat:
     emit: Emit
     stop: asyncio.Event
     vraag: str  # het laatste bericht van de gebruiker
+    beurtvraag: Beurtvraag  # de vraag van de beurt, één keer berekend bij het begin
     model: str
     plan: dict | None  # een bevestigd plan (#1268)
     settings: dict
@@ -938,12 +922,12 @@ async def run(
 
 
 async def _zonder_model(
-    messages: list[dict], session: dict, emit: Emit, vraag: str, plan: dict | None, settings: dict
+    messages: list[dict], session: dict, emit: Emit, bv: Beurtvraag, plan: dict | None, settings: dict
 ) -> str | None:
     """Het einde van een beurt die code zelf afhandelt, vóór het model: een vast antwoord of het formulier uit code.
     None als het model aan de beurt is."""
     # Wat code zelf beantwoordt (-1, een vo-school, een po/so/vo-vraag), krijgt geen kaart en geen model.
-    if not plan and (vast := await _vast_vooraf(vraag, messages, session)):
+    if not plan and (vast := await _vast_vooraf(bv)):
         soort, vast = Antwoordsoort.van(vast), str(vast)
         await emit(_berichtstart())
         await emit({"type": "message_end", "content": vast, "actions": [], "bronnen": [], **_vast(soort)})
@@ -953,11 +937,11 @@ async def _zonder_model(
     # (#348, #1306), alleen bij een nieuwe vraag. Het register en de catalogus laden over het netwerk: niet op de event
     # loop. Een codeverzoek vraagt naar een stap die er al is, niet naar nieuwe data: "Geef de code" kreeg een maatkaart
     # (#969).
-    if not plan and verduidelijkstaat.formulier_mogelijk(session) and not is_codeverzoek(vraag):
+    if not plan and bv.formulier_mogelijk and not is_codeverzoek(bv.laatste):
         # Wat het vorige antwoord met data vastlegde, vraagt het formulier niet opnieuw (#1353); zonder vorig antwoord
         # (een nieuw of heropend gesprek) is de aanroep die van vóór #1353.
         vorig = {"vorige": vorige} if (vorige := session.get(gespreksafbakening.SESSIE)) else {}
-        kaarten = await asyncio.to_thread(vaste_vragen, _vraag_met_keuzes(messages, session), settings, **vorig)
+        kaarten = await asyncio.to_thread(vaste_vragen, bv.met_keuzes, settings, **vorig)
         if kaarten:
             return await _vaste_verduidelijking(kaarten, messages, session, emit)
     return None
@@ -970,13 +954,15 @@ async def _bereid_beurt_voor(
     einde van de beurt (een str); anders de beurtstaat voor de modelloop: de ingekorte history, de systeemtekst en de
     antwoordcontrole."""
     settings: dict = session.get("chat_settings") or {}
-    last_user_msg = _laatste_vraag(messages)
+    # De vraag van de beurt, één keer: de rest van de beurt leest haar, niet opnieuw het gesprek en de sessie.
+    bv = beurtvraag.bouw(messages, session)
+    last_user_msg = bv.laatste
     logger.info("RUN START  model=%s  %s", chosen_model, tekst_kenmerk(last_user_msg, "vraag_"))
     logger.debug("RUN VRAAG  %r", last_user_msg[:200])
 
     # Een bevestigd plan (#1268) hervat de vraag die al door de vaste antwoorden en de kaarten uit code kwam.
     plan = session.get(plankaart.BEVESTIGD)
-    if (einde := await _zonder_model(messages, session, emit, last_user_msg, plan, settings)) is not None:
+    if (einde := await _zonder_model(messages, session, emit, bv, plan, settings)) is not None:
         return einde
 
     # Zonder de Uitgangspunt-regel en het Telling-blok van eerdere antwoorden: die zet de app er zelf bij (#1083).
@@ -996,14 +982,14 @@ async def _bereid_beurt_voor(
     said_by_user = [str(m.get("content") or "") for m in history if m.get("role") == "user"]
 
     # Of de gebruiker om een verklaring vroeg, beslist code één keer per beurt: voor het model en de controle (#1036).
-    verklaring = _verklaring_gevraagd(messages, session)
+    verklaring = _verklaring_gevraagd(bv)
     # Het profiel kan de instellingenlijst laden (DUO, #448): niet op de event loop.
     # De taal beslist de vraag met haar keuzes, voor het model en de controle: na een formulier is het laatste
     # bericht alleen de keuzes (#1449).
-    taalvraag = _vraag_met_keuzes(messages, session)
+    taalvraag = bv.met_keuzes
     # Na een formulier legt de keuze de bron vast; code stuurt het model erheen (#1568, #1569, #1570). Niet bij een
     # bevestigd plan: dat legt zijn eigen laadstappen vast.
-    route = None if plan else await asyncio.to_thread(_formulierroute, taalvraag, session)
+    route = None if plan else await asyncio.to_thread(_formulierroute, bv, session)
     context = _beurtcontext(last_user_msg, session, verklaring, taalvraag, route)
     system = await asyncio.to_thread(build_system, settings, beurt=context)
     stop = stop_event or asyncio.Event()
@@ -1017,7 +1003,7 @@ async def _bereid_beurt_voor(
         last_user_msg,
         earlier,
         said_by_user,
-        verduidelijkstaat.keuzes(session),
+        list(bv.keuzelabels),
         session.setdefault("data_keys", []),
         getalcontrole,
         verklaring,
@@ -1030,6 +1016,7 @@ async def _bereid_beurt_voor(
         emit=emit,
         stop=stop,
         vraag=last_user_msg,
+        beurtvraag=bv,
         model=chosen_model,
         plan=plan,
         settings=settings,
@@ -1065,12 +1052,13 @@ async def _modelloop(beurt: Beurtstaat) -> LoopResult:
 
     # Het formulier van het model (#1317): wat de vraag of het profiel al vastlegt, één keer per beurt en buiten de event
     # loop (het register laadt over het netwerk); alleen nodig zolang de tool er is.
-    formuliervraag = _vraag_met_keuzes(beurt.messages, session)
+    bv = beurt.beurtvraag
+    formuliervraag = bv.met_keuzes
     formulier_vast = (
         await asyncio.to_thread(
             modelformulier.vastgelegd, formuliervraag, settings, session.get(gespreksafbakening.SESSIE)
         )
-        if verduidelijkstaat.formulier_mogelijk(session)
+        if bv.formulier_mogelijk
         else frozenset()
     )
 
@@ -1096,7 +1084,7 @@ async def _modelloop(beurt: Beurtstaat) -> LoopResult:
 
     # De tijdsgrens van de beurt geldt ook voor het schrappen na de loop: dat draait een controle opnieuw.
     beurt.deadline = asyncio.get_running_loop().time() + RUN_TIMEOUT_S
-    with ho_markers.beurtvraag(_poortvraag(beurt.messages, session)), cbs_standaard.gesprek(_vragen(beurt.messages)):
+    with ho_markers.beurtvraag(bv.poortvraag), cbs_standaard.gesprek(bv.vragen):
         async with timebox(emit, stop, RUN_SLOW_S, RUN_TIMEOUT_S) as box:
             try:
                 async with harde_grens(box.afbreken_s):
@@ -1165,7 +1153,8 @@ async def _werk_af(beurt: Beurtstaat, result: LoopResult) -> str:
     """Fase 3: het antwoord afwerken. Hier bepaalt de beurt de soort antwoord (`_eindtekst`), één keer; de regels uit
     code, de controlestappen, het hoofdgetal, het codeblok, de vervolgvragen en message_end lezen die soort."""
     messages, session, emit = beurt.messages, beurt.session, beurt.emit
-    if (einde := await _vroeg_einde(result, beurt.nieuw(), messages, session, emit, beurt.gestopt)) is not None:
+    bv = beurt.beurtvraag
+    if (einde := await _vroeg_einde(result, beurt.nieuw(), messages, session, emit, beurt.gestopt, bv)) is not None:
         return einde
 
     # Blijven alleen zinnen met een ongedekt getal over, dan vervalt alleen die zin, niet het antwoord (#619).
@@ -1186,12 +1175,12 @@ async def _werk_af(beurt: Beurtstaat, result: LoopResult) -> str:
     if result.steps and bronnen and not soort.zonder_bronnen:
         # De regels uit code, op één plek in hun volgorde (#1536): de premisse (#1255), de kernzin met haar
         # voorbehouden (#1320), dan de lezing (#514), het Uitgangspunt (#620) en "Niet meegeteld" (#743).
-        text_content = _met_kopregels(text_content, messages, session, result.steps, antwoord)
+        text_content = _met_kopregels(text_content, messages, session, result.steps, antwoord, bv=bv)
     controles = controlestappen.Controles()
     if result.steps and not soort.zonder_bronnen:
         # Onder het antwoord, uit code: andere definities, de kruiscontrole en de vergelijkingsgroep (#1271). Hun
         # stappen tellen voor de citaties, de bronnen en het manifest, niet voor de modeltekst en haar controle.
-        controles = await _veilige_controles(result, messages, session, emit, beurt.stop)
+        controles = await _veilige_controles(result, bv, session, emit, beurt.stop)
         text_content = controlestappen.met_regels(text_content, controles)
         bronnen = [*bronnen, *(b for b in _veilige_bronnen(controles.stappen) if b not in bronnen)]
         bronlinks = {**_veilige_bronlinks(controles.stappen), **bronlinks} if controles.stappen else bronlinks
@@ -1210,9 +1199,7 @@ async def _werk_af(beurt: Beurtstaat, result: LoopResult) -> str:
         model_versie=result.model_versie,
         username=session.get("username"),
     )
-    gekozen = await _vervolgvragen(
-        result, text_content, beurt.vraag, session, _vraag_met_keuzes(messages, session), soort=soort
-    )
+    gekozen = await _vervolgvragen(result, text_content, beurt.vraag, session, bv.met_keuzes, soort=soort)
     if not soort.zonder_bronnen:
         log_publicatie(ANTWOORD, data_keys(met_controles.tool_results), mani, username=session.get("username"))
     await emit(

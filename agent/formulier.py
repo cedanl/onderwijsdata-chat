@@ -7,7 +7,8 @@ model na de toets in code (`formulier_voorleggen`, agent/modelformulier.py). Per
 altijd een vrij "Anders"-antwoord. Een vraag met `alleen_bij` staat er alleen als op een eerdere vraag die optie gekozen is.
 
 Dit module bouwt het formulier, toetst de antwoorden die terugkomen en maakt er de tekst van die het gesprek in gaat:
-per vraag de kop en de keuze, zodat `_vraag_met_keuzes` (agent/run.py) de vraag met haar keuzes leest zoals voorheen.
+per vraag de kop en de keuze, zodat `Beurtvraag.met_keuzes` (agent/beurtvraag.py) de vraag met haar keuzes leest zoals
+voorheen.
 """
 
 from __future__ import annotations
