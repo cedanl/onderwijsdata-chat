@@ -5,7 +5,7 @@ Python client voor Nederlandse onderwijs- en arbeidsmarktdata uit acht bronnen, 
 - **CBS** — StatLine-tabellen over onderwijs via de OData API (`onderwijsbronnen.cbs`, zie [CBS.md](CBS.md))
 
 - **RIO LOD API v3** — dagelijks bijgewerkt register van instellingen en opleidingen (14 resources, waarvan 3 alleen als sub-resource) (`onderwijsbronnen.rio`)
-- **DUO Open Data** — 58 datasets: 56 via [onderwijsdata.duo.nl](https://onderwijsdata.duo.nl) (CKAN API), de financiële verantwoording uit XBRL per bestuur (`onderwijsbronnen.duo`, `duo.financien`) en de kwaliteitsafspraken mbo 2024-2027 per instelling (`duo.kwaliteitsafspraken`)
+- **DUO Open Data** — 59 datasets: 56 via [onderwijsdata.duo.nl](https://onderwijsdata.duo.nl) (CKAN API), de financiële verantwoording uit XBRL per bestuur (`onderwijsbronnen.duo`, `duo.financien`), de kwaliteitsafspraken mbo 2024-2027 per instelling (`duo.kwaliteitsafspraken`) en de mbo-hoofdinschrijvingen per onderwijslocatie en onderwijsaanbieder (`duo.mbo_locaties`)
 - **ROA** — arbeidsmarktprognoses (2 datasets) (`onderwijsbronnen.roa`)
 - **UWV** — Open Match Data (1 dataset) (`onderwijsbronnen.uwv`)
 - **Inspectie van het Onderwijs** — open data (2 datasets) (`onderwijsbronnen.inspectie`)
@@ -183,6 +183,24 @@ rijen = k.van("25LH")["hbo_studiesucces"]
 ka.INDICATOR["vsv"].kanttekening      # waarom de vsv niet te vergelijken is met CBS
 ```
 
+### Mbo-studenten per onderwijslocatie en onderwijsaanbieder
+
+DUO publiceert per jaar (peildatum 1 oktober, nu 2021-2025) twee CSV's met hoofdinschrijvingen uit het Register
+Onderwijsdeelnemers: één rij per instelling en onderwijslocatie, en één per instelling, onderwijsaanbieder en locatie.
+Niet in CKAN. `duo.mbo_locaties` leest alle jaren op de pagina en herkent de soort aan de kop: in 2021 en 2022 staat de
+inhoud onder de verwisselde bestandsnaam. De koppen, de codering en de schrijfwijze van een onderdrukt aantal (`<5`,
+`minder dan 5`, `< 5`) verschillen per jaar; een onderdrukt aantal wordt de markering `<5`, nooit 0. De
+arbeidsmarktregio staat alleen in de locatiebestanden van 2024 en 2025. Geen uitsplitsing naar opleiding.
+
+```python
+from onderwijsbronnen.duo import mbo_locaties as ml
+
+data = ml.laad()
+data.jaren()                                        # [2021, 2022, 2023, 2024, 2025]
+data.rijen(ml.LOCATIE, jaar=2025, plaats="Doetinchem")
+ml.DEFINITIES["teleenheid"]                         # hoofdinschrijvingen, geen unieke personen
+```
+
 ## Datasetcontract
 
 Modelonafhankelijk contract voor de zes bronnen naast CBS, afgestemd op `onderwijsbronnen.cbs.contract`:
@@ -315,8 +333,8 @@ alleen op verzoek: `RIODATA_LIVE=1 uv run pytest tests/test_rio_live.py` (de naa
 import onderwijsbronnen
 
 onderwijsbronnen.catalog(source="rio")   # 14 RIO-resources (offline, lokale JSON)
-onderwijsbronnen.catalog(source="duo")   # 58 DUO-datasets (offline, lokale JSON; met financien en kwaliteitsafspraken)
-onderwijsbronnen.catalog(source="all")   # 79 gecombineerd (RIO, DUO, ROA, UWV, Inspectie, SBB)
+onderwijsbronnen.catalog(source="duo")   # 59 DUO-datasets (offline, lokale JSON; met financien, kwaliteitsafspraken en mbo-studenten-locatie)
+onderwijsbronnen.catalog(source="all")   # 80 gecombineerd (RIO, DUO, ROA, UWV, Inspectie, SBB)
 
 # Live DUO-catalogus vernieuwen vanuit CKAN
 onderwijsbronnen.catalog(source="duo", live=True)
