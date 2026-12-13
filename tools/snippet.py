@@ -20,6 +20,8 @@ import ast
 import json
 import textwrap
 
+from onderwijsbronnen.cbs import vacatures_openstaand
+
 from core.config import RIO_PAGE_SIZE
 from core.sentinels import BETEKENIS, SENTINELS, SIGNED_HINTS
 from data import arbeidsmarkt, arbeidsmarktregio, roa_koppeling, vacatures_cbs, vacatures_ontstaan
@@ -37,7 +39,6 @@ from . import (
     scriptcontrole,
     store,
     studiekeuze,
-    vacatures,
     wo_personeel,
 )
 from .bron_ids import cbs_tabel_id
@@ -227,70 +228,24 @@ def _uwv_laadregels(args: dict) -> list[str]:
 
 def _vacatures_laadregels(args: dict) -> list[str]:
     """Dezelfde tabel als get_vacatures in de store zet (#1226): CBS 83599NED via de client van onderwijsbronnen, met
-    dezelfde stappen als data/vacatures_cbs.py: het laatste kwartaal met cijfers en het gemiddelde van de laatste vier,
+    dezelfde pakketfuncties als de app (#1682): het laatste kwartaal met cijfers en het gemiddelde van de laatste vier,
     van duizendtallen naar een aantal; een lege cel blijft leeg (geen gegevens), nooit 0. Landelijk (#1390) is de regio
-    Nederland (NL01) en laadt het filter van de lader ook die rij; een provincie houdt het filter op de provincies."""
-    sectie = args.get("sectie")
-    landelijk = args["provincie"] == vacatures_cbs.LANDELIJK
-    regiotitel = args["provincie"] if landelijk else args["provincie"] + " (PV)"
-    regiofilter = vacatures_cbs.LAADFILTER if landelijk else vacatures_cbs.FILTER
-    keuze = f"code == {_lit(sectie)}" if sectie else "len(code) == 1"
-    n = vacatures_cbs.GEMIDDELD_OVER
+    Nederland (NL01); de lading is die van de app, met de provincies en Nederland."""
+    sectie = f", sectie={_lit(args['sectie'])}" if args.get("sectie") else ""
     return [
         "import pandas as pd",
-        "from onderwijsbronnen.cbs import client",
+        "from onderwijsbronnen.cbs import client, openstaande_tabel, openstaande_vacatures",
         "",
         f"# CBS {vacatures_cbs.DATASET} {_lit(vacatures_cbs.TITEL)} ({vacatures_cbs.LICENTIE}), {vacatures_cbs.STATLINE_URL}",
         f"dataset = {_lit(vacatures_cbs.DATASET)}",
-        f'regio = next(k for k, t in client.dimension(dataset, "RegioS").items() if t == {_lit(regiotitel)})',
-        'titels = client.dimension(dataset, "BedrijfstakkenBranchesSBI2008")',
-        "perioden = [",
-        '    (str(r["Key"]).strip(), str(r["Title"]).strip(), str(r.get("Status") or "").strip() == "Voorlopig")',
-        '    for r in client.get(dataset, "Perioden")',
-        "]",
-        "cellen = [",
-        "    r",
-        f'    for r in client.data(dataset, **{{"$filter": {_lit(regiofilter)}}})',
-        '    if r.get("OpenstaandeVacatures_1") is not None',
-        "]",
-        "# Het laatste kwartaal met cijfers (voor elke provincie hetzelfde) en de kwartalen van het gemiddelde.",
-        'met_cijfers = {r["Perioden"] for r in cellen}',
-        "laatste = max(i for i, p in enumerate(perioden) if p[0] in met_cijfers)",
-        f"venster = perioden[max(laatste - {n - 1}, 0) : laatste + 1]",
-        f"venster = venster if len(venster) == {n} else []",
-        'waarde = {(r["BedrijfstakkenBranchesSBI2008"], r["Perioden"]): float(r["OpenstaandeVacatures_1"]) for r in cellen if r["RegioS"] == regio}',
-        "",
-        "",
-        "def aantal(sbi, kwartalen):",
-        "    # In duizendtallen; een kwartaal zonder cijfer maakt het gemiddelde 'geen gegevens'.",
-        "    getallen = [waarde.get((sbi, p[0])) for p in kwartalen]",
-        "    if not getallen or any(g is None for g in getallen):",
-        "        return None",
-        "    return round(sum(getallen) / len(getallen) * 1000)",
-        "",
-        "",
-        "def periode(kwartalen):",
-        "    if not kwartalen:",
-        '        return ""',
-        '    return kwartalen[0][1] if len(kwartalen) == 1 else f"{kwartalen[0][1]} t/m {kwartalen[-1][1]}"',
-        "",
-        "",
-        'codes = {k: t.split(" ", 1)[0] for k, t in titels.items()}',
-        f'gekozen = [k for k, code in codes.items() if code == "A-U"] + [k for k, code in codes.items() if code != "A-U" and {keuze}]',
-        "rijen = [",
-        "    {",
-        f'        "PROVINCIE": {_lit(args["provincie"])},',
-        '        "SECTIE": titels[sbi],',
-        '        "MAAT": maat,',
-        '        "Perioden": periode(kwartalen),',
-        '        "Periodestatus": ("Voorlopig" if any(p[2] for p in kwartalen) else "Definitief") if kwartalen else None,',
-        '        "VACATURES": aantal(sbi, kwartalen),',
-        "    }",
-        "    for sbi in gekozen",
-        f"    for maat, kwartalen in (({_lit(vacatures.LAATSTE_KWARTAAL)}, [perioden[laatste]]), ({_lit(vacatures.GEMIDDELDE)}, venster))",
-        "]",
-        "df = pd.DataFrame(rijen)",
-        'df["VACATURES"] = df["VACATURES"].astype("Int64")',
+        "tabel = openstaande_tabel(",
+        f"    client.dimension(dataset, {_lit(vacatures_openstaand.SBI)}),",
+        f"    client.dimension(dataset, {_lit(vacatures_openstaand.REGIO)}),",
+        f"    client.get(dataset, {_lit(vacatures_openstaand.PERIODEN)}),",
+        f'    client.data(dataset, **{{"$filter": {_lit(vacatures_cbs.LAADFILTER)}}}),',
+        ")",
+        "# Het laatste kwartaal met cijfers en het gemiddelde van de laatste vier, als aantal; leeg is geen gegevens.",
+        f"df = openstaande_vacatures(tabel, {_lit(args['provincie'])}{sectie})",
     ]
 
 

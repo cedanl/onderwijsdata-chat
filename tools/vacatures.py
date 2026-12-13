@@ -26,6 +26,7 @@ from collections import Counter
 from collections.abc import Callable
 
 import pandas as pd
+from onderwijsbronnen.cbs import vacatures_openstaand
 
 from data import arbeidsmarktregio, vacatures_cbs, vacatures_ontstaan, woonplaatsen
 
@@ -35,11 +36,10 @@ from .schemas import TOOL_GET_ONTSTANE_VACATURES, TOOL_GET_VACATURES
 
 # De vaste dataset achter elke vacaturetool: de aanroep noemt geen dataset-ID (#577).
 DATASET = {TOOL_GET_VACATURES: vacatures_cbs.DATASET, TOOL_GET_ONTSTANE_VACATURES: vacatures_ontstaan.DATASET}
-LAATSTE_KWARTAAL = "laatste kwartaal"
-GEMIDDELDE = f"gemiddelde van {vacatures_cbs.GEMIDDELD_OVER} kwartalen"
+LAATSTE_KWARTAAL = vacatures_openstaand.LAATSTE_KWARTAAL
+GEMIDDELDE = vacatures_openstaand.GEMIDDELDE
 NIVEAUS = (vacatures_ontstaan.SEGMENT, vacatures_ontstaan.KLASSE)
 _VOORLOPIG, _DEFINITIEF = "Voorlopig", "Definitief"  # zoals CBS de Periodestatus schrijft
-_VACATURE_KOLOMMEN = ["PROVINCIE", "SECTIE", "MAAT", "Perioden", "Periodestatus", "VACATURES"]
 _ONTSTAAN_KOLOMMEN = ["BEROEP", "NIVEAU", "KLASSE", "Perioden", "Periodestatus", "ONTSTANE_VACATURES"]
 _GEEN_GEGEVENS = "Een waarde null is bij CBS 'geen gegevens' (een lege cel): noem er geen getal voor, ook geen 0."
 _VOORLOPIG_TEKST = "Voorlopige cijfers kan CBS nog herzien: noem ze voorlopig."
@@ -201,32 +201,6 @@ def _sectie(stand: vacatures_cbs.Provinciestand, sectie: str) -> vacatures_cbs.S
     return None
 
 
-def _vacaturerijen(stand: vacatures_cbs.Provinciestand, secties: list[vacatures_cbs.Sectie]) -> list[dict]:
-    """Per sectie twee rijen: het laatste kwartaal en het gemiddelde, met periode, status en aantal (None: geen
-    gegevens)."""
-    rijen = []
-    for sectie in secties:
-        for maat, waarde in ((LAATSTE_KWARTAAL, sectie.laatste), (GEMIDDELDE, sectie.gemiddelde)):
-            rijen.append(
-                {
-                    "PROVINCIE": stand.provincie,
-                    "SECTIE": sectie.label,
-                    "MAAT": maat,
-                    "Perioden": vacatures_cbs.periodetekst(waarde.perioden),
-                    "Periodestatus": _periodestatus(waarde.voorlopig) if waarde.perioden else None,
-                    "VACATURES": waarde.vacatures,
-                }
-            )
-    return rijen
-
-
-def vacaturetabel(rijen: list[dict]) -> pd.DataFrame:
-    """De tabel in de store: de rijen van het resultaat, met de aantallen als geheel getal met lege cellen."""
-    tabel = pd.DataFrame(rijen, columns=_VACATURE_KOLOMMEN)
-    tabel["VACATURES"] = tabel["VACATURES"].astype("Int64")
-    return tabel
-
-
 def get_vacatures(
     provincie: str | None = None, sectie: str | None = None, gemeente: str | None = None, regio: str | None = None
 ) -> str:
@@ -259,12 +233,10 @@ def laad_vacatures(
     gevonden = _sectie(stand, sectie) if sectie else None
     if sectie and gevonden is None:
         return f"SBI-sectie '{sectie}' is onbekend. Kies een van: {[s.label for s in stand.secties]}."
-    # Het totaal staat er altijd bij, zodat een sectie een deel van iets is; zonder sectie alle secties.
+    # Het totaal staat er altijd bij, zodat een sectie een deel van iets is; zonder sectie alle secties. De rijen en de
+    # tabel komen uit dezelfde pakketfuncties als de snippet (#1682).
     hoofd = gevonden or stand.totaal
-    if gevonden is None:
-        secties = [stand.totaal, *stand.secties]
-    else:
-        secties = [stand.totaal] if gevonden is stand.totaal else [stand.totaal, gevonden]
+    secties = vacatures_openstaand.secties(stand, gevonden)
 
     args = {"provincie": stand.provincie, **({"sectie": gevonden.code} if gevonden else {})}
     key = ":".join(
@@ -276,9 +248,9 @@ def laad_vacatures(
             *([_slug(gevonden.code)] if gevonden else []),
         ]
     )
-    rijen = _vacaturerijen(stand, secties)
+    rijen = vacatures_openstaand.vacaturerijen(stand, secties)
     peil = f"{LAATSTE_KWARTAAL} {stand.laatste.titel}"
-    _bewaar(key, vacaturetabel(rijen), TOOL_GET_VACATURES, args, peil, bewaar)
+    _bewaar(key, vacatures_openstaand.vacatureframe(rijen), TOOL_GET_VACATURES, args, peil, bewaar)
     voorlopig = any(w.voorlopig for s in secties for w in (s.laatste, s.gemiddelde))
     result = {
         "bron": _bron(vacatures_cbs.DATASET, vacatures_cbs.TITEL, vacatures_cbs.STATLINE_URL, vacatures_cbs.LICENTIE),

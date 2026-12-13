@@ -2,6 +2,9 @@
 
     from onderwijsbronnen.cbs import data, dimension, met_labels, properties
 
+De rekenstappen van de vacaturetabellen (83599NED, #1682) staan hier ook, voor de app en de snippet:
+`openstaande_tabel` en `openstaande_vacatures` (`vacatures_openstaand`).
+
 `data` is de functie, en de catalogusbestanden staan bewust onder een andere naam (`catalogusdata/`): een map `data/`
 zou na de eerste catalogusaanroep het attribuut `cbs.data` overschrijven en `from onderwijsbronnen.cbs import data`
 zou dan de module geven (#1104; tests/test_cbs_data_naam.py).
@@ -11,6 +14,7 @@ from .._kern import broncontract, sleutels
 from .._kern.versie import VERSIE as __version__
 from .client import data, dimension, properties, definitions
 from .labels import met_labels
+from .vacatures_openstaand import openstaande_tabel, openstaande_vacatures
 from .contract import catalog_records, get_dataset, catalog_manifest, scope_review
 from .validatie import validate_selection, resolve_dimensiewaarde, prepare_query
 
@@ -75,4 +79,5 @@ def metadata(record: dict) -> dict:
 
 __all__ = ["data", "dimension", "properties", "definitions", "met_labels", "catalog", "catalog_records", "get_dataset",
            "catalog_manifest", "scope_review", "validate_selection", "resolve_dimensiewaarde",
-           "prepare_query", "BRON", "catalogusrecords", "laad", "metadata", "__version__"]
+           "prepare_query", "BRON", "catalogusrecords", "laad", "metadata", "__version__", "openstaande_tabel",
+           "openstaande_vacatures"]
