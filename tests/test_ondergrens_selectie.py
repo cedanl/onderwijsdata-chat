@@ -17,8 +17,8 @@ from unittest.mock import patch
 import pandas as pd
 import pytest
 
-import data.dashboard as dashboard
 from agent.telling import telling_blok
+from data.dashboards import register
 from tools import duo, exportnoten, ondergrens, store
 from tools.csv_export import naar_csv
 from tools.maten import get_maat
@@ -52,9 +52,7 @@ _BESTAND = pd.DataFrame(
 
 
 def _bronnen(profiel: dict):
-    for functie in vars(dashboard).values():
-        if hasattr(functie, "cache_clear"):
-            functie.cache_clear()
+    register.wis_caches()
     return (
         patch("onderwijsbronnen.duo.load", side_effect=lambda *_a, **_k: _BESTAND.copy()),
         patch("tools.maten.instellingen.instellingsprofiel", return_value=profiel),

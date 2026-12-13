@@ -1,7 +1,7 @@
 """De tool get_rendement_mbo: diploma's na 3 jaar per eerstejaars van een mbo-instelling, zoals op Mijn instelling.
 
 Offline, op de bevroren DUO-fixtures van tests/test_dashboard_rendement.py (fixtures `duo_fixtures` en
-`arbeidsmarkt_fixtures`). De tool rekent niets: haar getallen zijn die van `data.dashboard.load_dashboard_rendement`
+`arbeidsmarkt_fixtures`). De tool rekent niets: haar getallen zijn die van `data.dashboards.rendement.load_dashboard_rendement`
 voor dezelfde instelling. Daar zijn ze met pandas nagerekend (Curio: 0,9054 en 0,9042).
 """
 
@@ -12,10 +12,10 @@ from pathlib import Path
 import pytest
 from onderwijsbronnen import duo
 
-import data.dashboard as dashboard
 import tools
 from agent import plankaart
 from agent.bronvermelding import bronlinks_van, bronnen_van
+from data.dashboards import lading, rendement
 from tools import fouten, rendement_mbo
 from tools.rendement_mbo import get_rendement_mbo
 from tools.schemas import TOOL_GET_MBO_INDICATOREN, TOOL_GET_RENDEMENT_MBO, TOOL_SCHEMAS
@@ -43,12 +43,12 @@ def _jaren(reeks: dict) -> dict:
 
 def test_de_getallen_zijn_die_van_de_dashboardlader():
     uit = _json(get_rendement_mbo(_CURIO))
-    lader = dashboard.load_dashboard_rendement(_CURIO)
+    lader = rendement.load_dashboard_rendement(_CURIO)
 
     assert uit["gevonden"] is True and uit["type"] == "mbo"
     assert _jaren(uit["rendement_per_jaar"]) == lader["rendement_per_jaar"] == {2021: 0.9054, 2022: 0.9042}
     assert _jaren(uit["weggelaten"]) == lader["weggelaten"]
-    assert uit["definitie"] == lader["definitie"] == dashboard._RENDEMENT_MBO
+    assert uit["definitie"] == lader["definitie"] == rendement._RENDEMENT_MBO
     for veld in ("naam", "termijn", "definitie", "niet_meegeteld", "wel_meegeteld"):
         assert uit["definitie"][veld], veld
     assert uit["laatste_jaar"] == lader["laatste_jaar"]
@@ -59,7 +59,7 @@ def test_de_getallen_zijn_die_van_de_dashboardlader():
 
 def test_herkomst_het_bronblok_en_de_perioden_van_de_lader():
     uit = _json(get_rendement_mbo(_CURIO))
-    lader = dashboard.load_dashboard_rendement(_CURIO)
+    lader = rendement.load_dashboard_rendement(_CURIO)
 
     assert uit["perioden"] == lader["perioden"]
     assert [b["dataset"] for b in uit["bronnen"]] == [b["dataset"] for b in lader["bronnen"]]
@@ -71,7 +71,7 @@ def test_herkomst_het_bronblok_en_de_perioden_van_de_lader():
 def test_geen_peertabel_alleen_het_regiogemiddelde():
     uit = _json(get_rendement_mbo(_CURIO))
 
-    assert dashboard.load_dashboard_rendement(_CURIO)["peers_rendement"]  # de lader heeft ze wel
+    assert rendement.load_dashboard_rendement(_CURIO)["peers_rendement"]  # de lader heeft ze wel
     for veld in ("peers_rendement", "peers_weggelaten", "pseudo_cohorten"):
         assert veld not in uit, veld
     assert uit["benchmark_rendement"] and uit["benchmark_label"]
@@ -89,7 +89,7 @@ def test_een_cohort_zonder_verhouding_staat_er_met_zijn_reden():
     uit = _json(get_rendement_mbo(_TER_AA))
 
     assert uit["rendement_per_jaar"] == {}
-    assert _jaren(uit["weggelaten"]) == {2021: dashboard._GEEN_EERSTEJAARS, 2022: dashboard._GEEN_EERSTEJAARS}
+    assert _jaren(uit["weggelaten"]) == {2021: rendement._GEEN_EERSTEJAARS, 2022: rendement._GEEN_EERSTEJAARS}
 
 
 # ─── geen getallen ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -100,7 +100,7 @@ def test_hbo_en_wo_krijgen_alleen_de_reden(naam):
     uit = _json(get_rendement_mbo(naam))
 
     assert uit["gevonden"] is True and uit["type"] == "ho"
-    assert uit["geen_rendement"] == dashboard._GEEN_RENDEMENT_HO
+    assert uit["geen_rendement"] == rendement._GEEN_RENDEMENT_HO
     for veld in ("rendement_per_jaar", "benchmark_rendement", "definitie", "bronnen", "bron"):
         assert veld not in uit, veld
     assert bronnen_van([(TOOL_GET_RENDEMENT_MBO, json.dumps(uit))]) == []
@@ -115,7 +115,7 @@ def test_een_onbekende_instelling_is_niet_gevonden():
 
 
 def test_zonder_naam_geen_lading(monkeypatch):
-    monkeypatch.setattr(dashboard, "load_cohortrendement", lambda naam: pytest.fail("geen lading zonder naam"))
+    monkeypatch.setattr(rendement, "load_cohortrendement", lambda naam: pytest.fail("geen lading zonder naam"))
 
     assert "Geef de mbo-instelling" in get_rendement_mbo("  ")
 
@@ -129,15 +129,15 @@ def test_een_duo_storing_is_een_foutmelding_zonder_getal(monkeypatch):
     uit = get_rendement_mbo(_CURIO)
 
     assert fouten.code(uit) == fouten.Fout.BRON_ONBEREIKBAAR
-    assert dashboard.BRON_NIET_BESCHIKBAAR in uit and fouten.NIET_BEREIKBAAR in uit
+    assert lading.BRON_NIET_BESCHIKBAAR in uit and fouten.NIET_BEREIKBAAR in uit
     assert not re.search(r"\d", uit), uit
 
 
 def test_de_storing_komt_ook_via_dispatch_als_foutmelding(monkeypatch):
     def storing(instelling):
-        raise dashboard.BronNietBeschikbaar
+        raise lading.BronNietBeschikbaar
 
-    monkeypatch.setattr(dashboard, "load_cohortrendement", storing)
+    monkeypatch.setattr(rendement, "load_cohortrendement", storing)
 
     uit, figuur = tools.dispatch(TOOL_GET_RENDEMENT_MBO, {"instelling": _CURIO})
 
@@ -193,14 +193,14 @@ def test_de_bronregel_onder_het_antwoord_noemt_duo_en_de_bestanden():
 
 
 def test_de_bronregel_noemt_de_versie_van_elk_bestand(monkeypatch):
-    geladen = dashboard.load_dashboard_rendement(_CURIO)
+    geladen = rendement.load_dashboard_rendement(_CURIO)
     versies = {
         "mbo-studenten-per-instelling": "versie van 01-04-2026",
         "gediplomeerde-mbo-studenten": "versie van 02-04-2026",
         "instromende-mbo-studenten": "versie van 03-04-2026",
     }
     bronnen = [{**b, "peilmoment": versies[b["dataset"]]} for b in geladen["bronnen"]]
-    monkeypatch.setattr(dashboard, "load_cohortrendement", lambda naam: {**geladen, "bronnen": bronnen})
+    monkeypatch.setattr(rendement, "load_cohortrendement", lambda naam: {**geladen, "bronnen": bronnen})
 
     (regel,) = bronnen_van([(TOOL_GET_RENDEMENT_MBO, get_rendement_mbo(_CURIO))])
 
@@ -221,7 +221,7 @@ def test_de_bronregel_noemt_de_peildatum_van_de_gediplomeerden_en_de_versie_van_
         return df
 
     monkeypatch.setattr(duo, "load", met_versie)
-    geladen = dashboard.load_cohortrendement(_CURIO)
+    geladen = rendement.load_cohortrendement(_CURIO)
     jaren = [int(k[-4:]) for k in fixtures("gediplomeerde-mbo-studenten", 0).columns if re.fullmatch(r"DIPMAN\d{4}", k)]
 
     regel = rendement_mbo.bronregel(geladen["bronnen"])

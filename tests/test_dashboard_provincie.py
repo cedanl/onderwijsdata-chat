@@ -8,13 +8,13 @@ zegt de payload welke van de twee het is (`provincie_herkomst`), zodat de pagina
 import pandas as pd
 import pytest
 
-import data.dashboard as dashboard
+from data.dashboards import arbeidsmarktmatch, benchmark, lading, regio
 
 pytestmark = pytest.mark.usefixtures("duo_fixtures", "arbeidsmarkt_fixtures")
 
 _HU = "Hogeschool Utrecht"
 _MONDRIAAN = "ROC Mondriaan"
-_LADERS = [dashboard.load_dashboard_regio, dashboard.load_dashboard_arbeidsmarktmatch]
+_LADERS = [regio.load_dashboard_regio, arbeidsmarktmatch.load_dashboard_arbeidsmarktmatch]
 
 
 @pytest.mark.parametrize("lader", _LADERS)
@@ -29,7 +29,7 @@ def test_met_adres_komt_de_provincie_uit_het_adres_van_de_hoofdvestiging(lader, 
 @pytest.mark.parametrize("lader", _LADERS)
 @pytest.mark.parametrize("instelling", [_HU, _MONDRIAAN])
 def test_zonder_adres_zegt_de_payload_dat_de_provincie_uit_de_inschrijvingen_komt(monkeypatch, lader, instelling):
-    monkeypatch.setattr(dashboard, "get_adres_lookup", lambda: {})
+    monkeypatch.setattr(lading, "get_adres_lookup", lambda: {})
 
     result = lader(instelling)
 
@@ -38,12 +38,15 @@ def test_zonder_adres_zegt_de_payload_dat_de_provincie_uit_de_inschrijvingen_kom
 
 
 def test_zonder_adres_en_zonder_provincie_in_het_bestand_is_er_geen_herkomst(monkeypatch):
-    monkeypatch.setattr(dashboard, "get_adres_lookup", lambda: {})
+    monkeypatch.setattr(lading, "get_adres_lookup", lambda: {})
 
-    assert dashboard._provincie(None, "00XX", pd.Series([None, None])) == (None, None)
+    assert benchmark.provincie_en_herkomst(None, "00XX", pd.Series([None, None])) == (None, None)
 
 
 def test_een_adres_gaat_voor_de_meest_voorkomende_provincie(monkeypatch):
-    monkeypatch.setattr(dashboard, "get_adres_lookup", lambda: {"00XX": {"provincie": "Utrecht"}})
+    monkeypatch.setattr(lading, "get_adres_lookup", lambda: {"00XX": {"provincie": "Utrecht"}})
 
-    assert dashboard._provincie(None, "00XX", pd.Series(["Gelderland", "Gelderland"])) == ("Utrecht", "adres")
+    assert benchmark.provincie_en_herkomst(None, "00XX", pd.Series(["Gelderland", "Gelderland"])) == (
+        "Utrecht",
+        "adres",
+    )

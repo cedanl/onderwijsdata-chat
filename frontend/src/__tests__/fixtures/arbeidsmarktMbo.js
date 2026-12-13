@@ -1,5 +1,5 @@
 // Een mbo-lading van /api/dashboard/arbeidsmarktmatch (#1541), naast de hbo-lading van Hogeschool Utrecht in
-// dashboards.json. `roa_per_sector` is de echte uitkomst van data/dashboard.py (_roa_per_sector) voor ROC van Twente
+// dashboards.json. `roa_per_sector` is de echte uitkomst van data/dashboards/roa.py (roa_per_sector) voor ROC van Twente
 // (arbeidsmarktregio Twente) op ROA AIS tot 2030, editie 2026, versie v20260901; de gediplomeerden en vacatures zijn
 // verzonnen, met de mbo-hoofdgroepen van de koppeltabel (data/sbi_onderwijssector.csv).
 export const ARBEIDSMARKT_MBO = {

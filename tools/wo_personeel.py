@@ -17,8 +17,10 @@ Wat hier in code staat en niet bij het model (ADR-001, epic #191):
   of een vaste zin, nooit een stil afwijkend getal;
 - de vaste voorbehouden (peildatum, fte is geen personen, wat niet meetelt) komen altijd mee.
 
-De rekenstappen staan in `reken` (pandas); de snippet (tools/snippet.py) herhaalt ze op `unl.load`, en een
-equivalentietest bewaakt dat de twee hetzelfde geven.
+De rekenstappen (de sommen per jaar en per groep, de aandelen, de afronding en de breuken in de reeks) staan in
+`onderwijsbronnen.unl` (`personeel_per_jaar`, `reeks_vanaf`; #1682): `reken` kiest de records van de keuze en roept die
+functie aan, en de snippet (tools/snippet.py) roept dezelfde functie aan op `unl.load`. Een pariteitstest bewaakt dat de
+twee hetzelfde geven (tests/test_snippet_pariteit.py).
 """
 
 from __future__ import annotations
@@ -42,7 +44,7 @@ BRONTITEL = "WOPI-personeelsbestand"
 # Het ID in het bron:id-contract (#936); de tabel achter een uitkomst staat onder dit ID in de store (#956).
 DATASET = "unl:wopi"
 
-UITSPLITSINGEN = ("geen", "wp_obp", "functie", "vast_tijdelijk", "geslacht", "leeftijd")
+UITSPLITSINGEN = unl.UITSPLITSINGEN
 EENHEDEN = ("fte", "personen")
 # Welke uitsplitsing bij welke eenheid kan: fte komt uit Tabel 1 (functie × universiteit), personen uit Tabel 9
 # (leeftijd × universiteit). Personen per functie per instelling bestaan niet in het bestand.
@@ -54,11 +56,12 @@ _TABEL = {"fte": "functie", "personen": "personen"}
 # Zonder gekozen uitsplitsing: bij fte wetenschappelijk personeel en OBP naast het totaal (#965), bij personen het
 # totaal (personen per functie bestaan niet).
 STANDAARD = {"fte": "wp_obp", "personen": "geen"}
-# De kolom waarop een uitsplitsing groepeert; wp_obp is een afgeleide kolom (zie `reken`).
-KOLOM = {"functie": "functie", "vast_tijdelijk": "aanstelling", "leeftijd": "leeftijd"}
+# De kolom waarop een uitsplitsing groepeert; wp_obp is een afgeleide kolom (unl.personeel_per_jaar).
+KOLOM = unl.KOLOM
 
-GEZO_VANAF = 2006  # vóór 2006 gingen de medische faculteiten over naar de umc's: "incl" is daar niet vergelijkbaar
-AANSTELLING_VANAF = 2003  # vast/tijdelijk bestaat vanaf 2003; daarvoor staat er "n.b."
+# Vóór 2006 gingen de medische faculteiten over naar de umc's: "incl" is daar niet vergelijkbaar.
+GEZO_VANAF = unl.GEZO_VANAF
+AANSTELLING_VANAF = unl.AANSTELLING_VANAF  # vast/tijdelijk bestaat vanaf 2003; daarvoor staat er "n.b."
 DOCENT_ONDERZOEKER_VANAF = 2005  # OWPOW (docent) en OWPOZ (onderzoeker) bestaan vanaf 2005 (UFO)
 
 LANDELIJK = ("", "landelijk", "nederland", "alle universiteiten", "wo", "universiteiten")
@@ -229,37 +232,21 @@ def _wopi() -> unl.Wopi:
 # --- rekenen ---------------------------------------------------------------------------------------------------
 
 
+def _records(df: pd.DataFrame, keuze: Keuze) -> pd.DataFrame:
+    """De records van de keuze: de gekozen jaren, en de instelling (of alle)."""
+    df = df[df["jaar"].isin(keuze.jaren)]
+    return df[df["brin"] == keuze.brin] if keuze.brin else df
+
+
 def reken(totaal: pd.DataFrame, vrouwen: pd.DataFrame | None, keuze: Keuze) -> pd.DataFrame:
     """De cijfers per jaar: een som over de records van de instelling (of alle), per groep van de uitsplitsing.
 
-    `totaal` en `vrouwen` zijn tidy records van `unl` (één tabel, één GEZO-variant). De kolom `totaal` is altijd de som
-    over de records zelf, nooit over de groepen of over een rij "Totaal".
+    `totaal` en `vrouwen` zijn tidy records van `unl` (één tabel, één GEZO-variant). Het rekenen doet
+    `unl.personeel_per_jaar`, dezelfde functie als de snippet (#1682): de kolom `totaal` is altijd de som over de records
+    zelf, nooit over de groepen of over een rij "Totaal".
     """
-    maat = keuze.maat
-    df = totaal[totaal["jaar"].isin(keuze.jaren)]
-    if keuze.brin:
-        df = df[df["brin"] == keuze.brin]
-    uit = df.groupby("jaar")[maat].sum().rename("totaal").to_frame()
-    if keuze.uitsplitsing == "wp_obp":
-        groep = df["functie"].eq("OBP").map({True: "obp", False: "wetenschappelijk_personeel"})
-        uit = uit.join(df.groupby(["jaar", groep])[maat].sum().unstack(fill_value=0))
-    elif keuze.uitsplitsing in KOLOM:
-        uit = uit.join(df.groupby(["jaar", KOLOM[keuze.uitsplitsing]])[maat].sum().unstack(fill_value=0))
-    elif keuze.uitsplitsing == "geslacht" and vrouwen is not None:
-        dv = vrouwen[vrouwen["jaar"].isin(keuze.jaren)]
-        if keuze.brin:
-            dv = dv[dv["brin"] == keuze.brin]
-        uit["vrouwen"] = dv.groupby("jaar")[maat].sum()
-        uit["vrouwen"] = uit["vrouwen"].fillna(0)
-        uit["aandeel_vrouwen_procent"] = (100 * uit["vrouwen"] / uit["totaal"]).round(1)
-    uit = uit.fillna(0).reset_index()
-    waarden = [k for k in uit.columns if k not in ("jaar", "aandeel_vrouwen_procent")]
-    uit[waarden] = uit[waarden].round(2) if maat == "fte" else uit[waarden].astype(int)
-    if keuze.uitsplitsing == "vast_tijdelijk":
-        # Over vast plus tijdelijk, zonder de restpost 'onbekend'; zonder bekende aanstelling leeg (NaN), geen 0.
-        bekend = uit.get("vast", 0) + uit.get("tijdelijk", 0)
-        uit["aandeel_tijdelijk_procent"] = (100 * uit.get("tijdelijk", 0) / bekend).round(1)
-    return uit
+    dv = _records(vrouwen, keuze) if vrouwen is not None and keuze.uitsplitsing == "geslacht" else None
+    return unl.personeel_per_jaar(_records(totaal, keuze), keuze.maat, keuze.uitsplitsing, vrouwen=dv)
 
 
 # --- de instelling ---------------------------------------------------------------------------------------------
@@ -326,11 +313,8 @@ def _beschikbaar(wopi: unl.Wopi, tabel: str, gezo: str) -> list[int]:
 
 def _jaren(jaar, reeks: bool, uitsplitsing: str, gezo: str, beschikbaar: list[int]) -> tuple[int, ...] | str:
     """De jaren van de aanroep, met de breuken in de reeks als weigering of als kortere reeks."""
-    vanaf = beschikbaar[0]
-    if gezo == "incl":
-        vanaf = max(vanaf, GEZO_VANAF)
-    if uitsplitsing == "vast_tijdelijk":
-        vanaf = max(vanaf, AANSTELLING_VANAF)
+    grens = unl.reeks_vanaf(gezo, uitsplitsing)
+    vanaf = beschikbaar[0] if grens is None else max(beschikbaar[0], grens)
     if reeks:
         return tuple(j for j in beschikbaar if j >= vanaf)
     if jaar in (None, ""):

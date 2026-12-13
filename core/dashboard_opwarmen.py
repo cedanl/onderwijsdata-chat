@@ -24,22 +24,15 @@ import time
 from collections.abc import AsyncGenerator, Callable
 
 from core.logging_util import foutkenmerk
-from data.dashboard import (
-    load_dashboard_arbeidsmarktmatch,
-    load_dashboard_nationaal,
-    load_dashboard_regio,
-    load_dashboard_rendement,
-)
-from data.dashboard_financien import load_dashboard_financien
-from data.dashboard_opleidingen import load_dashboard_opleidingen
-from data.dashboard_personeel import load_dashboard_personeel
+from data.dashboards import register as dashboardregister
 from data.instellingen import get_all as get_all_instellingen
-from tools import beschikbaarheid
 
 logger = logging.getLogger(__name__)
 
 # Per soort één instelling, in deze volgorde.
 SOORTEN = ("hbo", "wo", "mbo")
+# De drie traagste dashboards eerst; de rest in de volgorde van data/dashboards/register.py.
+TRAAGSTE = ("regio", "rendement", "financien")
 
 
 def kies_instellingen(register: list[dict]) -> list[str]:
@@ -55,18 +48,12 @@ def kies_instellingen(register: list[dict]) -> list[str]:
 
 
 def _eindpunten() -> list[tuple[str, Callable[[str], dict]]]:
-    """De eindpunten die hier bestaan, de drie traagste eerst. Bij het aanroepen opgezocht, zodat de regels van
-    beschikbaarheid gelden zoals ze nu staan."""
-    alle: list[tuple[str, Callable[[str], dict], Callable[[], bool] | None]] = [
-        ("regio", load_dashboard_regio, None),
-        ("rendement", load_dashboard_rendement, None),
-        ("financien", load_dashboard_financien, beschikbaarheid.financien),
-        ("nationaal", load_dashboard_nationaal, None),
-        ("arbeidsmarktmatch", load_dashboard_arbeidsmarktmatch, None),
-        ("personeel", load_dashboard_personeel, beschikbaarheid.wo_personeel),
-        ("opleidingen", load_dashboard_opleidingen, beschikbaarheid.studiekeuze),
-    ]
-    return [(naam, lader) for naam, lader, bron_aan in alle if bron_aan is None or bron_aan()]
+    """De eindpunten die hier bestaan (data/dashboards/register.py), de drie traagste eerst. Bij het aanroepen
+    opgezocht, zodat de regels van beschikbaarheid gelden zoals ze nu staan."""
+    volgorde = sorted(
+        dashboardregister.DASHBOARDS, key=lambda d: TRAAGSTE.index(d.naam) if d.naam in TRAAGSTE else len(TRAAGSTE)
+    )
+    return [(d.naam, d.lader) for d in volgorde if d.aan()]
 
 
 def _mislukt(eindpunt: str, e: Exception) -> None:

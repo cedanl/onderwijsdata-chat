@@ -11,7 +11,7 @@
   },
   "limiet": {
     "type": "error",
-    "message": "❌ Te veel verzoeken tegelijk. Wacht even en probeer het opnieuw.",
+    "message": "❌ De AI-dienst is even druk. Wacht even en probeer het opnieuw.",
     "modelafhankelijk": true
   },
   "api-onbereikbaar": {

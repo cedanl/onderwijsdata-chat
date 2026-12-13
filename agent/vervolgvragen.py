@@ -26,7 +26,9 @@ de dataset laadt (alle vragen samen kosten zo'n vijftien seconden).
 Sinds #615 komen de eerste twee knoppen uit de vraag zelf: dezelfde maat als in het antwoord, met de selectie
 die het antwoord citeert, voor een ander schooljaar en als ontwikkeling over de jaren. De derde komt uit de
 voorbeeldvragen van de dataset (andere snede). Beide in code: de maat en de selectie staan in de citaties
-(agent/citaties.py), de schooljaren in de store; er komt geen model aan te pas (#191).
+(agent/citaties.py), de schooljaren in de store; er komt geen model aan te pas (#191). Welke jaren het antwoord al
+noemt, komt uit alle citaties van die maat en bron, ook zonder vastgestelde herkomst, en uit de tabellen in de
+antwoordtekst (#1630): een reeks die er al staat, krijgt geen knop naar een van haar jaren of naar haar ontwikkeling.
 
 Sinds #1351 volgen de knoppen de afbakening van het antwoord (agent/gespreksafbakening.py). Een kandidaat valt af als
 ze ander onderwijs noemt dan het antwoord (hbo, wo, mbo, ho; "uit het mbo" is de vooropleiding, geen onderwijs), een
@@ -58,6 +60,7 @@ from tools.verklaring_markers import vraagt_verklaring
 from . import dimensielabels, gespreksafbakening
 from .citaties import citaties
 from .gespreksafbakening import Gespreksafbakening
+from .mdtabel import tabellen
 from .selectie import SCHEIDING, laadkey, stapkeys
 from .telprofielen.afbakening import _DOMEIN
 
@@ -209,23 +212,46 @@ def _onderwerp(maat: str, delen: list[str], eenheid: str | None) -> tuple[str, b
     return kern, (eenheid or "").casefold() in {"aantal", "aantallen"}
 
 
-def kandidaten_uit_context(cites: list[dict], meta_van) -> list[str]:
+# Een cel die alleen een schooljaar is: "2019/20", "2025/'26", "2021/2022", "2021", met een markering erachter
+# ("2025/26*", "2025/26 (voorlopig)"). Een los jaar zonder schuine streep telt in een datacel alleen in de eerste kolom
+# of onder een kop met een tijddimensie: een telling als 2021 in een waardekolom is geen jaar.
+_JAARCEL = re.compile(r"(20\d{2})(/'?\d{2,4})?\s*\**\s*(?:\([^)]*\))?")
+_TIJDKOP = re.compile(r"jaar|period|peil", re.IGNORECASE)
+
+
+def _celjaar(cel: str, los_mag: bool) -> int | None:
+    m = _JAARCEL.fullmatch(cel.strip())
+    return int(m.group(1)) if m and (m.group(2) or los_mag) else None
+
+
+def tabeljaren(tekst: str) -> set[int]:
+    """De schooljaren die de tabellen in de antwoordtekst noemen, als kop of als label van een rij (#1630).
+
+    Een tabelcel heeft vaak geen vastgestelde herkomst (agent/citaties.py: dan geen maat en geen selectie), maar haar
+    jaar staat er wel: in de kop ("| Geslacht | 2023/24 | 2024/25 |") of als label van de rij ("| 2019/20 | 30.100 |")."""
+    jaren: set[int] = set()
+    for tabel in tabellen(tekst.split("\n")):
+        jaren |= {j for cel in tabel.kop if (j := _celjaar(cel, los_mag=True))}
+        tijdkolommen = {k for k, kop in enumerate(tabel.kop) if _TIJDKOP.search(kop)}
+        for rij in tabel.rijen:
+            jaren |= {j for k, cel in enumerate(rij) if (j := _celjaar(cel, los_mag=k == 0 or k in tijdkolommen))}
+    return jaren
+
+
+def kandidaten_uit_context(cites: list[dict], meta_van, tekst: str = "") -> list[str]:
     """Vervolgvragen uit de vraag zelf (#615): de eerste geciteerde maat met een leesbare titel en een bron met
     schooljaren. Eerst het nieuwste schooljaar dat het antwoord niet noemt, dan de ontwikkeling over de jaren.
 
     `meta_van(data_key)` geeft de KeyMeta van de bron (store.meta op de laadkey); de kolomtitels daarin maken
     van MboStudenten_1 "Mbo studenten". Zonder titel uit de bron (DUO, RIO) of zonder schooljaren: geen
     contextvragen, dan komen alle knoppen uit de dataset zoals voorheen. Genoemd zijn de jaren uit alle citaties
-    van die maat en bron, niet alleen uit de eerste (#1081).
+    van die maat en bron, niet alleen uit de eerste (#1081), ook zonder vastgestelde herkomst, en de jaren die een
+    tabel in de antwoordtekst `tekst` noemt (`tabeljaren`, #1630): een tabelcel zonder vastgestelde herkomst heeft
+    geen maat of selectie, maar wat er staat, staat er. De eerste maat zelf komt alleen uit een vastgestelde citatie.
     """
     eerste: tuple[dict, tuple[int, ...], str] | None = None
-    genoemd: set[int] = set()
     for c in cites:
         if not (c.get("vastgesteld") and c.get("maat") and c.get("data_key")):
-            continue
-        if eerste:
-            if (c["maat"], c["data_key"]) == (eerste[0]["maat"], eerste[0]["data_key"]):
-                genoemd |= _selectiedelen(c.get("selectie") or "")[0]
             continue
         meta = meta_van(c["data_key"])
         jaren = tuple(meta.schooljaren or ()) if meta else ()
@@ -233,10 +259,15 @@ def kandidaten_uit_context(cites: list[dict], meta_van) -> list[str]:
         maat = (meta.kolomtitels or {}).get(c["maat"]) if meta else None
         if len(jaren) >= 2 and maat:
             eerste = (c, jaren, maat)
-            genoemd |= _selectiedelen(c.get("selectie") or "")[0]
+            break
     if not eerste:
         return []
     c, jaren, maat = eerste
+    zelfde = (c["maat"], c["data_key"])
+    genoemd = tabeljaren(tekst) if tekst else set()
+    for ander in cites:
+        if (ander.get("maat"), ander.get("data_key")) == zelfde:
+            genoemd |= _selectiedelen(ander.get("selectie") or "")[0]
     onderwerp, aantal = _onderwerp(maat, _selectiedelen(c.get("selectie") or "")[1], c.get("eenheid"))
     vragen: list[str] = []
     if nieuw := [j for j in jaren if j not in genoemd]:
@@ -256,7 +287,7 @@ def uit_vraagcontext(steps: list[tuple[str, str]], tekst: str) -> list[str]:
     """De contextvragen bij een antwoordtekst: uit zijn citaties en de store (#615)."""
     if not tekst:
         return []
-    return kandidaten_uit_context(citaties(tekst, steps), lambda key: store.meta(laadkey(key)))
+    return kandidaten_uit_context(citaties(tekst, steps), lambda key: store.meta(laadkey(key)), tekst)
 
 
 # --- binnen de afbakening van het antwoord (#1351) ---

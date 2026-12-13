@@ -1,0 +1,229 @@
+{
+ "'alle_instellingen'": [
+  {
+   "'ingeschrevenen'": 41949,
+   "'naam'": "Hogeschool van Amsterdam",
+   "'type'": "hbo"
+  },
+  {
+   "'ingeschrevenen'": 35064,
+   "'naam'": "Hogeschool Utrecht",
+   "'type'": "hbo"
+  },
+  {
+   "'ingeschrevenen'": 23729,
+   "'naam'": "De Haagse Hogeschool",
+   "'type'": "hbo"
+  },
+  {
+   "'ingeschrevenen'": 4122,
+   "'naam'": "Hogeschool voor de Kunsten Utrecht",
+   "'type'": "hbo"
+  },
+  {
+   "'ingeschrevenen'": 966,
+   "'naam'": "Codarts, Hogeschool voor de Kunsten",
+   "'type'": "hbo"
+  }
+ ],
+ "'bronnen'": [
+  {
+   "'bestanden'": [
+    {
+     "'last_modified'": "2026-04-08T03:04:43.123456",
+     "'resource'": 2,
+     "'resource_id'": "p01hoinges-r2"
+    },
+    {
+     "'last_modified'": "2026-04-08T03:04:43.123456",
+     "'resource'": 0,
+     "'resource_id'": "p01hoinges-r0"
+    },
+    {
+     "'last_modified'": "2026-04-08T03:04:43.123456",
+     "'resource'": 4,
+     "'resource_id'": "p01hoinges-r4"
+    },
+    {
+     "'last_modified'": "2026-04-08T03:04:43.123456",
+     "'resource'": 1,
+     "'resource_id'": "p01hoinges-r1"
+    },
+    {
+     "'last_modified'": "2026-04-08T03:04:43.123456",
+     "'resource'": 5,
+     "'resource_id'": "p01hoinges-r5"
+    }
+   ],
+   "'bron'": "DUO",
+   "'dataset'": "p01hoinges",
+   "'editie'": null,
+   "'last_modified'": "2026-04-08T03:04:43.123456",
+   "'opgehaald_op'": "2026-11-05T09:30:00+00:00",
+   "'peildatum'": "1 oktober",
+   "'peilmoment'": "versie van 08-04-2026",
+   "'titel'": "Ingeschrevenen hoger onderwijs in het domein hoger onderwijs",
+   "'url'": "https://onderwijsdata.duo.nl/datasets/p01hoinges",
+   "'voorlopig'": false,
+   "'voorlopig_jaren'": []
+  }
+ ],
+ "'eigen_positie'": {
+  "'ECONOMIE'": 2,
+  "'GEDRAG_EN_MAATSCHAPPIJ'": 3,
+  "'GEZONDHEIDSZORG'": 1,
+  "'ONDERWIJS'": 1,
+  "'SECTOROVERSTIJGEND'": 1,
+  "'TAAL_EN_CULTUUR'": 3,
+  "'TECHNIEK'": 2
+ },
+ "'eigen_sectoren'": {
+  "'ECONOMIE'": {
+   "2021": 12689,
+   "2022": 12564,
+   "2023": 12458,
+   "2024": 12389,
+   "2025": 11932
+  },
+  "'GEDRAG_EN_MAATSCHAPPIJ'": {
+   "2021": 3065,
+   "2022": 3085,
+   "2023": 2959,
+   "2024": 2826,
+   "2025": 2772
+  },
+  "'GEZONDHEIDSZORG'": {
+   "2021": 7699,
+   "2022": 7575,
+   "2023": 7359,
+   "2024": 7260,
+   "2025": 7331
+  },
+  "'ONDERWIJS'": {
+   "2021": 5813,
+   "2022": 5747,
+   "2023": 5681,
+   "2024": 5617,
+   "2025": 5400
+  },
+  "'SECTOROVERSTIJGEND'": {
+   "2021": 83,
+   "2022": 169,
+   "2023": 265,
+   "2024": 318,
+   "2025": 430
+  },
+  "'TAAL_EN_CULTUUR'": {
+   "2022": 96,
+   "2023": 199,
+   "2024": 204,
+   "2025": 171
+  },
+  "'TECHNIEK'": {
+   "2021": 7495,
+   "2022": 7380,
+   "2023": 7285,
+   "2024": 7183,
+   "2025": 7028
+  }
+ },
+ "'gevonden'": true,
+ "'instelling'": "Hogeschool Utrecht",
+ "'laatste_jaar'": 2025,
+ "'landelijk'": {
+  "'chat_dataset'": "85423NED",
+  "'chat_maat'": "deelnemers_ho_landelijk",
+  "'chat_naam'": "de CBS-cijfers over het hoger onderwijs",
+  "'dataset'": "p01hoinges",
+  "'definitie'": "de som van de DUO-aantallen ingeschrevenen per instelling over alle hogescholen; onderdrukte cellen tellen niet mee, dus een totaal kan een ondergrens zijn",
+  "'maat'": "duo_som_per_instelling",
+  "'naam'": "de DUO-aantallen ingeschrevenen per instelling",
+  "'verschil_met_chat'": "De chat geeft het landelijke aantal uit de CBS-cijfers over het hoger onderwijs. Dat is een andere telling, dus het getal in de chat kan van deze som afwijken."
+ },
+ "'onderdrukt'": {
+  "'eigen_sectoren'": {
+   "'ONDERWIJS'": {
+    "2021": 1,
+    "2022": 1
+   }
+  },
+  "'sectoren_landelijk'": {
+   "'ONDERWIJS'": {
+    "2021": 2,
+    "2022": 2
+   }
+  }
+ },
+ "'perioden'": {
+  "'cohorten'": "schooljaar",
+  "'eerstejaars'": "schooljaar",
+  "'gediplomeerden'": "diplomajaar",
+  "'ingeschrevenen'": "schooljaar"
+ },
+ "'populatie'": {
+  "'n'": 5,
+  "'soort'": "hbo"
+ },
+ "'positie_populatie'": {
+  "'ECONOMIE'": 4,
+  "'GEDRAG_EN_MAATSCHAPPIJ'": 3,
+  "'GEZONDHEIDSZORG'": 3,
+  "'ONDERWIJS'": 5,
+  "'SECTOROVERSTIJGEND'": 4,
+  "'TAAL_EN_CULTUUR'": 3,
+  "'TECHNIEK'": 4
+ },
+ "'positie_weggelaten'": [],
+ "'sectoren_landelijk'": {
+  "'ECONOMIE'": {
+   "2021": 44893,
+   "2022": 43478,
+   "2023": 41357,
+   "2024": 40741,
+   "2025": 39379
+  },
+  "'GEDRAG_EN_MAATSCHAPPIJ'": {
+   "2021": 11929,
+   "2022": 11937,
+   "2023": 11596,
+   "2024": 11560,
+   "2025": 11790
+  },
+  "'GEZONDHEIDSZORG'": {
+   "2021": 15002,
+   "2022": 14797,
+   "2023": 14169,
+   "2024": 13962,
+   "2025": 13721
+  },
+  "'ONDERWIJS'": {
+   "2021": 13055,
+   "2022": 12629,
+   "2023": 12089,
+   "2024": 12132,
+   "2025": 11737
+  },
+  "'SECTOROVERSTIJGEND'": {
+   "2021": 196,
+   "2022": 287,
+   "2023": 396,
+   "2024": 449,
+   "2025": 556
+  },
+  "'TAAL_EN_CULTUUR'": {
+   "2021": 3360,
+   "2022": 3428,
+   "2023": 3622,
+   "2024": 3615,
+   "2025": 3598
+  },
+  "'TECHNIEK'": {
+   "2021": 27447,
+   "2022": 26880,
+   "2023": 26280,
+   "2024": 25932,
+   "2025": 25049
+  }
+ },
+ "'type'": "ho"
+}

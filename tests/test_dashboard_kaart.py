@@ -5,8 +5,9 @@ from dataclasses import replace
 
 import pytest
 
-from data import dashboard
-from data.dashboard import RegioContext, _build_kaart_figure
+from data.dashboards import benchmark, kaart, lading
+from data.dashboards.benchmark import RegioContext
+from data.dashboards.kaart import build_kaart_figure
 
 
 @pytest.fixture
@@ -23,8 +24,8 @@ def regio(monkeypatch):
         {"instellingscode": "PEER2", "naam": "Hogeschool Ergens"},
         {"instellingscode": "PEER3", "naam": "Hogeschool Zonder Adres"},
     ]
-    monkeypatch.setattr(dashboard, "get_adres_lookup", lambda: adres)
-    monkeypatch.setattr(dashboard, "get_all_instellingen", lambda: registry)
+    monkeypatch.setattr(lading, "get_adres_lookup", lambda: adres)
+    monkeypatch.setattr(lading, "get_all_instellingen", lambda: registry)
     return RegioContext(
         regio_naam="Midden-Utrecht",
         regio_type="arbeidsmarktregio",
@@ -37,7 +38,7 @@ def regio(monkeypatch):
 
 
 def _meta(regio):
-    figuur = _build_kaart_figure(regio, "Hogeschool Utrecht")
+    figuur = build_kaart_figure(regio, "Hogeschool Utrecht")
     assert figuur is not None
     return json.loads(figuur)["layout"]["meta"]
 
@@ -75,8 +76,8 @@ def samen(monkeypatch):
     }
     adres = {code: {"plaatsnaam": plaats} for code, plaats in plaatsen.items()}
     registry = [{"instellingscode": code, "naam": f"Instelling {code}"} for code in plaatsen]
-    monkeypatch.setattr(dashboard, "get_adres_lookup", lambda: adres)
-    monkeypatch.setattr(dashboard, "get_all_instellingen", lambda: registry)
+    monkeypatch.setattr(lading, "get_adres_lookup", lambda: adres)
+    monkeypatch.setattr(lading, "get_all_instellingen", lambda: registry)
     return RegioContext(
         regio_naam="Midden-Utrecht",
         regio_type="arbeidsmarktregio",
@@ -89,7 +90,7 @@ def samen(monkeypatch):
 
 
 def _figuur(ctx, naam="Instelling EIGEN"):
-    figuur = _build_kaart_figure(ctx, naam)
+    figuur = build_kaart_figure(ctx, naam)
     assert figuur is not None
     return json.loads(figuur)
 
@@ -158,8 +159,8 @@ def test_de_legenda_staat_onder_de_kaart_en_het_label_van_de_ster_binnen_beeld(s
 
 def test_de_ster_aan_de_rechterrand_zet_haar_naam_links(monkeypatch):
     adres = {"EIGEN": {"plaatsnaam": "ENSCHEDE"}, "P": {"plaatsnaam": "ZWOLLE"}}
-    monkeypatch.setattr(dashboard, "get_adres_lookup", lambda: adres)
-    monkeypatch.setattr(dashboard, "get_all_instellingen", lambda: [{"instellingscode": c, "naam": c} for c in adres])
+    monkeypatch.setattr(lading, "get_adres_lookup", lambda: adres)
+    monkeypatch.setattr(lading, "get_all_instellingen", lambda: [{"instellingscode": c, "naam": c} for c in adres])
     ctx = RegioContext(
         regio_naam="Twente",
         regio_type="arbeidsmarktregio",
@@ -188,15 +189,15 @@ def test_elke_plaats_uit_de_duo_adressen_heeft_coordinaten():
         for p in duo.load(resource, 1)["PLAATSNAAM"].dropna()
     }
 
-    assert plaatsen - set(dashboard._CITY_COORDS) == set()
+    assert plaatsen - set(kaart._CITY_COORDS) == set()
 
 
 @pytest.mark.usefixtures("duo_fixtures")
 def test_curio_staat_op_haar_eigen_kaart():
-    ctx = dashboard._build_regio_context("Curio", "mbo")
+    ctx = benchmark.build_regio_context("Curio", "mbo")
     assert ctx is not None
 
-    figuur = _build_kaart_figure(ctx, "Curio")
+    figuur = build_kaart_figure(ctx, "Curio")
     assert figuur is not None
     meta = json.loads(figuur)["layout"]["meta"]
 
@@ -210,8 +211,8 @@ def test_curio_staat_op_haar_eigen_kaart():
 def test_plaatsnamen_staan_in_de_tabel_en_de_tooltip_in_de_gewone_spelling(monkeypatch):
     plaatsen = {"EIGEN": "'S-GRAVENHAGE", "D1": "S GRAVENHAGE", "V1": "VELP GLD", "H1": "HENGELO OV"}
     adres = {code: {"plaatsnaam": plaats} for code, plaats in plaatsen.items()}
-    monkeypatch.setattr(dashboard, "get_adres_lookup", lambda: adres)
-    monkeypatch.setattr(dashboard, "get_all_instellingen", lambda: [{"instellingscode": c, "naam": c} for c in adres])
+    monkeypatch.setattr(lading, "get_adres_lookup", lambda: adres)
+    monkeypatch.setattr(lading, "get_all_instellingen", lambda: [{"instellingscode": c, "naam": c} for c in adres])
     ctx = RegioContext(
         regio_naam="Nederland",
         regio_type="nationaal",

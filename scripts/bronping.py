@@ -20,7 +20,7 @@ vraagt het lopende studiejaar door de tool en wordt rood zodra dat er niet in st
 jaarlijkse controle tegen de wettekst (docs/promoten.md, "Jaarlijks") vanzelf binnen.
 
 Zo ook de vaste DUO-bestanden achter de mbo-eerstejaars (#924) en de ingeschrevenen per hoofdgroep (#934) van de
-dashboards (data/dashboard.py): de ping duo-instroom-mbo wordt rood zodra DUO een jaar publiceert dat er niet in staat,
+dashboards (data/dashboards/duo_bronnen.py): de ping duo-instroom-mbo wordt rood zodra DUO een jaar publiceert dat er niet in staat,
 of de volgorde verschuift. Een vaste lijst houdt de pytest-job zonder netwerk; deze ping is de live controle erop.
 
 De Studiekeuzedatabase (SKDB) vraagt voor de export een sleutel van LCSK, en die staat niet in CI (afspraak #878,
@@ -49,7 +49,7 @@ from onderwijsbronnen.duo import kwaliteitsafspraken as ka
 from onderwijsbronnen.duo import mbo_locaties as ml
 from onderwijsbronnen.skdb import spec as skdb_spec
 
-from data import dashboard
+from data.dashboards import duo_bronnen
 from scripts import bronsweep
 from tests.ijkwaarden import harnas
 from tools import (
@@ -296,7 +296,7 @@ def _mbo_locaties_bewijs(uitkomst: dict) -> str | None:
 
 def _instroom_mbo() -> dict:
     # De vaste bestanden van de mbo-eerstejaars en -hoofdgroepen in de dashboards tegen wat DUO nu publiceert (#924, #934).
-    return {"afwijkingen": dashboard.instromende_mbo_afwijkingen()}
+    return {"afwijkingen": duo_bronnen.instromende_mbo_afwijkingen()}
 
 
 def _instroom_mbo_bewijs(uitkomst: dict) -> str | None:

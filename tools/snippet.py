@@ -20,6 +20,9 @@ import ast
 import json
 import textwrap
 
+from onderwijsbronnen import unl
+from onderwijsbronnen.cbs import vacatures_openstaand
+
 from core.config import RIO_PAGE_SIZE
 from core.sentinels import BETEKENIS, SENTINELS, SIGNED_HINTS
 from data import arbeidsmarkt, arbeidsmarktregio, roa_koppeling, vacatures_cbs, vacatures_ontstaan
@@ -37,8 +40,6 @@ from . import (
     scriptcontrole,
     store,
     studiekeuze,
-    vacatures,
-    wo_personeel,
 )
 from .bron_ids import cbs_tabel_id
 from .canoniek import parse_filter_key
@@ -227,135 +228,48 @@ def _uwv_laadregels(args: dict) -> list[str]:
 
 def _vacatures_laadregels(args: dict) -> list[str]:
     """Dezelfde tabel als get_vacatures in de store zet (#1226): CBS 83599NED via de client van onderwijsbronnen, met
-    dezelfde stappen als data/vacatures_cbs.py: het laatste kwartaal met cijfers en het gemiddelde van de laatste vier,
+    dezelfde pakketfuncties als de app (#1682): het laatste kwartaal met cijfers en het gemiddelde van de laatste vier,
     van duizendtallen naar een aantal; een lege cel blijft leeg (geen gegevens), nooit 0. Landelijk (#1390) is de regio
-    Nederland (NL01) en laadt het filter van de lader ook die rij; een provincie houdt het filter op de provincies."""
-    sectie = args.get("sectie")
-    landelijk = args["provincie"] == vacatures_cbs.LANDELIJK
-    regiotitel = args["provincie"] if landelijk else args["provincie"] + " (PV)"
-    regiofilter = vacatures_cbs.LAADFILTER if landelijk else vacatures_cbs.FILTER
-    keuze = f"code == {_lit(sectie)}" if sectie else "len(code) == 1"
-    n = vacatures_cbs.GEMIDDELD_OVER
+    Nederland (NL01); de lading is die van de app, met de provincies en Nederland."""
+    sectie = f", sectie={_lit(args['sectie'])}" if args.get("sectie") else ""
     return [
         "import pandas as pd",
-        "from onderwijsbronnen.cbs import client",
+        "from onderwijsbronnen.cbs import client, openstaande_tabel, openstaande_vacatures",
         "",
         f"# CBS {vacatures_cbs.DATASET} {_lit(vacatures_cbs.TITEL)} ({vacatures_cbs.LICENTIE}), {vacatures_cbs.STATLINE_URL}",
         f"dataset = {_lit(vacatures_cbs.DATASET)}",
-        f'regio = next(k for k, t in client.dimension(dataset, "RegioS").items() if t == {_lit(regiotitel)})',
-        'titels = client.dimension(dataset, "BedrijfstakkenBranchesSBI2008")',
-        "perioden = [",
-        '    (str(r["Key"]).strip(), str(r["Title"]).strip(), str(r.get("Status") or "").strip() == "Voorlopig")',
-        '    for r in client.get(dataset, "Perioden")',
-        "]",
-        "cellen = [",
-        "    r",
-        f'    for r in client.data(dataset, **{{"$filter": {_lit(regiofilter)}}})',
-        '    if r.get("OpenstaandeVacatures_1") is not None',
-        "]",
-        "# Het laatste kwartaal met cijfers (voor elke provincie hetzelfde) en de kwartalen van het gemiddelde.",
-        'met_cijfers = {r["Perioden"] for r in cellen}',
-        "laatste = max(i for i, p in enumerate(perioden) if p[0] in met_cijfers)",
-        f"venster = perioden[max(laatste - {n - 1}, 0) : laatste + 1]",
-        f"venster = venster if len(venster) == {n} else []",
-        'waarde = {(r["BedrijfstakkenBranchesSBI2008"], r["Perioden"]): float(r["OpenstaandeVacatures_1"]) for r in cellen if r["RegioS"] == regio}',
-        "",
-        "",
-        "def aantal(sbi, kwartalen):",
-        "    # In duizendtallen; een kwartaal zonder cijfer maakt het gemiddelde 'geen gegevens'.",
-        "    getallen = [waarde.get((sbi, p[0])) for p in kwartalen]",
-        "    if not getallen or any(g is None for g in getallen):",
-        "        return None",
-        "    return round(sum(getallen) / len(getallen) * 1000)",
-        "",
-        "",
-        "def periode(kwartalen):",
-        "    if not kwartalen:",
-        '        return ""',
-        '    return kwartalen[0][1] if len(kwartalen) == 1 else f"{kwartalen[0][1]} t/m {kwartalen[-1][1]}"',
-        "",
-        "",
-        'codes = {k: t.split(" ", 1)[0] for k, t in titels.items()}',
-        f'gekozen = [k for k, code in codes.items() if code == "A-U"] + [k for k, code in codes.items() if code != "A-U" and {keuze}]',
-        "rijen = [",
-        "    {",
-        f'        "PROVINCIE": {_lit(args["provincie"])},',
-        '        "SECTIE": titels[sbi],',
-        '        "MAAT": maat,',
-        '        "Perioden": periode(kwartalen),',
-        '        "Periodestatus": ("Voorlopig" if any(p[2] for p in kwartalen) else "Definitief") if kwartalen else None,',
-        '        "VACATURES": aantal(sbi, kwartalen),',
-        "    }",
-        "    for sbi in gekozen",
-        f"    for maat, kwartalen in (({_lit(vacatures.LAATSTE_KWARTAAL)}, [perioden[laatste]]), ({_lit(vacatures.GEMIDDELDE)}, venster))",
-        "]",
-        "df = pd.DataFrame(rijen)",
-        'df["VACATURES"] = df["VACATURES"].astype("Int64")',
+        "tabel = openstaande_tabel(",
+        f"    client.dimension(dataset, {_lit(vacatures_openstaand.SBI)}),",
+        f"    client.dimension(dataset, {_lit(vacatures_openstaand.REGIO)}),",
+        f"    client.get(dataset, {_lit(vacatures_openstaand.PERIODEN)}),",
+        f'    client.data(dataset, **{{"$filter": {_lit(vacatures_cbs.LAADFILTER)}}}),',
+        ")",
+        "# Het laatste kwartaal met cijfers en het gemiddelde van de laatste vier, als aantal; leeg is geen gegevens.",
+        f"df = openstaande_vacatures(tabel, {_lit(args['provincie'])}{sectie})",
     ]
 
 
 def _ontstane_vacatures_laadregels(args: dict) -> list[str]:
     """Dezelfde tabel als get_ontstane_vacatures in de store zet (#1227): CBS 85081NED via de client van
-    onderwijsbronnen, met de eenheid uit de metadata, alle economische activiteiten en de beroepen die de app koos."""
-    niveau, beroep = args.get("niveau", vacatures_ontstaan.SEGMENT), args.get("beroep")
-    if beroep is None:
-        keuze = f"niveau(t) == {_lit(niveau)}"
-    elif len(beroep) == 2 and niveau == vacatures_ontstaan.SEGMENT:
-        keuze = f'code(t) == {_lit(beroep)} or (niveau(t) == "segment" and code(t)[:2] == {_lit(beroep)})'
-    else:
-        keuze = f"code(t) == {_lit(beroep)}"
+    onderwijsbronnen, met dezelfde pakketfuncties als de app (#1682): de eenheid uit de metadata, alle economische
+    activiteiten en de beroepen die de app koos (het niveau, en de BRC-code van het beroep)."""
+    niveau = args.get("niveau", vacatures_ontstaan.SEGMENT)
+    beroep = f", beroep={_lit(args['beroep'])}" if args.get("beroep") is not None else ""
     return [
-        "import re",
-        "",
         "import pandas as pd",
-        "from onderwijsbronnen.cbs import client",
+        "from onderwijsbronnen.cbs import client, ontstane_tabel, ontstane_vacatures",
         "",
         f"# CBS {vacatures_ontstaan.DATASET} {_lit(vacatures_ontstaan.TITEL)} ({vacatures_ontstaan.LICENTIE}), "
         f"{vacatures_ontstaan.STATLINE_URL}",
         f"dataset = {_lit(vacatures_ontstaan.DATASET)}",
-        "# De eenheid uit de metadata van de tabel: x 1 000 is een aantal in duizendtallen.",
-        "eenheid = next(",
-        f'    str(p.get("Unit") or "").strip() for p in client.properties(dataset) if str(p.get("Key") or "").strip() == {_lit(vacatures_ontstaan.MEETWAARDE)}',
+        "# De eenheid uit de metadata van de tabel (x 1 000 is een aantal in duizendtallen), alle economische activiteiten.",
+        "tabel = ontstane_tabel(",
+        "    client.properties(dataset),",
+        f"    client.dimension(dataset, {_lit(vacatures_ontstaan.BEROEP)}),",
+        f"    client.get(dataset, {_lit(vacatures_ontstaan.PERIODEN)}),",
+        f'    client.data(dataset, **{{"$filter": {_lit(vacatures_ontstaan.FILTER)}}}),',
         ")",
-        f'factor = {vacatures_ontstaan.EENHEDEN!r}[re.sub(r"\\s+", "", eenheid).lower()]',
-        "jaren = [",
-        '    (str(r["Key"]).strip(), str(r["Title"]).strip(), "voorlopig" in str(r.get("Status") or "").lower())',
-        '    for r in client.get(dataset, "Perioden")',
-        "]",
-        "waarde = {",
-        f'    (r["Beroepenindeling"], r["Perioden"]): float(r[{_lit(vacatures_ontstaan.MEETWAARDE)}])',
-        f'    for r in client.data(dataset, **{{"$filter": {_lit(vacatures_ontstaan.FILTER)}}})',
-        f"    if r.get({_lit(vacatures_ontstaan.MEETWAARDE)}) is not None and r.get({_lit(vacatures_ontstaan.SBI)}) == {_lit(vacatures_ontstaan.SBI_TOTAAL)}",
-        "}",
-        'titels = client.dimension(dataset, "Beroepenindeling")',
-        "",
-        "",
-        "def code(titel):",
-        "    # BRC 2014: twee cijfers is een beroepsklasse, drie een beroepssegment; zonder code het totaal.",
-        '    gevonden = re.match(r"^(\\d{2,3})\\s+(.+)$", titel)',
-        '    return gevonden[1] if gevonden else ""',
-        "",
-        "",
-        "def niveau(titel):",
-        '    return "totaal" if not code(titel) else "klasse" if len(code(titel)) == 2 else "segment"',
-        "",
-        "",
-        'klassen = {code(t): t for t in titels.values() if niveau(t) == "klasse"}',
-        f'gekozen = [k for k, t in titels.items() if niveau(t) == "totaal" or {keuze}]',
-        "rijen = [",
-        "    {",
-        '        "BEROEP": titels[k],',
-        '        "NIVEAU": niveau(titels[k]),',
-        '        "KLASSE": klassen.get(code(titels[k])[:2]) if niveau(titels[k]) == "segment" else None,',
-        '        "Perioden": jaar,',
-        '        "Periodestatus": "Voorlopig" if voorlopig else "Definitief",',
-        '        "ONTSTANE_VACATURES": None if (cel := waarde.get((k, sleutel))) is None else round(cel * factor),',
-        "    }",
-        "    for k in gekozen",
-        "    for sleutel, jaar, voorlopig in jaren",
-        "]",
-        "df = pd.DataFrame(rijen)",
-        'df["ONTSTANE_VACATURES"] = df["ONTSTANE_VACATURES"].astype("Int64")',
+        f"df = ontstane_vacatures(tabel, {_lit(niveau)}{beroep})",
     ]
 
 
@@ -413,67 +327,55 @@ def _roa_laadregels(args: dict) -> list[str]:
     if sector:
         regels.append(f'df = df[df["detailniveau"] == {_lit(sector)}]')
     regels += [
-        'df = df[["thema", "regionaam", "detailniveau", "onderwerp", "perc", "aantal", "typering", "versie"]]',
+        # totaal6jrperc en gemjaarlijksperc: de prognose als percentage van de werkgelegenheid, tot 2030 en per jaar.
+        'df = df[["thema", "regionaam", "detailniveau", "onderwerp", "perc", "aantal", "typering", "totaal6jrperc", '
+        '"gemjaarlijksperc", "versie"]]',
         "# De app neemt per onderdeel (schoolverlaters, prognose) de regio en valt terug op Nederland als ROA daar geen cijfers heeft.",
     ]
     return regels
 
 
-def _wopi_jaarfilter(args: dict) -> list[str]:
-    """Eén jaar, of de reeks vanaf de breuk in de reeks: met GEZO vanaf 2006, vast/tijdelijk vanaf 2003 (#936)."""
+def _wopi_selectie(args: dict, naam: str) -> list[str]:
+    """De records van de keuze van de app: één jaar, of de reeks vanaf de breuk in de reeks (`unl.reeks_vanaf`: met GEZO
+    vanaf 2006, vast/tijdelijk vanaf 2003, #936), en de BRIN (of landelijk)."""
     if not args.get("reeks"):
-        return [f'df = df[df["jaar"] == {args["jaar"]!r}]']
-    grenzen = [wo_personeel.GEZO_VANAF] * (args["gezo"] == "incl")
-    grenzen += [wo_personeel.AANSTELLING_VANAF] * (args["uitsplitsing"] == "vast_tijdelijk")
-    return [f'df = df[df["jaar"] >= {max(grenzen)}]  # de reeks begint na de breuk'] if grenzen else []
+        regels = [f'{naam} = {naam}[{naam}["jaar"] == {args["jaar"]!r}]']
+    elif (vanaf := unl.reeks_vanaf(args["gezo"], args["uitsplitsing"])) is not None:
+        regels = [f'{naam} = {naam}[{naam}["jaar"] >= {vanaf}]  # de reeks begint na de breuk']
+    else:
+        regels = []
+    if args["instelling"] != "landelijk":
+        regels.append(f'{naam} = {naam}[{naam}["brin"] == {_lit(args["instelling"])}]')
+    return regels
 
 
 def _wopi_laadregels(args: dict) -> list[str]:
-    """Dezelfde stappen als `wo_personeel.reken` en `wo_personeel.tabel` (#936, #956), op `unl.load`, met de laadaanroep
-    van de tabel in de store: de BRIN (of landelijk) en één jaar of de reeks."""
-    maat, tabel = ("fte", "functie") if args["eenheid"] == "fte" else ("personen", "personen")
+    """Dezelfde tabel als get_wo_personeel in de store zet (#936, #956): de records van `unl.load` met de selectie uit
+    de laadaanroep (de BRIN, of landelijk, en één jaar of de reeks), en dezelfde pakketfunctie als `wo_personeel.reken`
+    (#1682)."""
+    tabel = "functie" if args["eenheid"] == "fte" else "personen"
+    maat = unl.TABELLEN[tabel].maat
     gezo, uitsplitsing = _lit(args["gezo"]), args["uitsplitsing"]
-    selectie = _wopi_jaarfilter(args)
-    if args["instelling"] != "landelijk":
-        selectie.append(f'df = df[df["brin"] == {_lit(args["instelling"])}]')
     regels = [
         "import pandas as pd",
         "from onderwijsbronnen import unl",
         "",
         "# Totalen zijn sommen over de records van de draaitabellen, nooit over een rij 'Totaal'.",
         f"df = unl.load({_lit(tabel)}, gezo={gezo})",
-        *selectie,
-        f'uit = df.groupby("jaar")[{_lit(maat)}].sum().rename("totaal").to_frame()',
+        *_wopi_selectie(args, "df"),
     ]
-    if uitsplitsing == "wp_obp":
+    vrouwen = ""
+    if uitsplitsing == "geslacht":
         regels += [
-            'groep = df["functie"].eq("OBP").map({True: "obp", False: "wetenschappelijk_personeel"})',
-            f'uit = uit.join(df.groupby(["jaar", groep])[{_lit(maat)}].sum().unstack(fill_value=0))',
+            "# De vrouwen komen uit een eigen tabel van dezelfde variant.",
+            f'vrouwen = unl.load({_lit(tabel)}, gezo={gezo}, geslacht="vrouwen")',
+            *_wopi_selectie(args, "vrouwen"),
         ]
-    elif kolom := wo_personeel.KOLOM.get(uitsplitsing):
-        regels.append(f'uit = uit.join(df.groupby(["jaar", {_lit(kolom)}])[{_lit(maat)}].sum().unstack(fill_value=0))')
-    elif uitsplitsing == "geslacht":
-        regels += [
-            "# Het totaal staat al in `uit`; de vrouwen komen uit een eigen tabel van dezelfde variant.",
-            f'df = unl.load({_lit(tabel)}, gezo={gezo}, geslacht="vrouwen")',
-            *selectie,
-            f'uit["vrouwen"] = df.groupby("jaar")[{_lit(maat)}].sum()',
-            'uit["vrouwen"] = uit["vrouwen"].fillna(0)',
-            'uit["aandeel_vrouwen_procent"] = (100 * uit["vrouwen"] / uit["totaal"]).round(1)',
-        ]
-    afronden = "round(2)" if maat == "fte" else "astype(int)"
+        vrouwen = ", vrouwen=vrouwen"
     regels += [
-        "df = uit.fillna(0).reset_index()",
-        'waarden = [k for k in df.columns if k not in ("jaar", "aandeel_vrouwen_procent")]',
-        f"df[waarden] = df[waarden].{afronden}",
+        f"df = unl.personeel_per_jaar(df, {_lit(maat)}, {_lit(uitsplitsing)}{vrouwen})",
+        "# De selectie als kolommen, zoals de app de tabel bewaart en exporteert.",
     ]
-    if uitsplitsing == "vast_tijdelijk":
-        regels += [
-            "# Het aandeel tijdelijk is berekend over vast plus tijdelijk, zonder de restpost 'onbekend'.",
-            'bekend = df.get("vast", 0) + df.get("tijdelijk", 0)',
-            'df["aandeel_tijdelijk_procent"] = (100 * df.get("tijdelijk", 0) / bekend).round(1)',
-        ]
-    regels.append("# De selectie als kolommen, zoals de app de tabel bewaart en exporteert.")
     return regels + [
         f"df.insert({plek}, {_lit(kolom)}, {_lit(args[kolom])})"
         for plek, kolom in enumerate(("instelling", "eenheid", "gezo"))
@@ -839,6 +741,9 @@ _KPI_EXPRESSIES = {
     "delta": "s.iloc[-1] - s.iloc[0]",
     "pct_change": "(s.iloc[-1] / s.iloc[0] - 1) * 100",
     "index": "s.iloc[-1] / s.iloc[0] * 100",
+    # De grootste stap tussen twee opeenvolgende waarden (#1682), zoals tools/kpi._largest_step: het verschil zelf.
+    "max_drop": "s.diff().where(lambda d: d < 0).min()",
+    "max_rise": "s.diff().where(lambda d: d > 0).max()",
 }
 
 

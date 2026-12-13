@@ -1,4 +1,4 @@
-// De kaart van het regiodashboard (#906): de figuur komt van de server (data/dashboard.py, _build_kaart_figure) met
+// De kaart van het regiodashboard (#906): de figuur komt van de server (data/dashboards/kaart.py, build_kaart_figure) met
 // lichte kleuren, de instellingen als rijen (layout.meta.data) en wie niet op de kaart past (layout.meta.zonder_locatie).
 // Hier krijgt ze het thema, een vaste hoogte en geen sleepmodus, en komen beschrijving en tabel uit dezelfde rijen.
 

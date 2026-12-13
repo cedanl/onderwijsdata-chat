@@ -1,0 +1,175 @@
+{
+ "'benchmark_label'": "Provincie Zuid-Holland, 2 andere mbo-instellingen — te weinig mbo-instellingen in arbeidsmarktregio Haaglanden (0 andere)",
+ "'benchmark_n_per_jaar'": {
+  "2021": 2,
+  "2022": 2
+ },
+ "'benchmark_populatie'": "mbo-instellingen in provincie Zuid-Holland",
+ "'benchmark_rendement'": {
+  "2021": 0.886,
+  "2022": 0.917
+ },
+ "'bronnen'": [
+  {
+   "'bestanden'": [
+    {
+     "'last_modified'": "2026-04-08T03:04:43.123456",
+     "'resource'": 0,
+     "'resource_id'": "mbo-studenten-per-instelling-r0"
+    }
+   ],
+   "'bron'": "DUO",
+   "'dataset'": "mbo-studenten-per-instelling",
+   "'editie'": null,
+   "'last_modified'": "2026-04-08T03:04:43.123456",
+   "'opgehaald_op'": "2026-11-05T09:30:00+00:00",
+   "'peildatum'": "1 oktober van het studiejaar",
+   "'peilmoment'": "versie van 08-04-2026",
+   "'titel'": "Mbo-studenten per instelling",
+   "'url'": "https://onderwijsdata.duo.nl/datasets/mbo-studenten-per-instelling",
+   "'voorlopig'": true,
+   "'voorlopig_jaren'": [
+    "2025"
+   ]
+  },
+  {
+   "'bestanden'": [
+    {
+     "'last_modified'": "2026-04-08T03:04:43.123456",
+     "'resource'": 0,
+     "'resource_id'": "gediplomeerde-mbo-studenten-r0"
+    }
+   ],
+   "'bron'": "DUO",
+   "'dataset'": "gediplomeerde-mbo-studenten",
+   "'editie'": null,
+   "'last_modified'": "2026-04-08T03:04:43.123456",
+   "'opgehaald_op'": "2026-11-05T09:30:00+00:00",
+   "'peildatum'": "1 oktober van het studiejaar",
+   "'peilmoment'": "peildatum 1 oktober 2025",
+   "'titel'": "Gediplomeerde mbo-studenten",
+   "'url'": "https://onderwijsdata.duo.nl/datasets/gediplomeerde-mbo-studenten",
+   "'voorlopig'": true,
+   "'voorlopig_jaren'": [
+    "2025"
+   ]
+  },
+  {
+   "'bestanden'": [
+    {
+     "'last_modified'": "2026-04-08T03:04:43.123456",
+     "'resource'": 1,
+     "'resource_id'": "instromende-mbo-studenten-r1"
+    },
+    {
+     "'last_modified'": "2026-04-08T03:04:43.123456",
+     "'resource'": 3,
+     "'resource_id'": "instromende-mbo-studenten-r3"
+    },
+    {
+     "'last_modified'": "2026-04-08T03:04:43.123456",
+     "'resource'": 5,
+     "'resource_id'": "instromende-mbo-studenten-r5"
+    },
+    {
+     "'last_modified'": "2026-04-08T03:04:43.123456",
+     "'resource'": 7,
+     "'resource_id'": "instromende-mbo-studenten-r7"
+    },
+    {
+     "'last_modified'": "2026-04-08T03:04:43.123456",
+     "'resource'": 9,
+     "'resource_id'": "instromende-mbo-studenten-r9"
+    }
+   ],
+   "'bron'": "DUO",
+   "'dataset'": "instromende-mbo-studenten",
+   "'editie'": null,
+   "'last_modified'": "2026-04-08T03:04:43.123456",
+   "'opgehaald_op'": "2026-11-05T09:30:00+00:00",
+   "'peildatum'": "1 oktober van het studiejaar",
+   "'peilmoment'": "versie van 08-04-2026",
+   "'titel'": "Instromende mbo-studenten",
+   "'url'": "https://onderwijsdata.duo.nl/datasets/instromende-mbo-studenten",
+   "'voorlopig'": true,
+   "'voorlopig_jaren'": [
+    "2025"
+   ]
+  }
+ ],
+ "'definitie'": {
+  "'definitie'": "Per cohort (het jaar van de eerstejaars, peildatum 1 oktober) de mbo-diploma's die de instelling 3 jaar later uitreikte, gedeeld door de eerstejaars van dat cohort. Eerstejaars zijn studenten die nieuw in het mbo zijn (DUO, instromende-mbo-studenten); diploma's de hoofddiploma's van dat diplomajaar (DUO, gediplomeerde-mbo-studenten). DUO volgt geen studenten: het zijn niet de diploma's van dit cohort, dus dit is een ruwe verhouding en geen cohortrendement. De instelling en het regiogemiddelde rekenen met dezelfde regel. Teller en noemer zijn ondergrenzen: DUO laat cellen met 1 tot en met 4 studenten leeg. De diploma's staan ook per geslacht, in kleinere cellen, dus daar valt meestal meer weg en is de verhouding eerder te laag dan te hoog.",
+  "'naam'": "Diploma's na 3 jaar per eerstejaars",
+  "'niet_meegeteld'": "in de eerstejaars wie een jaar eerder al in het mbo stond ingeschreven, ook wie binnen het mbo van opleiding wisselt, en een tweede inschrijving van dezelfde student; in de diploma's een tweede diploma van dezelfde student; cellen met 1 tot en met 4 studenten, die DUO leeg laat",
+  "'termijn'": 3,
+  "'wel_meegeteld'": "in de diploma's ook die van studenten uit een ander cohort, van wie eerder al in het mbo zat en van elk niveau, entree inbegrepen"
+ },
+ "'gevonden'": true,
+ "'instelling'": "ROC Mondriaan",
+ "'laatste_jaar'": 2025,
+ "'peers_rendement'": {
+  "'Albeda'": {
+   "2021": 0.9379,
+   "2022": 0.9417
+  },
+  "'Zadkine'": {
+   "2021": 0.834,
+   "2022": 0.8923
+  }
+ },
+ "'peers_weggelaten'": {
+  "\"Grafisch Lyceum R'dam\"": {
+   "2021": "geen eerstejaars bekend",
+   "2022": "geen eerstejaars bekend"
+  }
+ },
+ "'perioden'": {
+  "'cohorten'": "schooljaar",
+  "'eerstejaars'": "schooljaar",
+  "'gediplomeerden'": "diplomajaar",
+  "'ingeschrevenen'": "schooljaar"
+ },
+ "'pseudo_cohorten'": [
+  {
+   "'gediplomeerden_t3'": 5547,
+   "'gediplomeerden_t4'": 4940,
+   "'gediplomeerden_t5'": null,
+   "'instroom'": 5749,
+   "'instroom_jaar'": 2021
+  },
+  {
+   "'gediplomeerden_t3'": 4940,
+   "'gediplomeerden_t4'": null,
+   "'gediplomeerden_t5'": null,
+   "'instroom'": 5676,
+   "'instroom_jaar'": 2022
+  },
+  {
+   "'gediplomeerden_t3'": null,
+   "'gediplomeerden_t4'": null,
+   "'gediplomeerden_t5'": null,
+   "'instroom'": 5831,
+   "'instroom_jaar'": 2023
+  },
+  {
+   "'gediplomeerden_t3'": null,
+   "'gediplomeerden_t4'": null,
+   "'gediplomeerden_t5'": null,
+   "'instroom'": 6063,
+   "'instroom_jaar'": 2024
+  },
+  {
+   "'gediplomeerden_t3'": null,
+   "'gediplomeerden_t4'": null,
+   "'gediplomeerden_t5'": null,
+   "'instroom'": 6421,
+   "'instroom_jaar'": 2025
+  }
+ ],
+ "'rendement_per_jaar'": {
+  "2021": 0.9649,
+  "2022": 0.8703
+ },
+ "'type'": "mbo",
+ "'weggelaten'": {}
+}

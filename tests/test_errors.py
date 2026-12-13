@@ -31,7 +31,7 @@ def test_modelfout_biedt_een_ander_model_aan():
     exc = litellm.RateLimitError("te veel", llm_provider="azure_ai", model="claude-sonnet-5-5")
     event = error_event(exc)
     assert event["modelafhankelijk"] is True
-    assert "Te veel verzoeken" in event["message"]
+    assert "De AI-dienst is even druk" in event["message"]
 
 
 def test_timeout_is_modelafhankelijk():

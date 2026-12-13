@@ -572,7 +572,7 @@ def test_de_tools_hangen_niet_aan_de_dashboardlaag():
     """CH-23: de chattools importeerden private functies uit data/dashboard.py."""
     bron = Path(__file__).parent.parent / "tools" / "arbeidsmarkt.py"
     imports = {n.module for n in ast.walk(ast.parse(bron.read_text())) if isinstance(n, ast.ImportFrom) and n.module}
-    assert "data.dashboard" not in imports
+    assert not {m for m in imports if m.startswith("data.dashboard")}
 
 
 def test_uwv_en_roa_ais2030_zijn_binnen_het_scopeprofiel():

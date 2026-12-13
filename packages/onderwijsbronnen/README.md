@@ -270,7 +270,15 @@ df = unl.load("personen", geslacht="vrouwen")  # personen per leeftijdsklasse, a
 
 wopi = unl.lees(*unl.haal_op())           # alle tabellen van één download, met de herkomst
 wopi.herkomst                             # url, editiejaar, sha256, bytes, Last-Modified; .peildatum = "31-12-2025"
+
+# Fte per jaar, met wetenschappelijk personeel en OBP: dezelfde rekenstappen als de chat (#1682)
+df = df[(df["jaar"] >= unl.reeks_vanaf("incl", "wp_obp")) & (df["brin"] == "21PD")]  # met GEZO vanaf 2006
+uit = unl.personeel_per_jaar(df, "fte", "wp_obp")
 ```
+
+`personeel_per_jaar` somt over de records (nooit over een rij "Totaal") per jaar en per groep van de uitsplitsing
+(`geen`, `wp_obp`, `functie`, `vast_tijdelijk`, `geslacht` met `vrouwen=`, `leeftijd`), met het aandeel tijdelijk of
+vrouwen; `reeks_vanaf` geeft het eerste vergelijkbare jaar na een breuk in de reeks (met GEZO 2006, vast/tijdelijk 2003).
 
 Licentie: UNL zegt niets over hergebruik. Er staat geen data van UNL in dit pakket; de tests gebruiken een
 synthetisch bestand met dezelfde XML-vorm (`unl.proefbestand`). Het XML gaat door `defusedxml`.

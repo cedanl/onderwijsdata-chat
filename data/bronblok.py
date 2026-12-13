@@ -1,8 +1,8 @@
 """Het bronblok van een dashboard (#904): per gebruikte bron wat de lading echt laadde.
 
-De laders melden elk bestand dat ze met succes laadden (`core.brongebruik`): DUO in `_duo_load` van data/dashboard.py,
+De laders melden elk bestand dat ze met succes laadden (`core.brongebruik`): DUO in `_duo_load` van data/dashboards/duo_bronnen.py,
 ROA in `_roa` van data/arbeidsmarkt.py, de vacatures van CBS (83599NED) in `_tabel` van data/vacatures_cbs.py, LCSK in
-`_export` van data/dashboard_opleidingen.py. Een bron die niet laadde, meldt niets en staat er dus niet in;
+`_export` van data/dashboards/opleidingen.py. Een bron die niet laadde, meldt niets en staat er dus niet in;
 hij staat in `niet_beschikbaar` (#901). Per dataset één regel, in de volgorde waarin het dashboard ze laadde:
 
 - `bron`, `dataset`, `titel` en `url`: de titel uit de riodata-catalogus, zoals de chat de bron noemt
@@ -35,8 +35,12 @@ from collections.abc import Callable, Iterable, Mapping
 
 import onderwijsbronnen
 
+# Direct, niet via het pakket `tools`: dat registreert de chattools, en twee daarvan laden de dashboards
+# (tests/test_importcyclus.py).
+import tools.bestandsversie as bestandsversie
+import tools.catalog as catalog
+import tools.periode as periode
 from data import arbeidsmarkt
-from tools import bestandsversie, catalog, periode
 from tools.scopeprofiel import dataset_id
 
 

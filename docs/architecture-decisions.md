@@ -420,7 +420,7 @@ app.
   de klaarstaande rijen van de gebruiker gaan uit het geheugen, zoals bij `recepten.vergeet_gebruiker`.
 - **Export** (`persistence/export.py`): een soort `beurtbewijs` met `conv_id`, `tekst_hash`, `lineage`, `rekenbewijs`,
   `bronnen`, `figuren` en `created_at` (eerder ook `controle` en `kaarten`), in de volgorde van `DELETES` (`tests/test_mijn_gegevens_verwijderen.py` bewaakt dat).
-- Sinds ADR-013 komen `DELETES`, de exportsoorten en de opschoontermijn van `beurtbewijs` uit het tabelregister
+- Sinds ADR-014 komen `DELETES`, de exportsoorten en de opschoontermijn van `beurtbewijs` uit het tabelregister
   (`persistence/gebruikersgegevens.py`).
 - **Log:** op INFO alleen aantallen en kenmerken, nooit lineage, argumenten of resultaten.
 
@@ -666,7 +666,42 @@ het gesprek.
 
 ---
 
-## ADR-013: Eén tabelregister voor de gegevens per gebruiker
+## ADR-013: De dashboards als package, met één lijst en zonder importcyclus met `tools`
+
+**Date:** 2026-12-13
+**Status:** Decided; gebouwd.
+
+### Problem
+`data/dashboard.py` was 2256 regels: elk dashboard, de gedeelde laders en de chattools `vergelijkingsgroep` en
+`get_rendement_mbo` hingen aan private namen in één module. Routes en het opwarmen hielden elk een eigen lijst van de
+laders bij. En er liep een importcyclus: de dashboards importeerden het pakket `tools`, waarvan `tools/__init__.py`
+elke chattool registreert, ook de twee die de dashboards weer laden (8613d8a5 opende hem opnieuw).
+
+### Decision
+- Het package `data/dashboards/`: per dashboard een module, gedeelde modules (`lading`, `duo_bronnen`, `aggregatie`,
+  `sectoren`, `benchmark`) en `register` met de ene lijst van dashboards voor de routes en het opwarmen
+  ([Dashboards](dashboards.md#de-code)). Geen module boven de 600 regels.
+- Modules roepen elkaar als module aan, zodat elke naam één binding heeft; alleen een naam die een modulegrens over
+  gaat, is publiek.
+- De dashboards importeren hulpmodules van `tools` direct, nooit het pakket zelf. De twee chattools die de dashboards
+  gebruiken, laden ze pas bij aanroep. `tests/test_importcyclus.py` bewaakt dat met een AST-graaf en met een eerste
+  import in een verse interpreter.
+
+### Rationale
+- Een wijziging aan één dashboard raakt een bestand van een paar honderd regels, en een test vervangt een naam op de
+  plek waar hij staat (`tests/test_dashboard_register.py` controleert elk patchdoel).
+- Python voert bij `import tools.periode` ook `tools/__init__.py` uit. Laadde een tool de dashboards bovenaan, dan liep
+  een dashboardmodule die als eerste geladen werd terug in een half geladen module.
+
+### Trade-off(s)
+- `tools/__init__.py` laadt nog steeds elke tool bij `import tools`; de cyclus is weg omdat de twee tools de
+  dashboards niet bovenaan laden, niet omdat de lagen gescheiden zijn. Hulpmodules als `tools/periode.py` uit `tools`
+  halen is een eigen stap.
+- De zes ho/mbo-tweelingparen staan nog naast elkaar; samenvoegen is een vervolg, per paar.
+
+---
+
+## ADR-014: Eén tabelregister voor de gegevens per gebruiker
 
 **Date:** 2026-12-13
 **Status:** Decided

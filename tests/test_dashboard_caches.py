@@ -9,9 +9,10 @@ from unittest.mock import patch
 import pandas as pd
 import pytest
 
-import data.dashboard as dashboard
 from core import actualiteit
 from data import arbeidsmarkt
+from data.dashboards import duo_bronnen, register
+from data.dashboards import roa as roa_dashboard
 
 _START = datetime(2026, 11, 4, 9, 0, tzinfo=UTC)
 
@@ -30,10 +31,10 @@ def klok(monkeypatch):
 @pytest.fixture(autouse=True)
 def lege_caches():
     def leeg():
-        for module in (dashboard, arbeidsmarkt):
-            for functie in vars(module).values():
-                if hasattr(functie, "cache_clear"):
-                    functie.cache_clear()
+        register.wis_caches()
+        for functie in vars(arbeidsmarkt).values():
+            if hasattr(functie, "cache_clear"):
+                functie.cache_clear()
 
     leeg()
     yield
@@ -53,13 +54,13 @@ def test_een_ontbrekende_instroompartitie_geeft_een_fout_en_geen_onvolledige_cac
             raise ConnectionError("DUO onbereikbaar")
         return _instromend(2020 + resource)
 
-    with patch.object(dashboard.duo, "load", side_effect=load):
+    with patch.object(duo_bronnen.duo, "load", side_effect=load):
         with pytest.raises(ConnectionError):
-            dashboard._load_instromende_mbo_historisch()
+            duo_bronnen.load_instromende_mbo_historisch()
         storing.clear()
-        jaren = dashboard._load_instromende_mbo_historisch()["JAAR"].tolist()
+        jaren = duo_bronnen.load_instromende_mbo_historisch()["JAAR"].tolist()
 
-    assert jaren == [2020 + i for i in dashboard._INSTROMENDE_MBO_HISTORISCH]
+    assert jaren == [2020 + i for i in duo_bronnen._INSTROMENDE_MBO_HISTORISCH]
 
 
 def test_de_duo_ladingen_verlopen_na_de_ttl(klok):
@@ -68,13 +69,13 @@ def test_de_duo_ladingen_verlopen_na_de_ttl(klok):
     def load(dataset_id, resource=0, **kwargs):
         return pd.DataFrame({"JAAR": [versie[0]], "INSTELLINGSNAAM": ["ROC"]})
 
-    with patch.object(dashboard.duo, "load", side_effect=load):
-        assert dashboard._load_mbo_studenten()["JAAR"].tolist() == [2024]
+    with patch.object(duo_bronnen.duo, "load", side_effect=load):
+        assert duo_bronnen.load_mbo_studenten()["JAAR"].tolist() == [2024]
         versie[0] = 2025
         klok(hours=23)
-        assert dashboard._load_mbo_studenten()["JAAR"].tolist() == [2024]
+        assert duo_bronnen.load_mbo_studenten()["JAAR"].tolist() == [2024]
         klok(hours=1)
-        assert dashboard._load_mbo_studenten()["JAAR"].tolist() == [2025]
+        assert duo_bronnen.load_mbo_studenten()["JAAR"].tolist() == [2025]
 
 
 _ROA = pd.DataFrame(
@@ -97,9 +98,11 @@ _ROA = pd.DataFrame(
 def test_roa_na_een_storing_geeft_bij_herstel_weer_data(klok):
     # functools.cache op _roa_prognose hield de `{}` van één storing tot de herstart.
     with patch("onderwijsbronnen.roa.load", side_effect=ConnectionError("ROA onbereikbaar")):
-        assert dashboard._roa_prognose("mbo") == {}
+        assert roa_dashboard.roa_prognose("mbo") == {}
     with patch("onderwijsbronnen.roa.load", return_value=_ROA):
-        assert dashboard._roa_prognose("mbo") == {"Mbo4": {"ITA toekomstige arbeidsmarktsituatie in 2030": "redelijk"}}
+        assert roa_dashboard.roa_prognose("mbo") == {
+            "Mbo4": {"ITA toekomstige arbeidsmarktsituatie in 2030": "redelijk"}
+        }
 
 
 def test_uwv_en_roa_verlopen_na_de_ttl(klok):

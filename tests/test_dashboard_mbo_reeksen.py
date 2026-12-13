@@ -6,7 +6,7 @@
 - #925: een peer met alleen 0 of ontbrekende waarden telt niet mee in het gemiddelde en in `n_per_jaar`, maar staat
   wel in de payload, onder `geen_gegevens`.
 
-De verwachte getallen zijn met pandas nagerekend uit de bevroren DUO-fixtures (#766), los van data/dashboard.py; de
+De verwachte getallen zijn met pandas nagerekend uit de bevroren DUO-fixtures (#766), los van data/dashboards/; de
 getallen van Curio en BBO de Schalm staan ook in de dashboardaudit van 04-11-2026 (V-02, V-05, bijlage D).
 """
 
@@ -17,8 +17,10 @@ from unittest.mock import patch
 import pandas as pd
 import pytest
 
-import data.dashboard as dashboard
 from core.sentinels import mask_sentinels
+from data.dashboards import benchmark, duo_bronnen
+from data.dashboards import regio as regio_dashboard
+from data.dashboards import rendement as rendement_dashboard
 
 # UWV en ROA uit fixtures (#915): het regiodashboard haalt ze anders live op.
 pytestmark = pytest.mark.usefixtures("arbeidsmarkt_fixtures")
@@ -35,7 +37,7 @@ def _duo(dataset_id: str, resource: int = 0) -> pd.DataFrame:
 
 
 def _instroom() -> pd.DataFrame:
-    df = pd.concat([_duo("instromende-mbo-studenten", i) for i in dashboard._INSTROMENDE_MBO_HISTORISCH])
+    df = pd.concat([_duo("instromende-mbo-studenten", i) for i in duo_bronnen._INSTROMENDE_MBO_HISTORISCH])
     return df[df["INSTROOM MBO"] == "J"]
 
 
@@ -57,7 +59,7 @@ def _eerstejaars(naam: str) -> tuple[dict[int, int], dict[int, int]]:
 
 @pytest.mark.usefixtures("duo_fixtures")
 def test_curio_telt_de_eerstejaars_van_beide_instellingscodes():
-    result = dashboard.load_dashboard_regio(_CURIO)
+    result = regio_dashboard.load_dashboard_regio(_CURIO)
 
     assert _codes(_CURIO) == {"21CY", "25LX"}
     # Audit V-02: 244 (21CY) + 4.696 (25LX) als ondergrens; eerder alleen de 244 van 21CY.
@@ -75,18 +77,18 @@ def test_elke_mbo_instelling_telt_de_eerstejaars_van_al_haar_codes():
 
     for naam in namen:
         som, leeg = _eerstejaars(naam)
-        regio = dashboard.load_dashboard_regio(naam)
+        regio = regio_dashboard.load_dashboard_regio(naam)
         assert regio.get("eerstejaars", {}) == som, naam
         if som:  # zonder één waarde geen reeks, en dus ook geen lege cellen erbij (BBO de Schalm)
             assert regio.get("onderdrukt", {}).get("eerstejaars", {}) == leeg, naam
-        rendement = dashboard.load_dashboard_rendement(naam)
+        rendement = rendement_dashboard.load_dashboard_rendement(naam)
         assert {c["instroom_jaar"]: c["instroom"] for c in rendement["pseudo_cohorten"]} == som, naam
 
 
 @pytest.mark.usefixtures("duo_fixtures")
 def test_een_peer_met_twee_codes_telt_als_een_peer_met_beide_codes():
-    curio = dashboard.load_dashboard_regio(_CURIO)
-    bm = dashboard.load_dashboard_regio(_TER_AA)["benchmark"]
+    curio = regio_dashboard.load_dashboard_regio(_CURIO)
+    bm = regio_dashboard.load_dashboard_regio(_TER_AA)["benchmark"]
 
     assert bm["peers"]["ingeschrevenen"][_CURIO] == curio["ingeschrevenen"]  # 15.288 in 2025, niet 901 van 21CY
     assert curio["ingeschrevenen"][2025] == 15288
@@ -96,13 +98,16 @@ def test_een_peer_met_twee_codes_telt_als_een_peer_met_beide_codes():
     assert bm["n_per_jaar"]["eerstejaars"][2024] == 2
     assert bm["eerstejaars"][2024] == (4940 + 680) / 2
 
-    rendement = dashboard.load_dashboard_rendement(_TER_AA)
-    assert rendement["peers_rendement"][_CURIO] == dashboard.load_dashboard_rendement(_CURIO)["rendement_per_jaar"]
+    rendement = rendement_dashboard.load_dashboard_rendement(_TER_AA)
+    assert (
+        rendement["peers_rendement"][_CURIO]
+        == rendement_dashboard.load_dashboard_rendement(_CURIO)["rendement_per_jaar"]
+    )
 
 
 @pytest.mark.usefixtures("duo_fixtures")
 def test_de_eigen_tweede_code_is_geen_peer():
-    bm = dashboard.load_dashboard_regio(_CURIO)["benchmark"]
+    bm = regio_dashboard.load_dashboard_regio(_CURIO)["benchmark"]
 
     for sleutel, peers in bm["peers"].items():
         assert _CURIO not in peers, sleutel
@@ -113,7 +118,7 @@ def test_de_eigen_tweede_code_is_geen_peer():
 
 @pytest.mark.usefixtures("duo_fixtures")
 def test_de_eerstejaars_lopen_even_ver_als_de_ingeschrevenen():
-    result = dashboard.load_dashboard_regio(_CURIO)
+    result = regio_dashboard.load_dashboard_regio(_CURIO)
     bm = result["benchmark"]
 
     assert max(result["eerstejaars"]) == max(result["ingeschrevenen"]) == 2025
@@ -130,14 +135,14 @@ def _ckan(*jaren: int) -> list[dict]:
 
 
 def test_de_vaste_lijst_klopt_met_wat_ckan_nu_publiceert():
-    with patch.object(dashboard.duo, "resources", return_value=_ckan(2021, 2022, 2023, 2024, 2025)) as resources:
-        assert dashboard.instromende_mbo_afwijkingen() == []
+    with patch.object(duo_bronnen.duo, "resources", return_value=_ckan(2021, 2022, 2023, 2024, 2025)) as resources:
+        assert duo_bronnen.instromende_mbo_afwijkingen() == []
     resources.assert_called_once_with("instromende-mbo-studenten")
 
 
 def test_een_nieuw_jaar_bij_ckan_is_een_afwijking():
-    with patch.object(dashboard.duo, "resources", return_value=_ckan(2021, 2022, 2023, 2024, 2025, 2026)):
-        afwijkingen = dashboard.instromende_mbo_afwijkingen()
+    with patch.object(duo_bronnen.duo, "resources", return_value=_ckan(2021, 2022, 2023, 2024, 2025, 2026)):
+        afwijkingen = duo_bronnen.instromende_mbo_afwijkingen()
 
     soorten, hoofdgroep = afwijkingen
     assert "11" in soorten and "2026" in soorten
@@ -146,13 +151,13 @@ def test_een_nieuw_jaar_bij_ckan_is_een_afwijking():
 
 def test_een_verschoven_volgorde_bij_ckan_is_een_afwijking():
     verschoven = _ckan(2022, 2023, 2024, 2025)  # 2021 weg: elk bestand schuift twee plaatsen op
-    with patch.object(dashboard.duo, "resources", return_value=verschoven):
-        afwijkingen = dashboard.instromende_mbo_afwijkingen()
+    with patch.object(duo_bronnen.duo, "resources", return_value=verschoven):
+        afwijkingen = duo_bronnen.instromende_mbo_afwijkingen()
 
     assert afwijkingen == [
         "bestand 9 uit _INSTROMENDE_MBO_HISTORISCH is bij CKAN geen bestand met soorten instroom",
         "het nieuwste hoofdgroep-bestand bij CKAN is bestand 6 (2025), niet bestand 8 (2025) uit "
-        "_INSTROMENDE_MBO_HOOFDGROEP (data/dashboard.py)",
+        "_INSTROMENDE_MBO_HOOFDGROEP (data/dashboards/duo_bronnen.py)",
     ]
 
 
@@ -161,11 +166,11 @@ def test_de_bronping_meldt_een_afwijking_in_de_instroombestanden():
 
     ping = next(p for p in bronping.PINGS if p.id == "duo-instroom-mbo")
     assert ping.bron == "duo"
-    with patch.object(dashboard.duo, "resources", return_value=_ckan(2021, 2022, 2023, 2024, 2025, 2026)):
+    with patch.object(duo_bronnen.duo, "resources", return_value=_ckan(2021, 2022, 2023, 2024, 2025, 2026)):
         uitslag = bronping.ping(ping)
     assert not uitslag.ok
     assert "2026" in uitslag.detail
-    with patch.object(dashboard.duo, "resources", return_value=_ckan(2021, 2022, 2023, 2024, 2025)):
+    with patch.object(duo_bronnen.duo, "resources", return_value=_ckan(2021, 2022, 2023, 2024, 2025)):
         assert bronping.ping(ping).ok
 
 
@@ -173,7 +178,7 @@ def test_de_fixtures_volgen_de_vaste_lijst():
     from scripts.duo_testfixtures import BESTANDEN
 
     vast = {i for (dataset, i) in BESTANDEN if dataset == "instromende-mbo-studenten"}
-    assert vast == {*dashboard._INSTROMENDE_MBO_HISTORISCH, dashboard._INSTROMENDE_MBO_HOOFDGROEP}
+    assert vast == {*duo_bronnen._INSTROMENDE_MBO_HISTORISCH, duo_bronnen._INSTROMENDE_MBO_HOOFDGROEP}
 
 
 # ─── #934: de ingeschrevenen per hoofdgroep komen uit het hoofdgroep-bestand van het laatste jaar ────────────────────
@@ -182,19 +187,19 @@ def test_de_fixtures_volgen_de_vaste_lijst():
 def test_alleen_een_nieuw_hoofdgroep_bestand_bij_ckan_is_ook_een_afwijking():
     # DUO zet de twee bestanden van een jaar niet per se tegelijk online.
     eerst_hoofdgroep = [*_ckan(2021, 2022, 2023, 2024, 2025), *_ckan(2026)[:1]]
-    with patch.object(dashboard.duo, "resources", return_value=eerst_hoofdgroep):
-        afwijkingen = dashboard.instromende_mbo_afwijkingen()
+    with patch.object(duo_bronnen.duo, "resources", return_value=eerst_hoofdgroep):
+        afwijkingen = duo_bronnen.instromende_mbo_afwijkingen()
 
     assert afwijkingen == [
         "het nieuwste hoofdgroep-bestand bij CKAN is bestand 10 (2026), niet bestand 8 (2025) uit "
-        "_INSTROMENDE_MBO_HOOFDGROEP (data/dashboard.py)"
+        "_INSTROMENDE_MBO_HOOFDGROEP (data/dashboards/duo_bronnen.py)"
     ]
 
 
 def test_geen_hoofdgroep_bestand_bij_ckan_is_een_afwijking():
     alleen_soorten = [r for r in _ckan(2021, 2022, 2023, 2024, 2025) if "soorten" in r["naam"]]
-    with patch.object(dashboard.duo, "resources", return_value=alleen_soorten):
-        afwijkingen = dashboard.instromende_mbo_afwijkingen()
+    with patch.object(duo_bronnen.duo, "resources", return_value=alleen_soorten):
+        afwijkingen = duo_bronnen.instromende_mbo_afwijkingen()
 
     assert any("geen hoofdgroep-bestand" in a for a in afwijkingen)
 
@@ -205,11 +210,11 @@ def test_de_hoofdgroepen_zijn_van_hetzelfde_jaar_als_de_laatste_ingeschrevenen_e
 
     Laadt het dashboard een ouder hoofdgroep-bestand (tot #934 dat van 2021, onder "laatste jaar"), dan faalt dit.
     """
-    result = dashboard.load_dashboard_regio(_CURIO)
+    result = regio_dashboard.load_dashboard_regio(_CURIO)
 
     jaar = result["ingeschrevenen_per_hoofdgroep_jaar"]
     assert jaar == max(result["ingeschrevenen"]) == max(result["eerstejaars"]) == 2025
-    assert jaar == int(dashboard._load_instromende_mbo_historisch()["JAAR"].max())
+    assert jaar == int(duo_bronnen.load_instromende_mbo_historisch()["JAAR"].max())
 
     # 8: het hoofdgroep-bestand van 2025, het nieuwste bij CKAN op 05-11-2026. Beide codes van Curio heten er "Curio".
     hoofdgroep = _duo("instromende-mbo-studenten", 8)
@@ -227,8 +232,8 @@ def test_de_hoofdgroepen_zijn_van_hetzelfde_jaar_als_de_laatste_ingeschrevenen_e
 def test_een_peer_met_vijf_jaar_nul_telt_niet_mee_in_het_gemiddelde(monkeypatch):
     # Zonder de omvangsdrempel van #1008: die haalt BBO de Schalm (0 ingeschrevenen in 2025) al uit de peers. Hier gaat
     # het om een peer die wel in de groep staat maar geen gegevens heeft.
-    monkeypatch.setattr(dashboard, "_omvang_per_code", lambda _onderwijs_type: {})
-    regio = dashboard.load_dashboard_regio(_CURIO)
+    monkeypatch.setattr(benchmark, "omvang_per_code", lambda _onderwijs_type: {})
+    regio = regio_dashboard.load_dashboard_regio(_CURIO)
     bm = regio["benchmark"]
 
     # Audit V-05: (17.801 + 3.030 + 6.233 + 10.097 + 16.851 + 2.804) / 6, niet / 7 met de nul van BBO de Schalm.
@@ -252,7 +257,7 @@ def test_een_peer_met_vijf_jaar_nul_telt_niet_mee_in_het_gemiddelde(monkeypatch)
 def test_de_gediplomeerden_van_het_mbo_hebben_een_regiogemiddelde():
     # "Gediplomeerden per jaar" beloofde een vergelijking met het gemiddelde; bij het mbo stond er alleen de eigen lijn
     # (#951). Het gemiddelde loopt over dezelfde peers als de tabel, zonder BBO de Schalm.
-    bm = dashboard.load_dashboard_regio(_CURIO)["benchmark"]
+    bm = regio_dashboard.load_dashboard_regio(_CURIO)["benchmark"]
 
     per_peer = bm["peers"]["gediplomeerden"]
     for jaar, gemiddelde in bm["gediplomeerden"].items():
@@ -275,7 +280,7 @@ def test_een_peer_met_een_echt_nuljaar_telt_wel_mee():
         C={2021: 0, 2022: nan},
     )
 
-    reeks = dashboard._peer_reeks(df, "CODE", "NAAM", frozenset("ABC"), "JAAR", "N")
+    reeks = benchmark._peer_reeks(df, "CODE", "NAAM", frozenset("ABC"), "JAAR", "N")
 
     assert reeks.gemiddelde == {2021: 2.5, 2022: 7.5}
     assert reeks.n_per_jaar == {2021: 2, 2022: 2}
@@ -302,7 +307,7 @@ def test_het_ho_gemiddelde_sluit_een_peer_zonder_gegevens_uit():
         soort="hbo",
         terugval=None,
     )
-    bm = dashboard._ho_regio_benchmark(
+    bm = benchmark.ho_regio_benchmark(
         ctx,
         df("STUDIEJAAR", "AANTAL_INGESCHREVENEN"),
         df("STUDIEJAAR", "AANTAL_EERSTEJAARS_INGESCHREVENEN"),
@@ -348,7 +353,7 @@ def test_een_gemiddelde_over_te_weinig_instellingen_met_cijfers_krijgt_een_reden
         soort="wo",
         terugval=None,
     )
-    bm = dashboard._ho_regio_benchmark(
+    bm = benchmark.ho_regio_benchmark(
         ctx,
         df("STUDIEJAAR", "AANTAL_INGESCHREVENEN"),
         df("STUDIEJAAR", "AANTAL_EERSTEJAARS_INGESCHREVENEN", met_cijfers=("P2",)),
@@ -371,16 +376,16 @@ def test_een_gemiddelde_over_te_weinig_instellingen_met_cijfers_krijgt_een_reden
 
 def test_de_drempel_kijkt_naar_het_laatste_jaar_van_de_reeks():
     bm: dict = {}
-    reeks = dashboard._PeerReeks(
+    reeks = benchmark._PeerReeks(
         gemiddelde={2024: 10.0, 2025: 12.0},
-        n_per_jaar={2024: 1, 2025: dashboard._MIN_PEERS},
+        n_per_jaar={2024: 1, 2025: benchmark.MIN_PEERS},
         per_peer={},
         leeg={},
         totaal={},
         geen_gegevens=[],
     )
-    dashboard._met_gemiddelde(bm, "eerstejaars", reeks)
+    benchmark._met_gemiddelde(bm, "eerstejaars", reeks)
     assert "te_weinig_peers" not in bm
 
-    dashboard._met_gemiddelde(bm, "gediplomeerden", replace(reeks, n_per_jaar={2024: 3, 2025: 2}))
-    assert bm["te_weinig_peers"] == {"gediplomeerden": dashboard.TE_WEINIG_PEERS}
+    benchmark._met_gemiddelde(bm, "gediplomeerden", replace(reeks, n_per_jaar={2024: 3, 2025: 2}))
+    assert bm["te_weinig_peers"] == {"gediplomeerden": benchmark.TE_WEINIG_PEERS}

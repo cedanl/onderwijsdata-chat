@@ -75,7 +75,8 @@ de focus erop (`SectionHeader` met `id`, `tabIndex={-1}`); de `?id=` van de dash
 de inhoudsopgave niet.
 
 Elk dashboard ontvangt een `instelling` query-parameter en retourneert JSON met figuren, data en bronvermeldingen
-(`bronnen`, zie hieronder). De data komt uit `data/dashboard.py`, voor Opleidingen uit `data/dashboard_opleidingen.py`.
+(`bronnen`, zie hieronder). De data komt uit het package `data/dashboards/`, per dashboard een module (zie
+[De code](#de-code)).
 `/api/dashboard/instroom` is weg: geen dashboard gebruikte het, en wat het gaf, staat ook in `regio`. Het pad
 geeft 410 met die uitleg; elk ander pad onder `/api/dashboard/` of `/api/dashboards` geeft 404 met de eindpunten
 erin, geen kale 404 (`routes/instellingen.py`). `tests/test_openbare_oppervlakte.py` houdt de eindpunten in de
@@ -189,7 +190,7 @@ UWV-peildatum ([Tools](tools.md#get_uwv_vacatures)).
 ## Jaren en getalnotatie
 
 De reeksen hebben jaartallen als sleutel (`{2025: n}`); een gevonden instelling krijgt in elke payload `perioden` erbij:
-welk soort jaar elke reeks heeft (`PERIODEN` in `data/dashboard.py`).
+welk soort jaar elke reeks heeft (`PERIODEN` in `data/dashboards/lading.py`).
 
 ```json
 {"ingeschrevenen": "schooljaar", "eerstejaars": "schooljaar", "cohorten": "schooljaar", "gediplomeerden": "diplomajaar"}
@@ -327,7 +328,7 @@ Twee kaarten op Mijn instelling, elk met een eigen lading (`DeelLading`): een br
 en geven hun vaste zinnen zonder de aanwijzingen aan het model ("Zeg dat", "Noem geen getal"); een dashboard bewaart
 niets in de store. De LLM komt er niet aan te pas.
 
-- **Financiën van het bestuur** (`/api/dashboard/financien`, `data/dashboard_financien.py`): voor mbo, hbo en wo,
+- **Financiën van het bestuur** (`/api/dashboard/financien`, `data/dashboards/financien.py`): voor mbo, hbo en wo,
   overal waar `beschikbaarheid.financien()` (CC0, geen vlag). De instelling gaat via het register naar haar bestuur in
   DUO's adressenbestand, of naar haar eigen eenheid als het bestuur er een per BRIN heeft (40833);
   `tools.financien.voor_instelling` geeft per verslagjaar solvabiliteit I en II, liquiditeit, rentabiliteit en
@@ -339,7 +340,7 @@ niets in de store. De LLM komt er niet aan te pas.
   besturen. Zonder bestuur in het adressenbestand (transnationale Universiteit Limburg) geeft de payload `melding` en
   `financien: null`. Een waarde die in de bron ontbreekt, is `null` en staat er als "—", nooit als 0. Fusies binnen de
   reeks (RIO) noemt alleen de chat.
-- **Personeel** (`/api/dashboard/personeel`, `data/dashboard_personeel.py`): alleen voor wo en alleen met
+- **Personeel** (`/api/dashboard/personeel`, `data/dashboards/personeel.py`): alleen voor wo en alleen met
   `ENABLE_WO_PERSONEEL` (nu aan op test en playground). Zonder vlag geeft het eindpunt 404 en vraagt de frontend het niet op
   (`bronnen.wo_personeel` uit `/api/config`). `tools.wo_personeel.reeks_van` geeft per jaar de fte zonder GEZO, naar
   wetenschappelijk personeel en OBP (`reken` met `wp_obp`) en naar vast en tijdelijk (vanaf 2003; daarvoor `null`), met
@@ -463,8 +464,9 @@ twee, 8 / 21 / 7 bij drie; wo 4 / 6 / 8 → 4 / 0 / 14; mbo 25 / 24 / 5 → 16 /
 
 **Dezelfde groep in de chat.** Vraagt iemand in de chat naar "vergelijkbare instellingen", "peers" of "de
 vergelijkingsgroep", dan roept het model de tool `vergelijkingsgroep` aan (`tools/vergelijkingsgroep.py`, zie
-[Tools](tools.md#vergelijkingsgroep)). Die vraagt `data.dashboard.vergelijkingsgroep`, met dezelfde context
-(`_build_regio_context`) en dezelfde peerreeks (`_ho_regio_benchmark`, `_mbo_regio_benchmark`) als dit dashboard: dezelfde
+[Tools](tools.md#vergelijkingsgroep)). Die vraagt `vergelijkingsgroep` uit `data/dashboards/vergelijkingsgroep.py`, met
+dezelfde context (`benchmark.build_regio_context`) en dezelfde peerreeks (`benchmark.ho_regio_benchmark`,
+`benchmark.mbo_regio_benchmark`) als dit dashboard: dezelfde
 peers, regio-trede, terugval en hetzelfde peergemiddelde van de ingeschrevenen per jaar. De chat kopieert de regels
 niet en voegt er geen toe. Per peer noemt de tool naam, code, omvang en waarom hij erin zit. Onder het antwoord zet code
 één vaste zin met het aantal, de regio-trede en de terugval ("**Vergelijkingsgroep:** Vergeleken met de dashboardgroep van
@@ -477,7 +479,7 @@ peers en hetzelfde peergemiddelde geven.
 ## Regio, provincie en afdrukken
 
 - **Kaart**: de punten staan op benaderde coördinaten van de plaats van de hoofdvestiging (`_CITY_COORDS` in
-  `data/dashboard.py`, gespeld zoals de DUO-adressen: "HENGELO OV", "VELP GLD"). Elke plaats uit `adressen_ho` en
+  `data/dashboards/kaart.py`, gespeld zoals de DUO-adressen: "HENGELO OV", "VELP GLD"). Elke plaats uit `adressen_ho` en
   `adressen_mbo` staat erin; `tests/test_dashboard_kaart.py` legt dat vast tegen de bevroren bestanden. Eerder
   ontbrak Etten-Leur, en daarmee stond Curio niet op haar eigen kaart. Een instelling zonder bekende plaats noemt de
   kaart onder `zonder_locatie`. Onder de punten liggen de provinciegrenzen (`data/provincies.geojson`, CBS en
@@ -490,8 +492,8 @@ peers en hetzelfde peergemiddelde geven.
   (`adressen_ho`, `adressen_mbo`; `get_adres_lookup` in `data/instellingen.py`). Vestigingen elders tellen niet mee
 . Staat er geen adres met een provincie, dan is de provincie die welke in het DUO-bestand het vaakst bij de
   instelling staat; die kan per lading anders uitvallen. `provincie_herkomst` in `regio` en `arbeidsmarktmatch` zegt
-  welke van de twee het is: `"adres"`, `"inschrijvingen"`, of `null` als er geen provincie is (`_provincie` in
-  `data/dashboard.py`).
+  welke van de twee het is: `"adres"`, `"inschrijvingen"`, of `null` als er geen provincie is (`provincie_en_herkomst` in
+  `data/dashboards/benchmark.py`).
 - **Het voorbehoud**: de regio- en provinciebadge krijgen een sterretje en één noot eronder
   (`RegioBadges`, `regioNoot` in `shared/shell.jsx`). Zonder adres zegt de noot dat de provincie uit de inschrijvingen
   komt; zonder herkomst staat er geen provinciebadge. Op Arbeidsmarkt zegt de noot ook dat de vacatures (CBS) over deze
@@ -622,7 +624,7 @@ hieronder wat voor het dashboard geldt.
 
 **Payload** (`/api/dashboard/opleidingen`): `instelling`, `gevonden`, `type` (hbo, wo of mbo), `brin`, `melding` (mbo,
 niet in de export, of buiten het DUO-register), `jaren` (`nse`, `1cijferho`), `min_respondenten`, `themas` (veld en naam), `uitleg`,
-`opleidingen` (de velden van `KOLOMMEN` in `data/dashboard_opleidingen.py`, de thema's, `nse_onzeker`,
+`opleidingen` (de velden van `KOLOMMEN` in `data/dashboards/opleidingen.py`, de thema's, `nse_onzeker`,
 `diploma_opleiding_pct_landelijk`, `doorstroom_jaar2_pct_landelijk`, `aanbieders_landelijk`), `arbeidsmarkt`, `numerus_fixus`, `aantallen` en `bronnen`.
 Een onbekende naam geeft `gevonden: false` met `beschikbare_instellingen`, zoals Mijn instelling. De tests staan in
 `tests/test_dashboard_opleidingen.py` (op de synthetische `onderwijsbronnen.skdb.proefbestand`, nooit echte data of een
@@ -639,7 +641,7 @@ uit `instellingscodes` van het register, met beide codes als filter in het recep
 in 2025/26 15.288 studenten, niet de 901 van 21CY alleen.
 
 De mbo-eerstejaars komen uit de bestanden "met soorten instroom" van `instromende-mbo-studenten`, één per jaar, in de
-vaste lijst `_INSTROMENDE_MBO_HISTORISCH` (`data/dashboard.py`). De ingeschrevenen per hoofdgroep komen uit het
+vaste lijst `_INSTROMENDE_MBO_HISTORISCH` (`data/dashboards/duo_bronnen.py`). De ingeschrevenen per hoofdgroep komen uit het
 hoofdgroep-bestand van het laatste jaar, `_INSTROMENDE_MBO_HOOFDGROEP` met het jaar uit de resourcenaam in
 `_INSTROMENDE_MBO_HOOFDGROEP_JAAR`. DUO publiceert per jaar beide bestanden. Komt er een jaar bij of verschuift de
 volgorde, dan wordt de ping `duo-instroom-mbo` van `bron:ping` rood en noemt hij de bestanden. Dan:
@@ -661,7 +663,8 @@ koud en daarna 0,0 s; `rendement` deelt de bestanden van `regio`. Elke lading di
 welk eindpunt traag is.
 
 **Opwarmen na een start.** Met `ENABLE_DASHBOARDS=true` warmt de app de dashboards na de start op de achtergrond op
-(`core/dashboard_opwarmen.py`): ze roept elke lader één keer aan voor één instelling per soort (hbo, wo, mbo; de eerste
+(`core/dashboard_opwarmen.py`): ze roept elke lader uit de lijst van de dashboards (`data/dashboards/register.py`,
+dezelfde lijst als de routes) één keer aan voor één instelling per soort (hbo, wo, mbo; de eerste
 van het register met een bekende provincie), eerst `regio`, `rendement` en `financien`, daarna de andere eindpunten.
 De caches zijn per bron, niet per instelling, dus daarna is ook elke andere instelling van die soort warm. Een
 eindpunt waarvan de bron hier uit staat (`financien`, `personeel`, `opleidingen`, zie `tools/beschikbaarheid.py`) wordt
@@ -680,6 +683,36 @@ niet geladen. De opwarming:
 daarna verlopen de caches (`core/actualiteit.py`) en betaalt de eerste gebruiker weer 10-23 s. Opnieuw opwarmen
 voordat de TTL verloopt, is een eigen ontwerp (moment, geheugen van zes DUO-bestanden naast de chat, gedrag bij een
 bronstoring).
+
+## De code
+
+De dashboards staan in het package `data/dashboards/`, per dashboard een module (tot december 2026 stond alles in één
+bestand van 2256 regels). Geen module is langer dan 600 regels.
+
+| Module | Wat |
+| --- | --- |
+| `regio` | Mijn instelling (`/api/dashboard/regio`), met `kaart` en `benchmark` (regiocontext, peers, regiototaal) |
+| `vergelijkingsgroep` | de vergelijkingsgroep van Mijn instelling, ook voor de chattool `vergelijkingsgroep` |
+| `nationaal` | Landelijk (`/api/dashboard/nationaal`) |
+| `rendement` | Rendement (`/api/dashboard/rendement`); `load_cohortrendement` voor de chattool `get_rendement_mbo` |
+| `arbeidsmarktmatch` | Arbeidsmarkt (`/api/dashboard/arbeidsmarktmatch`), met `roa` en `vacatures` |
+| `financien`, `personeel`, `opleidingen` | de dashboards op een eigen bron |
+| `lading` | wat elke lader deelt: bronblok, perioden, wat er niet laadde, suggesties bij een onbekende naam |
+| `duo_bronnen` | de DUO-bestanden met hun caches (`CACHES`) |
+| `aggregatie`, `sectoren` | sommen met onderdrukte cellen en de kerncijfers per sector |
+| `register` | de ene lijst van dashboards: naam van het eindpunt, lader en de regel van de bron |
+
+- **Eén lijst.** `routes/instellingen.py` zoekt per aanvraag de lader en de regel van de bron op in
+  `register.DASHBOARDS`, en `core/dashboard_opwarmen.py` warmt dezelfde lijst op. `tests/test_dashboard_register.py`
+  toetst dat elk dashboard in de lijst een eindpunt heeft en wordt opgewarmd.
+- **Eén binding per naam.** Een module roept een andere als module aan (`lading.niet_beschikbaar(...)`), en het
+  register van instellingen heeft één binding in `lading`. Een test vervangt een naam dus op één plek; een patch op
+  een naam die er niet is, faalt (`tests/test_dashboard_register.py` leest elk patchdoel).
+- **Geen importcyclus.** De dashboards importeren hulpmodules van `tools` direct (`import tools.periode as periode`),
+  nooit het pakket `tools` zelf, dat elke chattool registreert. De twee tools die de dashboards gebruiken
+  (`get_rendement_mbo`, `vergelijkingsgroep`) laden ze pas bij aanroep. `tests/test_importcyclus.py` bewaakt beide.
+- **Payloads vast.** `tests/test_dashboard_snapshots.py` legt de payload van elke lader vast op de bevroren fixtures
+  (`tests/fixtures/dashboard_snapshots/`). Een bedoelde wijziging schrijft ze opnieuw met `SNAPSHOTS_BIJWERKEN=1`.
 
 ---
 

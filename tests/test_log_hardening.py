@@ -402,15 +402,15 @@ def test_een_fout_bij_afsluiten_logt_type_en_kenmerk(caplog, monkeypatch):
 
 
 def test_een_dashboardonderdeel_dat_niet_laadt_logt_type_en_kenmerk(caplog, monkeypatch):
-    from data import dashboard as data_dashboard
     from data import vacatures_cbs
+    from data.dashboards import vacatures
 
     def faal(*_args):
         raise RuntimeError(f"https://bron.example/?q={MARKER}")
 
     monkeypatch.setattr(vacatures_cbs, "stand", faal)
     caplog.set_level(logging.DEBUG, logger="data.dashboard")
-    assert data_dashboard._vacatures_stand("Utrecht") is None
+    assert vacatures.vacatures_stand("Utrecht") is None
     assert not _lekt_op_warning(caplog)
     [warning] = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
     assert re.fullmatch(rf"cbs: vacatures voor Utrecht niet beschikbaar: RuntimeError {_KENMERK}", warning)
@@ -432,15 +432,15 @@ def test_een_dashboard_dat_niet_laadt_logt_de_instelling_alleen_als_kenmerk(capl
     # DEBUG (#907).
     from onderwijsbronnen import duo
 
-    from data import dashboard as data_dashboard
+    from data.dashboards import lading, register
 
     def faal(*_args, **_kwargs):
         raise ConnectionError("DUO onbereikbaar")
 
     monkeypatch.setattr(duo, "load", faal)
     caplog.set_level(logging.DEBUG, logger="data.dashboard")
-    with pytest.raises(data_dashboard.BronNietBeschikbaar):
-        getattr(data_dashboard, lader)(f"Hogeschool {MARKER}")
+    with pytest.raises(lading.BronNietBeschikbaar):
+        register.dashboard(lader.removeprefix("load_dashboard_")).lader(f"Hogeschool {MARKER}")
     assert not _lekt_op_warning(caplog)
     warnings = [r.getMessage() for r in caplog.records if r.name == "data.dashboard" and r.levelno == logging.WARNING]
     met_instelling = [w for w in warnings if "instelling_" in w]

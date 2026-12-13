@@ -2,7 +2,7 @@
 
 DUO spelt plaatsen in hoofdletters, soms zonder apostrof ("S GRAVENHAGE") en soms met de provincie erachter om twee
 plaatsen met dezelfde naam uit elkaar te houden ("VELP GLD", "HENGELO OV"). Op het scherm hoort de gewone spelling. Het
-dashboard (data/dashboard.py) en de inspectietool (tools/inspectie_vo.py) lezen hem hier; zoeken op coördinaten blijft
+dashboard (data/dashboards/kaart.py) en de inspectietool (tools/inspectie_vo.py) lezen hem hier; zoeken op coördinaten blijft
 op de hoofdletternaam.
 """
 

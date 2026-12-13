@@ -313,3 +313,50 @@ def test_een_overgeschreven_blokzin_van_een_ho_resultaat_vervalt():
     assert blokzin not in tekst
     assert tekst.startswith(_ANTWOORD)
     assert tekst.count(KOP) == 1
+
+
+def _mbo_resultaat(naam: str, prognose_regio: str) -> str:
+    """Een ROA-resultaat voor één mbo-categorie in Rijnmond, met de schoolverlaters landelijk."""
+    herkomst = {"schoolverlaters": "Nederland", "prognose_tot_2030": prognose_regio}
+    onderdelen = " en ".join(
+        n
+        for k, n in (("schoolverlaters", "schoolverlaters (SIS 2025)"), ("prognose_tot_2030", "prognose tot 2030"))
+        if herkomst[k] == "Nederland"
+    )
+    return json.dumps(
+        {
+            "dataset": ROA_ID,
+            "sis": "SIS 2025",
+            "regio": "Rijnmond",
+            "herkomst": herkomst,
+            "schoolverlaters": {naam: {"werkloosheid": {"perc": 3}}},
+            "prognose_tot_2030": {naam: {_ITA: {"typering": "matig"}}},
+            "terugval": f"ROA heeft voor Rijnmond geen cijfers voor {onderdelen}; daar staan de landelijke cijfers.",
+        }
+    )
+
+
+def test_zonder_laag_van_een_mbo_resultaat_blijven_de_zinnen_van_de_tool(caplog):
+    """#1612: is de laag niet vast te stellen (de bron is weg), dan de zinnen van de tool, elk één keer."""
+    uit = [_mbo_resultaat("Mbo4 - a", "Nederland"), _mbo_resultaat("Mbo4 - b", "Rijnmond")]
+    with patch.object(arbeidsmarkt, "roa_sectorlagen", side_effect=OSError("weg")):
+        tekst = met_terugval("Antwoord.", uit)
+
+    assert tekst.split("\n\n")[-1] == (
+        f"{KOP} ROA heeft voor Rijnmond geen cijfers voor schoolverlaters (SIS 2025) en prognose tot 2030; daar staan "
+        "de landelijke cijfers. ROA heeft voor Rijnmond geen cijfers voor schoolverlaters (SIS 2025); daar staan de "
+        "landelijke cijfers."
+    )
+    assert "ROA-laag niet vast te stellen" in caplog.text
+
+
+def test_twee_mbo_subsectoren_in_een_regio_krijgen_een_zin_per_laag():
+    """#1612: twee subsectoren, de ene met de prognose landelijk: één zin, de subsector één keer per onderdeel."""
+    uit = [_mbo_resultaat("Mbo4 - a", "Nederland"), _mbo_resultaat("Mbo4 - b", "Rijnmond")]
+    with patch.object(arbeidsmarkt, "roa_sectorlagen", return_value=("subsector",)):
+        tekst = met_terugval("Antwoord.", uit)
+
+    assert tekst.split("\n\n")[-1] == (
+        f"{KOP} ROA heeft voor Rijnmond geen cijfers voor schoolverlaters (SIS 2025) en prognose tot 2030 per "
+        "subsector; daar staan de landelijke cijfers. Wel voor Rijnmond: prognose tot 2030 per subsector."
+    )

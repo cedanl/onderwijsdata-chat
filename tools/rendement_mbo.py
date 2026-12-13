@@ -1,7 +1,7 @@
 """Diploma's na 3 jaar per eerstejaars van een mbo-instelling, zoals op het dashboard Mijn instelling, in de chat.
 
 "Wat is het rendement van onze instelling?" had in de chat geen bron per mbo-instelling met deze maat: alleen het
-dashboard laadde haar (`data.dashboard.load_dashboard_rendement`). Deze tool vraagt dezelfde lader zonder het
+dashboard laadde haar (`data.dashboards.rendement.load_dashboard_rendement`). Deze tool vraagt dezelfde lader zonder het
 jaardocument van DUO (`load_cohortrendement`, #1537; dat geeft get_mbo_indicatoren), dus dezelfde verhouding per
 cohort, dezelfde definitie en hetzelfde regiogemiddelde; ze rekent zelf niets. De peers zelf blijven uit het resultaat
 (alleen het gemiddelde), zodat de context klein blijft.
@@ -11,8 +11,6 @@ van de lader; een DUO-storing (`BronNietBeschikbaar`) een gewone foutmelding (to
 """
 
 import json
-
-from data import dashboard
 
 from . import fouten, schemas
 from .buiten_de_bron import ALLEEN_AANBIEDEN
@@ -76,9 +74,13 @@ def get_rendement_mbo(instelling: str) -> str:
     naam = str(instelling or "").strip()[: schemas.MAX_NAAM_TEKENS]
     if not naam:
         return "Geef de mbo-instelling (officiële naam of alias), bijvoorbeeld de profielinstelling."
+    # De dashboards pas bij aanroep laden: tools/__init__.py laadt deze tool, en de dashboards gebruiken hulpmodules van
+    # tools. Bovenaan maakte de import een cyclus die faalde als een dashboardmodule als eerste werd geladen (#1681).
+    from data.dashboards import lading, rendement
+
     try:
-        geladen = dashboard.load_cohortrendement(naam)
-    except dashboard.BronNietBeschikbaar as e:
+        geladen = rendement.load_cohortrendement(naam)
+    except lading.BronNietBeschikbaar as e:
         return fouten.melding(
             fouten.Fout.BRON_ONBEREIKBAAR,
             f"{BRONNAAM}: {e} Geen rendement, dus noem geen getal.{fouten.NIET_BEREIKBAAR}",

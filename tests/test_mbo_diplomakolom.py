@@ -15,7 +15,9 @@ import pytest
 
 from agent.telling import telling_blok
 from core import domeinregels
-from data import bronblok, dashboard
+from data import bronblok
+from data.dashboards import duo_bronnen
+from data.dashboards import rendement as rendement_dashboard
 from tests.test_domeinregels import _GELDIG
 from tools import bestandsversie, duo_meta, periode, store
 from tools.store import KeyMeta
@@ -113,18 +115,18 @@ def test_het_rendement_van_mijn_instelling_en_get_rendement_mbo_gebruiken_hetzel
     """Cohort 2021 (eerstejaars op 1 oktober 2021) deelt door de diploma's van diplomajaar 2024 (kolom 2024, peildatum
     1 oktober 2024): drie jaar later. get_rendement_mbo vraagt dezelfde lader (`load_cohortrendement`)."""
     cohort = 2021
-    kolom = f"DIPMAN{cohort + dashboard._RENDEMENT_TERMIJN}"
+    kolom = f"DIPMAN{cohort + rendement_dashboard._RENDEMENT_TERMIJN}"
     gevonden = periode.jaar_in_kolom(kolom)
     assert gevonden is not None
-    assert gevonden[1] == cohort + dashboard._RENDEMENT_TERMIJN == 2024
+    assert gevonden[1] == cohort + rendement_dashboard._RENDEMENT_TERMIJN == 2024
 
-    rendement, weggelaten = dashboard._rendement([cohort], {cohort: 100}, {2023: 10, 2024: 60, 2025: 70})
+    rendement, weggelaten = rendement_dashboard._rendement([cohort], {cohort: 100}, {2023: 10, 2024: 60, 2025: 70})
     assert (rendement, weggelaten) == ({cohort: 0.6}, {})
     # De tool rekent niet zelf: ze geeft wat de lader van het dashboard geeft.
     bron = Path("tools/rendement_mbo.py").read_text(encoding="utf-8")
-    assert "dashboard.load_cohortrendement(" in bron
+    assert "rendement.load_cohortrendement(" in bron
     # Het commentaar bij de rekenregel noemt geen studiejaar-afleiding meer.
-    assert "studiejaar j-1/j" not in Path("data/dashboard.py").read_text(encoding="utf-8")
+    assert "studiejaar j-1/j" not in Path("data/dashboards/rendement.py").read_text(encoding="utf-8")
 
 
 def test_de_prompt_noemt_diplomajaar_en_peildatum_en_geen_studiejaar_voor_de_diplomakolommen():
@@ -168,9 +170,9 @@ def test_peilmoment_van_het_bestand_volgt_de_kolommen_en_valt_terug_op_de_versie
 def test_het_bronblok_van_een_dashboard_noemt_de_peildatum(monkeypatch):
     df = pd.DataFrame({"INSTELLINGSCODE": ["00GT"], "DIPMAN2024": [800], "DIPMAN2025": [812]})
     df.attrs["bron"] = {"last_modified": "2025-02-05T11:58:10", "metadata_modified": "2026-02-02T09:48:33"}
-    monkeypatch.setattr(dashboard.duo, "load", lambda *a, **k: df)
+    monkeypatch.setattr(duo_bronnen.duo, "load", lambda *a, **k: df)
 
-    _, _, melding = dashboard._duo_bestand(_DATASET, 0)
+    _, _, melding = duo_bronnen._duo_bestand(_DATASET, 0)
     (regel,) = bronblok.blok([melding])
     assert regel["peilmoment"] == "peildatum 1 oktober 2025"
     # De velden per bestand blijven wat CKAN per bestand geeft.

@@ -8,7 +8,7 @@ from tests import bestandskeuze_hulp
 # Register en dashboards draaien op bevroren DUO-bestanden, niet op live DUO (#766), en zonder live UWV en ROA (#915).
 pytestmark = pytest.mark.usefixtures("duo_fixtures", "arbeidsmarkt_fixtures")
 
-# De waardetests (#824) rekenen elk getal met pandas na uit dezelfde fixtures, los van data/dashboard.py.
+# De waardetests (#824) rekenen elk getal met pandas na uit dezelfde fixtures, los van data/dashboards/.
 _HU = "Hogeschool Utrecht"
 _INST = "INSTELLINGSNAAM_ACTUEEL"
 
@@ -160,7 +160,7 @@ def test_resolve_empty_string():
 
 
 def test_regio_dashboard_ho_telt_zoals_de_fixture():
-    from data.dashboard import load_dashboard_regio
+    from data.dashboards.regio import load_dashboard_regio
 
     ins = _duo_ho("p01hoinges", "AANTAL_INGESCHREVENEN")
     result = load_dashboard_regio(_HU)
@@ -190,7 +190,7 @@ def test_regio_dashboard_ho_telt_zoals_de_fixture():
 
 
 def test_regio_dashboard_vindt_een_wo_instelling():
-    from data.dashboard import load_dashboard_regio
+    from data.dashboards.regio import load_dashboard_regio
 
     result = load_dashboard_regio("Vrije Universiteit Amsterdam")
     assert result["gevonden"] is True
@@ -198,7 +198,7 @@ def test_regio_dashboard_vindt_een_wo_instelling():
 
 
 def test_regio_dashboard_mbo_heeft_leerwegen_en_gediplomeerden():
-    from data.dashboard import load_dashboard_regio
+    from data.dashboards.regio import load_dashboard_regio
 
     result = load_dashboard_regio("ROC Mondriaan")
     assert result["gevonden"] is True
@@ -211,7 +211,7 @@ def test_regio_dashboard_mbo_heeft_leerwegen_en_gediplomeerden():
 
 
 def test_regio_dashboard_ho_has_arbeidsmarktregio():
-    from data.dashboard import load_dashboard_regio
+    from data.dashboards.regio import load_dashboard_regio
 
     result = load_dashboard_regio("Hogeschool Utrecht")
     assert result["gevonden"] is True
@@ -219,7 +219,7 @@ def test_regio_dashboard_ho_has_arbeidsmarktregio():
 
 
 def test_regio_dashboard_ho_benchmark_uses_regio():
-    from data.dashboard import load_dashboard_regio
+    from data.dashboards.regio import load_dashboard_regio
 
     result = load_dashboard_regio("Hogeschool Utrecht")
     assert result["gevonden"] is True
@@ -229,7 +229,7 @@ def test_regio_dashboard_ho_benchmark_uses_regio():
 
 
 def test_regio_dashboard_mbo_has_arbeidsmarktregio():
-    from data.dashboard import load_dashboard_regio
+    from data.dashboards.regio import load_dashboard_regio
 
     result = load_dashboard_regio("ROC Mondriaan")
     assert result["gevonden"] is True
@@ -238,7 +238,7 @@ def test_regio_dashboard_mbo_has_arbeidsmarktregio():
 
 def test_regio_dashboard_mbo_benchmark_uses_arbeidsmarktregio():
     # Albeda zit in Rijnmond met 7 MBO peers — arbeidsmarktregio verwacht
-    from data.dashboard import load_dashboard_regio
+    from data.dashboards.regio import load_dashboard_regio
 
     result = load_dashboard_regio("Albeda")
     bm = result.get("benchmark", {})
@@ -247,7 +247,7 @@ def test_regio_dashboard_mbo_benchmark_uses_arbeidsmarktregio():
 
 
 def test_regio_dashboard_ho_provincie_still_present():
-    from data.dashboard import load_dashboard_regio
+    from data.dashboards.regio import load_dashboard_regio
 
     result = load_dashboard_regio("Hogeschool Utrecht")
     assert "provincie" in result
@@ -258,7 +258,7 @@ def test_regio_dashboard_ho_provincie_still_present():
 
 
 def test_regio_dashboard_resolves_alias():
-    from data.dashboard import load_dashboard_regio
+    from data.dashboards.regio import load_dashboard_regio
 
     result = load_dashboard_regio("VU")
     assert result["gevonden"] is True
@@ -266,7 +266,7 @@ def test_regio_dashboard_resolves_alias():
 
 
 def test_regio_dashboard_mbo_via_alias():
-    from data.dashboard import load_dashboard_regio
+    from data.dashboards.regio import load_dashboard_regio
 
     result = load_dashboard_regio("Mondriaan")
     assert result["gevonden"] is True
@@ -342,7 +342,7 @@ def test_api_dashboard_mbo(client):
 
 
 def test_regio_mbo_has_eerstejaars():
-    from data.dashboard import load_dashboard_regio
+    from data.dashboards.regio import load_dashboard_regio
 
     result = load_dashboard_regio("ROC Mondriaan")
     assert result["gevonden"] is True
@@ -363,7 +363,7 @@ def test_regio_mbo_has_eerstejaars():
 
 
 def test_regio_mbo_has_ingeschrevenen_per_hoofdgroep():
-    from data.dashboard import load_dashboard_regio
+    from data.dashboards.regio import load_dashboard_regio
 
     result = load_dashboard_regio("ROC Mondriaan")
     assert result["gevonden"] is True
@@ -385,7 +385,7 @@ def test_regio_mbo_has_ingeschrevenen_per_hoofdgroep():
 
 
 def test_regio_ho_has_geslacht_trend():
-    from data.dashboard import load_dashboard_regio
+    from data.dashboards.regio import load_dashboard_regio
 
     result = load_dashboard_regio("Hogeschool Utrecht")
     assert result["gevonden"] is True
@@ -407,7 +407,7 @@ def test_regio_ho_has_geslacht_trend():
 
 
 def test_dashboard_nationaal_ho():
-    from data.dashboard import load_dashboard_nationaal
+    from data.dashboards.nationaal import load_dashboard_nationaal
 
     result = load_dashboard_nationaal("Hogeschool Utrecht")
     assert result["gevonden"] is True
@@ -452,7 +452,7 @@ def test_dashboard_nationaal_ho():
 def test_dashboard_nationaal_telt_en_rangschikt_zoals_de_fixture():
     from onderwijsbronnen import duo
 
-    from data.dashboard import load_dashboard_nationaal
+    from data.dashboards.nationaal import load_dashboard_nationaal
 
     ins = _duo_ho("p01hoinges", "AANTAL_INGESCHREVENEN")
     result = load_dashboard_nationaal(_HU)
@@ -523,7 +523,7 @@ def test_dashboard_rendement_endpoint_ho_geeft_de_reden(client):
 
 
 def test_dashboard_arbeidsmarktmatch():
-    from data.dashboard import load_dashboard_arbeidsmarktmatch
+    from data.dashboards.arbeidsmarktmatch import load_dashboard_arbeidsmarktmatch
 
     result = load_dashboard_arbeidsmarktmatch("ROC Mondriaan")
     assert result["gevonden"] is True
@@ -614,7 +614,7 @@ def test_een_onbekende_naam_blijft_onbekend_ook_met_lidwoord():
     [("25DW", _HU), ("25dw", _HU), ("27gz", "ROC Mondriaan"), ("21cy", "Curio"), ("25LX", "Curio")],
 )
 def test_regio_dashboard_vindt_de_instelling_op_haar_code(code, naam):
-    from data.dashboard import load_dashboard_regio
+    from data.dashboards.regio import load_dashboard_regio
 
     op_code = load_dashboard_regio(code)
     assert op_code["gevonden"] is True
@@ -622,7 +622,7 @@ def test_regio_dashboard_vindt_de_instelling_op_haar_code(code, naam):
 
 
 def test_regio_dashboard_zonder_suggesties_zegt_waarom():
-    from data.dashboard import load_dashboard_regio
+    from data.dashboards.regio import load_dashboard_regio
 
     result = load_dashboard_regio("Niet Bestaande Instelling XYZ")
     assert result["gevonden"] is False
@@ -631,7 +631,7 @@ def test_regio_dashboard_zonder_suggesties_zegt_waarom():
 
 
 def test_regio_dashboard_met_suggesties_geeft_geen_reden():
-    from data.dashboard import load_dashboard_regio
+    from data.dashboards.regio import load_dashboard_regio
 
     # De dichtstbijzijnde namen, niet de eerste van het alfabet (#901).
     result = load_dashboard_regio("Hogeschool Utrect")

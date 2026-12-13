@@ -14,9 +14,9 @@ from unittest.mock import patch
 import pandas as pd
 import pytest
 
-import data.dashboard as dashboard
 from core import actualiteit
 from data import arbeidsmarkt, bronblok, vacatures_cbs
+from data.dashboards import arbeidsmarktmatch, vacatures
 from tools import arbeidsmarkt as tools_arbeidsmarkt
 from tools import store
 from tools.arbeidsmarkt import get_uwv_vacatures
@@ -178,7 +178,7 @@ def _stand(code: str, titel: str) -> vacatures_cbs.Provinciestand:
 def test_het_vacatureaanbod_draagt_de_ouderdom_van_het_kwartaal(code, titel, maanden, verouderd):
     # De stand van een kwartaal is die van zijn laatste dag; de grens is dezelfde als bij UWV.
     with patch.object(vacatures_cbs, "stand", return_value=_stand(code, titel)):
-        vac = dashboard._vacatureaanbod("Utrecht")
+        vac = vacatures.vacatureaanbod("Utrecht")
 
     assert vac["periode"] == titel
     assert (vac["peildatum_ouderdom_maanden"], vac["verouderd"]) == (maanden, verouderd)
@@ -186,13 +186,13 @@ def test_het_vacatureaanbod_draagt_de_ouderdom_van_het_kwartaal(code, titel, maa
 
 
 def test_de_duiding_van_aanbod_en_vraag_draagt_de_ouderdom_van_het_laatste_kwartaal():
-    duiding = dashboard._aanbod_vraag_duiding(_stand("2025KW03", "2025 3e kwartaal"), [2025])
+    duiding = arbeidsmarktmatch._aanbod_vraag_duiding(_stand("2025KW03", "2025 3e kwartaal"), [2025])
 
     assert (duiding["peildatum_ouderdom_maanden"], duiding["verouderd"]) == (13, True)
 
 
 def test_de_duiding_van_aanbod_en_vraag_zonder_cbs_noemt_geen_ouderdom():
-    duiding = dashboard._aanbod_vraag_duiding(None, [2025])
+    duiding = arbeidsmarktmatch._aanbod_vraag_duiding(None, [2025])
 
     assert (duiding["peildatum_ouderdom_maanden"], duiding["verouderd"]) == (None, False)
 

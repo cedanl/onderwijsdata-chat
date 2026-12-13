@@ -341,8 +341,8 @@ meer, dan noemt de melding ze met hun code. Het resultaat noemt de gekozen `ople
 ## vergelijkingsgroep
 
 De vergelijkingsgroep van het dashboard Mijn instelling, ook in de chat (`tools/vergelijkingsgroep.py`). De
-tool vraagt dezelfde functie als het dashboard (`data.dashboard.vergelijkingsgroep`: `_build_regio_context` en
-`_ho_regio_benchmark`/`_mbo_regio_benchmark`), dus dezelfde peers, regio-trede, terugval en hetzelfde peergemiddelde.
+tool vraagt dezelfde functie als het dashboard (`data.dashboards.vergelijkingsgroep.vergelijkingsgroep`:
+`benchmark.build_regio_context` en `benchmark.ho_regio_benchmark`/`benchmark.mbo_regio_benchmark`), dus dezelfde peers, regio-trede, terugval en hetzelfde peergemiddelde.
 Het model roept haar aan bij "vergelijkbare instellingen", "peers" of "de vergelijkingsgroep"; het kiest de peers niet
 zelf.
 
@@ -711,7 +711,7 @@ uit DUO's indicatoren per instelling (`tools/mbo_indicatoren.py`).
 Diploma's na 3 jaar per eerstejaars van een mbo-instelling, zoals op het dashboard Mijn instelling
 (`tools/rendement_mbo.py`).
 - **Route:** de tool vraagt dezelfde lader als het dashboard, zonder het jaardocument van DUO
-  (`data.dashboard.load_cohortrendement`), en rekent zelf niets. Het model roept haar aan bij een vraag naar het rendement of de diploma's na 3 jaar per eerstejaars van een
+  (`data.dashboards.rendement.load_cohortrendement`), en rekent zelf niets. Het model roept haar aan bij een vraag naar het rendement of de diploma's na 3 jaar per eerstejaars van een
   mbo-instelling; koos de gebruiker het diplomaresultaat, dan is het `get_mbo_indicatoren`.
 - **Resultaat:** per cohort (het schooljaar van de eerstejaars) de verhouding in `rendement_per_jaar`, en in
   `weggelaten` elk cohort zonder verhouding met zijn reden. Verder `definitie` (naam, termijn, definitie,
@@ -1164,8 +1164,15 @@ hbo/wo-onderdeel van DUO; niet per instelling.
 | `regio` | string | Optioneel: een arbeidsmarktregio (bijv. `"Midden-Utrecht"`) of provincie; zonder regio landelijk |
 | `onderdeel` | string | Optioneel: een hbo/wo-onderdeel van DUO, bijv. `"GEDRAG_EN_MAATSCHAPPIJ"` (niet samen met `sector`). Geeft de ho-niveaus (bachelor, master) en `ho_opleiding`: de gekoppelde subsector of sector per niveau voor de regio, de opleidingstypen eronder (alleen landelijk) en meldingen over de koppeling |
 
-- **Resultaat:** `editie`, `sis` (het SIS-jaar van het geladen bestand, bijv. `SIS 2025`), `versie`, `regio`,
-  `schoolverlaters` en `prognose_tot_2030` (tot dan heette `schoolverlaters` `schoolverlaters_sis_2024`).
+- **Resultaat:** `editie`, `sis` (het SIS-jaar van het geladen bestand, bijv. `SIS 2025`), `versie`, `eenheden`,
+  `regio`, `schoolverlaters` en `prognose_tot_2030` (tot dan heette `schoolverlaters` `schoolverlaters_sis_2024`).
+- **De prognose** heeft per categorie de ITA-typering, de baanopeningen, de uitbreidingsvraag, de vervangingsvraag en
+  de instroom van schoolverlaters tot 2030. Naast `aantal` en `typering` staan daar de percentages van de bron:
+  `perc_werkgelegenheid_tot_2030` (kolom `totaal6jrperc`) en `perc_werkgelegenheid_per_jaar` (kolom
+  `gemjaarlijksperc`); `eenheden` noemt hun eenheid ("% van de werkgelegenheid tot 2030", "… per jaar"). Per regio
+  heeft ROA voor deze onderwerpen alleen die percentages en de typering, geen aantallen: voor `Mbo4 - handel, ondernemerschap, transport
+  en logistiek` in Rijnmond een uitbreidingsvraag van 1%, een vervangingsvraag van 14% en een instroom van 34% van de
+  werkgelegenheid tot 2030.
 - **Met een regio** ook `regiotype` en per onderdeel `herkomst`. Heeft ROA voor die regio geen cijfers voor een
   onderdeel (de schoolverlaters zijn er alleen landelijk), dan staan daar de landelijke cijfers en zegt `terugval` dat,
   met het onderdeel in woorden: "ROA heeft voor Midden-Utrecht geen cijfers voor schoolverlaters (SIS 2025); daar staan
@@ -1175,14 +1182,17 @@ hbo/wo-onderdeel van DUO; niet per instelling.
   landelijk is, en wat wel voor de regio is: "ROA heeft voor Groningen geen cijfers voor schoolverlaters (SIS 2025) per
   niveau, subsector en opleidingstype, en voor prognose tot 2030 per opleidingstype; daar staan de landelijke cijfers.
   ROA publiceert opleidingstypen niet per regio. Wel voor Groningen: prognose tot 2030 per niveau en subsector." Een
-  losse blokzin die het model overschreef, valt uit het antwoord.
+  losse blokzin die het model overschreef, valt uit het antwoord. Zo ook bij twee of meer mbo-resultaten in dezelfde
+  regio met elk een andere `terugval`, zoals een opleidingstype (alleen landelijk) naast een subsector: één zin per
+  laag in plaats van de zinnen naast elkaar.
 - **Een naam voor meer regio's**: een provincie op haar eigen naam wordt de provincie (`Utrecht` →
   `provincie Utrecht`), een naam die ook een arbeidsmarktregio is wordt die regio (`Groningen`). Draagt een andere
   ROA-regio dezelfde naam als heel woord (`Midden-Utrecht`, `provincie Groningen`, `Noord-/Midden-/Zuid-Limburg`), dan
   noemt `aanname` de gekozen regio en de andere, met het argument om die op te vragen. Een volledige naam
   (`Midden-Utrecht`, `provincie Utrecht`) is eenduidig.
 - **`data_key`:** de tabel met elk cijfer als rij (`ONDERDEEL`, `REGIO`, `OPLEIDING`, `INDICATOR`, `PERCENTAGE`,
-  `AANTAL`, `TYPERING`), voor `query_data` en `create_plot`.
+  `AANTAL`, `TYPERING`, `PERC_WERKGELEGENHEID_TOT_2030`, `PERC_WERKGELEGENHEID_PER_JAAR`), voor `query_data` en
+  `create_plot`.
 - **Een mbo-subsector of -type**: een naam in meer lagen (`Mbo2 - techniek en ict` is sector, subsector en
   type; `Mbo4 - economie en administratie` subsector en type) leest de tool in de fijnste laag, met een regio in de
   fijnste die ROA per regio heeft. Een opleidingstype met een regio geeft de landelijke cijfers (`herkomst` Nederland

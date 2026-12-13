@@ -11,9 +11,9 @@ from datetime import UTC, datetime
 
 import pytest
 
-import data.dashboard as dashboard
 from core import actualiteit
 from data import sbi_koppeling, vacatures_cbs
+from data.dashboards import arbeidsmarktmatch
 
 _HU = "Hogeschool Utrecht"
 _MONDRIAAN = "ROC Mondriaan"
@@ -22,7 +22,7 @@ _VIER = ["2025 4e kwartaal", "2026 1e kwartaal", "2026 2e kwartaal", "2026 3e kw
 
 @pytest.mark.usefixtures("duo_fixtures", "arbeidsmarkt_fixtures")
 def test_de_duiding_noemt_bron_kwartalen_jaren_en_koppeltabel_zonder_drempel():
-    result = dashboard.load_dashboard_arbeidsmarktmatch(_HU)
+    result = arbeidsmarktmatch.load_dashboard_arbeidsmarktmatch(_HU)
 
     duiding = result["aanbod_vraag_duiding"]
     assert "match_duiding" not in result
@@ -38,7 +38,7 @@ def test_de_duiding_noemt_bron_kwartalen_jaren_en_koppeltabel_zonder_drempel():
     assert duiding["koppeltabel"] == {"herkomst": sbi_koppeling.HERKOMST, "bijgewerkt": sbi_koppeling.BIJGEWERKT}
     assert "taalmodel" in sbi_koppeling.HERKOMST and "hand" in sbi_koppeling.HERKOMST
     # Drie diplomajaren, de laatste die het bestand heeft: het aanbod is daar het gemiddelde van.
-    assert len(duiding["diplomajaren"]) == dashboard._SECTOR_GEMIDDELD_JAREN
+    assert len(duiding["diplomajaren"]) == arbeidsmarktmatch._SECTOR_GEMIDDELD_JAREN
     assert duiding["diplomajaren"] == sorted(duiding["diplomajaren"])
     assert all(isinstance(j, int) for j in duiding["diplomajaren"])
     assert "diplomajaren" not in result  # alleen in de duiding, niet los naast de cijfers
@@ -59,7 +59,7 @@ def test_de_herkomst_zegt_door_het_team_en_niet_getoetst_door_een_deskundige():
 
 @pytest.mark.usefixtures("duo_fixtures", "arbeidsmarkt_fixtures")
 def test_de_duiding_draagt_de_herkomst_uit_de_ene_constante():
-    duiding = dashboard.load_dashboard_arbeidsmarktmatch(_HU)["aanbod_vraag_duiding"]
+    duiding = arbeidsmarktmatch.load_dashboard_arbeidsmarktmatch(_HU)["aanbod_vraag_duiding"]
 
     assert duiding["koppeltabel"]["herkomst"] is sbi_koppeling.HERKOMST
     assert "arbeidsmarktdeskundige heeft haar niet getoetst" in duiding["koppeltabel"]["herkomst"]
@@ -67,7 +67,7 @@ def test_de_duiding_draagt_de_herkomst_uit_de_ene_constante():
 
 @pytest.mark.usefixtures("duo_fixtures", "arbeidsmarkt_fixtures")
 def test_de_duiding_kent_geen_uwv_meer():
-    duiding = dashboard.load_dashboard_arbeidsmarktmatch(_HU)["aanbod_vraag_duiding"]
+    duiding = arbeidsmarktmatch.load_dashboard_arbeidsmarktmatch(_HU)["aanbod_vraag_duiding"]
 
     # Niets meer van UWV: geen peildatum van een momentopname en geen LLM-sectorindeling.
     assert "vacatures_peildatum" not in duiding and "sectormapping" not in duiding
@@ -75,7 +75,7 @@ def test_de_duiding_kent_geen_uwv_meer():
 
 @pytest.mark.usefixtures("duo_fixtures", "arbeidsmarkt_fixtures")
 def test_de_mbo_duiding_noemt_de_diplomajaren_van_de_hoofdgroepen():
-    result = dashboard.load_dashboard_arbeidsmarktmatch(_MONDRIAAN)
+    result = arbeidsmarktmatch.load_dashboard_arbeidsmarktmatch(_MONDRIAAN)
     duiding = result["aanbod_vraag_duiding"]
 
     assert duiding["diplomajaren"] == [2023, 2024, 2025]
@@ -97,7 +97,7 @@ def test_de_ouderdom_van_het_laatste_kwartaal(monkeypatch, nu, maanden, verouder
     # dashboard na twaalf maanden zoals bij UWV (#1219).
     monkeypatch.setattr(actualiteit, "nu", lambda: nu)
 
-    duiding = dashboard.load_dashboard_arbeidsmarktmatch(_HU)["aanbod_vraag_duiding"]
+    duiding = arbeidsmarktmatch.load_dashboard_arbeidsmarktmatch(_HU)["aanbod_vraag_duiding"]
 
     assert (duiding["peildatum_ouderdom_maanden"], duiding["verouderd"]) == (maanden, verouderd)
 
@@ -109,7 +109,7 @@ def test_zonder_cbs_geen_kwartalen_en_het_gat_staat_erin(monkeypatch):
 
     monkeypatch.setattr(vacatures_cbs, "stand", storing)
 
-    result = dashboard.load_dashboard_arbeidsmarktmatch(_HU)
+    result = arbeidsmarktmatch.load_dashboard_arbeidsmarktmatch(_HU)
 
     vacatures = result["aanbod_vraag_duiding"]["vacatures"]
     assert vacatures["perioden"] == [] and vacatures["periode"] is None and vacatures["voorlopig"] is False
