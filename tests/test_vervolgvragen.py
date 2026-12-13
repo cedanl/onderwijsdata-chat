@@ -554,6 +554,103 @@ def test_noemen_de_citaties_samen_alle_jaren_dan_geen_jaarvraag():
     assert vervolgvragen.kandidaten_uit_context(cites, lambda key: _TOT_2025) == []
 
 
+# --- jaren zonder vastgestelde herkomst en jaren uit de tabel (#1630) ---
+# "Hoe ontwikkelde het aantal eerstejaars in het wo naar geslacht sinds 2019?": een tabel 2019/20 t/m 2025/26 voor
+# mannen en vrouwen, waarvan alleen de cellen van 2025/26 een vastgestelde herkomst hadden. De knoppen vroegen naar
+# 2024/25 en naar de ontwikkeling van 2019/20 tot en met 2025/26: beide stonden al in de tabel.
+
+_EJ = "Eerstejaarsstudenten_1"
+_EJ_META = KeyMeta(
+    bron="cbs", dataset="85525NED", schooljaren=(*_JAREN, 2025), kolomtitels={_EJ: "Eerstejaarsstudenten"}
+)
+_REEKS = {2019: (30.1, 35.2), 2020: (31.0, 36.4), 2021: (30.5, 37.0), 2022: (31.8, 37.9), 2023: (32.2, 38.3)}
+_REEKS |= {2024: (32.66, 38.75), 2025: (32.18, 39.12)}
+_REEKSTABEL = (
+    "Het aantal eerstejaars in het wo naar geslacht:\n\n| Studiejaar | Mannen | Vrouwen |\n|---|---:|---:|\n"
+    + "\n".join(f"| {j}/{(j + 1) % 100:02d} | {m:.3f} | {v:.3f} |" for j, (m, v) in _REEKS.items())
+)
+
+
+def _ej_cite(jaar: int, geslacht: str, maat: str = _EJ, **extra) -> dict:
+    return _cite(
+        selectie=f"Geslacht: {geslacht} · Perioden: {jaar}/'{(jaar + 1) % 100:02d}",
+        maat=maat,
+        eenheid="Aantal",
+        **extra,
+    )
+
+
+def _onbepaald(getal: str = "32.660") -> dict:
+    """Een citatie zonder vastgestelde herkomst, zoals agent/citaties.py haar geeft: geen maat, geen selectie."""
+    return {"getal": getal, "vastgesteld": False, "reden": "meerdere"}
+
+
+def _reekscitaties() -> list[dict]:
+    """Zoals in de beurt uit het issue: 2025/26 vastgesteld, de twaalf cellen ervoor niet."""
+    vast = [_ej_cite(2025, "Mannen"), _ej_cite(2025, "Vrouwen")]
+    return [*([_onbepaald()] * 12), *vast]
+
+
+def test_een_jaar_uit_een_citatie_van_dezelfde_maat_zonder_vastgestelde_herkomst_telt_als_genoemd():
+    ongebonden = [_ej_cite(j, "Mannen", vastgesteld=False) for j in _JAREN]
+    vragen = vervolgvragen.kandidaten_uit_context([*ongebonden, _ej_cite(2025, "Mannen")], lambda key: _EJ_META)
+    assert vragen == []
+    # Van een andere maat of bron telt een citatie zonder herkomst niet: dan blijft de jaarvraag.
+    anders = [_ej_cite(2024, "Mannen", vastgesteld=False, maat="Andere_2"), _ej_cite(2025, "Mannen")]
+    assert vervolgvragen.kandidaten_uit_context(anders, lambda key: _EJ_META)[0] == (
+        "Hoeveel eerstejaarsstudenten (mannen) waren er in 2024/25?"
+    )
+
+
+def test_de_hele_reeks_in_de_tabel_geeft_geen_jaarknop_en_geen_ontwikkelingsknop():
+    vragen = vervolgvragen.kandidaten_uit_context(_reekscitaties(), lambda key: _EJ_META, _REEKSTABEL)
+    assert vragen == []
+
+
+def test_geen_hoeveel_vraag_voor_een_jaar_uit_de_reeks_van_de_tabel():
+    for tot in range(2021, 2026):
+        # De tabel tot en met `tot`: een jaarvraag mag alleen over een jaar dat er niet in staat.
+        regels = _REEKSTABEL.split("\n")
+        tabel = "\n".join(regels[: 4 + tot - 2019 + 1])
+        vragen = vervolgvragen.kandidaten_uit_context(_reekscitaties(), lambda key: _EJ_META, tabel)
+        genoemd = {f"{j}/{(j + 1) % 100:02d}" for j in range(2019, tot + 1)}
+        assert not any(v.startswith(("Hoeveel", "Hoe hoog")) and any(f"in {g}?" in v for g in genoemd) for v in vragen)
+        assert not any(v.startswith("Hoe ontwikkelde") for v in vragen), "drie of meer jaren in de tabel"
+
+
+def test_jaren_als_kolommen_van_de_tabel_tellen_ook():
+    tabel = "| Geslacht | 2023/24 | 2024/25 | 2025/26 |\n|---|---:|---:|---:|\n| Mannen | 32.200 | 32.660 | 32.180 |"
+    assert vervolgvragen.kandidaten_uit_context(_reekscitaties(), lambda key: _EJ_META, tabel) == [
+        "Hoeveel eerstejaarsstudenten (mannen) waren er in 2022/23?"
+    ]
+
+
+def test_een_antwoord_met_een_jaar_in_de_tabel_houdt_zijn_knoppen():
+    tabel = "| Geslacht | Aantal |\n|---|---:|\n| Mannen | 32.180 |\n| Vrouwen | 39.120 |"
+    tekst = f"In 2025/26 waren er zoveel eerstejaars in het wo:\n\n{tabel}"
+    vast = [_ej_cite(2025, "Mannen"), _ej_cite(2025, "Vrouwen")]
+    assert vervolgvragen.kandidaten_uit_context(vast, lambda key: _EJ_META, tekst) == [
+        "Hoeveel eerstejaarsstudenten (mannen) waren er in 2024/25?",
+        "Hoe ontwikkelde het aantal eerstejaarsstudenten (mannen) zich van 2019/20 tot en met 2025/26?",
+    ]
+
+
+def test_een_getal_dat_op_een_jaar_lijkt_is_geen_jaar_uit_de_tabel():
+    """Een telling als 2021 in een waardekolom is geen schooljaar; alleen een label, een kop of een tijdkolom."""
+    tabel = "| Instelling | Eerstejaars |\n|---|---:|\n| Universiteit A | 2021 |\n| Universiteit B | 2023 |"
+    vast = [_ej_cite(2025, "Mannen")]
+    assert vervolgvragen.kandidaten_uit_context(vast, lambda key: _EJ_META, tabel)[0] == (
+        "Hoeveel eerstejaarsstudenten (mannen) waren er in 2024/25?"
+    )
+
+
+def test_uit_vraagcontext_leest_de_jaren_uit_de_tabel_van_de_antwoordtekst(monkeypatch):
+    monkeypatch.setattr(vervolgvragen, "citaties", lambda tekst, steps: _reekscitaties())
+    monkeypatch.setattr(vervolgvragen.store, "meta", lambda key: _EJ_META)
+    assert vervolgvragen.uit_vraagcontext([], _REEKSTABEL) == []
+    assert vervolgvragen.uit_vraagcontext([], "Er waren 32.180 mannen en 39.120 vrouwen in 2025/26.") != []
+
+
 _MAAT_STAP = json.dumps(
     {
         "data_key": "cbs:85354NED:m1",
