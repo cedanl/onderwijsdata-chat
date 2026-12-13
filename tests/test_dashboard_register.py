@@ -49,7 +49,7 @@ def test_de_lijst_noemt_elk_dashboard_een_keer_met_de_regel_van_zijn_bron():
     assert tuple(d.naam for d in register.DASHBOARDS) == NAMEN
     assert {d.naam: d.bron for d in register.DASHBOARDS if d.bron} == REGELS
     for d in register.DASHBOARDS:
-        assert d.lader.__name__ == f"load_dashboard_{d.naam}"
+        assert getattr(d.lader, "__name__", None) == f"load_dashboard_{d.naam}"
         assert register.dashboard(d.naam) is d
 
 
@@ -61,7 +61,11 @@ def test_elk_dashboard_in_de_lijst_heeft_een_eindpunt_dat_zijn_lader_aanroept(mo
 
     monkeypatch.setattr(auth, "AUTH_ENABLED", False)
     client = LokaleTestClient(server.app)
-    paden = {r.path for r in routes.instellingen.router.routes if "GET" in (getattr(r, "methods", None) or ())}
+    paden = {
+        getattr(r, "path", None)
+        for r in routes.instellingen.router.routes
+        if "GET" in (getattr(r, "methods", None) or ())
+    }
 
     for d in register.DASHBOARDS:
         assert f"/api/dashboard/{d.naam}" in paden
@@ -98,6 +102,7 @@ def test_elk_dashboard_in_de_lijst_wordt_opgewarmd_de_traagste_eerst(monkeypatch
 
     async def loop():
         async with dashboard_opwarmen.opwarming(True) as taak:
+            assert taak is not None
             await asyncio.wait_for(asyncio.shield(taak), timeout=10)
 
     asyncio.run(loop())
@@ -157,9 +162,9 @@ def _doel(knoop: ast.expr, aliassen: dict[str, str]) -> str | None:
     return None
 
 
-def patchdoelen() -> list[tuple[str, int, str, str, dict]]:
+def patchdoelen() -> list[tuple[str, int, str, str, dict[str, str]]]:
     """(bestand, regel, module, attribuut, trefwoorden) van elke patch op een module van data/dashboards."""
-    uit = []
+    uit: list[tuple[str, int, str, str, dict[str, str]]] = []
     for pad in sorted(Path(__file__).parent.glob("test_*.py")):
         boom = ast.parse(pad.read_text(encoding="utf-8"))
         aliassen = _dashboardaliassen(boom)
@@ -179,9 +184,10 @@ def patchdoelen() -> list[tuple[str, int, str, str, dict]]:
                 naam in _PATCHES
                 and len(knoop.args) >= 2
                 and isinstance(knoop.args[1], ast.Constant)
+                and eerste is not None
                 and (module := _doel(eerste, aliassen))
             ):
-                uit.append((pad.name, knoop.lineno, module, knoop.args[1].value, woorden))
+                uit.append((pad.name, knoop.lineno, module, str(knoop.args[1].value), woorden))
     return uit
 
 
