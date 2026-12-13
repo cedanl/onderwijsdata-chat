@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 
 // The breakpoint below which the chat sidebar is a drawer; keep in step with styles.css.
 export const NARROW_SCREEN = '(max-width: 1024px)'
+// Vanaf hier staan in een lege chat de voorbeeldvragen als kaarten in het midden (#1583); ook op precies 1024 px,
+// waar de zijbalk al een lade is.
+export const STARTKAARTEN = '(min-width: 1024px)'
 
 // Wie het systeem op minder beweging zet (WCAG 2.3.3, #517); houd gelijk met de reduced-motion-regel in styles.css.
 export const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'

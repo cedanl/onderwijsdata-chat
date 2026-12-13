@@ -58,7 +58,15 @@ function userInitials(settings) {
 // Questions to click under a message. The "Verken …" starters send one at once (onPick = send); a
 // follow-up question goes into the input box (#364). `label` names the group; with `kop` it also
 // stands above the buttons.
-function QuestionButtons({ questions, onPick, busy, label, kop = false }) {
+// `invullen` (#1691): de knop zet de vraag in het invoerveld en verstuurt niet. Hij heeft een eigen vorm, met een
+// pijl naar het invoerveld, en een naam die dat zegt; de vraag zelf blijft de zichtbare tekst (WCAG 2.5.3).
+const NAAR_INVOER = (
+  <svg className="vervolg-btn-icoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <path d="M12 4v13" /><polyline points="6 11 12 17 18 11" /><path d="M5 21h14" />
+  </svg>
+)
+
+function QuestionButtons({ questions, onPick, busy, label, kop = false, invullen = false }) {
   const kopId = useId()
   if (!questions?.length) return null
   const naam = kop ? { 'aria-labelledby': kopId } : { 'aria-label': label }
@@ -66,7 +74,13 @@ function QuestionButtons({ questions, onPick, busy, label, kop = false }) {
     <div className="clarification-btns question-buttons" role="group" {...naam}>
       {kop && <div id={kopId} className="question-buttons-kop">{label}</div>}
       {questions.map(q => (
-        <button type="button" key={q} className="suggested-btn" onClick={() => !busy && onPick(q)}>{q}</button>
+        invullen ? (
+          <button type="button" key={q} className="suggested-btn vervolg-btn" aria-label={`Zet in het invoerveld: ${q}`} onClick={() => !busy && onPick(q)}>
+            {NAAR_INVOER}{q}
+          </button>
+        ) : (
+          <button type="button" key={q} className="suggested-btn" onClick={() => !busy && onPick(q)}>{q}</button>
+        )
       ))}
     </div>
   )
@@ -252,7 +266,7 @@ export function Message({ msg, gesprekId = null, vraag = null, figures = null, v
                 vraag={typeof msg.content === 'string' ? msg.content : null} />
               <QuestionButtons questions={msg.starterQuestions} onPick={onSend} busy={busy} label="Voorbeeldvragen" />
               {onVervolgvraag && !busy && (
-                <QuestionButtons questions={vervolgvragenTekst(msg.vervolgvragen)} onPick={onVervolgvraag} busy={busy} label="Vervolgvragen" kop />
+                <QuestionButtons questions={vervolgvragenTekst(msg.vervolgvragen)} onPick={onVervolgvraag} busy={busy} label="Vervolgvragen" kop invullen />
               )}
               {settled && msg.done && (
                 <EigenGetal hoofdgetal={msg.hoofdgetal} onVerstuur={onEigenGetal} busy={busy} status={eigenGetal ?? 'open'}
