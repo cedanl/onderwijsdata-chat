@@ -168,7 +168,6 @@ _BEREIKEN = [
     {"sort_column": "JAAR", "tot": 2023},
     {"sort_column": "JAAR", "van": 2020, "tot": 2024},
 ]
-_ROOD_VOOR_DE_FIX = {"max_drop", "max_rise"}
 
 
 @pytest.fixture
@@ -188,18 +187,7 @@ def kpi_reeks(monkeypatch):
 
 @pytest.mark.usefixtures("kpi_reeks")
 @pytest.mark.parametrize("bereik", _BEREIKEN, ids=lambda b: ",".join(f"{k}={v}" for k, v in b.items()) or "alles")
-@pytest.mark.parametrize(
-    "metric",
-    [
-        pytest.param(
-            m,
-            marks=pytest.mark.xfail(
-                m in _ROOD_VOOR_DE_FIX, strict=True, reason="#1682: de snippet kent max_drop en max_rise nog niet"
-            ),
-        )
-        for m in sorted(kpi._ALLOWED_METRICS)
-    ],
-)
+@pytest.mark.parametrize("metric", sorted(kpi._ALLOWED_METRICS))
 def test_compute_kpi(metric, bereik):
     args: dict[str, Any] = {"data_key": _KPI_KEY, "value_column": "EX", "metric": metric, **bereik}
     app = json.loads(compute_kpi(**args))

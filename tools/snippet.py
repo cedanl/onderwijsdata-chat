@@ -839,6 +839,9 @@ _KPI_EXPRESSIES = {
     "delta": "s.iloc[-1] - s.iloc[0]",
     "pct_change": "(s.iloc[-1] / s.iloc[0] - 1) * 100",
     "index": "s.iloc[-1] / s.iloc[0] * 100",
+    # De grootste stap tussen twee opeenvolgende waarden (#1682), zoals tools/kpi._largest_step: het verschil zelf.
+    "max_drop": "s.diff().where(lambda d: d < 0).min()",
+    "max_rise": "s.diff().where(lambda d: d > 0).max()",
 }
 
 
