@@ -85,6 +85,15 @@ INSPECTIE = "inspectie-bg.ods"
 INSPECTIE_VO = "inspectie-po-so-vo.ods"
 UWV = "uwv-vacatures.csv.gz"
 ROA = "roa-ais2030.csv.gz"
+# De mbo-studenten per onderwijslocatie en onderwijsaanbieder: de instellingen met een locatie in Doetinchem (ROC
+# Graafschap College en Zone.college), in elk bestand van elk jaar, met de bytes van DUO (codering, BOM, aanhalingstekens
+# en regeleinden zoals in het origineel: die horen bij wat getest wordt).
+MBO_LOCATIES_INSTELLINGEN = ("24ZZ", "31JC")
+
+
+def mbo_locaties_bestand(naam: str) -> str:
+    """De fixture van één CSV van DUO: `duo-mbo-locaties-<bestandsnaam>.gz`."""
+    return f"duo-mbo-locaties-{naam}.gz"
 
 
 def duo_bestand(dataset_id: str, resource: int | str) -> str:
@@ -306,6 +315,26 @@ def _roa(bronnen: dict) -> None:
                               f"{ROA_MBO_REGIO}", "rijen": len(df)}  # fmt: skip
 
 
+def _mbo_locaties(bronnen: dict) -> None:
+    from onderwijsbronnen.duo import mbo_locaties as ml
+
+    index, _ = ml.haal(ml.INDEX)
+    for bestand in ml.lees_index(index.decode("utf-8", errors="replace")):
+        inhoud = ml.csv_inhoud(*ml.haal(bestand.url), bestand.url)
+        regels = inhoud.splitlines(keepends=True)
+        houden = [regels[0]] + [
+            r for r in regels[1:] if r.split(b";", 1)[0].strip(b'" ').decode("ascii") in MBO_LOCATIES_INSTELLINGEN
+        ]
+        fragment = b"".join(houden)
+        ml.lees_csv(fragment, bestand)  # leest het fragment niet, dan geen fixture
+        naam = mbo_locaties_bestand(bestand.naam)
+        (MAP / naam).write_bytes(gzip.compress(fragment, mtime=0))
+        bronnen[naam] = {"url": bestand.url, "jaar": bestand.jaar, "peildatum": bestand.peildatum,
+                         "publicatiedatum": bestand.publicatiedatum,
+                         "filter": f"eerste kolom (instellingscode) in {list(MBO_LOCATIES_INSTELLINGEN)}",
+                         "rijen": len(houden) - 1}  # fmt: skip
+
+
 def main() -> None:
     MAP.mkdir(parents=True, exist_ok=True)
     bronnen: dict = {}
@@ -317,6 +346,7 @@ def main() -> None:
     _cbs(bronnen)
     _uwv(bronnen)
     _roa(bronnen)
+    _mbo_locaties(bronnen)
     for info in bronnen.values():
         info["opgehaald"] = date.today().isoformat()
     BRONNEN.write_text(json.dumps(bronnen, indent=1, ensure_ascii=False, sort_keys=True) + "\n")

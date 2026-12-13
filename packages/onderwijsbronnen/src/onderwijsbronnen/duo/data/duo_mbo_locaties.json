@@ -1,0 +1,51 @@
+[
+  {
+    "leverancier": "DUO",
+    "bron": "Omvang van elke onderwijslocatie en onderwijsaanbieder in het beroepsonderwijs (DUO, peildatum 1 oktober)",
+    "beschrijving": "Per onderwijslocatie en per onderwijsaanbieder op een locatie het aantal hoofdinschrijvingen in het middelbaar beroepsonderwijs, met de plaats van de locatie, uit de CSV's van DUO (Register Onderwijsdeelnemers): 2021-2025, peildatum 1 oktober, het laatste jaar gepubliceerd 21 januari 2026 en voorlopig. Geen uitsplitsing naar opleiding. Aantallen van 1 tot en met 4 zijn onderdrukt en blijven onderdrukt.",
+    "periode": "Peildatum 1 oktober 2021 tot en met 1 oktober 2025; de lader leest alle jaren op de pagina",
+    "onderwijstype": [
+      "MBO"
+    ],
+    "doel": "De omvang van een onderwijslocatie, of van alle locaties in een plaats, gemeente of arbeidsmarktregio, ook met de hoofdvestiging elders. Niet optellen bij of mengen met de aantallen per BRIN.",
+    "frequentie": "Jaarlijks (peildatum 1 oktober, gepubliceerd in januari)",
+    "categorie": "MBO",
+    "sectie": "DUO Open Onderwijsdata (beroepsonderwijs)",
+    "documentatie": {
+      "tekst": "Mbo-studenten per onderwijslocatie en onderwijsaanbieder",
+      "url": "https://duo.nl/open_onderwijsdata/middelbaar-beroepsonderwijs/aantal-studenten/studenten-mbo-rio.jsp"
+    },
+    "filters": [],
+    "sub_resources": [],
+    "voorbeeldvragen": [
+      "Hoe groot zijn de mbo-locaties in Doetinchem, ook die van Zone.college?",
+      "Hoe groot is elke onderwijslocatie van het Graafschap College?",
+      "Welke onderwijslocatie in de arbeidsmarktregio Achterhoek is het grootst?"
+    ],
+    "tags": [
+      "onderwijslocatie",
+      "nevenlocatie",
+      "onderwijsaanbieder",
+      "hoofdinschrijvingen"
+    ],
+    "combineerbaar_met": [
+      "RIO onderwijslocaties (via onderwijslocatiecode)"
+    ],
+    "niet_geschikt_voor": [
+      "Aantallen per opleiding, niveau, leerweg of sector: die staan niet in deze bestanden",
+      "Optellen bij de aantallen per instelling (mbo-studenten-per-instelling): andere telling",
+      "Herleiden of schatten van onderdrukte aantallen (<5)"
+    ],
+    "_rio_resource": null,
+    "_ckan_id": "mbo-studenten-locatie",
+    "_buiten_ckan": true,
+    "_resources": [],
+    "_teldefinitie": {
+      "peildatum": "1 oktober van elk jaar (2021-2025), het laatste jaar gepubliceerd 21 januari 2026 (21-01-2026)",
+      "teleenheid": "hoofdinschrijvingen",
+      "inschrijvingstype": "hoofdinschrijving: per instelling per student één inschrijving, geen unieke personen en geen uitsplitsing naar opleiding",
+      "ontdubbelingsdomein": "instelling"
+    },
+    "_thema": "MBO"
+  }
+]

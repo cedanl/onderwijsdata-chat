@@ -1,5 +1,5 @@
 {
-  "catalogus_digest": "553af500b419",
+  "catalogus_digest": "9f061c507ff5",
   "catalogusversie": [
     {
       "pakket": "onderwijsbronnen",
@@ -184,6 +184,7 @@
     "ho_opleidingsoverzicht",
     "instromende-mbo-studenten",
     "kwaliteitsafspraken",
+    "mbo-studenten-locatie",
     "mbo-studenten-per-instelling",
     "mbo-studenten-per-sectorkamer-en-leerweg",
     "mbo_opleidingsaanbod",

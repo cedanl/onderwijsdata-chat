@@ -113,11 +113,11 @@ def test_op_test_geven_beide_bronnen_antwoord_en_vindt_de_catalogus_ze_als_via_t
     assert ("financien", "via_tool") in _zoek("financien bestuur solvabiliteit")
     details = json.loads(catalog.dataset_details("unl:wopi"))
     assert (details["status"], details["via_tool"]) == ("via_tool", TOOL_GET_WO_PERSONEEL)
-    # De tellingen volgen wat search_catalog vindt: UNL telt mee, de financiën en de kwaliteitsafspraken bij DUO; de
-    # docs-telling niet.
-    assert catalog.via_tool_aantallen() == {"DUO": 2, "UWV": 1, "ROA": 1, "UNL": 1}
+    # De tellingen volgen wat search_catalog vindt: UNL telt mee, de financiën, de kwaliteitsafspraken en de
+    # mbo-studenten per onderwijslocatie bij DUO; de docs-telling niet.
+    assert catalog.via_tool_aantallen() == {"DUO": 3, "UWV": 1, "ROA": 1, "UNL": 1}
     assert antwoord["counts"] == catalog.catalogus_aantallen()
-    assert antwoord["counts"]["DUO"] == catalog.dataset_counts()["DUO"] + 2
+    assert antwoord["counts"]["DUO"] == catalog.dataset_counts()["DUO"] + 3
     assert json.loads(catalog.catalogus_telling())["via_eigen_tool"]["UNL"] == 1
 
 
@@ -143,6 +143,8 @@ def test_op_playground_zonder_vlag_geeft_geen_van_beide_cijfers(omgeving):
     assert details["status"] == "alleen_catalogus" and "in deze omgeving geen cijfers" in details["melding"]
     ka = json.loads(catalog.dataset_details("duo:kwaliteitsafspraken"))
     assert ka["status"] == "alleen_catalogus" and "in deze omgeving geen cijfers" in ka["melding"]
+    ml = json.loads(catalog.dataset_details("duo:mbo-studenten-locatie"))
+    assert ml["status"] == "alleen_catalogus" and "in deze omgeving geen cijfers" in ml["melding"]
     assert catalog.via_tool_aantallen() == {"UWV": 1, "ROA": 1}
     assert "UNL" not in antwoord["counts"] and antwoord["counts"]["DUO"] == catalog.dataset_counts()["DUO"]
     # De tool zelf volgt dezelfde regel.

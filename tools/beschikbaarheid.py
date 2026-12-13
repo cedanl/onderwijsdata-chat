@@ -6,6 +6,7 @@ Deze bronnen hangen van de omgeving af:
   CC0-verklaring (zie `LICENTIE_BEVESTIGD`); zet die terug op False en `get_bestuursfinancien` geeft op playground en
   productie weer alleen een melding;
 - de kwaliteitsafspraken mbo 2024-2027 van DUO: dezelfde CC0-verklaring en dezelfde regel (`get_kwaliteitsafspraken_mbo`);
+- de mbo-studenten per onderwijslocatie en onderwijsaanbieder van DUO: ook die (`get_mbo_studenten_locatie`);
 - WOPI van UNL (#936): alleen met de vlag `ENABLE_WO_PERSONEEL` (core/config.py), aan op test en playground (sinds 6 december 2026,
   op besluit van de gebruiker; UNL heeft hergebruik niet schriftelijk bevestigd), uit op production;
 - de Studiekeuzedatabase van LCSK (#957): alleen waar de sleutel `STUDIEKEUZEDATABASE_API_KEY` staat (test en
@@ -47,6 +48,12 @@ def kwaliteitsafspraken() -> bool:
     return LICENTIE_BEVESTIGD or Config.APP_ENV in _OMGEVINGEN_ZONDER_LICENTIE
 
 
+def mbo_locaties() -> bool:
+    """Mag get_mbo_studenten_locatie cijfers geven? Dezelfde regel als de financiën: de CSV's staan op de open
+    onderwijsdata van DUO, met de CC0-verklaring."""
+    return LICENTIE_BEVESTIGD or Config.APP_ENV in _OMGEVINGEN_ZONDER_LICENTIE
+
+
 def wo_personeel() -> bool:
     """Staat WOPI aan (ENABLE_WO_PERSONEEL)?"""
     return config.WO_PERSONEEL_ENABLED
@@ -70,6 +77,7 @@ def tool(naam: str) -> bool:
     from .schemas import (  # hier: schemas leest deze module
         TOOL_GET_BESTUURSFINANCIEN,
         TOOL_GET_KWALITEITSAFSPRAKEN_MBO,
+        TOOL_GET_MBO_STUDENTEN_LOCATIE,
         TOOL_GET_STUDIEKEUZE,
         TOOL_GET_WO_PERSONEEL,
     )
@@ -77,6 +85,7 @@ def tool(naam: str) -> bool:
     regel = {
         TOOL_GET_BESTUURSFINANCIEN: financien,
         TOOL_GET_KWALITEITSAFSPRAKEN_MBO: kwaliteitsafspraken,
+        TOOL_GET_MBO_STUDENTEN_LOCATIE: mbo_locaties,
         TOOL_GET_WO_PERSONEEL: wo_personeel,
         TOOL_GET_STUDIEKEUZE: studiekeuze,
     }.get(naam)

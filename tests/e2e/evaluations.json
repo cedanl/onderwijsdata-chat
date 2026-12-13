@@ -557,6 +557,16 @@
       }
     },
     {
+      "label": "mbo-studenten-locaties-doetinchem",
+      "message": "Hoeveel mbo-studenten zitten er op de locaties in Doetinchem?",
+      "description": "Mbo-studenten per onderwijslocatie en onderwijsaanbieder van DUO: de hoofdinschrijvingen op de locaties in Doetinchem, ook die van Zone.college (hoofdvestiging Lochem), met bron, peildatum 1 oktober en zonder uitsplitsing naar opleiding (get_mbo_studenten_locatie, plaats Doetinchem)",
+      "expected": {
+        "must_contain_tools": ["get_mbo_studenten_locatie"],
+        "max_search_catalog": 1,
+        "must_mention": ["Doetinchem", "DUO", "1 oktober", "hoofdinschrijving|Hoofdinschrijving", "Graafschap", "Zone.college"]
+      }
+    },
+    {
       "label": "studiekeuze-nse-hbo",
       "message": "Hoe tevreden zijn studenten over ICT bij de Hogeschool Utrecht, vergeleken met landelijk?",
       "description": "#957: het NSE-oordeel per opleiding en vorm naast het landelijke oordeel van LCSK over dezelfde studie, met respondenten, NSE-jaar en de verplichte bronvermelding van LCSK (get_studiekeuze); alleen waar STUDIEKEUZEDATABASE_API_KEY staat (test, playground)",

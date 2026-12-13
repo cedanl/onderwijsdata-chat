@@ -776,6 +776,52 @@ De indicatoren van de kwaliteitsafspraken mbo 2024-2027 van één mbo-instelling
 
 ---
 
+## get_mbo_studenten_locatie
+
+Hoofdinschrijvingen mbo per onderwijslocatie, per jaar met peildatum 1 oktober, uit de CSV's van DUO "Mbo-studenten
+per onderwijslocatie en onderwijsaanbieder" (`tools/mbo_locaties.py`, de bron in `onderwijsbronnen.duo.mbo_locaties`).
+Anders dan de andere mbo-bestanden telt deze bron per locatie: een instelling met haar hoofdvestiging elders (Zone.college
+in Doetinchem) telt mee met de studenten op haar locatie in het gebied.
+- **Route:** de code leest de indexpagina van DUO en per jaar het locatie- en het aanbiedersbestand (nu 2021-2025); de
+  soort komt uit de kop, want in 2021 en 2022 staat de inhoud onder de verwisselde bestandsnaam. De bestanden staan een
+  dag in de cache en worden daarna met If-Modified-Since opnieuw gevraagd.
+- **Gebied:** `plaats` is de plaats van de locatie in de bron. `gemeente` volgt uit die plaats en de CBS-indeling van
+  woonplaatsen; een plaatsnaam in meer gemeenten (Velp, Hoorn, Beek, Valkenburg) krijgt geen gemeente. De
+  `arbeidsmarktregio` komt uit de bron (de locatiebestanden van 2024 en 2025, ook voor dezelfde locatiecode in eerdere
+  jaren), anders uit de gemeente en de CBS-indeling 86247NED; dan staat `regio_uit` bij de locatie.
+- **Resultaat:** `telling` (hoofdinschrijvingen, per instelling per student één, geen unieke personen, zonder
+  uitsplitsing naar opleiding), `uitsplitsing_naar_opleiding: false`, `verschil_met_instellingstotalen`, de `selectie`,
+  de `bron` (pagina, bestanden met peil- en publicatiedatum, het voorlopige laatste jaar, licentie), `onderdrukking`,
+  `totaal_per_jaar`, en bij meer instellingen of gemeenten `per_instelling` en `per_gemeente`. Daarna de `locaties`:
+  instelling, locatiecode, plaats, gemeente, arbeidsmarktregio, adres en per jaar het aantal.
+  - De sommen komen uit code; een som met een onderdrukte cel heeft `ondergrens: true` en `onderdrukte_cellen`.
+  - Een onderdrukt aantal (1 tot en met 4) staat als `<5`, met de reden in `markeringen`; nooit 0.
+  - Hooguit 40 locaties; de sommen gaan over alle (`weggelaten_locaties`). Een te lang resultaat verliest locaties van
+    achteren, nooit de noot, de telling of de sommen.
+  - Met `niveau: aanbieder` de rijen per onderwijsaanbieder op een locatie, uit het aanbiedersbestand, dat apart is
+    onderdrukt.
+- **Telling-blok:** onder het antwoord zet de app dat het hoofdinschrijvingen op peildatum 1 oktober zijn, zonder
+  uitsplitsing naar opleiding, dat een locatietelling niet bij een instellingstotaal mag worden opgeteld, en bij een
+  onderdrukte cel dat een som een ondergrens is.
+- **Geen cijfers:** zonder gebied of instelling, een onbekende gemeente, regio, instelling, jaar of niveau, en een hbo-
+  of wo-instelling krijgen een weigering (`bron_weigert`); een gebied zonder locatie een melding. Een bestand met een
+  onbekende kolom of een onbekende tekst in een aantal geeft `bron_fout`; ligt DUO eruit, dan `bron_onbereikbaar`.
+- **Bronregel:** "DUO · Mbo-studenten per onderwijslocatie en onderwijsaanbieder, editie …, peildatum …, versie van …",
+  met een link naar de pagina van DUO. Elk getal uit de tool krijgt een citatie.
+
+| Parameter | Type | Beschrijving |
+|-----------|------|-------------|
+| `plaats` | string, optioneel | Plaats van de onderwijslocatie, bijv. `"Doetinchem"` |
+| `gemeente` | string, optioneel | Gemeente van de onderwijslocatie (CBS-naam) |
+| `arbeidsmarktregio` | string, optioneel | Een van de 35 arbeidsmarktregio's, bijv. `"Achterhoek"` |
+| `instelling` | string, optioneel | Officiële naam, alias of instellingscode van de mbo-instelling |
+| `jaar` | integer, optioneel | Eén jaar (peildatum 1 oktober van dat jaar); weglaten geeft alle jaren |
+| `niveau` | string, optioneel | `locatie` (standaard) of `aanbieder` |
+
+Minstens één van `plaats`, `gemeente`, `arbeidsmarktregio` en `instelling` is nodig.
+
+---
+
 ## get_bestuursfinancien
 
 De financiële positie van het bestuur (bevoegd gezag) van een mbo-, hbo- of wo-instelling, uit DUO's financiële

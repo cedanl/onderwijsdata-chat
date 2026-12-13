@@ -14,10 +14,11 @@ Wat het doet (en wat niet):
   dan 200 is een reviewmelding; zo valt een verwijderde API-versie (v2 gaf vanaf 19-10-2026 een
   410) op bij de eerstvolgende controle in plaats van bij een gebruiker.
 - SBB, ROA, UWV en Inspectie worden nog **niet** gecontroleerd.
-- De DUO-bronnen buiten CKAN (de financiële verantwoording uit XBRL en de kwaliteitsafspraken mbo 2024-2027) staan
-  hier niet in: ze hebben geen CKAN-record om te vergelijken, en ``BEOORDEELDE_DUO_IDS`` is alleen voor CKAN-namen.
-  Hun eigen lader leest de nieuwste editie of levering van de DUO-pagina; de bron-ping (``scripts/bronping.py``,
-  ``duo-financien`` en ``duo-kwaliteitsafspraken``) wordt rood bij een nieuwe levering of bestandsnaam.
+- De DUO-bronnen buiten CKAN (de financiële verantwoording uit XBRL, de kwaliteitsafspraken mbo 2024-2027 en de
+  mbo-studenten per onderwijslocatie en onderwijsaanbieder) staan hier niet in: ze hebben geen CKAN-record om te
+  vergelijken, en ``BEOORDEELDE_DUO_IDS`` is alleen voor CKAN-namen. Hun eigen lader leest de nieuwste editie, levering
+  of de jaren van de DUO-pagina; de bron-ping (``scripts/bronping.py``, ``duo-financien``, ``duo-kwaliteitsafspraken``
+  en ``duo-mbo-locaties``) wordt rood bij een nieuwe levering, een nieuw jaar of een nieuwe bestandsnaam.
 
 Het manifest houdt vier tijdstempels apart: ``laatste_succesvolle_controle`` (wanneer wij
 keken), ``bron_laatst_gewijzigd`` (wat de bron zelf meldt), ``catalogus_gebouwd`` (wanneer de
@@ -45,8 +46,9 @@ SCHEMA_VERSIE = 1
 # CKAN-datasets die een broncontrole-issue al beoordeeld en afgewezen heeft: {naam: reden met issue}. De controle meldt
 # ze niet meer als nieuw, zodat het issue niet elke week dezelfde dataset meldt (net als BEOORDEELDE_TABEL_IDS bij
 # cbs:discovery). Een dataset die toch in de catalogus komt, haal je hier weg. De kwaliteitsafspraken mbo (`duo:
-# kwaliteitsafspraken`) en de financiën staan hier niet: het zijn geen CKAN-datasets maar losse bestanden op duo.nl,
-# die deze controle nooit als nieuw kan melden; de bron-ping bewaakt hun levering (zie de docstring).
+# kwaliteitsafspraken`), de mbo-studenten per onderwijslocatie (`duo:mbo-studenten-locatie`) en de financiën staan hier
+# niet: het zijn geen CKAN-datasets maar losse bestanden op duo.nl, die deze controle nooit als nieuw kan melden; de
+# bron-ping bewaakt hun levering (zie de docstring).
 BEOORDEELDE_DUO_IDS: dict[str, str] = {
     "mbo-erkende-opleidingscodes": "codelijst van erkende mbo-opleidingen zonder meetwaarden; de opleidingen staan al "
                                    "in mbo_opleidingsaanbod (#1193)",

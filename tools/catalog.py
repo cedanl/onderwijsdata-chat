@@ -34,6 +34,7 @@ from .schemas import (
     TOOL_GET_CBS_DATA,
     TOOL_GET_DUO_DATA,
     TOOL_GET_KWALITEITSAFSPRAKEN_MBO,
+    TOOL_GET_MBO_STUDENTEN_LOCATIE,
     TOOL_GET_ONTSTANE_VACATURES,
     TOOL_GET_RIO_DATA,
     TOOL_GET_ROA_BENCHMARK,
@@ -101,6 +102,7 @@ _EIGEN_TOOL = {
     "ais2030": TOOL_GET_ROA_BENCHMARK,
     "financien": TOOL_GET_BESTUURSFINANCIEN,  # DUO's verantwoording uit XBRL, geen CKAN-dataset (#935)
     "kwaliteitsafspraken": TOOL_GET_KWALITEITSAFSPRAKEN_MBO,  # DUO's kwaliteitsafspraken mbo, één xlsx buiten CKAN
+    "mbo-studenten-locatie": TOOL_GET_MBO_STUDENTEN_LOCATIE,  # DUO's hoofdinschrijvingen per locatie, CSV's buiten CKAN
     "wopi": TOOL_GET_WO_PERSONEEL,  # WOPI van UNL (#936)
     "studiekeuzedatabase": TOOL_GET_STUDIEKEUZE,  # Studiekeuzedatabase van LCSK (#957)
     **VACATURETABELLEN,

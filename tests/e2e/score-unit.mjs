@@ -1128,7 +1128,7 @@ test('S4: elke tool uit tools/schemas.py staat in DATATOOLS of in GEEN_DATATOOLS
   assert.deepEqual(DATATOOLS.filter(t => GEEN_DATATOOLS.includes(t)), [])
   assert.deepEqual([...DATATOOLS, ...GEEN_DATATOOLS].filter(t => !register.includes(t)), [], 'een tool die niet meer bestaat')
   for (const t of ['get_maat', 'get_rendement_mbo', 'compute_kpi', 'get_rio_instelling', 'get_rio_data', 'get_studiekeuze',
-    'get_kwaliteitsafspraken_mbo']) {
+    'get_kwaliteitsafspraken_mbo', 'get_mbo_studenten_locatie']) {
     assert.ok(DATATOOLS.includes(t), t)
   }
 })
