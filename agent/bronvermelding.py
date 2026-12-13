@@ -27,6 +27,7 @@ from tools import (
     financien,
     inspectie,
     inspectie_vo,
+    kwaliteitsafspraken,
     mbo_indicatoren,
     periode,
     rendement_mbo,
@@ -50,6 +51,7 @@ from tools.schemas import (
     TOOL_GET_COLLEGEGELD,
     TOOL_GET_INSPECTIEOORDEEL,
     TOOL_GET_INSPECTIEOORDEEL_VO,
+    TOOL_GET_KWALITEITSAFSPRAKEN_MBO,
     TOOL_GET_MBO_INDICATOREN,
     TOOL_GET_RENDEMENT_MBO,
     TOOL_GET_RIO_INSTELLING,
@@ -270,6 +272,8 @@ _BESTANDSBRONNEN = {
     # Diploma's na 3 jaar per eerstejaars van Mijn instelling: de bronregel komt uit de tool zelf (`bron.regel`), met de
     # instromende en gediplomeerde mbo-studenten en hun versie uit het bronblok van het dashboard.
     TOOL_GET_RENDEMENT_MBO: rendement_mbo.BRONNAAM,
+    # De kwaliteitsafspraken mbo: de levering, de peildatum en de publicatiedatum uit `bron`.
+    TOOL_GET_KWALITEITSAFSPRAKEN_MBO: f"{kwaliteitsafspraken.BRONNAAM}{SCHEIDING}{kwaliteitsafspraken.BRONTITEL}",
 }
 # Welke velden van `bron` in de bronregel komen, en met welk woord ervoor.
 _BRONVELDEN = {"editie": "editie", "peildatum": "peildatum", "versie": "versie van", "opgehaald": "opgehaald op"}

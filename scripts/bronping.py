@@ -45,6 +45,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from onderwijsbronnen.duo import financien as xbrl
+from onderwijsbronnen.duo import kwaliteitsafspraken as ka
 from onderwijsbronnen.skdb import spec as skdb_spec
 
 from data import dashboard
@@ -205,6 +206,45 @@ def _financien_bewijs(uitkomst: dict) -> str | None:
     return f"te weinig eenheden in het laatste verslagjaar: {', '.join(te_weinig)}" if te_weinig else None
 
 
+# Zoveel instellingen staan er minstens in de totaalrijen van de kwaliteitsafspraken; levering 2026: 55 bij de vsv, 54
+# bij het startersresultaat.
+_MIN_KWALITEITSAFSPRAKEN = 45
+
+
+def _kwaliteitsafspraken() -> dict:
+    # Dezelfde weg als get_kwaliteitsafspraken_mbo: de indexpagina, de nieuwste levering en het bestand, soft 404
+    # herkend, elk gelezen tabblad door zijn eigen parser (een gewijzigde kop is een fout, dus een rode ping).
+    gelezen = ka.laad()
+    instellingen = {
+        sleutel: len({r.instellingscode for r in tabel.rijen if r.soort == "instelling"})
+        for sleutel, tabel in gelezen.tabellen.items()
+    }
+    return {
+        "levering": gelezen.levering.jaar,
+        "bestand": gelezen.levering.bestand,
+        "peildatum": gelezen.levering.peildatum,
+        "instellingen": instellingen,
+        "onbekende_tabbladen": list(gelezen.onbekende_tabbladen),
+    }
+
+
+def _kwaliteitsafspraken_bewijs(uitkomst: dict) -> str | None:
+    """Rood bij een levering of bestandsnaam die niet is nagekeken, een nieuw tabblad of te weinig instellingen: dan
+    moet iemand de kopregels en de definities naast de nieuwe levering leggen (en BEKENDE_LEVERING ophogen)."""
+    meldingen = []
+    if uitkomst.get("levering") != ka.BEKENDE_LEVERING or uitkomst.get("bestand") != ka.BEKEND_BESTAND:
+        meldingen.append(
+            f"nieuwe levering of bestandsnaam: {uitkomst.get('bestand')} (nagekeken: {ka.BEKEND_BESTAND}); loop de "
+            "kopregels en definities na"
+        )
+    if onbekend := uitkomst.get("onbekende_tabbladen"):
+        meldingen.append(f"onbekende tabbladen: {', '.join(onbekend)}")
+    te_weinig = [f"{s} {n}" for s, n in (uitkomst.get("instellingen") or {}).items() if n < _MIN_KWALITEITSAFSPRAKEN]
+    if s := ", ".join(te_weinig):
+        meldingen.append(f"te weinig instellingen: {s}")
+    return "; ".join(meldingen) or None
+
+
 def _instroom_mbo() -> dict:
     # De vaste bestanden van de mbo-eerstejaars en -hoofdgroepen in de dashboards tegen wat DUO nu publiceert (#924, #934).
     return {"afwijkingen": dashboard.instromende_mbo_afwijkingen()}
@@ -272,6 +312,13 @@ PINGS: tuple[Ping, ...] = (
         "nieuwste editie van de financiële verantwoording uit XBRL, mbo/hbo/wo (get_bestuursfinancien)",
         _financien,
         _financien_bewijs,
+    ),
+    Ping(
+        "duo-kwaliteitsafspraken",
+        "duo",
+        "nieuwste levering van de kwaliteitsafspraken mbo 2024-2027 (get_kwaliteitsafspraken_mbo)",
+        _kwaliteitsafspraken,
+        _kwaliteitsafspraken_bewijs,
     ),
     Ping(
         "duo-instroom-mbo",

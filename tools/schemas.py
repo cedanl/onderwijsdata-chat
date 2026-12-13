@@ -40,6 +40,7 @@ TOOL_GET_INSPECTIEOORDEEL = "get_inspectieoordeel"
 TOOL_GET_INSPECTIEOORDEEL_VO = "get_inspectieoordeel_vo"
 TOOL_GET_MBO_INDICATOREN = "get_mbo_indicatoren"
 TOOL_GET_RENDEMENT_MBO = "get_rendement_mbo"
+TOOL_GET_KWALITEITSAFSPRAKEN_MBO = "get_kwaliteitsafspraken_mbo"
 TOOL_GET_ACCREDITATIE = "get_accreditatie"
 TOOL_GET_COLLEGEGELD = "get_collegegeld"
 TOOL_GET_WO_PERSONEEL = "get_wo_personeel"
@@ -526,6 +527,56 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
                         "type": "string",
                         "maxLength": MAX_NAAM_TEKENS,
                         "description": "Officiële naam of alias van de mbo-instelling, bijvoorbeeld de profielinstelling.",
+                    },
+                },
+                "required": ["instelling"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": TOOL_GET_KWALITEITSAFSPRAKEN_MBO,
+            "description": (
+                "Indicatoren van de kwaliteitsafspraken mbo 2024-2027 van één mbo-instelling, uit het bestand van DUO "
+                "(nieuwste levering, met peildatum): vsv per leerweg en niveau, studiesucces in het hbo van "
+                "mbo-4-doorstromers (succes na het eerste hbo-jaar), werk verwant aan de opleiding, "
+                "arbeidsmarktrendement, startersresultaat en practoraten, elk met definitie (teller, noemer, cohort). "
+                "Gebruik dit bij een vraag naar die indicatoren of de kwaliteitsagenda van een mbo-instelling. Neem de "
+                "getallen letterlijk over en reken niet zelf; een onderdrukte cel (<5, verborgen) heeft geen getal. De "
+                "vsv-definitie van DUO wijkt af van het vsv-cijfer van CBS (85368NED): vergelijk niet zonder die "
+                "kanttekening. Alleen mbo; hbo en wo krijgen een weigering."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "instelling": {
+                        "type": "string",
+                        "maxLength": MAX_NAAM_TEKENS,
+                        "description": "Officiële naam, alias of instellingscode (BRIN) van de mbo-instelling.",
+                    },
+                    "indicator": {
+                        "type": "string",
+                        "enum": [
+                            "vsv",
+                            "hbo_studiesucces",
+                            "werk_verwant",
+                            "arbeidsmarktrendement",
+                            "startersresultaat",
+                            "practoraten",
+                        ],
+                        "description": (
+                            "Eén indicator, met haar uitsplitsing (leerweg, niveau, opleiding). Weglaten: alle "
+                            "indicatoren, alleen de totaalrij van de instelling."
+                        ),
+                    },
+                    "opleiding": {
+                        "type": "string",
+                        "maxLength": MAX_NAAM_TEKENS,
+                        "description": (
+                            "Met indicator: alleen de rijen van deze opleiding, hoofdgroep of dit domein (naam of code, "
+                            "een deel van de naam mag)."
+                        ),
                     },
                 },
                 "required": ["instelling"],
