@@ -165,7 +165,7 @@ export function ReasoningPanel({ tools, tussentekst, isDone, heeftTekst = false,
       </button>
       {open && (
         <div className="reasoning-content">
-          {markRecovered(tools).map((t, i) => (
+          {markRecovered(tools, { loopt: !isDone }).map((t, i) => (
             <ReasoningStep key={`${t.name}-${i}`} tool={t}>
               {codePerStap && code(t) && <StapCode code={code(t)} />}
             </ReasoningStep>

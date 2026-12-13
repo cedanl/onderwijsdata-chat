@@ -808,6 +808,9 @@ p.prompt-library-tip { max-width: none; margin: 14px 0 0; padding: 0 8px; font-s
 .reasoning-step.recovered { color: var(--gray-500); }
 .reasoning-step-dot.recovered { background: var(--gray-400); }
 .reasoning-step-dot.stopped { background: var(--gray-400); }
+/* Mislukt, maar de app probeert het al opnieuw (#1694): neutraal, een open ring in plaats van een rode stip. */
+.reasoning-step.retrying { color: var(--gray-500); }
+.reasoning-step-dot.retrying { background: transparent; box-shadow: inset 0 0 0 1.5px var(--gray-400); }
 .reasoning-step-uitleg { margin: 2px 0 0; font-size: .75rem; color: var(--gray-500); }
 .reasoning-step-hints { margin: 2px 0 0; padding-left: 16px; font-size: .75rem; color: var(--gray-500); }
 /* Code under its own step on a phone (#595), folded behind "Bekijk code". Only the text fills the row:
