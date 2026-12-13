@@ -144,21 +144,6 @@ def lees(ctx: Context) -> Lezing:
     return Lezing(ctx)
 
 
-def vraagtypen(ctx: Context) -> set[str]:
-    """De soorten onderwijs (hbo, wo, mbo) van de instellingen die de vraag noemt (`Lezing.vraagtypen`)."""
-    return set(lees(ctx).vraagtypen)
-
-
-def instellingtypen(ctx: Context) -> set[str]:
-    """De soorten onderwijs van de instelling in de vraag of het profiel (`Lezing.instellingtypen`)."""
-    return set(lees(ctx).instellingtypen)
-
-
-def typen(ctx: Context) -> set[str]:
-    """De soorten onderwijs die een genoemde instelling of het profiel vastlegt (`Lezing.typen`)."""
-    return set(lees(ctx).typen)
-
-
 def sector(ctx: Context) -> str | None:
     """HO of MBO als de vraag, een genoemde instelling of het profiel het onderwijs vastlegt; "" bij beide
     (een vergelijking); None als het open staat. Wat de vraag noemt, gaat voor het profiel (`Lezing`)."""
