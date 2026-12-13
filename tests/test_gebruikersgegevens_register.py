@@ -4,8 +4,13 @@ Characterization: deze tests leggen de uitkomst vast zoals die was vóór het ta
 de SQL-tekst, de sleutel per tabel (gebruikersnaam of pseudoniem, met zijn domein) en de opschoonvoorwaarden bij een vast
 tijdstip. Een pseudoniem dat één byte verschuift, vindt de bestaande rijen niet meer terug: daarom staat er ook één
 `h1:`-waarde letterlijk in.
+
+Guard: het tabelregister (persistence/gebruikersgegevens.py) en de tabellen van een gemigreerde database zijn dezelfde,
+in beide richtingen. Een nieuwe `CREATE TABLE` zonder registerregel laat `test_het_register_dekt_elke_tabel_van_het_schema`
+falen; de tests daarna laten zien dat de vergelijking elke soort afwijking ook echt meldt.
 """
 
+import dataclasses
 import time
 from datetime import UTC, datetime
 
@@ -13,7 +18,8 @@ import pytest
 
 from agent.stream import Tokens
 from core.pseudoniem import pseudoniem
-from persistence import db, export, opschonen, verwijderen
+from persistence import db, export, gebruikersgegevens, opschonen, verwijderen
+from persistence.gebruikersgegevens import Tabel, Termijn
 
 NU = datetime(2026, 10, 21, 3, 30, tzinfo=UTC)
 _SECONDEN = 1792553400  # int(NU.timestamp())
@@ -237,3 +243,104 @@ def test_de_export_leest_elke_soort_met_zijn_sleutel(geheim, database, queries, 
             (_sleutel("wachtende_recepten", anna),),
         ),
     ]
+
+
+# ── Guard: het register tegen het schema ────────────────────────────────────────────────────────────────────────
+
+
+def _tabellen() -> dict[str, set[str]]:
+    """Elke tabel van de database (behalve die van SQLite zelf) met haar kolommen."""
+    with db._connection() as conn:
+        namen = [
+            r["name"]
+            for r in db._execute(
+                conn, "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
+            )
+        ]
+        return {naam: {k["name"] for k in db._execute(conn, f"PRAGMA table_info({naam})")} for naam in namen}
+
+
+def _afwijkingen(tabellen: dict[str, set[str]], register: dict[str, Tabel]) -> list[str]:
+    """Wat niet klopt tussen de tabellen van de database en het register; leeg als alles klopt."""
+    fouten = [f"{naam}: tabel zonder registerregel" for naam in sorted(tabellen.keys() - register.keys())]
+    fouten += [f"{naam}: registerregel zonder tabel" for naam in sorted(register.keys() - tabellen.keys())]
+    for naam in sorted(tabellen.keys() & register.keys()):
+        kolommen, soort = tabellen[naam], register[naam].sleutelsoort
+        if ("username" in kolommen) != (soort == "username"):
+            fouten.append(f"{naam}: kolom username hoort precies bij sleutelsoort username, niet {soort}")
+        if soort == "pseudoniem" and "sleutel" not in kolommen:
+            fouten.append(f"{naam}: sleutelsoort pseudoniem zonder kolom sleutel")
+    return fouten
+
+
+def test_het_register_dekt_elke_tabel_van_het_schema(database):
+    assert _afwijkingen(_tabellen(), gebruikersgegevens.TABELLEN) == []
+
+
+def test_een_nieuwe_tabel_zonder_registerregel_valt_op(database):
+    with db._connection() as conn:
+        db._execute(conn, "CREATE TABLE nieuwe_tabel (username TEXT NOT NULL, notitie TEXT)")
+        conn.commit()
+    assert _afwijkingen(_tabellen(), gebruikersgegevens.TABELLEN) == ["nieuwe_tabel: tabel zonder registerregel"]
+
+
+def test_een_registerregel_zonder_tabel_valt_op(database):
+    weg = Tabel("bestaat_niet", "geen", Termijn("geen", toelichting="test"), reden="test")
+    register = {**gebruikersgegevens.TABELLEN, weg.naam: weg}
+    assert _afwijkingen(_tabellen(), register) == ["bestaat_niet: registerregel zonder tabel"]
+
+
+def test_een_tabel_met_username_als_geen_gebruiker_geregistreerd_valt_op(database):
+    feedback = gebruikersgegevens.TABELLEN["feedback"]
+    fout = dataclasses.replace(feedback, sleutelsoort="geen", soort=None, export_sql=(), reden="test")
+    register = {**gebruikersgegevens.TABELLEN, "feedback": fout}
+    assert _afwijkingen(_tabellen(), register) == [
+        "feedback: kolom username hoort precies bij sleutelsoort username, niet geen"
+    ]
+
+
+def test_een_pseudoniemtabel_zonder_kolom_sleutel_valt_op(database):
+    tabellen = _tabellen()
+    tabellen["geavanceerd"] = tabellen["geavanceerd"] - {"sleutel"}
+    assert _afwijkingen(tabellen, gebruikersgegevens.TABELLEN) == [
+        "geavanceerd: sleutelsoort pseudoniem zonder kolom sleutel"
+    ]
+
+
+def test_de_sleutelsoorten_per_tabel():
+    per_soort = {
+        sleutelsoort: {t.naam for t in gebruikersgegevens.REGISTER if t.sleutelsoort == sleutelsoort}
+        for sleutelsoort in ("username", "pseudoniem", "geen")
+    }
+    assert per_soort == {
+        "username": {"conversations", "workbooks", "feedback", "algemene_feedback", "data_recipes", "beurtbewijs"},
+        "pseudoniem": {"tokengebruik", "oidc_gebruikers", "geavanceerd", "herlaadvlaggen", "wachtende_recepten"},
+        "geen": {"revoked_tokens", "revoked_users", "rate_limit_hits", "interne_fouten", "schema_migrations"},
+    }
+    assert len(gebruikersgegevens.TABELLEN) == len(gebruikersgegevens.REGISTER)
+
+
+def test_elk_pseudoniemdomein_is_eigen_en_gelijk_aan_dat_van_db(geheim):
+    domeinen = [t.domein for t in gebruikersgegevens.REGISTER if t.domein]
+    assert len(set(domeinen)) == len(domeinen) == 5
+    assert {soort: tabel.domein for soort, tabel in gebruikersgegevens.PER_SOORT.items()} == _DOMEINEN
+    for soort, tabel in gebruikersgegevens.PER_SOORT.items():
+        assert tabel.sleutel("anna@hu.nl") == _sleutel(soort, "anna@hu.nl")
+
+
+def test_elke_soort_heeft_een_lezer_en_elke_lezer_een_soort():
+    assert set(export._LEZERS) == set(gebruikersgegevens.PER_SOORT) == set(export.SOORTEN)
+
+
+def test_een_regel_per_gebruiker_zonder_soort_of_een_regel_zonder_gebruiker_zonder_reden_wordt_geweigerd():
+    termijn = Termijn("geen", toelichting="test")
+    with pytest.raises(ValueError, match="soort en export-SQL"):
+        Tabel("x", "username", termijn)
+    with pytest.raises(ValueError, match="soort en export-SQL"):
+        Tabel("x", "geen", termijn)
+    with pytest.raises(ValueError, match="domein"):
+        Tabel("x", "pseudoniem", termijn, soort="x", export_sql=("SELECT 1",))
+    with pytest.raises(ValueError, match="zegt waarom"):
+        Termijn("geen")
+    with pytest.raises(ValueError, match="voorwaarde"):
+        Termijn("kort")
