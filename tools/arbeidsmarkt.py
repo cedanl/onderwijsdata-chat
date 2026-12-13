@@ -23,6 +23,7 @@ meldt de tool zelf.
 
 import json
 import re
+from functools import partial
 
 import pandas as pd
 
@@ -57,7 +58,17 @@ def roa_onderdeel_in_zin(sleutel: str, sis: str | None) -> str:
     return naam[:1].lower() + naam[1:]
 
 
-_ROA_KOLOMMEN = ["ONDERDEEL", "REGIO", "OPLEIDING", "INDICATOR", "PERCENTAGE", "AANTAL", "TYPERING"]
+_ROA_KOLOMMEN = [
+    "ONDERDEEL",
+    "REGIO",
+    "OPLEIDING",
+    "INDICATOR",
+    "PERCENTAGE",
+    "AANTAL",
+    "TYPERING",
+    "PERC_WERKGELEGENHEID_TOT_2030",
+    "PERC_WERKGELEGENHEID_PER_JAAR",
+]
 # Zoveel beroepenclusters in het resultaat; het totaal staat er altijd bij.
 _MAX_CLUSTERS = 15
 # De niveaukolommen zijn bij vacatures leeg; zonder deze regel las het model chauffeursbanen als hbo-vraag (#449).
@@ -134,7 +145,8 @@ def _uwv_tabel(stand: arbeidsmarkt.UwvStand) -> pd.DataFrame:
 
 def _roa_tabel(onderdelen: dict, sis: str | None) -> pd.DataFrame:
     """Elk ROA-cijfer als rij: onderdeel, de regio van dat onderdeel (een landelijke terugval heet landelijk),
-    opleiding, indicator en de waarde als percentage, aantal of typering."""
+    opleiding, indicator en de waarde als percentage, aantal of typering, en bij de prognose het percentage van de
+    werkgelegenheid tot 2030 en per jaar (#1613)."""
     herkomst = onderdelen.get("herkomst") or {}
     rijen = [
         {
@@ -145,6 +157,8 @@ def _roa_tabel(onderdelen: dict, sis: str | None) -> pd.DataFrame:
             "PERCENTAGE": waarden.get("perc"),
             "AANTAL": waarden.get("aantal"),
             "TYPERING": waarden.get("typering"),
+            "PERC_WERKGELEGENHEID_TOT_2030": waarden.get("perc_werkgelegenheid_tot_2030"),
+            "PERC_WERKGELEGENHEID_PER_JAAR": waarden.get("perc_werkgelegenheid_per_jaar"),
         }
         for sleutel in ROA_ONDERDELEN
         for opleiding, indicatoren in (onderdelen.get(sleutel) or {}).items()
@@ -241,7 +255,8 @@ def _roa_onderdelen(categorieen: dict[str, str], regio: str) -> dict:
     """
     ophalen = {
         "schoolverlaters": arbeidsmarkt.roa_schoolverlaters,
-        "prognose_tot_2030": arbeidsmarkt.roa_prognose,
+        # Ook de uitbreidings- en vervangingsvraag, met hun percentage van de werkgelegenheid (#1613).
+        "prognose_tot_2030": partial(arbeidsmarkt.roa_prognose, onderwerpen=arbeidsmarkt.ROA_PROGNOSE_TOOL_INDICATOREN),
     }
     landelijk = arbeidsmarkt.ROA_LANDELIJK
     if regio == landelijk:
@@ -408,4 +423,4 @@ def get_roa_benchmark(sector: str | None = None, regio: str | None = None, onder
     tabel = pd.concat([_roa_tabel(blok, sis) for blok in roa_blokken(resultaat)], ignore_index=True)
     _bewaar(key, tabel, TOOL_GET_ROA_BENCHMARK, args, peil)
     kop = {"bron": f"ROA, {catalogus_titel(ROA_ID)}", "dataset": ROA_ID, "data_key": key, "editie": editie}
-    return _json(kop | {"sis": sis, "versie": versie, **resultaat})
+    return _json(kop | {"sis": sis, "versie": versie, "eenheden": arbeidsmarkt.ROA_EENHEDEN, **resultaat})

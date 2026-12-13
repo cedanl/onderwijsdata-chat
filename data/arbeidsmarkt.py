@@ -69,6 +69,24 @@ ROA_PROGNOSE_INDICATOREN = (
     "verwachte baanopeningen tot 2030",
     "verwachte instroom van schoolverlaters tot 2030",
 )
+# De vraag naar nieuwe mensen tot 2030, naast de baanopeningen (#1613): de uitbreidingsvraag (nieuwe banen) en de
+# vervangingsvraag (wie vertrekt). Per regio geeft ROA ze, net als de instroom, alleen als percentage van de
+# werkgelegenheid; get_roa_benchmark geeft ze mee, de dashboards lezen alleen ROA_PROGNOSE_INDICATOREN.
+ROA_PROGNOSE_VRAAG = ("verwachte uitbreidingsvraag tot 2030", "verwachte vervangingsvraag tot 2030")
+ROA_PROGNOSE_TOOL_INDICATOREN = (*ROA_PROGNOSE_INDICATOREN, *ROA_PROGNOSE_VRAAG)
+# De percentages van de prognose (#1613): bronkolom → sleutel in de uitvoer, en die sleutel → eenheid. `totaal6jrperc`
+# is de vraag of instroom over de zes jaar tot 2030 als percentage van de werkgelegenheid, `gemjaarlijksperc` het
+# gemiddelde per jaar. Regionaal had de tool zonder deze kolommen alleen de ITA-typering: dan schreef het antwoord dat
+# ROA "geen aantallen of percentages" geeft.
+ROA_WERKGELEGENHEIDSKOLOMMEN = {
+    "totaal6jrperc": "perc_werkgelegenheid_tot_2030",
+    "gemjaarlijksperc": "perc_werkgelegenheid_per_jaar",
+}
+ROA_EENHEDEN = {
+    "perc": "%",
+    "perc_werkgelegenheid_tot_2030": "% van de werkgelegenheid tot 2030",
+    "perc_werkgelegenheid_per_jaar": "% van de werkgelegenheid per jaar",
+}
 
 
 def _lees_mapping(path: Path) -> dict:
@@ -557,7 +575,8 @@ def roa_waarden(
     thema: str,
     regio: str = ROA_LANDELIJK,
 ) -> dict[str, dict[str, dict[str, float | int | str]]]:
-    """ROA-waarden van één regio: detailniveau → onderwerp → {perc, aantal, typering}, alleen wat er staat.
+    """ROA-waarden van één regio: detailniveau → onderwerp → {perc, aantal, typering, perc_werkgelegenheid_tot_2030,
+    perc_werkgelegenheid_per_jaar}, alleen wat er staat (de laatste twee uit `ROA_WERKGELEGENHEIDSKOLOMMEN`, #1613).
 
     Elke categorie wordt in haar eigen laag gezocht: 'Master - techniek en ict' is zowel sector als subsector.
     """
@@ -573,6 +592,9 @@ def roa_waarden(
     for _, rij in rijen.iterrows():
         waarden: dict[str, float | int | str] = {
             k: g for k in ("perc", "aantal") if (g := _getal(rij.get(k))) is not None
+        }
+        waarden |= {
+            sleutel: g for k, sleutel in ROA_WERKGELEGENHEIDSKOLOMMEN.items() if (g := _getal(rij.get(k))) is not None
         }
         if pd.notna(rij.get("typering")):
             waarden["typering"] = str(rij["typering"])
@@ -707,6 +729,11 @@ def roa_schoolverlaters(categorieen: tuple[str, ...] | dict[str, str], regio: st
     return roa_waarden(categorieen, ROA_SIS_INDICATOREN, roa_sis_thema(), regio)
 
 
-def roa_prognose(categorieen: tuple[str, ...] | dict[str, str], regio: str = ROA_LANDELIJK) -> dict:
-    """De prognose tot 2030 per categorie; losse namen zijn opleidingsniveaus, een dict noemt de laag."""
-    return roa_waarden(categorieen, ROA_PROGNOSE_INDICATOREN, roa_prognose_thema(), regio)
+def roa_prognose(
+    categorieen: tuple[str, ...] | dict[str, str],
+    regio: str = ROA_LANDELIJK,
+    onderwerpen: tuple[str, ...] = ROA_PROGNOSE_INDICATOREN,
+) -> dict:
+    """De prognose tot 2030 per categorie; losse namen zijn opleidingsniveaus, een dict noemt de laag. `onderwerpen`:
+    de dashboards de vaste drie, get_roa_benchmark ook de uitbreidings- en vervangingsvraag (#1613)."""
+    return roa_waarden(categorieen, onderwerpen, roa_prognose_thema(), regio)

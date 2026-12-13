@@ -38,6 +38,9 @@ def _rij(regio, naam, laag, onderwerp=_ITA, thema=_PROGNOSE, typering="goed", pe
         "perc": perc,
         "aantal": None,
         "typering": typering,
+        # De prognose als percentage van de werkgelegenheid (#1613): kolommen van elk arbeidsmarktbestand.
+        "totaal6jrperc": None,
+        "gemjaarlijksperc": None,
         "versie": "v20251218",
     }
 

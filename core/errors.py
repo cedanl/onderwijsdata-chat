@@ -41,9 +41,11 @@ class Gebruikersfout(Exception):
     """
 
 
-# Alleen een limiet is iets wat de gebruiker zelf kan oplossen (even wachten): die houdt een vaste tekst zonder ID.
+# Alleen een limiet is iets wat de gebruiker zelf kan oplossen (even wachten): die houdt een vaste tekst zonder ID. Ze
+# noemt de AI-dienst als oorzaak, zodat ze niet lijkt op de berichtlimiet over de eigen vragen (routes/chat.py, #1671).
+PROVIDERLIMIET = "De AI-dienst is even druk. Wacht even en probeer het opnieuw."
 _FRIENDLY_ERRORS: list[tuple[type, str | None]] = [
-    (litellm.RateLimitError, "Te veel verzoeken tegelijk. Wacht even en probeer het opnieuw."),
+    (litellm.RateLimitError, PROVIDERLIMIET),
     (litellm.BadRequestError, None),
 ]
 
