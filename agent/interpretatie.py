@@ -15,6 +15,7 @@ import re
 from tools import store
 from tools.catalog import catalogus_titel
 
+from . import verduidelijkstaat
 from .selectie import laadkey, stapkeys
 
 _MAX_WOORDEN = 4
@@ -88,6 +89,6 @@ def interpretatie_bij(
     vervolgvraag (de lezing lag al vast bij de eerste vraag), en niet als het model zijn lezing
     zelf al benoemde. `tekst` is de modeltekst zelf: een regel die de app ervoor zet, telt niet mee (#620).
     """
-    if vervolg or session.get("clarify_rondes", 0) or not is_vaag(vraag) or _EIGEN_LEZING.search(tekst[:400]):
+    if vervolg or verduidelijkstaat.rondes(session) or not is_vaag(vraag) or _EIGEN_LEZING.search(tekst[:400]):
         return None
     return interpretatiezin(vraag, steps)

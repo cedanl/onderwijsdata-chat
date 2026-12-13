@@ -1,6 +1,10 @@
 """De verduidelijkingsstaat in de sessie (agent/verduidelijkstaat.py): de schrijffuncties en wat ze achterlaten."""
 
-from agent import formulier, plankaart, verduidelijkstaat
+import inspect
+import re
+from pathlib import Path
+
+from agent import formulier, modelformulier, plankaart, session_data, verduidelijkstaat
 from agent.formulier import Antwoord
 
 
@@ -80,3 +84,43 @@ def test_een_plan_gaat_van_open_naar_bevestigd_en_weer_weg():
     verduidelijkstaat.sluit_plan(sessie)
     verduidelijkstaat.sluit_formulier(sessie)
     assert sessie == {}
+
+
+# ── Eén schrijver: de rest van de code noemt de sleutels niet en schrijft ze niet ──
+
+_ROOT = Path(__file__).resolve().parent.parent
+_MODULE = _ROOT / "agent" / "verduidelijkstaat.py"
+_SLEUTEL_ALS_TEKST = re.compile(r"""["']clarify_[a-z_]+["']""")
+_SLEUTELS = r"(?:(?:formulier|plankaart)\.(?:OPEN|BEVESTIGD)|verduidelijkstaat\.[A-Z_]+)"
+_SCHRIJFT = re.compile(rf"\[{_SLEUTELS}\]\s*=(?!=)|\.(?:pop|setdefault)\(\s*{_SLEUTELS}|\bdel\s+\w+\[{_SLEUTELS}\]")
+
+
+def _bronbestanden(*mappen: str) -> list[Path]:
+    return [p for m in mappen for p in sorted((_ROOT / m).rglob("*.py")) if p != _MODULE]
+
+
+def test_alleen_de_staat_noemt_de_clarify_sleutels():
+    treffers = [
+        f"{p.relative_to(_ROOT)}:{nr}"
+        for p in _bronbestanden("agent", "routes", "core", "tools")
+        for nr, regel in enumerate(p.read_text(encoding="utf-8").splitlines(), 1)
+        if _SLEUTEL_ALS_TEKST.search(regel)
+    ]
+    assert treffers == []
+
+
+def test_alleen_de_staat_schrijft_de_sleutels():
+    treffers = [
+        f"{p.relative_to(_ROOT)}:{nr}"
+        for p in _bronbestanden("agent", "routes")
+        for nr, regel in enumerate(p.read_text(encoding="utf-8").splitlines(), 1)
+        if _SCHRIJFT.search(regel)
+    ]
+    assert treffers == []
+
+
+def test_het_modelformulier_leest_de_sessie_niet():
+    assert "session" not in inspect.signature(modelformulier.afgekeurd).parameters
+    assert "formulier_mogelijk" in inspect.signature(modelformulier.afgekeurd).parameters
+    assert not hasattr(modelformulier, "beschikbare_jaren")
+    assert callable(session_data.beschikbare_jaren)

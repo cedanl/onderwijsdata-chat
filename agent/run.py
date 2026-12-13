@@ -78,7 +78,13 @@ from .publicatie import ANTWOORD, FIGUUR, log_publicatie
 from .schrappen import zonder_ongedekte_zinnen
 from .scopevraag import Kaart
 from .selectie import data_keys
-from .session_data import record_data_key, record_rekenbewijs, voeg_controlebewijs_toe, vorige_databeurt
+from .session_data import (
+    beschikbare_jaren,
+    record_data_key,
+    record_rekenbewijs,
+    voeg_controlebewijs_toe,
+    vorige_databeurt,
+)
 from .stream import Emit
 from .tabelnoot import met_tabelnoot
 from .tekens import zonder_citaatkop
@@ -1067,11 +1073,11 @@ async def _modelloop(beurt: Beurtstaat) -> LoopResult:
             return plankaart.afgekeurd(call, session, stand)
         return modelformulier.afgekeurd(
             call,
-            session,
             formuliervraag,
             settings,
+            formulier_mogelijk=bv.formulier_mogelijk,
             vast=formulier_vast,
-            max_jaren=modelformulier.beschikbare_jaren(session),
+            max_jaren=beschikbare_jaren(session),
         )
 
     def weiger(call: ToolCall, ronde: list[ToolCall]) -> str | None:

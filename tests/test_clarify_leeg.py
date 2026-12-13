@@ -128,4 +128,6 @@ def test_een_geldig_formulier_werkt_als_voorheen(monkeypatch):
 def test_alleen_een_vraag_met_minstens_twee_opties_is_een_formulier(args, afgekeurd):
     call = ToolCall("c1", NAAM, json.dumps(args), args)
 
-    assert (modelformulier.afgekeurd(call, {}, _VRAAG, None, vast=frozenset()) is not None) is afgekeurd
+    assert (
+        modelformulier.afgekeurd(call, _VRAAG, None, formulier_mogelijk=True, vast=frozenset()) is not None
+    ) is afgekeurd

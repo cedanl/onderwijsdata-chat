@@ -113,6 +113,17 @@ def gebruikersvragen(session: dict) -> list[str]:
     return [m["content"] for m in session.get("messages") or [] if is_vraag(m)]
 
 
+def beschikbare_jaren(session: dict) -> int | None:
+    """Het grootste aantal schooljaren van de data die bij de huidige vraag geladen is; None zonder zulke data.
+
+    Uit de store (`KeyMeta.schooljaren`, dezelfde jaren als `beschikbare_schooljaren` in het toolresultaat), alleen voor
+    de keys die bij deze vraag ontstonden (`data_vraag`)."""
+    nummer = len(gebruikersvragen(session))
+    keys = [k for k, n in (session.get("data_vraag") or {}).items() if n == nummer]
+    aantallen = [len(m.schooljaren) for k in keys if (m := store.meta(k)) is not None and m.schooljaren]
+    return max(aantallen) if aantallen else None
+
+
 # Elke regel van een formulier uit `formulier.als_tekst` eindigt zo; het gesprek bewaart geen ander merkteken.
 _FORMULIERREGEL_EINDE = "; of anders)"
 
