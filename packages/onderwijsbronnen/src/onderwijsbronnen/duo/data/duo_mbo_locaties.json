@@ -1,16 +1,16 @@
 [
   {
     "leverancier": "DUO",
-    "bron": "Mbo-studenten per onderwijslocatie en onderwijsaanbieder (hoofdinschrijvingen per 1 oktober)",
-    "beschrijving": "Hoofdinschrijvingen mbo per onderwijslocatie en per onderwijsaanbieder op een locatie, met plaats en adres van de locatie, uit de CSV's van DUO (Register Onderwijsdeelnemers): per jaar 2021-2025 met peildatum 1 oktober, het laatste jaar gepubliceerd 21 januari 2026 en voorlopig. Geen uitsplitsing naar opleiding. Aantallen van 1 tot en met 4 zijn onderdrukt en blijven onderdrukt.",
-    "periode": "Peildatum 1 oktober 2021 tot en met 1 oktober 2025, één locatie- en één aanbiedersbestand per jaar; de lader leest alle jaren op de pagina",
+    "bron": "Omvang van elke onderwijslocatie en onderwijsaanbieder in het beroepsonderwijs (DUO, peildatum 1 oktober)",
+    "beschrijving": "Per onderwijslocatie en per onderwijsaanbieder op een locatie het aantal hoofdinschrijvingen in het middelbaar beroepsonderwijs, met de plaats van de locatie, uit de CSV's van DUO (Register Onderwijsdeelnemers): 2021-2025, peildatum 1 oktober, het laatste jaar gepubliceerd 21 januari 2026 en voorlopig. Geen uitsplitsing naar opleiding. Aantallen van 1 tot en met 4 zijn onderdrukt en blijven onderdrukt.",
+    "periode": "Peildatum 1 oktober 2021 tot en met 1 oktober 2025; de lader leest alle jaren op de pagina",
     "onderwijstype": [
       "MBO"
     ],
-    "doel": "Hoeveel hoofdinschrijvingen een mbo-locatie, plaats, gemeente of arbeidsmarktregio heeft, ook van instellingen met hun hoofdvestiging elders. Niet optellen bij of mengen met de aantallen per instelling.",
+    "doel": "De omvang van een onderwijslocatie, of van alle locaties in een plaats, gemeente of arbeidsmarktregio, ook met de hoofdvestiging elders. Niet optellen bij of mengen met de aantallen per BRIN.",
     "frequentie": "Jaarlijks (peildatum 1 oktober, gepubliceerd in januari)",
     "categorie": "MBO",
-    "sectie": "DUO Open Onderwijsdata (middelbaar beroepsonderwijs, studenten)",
+    "sectie": "DUO Open Onderwijsdata (beroepsonderwijs)",
     "documentatie": {
       "tekst": "Mbo-studenten per onderwijslocatie en onderwijsaanbieder",
       "url": "https://duo.nl/open_onderwijsdata/middelbaar-beroepsonderwijs/aantal-studenten/studenten-mbo-rio.jsp"
@@ -18,22 +18,18 @@
     "filters": [],
     "sub_resources": [],
     "voorbeeldvragen": [
-      "Hoeveel mbo-studenten zitten er op de locaties in Doetinchem?",
-      "Hoeveel hoofdinschrijvingen heeft elke onderwijslocatie van het Graafschap College?",
-      "Hoeveel mbo-studenten staan er ingeschreven op locaties in de arbeidsmarktregio Achterhoek?"
+      "Hoe groot zijn de mbo-locaties in Doetinchem, ook die van Zone.college?",
+      "Hoe groot is elke onderwijslocatie van het Graafschap College?",
+      "Welke onderwijslocatie in de arbeidsmarktregio Achterhoek is het grootst?"
     ],
     "tags": [
       "onderwijslocatie",
-      "onderwijslocaties",
       "nevenlocatie",
-      "vestiging",
-      "hoofdinschrijvingen",
       "onderwijsaanbieder",
-      "locatie"
+      "hoofdinschrijvingen"
     ],
     "combineerbaar_met": [
-      "RIO onderwijslocaties (via onderwijslocatiecode)",
-      "DUO adressen van mbo-instellingen (via instellingscode)"
+      "RIO onderwijslocaties (via onderwijslocatiecode)"
     ],
     "niet_geschikt_voor": [
       "Aantallen per opleiding, niveau, leerweg of sector: die staan niet in deze bestanden",

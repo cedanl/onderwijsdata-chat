@@ -260,8 +260,13 @@ class MboLocaties:
     def jaren(self) -> list[int]:
         return sorted({t.bestand.jaar for t in self.tabellen})
 
-    def tabel(self, soort: str, jaar: int) -> Tabel | None:
-        return next((t for t in self.tabellen if t.soort == soort and t.bestand.jaar == jaar), None)
+    def tabel(self, soort: str, jaar: int) -> Tabel:
+        """Het bestand van deze soort en dit jaar; `lees` eist er per jaar precies één, dus een KeyError alleen voor
+        een jaar dat er niet is."""
+        for t in self.tabellen:
+            if t.soort == soort and t.bestand.jaar == jaar:
+                return t
+        raise KeyError(f"geen {soort}bestand voor {jaar}")
 
     def verwisseld(self) -> list[int]:
         return sorted({t.bestand.jaar for t in self.tabellen if t.verwisseld})

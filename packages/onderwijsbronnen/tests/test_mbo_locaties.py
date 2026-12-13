@@ -180,5 +180,7 @@ def test_metadata_definities_en_onderdrukkingsregel():
 def test_het_catalogusrecord_staat_buiten_ckan_met_de_brin_als_sleutel():
     [rec] = [r for r in onderwijsbronnen.catalog(source="duo") if r.get("_ckan_id") == "mbo-studenten-locatie"]
     assert rec["_buiten_ckan"] and rec["documentatie"]["url"] == ml.INDEX
-    assert "1 oktober" in rec["_teldefinitie"]["peildatum"] and rec["_teldefinitie"]["teleenheid"] == "hoofdinschrijvingen"
+    assert (
+        "1 oktober" in rec["_teldefinitie"]["peildatum"] and rec["_teldefinitie"]["teleenheid"] == "hoofdinschrijvingen"
+    )
     assert "opleiding" in " ".join(rec["niet_geschikt_voor"])
