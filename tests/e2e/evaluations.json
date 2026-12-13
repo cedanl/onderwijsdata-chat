@@ -547,6 +547,16 @@
       }
     },
     {
+      "label": "kwaliteitsafspraken-hbo-studiesucces",
+      "message": "Hoeveel procent van de mbo-4-gediplomeerden van ROC Midden Nederland heeft succes in het eerste hbo-jaar?",
+      "description": "Kwaliteitsafspraken mbo 2024-2027 van DUO: de indicator studiesucces in het hbo van mbo-4-doorstromers met bron, levering en peildatum, en het voorlopige laatste cohort (get_kwaliteitsafspraken_mbo, indicator hbo_studiesucces)",
+      "expected": {
+        "must_contain_tools": ["get_kwaliteitsafspraken_mbo"],
+        "max_search_catalog": 1,
+        "must_mention": ["ROC Midden Nederland", "hbo", "Kwaliteitsafspraken|kwaliteitsafspraken", "DUO", "1 oktober 2025|01-10-2025", "voorlopig"]
+      }
+    },
+    {
       "label": "studiekeuze-nse-hbo",
       "message": "Hoe tevreden zijn studenten over ICT bij de Hogeschool Utrecht, vergeleken met landelijk?",
       "description": "#957: het NSE-oordeel per opleiding en vorm naast het landelijke oordeel van LCSK over dezelfde studie, met respondenten, NSE-jaar en de verplichte bronvermelding van LCSK (get_studiekeuze); alleen waar STUDIEKEUZEDATABASE_API_KEY staat (test, playground)",

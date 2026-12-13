@@ -573,6 +573,69 @@ In de chat via `get_bestuursfinancien`; in het pakket `onderwijsbronnen.duo.fina
 
 ---
 
+## DUO — kwaliteitsafspraken mbo 2024-2027
+
+DUO publiceert de indicatoren voor de kwaliteitsafspraken mbo 2024-2027 per levering als één xlsx, vindbaar via
+[kwaliteitsafspraken](https://duo.nl/open_onderwijsdata/middelbaar-beroepsonderwijs/kwaliteitsafspraken/index.jsp). In
+de chat via `get_kwaliteitsafspraken_mbo`, alleen voor mbo-instellingen; in het pakket
+`onderwijsbronnen.duo.kwaliteitsafspraken`, in de catalogus als `duo:kwaliteitsafspraken` (geen CKAN-dataset;
+`get_duo_data` verwijst naar de tool).
+
+- **Wat:** per mbo-instelling (BRIN) zes indicatoren, elk met definitie (teller, noemer, cohort, peiljaar) in de code:
+  voortijdig schoolverlaten per leerweg en niveau, studiesucces in het hbo van mbo-4-doorstromers (succes na het eerste
+  hbo-jaar), werk verwant aan de opleiding (12 uur of meer, met betrouwbaarheidsinterval), arbeidsmarktrendement
+  (werknemer 12 uur of meer een jaar na uitstroom), startersresultaat en practoraten (lopend en in oprichting).
+- **Scope:** alleen mbo. Een hbo- of wo-instelling krijgt een weigering; het hbo-studiesucces gaat over mbo-doorstromers
+  en is geen hbo-bron.
+- **Actualiteit:** de nieuwste levering op de pagina; nu levering 2026, peildatum 1 oktober 2025, gepubliceerd 4 juni
+  2026. Vijf studiejaren per DUO-indicator (het laatste voorlopig, zo gelabeld in het resultaat), werk verwant meetjaar
+  2021-2024, practoraten februari 2026. Het bestand (5,3 MB) staat een dag in de cache en wordt daarna met
+  If-Modified-Since opnieuw gevraagd.
+- **Herkomst per indicator:** vsv, hbo-studiesucces en startersresultaat komen van DUO; werk verwant (schoolverlatersonderzoek)
+  en arbeidsmarktrendement van CBS met bewerking door OCW; de practoraten van de Stichting Practoraten met bewerking
+  door OCW. Het resultaat noemt de herkomst bij elke indicator.
+- **Onderdrukking:** aantallen onder 5 staan als `<5`, een subtotaal waaruit zo'n cel terug te rekenen is als
+  `verborgen`. In het hbo-studiesucces staat `.` als het afgeronde aantal met succes 0 is en `NA` als er geen cijfer
+  is; aantallen zijn daar en in het arbeidsmarktrendement afgerond op tientallen. In het arbeidsmarktrendement zet
+  CBS/OCW een percentage op 0 als het op minder dan 10 personen rust: de app leest zo'n 0 als onderdrukt, niet als 0.
+  Elke cel zonder getal blijft in het resultaat een markering met haar reden; de app telt, middelt of verschilt er
+  niets mee en rekent een onderdrukte cel niet terug. Het enige afgeleide getal is het verschil tussen de laatste twee
+  jaren van een percentage, en dat ontbreekt zodra een van beide jaren een markering is.
+- **Afwijkende vsv-definitie:** vsv'ers zijn hier jongeren van 12 tot 23 jaar zonder startkwalificatie, als aandeel
+  van de mbo-studenten die aan het begin van het studiejaar ingeschreven staan, met fusies met terugwerkende kracht
+  verwerkt. Dat wijkt af van het vsv-cijfer van CBS (85368NED), van de vsv-tabellen van CBS (71291ned tot en met
+  71294ned) en van de nieuwe vsv'ers uit het jaardocument (`get_mbo_indicatoren`). Het resultaat, de toolbeschrijving
+  en de systeemprompt dragen die kanttekening; de app vergelijkt niet zonder haar.
+- **Gelezen tabbladen:** Tabel 5 vsv, Tabel 6 studiesucces in het hbo, Tabel 7 werk verwant opleiding, Tabel 8
+  arbeidsmarktrendement, Tabel 9 startersresultaat en Tabel 11 practoraten. Elk tabblad heeft een eigen parser die zijn
+  kopregels letterlijk eist; een afwijkende kop, een onbekende tekst in een cijfercel of een tabblad zonder instellingen
+  geeft een foutmelding zonder cijfers, geen stille lege uitkomst.
+- **Niet gelezen:** tabel 1 en 2 (aantallen gediplomeerden, instromers en switchers; die staan al in de DUO-datasets
+  van de chat), tabel 3a tot en met 3d (examenniveau rekenen en Nederlands), tabel 4a en 4b (personeel in L-schalen,
+  mbo-instructeurs), en de JOB-monitor (tabel 10 en 10a).
+- **JOB-monitor weggelaten:** dat zijn enquêtecijfers van JOB, bewerkt door OCW, met eigen voorwaarden. Noch het
+  bestand, noch de pagina van DUO, noch de CC0-verklaring van DUO bevestigt dat ze vrij te hergebruiken zijn, dus de
+  app leest ze niet en geeft ze niet.
+- **Bekende beperkingen:** de titel van tabel 8 noemt entree en niveau 2, maar het tabblad heeft ook niveau 3 en 4; de
+  app geeft wat erin staat. Een instelling kan onder twee namen staan (Ter AA in tabel 7 voor en na een
+  naamswijziging): de rijen blijven apart. Organisaties zonder instellingscode (`nvt` bij de practoraten) staan er niet
+  in.
+- **Licentie:** CC0 1.0, zoals alle open onderwijsdata van DUO ([de regel](#duo-dienst-uitvoering-onderwijs)); de
+  pagina noemt zelf geen licentie. Dezelfde regel als de financiën (`LICENTIE_BEVESTIGD` in `tools/beschikbaarheid.py`):
+  op False geeft de tool op playground en productie alleen een melding.
+- **Bereikbaarheid en nieuwe leveringen:** `bron:ping` (`duo-kwaliteitsafspraken`) leest dagelijks de nieuwste
+  levering door dezelfde parsers. Ze wordt rood bij een levering of bestandsnaam die nog niet is nagekeken, een nieuw
+  tabblad of te weinig instellingen. De wekelijkse broncontrole van CKAN ziet dit bestand niet: het staat niet in CKAN.
+
+| Eigenschap | Details |
+|------------|---------|
+| Toegang | duo.nl, open onderwijsdata (CC0) |
+| Inhoud | Zes indicatoren van de kwaliteitsafspraken mbo per instelling, met definitie, peildatum en onderdrukking |
+| Formaat | xlsx, één levering per jaar (levering 2026: peildatum 1 oktober 2025, gepubliceerd 4 juni 2026) |
+| Koppeling | `instellingscode` (BRIN) uit het register |
+
+---
+
 ## Accreditatie per ho-opleiding — DUO, Overzicht Erkenningen ho
 
 DUO publiceert dagelijks de erkende ho-opleidingen per instelling (`overzicht-erkenningen-ho`, CC0 zoals elke
@@ -906,7 +969,7 @@ OData-JSON. Kent de catalogus de dataset of de link niet, dan is er geen link.
 | RIO | het register in de RIO-API, ook bij een opzoeking per instelling (`erkenningen`) |
 | UWV | UWV Open Match op data.overheid.nl |
 | ROA | de dataset AIS 2030 (DOI) |
-| Onderwijsinspectie (bg en po-so-vo), DUO-indicatoren mbo | het gelezen bestand zelf |
+| Onderwijsinspectie (bg en po-so-vo), DUO-indicatoren mbo, DUO-kwaliteitsafspraken mbo | het gelezen bestand zelf |
 | Wettelijk collegegeld | artikel 9 in de versie van de regeling op wetten.overheid.nl |
 | UNL, WOPI | de downloadpagina van UNL; de regel is vast: "WOPI {jaar}, Universiteiten van Nederland, peildatum 31-12-{jaar}, excl. sector Gezondheid" (of incl.) |
 | LCSK, Studiekeuzedatabase | de pagina [studiekeuzedata raadplegen](https://lcsk.nl/over-ons/studiekeuzedata-raadplegen/) van LCSK; de regel is vast: "Studiekeuzedatabase {versie} ({herkomst}), Landelijk Centrum Studiekeuze, export van {datum}, opgehaald op {laaddatum}, sha256 {eerste 12 tekens}. Er is gebruik gemaakt van de data van Landelijk Centrum Studiekeuze.", met als herkomst per weergave het NSE-jaar en de oorspronkelijke bron, bijv. "NSE 2026; studieverloop uit 1cijferHO 2025, bewerkt door LCSK" (verplicht volgens de leveringsvoorwaarden) |
