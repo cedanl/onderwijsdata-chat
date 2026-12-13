@@ -1,5 +1,5 @@
 {
-  "catalogus_digest": "78b0335fbf0a",
+  "catalogus_digest": "553af500b419",
   "catalogusversie": [
     {
       "pakket": "onderwijsbronnen",
@@ -183,6 +183,7 @@
     "gediplomeerde-mbo-studenten",
     "ho_opleidingsoverzicht",
     "instromende-mbo-studenten",
+    "kwaliteitsafspraken",
     "mbo-studenten-per-instelling",
     "mbo-studenten-per-sectorkamer-en-leerweg",
     "mbo_opleidingsaanbod",
@@ -201,7 +202,7 @@
     "uwv-open-match-data",
     "voprognoses"
   ],
-  "gemeten_op": "2026-12-12",
+  "gemeten_op": "2026-12-13",
   "metingen": {
     "mbo/ontwikkel": {
       "n": 22,

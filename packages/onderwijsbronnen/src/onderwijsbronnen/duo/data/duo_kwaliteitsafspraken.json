@@ -1,10 +1,12 @@
 [
   {
     "leverancier": "DUO",
-    "bron": "Kwaliteitsafspraken mbo 2024-2027: indicatoren per mbo-instelling",
+    "bron": "Kwaliteitsafspraken mbo 2024-2027 (indicatoren voor de kwaliteitsagenda)",
     "beschrijving": "Indicatoren voor de kwaliteitsafspraken mbo 2024-2027 per mbo-instelling, uit het bestand van DUO (levering 2026, peildatum 1 oktober 2025, gepubliceerd 4 juni 2026): voortijdig schoolverlaten per leerweg en niveau (definitie van DUO, niet die van CBS), studiesucces in het hbo van mbo-4-doorstromers, werk verwant aan de opleiding en arbeidsmarktrendement (CBS/OCW), startersresultaat en practoraten. Onderdrukte cellen (<5, verborgen) blijven onderdrukt.",
     "periode": "Vijf studiejaren per indicator (vsv 2020/'21-2024/'25, hbo-studiesucces diplomajaar 2019/'20-2023/'24, startersresultaat 2020/'21-2024/'25), werk verwant meetjaar 2021-2024, practoraten februari 2026; de lader leest de nieuwste levering",
-    "onderwijstype": ["MBO"],
+    "onderwijstype": [
+      "MBO"
+    ],
     "doel": "De indicatoren van één mbo-instelling voor haar kwaliteitsagenda, met definitie, peildatum en onderdrukking. Geen vergelijking met het vsv-cijfer van CBS zonder de kanttekening dat de definitie afwijkt.",
     "frequentie": "Jaarlijks (een levering per jaar)",
     "categorie": "MBO",
@@ -16,12 +18,25 @@
     "filters": [],
     "sub_resources": [],
     "voorbeeldvragen": [
-      "Hoeveel mbo-4-gediplomeerden van ROC Midden Nederland hebben succes in het eerste hbo-jaar?",
-      "Wat is het vsv-percentage van ROC Midden Nederland per leerweg volgens de kwaliteitsafspraken?",
+      "Wat is het startersresultaat van ROC Midden Nederland in de kwaliteitsafspraken?",
+      "Hoeveel vsv'ers heeft ROC Midden Nederland per leerweg volgens de kwaliteitsafspraken?",
       "Hoeveel practoraten heeft ROC Midden Nederland?"
     ],
-    "tags": ["kwaliteitsafspraken", "kwaliteitsagenda", "vsv", "voortijdig schoolverlaten", "studiesucces", "hbo-studiesucces", "startersresultaat", "arbeidsmarktrendement", "werk verwant", "practoraten", "mbo", "duo"],
-    "combineerbaar_met": ["DUO adressen van mbo-instellingen (via instellingscode)", "RIO erkenningen (via instellingscode)"],
+    "tags": [
+      "kwaliteitsafspraken",
+      "kwaliteitsagenda",
+      "vsv",
+      "voortijdig schoolverlaten",
+      "hbo-studiesucces",
+      "startersresultaat",
+      "arbeidsmarktrendement",
+      "werk verwant",
+      "practoraten"
+    ],
+    "combineerbaar_met": [
+      "DUO adressen van mbo-instellingen (via instellingscode)",
+      "RIO erkenningen (via instellingscode)"
+    ],
     "niet_geschikt_voor": [
       "Vergelijking met het vsv-cijfer van CBS (85368NED, 71291ned-71294ned): andere definitie en populatie",
       "Hbo, wo, po of vo als eigen scope: het hbo-studiesucces gaat over mbo-doorstromers",
