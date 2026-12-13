@@ -134,6 +134,7 @@ def test_detailrecord_draagt_dezelfde_status():
         ("Studiekeuzedatabase", "get_studiekeuze"),
         ("unl:wopi", "get_wo_personeel"),
         ("duo:financien", "get_bestuursfinancien"),
+        ("duo:kwaliteitsafspraken", "get_kwaliteitsafspraken_mbo"),
         ("cbs:85423ned", "get_cbs_data"),
         ("p01hoinges", "get_duo_data"),
         ("aangeboden-opleidingen", "get_rio_data"),
