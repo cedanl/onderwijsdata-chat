@@ -739,6 +739,50 @@ luie import van een privénaam uit `core/tokenbudget.py`.
 
 ---
 
+## ADR-015: De verduidelijkingsstaat en de vraag van de beurt op één plek
+
+**Date:** 2026-12-13
+**Status:** Decided
+
+### Problem
+Bij één vraag houdt de sessie bij hoeveel verduidelijkingsrondes er waren, welke keuzes de gebruiker maakte, welke
+optielabels de formulieren uit code toonden, en welk formulier of plan openstaat. Die sleutels werden op veel plekken
+in `routes/chat.py` en `agent/run.py` geschreven, en de vraag van de beurt ("de vraag met haar keuzes") werd op elke
+plek opnieuw uit het gesprek en de sessie uitgerekend, soms twee keer in dezelfde beurt. Of er nog een formulier mocht
+komen, stond op vier plekken. Elke fix aan het formulier moest al die plekken vinden.
+
+### Decision
+- **Eén schrijver:** `agent/verduidelijkstaat.py` heeft de sleutelnamen als constanten en de enige functies die ze
+  schrijven: `reset_clarify` bij een nieuwe vraag, `sluit_open`, `open_formulier`, `beantwoord_formulier`, `kies`,
+  `voeg_code_opties_toe`, `open_plan`, `bevestig_plan` en de functies die een formulier of plan sluiten. `formulier.OPEN`,
+  `plankaart.OPEN` en `plankaart.BEVESTIGD` zijn dezelfde waarden. Lezen gaat via `rondes`, `keuzes`, `code_opties` en
+  `formulier_mogelijk`. `tests/test_verduidelijkstaat.py` faalt als een ander bestand onder `agent/`, `routes/`,
+  `core/` of `tools/` een sleutel als tekst noemt, of er een schrijft.
+- **De vraag van de beurt** is een `Beurtvraag` (`agent/beurtvraag.py`), één keer gebouwd bij het begin van de beurt:
+  het laatste bericht, de vraag met haar keuzes, de vraag voor de zoekpoort, de vorige vraag, `formulier_mogelijk` en
+  de keuzes, ook per vraag van het formulier. De rest van de beurt leest haar.
+- **Het modelformulier krijgt `formulier_mogelijk` mee** en leest de sessie niet zelf; `beschikbare_jaren` staat bij de
+  andere sessiegegevens in `agent/session_data.py`.
+
+### Wijzig en de opties uit code
+"Wijzig" (hetzelfde formulier nog eens beantwoorden) zet het gesprek, het aantal rondes en de keuzes terug naar hoe ze
+bij het formulier stonden, en het nieuwe antwoord vervangt het vorige. De optielabels van de formulieren uit code
+(`clarify_code_opties`) zet "Wijzig" bewust niet terug. Het is hetzelfde formulier met dezelfde opties; die labels
+horen bij de vraag sinds het formulier verscheen. Ze terugzetten zou juist de labels van dit formulier vergeten, en dan
+telde een gekozen label uit code na "Wijzig" wel mee voor de zoekpoort van de vo-context. Een nieuwe vraag zet ze wel
+terug. `tests/test_beurtreeks.py` legt dit vast.
+
+### Rationale
+- Een fix aan het formulier of het plan zit op één plek, en de guard-test houdt dat zo.
+- Een reekstest over de websocket (vraag, formulier, Wijzig, losse keuze, plan) legt de staat en de vraag van de beurt
+  vast; hij was groen vóór de verhuizing en bleef ongewijzigd groen erna.
+
+### Trade-off(s)
+- De keuzes staan twee keer in de sessie: elk los (voor de controle en de zoekpoort) en per vraag van het formulier.
+  Beide schrijft dezelfde functie.
+
+---
+
 ## How to add a new ADR
 
 1. Increment the number (ADR-008, etc.)
