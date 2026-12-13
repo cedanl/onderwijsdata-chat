@@ -12,6 +12,7 @@ export default defineConfig({
   build: { manifest: true, license: { fileName: 'licenties.md' } },
   test: {
     environment: 'node',
+    setupFiles: ['./vitest.setup.js'],
   },
   server: {
     proxy: {
