@@ -22,7 +22,7 @@ import re
 
 from tools import beschikbaarheid
 
-from .bepaald import typen, vraagtypen
+from .bepaald import lees
 from .motor import Context, Dimensie, Profiel
 
 _PERSONEEL = re.compile(r"\b(medewerkers?|personeel\w*|personeels\w*|fte|hoogleraren|hoogleraar)\b", re.IGNORECASE)
@@ -38,10 +38,10 @@ def _over_wo(ctx: Context) -> bool:
     """Gaat de vraag over een universiteit? Wat de vraag noemt, gaat voor het profiel van de gebruiker."""
     if _WO.search(ctx.vraag):
         return True
-    genoemd = vraagtypen(ctx)
-    if genoemd or _ANDERE_SECTOR.search(ctx.vraag):
-        return "wo" in genoemd
-    return "wo" in typen(ctx)
+    lezing = lees(ctx)
+    if lezing.vraagtypen or _ANDERE_SECTOR.search(ctx.vraag):
+        return "wo" in lezing.vraagtypen
+    return "wo" in lezing.typen
 
 
 def _herkent(ctx: Context) -> bool:

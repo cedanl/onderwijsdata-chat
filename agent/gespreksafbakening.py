@@ -20,7 +20,7 @@ from dataclasses import dataclass
 
 from tools import catalog, instelling, periode
 
-from .scopevraag import _register
+from .scopevraag import instellingsregister
 from .uitgangspunt import afbakeningen
 
 # De sleutel in de sessie.
@@ -106,7 +106,7 @@ def _instellingen(codes: dict[str, str], vraag: str) -> tuple[tuple[str, ...], f
     De selecties gaan voor; zonder instelling daarin de instellingen die de vraag bij naam noemt. Het register laadt
     alleen als er een instelling is."""
     if codes:
-        register = _register()
+        register = instellingsregister()
         soorten = {
             str(i["type"]) for i in register if i.get("type") and set(i.get("instellingscodes") or ()) & set(codes)
         }
@@ -114,7 +114,7 @@ def _instellingen(codes: dict[str, str], vraag: str) -> tuple[tuple[str, ...], f
     genoemd = instelling.genoemde_namen(vraag) if vraag else set()
     if not genoemd:
         return (), frozenset()
-    register = [i for i in _register() if i["naam"] in genoemd]
+    register = [i for i in instellingsregister() if i["naam"] in genoemd]
     return tuple(str(i["naam"]) for i in register), frozenset(str(i["type"]) for i in register if i.get("type"))
 
 

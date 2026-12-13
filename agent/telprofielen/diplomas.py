@@ -75,7 +75,7 @@ from __future__ import annotations
 import json
 import re
 
-from tools import instelling, store
+from tools import store
 from tools.canoniek import parse_filter_key
 from tools.schemas import TOOL_GET_RENDEMENT_MBO
 
@@ -84,13 +84,12 @@ from .bepaald import (
     HO,
     MBO,
     MBO_NIVEAU,
-    instellingtypen,
+    OPLEIDINGSNAAM,
+    lees,
     periode,
     regio,
     sector,
     studiekeuze_gevraagd,
-    typen,
-    vraagtypen,
 )
 from .motor import Context, Dimensie, Profiel
 from .opties import PERIODE, regio_van_studenten
@@ -118,7 +117,7 @@ MBO_MAAT = re.compile(
 _DIPLOMARESULTAAT = re.compile(r"\b(diplomaresultaat|jaarresultaat)\b", re.IGNORECASE)
 _SOORT = re.compile(r"\b(bachelor\w*|master\w*|associate degree|ad-\w+|doctoraal)\b", re.IGNORECASE)
 # Een opleiding met haar naam: "de bachelor Psychologie", "master Rechten", "de opleiding Geneeskunde", "B Informatica".
-_OPLEIDING = re.compile(r"(?<!\w)(?:B|M|Ad) [A-Z]|\b(?:[Bb]achelor|[Mm]aster|[Oo]pleiding)(?:opleiding)? [A-Z]\w")
+_OPLEIDING = re.compile(OPLEIDINGSNAAM + r"|\b(?:[Bb]achelor|[Mm]aster|[Oo]pleiding)(?:opleiding)? [A-Z]\w")
 # Een termijn die de vraag noemt: "na 5 jaar", "binnen vijf jaar".
 _TERMIJN = re.compile(r"\b(?:na|binnen) (\d+|een|twee|drie|vier|vijf|zes|zeven|acht|negen|tien) jaar\b", re.IGNORECASE)
 
@@ -168,25 +167,26 @@ _WO = re.compile(r"\b(wo|wo-\w+|universiteit\w*)\b", re.IGNORECASE)
 
 
 def _herkent(ctx: Context) -> bool:
-    return bool(_rendement_gevraagd(ctx) or (_TELLING.search(ctx.vraag) and _DIPLOMA.search(ctx.vraag)))
+    return bool(rendement_gevraagd(ctx) or (_TELLING.search(ctx.vraag) and _DIPLOMA.search(ctx.vraag)))
 
 
-def _rendement_gevraagd(ctx: Context) -> bool:
+def rendement_gevraagd(ctx: Context) -> bool:
+    """Vraagt de vraag een rendement (`_RENDEMENT`), of noemt ze de mbo-maat per eerstejaars (`MBO_MAAT`)?"""
     return bool(_RENDEMENT.search(ctx.vraag) or MBO_MAAT.search(ctx.vraag))
 
 
 def _aantal_gevraagd(ctx: Context) -> bool:
-    return bool(_AANTAL.search(ctx.vraag) and _DIPLOMA.search(ctx.vraag)) and not _rendement_gevraagd(ctx)
+    return bool(_AANTAL.search(ctx.vraag) and _DIPLOMA.search(ctx.vraag)) and not rendement_gevraagd(ctx)
 
 
 def _definitie_ho(ctx: Context) -> str | None:
     """Een rendement vraagt de termijn (hieronder), een aantal niets: alleen een kale vraag kiest hier."""
-    return "" if _rendement_gevraagd(ctx) or _aantal_gevraagd(ctx) else None
+    return "" if rendement_gevraagd(ctx) or _aantal_gevraagd(ctx) else None
 
 
 def _termijn(ctx: Context) -> str | None:
     """Alleen een rendement kent een termijn; noemt de vraag hem, dan ligt hij vast (het label, of "" buiten 4, 5, 7)."""
-    if not _rendement_gevraagd(ctx):
+    if not rendement_gevraagd(ctx):
         return ""
     if m := _TERMIJN.search(ctx.vraag):
         return _TERMIJNEN.get(m.group(1).lower(), "")
@@ -206,10 +206,10 @@ def met_mbo_instelling(ctx: Context) -> bool:
     """Noemt de vraag of het profiel een instelling waarvoor de mbo-maten per instelling een getal geven? Een
     mbo-instelling uit het register, of een instelling die het register niet kent (geen gok over haar sector); een
     hogeschool of universiteit niet."""
-    soorten = instellingtypen(ctx)
-    if soorten:
-        return "mbo" in soorten
-    return bool(instelling.genoemde_namen(ctx.vraag) or str(ctx.settings.get("instelling") or "").strip())
+    lezing = lees(ctx)
+    if lezing.instellingtypen:
+        return "mbo" in lezing.instellingtypen
+    return lezing.instelling
 
 
 def _aanbeveling_mbo(ctx: Context) -> str | None:
@@ -217,7 +217,7 @@ def _aanbeveling_mbo(ctx: Context) -> str | None:
     vraag of het profiel. Zonder instelling geeft geen van de maten per instelling een getal; dan is het
     diplomaresultaat de aanbeveling (geen aantal: dat is geen rendement), en na die keuze geeft de beurt een landelijk
     getal (agent/formulierroute.py) in plaats van een wedervraag."""
-    if not _rendement_gevraagd(ctx):
+    if not rendement_gevraagd(ctx):
         return None
     return RENDEMENT_MBO if met_mbo_instelling(ctx) else DIPLOMARESULTAAT
 
@@ -227,41 +227,32 @@ def per_opleiding(ctx: Context) -> bool:
     doorstroom naar jaar 2, "alle universiteiten")? Dat beantwoordt de Studiekeuzedatabase (`get_studiekeuze`), met
     het diplomarendement per opleiding; een CBS-termijn of een sector hoort daar niet bij. Een opleiding met naam
     telt alleen bij een rendement: het aantal diploma's van een opleiding is DUO, met de vragen van dit profiel."""
-    return bool(studiekeuze_gevraagd(ctx) or (_OPLEIDING.search(ctx.vraag) and _rendement_gevraagd(ctx)))
+    return bool(studiekeuze_gevraagd(ctx) or (_OPLEIDING.search(ctx.vraag) and rendement_gevraagd(ctx)))
 
 
 def _sector(ctx: Context) -> str | None:
     """De mbo-maat in de vraag bestaat alleen voor het mbo: zonder sectorwoord, instelling of profiel ligt het onderwijs
-    daarop vast (#1465). Een vraag per opleiding legt het onderwijs vast zonder optie: de vragen die bij één sector
-    horen (de termijn, de mbo-definitie) vallen dan weg."""
-    if per_opleiding(ctx):
-        return ""
+    daarop vast (#1465)."""
     gelezen = sector(ctx)
     return MBO if gelezen is None and MBO_MAAT.search(ctx.vraag) else gelezen
 
 
-def _periode(ctx: Context) -> str | None:
-    """Een vraag per opleiding krijgt geen formulier van dit profiel, dus ook geen periodevraag."""
-    return "" if per_opleiding(ctx) else periode(ctx)
-
-
 def _regio(ctx: Context) -> str | None:
-    """Een rendement legt de regio vast: het ho-rendement is landelijk, het diplomaresultaat per instelling, een vraag
-    per opleiding per aanbieder."""
-    if _rendement_gevraagd(ctx) or _DIPLOMARESULTAAT.search(ctx.vraag) or per_opleiding(ctx):
+    """Een rendement legt de regio vast: het ho-rendement is landelijk, het diplomaresultaat per instelling."""
+    if rendement_gevraagd(ctx) or _DIPLOMARESULTAAT.search(ctx.vraag):
         return ""
     return regio(ctx)
 
 
 def _soort(ctx: Context) -> str | None:
     """Een rendement telt geen soort diploma: de keuze hoort alleen bij het aantal."""
-    return "" if _SOORT.search(ctx.vraag) or _rendement_gevraagd(ctx) else None
+    return "" if _SOORT.search(ctx.vraag) or rendement_gevraagd(ctx) else None
 
 
 def _niveau(ctx: Context) -> str | None:
     """Het mbo-niveau hoort alleen bij het aantal: een rendement of diplomaresultaat telt alle niveaus."""
     return (
-        "" if MBO_NIVEAU.search(ctx.vraag) or _rendement_gevraagd(ctx) or _DIPLOMARESULTAAT.search(ctx.vraag) else None
+        "" if MBO_NIVEAU.search(ctx.vraag) or rendement_gevraagd(ctx) or _DIPLOMARESULTAAT.search(ctx.vraag) else None
     )
 
 
@@ -274,7 +265,7 @@ _DIPLOMA_HO_AANTAL = {
 
 def ho_sectoren_in_vraag(ctx: Context) -> set[str]:
     """Het hbo en het wo die de vraag zelf noemt: een sectorwoord of een genoemde instelling; zonder het profiel."""
-    uit = vraagtypen(ctx) & {"hbo", "wo"}
+    uit = set(lees(ctx).vraagtypen & {"hbo", "wo"})
     if _HBO.search(ctx.vraag):
         uit.add("hbo")
     if _WO.search(ctx.vraag):
@@ -287,7 +278,7 @@ def cohorttabel(ctx: Context) -> str:
 
     De sector in de vraag gaat voor die van het profiel: "rendement in het wo" is 83285NED, ook met een hogeschool in
     het profiel. Pas als de vraag geen hbo of wo noemt, beslist het profiel (de instelling of het domein)."""
-    soorten = ho_sectoren_in_vraag(ctx) or typen(ctx) & {"hbo", "wo"}
+    soorten = ho_sectoren_in_vraag(ctx) or lees(ctx).typen & {"hbo", "wo"}
     if soorten == {"hbo"}:
         return "83286NED"
     return "83285NED" if soorten == {"wo"} else "83282NED"
@@ -414,7 +405,7 @@ def uitgangspunt_delen(vraag: str, steps: list[tuple[str, str]]) -> list[str]:
     ctx = Context(vraag)
     zonder_mbo_maat = MBO_MAAT.sub("", vraag)
     uit = []
-    if steps and _rendement_gevraagd(ctx) and _TERMIJN.search(zonder_mbo_maat):
+    if steps and rendement_gevraagd(ctx) and _TERMIJN.search(zonder_mbo_maat):
         uit += [f"{UITGANGSPUNT_HO}, {populatie} (CBS {t})" for t, populatie in _geladen_cohorten(steps)]
     if steps and re.search(r"\bdiplomaresultaat\b", vraag, re.IGNORECASE):
         uit.append(UITGANGSPUNT_MBO)
@@ -506,7 +497,7 @@ DIPLOMAS = Profiel(
             _niveau,
             alleen_bij=("sector", MBO),
         ),
-        Dimensie("periode", "Periode", "Welk jaar?", _PERIODE, _periode),
+        Dimensie("periode", "Periode", "Welk jaar?", _PERIODE, periode),
         Dimensie(
             "regio",
             "Regio",
@@ -517,4 +508,5 @@ DIPLOMAS = Profiel(
             _regio,
         ),
     ),
+    zonder_formulier=per_opleiding,
 )

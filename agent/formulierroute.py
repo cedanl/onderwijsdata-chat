@@ -85,7 +85,7 @@ def _per_instelling(ctx: Context) -> bool:
     """Telt de vraag per instelling: een gekozen "Per instelling", of een ho-instelling in de vraag of het profiel."""
     if _PER_INSTELLING.search(ctx.vraag):
         return True
-    return not _PER_PROVINCIE.search(ctx.vraag) and bool(bepaald.instellingtypen(ctx) & {"hbo", "wo"})
+    return not _PER_PROVINCIE.search(ctx.vraag) and bool(bepaald.lees(ctx).instellingtypen & {"hbo", "wo"})
 
 
 def _instroom(ctx: Context) -> Route | None:
@@ -135,7 +135,7 @@ def _instroom(ctx: Context) -> Route | None:
 
 def _rendement(ctx: Context) -> Route | None:
     """Een termijn bij het ho-rendement: de cohorttabel van het formulier, landelijk, ook met een instelling (#1570)."""
-    if not diplomas._rendement_gevraagd(ctx):
+    if not diplomas.rendement_gevraagd(ctx):
         return None
     termijn = next((label for label in _TERMIJNEN if _gekozen(label, ctx.vraag)), None)
     if termijn is None:
@@ -149,7 +149,8 @@ def _rendement(ctx: Context) -> Route | None:
         f"peilmoment {_TERMIJNEN[termijn]} jaar na het startjaar, en geef het cijfer in dit antwoord. Laad geen andere "
         f"cohorttabel ({' of '.join(andere)}). "
     )
-    if bepaald.instellingtypen(ctx) or str(ctx.settings.get("instelling") or "").strip():
+    lezing = bepaald.lees(ctx)
+    if lezing.instellingtypen or lezing.instelling_in_profiel:
         tekst += (
             "Er is geen rendement per instelling (DUO volgt geen studenten): zeg dat in één zin en geef het landelijke "
             "cijfer. "

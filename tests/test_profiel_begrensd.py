@@ -14,7 +14,7 @@ import pytest
 import core.profiel as profielmodule
 import data.instellingen as instellingen
 from agent.models import build_system
-from agent.scopevraag import _profielinstelling, _volgorde
+from agent.scopevraag import _volgorde, profielinstelling
 from core.profiel import DOMEINEN, FUNCTIES, MAX_INSTELLING_CHARS, normaliseer_profiel
 from prompts import build_persona_block
 from routes import chat
@@ -175,7 +175,7 @@ def test_normaliseren_is_idempotent(register):
 def test_scopevraag_en_prompt_lezen_hetzelfde_profiel(register):
     settings = _settings_frame({"instelling": "hu", "domein": "HBO"})["chat_settings"]
 
-    assert _profielinstelling(settings, [_HU]) == "Hogeschool Utrecht"
+    assert profielinstelling(settings, [_HU]) == "Hogeschool Utrecht"
     assert _volgorde(settings)[0] == "hbo"
     assert "- Instelling: **Hogeschool Utrecht**" in _prompt(settings)
 

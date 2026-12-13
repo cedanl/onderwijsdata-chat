@@ -72,17 +72,30 @@ class Profiel:
     naam: str
     herkent: Callable[[Context], bool]
     dimensies: tuple[Dimensie, ...]
+    # Een vraag die het profiel herkent, maar die een andere bron beantwoordt (uitval in het ho, de cijfers van één
+    # opleiding): dan legt het profiel niets voor. Elke dimensie zonder `alleen_bij` ligt dan vast (""), en wat van haar
+    # afhangt, valt met haar weg. Dat geldt ook voor het vorige antwoord: zegt dat het, dan ligt een dimensie die de vraag
+    # open laat daarop vast, net als met een eigen `bepaald`.
+    zonder_formulier: Callable[[Context], bool] | None = None
 
 
-def _uit_vorige(d: Dimensie, ctx: Context) -> str | None:
+def _waarde(profiel: Profiel, d: Dimensie, ctx: Context) -> str | None:
+    """Wat de vraag over deze dimensie vastlegt: "" voor een dimensie zonder voorwaarde als het profiel bij deze vraag
+    geen formulier geeft (`zonder_formulier`), anders wat `bepaald` leest."""
+    if d.alleen_bij is None and profiel.zonder_formulier is not None and profiel.zonder_formulier(ctx):
+        return ""
+    return d.bepaald(ctx)
+
+
+def _uit_vorige(profiel: Profiel, d: Dimensie, ctx: Context) -> str | None:
     """Wat het vorige antwoord van het gesprek over deze dimensie vastlegde: een keuze op het vorige formulier die een
-    van haar opties is, anders wat `bepaald` op de vorige vraag met haar afbakening leest; None als ook dat niets is."""
+    van haar opties is, anders wat `_waarde` op de vorige vraag met haar afbakening leest; None als ook dat niets is."""
     if ctx.vorige is None:
         return None
     labels = {o["label"] for o in d.opties}
     if keuze := next((k for k in ctx.vorige.keuzes if k in labels), None):
         return keuze
-    return d.bepaald(Context(ctx.vorige.tekst, ctx.settings))
+    return _waarde(profiel, d, Context(ctx.vorige.tekst, ctx.settings))
 
 
 def _bekend(profiel: Profiel, ctx: Context) -> tuple[list[Dimensie], dict[str, str]]:
@@ -90,9 +103,9 @@ def _bekend(profiel: Profiel, ctx: Context) -> tuple[list[Dimensie], dict[str, s
     (sleutel → label of "")."""
     open_, bekend = [], {}
     for d in profiel.dimensies:
-        waarde = d.bepaald(ctx)
+        waarde = _waarde(profiel, d, ctx)
         if waarde is None:
-            waarde = _uit_vorige(d, ctx)
+            waarde = _uit_vorige(profiel, d, ctx)
         if waarde is None:
             open_.append(d)
         else:

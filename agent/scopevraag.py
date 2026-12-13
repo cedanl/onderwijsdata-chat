@@ -99,7 +99,7 @@ _TELLING_VAN_PERSONEN = re.compile(
     r"\b(?:studentenaantal\w*|ingeschreven\w*|inschrijving\w*|instroom|uitstroom|uitval|gediplomeerd\w*|diploma\w*)\b",
     re.IGNORECASE,
 )
-_MIN_LETTERS = 4
+MIN_LETTERS = 4
 _MAX_INSTELLINGEN = 2
 _MAX_MATEN = 3
 _SECTOREN = ("wo", "hbo", "mbo")
@@ -122,7 +122,7 @@ class Kaart:
     alleen_bij: dict | None = None  # {"vraag": sleutel, "optie": label}: alleen te tonen bij die keuze
 
 
-def _register() -> list[dict]:
+def instellingsregister() -> list[dict]:
     """De instellingen uit het register; leeg zonder register (offline), dan geen scopevraag."""
     try:
         return [i for i in get_all() if isinstance(i.get("naam"), str)]
@@ -135,7 +135,7 @@ def _kaal(woord: str) -> str:
 
 
 def _is_plaatswoord(woord: str) -> bool:
-    return len(woord) >= _MIN_LETTERS and woord[0].isupper() and woord.isalpha() and woord.lower() not in _GENERIEK
+    return len(woord) >= MIN_LETTERS and woord[0].isupper() and woord.isalpha() and woord.lower() not in _GENERIEK
 
 
 def _plaatsen(register: list[dict]) -> dict[str, list[dict]]:
@@ -172,7 +172,7 @@ def _sector_in_vraag(vraag: str) -> str | None:
     return genoemd[0] if len(genoemd) == 1 else None
 
 
-def _profielinstelling(settings: dict, register: list[dict]) -> str | None:
+def profielinstelling(settings: dict, register: list[dict]) -> str | None:
     """De naam uit het register die het profiel noemt (naam of afkorting); None zonder of onbekend."""
     opgave = " ".join((settings.get("instelling") or "").split()).lower()
     if not opgave:
@@ -181,6 +181,25 @@ def _profielinstelling(settings: dict, register: list[dict]) -> str | None:
         if opgave == inst["naam"].lower() or opgave in {a.lower() for a in inst.get("aliassen") or []}:
             return inst["naam"]
     return None
+
+
+def soorten_in_vraag(vraag: str, register: list[dict]) -> set[str]:
+    """De soorten onderwijs (hbo, wo, mbo) van de instellingen uit het register die de vraag noemt."""
+    namen = set(instelling.genoemde_namen(vraag))
+    return {t for i in register if i["naam"] in namen and (t := i.get("type")) in _SECTOREN}
+
+
+def soorten_van_profiel(settings: dict, register: list[dict]) -> set[str]:
+    """De soort onderwijs (hbo, wo, mbo) van de instelling in het profiel van de gebruiker; zonder het domein."""
+    if not (eigen := profielinstelling(settings, register)):
+        return set()
+    return {t for i in register if i["naam"] == eigen and (t := i.get("type")) in _SECTOREN}
+
+
+def profieldomein(settings: dict) -> str | None:
+    """Het domein in het profiel van de gebruiker als dat hbo, wo of mbo is; anders None."""
+    domein = str(settings.get("domein") or "").strip().lower()
+    return domein if domein in _SECTOREN else None
 
 
 def _volgorde(settings: dict) -> list[str]:
@@ -211,7 +230,7 @@ def plaatsvraag(vraag: str, settings: dict | None = None) -> Kaart | None:
     settings = settings or {}
     if not _MAAT.search(vraag) or _ARBEIDSMARKT.search(vraag) or _MEERVOUD.search(vraag):
         return None
-    register = _register()
+    register = instellingsregister()
     if not register or instelling.genoemde_namen(vraag):
         return None
     plaatsen = _plaatsen(register)
@@ -222,7 +241,7 @@ def plaatsvraag(vraag: str, settings: dict | None = None) -> Kaart | None:
     if re.search(rf"\b(?:provincie|gemeente)\s+{re.escape(plaats)}(?!\w)", vraag, re.IGNORECASE):
         return None  # "provincie Utrecht": de vraag noemt het gebied al
     kandidaten = plaatsen[plaats]
-    if _profielinstelling(settings, register) in {i["naam"] for i in kandidaten}:
+    if profielinstelling(settings, register) in {i["naam"] for i in kandidaten}:
         return None  # het profiel bepaalt de instelling; de prompt laat de scopevraag dan ook weg
     if sector := _sector_in_vraag(vraag):
         kandidaten = [i for i in kandidaten if i.get("type") == sector]
@@ -269,16 +288,16 @@ def _beschrijving(record: dict) -> str | None:
 def _sectoren_van(vraag: str, settings: dict) -> set[str]:
     """De sectoren (mbo, hbo, wo) die het profiel van de gebruiker vastlegt, plus die de vraag zelf noemt; leeg als het
     profiel geen sector heeft: dan filtert de maatkaart niet (#1352)."""
-    from .telprofielen.bepaald import typen  # telprofielen importeert deze module
-    from .telprofielen.motor import Context
-
-    profiel = typen(Context("", settings))
+    register = instellingsregister()
+    profiel = soorten_van_profiel(settings, register)
+    if domein := profieldomein(settings):
+        profiel.add(domein)
     if not profiel:
         return set()
     genoemd = {sector for sector, patroon in _SECTORWOORDEN.items() if patroon.search(vraag)}
     if _HO_IN_VRAAG.search(vraag):
         genoemd |= {"hbo", "wo"}
-    return profiel | genoemd | typen(Context(vraag, {}))
+    return profiel | genoemd | soorten_in_vraag(vraag, register)
 
 
 def _past(record: dict, sectoren: set[str]) -> bool:
@@ -313,7 +332,7 @@ def maatvraag(vraag: str, settings: dict | None = None) -> Kaart | None:
 
 # Een waarom-vraag zoekt een verklaring, geen aantal: de dimensies van een telling bakenen haar niet af (#1049).
 # TODO(#1036): vervang door tools.verklaring_markers.vraagt_verklaring zodra !938 op main staat.
-_VERKLARING = re.compile(
+VERKLARING = re.compile(
     r"\b(waarom|hoe komt het|hoe kan het dat|oorza(?:ak|ken)|verklaring\w*)\b",
     re.IGNORECASE,
 )
@@ -340,7 +359,7 @@ def noemt_dataset(vraag: str) -> bool:
     return any(_ID_VORM.fullmatch(w) or catalog.kent_dataset_id(w) for w in _id_kandidaten(vraag))
 
 
-def _eigennaam(vraag: str) -> bool:
+def eigennaam(vraag: str) -> bool:
     """Staat er midden in de zin een woord met een hoofdletter (een plaats, opleiding of afkorting)?
 
     Ook een naam met koppelteken of schuine streep, zoals de ROA-regio's Groot-Amsterdam, Midden-Utrecht en
