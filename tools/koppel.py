@@ -13,38 +13,37 @@ waar ze vandaan komt. Het resultaat is een afgeleide key met de herkomst van bei
 import hashlib
 import json
 import logging
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from itertools import combinations, islice
+from typing import Protocol
 
 import numpy as np
 import pandas as pd
-from onderwijsbronnen import skdb as skdbbron
 from onderwijsbronnen import sleutels as kern
 
-from . import dekking, fouten, opvolger, relaties, store, studiekeuze
+from . import dekking, fouten, relaties, store
 from .analysis import modelrijen, rijmaximum
 from .kolomlabel import is_labelkolom
+from .koppel_kern import (
+    ALLEEN_DUO,
+    BEIDE,
+    GEKOPPELD_PER_GRAAD,
+    KOPPELSTATUS,
+    PER_GRAAD,
+    STAP,
+    _bezet,
+    _hernoeming,
+    _is_koppeling,
+    _Kant,
+    _Uitkomst,
+)
+from .koppel_skdb import GEEN_GRAAD, ONZEKER, REDEN_ALLEEN_DUO, Opvolgers, SkdbSignalen  # noqa: F401 (importpad)
 
 logger = logging.getLogger(__name__)
 
-KOPPELSTATUS = "koppelstatus"
-STAP = "koppeling (koppel_data)"  # het begin van KeyMeta.stap: zo noemt de herkomst de stap
-BEIDE = "beide"
 _HERKOMST = "__koppel_herkomst"  # de indicatorkolom van pd.merge; komt nooit in het resultaat
 _EEN, _VEEL = "one", "many"
-# SKDB naast DUO (#1231): per SKDB-rij de vlag van de kleine-n-regel van get_studiekeuze, en de SKDB-rijen zonder
-# DUO-rij per graad. De code telt; het model neemt over.
-ONZEKER = "onzeker"
-PER_GRAAD = "niet_gekoppeld_per_graad"
-GEEN_GRAAD = "onbekend"
-_GRADEN = ("bachelor", "master", "associate degree")
-# "Alle opleidingen" van een instelling (#1274): ook de rijen `beide` per graad, per graad met het aantal met een
-# NSE-score en het aantal onzeker, en de rijen `alleen DUO` met een vaste reden. De delen tellen op tot de telling.
-GEKOPPELD_PER_GRAAD = "gekoppeld_per_graad"
-ALLEEN_DUO = "alleen_duo"
-REDEN_ALLEEN_DUO = "alleen in DUO: de Studiekeuzedatabase heeft geen opleiding met deze brin en croho"
-# Zoveel opleidingen `alleen DUO` noemt het resultaat hooguit; het aantal rijen staat er altijd volledig in. Een
-# DUO-tabel van alle instellingen naast de SKDB van één instelling geeft er duizenden.
+# Zoveel opleidingen `alleen DUO` noemt het resultaat hooguit; het aantal rijen staat er altijd volledig in.
 MAX_ALLEEN_DUO = 50
 # Zoveel rijen mag een koppeling hooguit geven. De koppeling draait in het serverproces, niet in de sandbox van
 # run_analysis (1 GiB, 10 s): veel-op-veel op een grove sleutel (alleen schooljaar of brin) is een kruisproduct per
@@ -81,36 +80,6 @@ class _Melding(Exception):
     """De koppeling gaat niet door; de tekst is de melding voor het model. Er komt niets in de store."""
 
 
-@dataclass(frozen=True)
-class _Kant:
-    """Eén tabel van de koppeling: haar key, haar label in `koppelstatus`, de kolom per sleutel en per sleutel alle
-    kolommen die hem dragen (`_kandidaten`)."""
-
-    key: str
-    label: str
-    df: pd.DataFrame
-    kolommen: dict[str, str]
-    kandidaten: dict[str, list[str]]
-
-    @property
-    def alleen(self) -> str:
-        return f"alleen {self.label}"
-
-
-@dataclass(frozen=True)
-class _Uitkomst:
-    df: pd.DataFrame
-    korrel: dict[str, str]
-    kardinaliteit: str
-    uniek: dict[str, int]
-    zonder_sleutel: dict[str, int]
-
-    @property
-    def koppeling(self) -> str:
-        """De kardinaliteit van de koppeling, links eerst: one_to_many, zoals relatie haar noemt."""
-        return "_to_".join(self.korrel.values())
-
-
 def _tabel(key: str) -> pd.DataFrame:
     df = store.get(key)
     if not isinstance(df, pd.DataFrame):
@@ -119,7 +88,7 @@ def _tabel(key: str) -> pd.DataFrame:
 
 
 def _labels(links: str, rechts: str) -> tuple[str, str]:
-    """De bron in hoofdletters (SKDB, DUO); bij twee tabellen van dezelfde bron de keys zelf."""
+    """De bron in hoofdletters (DUO, CBS); bij twee tabellen van dezelfde bron de keys zelf."""
     bronnen = [m.bron.upper() if (m := store.meta(k)) else k for k in (links, rechts)]
     return (links, rechts) if bronnen[0] == bronnen[1] else (bronnen[0], bronnen[1])
 
@@ -149,11 +118,6 @@ def _kandidaten(df: pd.DataFrame) -> dict[str, list[str]]:
     for s in relaties.sleutelkolommen(df):
         uit.setdefault(s.sleutel.naam, []).append(s.kolom)
     return uit
-
-
-def _is_koppeling(key: str) -> bool:
-    known = store.meta(key)
-    return known is not None and (known.stap or "").startswith(STAP)
 
 
 def _gelijke_kolom(df: pd.DataFrame, sleutel: str, opties: list[str]) -> str | None:
@@ -233,26 +197,6 @@ def _kanten(data_key: str, andere_key: str, opgegeven: object, links_opgave, rec
         _Kant(data_key, links_label, links_df, links, k_links),
         _Kant(andere_key, rechts_label, rechts_df, rechts, k_rechts),
     )
-
-
-def _bezet(sleutels: list[str], ander: _Kant) -> set[str]:
-    """De namen die een kolom van de ene kant niet mag houden: de sleutels, `koppelstatus` en de kolommen van de andere."""
-    return {*sleutels, KOPPELSTATUS} | set(ander.df.columns)
-
-
-def _hernoeming(kant: _Kant, bezet: set[str]) -> dict[str, str]:
-    """Een eigen kolom met een naam die al bezet is, krijgt het label ervoor, zo vaak als nodig: een eerdere koppeling
-    heeft zelf al `SKDB_brin` naast `brin`. Alleen de kolommen die een andere naam krijgen."""
-    genomen = set(kant.df.columns) | bezet
-    nieuw: dict[str, str] = {}
-    for k in kant.df.columns:
-        if k in bezet:
-            naam = f"{kant.label}_{k}"
-            while naam in genomen:
-                naam = f"{kant.label}_{naam}"
-            nieuw[k] = naam
-            genomen.add(naam)
-    return nieuw
 
 
 def _genormaliseerd(kant: _Kant, sleutels: list[str], bezet: set[str]) -> pd.DataFrame:
@@ -583,8 +527,8 @@ def _koppel(links: _Kant, rechts: _Kant, sleutels: list[str]) -> _Uitkomst:
     if tellingen.nm_waarden:
         raise _nm_melding(links, rechts, sleutels, (a_ok, b_ok), tellingen, rijen)
     korrel = {links.label: _korrel(a_ok, sleutels), rechts.label: _korrel(b_ok, sleutels)}
-    # De sleutels één keer, plus koppelstatus, plus onzeker bij SKDB naast DUO (_skdb_signalen).
-    kolommen = len(a.columns) + len(b.columns) - len(sleutels) + 1 + int(_met_onzeker(links, rechts, sleutels))
+    # De sleutels één keer, plus koppelstatus, plus de kolommen die de verrijkingen erbij zetten (VERRIJKINGEN).
+    kolommen = len(a.columns) + len(b.columns) - len(sleutels) + 1 + _extra_kolommen(links, rechts, sleutels)
     melding = _te_groot(links, rechts, sleutels, rijen, kolommen, "_to_".join(korrel.values()))
     if melding is not None:
         raise melding
@@ -613,194 +557,33 @@ def _koppel(links: _Kant, rechts: _Kant, sleutels: list[str]) -> _Uitkomst:
     )
 
 
-def _een_brin(kant: _Kant) -> str | None:
-    """De BRIN van een tabel die aantoonbaar uit één instelling bestaat: elke kolom die de sleutel brin draagt
-    (`_kandidaten`; labelkolommen niet als er een bronkolom is) heeft in elke rij dezelfde BRIN. Geen brin-kolom, een
-    lege tabel, een lege cel of twee BRINs: None."""
-    opties = kant.kandidaten.get("brin", [])
-    kolommen = [k for k in opties if not is_labelkolom(k)] or opties
-    if not kolommen or kant.df.empty:
-        return None
-    normaliseer = kern.SLEUTELS["brin"].normaliseer
-    waarden: set[str] = set()
-    for kolom in kolommen:
-        reeks = kant.df[kolom].map(normaliseer)
-        if reeks.isna().any():
-            return None
-        waarden.update(reeks)
-    return next(iter(waarden)) if len(waarden) == 1 else None
+class Verrijking(Protocol):
+    """Een stap na de koppeling (register VERRIJKINGEN): doet hij iets bij deze tabellen en sleutels, hoeveel kolommen
+    zet hij erbij (de celtelling vooraf, MAX_CELLEN), en de aangevulde uitkomst met zijn aanvullingen (`_samengevoegd`)."""
+
+    def van_toepassing(self, links: _Kant, rechts: _Kant, sleutels: list[str]) -> bool: ...
+    def extra_kolommen(self, links: _Kant, rechts: _Kant, sleutels: list[str]) -> int: ...
+    def pas_toe(self, links: _Kant, rechts: _Kant, sleutels: list[str], uit: _Uitkomst) -> tuple[_Uitkomst, dict]: ...
 
 
-def _skdb_duo(
-    links: _Kant, rechts: _Kant, sleutels: list[str], *, een_instelling: bool = False
-) -> tuple[_Kant, _Kant] | None:
-    """De SKDB- en de DUO-kant bij SKDB naast DUO op precies brin + croho, geen van beide zelf een koppeling; anders
-    None. Met `een_instelling` ook op alleen croho, als beide kanten aantoonbaar dezelfde ene BRIN hebben (`_een_brin`,
-    #1273): twee tabellen die al tot één instelling zijn begrensd, koppelen dan zoals op brin + croho. Over meer
-    instellingen kan één CROHO rijen van verschillende instellingen samenbrengen: dan None, zoals vóór #1273."""
-    vormen = ({"brin", "croho"}, {"croho"}) if een_instelling else ({"brin", "croho"},)
-    if set(sleutels) not in vormen:
-        return None
-    bron = {k.key: m.bron.lower() for k in (links, rechts) if (m := store.meta(k.key)) and not _is_koppeling(k.key)}
-    skdb = next((k for k in (links, rechts) if bron.get(k.key) == "skdb"), None)
-    duo = next((k for k in (links, rechts) if bron.get(k.key) == "duo"), None)
-    if not (skdb and duo):
-        return None
-    if "brin" not in sleutels and ((brin := _een_brin(skdb)) is None or _een_brin(duo) != brin):
-        return None
-    return skdb, duo
+# De verrijkingen na de koppeling, in deze volgorde: een latere stap ziet de kolommen van een eerdere.
+VERRIJKINGEN: tuple[Verrijking, ...] = (Opvolgers(), SkdbSignalen(lambda: MAX_ALLEEN_DUO))
 
 
-def _opvolgers(links: _Kant, rechts: _Kant, sleutels: list[str], uitkomst: _Uitkomst) -> tuple[_Uitkomst, dict]:
-    """SKDB naast DUO op brin + croho: per SKDB-rij zonder DUO-rij de reden uit RIO (#1060, `tools/opvolger.py`).
-
-    Een andere koppeling (andere bronnen, andere sleutels, of een kant die zelf een koppeling is) raakt RIO niet aan,
-    ook alleen croho bij één instelling niet: RIO wordt per brin + CROHO van een rij gevraagd.
-    """
-    paar = _skdb_duo(links, rechts, sleutels)
-    tabel = opvolger.DuoTabel.van(paar[1].df, paar[1].kolommen, store.meta(paar[1].key)) if paar else None
-    if paar is None or tabel is None:
-        return uitkomst, {}
-    df, extra = opvolger.bij_koppeling(uitkomst.df, KOPPELSTATUS, paar[0].alleen, tabel)
-    return replace(uitkomst, df=df), extra
+def _extra_kolommen(links: _Kant, rechts: _Kant, sleutels: list[str]) -> int:
+    """Hoeveel kolommen de verrijkingen bij deze koppeling toevoegen, voor de celtelling vooraf."""
+    toepasselijk = [v for v in VERRIJKINGEN if v.van_toepassing(links, rechts, sleutels)]
+    return sum(v.extra_kolommen(links, rechts, sleutels) for v in toepasselijk)
 
 
-def _met_onzeker(links: _Kant, rechts: _Kant, sleutels: list[str]) -> bool:
-    """Krijgt de koppeling de kolom `onzeker`: SKDB naast DUO (op brin + croho, of op alleen croho bij één instelling),
-    de SKDB-kant heeft een NSE-cijfer en geen van beide tabellen heeft zelf een kolom met die naam. Ook de celtelling
-    vooraf rekent haar mee."""
-    paar = _skdb_duo(links, rechts, sleutels, een_instelling=True)
-    if paar is None or any(ONZEKER in k.df.columns for k in paar):
-        return False
-    return any(k in paar[0].df.columns for k in studiekeuze.NSE_CIJFERS)
-
-
-def _graadsoort(waarde: object) -> str:
-    """De graad van een SKDB-rij als sleutel van PER_GRAAD: bachelor, master, associate degree (ook 'ad'); een andere
-    waarde in kleine letters, een lege onder GEEN_GRAAD. Nooit weggelaten."""
-    tekst = str(waarde).strip().lower() if isinstance(waarde, str) else ""
-    if not tekst:
-        return GEEN_GRAAD
-    return skdbbron.overzicht.GRADEN.get(tekst, tekst).lower()
-
-
-def _per_graad(graad: pd.Series, met_score: pd.Series | None, onzeker: pd.Series) -> dict[str, dict[str, int]]:
-    """Per graadsoort het aantal rijen en, als de SKDB-kant NSE-cijfers heeft, het aantal met een NSE-cijfer en het
-    aantal onzeker (#1274): eerst bachelor, master, associate degree, dan de rest op naam. Dezelfde index overal."""
-    tabel = pd.DataFrame({"graad": graad.map(_graadsoort), "onzeker": onzeker})
-    velden = {"rijen": ("graad", "size")}
-    if met_score is not None:
-        tabel["met_score"] = met_score
-        velden |= {"met_score": ("met_score", "sum"), "onzeker": ("onzeker", "sum")}
-    tel = tabel.groupby("graad", sort=False).agg(**velden)
-    volgorde = [*(g for g in _GRADEN if g in tel.index), *sorted(g for g in tel.index if g not in _GRADEN)]
-    return {g: {k: int(tel.at[g, k]) for k in velden} for g in volgorde}
-
-
-def _alleen_duo(df: pd.DataFrame, status: str, sleutels: list[str]) -> dict:
-    """De rijen `alleen DUO` (#1274): hun aantal, en per opleiding (de sleutels, hooguit MAX_ALLEEN_DUO) de vaste
-    reden. Een DUO-rij die vaker voorkomt (meer jaren) staat er één keer in; `rijen` telt ze allemaal."""
-    rijen = df.loc[df[KOPPELSTATUS] == status, sleutels]
-    uniek = rijen.drop_duplicates()
-    getoond = uniek.head(MAX_ALLEEN_DUO).astype(object)
-    opleidingen = getoond.where(getoond.notna(), None).to_dict(orient="records")
-    uit: dict = {"rijen": len(rijen), "opleidingen": [{**o, "reden": REDEN_ALLEEN_DUO} for o in opleidingen]}
-    if len(uniek) > len(getoond):
-        uit["niet_getoond"] = len(uniek) - len(getoond)
-    return uit
-
-
-def _onzekerheid(df: pd.DataFrame, van_skdb: pd.Series, nse: dict[str, str]) -> list[bool | None]:
-    """Per rij de vlag van studiekeuze.is_onzeker voor een SKDB-rij, None voor een rij zonder SKDB-kant. `nse` zegt per
-    NSE-kolom van de SKDB hoe ze in de koppeling heet."""
-    rijen = df[list(nse.values())].set_axis(list(nse), axis=1).to_dict(orient="records")
-    return [bool(studiekeuze.is_onzeker(r)) if s else None for r, s in zip(rijen, van_skdb, strict=True)]
-
-
-def _skdb_signalen(links: _Kant, rechts: _Kant, sleutels: list[str], uitkomst: _Uitkomst) -> tuple[_Uitkomst, dict]:
-    """SKDB naast DUO op brin + croho (#1231), of op alleen croho als beide kanten uit dezelfde ene BRIN bestaan
-    (#1273): de kleine-n-vlag per SKDB-rij en de SKDB-rijen zonder DUO-rij per graad, in code. Bij HU telde het model
-    zelf: een opleiding met 28 respondenten heette niet onzeker, en 31 opleidingen zonder DUO-rij heetten "bijna allemaal
-    masters".
-
-    De kolom `onzeker` (na `koppelstatus` en een `koppelreden`) volgt dezelfde regel als get_studiekeuze
-    (`studiekeuze.is_onzeker`, MIN_RESPONDENTEN): true of false bij een SKDB-rij, leeg bij een rij alleen uit DUO. Alleen
-    als de SKDB-kant een NSE-cijfer heeft en geen tabel een eigen kolom `onzeker` (_met_onzeker).
-    `niet_gekoppeld_per_graad` telt de rijen `alleen SKDB` per `graad`, `gekoppeld_per_graad` de rijen `beide` (#1274),
-    elk per graad met `rijen`, `met_score` (een NSE-cijfer) en `onzeker` (dezelfde regel, ook als de tabel een eigen
-    kolom onzeker heeft); `alleen_duo` noemt de rijen `alleen DUO` met een vaste reden. De delen tellen op tot hun
-    `telling`. Ook bij alleen croho voor één BRIN (#1273) dezelfde vorm. Andere koppelingen blijven zoals ze waren.
-    """
-    paar = _skdb_duo(links, rechts, sleutels, een_instelling=True)
-    if paar is None:
-        return uitkomst, {}
-    skdb, duo = paar
-    hernoemd = _hernoeming(skdb, _bezet(sleutels, duo))
-    naam = {k: hernoemd.get(k, k) for k in skdb.df.columns}
-    df, extra, toelichting = uitkomst.df, {}, {}
-    statussen = (BEIDE, skdb.alleen)
-    van_skdb = df[KOPPELSTATUS].isin(statussen)
-    nse = {k: naam[k] for k in ("nse_respondenten", *studiekeuze.NSE_CIJFERS) if k in naam}
-    vlag = _onzekerheid(df, van_skdb, nse)
-    # Per rij: een NSE-cijfer (oordeel of thema) en de vlag; telt ook als de SKDB-tabel een eigen kolom onzeker heeft.
-    cijfers = [nse[k] for k in studiekeuze.NSE_CIJFERS if k in nse]
-    met_score = df[cijfers].notna().any(axis=1) if cijfers else None
-    onzeker = pd.Series([v is True for v in vlag], index=df.index)
-    if _met_onzeker(links, rechts, sleutels):
-        na = [k for k in (KOPPELSTATUS, opvolger.KOPPELREDEN) if k in df.columns][-1]
-        df = df.copy()
-        df.insert(list(df.columns).index(na) + 1, ONZEKER, vlag)
-        zin = (
-            f"Een rij met {ONZEKER}: true heeft minder dan {studiekeuze.MIN_RESPONDENTEN} NSE-respondenten of geen "
-            "bekend aantal: noem het NSE-oordeel en de thema's van die rij onzeker. De code zette de vlag; neem haar "
-            "over en tel de respondenten niet zelf."
-        )
-        toelichting = {s: zin for s in statussen if (df[KOPPELSTATUS] == s).any()}
-    alleen = df[KOPPELSTATUS] == skdb.alleen
-    if "graad" in naam and alleen.any():
-        extra[PER_GRAAD] = _per_graad(df.loc[alleen, naam["graad"]], _deel(met_score, alleen), onzeker[alleen])
-        velden = ", met per graad rijen, met_score (een NSE-cijfer) en onzeker" if cijfers else ""
-        zin = (
-            f"{PER_GRAAD} telt deze rijen per graad (bachelor, master, associate degree; zonder graad: {GEEN_GRAAD})"
-            f"{velden}, in code: noem die aantallen zoals ze er staan en tel de rijen niet zelf."
-        )
-        toelichting[skdb.alleen] = f"{toelichting.get(skdb.alleen, '')} {zin}".strip()
-    beide = df[KOPPELSTATUS] == BEIDE
-    if "graad" in naam and beide.any():
-        extra[GEKOPPELD_PER_GRAAD] = _per_graad(df.loc[beide, naam["graad"]], _deel(met_score, beide), onzeker[beide])
-        toelichting[BEIDE] = f"{toelichting.get(BEIDE, '')} {_alle(bool(cijfers))}".strip()
-    if (df[KOPPELSTATUS] == duo.alleen).any():
-        extra[ALLEEN_DUO] = _alleen_duo(df, duo.alleen, sleutels)
-        zin = f"{ALLEEN_DUO} noemt deze rijen met hun reden en hun aantal, in code: neem ze over en tel niet zelf."
-        toelichting[duo.alleen] = zin
-    if toelichting:
-        extra["toelichting"] = toelichting
-    return replace(uitkomst, df=df), extra
-
-
-def _deel(reeks: pd.Series | None, masker: pd.Series) -> pd.Series | None:
-    return None if reeks is None else reeks[masker]
-
-
-def _alle(met_nse: bool) -> str:
-    """De regel voor een vraag naar "alle opleidingen" van een instelling (#1274; besluit van de eigenaar: een tabel
-    per graad, geen ongevraagde vernauwing). Kort: de tekst stuurt het model. Zonder NSE-cijfers geen zin over score
-    of onzeker."""
-    if not met_nse:
-        return (
-            "Vraagt de gebruiker naar alle opleidingen, toon dan één tabel per graad uit "
-            f"{GEKOPPELD_PER_GRAAD}; daarna de rijen zonder match uit {PER_GRAAD} en {ALLEEN_DUO}, elk met hun reden. "
-            "Vernauw de graad niet zonder dat de gebruiker erom vroeg (doe je een aanname, noem die dan vóór het "
-            "getal). De aantallen per graad staan in die velden: neem ze over, tel niet zelf."
-        )
-    return (
-        "Vraagt de gebruiker naar alle opleidingen, toon dan één tabel per graad: de rijen beide per graad uit "
-        f"{GEKOPPELD_PER_GRAAD} (bachelor, associate degree, master) en een graad zonder DUO-rij maar met NSE-score "
-        f"(met_score in {PER_GRAAD}, zoals master); daarna de rijen zonder match uit {PER_GRAAD} en {ALLEEN_DUO}, "
-        "elk met hun reden. Een rij met onzeker: true staat erin met dat label: laat ze niet weg; vernauw de graad "
-        "niet zonder dat de gebruiker erom vroeg (doe je een aanname, noem die dan vóór het getal). De aantallen per "
-        "graad (rijen, met_score, onzeker) staan in die velden: neem ze over, tel niet zelf."
-    )
+def _verrijkt(links: _Kant, rechts: _Kant, sleutels: list[str], uitkomst: _Uitkomst) -> tuple[_Uitkomst, dict]:
+    """De uitkomst na elke verrijking die van toepassing is, met hun aanvullingen samen."""
+    extras: list[dict] = []
+    for verrijking in VERRIJKINGEN:
+        if verrijking.van_toepassing(links, rechts, sleutels):
+            uitkomst, extra = verrijking.pas_toe(links, rechts, sleutels, uitkomst)
+            extras.append(extra)
+    return uitkomst, _samengevoegd(*extras)
 
 
 def _samengevoegd(*extras: dict) -> dict:
@@ -951,8 +734,7 @@ def koppel_data(
         uitkomst = _koppel(links, rechts, namen)
     except _Melding as melding:
         return str(melding)
-    uitkomst, opvolging = _opvolgers(links, rechts, namen, uitkomst)
-    uitkomst, signalen = _skdb_signalen(links, rechts, namen, uitkomst)
+    uitkomst, extra = _verrijkt(links, rechts, namen, uitkomst)
     key = _koppelkey(links, rechts)
     volledig = _bewaar(key, uitkomst.df, links, rechts, _stap(links, rechts, namen, uitkomst.koppeling))
     # Wat er gekoppeld is, zonder waarden (#475): de sleutels, de korrel en de telling per status.
@@ -965,4 +747,4 @@ def koppel_data(
         telling.get(links.alleen, 0),
         telling.get(rechts.alleen, 0),
     )
-    return _tekst(key, links, rechts, namen, uitkomst, volledig, _samengevoegd(opvolging, signalen))
+    return _tekst(key, links, rechts, namen, uitkomst, volledig, extra)

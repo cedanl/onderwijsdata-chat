@@ -1,0 +1,385 @@
+{
+ "uitvoer": {
+  "data_key": "koppel:0dbadbb54550",
+  "rijen": [
+   {
+    "brin": "25DW",
+    "croho": "1",
+    "koppelstatus": "alleen duo:p02ho1ejrs:0",
+    "duo:p02ho1ejrs:0_STUDIEJAAR": 2025,
+    "duo:p02ho1ejrs:0_INSTELLINGSCODE_ACTUEEL": "25DW",
+    "duo:p02ho1ejrs:0_OPLEIDINGSCODE_ACTUEEL": 1,
+    "AANTAL": 1,
+    "duo:p01hoinges:0_STUDIEJAAR": null,
+    "duo:p01hoinges:0_INSTELLINGSCODE_ACTUEEL": null,
+    "duo:p01hoinges:0_OPLEIDINGSCODE_ACTUEEL": null,
+    "AANTAL_INGESCHREVENEN": null
+   },
+   {
+    "brin": "25DW",
+    "croho": "30010",
+    "koppelstatus": "alleen duo:p01hoinges:0",
+    "duo:p02ho1ejrs:0_STUDIEJAAR": null,
+    "duo:p02ho1ejrs:0_INSTELLINGSCODE_ACTUEEL": null,
+    "duo:p02ho1ejrs:0_OPLEIDINGSCODE_ACTUEEL": null,
+    "AANTAL": null,
+    "duo:p01hoinges:0_STUDIEJAAR": 2025,
+    "duo:p01hoinges:0_INSTELLINGSCODE_ACTUEEL": "25DW",
+    "duo:p01hoinges:0_OPLEIDINGSCODE_ACTUEEL": 30010,
+    "AANTAL_INGESCHREVENEN": 104
+   },
+   {
+    "brin": "25DW",
+    "croho": "30020",
+    "koppelstatus": "beide",
+    "duo:p02ho1ejrs:0_STUDIEJAAR": 2025,
+    "duo:p02ho1ejrs:0_INSTELLINGSCODE_ACTUEEL": "25DW",
+    "duo:p02ho1ejrs:0_OPLEIDINGSCODE_ACTUEEL": 30020,
+    "AANTAL": 1,
+    "duo:p01hoinges:0_STUDIEJAAR": 2025,
+    "duo:p01hoinges:0_INSTELLINGSCODE_ACTUEEL": "25DW",
+    "duo:p01hoinges:0_OPLEIDINGSCODE_ACTUEEL": 30020,
+    "AANTAL_INGESCHREVENEN": 100
+   },
+   {
+    "brin": "25DW",
+    "croho": "34410",
+    "koppelstatus": "alleen duo:p01hoinges:0",
+    "duo:p02ho1ejrs:0_STUDIEJAAR": null,
+    "duo:p02ho1ejrs:0_INSTELLINGSCODE_ACTUEEL": null,
+    "duo:p02ho1ejrs:0_OPLEIDINGSCODE_ACTUEEL": null,
+    "AANTAL": null,
+    "duo:p01hoinges:0_STUDIEJAAR": 2025,
+    "duo:p01hoinges:0_INSTELLINGSCODE_ACTUEEL": "25DW",
+    "duo:p01hoinges:0_OPLEIDINGSCODE_ACTUEEL": 34410,
+    "AANTAL_INGESCHREVENEN": 105
+   },
+   {
+    "brin": "25DW",
+    "croho": "34479",
+    "koppelstatus": "alleen duo:p01hoinges:0",
+    "duo:p02ho1ejrs:0_STUDIEJAAR": null,
+    "duo:p02ho1ejrs:0_INSTELLINGSCODE_ACTUEEL": null,
+    "duo:p02ho1ejrs:0_OPLEIDINGSCODE_ACTUEEL": null,
+    "AANTAL": null,
+    "duo:p01hoinges:0_STUDIEJAAR": 2025,
+    "duo:p01hoinges:0_INSTELLINGSCODE_ACTUEEL": "25DW",
+    "duo:p01hoinges:0_OPLEIDINGSCODE_ACTUEEL": 34479,
+    "AANTAL_INGESCHREVENEN": 102
+   },
+   {
+    "brin": "25DW",
+    "croho": "39280",
+    "koppelstatus": "alleen duo:p01hoinges:0",
+    "duo:p02ho1ejrs:0_STUDIEJAAR": null,
+    "duo:p02ho1ejrs:0_INSTELLINGSCODE_ACTUEEL": null,
+    "duo:p02ho1ejrs:0_OPLEIDINGSCODE_ACTUEEL": null,
+    "AANTAL": null,
+    "duo:p01hoinges:0_STUDIEJAAR": 2025,
+    "duo:p01hoinges:0_INSTELLINGSCODE_ACTUEEL": "25DW",
+    "duo:p01hoinges:0_OPLEIDINGSCODE_ACTUEEL": 39280,
+    "AANTAL_INGESCHREVENEN": 103
+   },
+   {
+    "brin": "25DW",
+    "croho": "80001",
+    "koppelstatus": "alleen duo:p01hoinges:0",
+    "duo:p02ho1ejrs:0_STUDIEJAAR": null,
+    "duo:p02ho1ejrs:0_INSTELLINGSCODE_ACTUEEL": null,
+    "duo:p02ho1ejrs:0_OPLEIDINGSCODE_ACTUEEL": null,
+    "AANTAL": null,
+    "duo:p01hoinges:0_STUDIEJAAR": 2025,
+    "duo:p01hoinges:0_INSTELLINGSCODE_ACTUEEL": "25DW",
+    "duo:p01hoinges:0_OPLEIDINGSCODE_ACTUEEL": 80001,
+    "AANTAL_INGESCHREVENEN": 106
+   },
+   {
+    "brin": "25DW",
+    "croho": "80002",
+    "koppelstatus": "alleen duo:p01hoinges:0",
+    "duo:p02ho1ejrs:0_STUDIEJAAR": null,
+    "duo:p02ho1ejrs:0_INSTELLINGSCODE_ACTUEEL": null,
+    "duo:p02ho1ejrs:0_OPLEIDINGSCODE_ACTUEEL": null,
+    "AANTAL": null,
+    "duo:p01hoinges:0_STUDIEJAAR": 2025,
+    "duo:p01hoinges:0_INSTELLINGSCODE_ACTUEEL": "25DW",
+    "duo:p01hoinges:0_OPLEIDINGSCODE_ACTUEEL": 80002,
+    "AANTAL_INGESCHREVENEN": 107
+   },
+   {
+    "brin": "25DW",
+    "croho": "80065",
+    "koppelstatus": "alleen duo:p01hoinges:0",
+    "duo:p02ho1ejrs:0_STUDIEJAAR": null,
+    "duo:p02ho1ejrs:0_INSTELLINGSCODE_ACTUEEL": null,
+    "duo:p02ho1ejrs:0_OPLEIDINGSCODE_ACTUEEL": null,
+    "AANTAL": null,
+    "duo:p01hoinges:0_STUDIEJAAR": 2025,
+    "duo:p01hoinges:0_INSTELLINGSCODE_ACTUEEL": "25DW",
+    "duo:p01hoinges:0_OPLEIDINGSCODE_ACTUEEL": 80065,
+    "AANTAL_INGESCHREVENEN": 108
+   },
+   {
+    "brin": "25DW",
+    "croho": "80066",
+    "koppelstatus": "alleen duo:p01hoinges:0",
+    "duo:p02ho1ejrs:0_STUDIEJAAR": null,
+    "duo:p02ho1ejrs:0_INSTELLINGSCODE_ACTUEEL": null,
+    "duo:p02ho1ejrs:0_OPLEIDINGSCODE_ACTUEEL": null,
+    "AANTAL": null,
+    "duo:p01hoinges:0_STUDIEJAAR": 2024,
+    "duo:p01hoinges:0_INSTELLINGSCODE_ACTUEEL": "25DW",
+    "duo:p01hoinges:0_OPLEIDINGSCODE_ACTUEEL": 80066,
+    "AANTAL_INGESCHREVENEN": 109
+   },
+   {
+    "brin": "25DW",
+    "croho": "80066",
+    "koppelstatus": "alleen duo:p01hoinges:0",
+    "duo:p02ho1ejrs:0_STUDIEJAAR": null,
+    "duo:p02ho1ejrs:0_INSTELLINGSCODE_ACTUEEL": null,
+    "duo:p02ho1ejrs:0_OPLEIDINGSCODE_ACTUEEL": null,
+    "AANTAL": null,
+    "duo:p01hoinges:0_STUDIEJAAR": 2025,
+    "duo:p01hoinges:0_INSTELLINGSCODE_ACTUEEL": "25DW",
+    "duo:p01hoinges:0_OPLEIDINGSCODE_ACTUEEL": 80066,
+    "AANTAL_INGESCHREVENEN": 110
+   },
+   {
+    "brin": "25DW",
+    "croho": "80166",
+    "koppelstatus": "alleen duo:p01hoinges:0",
+    "duo:p02ho1ejrs:0_STUDIEJAAR": null,
+    "duo:p02ho1ejrs:0_INSTELLINGSCODE_ACTUEEL": null,
+    "duo:p02ho1ejrs:0_OPLEIDINGSCODE_ACTUEEL": null,
+    "AANTAL": null,
+    "duo:p01hoinges:0_STUDIEJAAR": 2025,
+    "duo:p01hoinges:0_INSTELLINGSCODE_ACTUEEL": "25DW",
+    "duo:p01hoinges:0_OPLEIDINGSCODE_ACTUEEL": 80166,
+    "AANTAL_INGESCHREVENEN": 101
+   }
+  ],
+  "sleutels": [
+   "brin",
+   "croho"
+  ],
+  "kolommen": {
+   "duo:p02ho1ejrs:0": {
+    "brin": "INSTELLINGSCODE_ACTUEEL",
+    "croho": "OPLEIDINGSCODE_ACTUEEL"
+   },
+   "duo:p01hoinges:0": {
+    "brin": "INSTELLINGSCODE_ACTUEEL",
+    "croho": "OPLEIDINGSCODE_ACTUEEL"
+   }
+  },
+  "korrel": {
+   "duo:p02ho1ejrs:0": "one",
+   "duo:p01hoinges:0": "many",
+   "koppeling": "one_to_many"
+  },
+  "kardinaliteit": "1:1",
+  "uniek": {
+   "duo:p02ho1ejrs:0": 2,
+   "duo:p01hoinges:0": 10,
+   "totaal": 11
+  },
+  "telling": {
+   "alleen duo:p02ho1ejrs:0": 1,
+   "alleen duo:p01hoinges:0": 10,
+   "beide": 1
+  },
+  "toelichting": {
+   "beide": "Rij met een match in duo:p02ho1ejrs:0 en duo:p01hoinges:0 op brin, croho.",
+   "alleen duo:p02ho1ejrs:0": "Rij uit duo:p02ho1ejrs:0 zonder rij in duo:p01hoinges:0 met dezelfde brin, croho: de kolommen van duo:p01hoinges:0 zijn leeg, geen 0. Reden: duo:p01hoinges:0 is een andere bron die deze brin, croho niet telt, of heeft een andere afbakening (jaar, vorm, sector, selectie). Noem deze rijen en de reden in je antwoord.",
+   "alleen duo:p01hoinges:0": "Rij uit duo:p01hoinges:0 zonder rij in duo:p02ho1ejrs:0 met dezelfde brin, croho: de kolommen van duo:p02ho1ejrs:0 zijn leeg, geen 0. Reden: duo:p02ho1ejrs:0 is een andere bron die deze brin, croho niet telt, of heeft een andere afbakening (jaar, vorm, sector, selectie). Noem deze rijen en de reden in je antwoord."
+  },
+  "waarschuwing": "In duo:p01hoinges:0 geeft brin, croho meer rijen per waarde (many): elke waarde van duo:p02ho1ejrs:0 staat dan per rij herhaald. Tel waarden van duo:p02ho1ejrs:0 niet zonder meer op over de gekoppelde tabel; bekijk de korrel met dataset_profiel. Hoort er één rij per brin, croho bij, aggregeer duo:p01hoinges:0 dan eerst met query_data naar die korrel (group_by op de sleutel, weighted_mean met een gewicht in weights voor scores en percentages, sum voor aantallen) en koppel die data_key."
+ },
+ "tabel": {
+  "kolommen": [
+   "brin",
+   "croho",
+   "koppelstatus",
+   "duo:p02ho1ejrs:0_STUDIEJAAR",
+   "duo:p02ho1ejrs:0_INSTELLINGSCODE_ACTUEEL",
+   "duo:p02ho1ejrs:0_OPLEIDINGSCODE_ACTUEEL",
+   "AANTAL",
+   "duo:p01hoinges:0_STUDIEJAAR",
+   "duo:p01hoinges:0_INSTELLINGSCODE_ACTUEEL",
+   "duo:p01hoinges:0_OPLEIDINGSCODE_ACTUEEL",
+   "AANTAL_INGESCHREVENEN"
+  ],
+  "dtypes": [
+   "object",
+   "object",
+   "str",
+   "float64",
+   "str",
+   "float64",
+   "float64",
+   "float64",
+   "str",
+   "float64",
+   "float64"
+  ],
+  "rijen": [
+   [
+    "25DW",
+    "1",
+    "alleen duo:p02ho1ejrs:0",
+    2025.0,
+    "25DW",
+    1.0,
+    1.0,
+    null,
+    null,
+    null,
+    null
+   ],
+   [
+    "25DW",
+    "30010",
+    "alleen duo:p01hoinges:0",
+    null,
+    null,
+    null,
+    null,
+    2025.0,
+    "25DW",
+    30010.0,
+    104.0
+   ],
+   [
+    "25DW",
+    "30020",
+    "beide",
+    2025.0,
+    "25DW",
+    30020.0,
+    1.0,
+    2025.0,
+    "25DW",
+    30020.0,
+    100.0
+   ],
+   [
+    "25DW",
+    "34410",
+    "alleen duo:p01hoinges:0",
+    null,
+    null,
+    null,
+    null,
+    2025.0,
+    "25DW",
+    34410.0,
+    105.0
+   ],
+   [
+    "25DW",
+    "34479",
+    "alleen duo:p01hoinges:0",
+    null,
+    null,
+    null,
+    null,
+    2025.0,
+    "25DW",
+    34479.0,
+    102.0
+   ],
+   [
+    "25DW",
+    "39280",
+    "alleen duo:p01hoinges:0",
+    null,
+    null,
+    null,
+    null,
+    2025.0,
+    "25DW",
+    39280.0,
+    103.0
+   ],
+   [
+    "25DW",
+    "80001",
+    "alleen duo:p01hoinges:0",
+    null,
+    null,
+    null,
+    null,
+    2025.0,
+    "25DW",
+    80001.0,
+    106.0
+   ],
+   [
+    "25DW",
+    "80002",
+    "alleen duo:p01hoinges:0",
+    null,
+    null,
+    null,
+    null,
+    2025.0,
+    "25DW",
+    80002.0,
+    107.0
+   ],
+   [
+    "25DW",
+    "80065",
+    "alleen duo:p01hoinges:0",
+    null,
+    null,
+    null,
+    null,
+    2025.0,
+    "25DW",
+    80065.0,
+    108.0
+   ],
+   [
+    "25DW",
+    "80066",
+    "alleen duo:p01hoinges:0",
+    null,
+    null,
+    null,
+    null,
+    2024.0,
+    "25DW",
+    80066.0,
+    109.0
+   ],
+   [
+    "25DW",
+    "80066",
+    "alleen duo:p01hoinges:0",
+    null,
+    null,
+    null,
+    null,
+    2025.0,
+    "25DW",
+    80066.0,
+    110.0
+   ],
+   [
+    "25DW",
+    "80166",
+    "alleen duo:p01hoinges:0",
+    null,
+    null,
+    null,
+    null,
+    2025.0,
+    "25DW",
+    80166.0,
+    101.0
+   ]
+  ]
+ }
+}

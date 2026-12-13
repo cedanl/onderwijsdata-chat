@@ -1385,8 +1385,8 @@ DUO-rij" en de `waarschuwing` zegt voor welke instellingen het niet is nagegaan.
 licentielijsten en één aanroep per licentie die tussen de twee dagen wisselt (bij Avans zes), een dag in de cache;
 boven 10 instellingen met een SKDB-rij zonder DUO-rij vraagt de koppeling RIO niets, zoals bij de fusieregels.
 
-**Onzeker en per graad, in code.** Bij dezelfde koppeling (SKDB naast DUO op `brin` en `croho`) telt de code
-ook wat het model eerder zelf telde. Heeft de SKDB-kant een NSE-cijfer (`nse_oordeel` of een thema), dan krijgt de
+**Onzeker en per graad, in code (`tools/koppel_skdb.py`).** Bij dezelfde koppeling (SKDB naast DUO op `brin` en `croho`)
+telt de code ook wat het model eerder zelf telde. Heeft de SKDB-kant een NSE-cijfer (`nse_oordeel` of een thema), dan krijgt de
 koppeling de kolom `onzeker` (na `koppelstatus` en een eventuele `koppelreden`): `true` bij een SKDB-rij met minder dan
 30 NSE-respondenten of zonder bekend aantal terwijl er een cijfer is, `false` bij een andere SKDB-rij, leeg bij een rij
 `alleen DUO`. Het is dezelfde regel als `nse_onzeker` bij `get_studiekeuze` (`studiekeuze.is_onzeker`,
