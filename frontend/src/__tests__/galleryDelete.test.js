@@ -66,9 +66,11 @@ describe('RapportenPage verwijderknop', () => {
     )
   })
 
-  it('voorkomt de navigatie van de geneste link en opent het bevestigingsvenster', async () => {
-    const event = await clickDeleteBtn()
-    expect(event.defaultPrevented).toBe(true)
+  // #1653: de knop staat naast de link van de kaart, niet erin; er is geen navigatie om te voorkomen.
+  it('staat niet in een link en opent het bevestigingsvenster', async () => {
+    expect(container.querySelector('.wb-delete-btn').closest('a')).toBeNull()
+    await clickDeleteBtn()
+    expect(container.querySelector('[data-testid="viewer"], .wb-viewer-heading')).toBeNull()
     expect(container.textContent).toContain('Weet je zeker dat je dit rapport wilt verwijderen?')
   })
 

@@ -69,7 +69,8 @@ export default function WorkbookPreview({ wb, mode }) {
           {/* No scripts in a thumbnail (#427): each report would load and draw Plotly once per
               card, and with a hundred cards some stayed blank. The top of a report is static.
               sandbox="" blocks them; the srcdoc leaves them out too, so the console stays free of
-              "Blocked script execution" lines (#654). */}
+              "Blocked script execution" lines (#654). Only a picture of the report: no Tab stop and no frame for a
+              screen reader (#1652); the card's link opens the report. */}
           <iframe
             srcDoc={srcDoc}
             sandbox=""
@@ -77,6 +78,8 @@ export default function WorkbookPreview({ wb, mode }) {
             onLoad={() => setLoaded(true)}
             style={{ width: MINIATUUR_BREEDTE, height: '100%', border: 'none' }}
             title={wb.title}
+            tabIndex={-1}
+            aria-hidden="true"
           />
         </div>
       )}

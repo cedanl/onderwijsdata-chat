@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   BUILTIN_MIJN_INSTELLING, BUILTIN_ARBEIDSMARKT, BUILTIN_NATIONAAL, BUILTIN_OPLEIDINGEN, mijnInstellingBeschrijving,
   opleidingenBeschrijving,
@@ -47,6 +47,8 @@ export const isVoorbeeldInstelling = (urlInstelling, profielInstelling) => !urlI
 // onder de vaste dashboards, zodat het nog los te verwijderen is (#765).
 export default function DashboardPage({ settings, instellingen = GEEN_INSTELLINGEN, bronnen = GEEN_BRONNEN, feedbackEnabled = false, onOpenSettings = null }) {
   const [searchParams, setSearchParams] = useSearchParams()
+  const navigate = useNavigate()
+  const location = useLocation()
   const id = searchParams.get('id')
   const builtins = vasteDashboards(bronnen)
   const selected = builtins.find(b => b.id === id) ?? null
@@ -79,10 +81,13 @@ export default function DashboardPage({ settings, instellingen = GEEN_INSTELLING
   }, [selected?.id])
   // Openen zet de instelling alleen in de URL als ze gekozen is (link of profiel): de voorbeeldinstelling niet,
   // anders verdwijnt de voorbeeldmelding en wint die waarde later van een keuze in Instellingen.
+  // Openen voegt een geschiedenisregel toe (#1632): de terugknop van de browser brengt je weer bij de galerij. De state
+  // zegt dat de regel ervoor de galerij is, zodat "← Dashboards" daar terug kan gaan zonder een lus te maken.
   const open = wb => {
     focusNaWissel.current = '.wb-viewer-heading'
-    setSearchParams(voorbeeld ? { id: wb.id } : { id: wb.id, instelling }, { replace: true })
+    setSearchParams(voorbeeld ? { id: wb.id } : { id: wb.id, instelling }, { state: { uitGalerij: true } })
   }
+  const uitGalerij = Boolean(location.state?.uitGalerij)
 
   // Een nieuwe keuze in Instellingen terwijl een dashboard open is, gaat voor de instelling in de URL. Alleen bij een
   // echte wijziging van het profiel: een ongewijzigd profiel laat een gedeelde link staan, en de galerij blijft zoals
@@ -99,11 +104,14 @@ export default function DashboardPage({ settings, instellingen = GEEN_INSTELLING
       if (profiel) volgende.set('instelling', profiel)
       else volgende.delete('instelling')
       return volgende
-    }, { replace: true })
-  }, [profiel, openId, setSearchParams])
+    }, { replace: true, state: uitGalerij ? { uitGalerij } : undefined })
+  }, [profiel, openId, setSearchParams, uitGalerij])
+  // Terug naar de galerij: de regel ervoor als het dashboard uit de galerij kwam, anders (een directe link) vervangt de
+  // galerij het dashboard in de geschiedenis. Zo geeft "← Dashboards" en daarna de terugknop geen lus.
   const terug = () => {
     focusNaWissel.current = kiezerMetId('.wb-card', 'data-wb-id', selected.id)
-    setSearchParams({}, { replace: true })
+    if (uitGalerij) navigate(-1)
+    else setSearchParams({}, { replace: true })
   }
 
   // De galerij en het dashboard delen hun ladingen (#933): de miniatuur van een kaart en het dashboard erachter

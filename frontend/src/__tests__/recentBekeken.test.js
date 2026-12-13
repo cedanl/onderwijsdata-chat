@@ -141,7 +141,7 @@ describe('recent bekeken en favorieten op /rapporten', () => {
 
   it('onthoudt een geopend rapport als recent bekeken', async () => {
     await render()
-    await act(async () => { container.querySelector('a.wb-card').click() })
+    await act(async () => { container.querySelector('.wb-card-link').click() })
     expect(container.querySelector('[data-testid="viewer"]')).not.toBeNull()
     await act(async () => { container.querySelector('[data-testid="back"]').click() })
     expect(snel('Recent bekeken')).toEqual([RAPPORTEN.find(r => r.id === opgeslagen().rapporten[0]).title])
