@@ -6,6 +6,7 @@ import TabelScroll from './TabelScroll'
 import CitedNumber from './CitedNumber'
 import { rehypeCitaties } from '../citations'
 import { rehypeTabelNamen } from '../tabelNaam'
+import { rehypeTabelUitlijning } from '../tabelUitlijning'
 import { PrismLight as SyntaxHighlighter } from 'react-syntax-highlighter'
 import python from 'react-syntax-highlighter/dist/esm/languages/prism/python'
 import sql from 'react-syntax-highlighter/dist/esm/languages/prism/sql'
@@ -202,9 +203,10 @@ export function ReasoningPanel({ tools, tussentekst, isDone, heeftTekst = false,
 // server, of null zonder regel (dan wacht elk getal); weggelaten wacht er niets. `afgebroken` (#1385): het antwoord
 // brak af voor de controle, de "…" wacht niet meer en heet "getal niet gecontroleerd".
 export const Markdown = memo(function Markdown({ text, citaties, wacht = undefined, afgebroken = false }) {
+  // De uitlijning per kolom eerst: zij leest de getallen zoals ze in de tekst staan, voor citaties en wachten.
   const plugins = wacht === undefined
-    ? [rehypeCitaties(citaties)]
-    : [rehypeCitaties(citaties), rehypeGetalWacht(wacht, afgebroken)]
+    ? [rehypeTabelUitlijning, rehypeCitaties(citaties)]
+    : [rehypeTabelUitlijning, rehypeCitaties(citaties), rehypeGetalWacht(wacht, afgebroken)]
   // De naam van elke tabel, uniek binnen dit antwoord (#1384).
   plugins.push(rehypeTabelNamen)
   return (

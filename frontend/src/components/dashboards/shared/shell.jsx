@@ -37,8 +37,8 @@ export function DashboardShell({ instelling, children, loading, data, error, onO
   if (error || !data) {
     return (
       <div className="dashboard-content" style={{ padding: 24 }}>
-        <div className="chart-card" role="alert" data-afdruk-kort="" style={{ background: '#FEF2F2', border: '1px solid #FECACA' }}>
-          <div style={{ fontSize: '.85rem', color: '#991B1B' }}>
+        <div className="chart-card db-melding--fout" role="alert" data-afdruk-kort="">
+          <div style={{ fontSize: '.85rem' }}>
             Kon geen data ophalen voor <strong>{instelling}</strong>. {error?.melding}
             {error?.herstelbaar && <OpnieuwKnop onOpnieuw={onOpnieuw} />}
           </div>
@@ -51,8 +51,8 @@ export function DashboardShell({ instelling, children, loading, data, error, onO
     const suggesties = data.beschikbare_instellingen || []
     return (
       <div className="dashboard-content" style={{ padding: 24 }}>
-        <div className="chart-card" data-afdruk-kort="" style={{ background: '#FFFBEB', border: '1px solid #FDE68A' }}>
-          <div style={{ fontSize: '.85rem', color: '#92400E', lineHeight: 1.6 }}>
+        <div className="chart-card db-melding--info" data-afdruk-kort="">
+          <div style={{ fontSize: '.85rem', lineHeight: 1.6 }}>
             <strong>&ldquo;{instelling}&rdquo;</strong> staat niet in het DUO-bestand waarop dit dashboard steunt. Dat bestand
             heeft niet elke instelling, dus de naam hoeft niet fout te zijn.
             {suggesties.length > 0 ? (

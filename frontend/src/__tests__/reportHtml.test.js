@@ -982,6 +982,29 @@ describe('contrast van het rapport (#1411)', () => {
     }
   })
 
+  it('geeft het instellingslabel in het donkere thema een donker vlak met tekst van 4,5:1', () => {
+    const rapport = buildReportHtml(fullSpec, { instelling: 'Hogeschool Utrecht' })
+    expect(rapport).toContain('class="instelling-badge"')
+    const eigen = parseRules(rapport.slice(rapport.indexOf('<style>') + 7, rapport.indexOf('</style>')))
+    for (const [prefix, media] of [['html.dark', null], ['html:not(.light)', '@media(prefers-color-scheme:dark)']]) {
+      const body = eigen.filter(r => r.media === media && r.selectors.includes(`${prefix} .instelling-badge`))
+        .map(r => r.body).join(';')
+      const tekst = body.match(/(?:^|;)color:([^;]+)/)?.[1]
+      const vlak = body.match(/(?:^|;)background:([^;]+)/)?.[1]
+      expect(tekst, prefix).toBeDefined()
+      expect(vlak, prefix).toBeDefined()
+      expect(luminance(vlak), `${prefix}: ${vlak} is een donker vlak`).toBeLessThan(0.1)
+      expect(contrast(tekst, vlak), `${prefix}: ${tekst} op ${vlak}`).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(tekst, '#1F2937'), `${prefix}: ${tekst} op de kop`).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
+  it('laat de printstijl van het instellingslabel ongewijzigd: zwart op roze', () => {
+    const print = regels.filter(r => r.media === '@media print' && r.selectors.includes('.instelling-badge'))
+      .map(r => r.body).join(';')
+    expect(print).toContain(`background:${NPULS.roze};color:${NPULS.zwart}`)
+  })
+
   it('laat de printstijl van verantwoording en voet ongewijzigd: zwart, de verantwoording op roze', () => {
     const print = selector => regels.filter(r => r.media === '@media print' && r.selectors.includes(selector))
       .map(r => r.body).join(';')

@@ -87,7 +87,8 @@ export function PeersTable({ data, instelling, dark }) {
                 borderBottom: '1px solid var(--gray-100)',
                 background: row.eigen ? 'var(--blue-50)' : 'transparent',
               }}>
-                <td style={{ padding: '9px 16px', color: 'var(--muted-text)', fontWeight: row.eigen ? 700 : 400 }}>{row.val == null ? '—' : i + 1}</td>
+                {/* Het rangnummer van de eigen rij staat op --blue-50; --muted-text haalde daar 4,44:1, --gray-600 ruim 4,5:1. */}
+                <td style={{ padding: '9px 16px', color: row.eigen ? 'var(--gray-600)' : 'var(--muted-text)', fontWeight: row.eigen ? 700 : 400 }}>{row.val == null ? '—' : i + 1}</td>
                 <td style={{ padding: '9px 16px', color: row.eigen ? 'var(--accent-text)' : 'var(--gray-800, #1F2937)', fontWeight: row.eigen ? 700 : 400 }}>
                   {row.naam}{row.eigen ? ' ★' : ''}
                 </td>

@@ -167,6 +167,8 @@ const DARK_RULES = [
   ['.manifest,.footer', 'color:#9CA3AF;border-top-color:#374151'],
   ['.prose th,.prose td', 'border-color:#374151'],
   ['.prose th', 'color:#F9FAFB;background:#111827'],
+  // Het groene label in de donkere kop: donkergroen vlak, lichtgroene tekst (ruim 4,5:1).
+  ['.instelling-badge', 'background:#14532D;color:#BBF7D0'],
 ]
 
 // Elke selector in een lijst krijgt het voorvoegsel: `.a,.b` wordt `html.dark .a,html.dark .b`.
