@@ -14,6 +14,9 @@ Gebruik:
     wopi = unl.lees(*unl.haal_op())                  # alle tabellen van één download, met de herkomst
     wopi.herkomst.peildatum                          # "31-12-2025"
 
+    df = df[df["jaar"] >= unl.reeks_vanaf("incl", "geen")]  # de reeks met GEZO vanaf de breuk (2006)
+    uit = unl.personeel_per_jaar(df, "personen", "leeftijd")  # de sommen per jaar, zoals de app ze rekent (#1682)
+
 Licentie: UNL zegt niets over hergebruik ("De universiteiten zijn eigenaar van deze gegevens"). Dit pakket bevat
 daarom geen data van UNL; de lader haalt de nieuwste editie van de pagina op het moment van gebruik.
 """
@@ -24,6 +27,7 @@ import json
 from importlib.resources import files
 
 from .._kern import broncontract, sleutels
+from .personeel import AANSTELLING_VANAF, GEZO_VANAF, KOLOM, UITSPLITSINGEN, personeel_per_jaar, reeks_vanaf
 from .wopi import (
     AANTAL_UNIVERSITEITEN,
     GESLACHT,
@@ -73,6 +77,7 @@ def metadata(record: dict) -> dict:
 
 
 __all__ = [
-    "AANTAL_UNIVERSITEITEN", "BRON", "GESLACHT", "GEZO", "PAGINA", "TABELLEN", "USER_AGENT", "Herkomst", "Tabel",
-    "Wopi", "WopiFout", "bestandslink", "catalog", "catalogusrecords", "haal_op", "laad", "lees", "load", "metadata",
+    "AANSTELLING_VANAF", "AANTAL_UNIVERSITEITEN", "BRON", "GESLACHT", "GEZO", "GEZO_VANAF", "KOLOM", "PAGINA",
+    "TABELLEN", "UITSPLITSINGEN", "USER_AGENT", "Herkomst", "Tabel", "Wopi", "WopiFout", "bestandslink", "catalog",
+    "catalogusrecords", "haal_op", "laad", "lees", "load", "metadata", "personeel_per_jaar", "reeks_vanaf",
 ]
