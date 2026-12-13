@@ -11,12 +11,11 @@ import re
 
 from tools import instelling
 
-from ..scopevraag import eigennaam, instellingsregister, profielinstelling
+from ..scopevraag import eigennaam, instellingsregister, profieldomein, soorten_in_vraag, soorten_van_profiel
 from .motor import Context
 
 HO = "Hoger onderwijs (hbo en wo)"
 MBO = "Mbo"
-_SECTOREN = ("hbo", "wo", "mbo")
 
 # De onderwijssoort in de vraag: hbo, wo en "ho" tellen samen als hoger onderwijs.
 _WOORD_HO = re.compile(
@@ -57,28 +56,22 @@ _REGIO = re.compile(
 _LEERWEG = re.compile(r"\b(bol|bbl|beroepsopleidende|beroepsbegeleidende|leerweg\w*)\b", re.IGNORECASE)
 
 
-def vraagtypen(ctx: Context, register: list[dict] | None = None) -> set[str]:
+def vraagtypen(ctx: Context) -> set[str]:
     """De soorten onderwijs (hbo, wo, mbo) van de instellingen die de vraag noemt."""
-    register = instellingsregister() if register is None else register
-    namen = set(instelling.genoemde_namen(ctx.vraag))
-    return {t for i in register if i["naam"] in namen and (t := i.get("type")) in _SECTOREN}
+    return soorten_in_vraag(ctx.vraag, instellingsregister())
 
 
 def instellingtypen(ctx: Context) -> set[str]:
     """De soorten onderwijs (hbo, wo, mbo) van de instelling in de vraag of in het profiel van de gebruiker; zonder het
     domein van het profiel."""
     register = instellingsregister()
-    uit = vraagtypen(ctx, register)
-    if eigen := profielinstelling(ctx.settings, register):
-        uit |= {t for i in register if i["naam"] == eigen and (t := i.get("type")) in _SECTOREN}
-    return uit
+    return soorten_in_vraag(ctx.vraag, register) | soorten_van_profiel(ctx.settings, register)
 
 
 def typen(ctx: Context) -> set[str]:
     """De soorten onderwijs (hbo, wo, mbo) die de genoemde instelling of het profiel van de gebruiker vastlegt."""
     uit = instellingtypen(ctx)
-    domein = str(ctx.settings.get("domein") or "").strip().lower()
-    if domein in _SECTOREN:
+    if domein := profieldomein(ctx.settings):
         uit.add(domein)
     return uit
 

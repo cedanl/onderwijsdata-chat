@@ -183,6 +183,25 @@ def profielinstelling(settings: dict, register: list[dict]) -> str | None:
     return None
 
 
+def soorten_in_vraag(vraag: str, register: list[dict]) -> set[str]:
+    """De soorten onderwijs (hbo, wo, mbo) van de instellingen uit het register die de vraag noemt."""
+    namen = set(instelling.genoemde_namen(vraag))
+    return {t for i in register if i["naam"] in namen and (t := i.get("type")) in _SECTOREN}
+
+
+def soorten_van_profiel(settings: dict, register: list[dict]) -> set[str]:
+    """De soort onderwijs (hbo, wo, mbo) van de instelling in het profiel van de gebruiker; zonder het domein."""
+    if not (eigen := profielinstelling(settings, register)):
+        return set()
+    return {t for i in register if i["naam"] == eigen and (t := i.get("type")) in _SECTOREN}
+
+
+def profieldomein(settings: dict) -> str | None:
+    """Het domein in het profiel van de gebruiker als dat hbo, wo of mbo is; anders None."""
+    domein = str(settings.get("domein") or "").strip().lower()
+    return domein if domein in _SECTOREN else None
+
+
 def _volgorde(settings: dict) -> list[str]:
     """De eigen sector van het profiel eerst, dan wo, hbo, mbo."""
     eigen = str(settings.get("domein") or "").strip().lower()
@@ -269,16 +288,16 @@ def _beschrijving(record: dict) -> str | None:
 def _sectoren_van(vraag: str, settings: dict) -> set[str]:
     """De sectoren (mbo, hbo, wo) die het profiel van de gebruiker vastlegt, plus die de vraag zelf noemt; leeg als het
     profiel geen sector heeft: dan filtert de maatkaart niet (#1352)."""
-    from .telprofielen.bepaald import typen  # telprofielen importeert deze module
-    from .telprofielen.motor import Context
-
-    profiel = typen(Context("", settings))
+    register = instellingsregister()
+    profiel = soorten_van_profiel(settings, register)
+    if domein := profieldomein(settings):
+        profiel.add(domein)
     if not profiel:
         return set()
     genoemd = {sector for sector, patroon in _SECTORWOORDEN.items() if patroon.search(vraag)}
     if _HO_IN_VRAAG.search(vraag):
         genoemd |= {"hbo", "wo"}
-    return profiel | genoemd | typen(Context(vraag, {}))
+    return profiel | genoemd | soorten_in_vraag(vraag, register)
 
 
 def _past(record: dict, sectoren: set[str]) -> bool:
