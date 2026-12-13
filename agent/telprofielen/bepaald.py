@@ -8,6 +8,8 @@ een instelling). Zo komt in het formulier alleen wat de gebruiker nog niet zei, 
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
+from functools import cached_property
 
 from tools import instelling
 
@@ -56,44 +58,111 @@ _REGIO = re.compile(
 _LEERWEG = re.compile(r"\b(bol|bbl|beroepsopleidende|beroepsbegeleidende|leerweg\w*)\b", re.IGNORECASE)
 
 
-def vraagtypen(ctx: Context) -> set[str]:
-    """De soorten onderwijs (hbo, wo, mbo) van de instellingen die de vraag noemt."""
-    return soorten_in_vraag(ctx.vraag, instellingsregister())
-
-
-def instellingtypen(ctx: Context) -> set[str]:
-    """De soorten onderwijs (hbo, wo, mbo) van de instelling in de vraag of in het profiel van de gebruiker; zonder het
-    domein van het profiel."""
-    register = instellingsregister()
-    return soorten_in_vraag(ctx.vraag, register) | soorten_van_profiel(ctx.settings, register)
-
-
-def typen(ctx: Context) -> set[str]:
-    """De soorten onderwijs (hbo, wo, mbo) die de genoemde instelling of het profiel van de gebruiker vastlegt."""
-    uit = instellingtypen(ctx)
-    if domein := profieldomein(ctx.settings):
-        uit.add(domein)
-    return uit
-
-
-def sector(ctx: Context) -> str | None:
-    """HO of MBO als de vraag, een genoemde instelling of het profiel het onderwijs vastlegt; "" bij beide
-    (een vergelijking); None als het open staat.
-
-    Wat de vraag zelf noemt (een sectorwoord of een instelling), gaat voor het profiel (#1355): "Instroom hbo 2024" is
-    hoger onderwijs, ook voor iemand met een mbo-instelling in het profiel, en geen vergelijking van ho en mbo. Pas als
-    de vraag niets noemt, beslist het profiel."""
-    soorten = vraagtypen(ctx)
-    ho = bool(_WOORD_HO.search(ctx.vraag)) or bool(soorten & {"hbo", "wo"})
-    mbo = bool(_WOORD_MBO.search(ctx.vraag)) or "mbo" in soorten
-    if not (ho or mbo):
-        soorten = typen(ctx)
-        ho, mbo = bool(soorten & {"hbo", "wo"}), "mbo" in soorten
+def _sector_van(ho: bool, mbo: bool) -> str | None:
     if ho and mbo:
         return ""
     if ho:
         return HO
     return MBO if mbo else None
+
+
+@dataclass(frozen=True)
+class Lezing:
+    """Wat de vraag, het profiel van de gebruiker en het vorige antwoord van het gesprek over het onderwijs en de
+    instelling vastleggen, per bron gelezen. Elke telvraag leest het hier, met één volgorde.
+
+    De volgorde: wat de vraag zelf noemt (een sectorwoord of een instelling uit het register) gaat voor het profiel van
+    de gebruiker (de instelling en het domein, #1355): "Instroom hbo 2024" is hoger onderwijs, ook met een
+    mbo-instelling in het profiel. Wat het vorige antwoord vastlegde (`vorige`, dezelfde lezing van zijn tekst) telt
+    pas daarna: de motor leest het voor een dimensie die de vraag en het profiel open laten (motor.py), en wat dan nog
+    open staat, krijgt de aanbevolen optie van het telprofiel. Elk deel wordt pas bij het eerste gebruik gelezen en dan
+    bewaard, want het register kan over het netwerk laden."""
+
+    ctx: Context
+
+    @cached_property
+    def _register(self) -> list[dict]:
+        return instellingsregister()
+
+    @cached_property
+    def vraagtypen(self) -> frozenset[str]:
+        """De soorten onderwijs (hbo, wo, mbo) van de instellingen die de vraag noemt."""
+        return frozenset(soorten_in_vraag(self.ctx.vraag, self._register))
+
+    @cached_property
+    def instellingtypen(self) -> frozenset[str]:
+        """De soorten onderwijs van de instelling in de vraag of in het profiel; zonder het domein van het profiel."""
+        return self.vraagtypen | soorten_van_profiel(self.ctx.settings, self._register)
+
+    @cached_property
+    def typen(self) -> frozenset[str]:
+        """De soorten onderwijs die een genoemde instelling of het profiel (instelling of domein) vastlegt."""
+        domein = profieldomein(self.ctx.settings)
+        return self.instellingtypen | {domein} if domein else self.instellingtypen
+
+    @cached_property
+    def instelling_in_vraag(self) -> bool:
+        """Noemt de vraag een instelling uit het register (naam of afkorting)?"""
+        return bool(instelling.genoemde_namen(self.ctx.vraag))
+
+    @cached_property
+    def instelling_in_profiel(self) -> bool:
+        """Staat er een instelling in het profiel, ook een die het register niet kent?"""
+        return bool(str(self.ctx.settings.get("instelling") or "").strip())
+
+    @property
+    def instelling(self) -> bool:
+        """Noemt de vraag een instelling, of heeft het profiel er een?"""
+        return self.instelling_in_vraag or self.instelling_in_profiel
+
+    @cached_property
+    def sector_in_vraag(self) -> str | None:
+        """HO of MBO als de vraag zelf het onderwijs noemt (een sectorwoord of een instelling); "" bij beide; None als
+        ze er niets over zegt."""
+        ho = bool(_WOORD_HO.search(self.ctx.vraag)) or bool(self.vraagtypen & {"hbo", "wo"})
+        mbo = bool(_WOORD_MBO.search(self.ctx.vraag)) or "mbo" in self.vraagtypen
+        return _sector_van(ho, mbo)
+
+    @cached_property
+    def sector(self) -> str | None:
+        """De sector van de vraag; noemt ze er geen, die van het profiel (zijn instelling of domein)."""
+        if self.sector_in_vraag is not None:
+            return self.sector_in_vraag
+        return _sector_van(bool(self.typen & {"hbo", "wo"}), "mbo" in self.typen)
+
+    @cached_property
+    def vorige(self) -> Lezing | None:
+        """Dezelfde lezing van het vorige antwoord met data (zijn vraag, keuzes, onderwijs, instellingen en jaren), met
+        het profiel van nu; None in een nieuw gesprek."""
+        if self.ctx.vorige is None:
+            return None
+        return lees(Context(self.ctx.vorige.tekst, self.ctx.settings))
+
+
+def lees(ctx: Context) -> Lezing:
+    """De lezing van de vraag, het profiel en het vorige antwoord van deze beurt."""
+    return Lezing(ctx)
+
+
+def vraagtypen(ctx: Context) -> set[str]:
+    """De soorten onderwijs (hbo, wo, mbo) van de instellingen die de vraag noemt (`Lezing.vraagtypen`)."""
+    return set(lees(ctx).vraagtypen)
+
+
+def instellingtypen(ctx: Context) -> set[str]:
+    """De soorten onderwijs van de instelling in de vraag of het profiel (`Lezing.instellingtypen`)."""
+    return set(lees(ctx).instellingtypen)
+
+
+def typen(ctx: Context) -> set[str]:
+    """De soorten onderwijs die een genoemde instelling of het profiel vastlegt (`Lezing.typen`)."""
+    return set(lees(ctx).typen)
+
+
+def sector(ctx: Context) -> str | None:
+    """HO of MBO als de vraag, een genoemde instelling of het profiel het onderwijs vastlegt; "" bij beide
+    (een vergelijking); None als het open staat. Wat de vraag noemt, gaat voor het profiel (`Lezing`)."""
+    return lees(ctx).sector
 
 
 def periode(ctx: Context) -> str | None:
@@ -103,14 +172,7 @@ def periode(ctx: Context) -> str | None:
 
 def regio(ctx: Context) -> str | None:
     """ "" als de vraag of het profiel een plek vastlegt: landelijk, een gebied, een instelling of een eigennaam."""
-    if (
-        _REGIO.search(ctx.vraag)
-        or eigennaam(ctx.vraag)
-        or instelling.genoemde_namen(ctx.vraag)
-        or str(ctx.settings.get("instelling") or "").strip()
-    ):
-        return ""
-    return None
+    return "" if _REGIO.search(ctx.vraag) or eigennaam(ctx.vraag) or lees(ctx).instelling else None
 
 
 def leerweg(ctx: Context) -> str | None:
