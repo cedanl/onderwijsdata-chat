@@ -66,7 +66,7 @@ test('de berichtlimiet: de runner wacht de genoemde tijd en vraagt opnieuw, alle
   assert.equal(limietWacht(melding), 7)
   assert.equal(limietWacht('Te veel verzoeken in korte tijd. Probeer het over 10 minuten opnieuw.'), 600)
   assert.equal(limietWacht('Te veel verzoeken in korte tijd. Probeer het over 1 seconde opnieuw.'), 1)
-  assert.equal(limietWacht('Te veel verzoeken tegelijk. Wacht even en probeer het opnieuw.'), null)
+  assert.equal(limietWacht('De AI-dienst is even druk. Wacht even en probeer het opnieuw.'), null)
   assert.equal(limietWacht(null), null)
 
   const gewacht = []

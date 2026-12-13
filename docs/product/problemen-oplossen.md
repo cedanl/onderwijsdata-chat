@@ -9,6 +9,7 @@ icon: lucide/life-buoy
 | "Je sessie is verlopen. Log opnieuw in." | Een sessie duurt 8 uur en wordt bij gebruik verlengd tot 24 uur na het inloggen. | Log opnieuw in. |
 | "Te veel inlogpogingen. Probeer het over N seconden opnieuw." | Een limiet op inlogpogingen. | Wacht het aantal seconden dat de melding noemt. |
 | "Te veel verzoeken in korte tijd. Probeer het over 10 minuten opnieuw." | Een limiet op het aantal vragen per tijd. | Wacht zo lang als de melding noemt: in minuten, of in seconden als het minder dan een minuut is. **Opnieuw** onder de melding werkt pas als die tijd voorbij is. |
+| "De AI-dienst is even druk." | Het taalmodel achter de assistent krijgt nu te veel vragen van iedereen samen; het ligt niet aan jouw vragen. De assistent probeert het eerst zelf een paar keer opnieuw. | Wacht even en kies **Opnieuw**. |
 | "Je hebt het budget voor vandaag bereikt." of "… voor deze maand bereikt." | Je hebt je vragen voor vandaag of deze maand opgebruikt. | Wacht tot het budget vernieuwt. Zie [Hoeveel vragen je kunt stellen](#hoeveel-vragen-je-kunt-stellen). |
 | "Chat is vol (20 vragen). Begin een nieuw gesprek om door te gaan." | Een gesprek heeft hoogstens 20 vragen. | Begin een nieuw gesprek. |
 | "Het is nu erg druk. Probeer het over een paar minuten opnieuw." | Er stellen nu veel mensen tegelijk een vraag, en je vraag kreeg niet op tijd een plaats. | Probeer het over een paar minuten opnieuw. |

@@ -80,10 +80,11 @@ async def acompletion_with_backoff(emit: Emit, **kwargs):
                 raise
             delay = _wachttijd(exc, attempt)
             _log(exc, attempt, delay)
+            # De limiet is die van de AI-dienst, niet die van de eigen vragen (de berichtlimiet, routes/chat.py; #1671).
             await emit(
                 {
                     "type": "toast",
-                    "message": f"API rate limit bereikt, nieuwe poging over {delay:.0f}s…",
+                    "message": f"De AI-dienst is even druk, nieuwe poging over {delay:.0f} s…",
                     "level": "warning",
                 }
             )
