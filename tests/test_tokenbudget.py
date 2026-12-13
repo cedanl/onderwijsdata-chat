@@ -12,6 +12,7 @@ import importlib
 import pytest
 
 from agent.stream import Tokens
+from core.pseudoniem import tokengebruik_sleutel
 
 
 @pytest.fixture
@@ -338,7 +339,7 @@ def test_de_stand_noemt_geen_account_en_geen_sleutel(budget, monkeypatch):
     budget.boek(Tokens(invoer=1_000))
     tekst = repr(budget.stand("jan.jansen@example.nl"))
     assert "jan" not in tekst and "example" not in tekst
-    assert budget._sleutel("jan.jansen@example.nl") not in tekst
+    assert tokengebruik_sleutel("jan.jansen@example.nl") not in tekst
 
 
 @pytest.mark.parametrize("gebruiker", [None, "", "gast"])

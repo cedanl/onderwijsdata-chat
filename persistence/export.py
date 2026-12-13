@@ -6,9 +6,11 @@ ook niet met tachtig rapporten van een paar MB HTML (#633). Gesprekken en werkbo
 lijst van ids en daarna één voor één; een verbinding blijft alleen open voor één query, niet over een
 `yield` heen, zodat een trage download geen plek in de Postgres-pool vasthoudt (#508).
 
-Elke query filtert op `username = ?`, behalve die van `tokengebruik`, `oidc_gebruiker`, `geavanceerd`,
-`herlaadvlaggen` en `wachtende_recepten`: die staan onder een pseudoniem van de naam (#1112, #984, #1269, #1313, #1314),
-dus filteren die op `sleutel = ?` met dat pseudoniem en geven de sleutel niet mee: `tokengebruik` alleen `dag` en
+De soorten, hun volgorde, de SQL en de sleutel per soort komen uit het tabelregister (persistence/gebruikersgegevens.py);
+hier staat per soort alleen de lezer, met dezelfde naam als de soort. Elke query filtert op `username = ?`, behalve die van
+de tabellen met sleutelsoort `pseudoniem` (`tokengebruik`, `oidc_gebruiker`, `geavanceerd`, `herlaadvlaggen` en
+`wachtende_recepten`; #1112, #984, #1269, #1313, #1314): die filteren op `sleutel = ?` met het pseudoniem van de naam en
+geven de sleutel niet mee: `tokengebruik` alleen `dag` en
 `eenheden` (#1074), `oidc_gebruiker` het bewaarde SRAM-profiel (`gegevens`, ontleed) en `expires_at` (#1209),
 `geavanceerd` de keuze (`aan`) en `gewijzigd`, `herlaadvlaggen` per datakey `key`, `dag` en `gewijzigd`,
 `wachtende_recepten` per datakey `data_key`, `recipe` (ontleed) en `gewijzigd`. Niet in de export: andermans rijen,
@@ -22,10 +24,12 @@ en verhoogt `SCHEMA_VERSION` niet: hij voegt alleen een sleutel toe. Zo ook `red
 import json
 import logging
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from datetime import UTC, datetime
+from typing import Protocol
 
 from persistence import db
+from persistence.gebruikersgegevens import PER_SOORT
 
 logger = logging.getLogger(__name__)
 
@@ -57,60 +61,71 @@ def _ids(sql: str, username: str) -> list[str]:
     return [r["id"] for r in _rijen(sql, (username,))]
 
 
+class Lezer(Protocol):
+    """De rijen van één soort voor één gebruiker; de naam van de functie is die van de soort."""
+
+    __name__: str
+
+    def __call__(self, username: str, /) -> Iterator[dict]: ...
+
+
+_LEZERS: dict[str, Lezer] = {}
+
+
+def _lezer(lezer: Lezer) -> Lezer:
+    """Meld de lezer van de soort met dezelfde naam aan; `SOORTEN` zet ze in de volgorde van het register."""
+    _LEZERS[lezer.__name__] = lezer
+    return lezer
+
+
+def _query(soort: str, username: str) -> tuple[str, tuple]:
+    """De (enige) SELECT van deze soort uit het register, met de sleutel van `username` in die tabel."""
+    tabel = PER_SOORT[soort]
+    (sql,) = tabel.export_sql
+    return sql, (tabel.sleutel(username),)
+
+
+@_lezer
 def conversations(username: str) -> Iterator[dict]:
     """Elk gesprek met zijn berichten, nieuwste eerst; één gesprek tegelijk uit de database."""
-    sql_ids = "SELECT id FROM conversations WHERE username = ? ORDER BY timestamp DESC, id DESC"
+    sql_ids, sql_rij = PER_SOORT["conversations"].export_sql
     for conv_id in _ids(sql_ids, username):
-        row = _rij(
-            "SELECT id, title, timestamp, messages FROM conversations WHERE id = ? AND username = ?",
-            (conv_id, username),
-        )
+        row = _rij(sql_rij, (conv_id, username))
         if row is not None:
             row["messages"] = _json_of_tekst(row["messages"])
             yield row
 
 
+@_lezer
 def workbooks(username: str) -> Iterator[dict]:
     """Elk rapport en dashboard met HTML, berichten, figuren en spec; één werkboek tegelijk uit de database."""
-    sql_ids = "SELECT id FROM workbooks WHERE username = ? ORDER BY created_at DESC, id DESC"
+    sql_ids, sql_rij = PER_SOORT["workbooks"].export_sql
     for wb_id in _ids(sql_ids, username):
-        row = _rij(
-            "SELECT id, title, description, instelling, created_at, messages, figures, html_content, dashboard_spec "
-            "FROM workbooks WHERE id = ? AND username = ?",
-            (wb_id, username),
-        )
+        row = _rij(sql_rij, (wb_id, username))
         if row is not None:
             for kolom in ("messages", "figures", "dashboard_spec"):
                 row[kolom] = _json_of_tekst(row[kolom])
             yield row
 
 
+@_lezer
 def feedback(username: str) -> Iterator[dict]:
     """De antwoorden op de vragen bij een rapport of dashboard."""
-    for row in _rijen(
-        "SELECT id, workbook_id, report_type, report_title, instelling, answers, created_at FROM feedback "
-        "WHERE username = ? ORDER BY created_at, id",
-        (username,),
-    ):
+    for row in _rijen(*_query("feedback", username)):
         row["answers"] = _json_of_tekst(row["answers"])
         yield row
 
 
+@_lezer
 def algemene_feedback(username: str) -> Iterator[dict]:
     """Wat de gebruiker via de link Feedback stuurde (#600)."""
-    yield from _rijen(
-        "SELECT id, soort, tekst, pagina, created_at FROM algemene_feedback WHERE username = ? ORDER BY created_at, id",
-        (username,),
-    )
+    yield from _rijen(*_query("algemene_feedback", username))
 
 
+@_lezer
 def data_recipes(username: str) -> Iterator[dict]:
     """Hoe de tabellen van de gesprekken zijn opgehaald (#472)."""
-    for row in _rijen(
-        "SELECT conv_id, data_key, recipe, created_at FROM data_recipes "
-        "WHERE username = ? ORDER BY created_at, conv_id, data_key",
-        (username,),
-    ):
+    for row in _rijen(*_query("data_recipes", username)):
         row["recipe"] = _json_of_tekst(row["recipe"])
         yield row
 
@@ -119,6 +134,7 @@ _BEURTBEWIJS_KOLOMMEN = ("lineage", "rekenbewijs", "bronnen", "figuren", "hoofdg
 REDEN_LEEG = "geen toolstap in deze beurt"
 
 
+@_lezer
 def beurtbewijs(username: str) -> Iterator[dict]:
     """Wat de server per antwoord vastlegde: herkomst, rekenbewijs en figuurstappen (#993) voor het rapport
     (ADR-009, #875), de bronregels voor een vervolgantwoord (#987) en het hoofdgetal voor "Wijkt af van je eigen
@@ -128,11 +144,7 @@ def beurtbewijs(username: str) -> Iterator[dict]:
     export, want die is compleet (AVG), maar krijgt `reden_leeg`, zodat ze niet als ontbrekende data leest (#1217);
     een rij met inhoud krijgt die sleutel niet.
     """
-    for row in _rijen(
-        "SELECT conv_id, tekst_hash, lineage, rekenbewijs, bronnen, figuren, hoofdgetal, created_at FROM beurtbewijs "
-        "WHERE username = ? ORDER BY created_at, conv_id, tekst_hash",
-        (username,),
-    ):
+    for row in _rijen(*_query("beurtbewijs", username)):
         for kolom in _BEURTBEWIJS_KOLOMMEN:
             row[kolom] = _json_of_tekst(row[kolom])
         if row["hoofdgetal"] is None:
@@ -143,69 +155,50 @@ def beurtbewijs(username: str) -> Iterator[dict]:
         yield row
 
 
+@_lezer
 def tokengebruik(username: str) -> Iterator[dict]:
     """Hoeveel de vragen van het account het model kostten, één getal per dag (#678, #1074); zonder de sleutel."""
-    yield from _rijen(
-        "SELECT dag, eenheden FROM tokengebruik WHERE sleutel = ? ORDER BY dag",
-        (db.tokengebruik_sleutel(username),),
-    )
+    yield from _rijen(*_query("tokengebruik", username))
 
 
+@_lezer
 def oidc_gebruiker(username: str) -> Iterator[dict]:
     """Het SRAM-profiel van het account (naam, e-mail, organisatie, instelling; #984, #1209): hoogstens één rij, met
     `gegevens` ontleed en `expires_at` (seconden sinds epoch), zonder de sleutel. Een verlopen rij leest de app niet meer
     (`db.oidc_gebruiker_lees`), dus de export toont haar ook niet; lezen houdt de rij hier niet jong."""
-    for row in _rijen(
-        "SELECT gegevens, expires_at FROM oidc_gebruikers WHERE sleutel = ? AND expires_at > ?",
-        (db.oidc_sleutel(username), int(time.time())),
-    ):
+    sql, (sleutel,) = _query("oidc_gebruiker", username)
+    for row in _rijen(sql, (sleutel, int(time.time()))):
         row["gegevens"] = _json_of_tekst(row["gegevens"])
         yield row
 
 
+@_lezer
 def geavanceerd(username: str) -> Iterator[dict]:
     """De instelling "Geavanceerd" van het account (#1269): hoogstens één rij, `aan` (ja/nee) en `gewijzigd` (ms sinds
     epoch), zonder de sleutel. Geen rij: de gebruiker koos nog niets, dan staat ze uit."""
-    for row in _rijen(
-        "SELECT aan, gewijzigd FROM geavanceerd WHERE sleutel = ?",
-        (db.geavanceerd_sleutel(username),),
-    ):
+    for row in _rijen(*_query("geavanceerd", username)):
         yield {"aan": bool(row["aan"]), "gewijzigd": row["gewijzigd"]}
 
 
+@_lezer
 def herlaadvlaggen(username: str) -> Iterator[dict]:
     """Welke data voor het account opnieuw bij de bron is opgehaald, na een herstart of op een andere pod (#1313): per
     datakey (`key`) de dag (`dag`, dd-mm-jjjj) en `gewijzigd` (ms sinds epoch), zonder de sleutel."""
-    yield from _rijen(
-        "SELECT key, dag, gewijzigd FROM herlaadvlaggen WHERE sleutel = ? ORDER BY gewijzigd, key",
-        (db.herlaadvlag_sleutel(username),),
-    )
+    yield from _rijen(*_query("herlaadvlaggen", username))
 
 
+@_lezer
 def wachtende_recepten(username: str) -> Iterator[dict]:
     """De recepten van data die het account maakte en die nog op een opgeslagen gesprek wachten (#1314): per datakey
     (`data_key`) het recept (`recipe`, ontleed, zoals bij `data_recipes`) en `gewijzigd` (ms sinds epoch), zonder de
     sleutel."""
-    for row in _rijen(
-        "SELECT data_key, recipe, gewijzigd FROM wachtende_recepten WHERE sleutel = ? ORDER BY gewijzigd, data_key",
-        (db.wachtend_recept_sleutel(username),),
-    ):
+    for row in _rijen(*_query("wachtende_recepten", username)):
         yield {**row, "recipe": _json_of_tekst(row["recipe"])}
 
 
-SOORTEN: dict[str, Callable[[str], Iterator[dict]]] = {
-    "conversations": conversations,
-    "workbooks": workbooks,
-    "feedback": feedback,
-    "algemene_feedback": algemene_feedback,
-    "data_recipes": data_recipes,
-    "beurtbewijs": beurtbewijs,
-    "tokengebruik": tokengebruik,
-    "oidc_gebruiker": oidc_gebruiker,
-    "geavanceerd": geavanceerd,
-    "herlaadvlaggen": herlaadvlaggen,
-    "wachtende_recepten": wachtende_recepten,
-}
+# Per soort uit het register zijn lezer, in de volgorde van het register. Een soort zonder lezer faalt hier al bij het
+# importeren; een lezer zonder soort laat tests/test_gebruikersgegevens_register.py falen.
+SOORTEN: dict[str, Lezer] = {soort: _LEZERS[soort] for soort in PER_SOORT}
 
 
 def _dump(waarde: object) -> str:

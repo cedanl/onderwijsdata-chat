@@ -1,9 +1,9 @@
 """Alles wat de server onder één gebruikersnaam bewaart, in één keer weg (AVG art. 17, #646).
 
-Eén `DELETE ... WHERE username = ?` per soort, in één transactie; `tokengebruik`, het SRAM-profiel (`oidc_gebruikers`),
-de instelling "Geavanceerd" (`geavanceerd`), de herlaadvlaggen (`herlaadvlaggen`) en de wachtende recepten
-(`wachtende_recepten`) staan onder een pseudoniem van de naam (#1112, #984, #1269, #1313, #1314) en gaan weg met
-`WHERE sleutel = ?` en dat pseudoniem (#1074, #1209). Alles in één transactie: lukt één ervan niet, dan blijft alles staan
+Eén DELETE per soort uit het tabelregister (persistence/gebruikersgegevens.py), in één transactie: `WHERE username = ?`
+met de naam, of `WHERE sleutel = ?` met het pseudoniem van de naam voor de tabellen met sleutelsoort `pseudoniem`
+(`tokengebruik`, het SRAM-profiel in `oidc_gebruikers`, `geavanceerd`, `herlaadvlaggen` en `wachtende_recepten`;
+#1074, #1209). Alles in één transactie: lukt één ervan niet, dan blijft alles staan
 (rollback bij SQLite, en de Postgres-pool rolt een niet-gecommitte verbinding terug). Opnieuw proberen is veilig:
 een tweede keer verwijdert nul rijen.
 
@@ -13,36 +13,19 @@ account bij (#786).
 """
 
 from persistence import db
+from persistence.gebruikersgegevens import PER_SOORT
 
-# Per soort zijn ene DELETE; de sleutels en hun volgorde zijn die van export.SOORTEN, en het zijn precies de
-# tabellen met een kolom `username`, plus `tokengebruik`, `oidc_gebruikers`, `geavanceerd`, `herlaadvlaggen` en
-# `wachtende_recepten`
-# (tests/test_mijn_gegevens_verwijderen.py bewaakt beide).
-DELETES: dict[str, str] = {
-    "conversations": "DELETE FROM conversations WHERE username = ?",
-    "workbooks": "DELETE FROM workbooks WHERE username = ?",
-    "feedback": "DELETE FROM feedback WHERE username = ?",
-    "algemene_feedback": "DELETE FROM algemene_feedback WHERE username = ?",
-    "data_recipes": "DELETE FROM data_recipes WHERE username = ?",
-    "beurtbewijs": "DELETE FROM beurtbewijs WHERE username = ?",
-    "tokengebruik": "DELETE FROM tokengebruik WHERE sleutel = ?",
-    "oidc_gebruiker": "DELETE FROM oidc_gebruikers WHERE sleutel = ?",
-    "geavanceerd": "DELETE FROM geavanceerd WHERE sleutel = ?",
-    "herlaadvlaggen": "DELETE FROM herlaadvlaggen WHERE sleutel = ?",
-    "wachtende_recepten": "DELETE FROM wachtende_recepten WHERE sleutel = ?",
-}
+# Per soort zijn ene DELETE, afgeleid uit het register: dezelfde soorten in dezelfde volgorde als export.SOORTEN
+# (tests/test_mijn_gegevens_verwijderen.py en tests/test_gebruikersgegevens_register.py bewaken dat).
+DELETES: dict[str, str] = {soort: tabel.verwijder_sql for soort, tabel in PER_SOORT.items()}
 
 
 def verwijder_alles(username: str) -> dict[str, int]:
     """Verwijder alle rijen van deze gebruiker; per soort het aantal verwijderde rijen."""
-    parameters = dict.fromkeys(DELETES, username) | {
-        "tokengebruik": db.tokengebruik_sleutel(username),
-        "oidc_gebruiker": db.oidc_sleutel(username),
-        "geavanceerd": db.geavanceerd_sleutel(username),
-        "herlaadvlaggen": db.herlaadvlag_sleutel(username),
-        "wachtende_recepten": db.wachtend_recept_sleutel(username),
-    }
     with db._connection() as conn:
-        aantallen = {soort: db._execute(conn, sql, (parameters[soort],)).rowcount for soort, sql in DELETES.items()}
+        aantallen = {
+            soort: db._execute(conn, tabel.verwijder_sql, (tabel.sleutel(username),)).rowcount
+            for soort, tabel in PER_SOORT.items()
+        }
         conn.commit()
     return aantallen

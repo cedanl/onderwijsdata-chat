@@ -17,7 +17,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from core.pseudoniem import pseudoniem
-from core.tokenbudget import _sleutel
+from core.pseudoniem import tokengebruik_sleutel as _sleutel
 from persistence import db, export
 
 _SOORTEN = [

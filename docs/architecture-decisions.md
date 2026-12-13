@@ -420,6 +420,8 @@ app.
   de klaarstaande rijen van de gebruiker gaan uit het geheugen, zoals bij `recepten.vergeet_gebruiker`.
 - **Export** (`persistence/export.py`): een soort `beurtbewijs` met `conv_id`, `tekst_hash`, `lineage`, `rekenbewijs`,
   `bronnen`, `figuren` en `created_at` (eerder ook `controle` en `kaarten`), in de volgorde van `DELETES` (`tests/test_mijn_gegevens_verwijderen.py` bewaakt dat).
+- Sinds ADR-014 komen `DELETES`, de exportsoorten en de opschoontermijn van `beurtbewijs` uit het tabelregister
+  (`persistence/gebruikersgegevens.py`).
 - **Log:** op INFO alleen aantallen en kenmerken, nooit lineage, argumenten of resultaten.
 
 ### Migratie
@@ -696,6 +698,44 @@ elke chattool registreert, ook de twee die de dashboards weer laden (8613d8a5 op
   dashboards niet bovenaan laden, niet omdat de lagen gescheiden zijn. Hulpmodules als `tools/periode.py` uit `tools`
   halen is een eigen stap.
 - De zes ho/mbo-tweelingparen staan nog naast elkaar; samenvoegen is een vervolg, per paar.
+
+---
+
+## ADR-014: Eén tabelregister voor de gegevens per gebruiker
+
+**Date:** 2026-12-13
+**Status:** Decided
+
+### Problem
+Export ("mijn gegevens"), "verwijder al mijn gegevens" en de opschoning hielden elk een eigen lijst van tabellen bij,
+met daarnaast in `persistence/db.py` de pseudoniemdomeinen en de termijnen van de korte staat. Een nieuwe tabel met
+persoonsgegevens moest in alle lijsten tegelijk; viel hij uit één ervan, dan was dat een privacyfout die geen test
+zag, zeker bij een tabel onder een pseudoniem (zonder kolom `username`). De sleutel van `tokengebruik` kwam via een
+luie import van een privénaam uit `core/tokenbudget.py`.
+
+### Decision
+- **Eén register** in `persistence/gebruikersgegevens.py`: elke tabel van het schema staat er precies één keer in,
+  met de sleutelsoort (`username`, `pseudoniem` met zijn domein, of `geen` met de reden), de naam van de soort in
+  export en verwijderen, de SELECT's van de export, de DELETE en de bewaartermijn (`gesprekken`, `rapporten`, `kort`,
+  `volgt_gesprek` of `geen`).
+- **Export, verwijderen en opschonen lezen eruit:** `export.SOORTEN`, `verwijderen.DELETES`, `db.verlopen_staat` en
+  de tabellen en voorwaarden van `persistence/opschonen.py` zijn afgeleid, zonder tweede lijst. Alleen het pad van het
+  gesprek (wat het gesprek volgt) en per soort de lezer in `persistence/export.py` staan nog apart.
+- **Een nieuwe tabel met persoonsgegevens voeg je toe in het register**, met een lezer in `persistence/export.py` met
+  dezelfde naam als de soort. `tests/test_gebruikersgegevens_register.py` vergelijkt het register met de tabellen van
+  een gemigreerde database, in beide richtingen: een tabel zonder registerregel, een regel zonder tabel, een tabel met
+  `username` die niet zo geregistreerd staat, of een pseudoniemtabel zonder kolom `sleutel` laat hem falen.
+- **De sleutel van `tokengebruik`** staat in `core/pseudoniem.py` (`tokengebruik_sleutel`), naast de andere
+  pseudoniemfuncties; het tokenbudget en de persistence-laag gebruiken dezelfde functie.
+
+### Rationale
+- Eén plek maakt de vraag "welke gegevens bewaren we over iemand, en hoe lang" in één bestand te beantwoorden.
+- De guard-test vangt een vergeten tabel bij het toevoegen, niet pas bij een inzageverzoek.
+- Het register importeert niets uit `persistence/db.py`, dus geen importcyclus: `db` leest uit het register.
+
+### Trade-off(s)
+- De SQL van de export staat als tekst in het register, los van de lezer die de rijen omzet; een nieuwe kolom vraagt
+  dus een wijziging op twee plekken in twee bestanden. De characterization-tests leggen de SQL per soort vast.
 
 ---
 
