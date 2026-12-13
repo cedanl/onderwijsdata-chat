@@ -1414,6 +1414,71 @@ def test_elke_gemengde_cbs_tabel_heeft_vo_codes_buiten_haar_profielcodes():
         assert not filter_.vo_codes & {"A043837", "A025279", "A025280", "A025281", "A025282", "A049120", "A049121"}
 
 
+# De vsv-archieftabellen 2004/'05-2017/'18 (#1474): Onderwijssoort mengt vo, mbo en vavo, de chat laadt alleen de
+# mbo-rijen. De mbo-codes per tabel uit haar eigen dimensie Onderwijssoort (opendata.cbs.nl, gemeten 12-12-2026).
+_VSV_ARCHIEF_TOTALEN = {"A025290", "A041867"}  # mbo incl. en excl. extranei
+_VSV_ARCHIEF_MBO = {
+    "71291ned": _VSV_ARCHIEF_TOTALEN,
+    "71292ned": _VSV_ARCHIEF_TOTALEN
+    | {"A042649", "A042655", "A042661", "A042667"}  # entree, niveau 2-4 (incl. extranei)
+    | {"A042650", "A042656", "A042662", "A042668"}  # entree, niveau 2-4 (excl. extranei)
+    | {"A041868", "A025293", "A041773"}  # bol, bbl, extranei totaal
+    | {"A041752", "A042676", "A042675", "A041756", "A041760", "A041764"}  # bol entree (zonder/met diploma), 2-4
+    | {"A041753", "A042716", "A042715", "A041757", "A041761", "A041765"}  # bbl
+    | {"A041754", "A042732", "A042731", "A041758", "A041762", "A041766"},  # extranei
+    "71293ned": _VSV_ARCHIEF_TOTALEN,
+    "71294ned": _VSV_ARCHIEF_TOTALEN,
+}
+# Codes uit dezelfde dimensies buiten mbo: totaal over alle onderwijssoorten, vo, vavo (ook vavo extranei).
+_VSV_ARCHIEF_ANDERS = (
+    {"T001072", "A043837"} | {"A025283", "A028733", "A042823", "A042798"} | {"A025300", "A043029", "A044308"}
+)
+
+
+@pytest.mark.parametrize("tabel", sorted(_VSV_ARCHIEF_MBO))
+def test_een_vsv_archieftabel_laadt_alleen_haar_mbo_codes(tabel):
+    filter_ = scopeprofiel.CBS_SECTORFILTER[tabel]
+    assert (filter_.dimensie, filter_.deel) == ("Onderwijssoort", "mbo")
+    assert filter_.codes == _VSV_ARCHIEF_MBO[tabel]
+    assert filter_.vo_codes == frozenset()  # geen vo-context: ook bij een doorstroomvraag alleen mbo
+    assert not filter_.toegelaten(vo_context=True) & _VSV_ARCHIEF_ANDERS
+
+
+@pytest.mark.parametrize("tabel", sorted(_VSV_ARCHIEF_MBO))
+@pytest.mark.parametrize("code", ["A025283", "A025300", "T001072"])  # vo, vavo, totaal alle onderwijssoorten
+def test_een_vo_vavo_of_totaalcode_in_een_vsv_archieftabel_wordt_niet_opgehaald(tabel, code):
+    with patch("tools.cbs.data") as data:
+        result = get_cbs_data(tabel, {"$filter": f"Onderwijssoort eq '{code}'"})
+
+    data.assert_not_called()
+    assert "data_key" not in result
+    assert "gaat ook over andere onderwijssoorten" in result and "A025290" in result
+
+
+def test_een_vsv_archieftabel_selecteert_de_mbo_rijen_vooraf_en_achteraf():
+    from tools import store
+
+    rijen = [
+        {"Onderwijssoort": "T001072", "Perioden": "2016SJ00", "AantalVsvErsOnderzoekspopulatie_2": 9000},
+        {"Onderwijssoort": "A025283", "Perioden": "2016SJ00", "AantalVsvErsOnderzoekspopulatie_2": 4000},
+        {"Onderwijssoort": "A025290", "Perioden": "2016SJ00", "AantalVsvErsOnderzoekspopulatie_2": 5000},
+        {"Onderwijssoort": "A025300", "Perioden": "2016SJ00", "AantalVsvErsOnderzoekspopulatie_2": 700},
+    ]
+    with patch("tools.cbs.data", return_value=rijen) as data, patch("tools.cbs.definitions", return_value={}):
+        result = json.loads(get_cbs_data("71291ned"))
+
+    assert data.call_args.kwargs["$filter"] == "Onderwijssoort eq 'A025290' or Onderwijssoort eq 'A041867'"
+    assert store.get(result["data_key"])["Onderwijssoort"].tolist() == ["A025290"]
+    assert not {"9000", "4000", "700"} & set(re.findall(r"\d+", json.dumps(result)))
+
+
+@pytest.mark.parametrize("tabel", sorted(_VSV_ARCHIEF_MBO))
+def test_een_vsv_archieftabel_valt_binnen_de_grens_als_mbo(tabel):
+    record = _echt()[tabel]
+    assert record["onderwijstype"] == ["MBO"] and scopeprofiel.in_scope(record)
+    assert tabel in scopeprofiel.TOEGELATEN
+
+
 # RIO: de vo- en vavo-typen per register (#880). Een doorstroomvraag die RIO nodig heeft: welke vavo-opleiding een roc
 # aanbiedt, de tweedekansroute naar een vo-diploma en daarmee naar vervolgonderwijs. CBS telt vavo-deelnemers, maar
 # alleen RIO kent het aanbod.

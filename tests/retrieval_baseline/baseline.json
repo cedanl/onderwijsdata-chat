@@ -1,15 +1,15 @@
 {
-  "catalogus_digest": "112e9d723539",
+  "catalogus_digest": "78b0335fbf0a",
   "catalogusversie": [
     {
       "pakket": "onderwijsbronnen",
       "versie": "0.11.2",
       "commit": null,
       "manifest": {
-        "catalogusrevisie": "334bb381a563d047",
+        "catalogusrevisie": "4ffc13ac14afb0e2",
         "consistent": true,
-        "aantal": 279,
-        "laatste_succesvolle_controle": "2026-12-05",
+        "aantal": 283,
+        "laatste_succesvolle_controle": "2026-12-12",
         "versheid": {
           "oudste_controle": "2026-10-21",
           "zonder_controle": 0,
@@ -22,7 +22,7 @@
     }
   ],
   "dataset_counts": {
-    "CBS": 141,
+    "CBS": 145,
     "DUO": 15,
     "RIO": 8
   },
@@ -52,6 +52,10 @@
     "71202ned",
     "71229ned",
     "71247ned",
+    "71291ned",
+    "71292ned",
+    "71293ned",
+    "71294ned",
     "71535ned",
     "71732ned",
     "71733ned",
@@ -197,7 +201,7 @@
     "uwv-open-match-data",
     "voprognoses"
   ],
-  "gemeten_op": "2026-12-10",
+  "gemeten_op": "2026-12-12",
   "metingen": {
     "mbo/ontwikkel": {
       "n": 22,

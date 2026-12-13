@@ -86602,5 +86602,655 @@
       "inputhash": "6ffd278270e3c003",
       "bronrevisie": "50c26717ac7b0c8a"
     }
+  },
+  {
+    "leverancier": "CBS",
+    "bron": "Voortijdig schoolverlaters; migratieachtergrond 2004/'05 - 2017/'18",
+    "periode": "2004/'05-2017/'18",
+    "onderwijstype": [
+      "MBO"
+    ],
+    "doel": "Archiefdataset (2004/'05-2017/'18) over voortijdig schoolverlaters naar migratieachtergrond, geslacht en leeftijd: aantal leerlingen, vsv'ers en niet-vsv'ers en het vsv-percentage van de onderzoekspopulatie. De chat laadt alleen de mbo-rijen (mbo incl. en excl. extranei). Let op: dit is de onderzoekspopulatie van het oude vsv-cohort (leerlingen op 1 oktober in vo, mbo of vavo en in de GBA), een andere telling dan de nieuwe vsv'ers per jaar in 85368NED.",
+    "frequentie": "Stopgezet",
+    "categorie": "Voortijdig schoolverlaten",
+    "sectie": "Studentgegevens & Onderwijs",
+    "documentatie": {
+      "tekst": "CBS Open Data 71291ned",
+      "url": "https://opendata.cbs.nl/ODataApi/OData/71291ned"
+    },
+    "repositories": [],
+    "publieke_producten": [],
+    "_cbs_id": "71291ned",
+    "_thema": "VSV; achtergrondkenmerken",
+    "_archief": true,
+    "_laatste_update": "2019-05-28",
+    "_dimensies": [
+      "Geslacht",
+      "Migratieachtergrond",
+      "Onderwijssoort",
+      "Leeftijd",
+      "Perioden"
+    ],
+    "_meetwaarden": [
+      "AantalLeerlingenOnderzoekspopulatie_1",
+      "AantalVsvErsOnderzoekspopulatie_2",
+      "AantalNietVsvErsOnderzoekspopulatie_3",
+      "PercentageVsvErsOnderzoekspopulatie_4"
+    ],
+    "_meetwaarden_details": {
+      "AantalLeerlingenOnderzoekspopulatie_1": {
+        "title": "Aantal leerlingen onderzoekspopulatie",
+        "unit": "aantal",
+        "description": "Leerlingen die op 1 oktober van een schooljaar staan ingeschreven in het voortgezet onderwijs, het middelbaar beroepsonderwijs en het voortgezet algemeen volwassenenonderwijs én die op dat moment en op 1 oktober van het volgend schooljaar (het bestemmingsjaar) staan ingeschreven in de Gemeentelijke Basis Administratie (GBA).\r\n\r\nLet op, door te kiezen voor leerlingen die op beide momenten staan ingeschreven in de GBA,  wijkt het aantal leerlingen in de onderzoekspopulatie af van het totaal aantal leerlingen in het voortgezet onderwijs, het middelbaar beroepsonderwijs en het voortgezet algemeen volwassenenonderwijs.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "AantalVsvErsOnderzoekspopulatie_2": {
+        "title": "Aantal vsv'ers onderzoekspopulatie",
+        "unit": "aantal",
+        "description": "Aantal leerlingen uit de onderzoekspopulatie dat op 1 oktober van het bestemmingsjaar het onderwijs heeft verlaten zonder startkwalificatie (een havo- of vwo-diploma, of een diploma op mbo niveau 2 of hoger).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "AantalNietVsvErsOnderzoekspopulatie_3": {
+        "title": "Aantal niet vsv'ers onderzoekspopulatie",
+        "unit": "aantal",
+        "description": "Aantal leerlingen uit de onderzoekspopulatie dat op 1 oktober van het bestemmingsjaar onderwijs volgt of geen onderwijs meer volgt, maar in het bezit is van een startkwalificatie (een havo- of vwo-diploma, of een diploma op mbo niveau 2 of hoger).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "PercentageVsvErsOnderzoekspopulatie_4": {
+        "title": "Percentage vsv'ers onderzoekspopulatie",
+        "unit": "%",
+        "description": "Percentage leerlingen uit de onderzoekspopulatie dat op 1 oktober van het bestemmingsjaar het onderwijs heeft verlaten zonder startkwalificatie (een havo- of vwo-diploma, of een diploma op mbo niveau 2 of hoger). Er is gepercenteerd op het totaal aantal leerlingen in de betreffende (sub)groep van de onderzoekspopulatie.",
+        "datatype": "Double",
+        "decimals": 1
+      }
+    },
+    "_geo_niveau": [],
+    "_perioden_formaat": [
+      "SJ"
+    ],
+    "samenvatting": "Archiefdataset (2004/'05-2017/'18) over voortijdig schoolverlaters naar migratieachtergrond, geslacht en leeftijd: aantal leerlingen, vsv'ers en niet-vsv'ers en het vsv-percentage van de onderzoekspopulatie. De chat laadt alleen de mbo-rijen (mbo incl. en excl. extranei). Let op: dit is de onderzoekspopulatie van het oude vsv-cohort (leerlingen op 1 oktober in vo, mbo of vavo en in de GBA), een andere telling dan de nieuwe vsv'ers per jaar in 85368NED.",
+    "tags": [
+      "vsv",
+      "voortijdig schoolverlaten",
+      "mbo",
+      "migratieachtergrond",
+      "geslacht",
+      "leeftijd",
+      "archief"
+    ],
+    "voorbeeldvragen": [
+      "Hoe ontwikkelde het vsv-percentage in het mbo zich tussen 2005 en 2018?",
+      "Verschilde het aandeel voortijdig schoolverlaters in het mbo naar migratieachtergrond in 2010?",
+      "Hoeveel mbo-studenten verlieten in 2012/'13 het onderwijs zonder startkwalificatie?"
+    ],
+    "_kolommen": {
+      "Geslacht": [
+        "Totaal mannen en vrouwen",
+        "Mannen",
+        "Vrouwen"
+      ],
+      "Migratieachtergrond": [
+        "Totaal",
+        "Nederlandse achtergrond",
+        "Met migratieachtergrond",
+        "Westerse migratieachtergrond",
+        "Niet-westerse migratieachtergrond",
+        "1e gen niet-westerse migratieachtergrond",
+        "2e gen niet-westerse migratieachtergrond",
+        "Turkije",
+        "Marokko",
+        "Suriname",
+        "(voormalige) Nederlandse Antillen, Aruba",
+        "Overige niet-westerse migratieachterg..."
+      ],
+      "Onderwijssoort": [
+        "Totaal",
+        "Voortgezet onderwijs",
+        "Totaal Mbo (inclusief extranei)",
+        "Totaal Mbo (exclusief extranei)",
+        "Vavo"
+      ],
+      "Leeftijd": [
+        "Totaal",
+        "Jonger dan 23 jaar",
+        "Jonger dan 18 jaar",
+        "18 tot 23 jaar",
+        "23 jaar of ouder"
+      ],
+      "AantalLeerlingenOnderzoekspopulatie_1": "Aantal leerlingen onderzoekspopulatie (aantal)",
+      "AantalVsvErsOnderzoekspopulatie_2": "Aantal vsv'ers onderzoekspopulatie (aantal)",
+      "AantalNietVsvErsOnderzoekspopulatie_3": "Aantal niet vsv'ers onderzoekspopulatie (aantal)",
+      "PercentageVsvErsOnderzoekspopulatie_4": "Percentage vsv'ers onderzoekspopulatie (%)"
+    },
+    "_kolomtypes": {
+      "Geslacht": "dimensie",
+      "Migratieachtergrond": "dimensie",
+      "Onderwijssoort": "dimensie",
+      "Leeftijd": "dimensie",
+      "Perioden": "tijd-dimensie",
+      "AantalLeerlingenOnderzoekspopulatie_1": "meetwaarde (aantal)",
+      "AantalVsvErsOnderzoekspopulatie_2": "meetwaarde (aantal)",
+      "AantalNietVsvErsOnderzoekspopulatie_3": "meetwaarde (aantal)",
+      "PercentageVsvErsOnderzoekspopulatie_4": "meetwaarde (%)"
+    },
+    "_dimensie_sleutels": {
+      "Geslacht": "Geslacht",
+      "Migratieachtergrond": "Migratieachtergrond",
+      "Onderwijssoort": "Onderwijssoort",
+      "Leeftijd": "Leeftijd",
+      "Perioden": "Perioden"
+    },
+    "_periode_waarden": [
+      "2004/'05",
+      "2017/'18"
+    ],
+    "_verrijking": {
+      "versie": 2,
+      "inputhash": "870ad059264cecc6",
+      "bronrevisie": "a0955fe466a7aa99"
+    }
+  },
+  {
+    "leverancier": "CBS",
+    "bron": "Voortijdig schoolverlaters; onderwijssoort 2004/'05 - 2017/'18",
+    "periode": "2004/'05-2017/'18",
+    "onderwijstype": [
+      "MBO"
+    ],
+    "doel": "Archiefdataset (2004/'05-2017/'18) over voortijdig schoolverlaters naar onderwijssoort in detail: mbo-niveau (entree, 2, 3, 4), bol, bbl en extranei, met en zonder diploma bij de entreeopleiding. Meetwaarden: aantal leerlingen, vsv'ers en niet-vsv'ers en het vsv-percentage van de onderzoekspopulatie. De chat laadt alleen de mbo-rijen. Let op: dit is de onderzoekspopulatie van het oude vsv-cohort (leerlingen op 1 oktober in vo, mbo of vavo en in de GBA), een andere telling dan de nieuwe vsv'ers per jaar in 85368NED.",
+    "frequentie": "Stopgezet",
+    "categorie": "Voortijdig schoolverlaten",
+    "sectie": "Studentgegevens & Onderwijs",
+    "documentatie": {
+      "tekst": "CBS Open Data 71292ned",
+      "url": "https://opendata.cbs.nl/ODataApi/OData/71292ned"
+    },
+    "repositories": [],
+    "publieke_producten": [],
+    "_cbs_id": "71292ned",
+    "_thema": "VSV; achtergrondkenmerken",
+    "_archief": true,
+    "_laatste_update": "2019-05-28",
+    "_dimensies": [
+      "Geslacht",
+      "Migratieachtergrond",
+      "Onderwijssoort",
+      "Leeftijd",
+      "Perioden"
+    ],
+    "_meetwaarden": [
+      "AantalLeerlingenOnderzoekspopulatie_1",
+      "AantalVsvErsOnderzoekspopulatie_2",
+      "AantalNietVsvErsOnderzoekspopulatie_3",
+      "PercentageVsvErsOnderzoekspopulatie_4"
+    ],
+    "_meetwaarden_details": {
+      "AantalLeerlingenOnderzoekspopulatie_1": {
+        "title": "Aantal leerlingen onderzoekspopulatie",
+        "unit": "aantal",
+        "description": "Leerlingen die op 1 oktober van een schooljaar staan ingeschreven in het voortgezet onderwijs, het middelbaar beroepsonderwijs en het voortgezet algemeen volwassenenonderwijs én die op dat moment en op 1 oktober van het volgend schooljaar (het bestemmingsjaar) staan ingeschreven in de Gemeentelijke Basis Administratie (GBA).\r\n\r\nLet op, door te kiezen voor leerlingen die op beide momenten staan ingeschreven in de GBA, wijkt het aantal leerlingen in de onderzoekspopulatie af van het totaal aantal leerlingen in het voortgezet onderwijs, het middelbaar beroepsonderwijs en het voortgezet algemeen volwassenenonderwijs.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "AantalVsvErsOnderzoekspopulatie_2": {
+        "title": "Aantal vsv'ers onderzoekspopulatie",
+        "unit": "aantal",
+        "description": "Aantal leerlingen uit de onderzoekspopulatie dat op 1 oktober van het bestemmingsjaar het onderwijs heeft verlaten zonder startkwalificatie (een havo- of vwo-diploma, of een diploma op mbo niveau 2 of hoger).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "AantalNietVsvErsOnderzoekspopulatie_3": {
+        "title": "Aantal niet-vsv'ers onderzoekspopulatie",
+        "unit": "aantal",
+        "description": "Aantal leerlingen uit de onderzoekspopulatie dat op 1 oktober van het bestemmingsjaar onderwijs volgt of geen onderwijs meer volgt, maar in het bezit is van een startkwalificatie (een havo- of vwo-diploma, of een diploma op mbo niveau 2 of hoger).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "PercentageVsvErsOnderzoekspopulatie_4": {
+        "title": "Percentage vsv'ers onderzoekspopulatie",
+        "unit": "%",
+        "description": "Percentage leerlingen uit de onderzoekspopulatie dat op 1 oktober van het bestemmingsjaar het onderwijs heeft verlaten zonder startkwalificatie (een havo- of vwo-diploma, of een diploma op mbo niveau 2 of hoger). Er is gepercenteerd op het totaal aantal leerlingen in de betreffende (sub)groep van de onderzoekspopulatie.",
+        "datatype": "Double",
+        "decimals": 1
+      }
+    },
+    "_geo_niveau": [],
+    "_perioden_formaat": [
+      "SJ"
+    ],
+    "samenvatting": "Archiefdataset (2004/'05-2017/'18) over voortijdig schoolverlaters naar onderwijssoort in detail: mbo-niveau (entree, 2, 3, 4), bol, bbl en extranei, met en zonder diploma bij de entreeopleiding. Meetwaarden: aantal leerlingen, vsv'ers en niet-vsv'ers en het vsv-percentage van de onderzoekspopulatie. De chat laadt alleen de mbo-rijen. Let op: dit is de onderzoekspopulatie van het oude vsv-cohort (leerlingen op 1 oktober in vo, mbo of vavo en in de GBA), een andere telling dan de nieuwe vsv'ers per jaar in 85368NED.",
+    "tags": [
+      "vsv",
+      "voortijdig schoolverlaten",
+      "mbo",
+      "niveau",
+      "bol",
+      "bbl",
+      "entreeopleiding",
+      "archief"
+    ],
+    "voorbeeldvragen": [
+      "Hoe ontwikkelde de voortijdige schooluitval per mbo-niveau zich sinds 2005?",
+      "Was het vsv-percentage in de bbl hoger dan in de bol in 2015/'16?",
+      "Hoeveel voortijdig schoolverlaters kwamen er tussen 2005 en 2018 uit de entreeopleiding?"
+    ],
+    "_kolommen": {
+      "Geslacht": [
+        "Totaal mannen en vrouwen",
+        "Mannen",
+        "Vrouwen"
+      ],
+      "Migratieachtergrond": [
+        "Totaal",
+        "Nederlandse achtergrond",
+        "Met migratieachtergrond",
+        "Westerse migratieachtergrond",
+        "Niet-westerse migratieachtergrond"
+      ],
+      "Onderwijssoort": [
+        "Totaal onderwijssoort",
+        "Totaal voortgezet onderwijs (vo)",
+        "Leerjaar 1-2",
+        "Vmbo 3-4",
+        "Vmbo 3-4 (exclusief lwoo)",
+        "Lwoo 3-4",
+        "Vmbo 3",
+        "Vmbo 3 (exclusief lwoo)",
+        "Lwoo 3",
+        "Vmbo 4 zonder diploma",
+        "Vmbo 4 (exclusief lwoo) zonder diploma",
+        "Lwoo 4 zonder diploma",
+        "Vmbo 4 met diploma",
+        "Vmbo 4 (exclusief lwoo) met diploma",
+        "Lwoo 4 met diploma",
+        "Havo 3-4/vwo 3-5",
+        "Havo 3-5/vwo 3-6",
+        "Havo 3-5",
+        "Vwo 3-6",
+        "Havo 5/vwo 6 zonder diploma",
+        "Havo 5/vwo 6 met diploma",
+        "Totaal mbo (incl. extranei)",
+        "Entreeopleiding (incl.extranei)",
+        "Niveau 2 (inclusief extranei)",
+        "Niveau 3 (inclusief extranei)"
+      ],
+      "Leeftijd": [
+        "Totaal",
+        "Jonger dan 23 jaar",
+        "Jonger dan 18 jaar",
+        "18 tot 23 jaar",
+        "23 jaar of ouder"
+      ],
+      "AantalLeerlingenOnderzoekspopulatie_1": "Aantal leerlingen onderzoekspopulatie (aantal)",
+      "AantalVsvErsOnderzoekspopulatie_2": "Aantal vsv'ers onderzoekspopulatie (aantal)",
+      "AantalNietVsvErsOnderzoekspopulatie_3": "Aantal niet-vsv'ers onderzoekspopulatie (aantal)",
+      "PercentageVsvErsOnderzoekspopulatie_4": "Percentage vsv'ers onderzoekspopulatie (%)"
+    },
+    "_kolomtypes": {
+      "Geslacht": "dimensie",
+      "Migratieachtergrond": "dimensie",
+      "Onderwijssoort": "dimensie",
+      "Leeftijd": "dimensie",
+      "Perioden": "tijd-dimensie",
+      "AantalLeerlingenOnderzoekspopulatie_1": "meetwaarde (aantal)",
+      "AantalVsvErsOnderzoekspopulatie_2": "meetwaarde (aantal)",
+      "AantalNietVsvErsOnderzoekspopulatie_3": "meetwaarde (aantal)",
+      "PercentageVsvErsOnderzoekspopulatie_4": "meetwaarde (%)"
+    },
+    "_dimensie_sleutels": {
+      "Geslacht": "Geslacht",
+      "Migratieachtergrond": "Migratieachtergrond",
+      "Onderwijssoort": "Onderwijssoort",
+      "Leeftijd": "Leeftijd",
+      "Perioden": "Perioden"
+    },
+    "_periode_waarden": [
+      "2004/'05",
+      "2017/'18"
+    ],
+    "_verrijking": {
+      "versie": 2,
+      "inputhash": "43f81e09c412e307",
+      "bronrevisie": "a0955fe466a7aa99"
+    }
+  },
+  {
+    "leverancier": "CBS",
+    "bron": "Voortijdig schoolverlaters; leeftijd 2004/'05 - 2017/'18",
+    "periode": "2004/'05-2017/'18",
+    "onderwijstype": [
+      "MBO"
+    ],
+    "doel": "Archiefdataset (2004/'05-2017/'18) over voortijdig schoolverlaters naar leeftijd, geslacht en migratieachtergrond: aantal leerlingen, vsv'ers en niet-vsv'ers en het vsv-percentage van de onderzoekspopulatie. De chat laadt alleen de mbo-rijen (mbo incl. en excl. extranei). Let op: dit is de onderzoekspopulatie van het oude vsv-cohort (leerlingen op 1 oktober in vo, mbo of vavo en in de GBA), een andere telling dan de nieuwe vsv'ers per jaar in 85368NED.",
+    "frequentie": "Stopgezet",
+    "categorie": "Voortijdig schoolverlaten",
+    "sectie": "Studentgegevens & Onderwijs",
+    "documentatie": {
+      "tekst": "CBS Open Data 71293ned",
+      "url": "https://opendata.cbs.nl/ODataApi/OData/71293ned"
+    },
+    "repositories": [],
+    "publieke_producten": [],
+    "_cbs_id": "71293ned",
+    "_thema": "VSV; achtergrondkenmerken",
+    "_archief": true,
+    "_laatste_update": "2019-05-28",
+    "_dimensies": [
+      "Geslacht",
+      "Migratieachtergrond",
+      "Onderwijssoort",
+      "Leeftijd",
+      "Perioden"
+    ],
+    "_meetwaarden": [
+      "AantalLeerlingenOnderzoekspopulatie_1",
+      "AantalVsvErsOnderzoekspopulatie_2",
+      "AantalNietVsvErsOnderzoekspopulatie_3",
+      "PercentageVsvErsOnderzoekspopulatie_4"
+    ],
+    "_meetwaarden_details": {
+      "AantalLeerlingenOnderzoekspopulatie_1": {
+        "title": "Aantal leerlingen onderzoekspopulatie",
+        "unit": "aantal",
+        "description": "Leerlingen die op 1 oktober van een schooljaar staan ingeschreven in het voortgezet onderwijs, het middelbaar beroepsonderwijs en het voortgezet algemeen volwassenenonderwijs én die op dat moment en op 1 oktober van het volgend schooljaar (het bestemmingsjaar) staan ingeschreven in de Gemeentelijke Basis Administratie (GBA).\r\n\r\nLet op, door te kiezen voor leerlingen die op beide momenten staan ingeschreven in de GBA,  wijkt het aantal leerlingen in de onderzoekspopulatie af van het totaal aantal leerlingen in het voortgezet onderwijs, het middelbaar beroepsonderwijs en het voortgezet algemeen volwassenenonderwijs.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "AantalVsvErsOnderzoekspopulatie_2": {
+        "title": "Aantal vsv'ers onderzoekspopulatie",
+        "unit": "aantal",
+        "description": "Aantal leerlingen uit de onderzoekspopulatie dat op 1 oktober van het bestemmingsjaar het onderwijs heeft verlaten zonder startkwalificatie (een havo- of vwo-diploma, of een diploma op mbo niveau 2 of hoger).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "AantalNietVsvErsOnderzoekspopulatie_3": {
+        "title": "Aantal niet-vsv'ers onderzoekspopulatie",
+        "unit": "aantal",
+        "description": "Aantal leerlingen uit de onderzoekspopulatie dat op 1 oktober van het bestemmingsjaar onderwijs volgt of geen onderwijs meer volgt, maar in het bezit is van een startkwalificatie (een havo- of vwo-diploma, of een diploma op mbo niveau 2 of hoger).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "PercentageVsvErsOnderzoekspopulatie_4": {
+        "title": "Percentage vsv'ers onderzoekspopulatie",
+        "unit": "%",
+        "description": "Percentage leerlingen uit de onderzoekspopulatie dat op 1 oktober van het bestemmingsjaar het onderwijs heeft verlaten zonder startkwalificatie (een havo- of vwo-diploma, of een diploma op mbo niveau 2 of hoger). Er is gepercenteerd op het totaal aantal leerlingen in de betreffende (sub)groep van de onderzoekspopulatie.",
+        "datatype": "Double",
+        "decimals": 1
+      }
+    },
+    "_geo_niveau": [],
+    "_perioden_formaat": [
+      "SJ"
+    ],
+    "samenvatting": "Archiefdataset (2004/'05-2017/'18) over voortijdig schoolverlaters naar leeftijd, geslacht en migratieachtergrond: aantal leerlingen, vsv'ers en niet-vsv'ers en het vsv-percentage van de onderzoekspopulatie. De chat laadt alleen de mbo-rijen (mbo incl. en excl. extranei). Let op: dit is de onderzoekspopulatie van het oude vsv-cohort (leerlingen op 1 oktober in vo, mbo of vavo en in de GBA), een andere telling dan de nieuwe vsv'ers per jaar in 85368NED.",
+    "tags": [
+      "vsv",
+      "voortijdig schoolverlaten",
+      "mbo",
+      "leeftijd",
+      "geslacht",
+      "archief"
+    ],
+    "voorbeeldvragen": [
+      "Op welke leeftijd vielen mbo-studenten tussen 2005 en 2018 het vaakst uit zonder startkwalificatie?",
+      "Hoe veranderde het aantal vsv'ers van 18 jaar in het mbo tussen 2008 en 2017?",
+      "Wat was het vsv-percentage in het mbo per leeftijd in 2016/'17?"
+    ],
+    "_kolommen": {
+      "Geslacht": [
+        "Totaal mannen en vrouwen",
+        "Mannen",
+        "Vrouwen"
+      ],
+      "Migratieachtergrond": [
+        "Totaal",
+        "Nederlandse achtergrond",
+        "Met migratieachtergrond",
+        "Westerse migratieachtergrond",
+        "Niet-westerse migratieachtergrond"
+      ],
+      "Onderwijssoort": [
+        "Totaal onderwijssoort",
+        "Totaal voortgezet onderwijs (vo)",
+        "Totaal mbo (incl. extranei)",
+        "Totaal mbo (excl. extranei)",
+        "Vavo"
+      ],
+      "Leeftijd": [
+        "Totaal",
+        "Jonger dan 13 jaar",
+        "Jonger dan 16 jaar",
+        "16 tot 18 jaar",
+        "Jonger dan 18 jaar",
+        "18 tot 20 jaar",
+        "20 tot 23 jaar",
+        "18 tot 23 jaar",
+        "Jonger dan 23 jaar",
+        "13 jaar",
+        "14 jaar",
+        "15 jaar",
+        "16 jaar",
+        "17 jaar",
+        "18 jaar",
+        "19 jaar",
+        "20 jaar",
+        "21 jaar",
+        "22 jaar",
+        "23 jaar of ouder"
+      ],
+      "AantalLeerlingenOnderzoekspopulatie_1": "Aantal leerlingen onderzoekspopulatie (aantal)",
+      "AantalVsvErsOnderzoekspopulatie_2": "Aantal vsv'ers onderzoekspopulatie (aantal)",
+      "AantalNietVsvErsOnderzoekspopulatie_3": "Aantal niet-vsv'ers onderzoekspopulatie (aantal)",
+      "PercentageVsvErsOnderzoekspopulatie_4": "Percentage vsv'ers onderzoekspopulatie (%)"
+    },
+    "_kolomtypes": {
+      "Geslacht": "dimensie",
+      "Migratieachtergrond": "dimensie",
+      "Onderwijssoort": "dimensie",
+      "Leeftijd": "dimensie",
+      "Perioden": "tijd-dimensie",
+      "AantalLeerlingenOnderzoekspopulatie_1": "meetwaarde (aantal)",
+      "AantalVsvErsOnderzoekspopulatie_2": "meetwaarde (aantal)",
+      "AantalNietVsvErsOnderzoekspopulatie_3": "meetwaarde (aantal)",
+      "PercentageVsvErsOnderzoekspopulatie_4": "meetwaarde (%)"
+    },
+    "_dimensie_sleutels": {
+      "Geslacht": "Geslacht",
+      "Migratieachtergrond": "Migratieachtergrond",
+      "Onderwijssoort": "Onderwijssoort",
+      "Leeftijd": "Leeftijd",
+      "Perioden": "Perioden"
+    },
+    "_periode_waarden": [
+      "2004/'05",
+      "2017/'18"
+    ],
+    "_verrijking": {
+      "versie": 2,
+      "inputhash": "23d994ff75449c97",
+      "bronrevisie": "a0955fe466a7aa99"
+    }
+  },
+  {
+    "leverancier": "CBS",
+    "bron": "Voortijdig schoolverlaters; woonregio 2004/'05 - 2017/'18",
+    "periode": "2004/'05-2017/'18",
+    "onderwijstype": [
+      "MBO"
+    ],
+    "doel": "Archiefdataset (2004/'05-2017/'18) over voortijdig schoolverlaters naar woonregio (landsdeel, provincie, gemeentegrootte en WGR-gebied), geslacht, leeftijd en migratieachtergrond: aantal leerlingen, vsv'ers en niet-vsv'ers en het vsv-percentage van de onderzoekspopulatie. De chat laadt alleen de mbo-rijen (mbo incl. en excl. extranei). Let op: dit is de onderzoekspopulatie van het oude vsv-cohort (leerlingen op 1 oktober in vo, mbo of vavo en in de GBA), een andere telling dan de nieuwe vsv'ers per jaar in 85368NED.",
+    "frequentie": "Stopgezet",
+    "categorie": "Voortijdig schoolverlaten",
+    "sectie": "Studentgegevens & Onderwijs",
+    "documentatie": {
+      "tekst": "CBS Open Data 71294ned",
+      "url": "https://opendata.cbs.nl/ODataApi/OData/71294ned"
+    },
+    "repositories": [],
+    "publieke_producten": [],
+    "_cbs_id": "71294ned",
+    "_thema": "VSV; achtergrondkenmerken",
+    "_archief": true,
+    "_laatste_update": "2019-05-28",
+    "_dimensies": [
+      "Geslacht",
+      "Migratieachtergrond",
+      "Onderwijssoort",
+      "Leeftijd",
+      "Regiokenmerken",
+      "Perioden"
+    ],
+    "_meetwaarden": [
+      "AantalLeerlingenOnderzoekspopulatie_1",
+      "AantalVsvErsOnderzoekspopulatie_2",
+      "AantalNietVsvErsOnderzoekspopulatie_3",
+      "PercentageVsvErsOnderzoekspopulatie_4"
+    ],
+    "_meetwaarden_details": {
+      "AantalLeerlingenOnderzoekspopulatie_1": {
+        "title": "Aantal leerlingen onderzoekspopulatie",
+        "unit": "aantal",
+        "description": "Leerlingen die op 1 oktober van een schooljaar staan ingeschreven in het voortgezet onderwijs, het middelbaar beroepsonderwijs en het voortgezet algemeen volwassenenonderwijs én die op dat moment en op 1 oktober van het volgend schooljaar (het bestemmingsjaar) staan ingeschreven in de Gemeentelijke Basis Administratie (GBA).\r\n\r\nLet op, door te kiezen voor leerlingen die op beide momenten staan ingeschreven in de GBA,  wijkt het aantal leerlingen in de onderzoekspopulatie af van het totaal aantal leerlingen in het voortgezet onderwijs, het middelbaar beroepsonderwijs en het voortgezet algemeen volwassenenonderwijs.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "AantalVsvErsOnderzoekspopulatie_2": {
+        "title": "Aantal vsv'ers onderzoekspopulatie",
+        "unit": "aantal",
+        "description": "Aantal leerlingen uit de onderzoekspopulatie dat op 1 oktober van het bestemmingsjaar het onderwijs heeft verlaten zonder startkwalificatie (een havo- of vwo-diploma, of een diploma op mbo niveau 2 of hoger).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "AantalNietVsvErsOnderzoekspopulatie_3": {
+        "title": "Aantal niet-vsv'ers onderzoekspopulatie",
+        "unit": "aantal",
+        "description": "Aantal leerlingen uit de onderzoekspopulatie dat op 1 oktober van het bestemmingsjaar onderwijs volgt of geen onderwijs meer volgt, maar in het bezit is van een startkwalificatie (een havo- of vwo-diploma, of een diploma op mbo niveau 2 of hoger).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "PercentageVsvErsOnderzoekspopulatie_4": {
+        "title": "Percentage vsv'ers onderzoekspopulatie",
+        "unit": "%",
+        "description": "Percentage leerlingen uit de onderzoekspopulatie dat op 1 oktober van het bestemmingsjaar het onderwijs heeft verlaten zonder startkwalificatie (een havo- of vwo-diploma, of een diploma op mbo niveau 2 of hoger). Er is gepercenteerd op het totaal aantal leerlingen in de betreffende (sub)groep van de onderzoekspopulatie.",
+        "datatype": "Double",
+        "decimals": 1
+      }
+    },
+    "_geo_niveau": [
+      "landelijk",
+      "provincie",
+      "gemeente",
+      "landsdeel"
+    ],
+    "_perioden_formaat": [
+      "SJ"
+    ],
+    "samenvatting": "Archiefdataset (2004/'05-2017/'18) over voortijdig schoolverlaters naar woonregio (landsdeel, provincie, gemeentegrootte en WGR-gebied), geslacht, leeftijd en migratieachtergrond: aantal leerlingen, vsv'ers en niet-vsv'ers en het vsv-percentage van de onderzoekspopulatie. De chat laadt alleen de mbo-rijen (mbo incl. en excl. extranei). Let op: dit is de onderzoekspopulatie van het oude vsv-cohort (leerlingen op 1 oktober in vo, mbo of vavo en in de GBA), een andere telling dan de nieuwe vsv'ers per jaar in 85368NED.",
+    "tags": [
+      "vsv",
+      "voortijdig schoolverlaten",
+      "mbo",
+      "regio",
+      "woonregio",
+      "provincie",
+      "archief",
+      "gemeente"
+    ],
+    "voorbeeldvragen": [
+      "Welke provincie had tussen 2005 en 2018 het hoogste vsv-percentage in het mbo?",
+      "Hoe ontwikkelde de voortijdige schooluitval in het mbo in Noord-Brabant zich sinds 2005?",
+      "Verschilde het vsv-percentage in het mbo tussen grote en kleine gemeenten in 2014?"
+    ],
+    "_kolommen": {
+      "Geslacht": [
+        "Totaal mannen en vrouwen",
+        "Mannen",
+        "Vrouwen"
+      ],
+      "Migratieachtergrond": [
+        "Totaal",
+        "Nederlandse achtergrond",
+        "Met migratieachtergrond",
+        "Westerse migratieachtergrond",
+        "Niet-westerse migratieachtergrond"
+      ],
+      "Onderwijssoort": [
+        "Totaal onderwijssoort",
+        "Totaal voortgezet onderwijs (vo)",
+        "Totaal mbo (incl. extranei)",
+        "Totaal mbo (excl. extranei)",
+        "Vavo"
+      ],
+      "Leeftijd": [
+        "Totaal",
+        "Jonger dan 23 jaar",
+        "Jonger dan 18 jaar",
+        "18 tot 23 jaar",
+        "23 jaar of ouder"
+      ],
+      "Regiokenmerken": [
+        "Nederland",
+        "Vier grote gemeenten",
+        "Gemeenten >= 100 000 inwoners (overig)",
+        "Gemeenten < 100 000 inwoners",
+        "Woonregio onbekend",
+        "Noord-Nederland (LD)",
+        "Oost-Nederland (LD)",
+        "West-Nederland (LD)",
+        "Zuid-Nederland (LD)",
+        "Groningen (PV)",
+        "Friesland (PV)",
+        "Drenthe (PV)",
+        "Overijssel (PV)",
+        "Flevoland (PV)",
+        "Gelderland (PV)",
+        "Utrecht (PV)",
+        "Noord-Holland (PV)",
+        "Zuid-Holland (PV)",
+        "Zeeland (PV)",
+        "Noord-Brabant (PV)",
+        "Limburg (PV)",
+        "Oost-Groningen (WGR)",
+        "Noord-Groningen en Eemsmond (WGR)",
+        "Centraal en westelijk Groningen (WGR)",
+        "Friesland-Noord (WGR)"
+      ],
+      "AantalLeerlingenOnderzoekspopulatie_1": "Aantal leerlingen onderzoekspopulatie (aantal)",
+      "AantalVsvErsOnderzoekspopulatie_2": "Aantal vsv'ers onderzoekspopulatie (aantal)",
+      "AantalNietVsvErsOnderzoekspopulatie_3": "Aantal niet-vsv'ers onderzoekspopulatie (aantal)",
+      "PercentageVsvErsOnderzoekspopulatie_4": "Percentage vsv'ers onderzoekspopulatie (%)"
+    },
+    "_kolomtypes": {
+      "Geslacht": "dimensie",
+      "Migratieachtergrond": "dimensie",
+      "Onderwijssoort": "dimensie",
+      "Leeftijd": "dimensie",
+      "Regiokenmerken": "geo-dimensie",
+      "Perioden": "tijd-dimensie",
+      "AantalLeerlingenOnderzoekspopulatie_1": "meetwaarde (aantal)",
+      "AantalVsvErsOnderzoekspopulatie_2": "meetwaarde (aantal)",
+      "AantalNietVsvErsOnderzoekspopulatie_3": "meetwaarde (aantal)",
+      "PercentageVsvErsOnderzoekspopulatie_4": "meetwaarde (%)"
+    },
+    "_dimensie_sleutels": {
+      "Geslacht": "Geslacht",
+      "Migratieachtergrond": "Migratieachtergrond",
+      "Onderwijssoort": "Onderwijssoort",
+      "Leeftijd": "Leeftijd",
+      "Regiokenmerken": "Regiokenmerken",
+      "Perioden": "Perioden"
+    },
+    "_periode_waarden": [
+      "2004/'05",
+      "2017/'18"
+    ],
+    "_verrijking": {
+      "versie": 2,
+      "inputhash": "3210a0299eecd8be",
+      "bronrevisie": "a0955fe466a7aa99"
+    }
   }
 ]

@@ -22,7 +22,7 @@ bron, en de tests lopen vanzelf over elke regel in het bestand.
 | `[[kolomcorrectie]]` | Vervangen de definitie uit `onderwijsbronnen` van één kolom in de genoemde bestanden. | `get_duo_data`, `dataset_details`, `search_catalog` |
 | `[[herkomst_is_vestiging]]` | Zetten een melding `niet_geschikt_voor` op de genoemde bestanden en herschrijven voorbeeldvragen die naar woonplaats vragen. | `dataset_details`, `search_catalog` |
 | `[[jaarkolom]]` | Zeggen wat het jaar in een kolomnaam betekent, voor bestanden met het jaar in de kolom in plaats van een `JAAR`-kolom. Nu: de mbo-diplomakolommen `DIPMAN<j>` en `DIPVROUW<j>` van `gediplomeerde-mbo-studenten` zijn diplomajaar j met peildatum 1 oktober j: kolom 2025 is "diplomajaar 2025 (peildatum 1 oktober 2025)". Geen omrekening naar een studiejaar: DUO definieert alleen de peildatum. | `jaarkolommen` in `get_duo_data` en `dataset_details` (de betekenis, met de aanwijzing aan het model), de prompt, een jaarnoot in het Telling-blok bij data met zo'n kolom (per jaar van de geladen kolommen één zin voor de gebruiker met dat jaar ingevuld: "Kolom 2025 telt de mbo-diploma's van diplomajaar 2025 (peildatum 1 oktober 2025)."), en de bronregel: met een `peilmoment` noemt die de peildatum van het nieuwste geladen kolomjaar in plaats van de bestandsversie ("Gediplomeerde mbo-studenten, peildatum 1 oktober 2025"), ook in het manifest, onder `get_rendement_mbo` en in het bronblok van de dashboards |
-| `[[telregel]]` | Zeggen wat één eenheid in een bestand is, voor bestanden waarvan de DUO-metadata geen teleenheid noemt (bijv. wat "een opleiding" is in `mbo_opleidingsaanbod`). Het CKAN-record wordt bij elke verversing overschreven; deze regel niet. Eén telregel per bestand. | het Telling-blok onder het antwoord (na `get_duo_data`; rust een getal van het antwoord op een stap, dan alleen de regels van die stappen), `telregels` in `get_duo_data` en `dataset_details` |
+| `[[telregel]]` | Zeggen wat één eenheid in een bestand is, voor bestanden waarvan de DUO-metadata geen teleenheid noemt (bijv. wat "een opleiding" is in `mbo_opleidingsaanbod`). Het CKAN-record wordt bij elke verversing overschreven; deze regel niet. Ook voor een CBS-tabel: wat de tabel telt en waar de reeks eindigt. Nu: de gearchiveerde vsv-tabellen `71291ned`-`71294ned` eindigen in 2017/'18 en tellen een andere populatie dan `85368NED`. Eén telregel per bestand of tabel. | het Telling-blok onder het antwoord (na `get_duo_data` of `get_cbs_data`; rust een getal van het antwoord op een stap, dan alleen de regels van die stappen), `telregels` in `get_duo_data` en `dataset_details` (DUO en CBS) |
 
 `[soort]` komt precies één keer voor; `[[soort]]` is een lijst: elk blok met die kop is één regel.
 
@@ -73,8 +73,8 @@ Daarnaast per soort:
 | `herkomst_is_vestiging` | `datasets` | lijst van dataset-ID's | Bestanden waarvan de plaatskolommen de vestiging zijn. |
 | | `melding` | tekst | Wat de catalogus als `niet_geschikt_voor` toont. |
 | | `voorbeeldvragen` | tabel, optioneel | `"vraag uit de catalogus" = "herschreven vraag"`. |
-| `telregel` | `datasets` | lijst van dataset-ID's | De bestanden waarvoor de regel geldt; een bestand staat in hoogstens één telregel. |
-| | `kolommen` | lijst van teksten | De kolommen die de regel noemt, precies zoals in het bestand; de contracttest zoekt ze in de catalogus. |
+| `telregel` | `datasets` | lijst van dataset-ID's | De bestanden waarvoor de regel geldt; een bestand staat in hoogstens één telregel. Een CBS-tabel in de spelling van de catalogus, bijv. `"71291ned"` of `"85368NED"`. |
+| | `kolommen` | lijst van teksten | De kolommen die de regel noemt, precies zoals in het bestand; bij een CBS-tabel de sleutel van een meetwaarde of dimensie, bijv. `"AantalVsvErsOnderzoekspopulatie_2"`. De contracttest zoekt ze in de catalogus. |
 | | `regel` | tekst | De regel zoals hij in het Telling-blok staat, in één zin, met de naam van het bestand. |
 | `jaarkolom` | `datasets` | lijst van dataset-ID's | De bestanden met het jaar in de kolomnaam. |
 | | `kolommen` | lijst van teksten | Kolompatronen met precies één `<j>` voor het jaar, bijv. `"DIPMAN<j>"`; de contracttest zoekt passende kolommen in de catalogus. |
@@ -154,7 +154,8 @@ opnieuw nagaat, ook als de tekst niet verandert.
   DUO een kolom, dan faalt deze test, in plaats van dat de correctie stil wegvalt. Herkomst: elke te
   herschrijven vraag stelt de catalogus nog. Opleidingsvorm: de DUO-beschrijving noemt OPLEIDINGSVORM en
   elke code met zijn woord ("VT voltijd"). Telregel: elke dataset staat erin, elke kolom uit `kolommen` staat
-  in `_kolommen` van die dataset en de regel noemt hem. Jaarkolom: elk patroon past op kolommen van de dataset en de
+  in `_kolommen` van die dataset en de regel noemt hem; bij een gearchiveerde CBS-tabel noemt de regel ook haar laatste
+  periode. Jaarkolom: elk patroon past op kolommen van de dataset en de
   DUO-beschrijving noemt "peildatum 1 oktober". Sentinel: een DUO-beschrijving zegt dat cellen "vervangen
   door ‘-1’" zijn. Daarnaast ligt `gecontroleerd` niet in de toekomst.
 - **effect**: de regel is zichtbaar in de tools: in `column_definitions` en `dataset_details`

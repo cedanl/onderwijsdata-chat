@@ -212,6 +212,27 @@ telt, geen claim over DUO's eigen definitie.
 """
 gecontroleerd = 2026-12-04
 
+# Ook voor een CBS-tabel (#1474): wat de tabel telt en waar de reeks eindigt. get_cbs_data zet de regel in het
+# Telling-blok, dataset_details geeft hem als 'telregels'; `kolommen` zijn meetwaarden uit _kolommen van de tabel.
+
+[[telregel]]
+id = "cbs-vsv-archief-2004-2018"
+datasets = ["71291ned", "71292ned", "71293ned", "71294ned"]
+kolommen = ["AantalVsvErsOnderzoekspopulatie_2", "PercentageVsvErsOnderzoekspopulatie_4"]
+regel = "Vsv-archief van CBS (71291ned-71294ned): de reeks eindigt in 2017/'18 (voorlopig), CBS heeft de tabellen stopgezet en er komen geen nieuwe cijfers; AantalVsvErsOnderzoekspopulatie_2 en PercentageVsvErsOnderzoekspopulatie_4 tellen vsv'ers in de onderzoekspopulatie van deze tabellen, een andere populatie dan de voortijdig schoolverlaters in 85368NED (2012/'13 en later): plak de twee reeksen niet aan elkaar en vergelijk geen getallen tussen beide; 2012/'13 staat er twee keer in, volgens de oude en de nieuwe methode."
+bron = """
+CBS TableInfos van 71291ned, 71292ned, 71293ned en 71294ned (opendata.cbs.nl/ODataApi/odata/<id>/TableInfos,
+gelezen op 2026-12-12): Frequency "Stopgezet", Period "2004/'05-2017/'18"; "Wijzigingen per 3 juli 2020:
+Geen, deze tabel is stopgezet." en "Wanneer komen er nieuwe cijfers? Niet meer van toepassing". Perioden:
+2017SJ00 (2017/'18) heeft status Voorlopig; 2012X000 is "2012/'13 Oude methode", 2012SJ00 "2012/'13 Nieuwe
+methode". Meetwaarde AantalVsvErsOnderzoekspopulatie_2: "Aantal leerlingen uit de onderzoekspopulatie dat
+op 1 oktober van het bestemmingsjaar het onderwijs heeft verlaten zonder startkwalificatie".
+Andere populatie, gemeten in de data op 2026-12-12 (mbo incl. extranei, A025290, totaal geslacht en
+herkomst, 2016/'17): 71291ned telt 487.310 leerlingen in de onderzoekspopulatie en 27.270 vsv'ers (5,6%),
+85368NED (Leerlingen_1, VoortijdigSchoolverlaters_2) 395.090 leerlingen en 20.890 vsv'ers (5%).
+"""
+gecontroleerd = 2026-12-12
+
 
 # --- Het jaar in de kolomnaam (jaarkolom, #1591) ------------------------------------------------------
 #

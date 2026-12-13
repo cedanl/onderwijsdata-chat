@@ -182,6 +182,7 @@ class CbsSectorfilter:
 # Codes uit de dimensie zelf; de vo-codes opnieuw gecontroleerd op 03-11-2026 (#879), zonder de totalen over vo en mbo
 # samen ('Totaal onderwijs') en zonder po en (v)so.
 _VSV_MBO = frozenset({"T001336", "A041868", "A025293", "A041773"})  # mbo totaal, bol, bbl, extranei
+_VSV_ARCHIEF_MBO_TOTALEN = frozenset({"A025290", "A041867"})  # Totaal mbo incl. en excl. extranei
 CBS_SECTORFILTER: dict[str, CbsSectorfilter] = {
     # Voortijdig schoolverlaten (VSV): mbo en vo.
     "85368NED": CbsSectorfilter(
@@ -237,6 +238,47 @@ CBS_SECTORFILTER: dict[str, CbsSectorfilter] = {
     "85861NED": CbsSectorfilter("Onderwijssoort", _VSV_MBO, "mbo"),
     "85862NED": CbsSectorfilter("Onderwijssoort", _VSV_MBO, "mbo"),
     "84534NED": CbsSectorfilter("Onderwijssoort", _VSV_MBO, "mbo"),
+    # De vsv-archieftabellen 2004/'05-2017/'18 (#1474): Onderwijssoort mengt vo, mbo en vavo, met als totaal T001072 of
+    # A043837. Alleen mbo, zonder vo-context (besluit: scope mbo). Codes uit hun eigen dimensie, gemeten op 12-12-2026.
+    "71291ned": CbsSectorfilter("Onderwijssoort", _VSV_ARCHIEF_MBO_TOTALEN, "mbo"),
+    "71292ned": CbsSectorfilter(
+        "Onderwijssoort",
+        _VSV_ARCHIEF_MBO_TOTALEN
+        | {
+            "A042649",
+            "A042655",
+            "A042661",
+            "A042667",  # entreeopleiding, niveau 2-4 (incl. extranei)
+            "A042650",
+            "A042656",
+            "A042662",
+            "A042668",  # entreeopleiding, niveau 2-4 (excl. extranei)
+            "A041868",
+            "A025293",
+            "A041773",  # bol, bbl, extranei
+            "A041752",
+            "A042676",
+            "A042675",
+            "A041756",
+            "A041760",
+            "A041764",  # bol: entree (zonder, met diploma), niveau 2-4
+            "A041753",
+            "A042716",
+            "A042715",
+            "A041757",
+            "A041761",
+            "A041765",  # bbl: idem
+            "A041754",
+            "A042732",
+            "A042731",
+            "A041758",
+            "A041762",
+            "A041766",  # extranei: idem
+        },
+        "mbo",
+    ),
+    "71293ned": CbsSectorfilter("Onderwijssoort", _VSV_ARCHIEF_MBO_TOTALEN, "mbo"),
+    "71294ned": CbsSectorfilter("Onderwijssoort", _VSV_ARCHIEF_MBO_TOTALEN, "mbo"),
     # Leerlingen en studenten, en gediplomeerden, naar woonregio: alle onderwijssoorten (#473).
     # De enige open bron voor hbo/wo naar woonregio (#452); de regio is waar de student woont,
     # niet de vestiging, en er is geen instelling. Codes gecontroleerd op 09-10-2026.

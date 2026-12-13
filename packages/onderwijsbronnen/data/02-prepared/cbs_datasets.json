@@ -52615,5 +52615,287 @@
         "decimals": 0
       }
     }
+  },
+  {
+    "leverancier": "CBS",
+    "bron": "Voortijdig schoolverlaters; migratieachtergrond 2004/'05 - 2017/'18",
+    "periode": "2004/'05-2017/'18",
+    "onderwijstype": [
+      "MBO"
+    ],
+    "doel": "Voortijdig schoolverlaters; migratieachtergrond 2004/'05 - 2017/'18 Uitgesplitst naar: Geslacht, Migratieachtergrond, Onderwijssoort, Leeftijd. Meetwaarden: Aantal leerlingen onderzoekspopulatie, Aantal vsv'ers onderzoekspopulatie, Aantal niet vsv'ers onderzoekspopulatie.",
+    "frequentie": "Stopgezet",
+    "categorie": "Voortijdig schoolverlaten",
+    "sectie": "Studentgegevens & Onderwijs",
+    "documentatie": {
+      "tekst": "CBS Open Data 71291ned",
+      "url": "https://opendata.cbs.nl/ODataApi/OData/71291ned"
+    },
+    "repositories": [],
+    "publieke_producten": [],
+    "_cbs_id": "71291ned",
+    "_thema": "VSV; achtergrondkenmerken",
+    "_archief": true,
+    "_laatste_update": "2019-05-28",
+    "_dimensies": [
+      "Geslacht",
+      "Migratieachtergrond",
+      "Onderwijssoort",
+      "Leeftijd",
+      "Perioden"
+    ],
+    "_meetwaarden": [
+      "AantalLeerlingenOnderzoekspopulatie_1",
+      "AantalVsvErsOnderzoekspopulatie_2",
+      "AantalNietVsvErsOnderzoekspopulatie_3",
+      "PercentageVsvErsOnderzoekspopulatie_4"
+    ],
+    "_meetwaarden_details": {
+      "AantalLeerlingenOnderzoekspopulatie_1": {
+        "title": "Aantal leerlingen onderzoekspopulatie",
+        "unit": "aantal",
+        "description": "Leerlingen die op 1 oktober van een schooljaar staan ingeschreven in het voortgezet onderwijs, het middelbaar beroepsonderwijs en het voortgezet algemeen volwassenenonderwijs én die op dat moment en op 1 oktober van het volgend schooljaar (het bestemmingsjaar) staan ingeschreven in de Gemeentelijke Basis Administratie (GBA).\r\n\r\nLet op, door te kiezen voor leerlingen die op beide momenten staan ingeschreven in de GBA,  wijkt het aantal leerlingen in de onderzoekspopulatie af van het totaal aantal leerlingen in het voortgezet onderwijs, het middelbaar beroepsonderwijs en het voortgezet algemeen volwassenenonderwijs.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "AantalVsvErsOnderzoekspopulatie_2": {
+        "title": "Aantal vsv'ers onderzoekspopulatie",
+        "unit": "aantal",
+        "description": "Aantal leerlingen uit de onderzoekspopulatie dat op 1 oktober van het bestemmingsjaar het onderwijs heeft verlaten zonder startkwalificatie (een havo- of vwo-diploma, of een diploma op mbo niveau 2 of hoger).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "AantalNietVsvErsOnderzoekspopulatie_3": {
+        "title": "Aantal niet vsv'ers onderzoekspopulatie",
+        "unit": "aantal",
+        "description": "Aantal leerlingen uit de onderzoekspopulatie dat op 1 oktober van het bestemmingsjaar onderwijs volgt of geen onderwijs meer volgt, maar in het bezit is van een startkwalificatie (een havo- of vwo-diploma, of een diploma op mbo niveau 2 of hoger).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "PercentageVsvErsOnderzoekspopulatie_4": {
+        "title": "Percentage vsv'ers onderzoekspopulatie",
+        "unit": "%",
+        "description": "Percentage leerlingen uit de onderzoekspopulatie dat op 1 oktober van het bestemmingsjaar het onderwijs heeft verlaten zonder startkwalificatie (een havo- of vwo-diploma, of een diploma op mbo niveau 2 of hoger). Er is gepercenteerd op het totaal aantal leerlingen in de betreffende (sub)groep van de onderzoekspopulatie.",
+        "datatype": "Double",
+        "decimals": 1
+      }
+    },
+    "_geo_niveau": [],
+    "_perioden_formaat": [
+      "SJ"
+    ]
+  },
+  {
+    "leverancier": "CBS",
+    "bron": "Voortijdig schoolverlaters; onderwijssoort 2004/'05 - 2017/'18",
+    "periode": "2004/'05-2017/'18",
+    "onderwijstype": [
+      "MBO"
+    ],
+    "doel": "Voortijdig schoolverlaters; onderwijssoort 2004/'05 - 2017/'18 Uitgesplitst naar: Geslacht, Migratieachtergrond, Onderwijssoort, Leeftijd. Meetwaarden: Aantal leerlingen onderzoekspopulatie, Aantal vsv'ers onderzoekspopulatie, Aantal niet-vsv'ers onderzoekspopulatie.",
+    "frequentie": "Stopgezet",
+    "categorie": "Voortijdig schoolverlaten",
+    "sectie": "Studentgegevens & Onderwijs",
+    "documentatie": {
+      "tekst": "CBS Open Data 71292ned",
+      "url": "https://opendata.cbs.nl/ODataApi/OData/71292ned"
+    },
+    "repositories": [],
+    "publieke_producten": [],
+    "_cbs_id": "71292ned",
+    "_thema": "VSV; achtergrondkenmerken",
+    "_archief": true,
+    "_laatste_update": "2019-05-28",
+    "_dimensies": [
+      "Geslacht",
+      "Migratieachtergrond",
+      "Onderwijssoort",
+      "Leeftijd",
+      "Perioden"
+    ],
+    "_meetwaarden": [
+      "AantalLeerlingenOnderzoekspopulatie_1",
+      "AantalVsvErsOnderzoekspopulatie_2",
+      "AantalNietVsvErsOnderzoekspopulatie_3",
+      "PercentageVsvErsOnderzoekspopulatie_4"
+    ],
+    "_meetwaarden_details": {
+      "AantalLeerlingenOnderzoekspopulatie_1": {
+        "title": "Aantal leerlingen onderzoekspopulatie",
+        "unit": "aantal",
+        "description": "Leerlingen die op 1 oktober van een schooljaar staan ingeschreven in het voortgezet onderwijs, het middelbaar beroepsonderwijs en het voortgezet algemeen volwassenenonderwijs én die op dat moment en op 1 oktober van het volgend schooljaar (het bestemmingsjaar) staan ingeschreven in de Gemeentelijke Basis Administratie (GBA).\r\n\r\nLet op, door te kiezen voor leerlingen die op beide momenten staan ingeschreven in de GBA, wijkt het aantal leerlingen in de onderzoekspopulatie af van het totaal aantal leerlingen in het voortgezet onderwijs, het middelbaar beroepsonderwijs en het voortgezet algemeen volwassenenonderwijs.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "AantalVsvErsOnderzoekspopulatie_2": {
+        "title": "Aantal vsv'ers onderzoekspopulatie",
+        "unit": "aantal",
+        "description": "Aantal leerlingen uit de onderzoekspopulatie dat op 1 oktober van het bestemmingsjaar het onderwijs heeft verlaten zonder startkwalificatie (een havo- of vwo-diploma, of een diploma op mbo niveau 2 of hoger).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "AantalNietVsvErsOnderzoekspopulatie_3": {
+        "title": "Aantal niet-vsv'ers onderzoekspopulatie",
+        "unit": "aantal",
+        "description": "Aantal leerlingen uit de onderzoekspopulatie dat op 1 oktober van het bestemmingsjaar onderwijs volgt of geen onderwijs meer volgt, maar in het bezit is van een startkwalificatie (een havo- of vwo-diploma, of een diploma op mbo niveau 2 of hoger).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "PercentageVsvErsOnderzoekspopulatie_4": {
+        "title": "Percentage vsv'ers onderzoekspopulatie",
+        "unit": "%",
+        "description": "Percentage leerlingen uit de onderzoekspopulatie dat op 1 oktober van het bestemmingsjaar het onderwijs heeft verlaten zonder startkwalificatie (een havo- of vwo-diploma, of een diploma op mbo niveau 2 of hoger). Er is gepercenteerd op het totaal aantal leerlingen in de betreffende (sub)groep van de onderzoekspopulatie.",
+        "datatype": "Double",
+        "decimals": 1
+      }
+    },
+    "_geo_niveau": [],
+    "_perioden_formaat": [
+      "SJ"
+    ]
+  },
+  {
+    "leverancier": "CBS",
+    "bron": "Voortijdig schoolverlaters; leeftijd 2004/'05 - 2017/'18",
+    "periode": "2004/'05-2017/'18",
+    "onderwijstype": [
+      "MBO"
+    ],
+    "doel": "Voortijdig schoolverlaters; leeftijd 2004/'05 - 2017/'18 Uitgesplitst naar: Geslacht, Migratieachtergrond, Onderwijssoort, Leeftijd. Meetwaarden: Aantal leerlingen onderzoekspopulatie, Aantal vsv'ers onderzoekspopulatie, Aantal niet-vsv'ers onderzoekspopulatie.",
+    "frequentie": "Stopgezet",
+    "categorie": "Voortijdig schoolverlaten",
+    "sectie": "Studentgegevens & Onderwijs",
+    "documentatie": {
+      "tekst": "CBS Open Data 71293ned",
+      "url": "https://opendata.cbs.nl/ODataApi/OData/71293ned"
+    },
+    "repositories": [],
+    "publieke_producten": [],
+    "_cbs_id": "71293ned",
+    "_thema": "VSV; achtergrondkenmerken",
+    "_archief": true,
+    "_laatste_update": "2019-05-28",
+    "_dimensies": [
+      "Geslacht",
+      "Migratieachtergrond",
+      "Onderwijssoort",
+      "Leeftijd",
+      "Perioden"
+    ],
+    "_meetwaarden": [
+      "AantalLeerlingenOnderzoekspopulatie_1",
+      "AantalVsvErsOnderzoekspopulatie_2",
+      "AantalNietVsvErsOnderzoekspopulatie_3",
+      "PercentageVsvErsOnderzoekspopulatie_4"
+    ],
+    "_meetwaarden_details": {
+      "AantalLeerlingenOnderzoekspopulatie_1": {
+        "title": "Aantal leerlingen onderzoekspopulatie",
+        "unit": "aantal",
+        "description": "Leerlingen die op 1 oktober van een schooljaar staan ingeschreven in het voortgezet onderwijs, het middelbaar beroepsonderwijs en het voortgezet algemeen volwassenenonderwijs én die op dat moment en op 1 oktober van het volgend schooljaar (het bestemmingsjaar) staan ingeschreven in de Gemeentelijke Basis Administratie (GBA).\r\n\r\nLet op, door te kiezen voor leerlingen die op beide momenten staan ingeschreven in de GBA,  wijkt het aantal leerlingen in de onderzoekspopulatie af van het totaal aantal leerlingen in het voortgezet onderwijs, het middelbaar beroepsonderwijs en het voortgezet algemeen volwassenenonderwijs.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "AantalVsvErsOnderzoekspopulatie_2": {
+        "title": "Aantal vsv'ers onderzoekspopulatie",
+        "unit": "aantal",
+        "description": "Aantal leerlingen uit de onderzoekspopulatie dat op 1 oktober van het bestemmingsjaar het onderwijs heeft verlaten zonder startkwalificatie (een havo- of vwo-diploma, of een diploma op mbo niveau 2 of hoger).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "AantalNietVsvErsOnderzoekspopulatie_3": {
+        "title": "Aantal niet-vsv'ers onderzoekspopulatie",
+        "unit": "aantal",
+        "description": "Aantal leerlingen uit de onderzoekspopulatie dat op 1 oktober van het bestemmingsjaar onderwijs volgt of geen onderwijs meer volgt, maar in het bezit is van een startkwalificatie (een havo- of vwo-diploma, of een diploma op mbo niveau 2 of hoger).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "PercentageVsvErsOnderzoekspopulatie_4": {
+        "title": "Percentage vsv'ers onderzoekspopulatie",
+        "unit": "%",
+        "description": "Percentage leerlingen uit de onderzoekspopulatie dat op 1 oktober van het bestemmingsjaar het onderwijs heeft verlaten zonder startkwalificatie (een havo- of vwo-diploma, of een diploma op mbo niveau 2 of hoger). Er is gepercenteerd op het totaal aantal leerlingen in de betreffende (sub)groep van de onderzoekspopulatie.",
+        "datatype": "Double",
+        "decimals": 1
+      }
+    },
+    "_geo_niveau": [],
+    "_perioden_formaat": [
+      "SJ"
+    ]
+  },
+  {
+    "leverancier": "CBS",
+    "bron": "Voortijdig schoolverlaters; woonregio 2004/'05 - 2017/'18",
+    "periode": "2004/'05-2017/'18",
+    "onderwijstype": [
+      "MBO"
+    ],
+    "doel": "Voortijdig schoolverlaters; woonregio 2004/'05 - 2017/'18 Uitgesplitst naar: Geslacht, Migratieachtergrond, Onderwijssoort, Leeftijd. Meetwaarden: Aantal leerlingen onderzoekspopulatie, Aantal vsv'ers onderzoekspopulatie, Aantal niet-vsv'ers onderzoekspopulatie.",
+    "frequentie": "Stopgezet",
+    "categorie": "Voortijdig schoolverlaten",
+    "sectie": "Studentgegevens & Onderwijs",
+    "documentatie": {
+      "tekst": "CBS Open Data 71294ned",
+      "url": "https://opendata.cbs.nl/ODataApi/OData/71294ned"
+    },
+    "repositories": [],
+    "publieke_producten": [],
+    "_cbs_id": "71294ned",
+    "_thema": "VSV; achtergrondkenmerken",
+    "_archief": true,
+    "_laatste_update": "2019-05-28",
+    "_dimensies": [
+      "Geslacht",
+      "Migratieachtergrond",
+      "Onderwijssoort",
+      "Leeftijd",
+      "Regiokenmerken",
+      "Perioden"
+    ],
+    "_meetwaarden": [
+      "AantalLeerlingenOnderzoekspopulatie_1",
+      "AantalVsvErsOnderzoekspopulatie_2",
+      "AantalNietVsvErsOnderzoekspopulatie_3",
+      "PercentageVsvErsOnderzoekspopulatie_4"
+    ],
+    "_meetwaarden_details": {
+      "AantalLeerlingenOnderzoekspopulatie_1": {
+        "title": "Aantal leerlingen onderzoekspopulatie",
+        "unit": "aantal",
+        "description": "Leerlingen die op 1 oktober van een schooljaar staan ingeschreven in het voortgezet onderwijs, het middelbaar beroepsonderwijs en het voortgezet algemeen volwassenenonderwijs én die op dat moment en op 1 oktober van het volgend schooljaar (het bestemmingsjaar) staan ingeschreven in de Gemeentelijke Basis Administratie (GBA).\r\n\r\nLet op, door te kiezen voor leerlingen die op beide momenten staan ingeschreven in de GBA,  wijkt het aantal leerlingen in de onderzoekspopulatie af van het totaal aantal leerlingen in het voortgezet onderwijs, het middelbaar beroepsonderwijs en het voortgezet algemeen volwassenenonderwijs.",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "AantalVsvErsOnderzoekspopulatie_2": {
+        "title": "Aantal vsv'ers onderzoekspopulatie",
+        "unit": "aantal",
+        "description": "Aantal leerlingen uit de onderzoekspopulatie dat op 1 oktober van het bestemmingsjaar het onderwijs heeft verlaten zonder startkwalificatie (een havo- of vwo-diploma, of een diploma op mbo niveau 2 of hoger).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "AantalNietVsvErsOnderzoekspopulatie_3": {
+        "title": "Aantal niet-vsv'ers onderzoekspopulatie",
+        "unit": "aantal",
+        "description": "Aantal leerlingen uit de onderzoekspopulatie dat op 1 oktober van het bestemmingsjaar onderwijs volgt of geen onderwijs meer volgt, maar in het bezit is van een startkwalificatie (een havo- of vwo-diploma, of een diploma op mbo niveau 2 of hoger).",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "PercentageVsvErsOnderzoekspopulatie_4": {
+        "title": "Percentage vsv'ers onderzoekspopulatie",
+        "unit": "%",
+        "description": "Percentage leerlingen uit de onderzoekspopulatie dat op 1 oktober van het bestemmingsjaar het onderwijs heeft verlaten zonder startkwalificatie (een havo- of vwo-diploma, of een diploma op mbo niveau 2 of hoger). Er is gepercenteerd op het totaal aantal leerlingen in de betreffende (sub)groep van de onderzoekspopulatie.",
+        "datatype": "Double",
+        "decimals": 1
+      }
+    },
+    "_geo_niveau": [
+      "landelijk",
+      "provincie",
+      "gemeente",
+      "landsdeel"
+    ],
+    "_perioden_formaat": [
+      "SJ"
+    ]
   }
 ]

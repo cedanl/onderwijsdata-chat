@@ -30,7 +30,7 @@ from core.domeinregels import (
 from core.sentinels import mask_sentinels
 from tests.zoekuitkomst import treffers
 from tools import duo_meta, kolomlabel, periode
-from tools.catalog import _rio_duo, dataset_details, search_catalog
+from tools.catalog import _cbs, _rio_duo, dataset_details, search_catalog
 from tools.duo import column_definitions, count_cells, sentinel_notes
 
 # Een klein, geldig bestand; elke validatietest wijzigt er één ding aan.
@@ -336,6 +336,11 @@ def _in_scope(dataset: str) -> dict:
     return record
 
 
+def _cbs_in_scope(dataset: str) -> dict | None:
+    """Het CBS-record binnen mbo/hbo/wo met dit ID, in de spelling van de catalogus; None voor een ander ID."""
+    return next((e for e in _cbs() if e.get("_cbs_id") == dataset), None)
+
+
 def _beschrijving(record: dict) -> str:
     return str((record.get("_details") or {}).get("notes") or "")
 
@@ -376,7 +381,14 @@ def _contract_opleidingsvorm(regel: Opleidingsvormregel) -> None:
 
 def _contract_telregel(regel: Telregel) -> None:
     for dataset in regel.datasets:
-        kolommen = {k for per_bestand in _in_scope(dataset)["_kolommen"].values() for k in per_bestand}
+        if (cbs := _cbs_in_scope(dataset)) is not None:
+            # Een CBS-tabel (#1474): _kolommen is plat, met de dimensies en de meetwaarden als sleutel. Is de tabel
+            # gearchiveerd, dan noemt de regel haar laatste periode: daar eindigt de reeks.
+            kolommen = set(cbs["_kolommen"])
+            if cbs.get("_archief"):
+                assert cbs["_periode_waarden"][-1] in regel.regel, f"de regel noemt het einde van {dataset} niet"
+        else:
+            kolommen = {k for per_bestand in _in_scope(dataset)["_kolommen"].values() for k in per_bestand}
         assert set(regel.kolommen) <= kolommen, (
             f"{set(regel.kolommen) - kolommen} staat niet in _kolommen van {dataset}"
         )
@@ -520,3 +532,47 @@ def test_een_correctie_op_een_hernoemde_kolom_valt_op(tmp_path):
 
     with pytest.raises(AssertionError, match="PROVINCIE_NAAM_OUD"):
         _contract_kolomcorrectie(regel)
+
+
+# --- telregel voor CBS-tabellen (#1474) ---
+
+_VSV_ARCHIEF = ("71291ned", "71292ned", "71293ned", "71294ned")
+
+
+def _vsv_regel() -> Telregel:
+    regels = [r for r in domeinregels.laad().telregels if set(_VSV_ARCHIEF) & set(r.datasets)]
+    assert len(regels) == 1, "één telregel voor de vier vsv-archieftabellen"
+    return regels[0]
+
+
+def test_de_vsv_archieftabellen_hebben_een_telregel_over_het_einde_en_de_populatie():
+    regel = _vsv_regel()
+    assert set(regel.datasets) == set(_VSV_ARCHIEF)
+    assert regel.gecontroleerd == date(2026, 12, 12)
+    assert "2017/'18" in regel.regel and "geen nieuwe cijfers" in regel.regel
+    assert "85368NED" in regel.regel and "andere populatie" in regel.regel
+
+
+@pytest.mark.parametrize("tabel", _VSV_ARCHIEF)
+def test_dataset_details_van_een_vsv_archieftabel_noemt_de_regel(tabel):
+    details = json.loads(dataset_details(f"cbs:{tabel.upper()}"))
+    assert details["telregels"] == [_vsv_regel().regel]
+
+
+def test_dataset_details_van_een_andere_cbs_tabel_heeft_geen_telregel():
+    assert "telregels" not in json.loads(dataset_details("85368NED"))
+
+
+def test_get_cbs_data_geeft_de_telregel_mee_aan_het_telling_blok():
+    """Zoals get_duo_data: de lading draagt de regel, het Telling-blok onder het antwoord toont hem."""
+    from unittest.mock import patch
+
+    from tools import store
+    from tools.cbs import get_cbs_data
+
+    rijen = [{"Onderwijssoort": "A025290", "Perioden": "2016SJ00", "AantalVsvErsOnderzoekspopulatie_2": 5000}]
+    with patch("tools.cbs.data", return_value=rijen), patch("tools.cbs.definitions", return_value={}):
+        result = json.loads(get_cbs_data("71291ned"))
+
+    meta = store.meta(result["data_key"])
+    assert meta is not None and meta.telregels == (_vsv_regel().regel,)
