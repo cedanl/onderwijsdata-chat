@@ -313,7 +313,7 @@ describe('noten zonder interne codes en afkortingen (#1134)', () => {
   // Een dataset-ID, een ruwe kolomwaarde of een afkorting die de lezer niet kent. De bronblokken (links met ID) vallen erbuiten.
   const INTERN = /p0\d[a-z]+|\b\d{5}NED\b|TOTAAL MBO|\bGEZO\b|\bOBP\b|\bXBRL\b|instromende-mbo|mbo-studenten-per/i
   const stukken = () => teksten().filter(t => INTERN.test(t))
-  // Wat de server meegeeft bij "Landelijk" (data/dashboard.py, _landelijk_definitie).
+  // Wat de server meegeeft bij "Landelijk" (data/dashboards/nationaal.py, _landelijk_definitie).
   const LANDELIJK_NOOT = {
     maat: 'duo_som_per_instelling', dataset: 'p01hoinges', chat_dataset: '85423NED',
     definitie: 'de som van de DUO-aantallen ingeschrevenen per instelling over alle hogescholen; onderdrukte cellen tellen niet mee, dus een totaal kan een ondergrens zijn',

@@ -33,7 +33,7 @@ const figuur = (data, layout = {}) => JSON.stringify({ data, layout })
 const STAAF = figuur([{ type: 'bar', x: ['Groningen', 'Utrecht', 'Zeeland'], y: [31000, 52000, 12000] }])
 const vis = (titel, figure_json) => ({ titel, toelichting: '', figure_json, bron: null })
 
-// De sporen die rapporten en dashboards tekenen (data/dashboard.py gebruikt scattergeo), met het element dat Plotly
+// De sporen die rapporten en dashboards tekenen (data/dashboards/kaart.py gebruikt scattergeo), met het element dat Plotly
 // per getekend punt of vlak maakt.
 const SPOREN = [
   ['staaf', STAAF, '.barlayer .point path'],

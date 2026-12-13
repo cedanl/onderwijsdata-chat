@@ -9,7 +9,7 @@ per gesprek een ander bestand, en de standaard (index 0) was het geslacht-bestan
 meeste -1.
 
 Keuze per instelling en jaar (#1238, besluit #1214): chat (`get_maat`) en dashboard
-(`data/dashboard._load_ho_dataset`) nemen voor de ho-datasets p01hoinges, p02ho1ejrs,
+(`data/dashboards/duo_bronnen._load_ho_dataset`) nemen voor de ho-datasets p01hoinges, p02ho1ejrs,
 p03hoinschr en p04hogdipl per (dataset, sector, instelling, jaar) hetzelfde bestand uit de
 groep van die sector (`kies_rijen`). Tiebreak, in deze volgorde:
   1. het bestand met de minste onderdrukte cellen (-1) in de telkolom voor die instelling en dat jaar;

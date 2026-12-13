@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // #1537: jaarresultaat, diplomaresultaat en nieuwe vsv'ers van DUO's jaardocument mbo op Mijn instelling, als drie
 // tegels in de rij van "Cohort". De waarden, de vergelijkingsgroep, de definities en de bron komen uit de payload
-// (`jaardocument`, data/dashboard.py, zoals tests/test_dashboard_jaardocument.py ze voor ROC Midden Nederland geeft);
+// (`jaardocument`, data/dashboards/rendement.py, zoals tests/test_dashboard_jaardocument.py ze voor ROC Midden Nederland geeft);
 // de frontend schrijft er geen eigen definitie bij. Hbo en wo krijgen geen tegel.
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { createElement, act } from 'react'

@@ -11,8 +11,8 @@ from unittest.mock import patch
 import pandas as pd
 import pytest
 
-import data.dashboard as dashboard
 from data import arbeidsmarkt, dashboards, sbi_koppeling, vacatures_cbs
+from data.dashboards import arbeidsmarktmatch, duo_bronnen, lading, register, roa, sectoren
 
 _KW = tuple(vacatures_cbs.Periode(f"2026KW0{i}", f"2026 {i}e kwartaal", True) for i in (1, 2, 3))
 _VIER = (vacatures_cbs.Periode("2025KW04", "2025 4e kwartaal", True), *_KW)
@@ -58,12 +58,12 @@ def cbs_stand():
 
 def _match(gevonden: dict) -> dict:
     with (
-        patch.object(dashboard, "resolve_alias", side_effect=lambda naam: naam),
-        patch.object(dashboard, "_arbeidsmarktmatch_ho", return_value=gevonden),
-        patch.object(dashboard, "_roa_schoolverlaters", return_value={}),
-        patch.object(dashboard, "_roa_per_sector", return_value=None),
+        patch.object(lading, "resolve_alias", side_effect=lambda naam: naam),
+        patch.object(arbeidsmarktmatch, "_arbeidsmarktmatch_ho", return_value=gevonden),
+        patch.object(roa, "roa_schoolverlaters", return_value={}),
+        patch.object(roa, "roa_per_sector", return_value=None),
     ):
-        return dashboard.load_dashboard_arbeidsmarktmatch("Hogeschool Utrecht")
+        return arbeidsmarktmatch.load_dashboard_arbeidsmarktmatch("Hogeschool Utrecht")
 
 
 _HO = {
@@ -188,23 +188,21 @@ def mbo_met_sentinels():
         ]
     )
     _leeg_laadcaches()
-    with patch.object(dashboard.duo, "load", return_value=ruw):
+    with patch.object(duo_bronnen.duo, "load", return_value=ruw):
         yield
     # Anders houdt een gecachte loader de nepdata vast voor de tests die echte data laden.
     _leeg_laadcaches()
 
 
 def _leeg_laadcaches():
-    for functie in vars(dashboard).values():
-        if hasattr(functie, "cache_clear"):
-            functie.cache_clear()
+    register.wis_caches()
 
 
 def test_mbo_dashboard_sluit_minus_een_uit(mbo_met_sentinels):
     # Audit ronde 2, D1: Grafisch Lyceum Utrecht 2024 toonde 2377 (= 2379 − 2).
     # De lading van het mbo-bestand en de reeks van het regiodashboard; dit nepbestand is alleen mbo, dus niet de hele lader.
-    df = dashboard._load_mbo_studenten()
-    result = dashboard._mbo_kern(df[df["INSTELLINGSNAAM"] == "Grafisch Lyceum"])
+    df = duo_bronnen.load_mbo_studenten()
+    result = sectoren.mbo_kern(df[df["INSTELLINGSNAAM"] == "Grafisch Lyceum"])
     assert result["ingeschrevenen"] == {2024: 2379, 2025: 2410}
 
 
@@ -309,7 +307,7 @@ def test_roa_prognose_in_het_dashboard_is_landelijk():
         ]
     )
     with patch.object(arbeidsmarkt, "_roa", return_value=rijen):
-        assert dashboard._roa_prognose("mbo") == {"Mbo4": {"ITA toekomstige arbeidsmarktsituatie in 2030": "redelijk"}}
+        assert roa.roa_prognose("mbo") == {"Mbo4": {"ITA toekomstige arbeidsmarktsituatie in 2030": "redelijk"}}
 
 
 def test_roa_prognose_geeft_de_baanopeningen_en_de_instroom_als_aantal():
@@ -336,7 +334,7 @@ def test_roa_prognose_geeft_de_baanopeningen_en_de_instroom_als_aantal():
         ]
     )
     with patch.object(arbeidsmarkt, "_roa", return_value=rijen):
-        assert dashboard._roa_prognose("mbo") == {
+        assert roa.roa_prognose("mbo") == {
             "Mbo4": {
                 "ITA toekomstige arbeidsmarktsituatie in 2030": "redelijk",
                 "verwachte baanopeningen tot 2030": 325800,

@@ -2,7 +2,7 @@
 // kwartaal, per provincie en per bedrijfstak (een sectie van de SBI), licentie CC BY 4.0. Tot #1225 was dat UWV Open
 // Match, een momentopname van mei 2023. Elk onderdeel dat de vacatures gebruikt, noemt bron en kwartaal uit de payload
 // en zegt "voorlopig" waar CBS dat zegt; de frontend rekent niets zelf uit. Kwartalen, jaren en de koppeltabel van de
-// grafiek gediplomeerden en vacatures per sector komen uit `aanbod_vraag_duiding` (data/dashboard.py).
+// grafiek gediplomeerden en vacatures per sector komen uit `aanbod_vraag_duiding` (data/dashboards/arbeidsmarktmatch.py).
 
 import { langeDatum } from './datum'
 

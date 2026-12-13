@@ -1,15 +1,18 @@
 """De ene lijst van dashboards (data/dashboards/register.py, #1681): elk dashboard erin heeft een eindpunt en wordt
-opgewarmd, en de caches van de laders staan er met naam in.
+opgewarmd, en de caches van de laders staan er met naam in. Daarnaast: elke patch in de tests op een module van
+data/dashboards raakt een naam die er bestaat.
 
 Tot #1681 hielden routes/instellingen.py en core/dashboard_opwarmen.py elk een eigen lijst van zeven laders bij.
 """
 
 from __future__ import annotations
 
+import ast
 import asyncio
 import importlib
 import pkgutil
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 
@@ -123,3 +126,85 @@ def test_elke_cache_van_de_dashboardladers_staat_in_de_lijst():
     assert gevonden, "geen enkele cache gevonden: de zoekregel klopt niet meer"
     ontbreekt = [f"{m}.{n}" for m, n, w in gevonden if not any(w is c for c in register.caches())]
     assert ontbreekt == []
+
+
+# ── Patches op de dashboardmodules (#1681) ──
+# Na de opsplitsing staat elke naam op één plek. Een patch op een naam die er niet (meer) is, moet falen, niet stil het
+# verkeerde attribuut zetten: monkeypatch.setattr en patch.object doen dat standaard, zolang niemand `raising=False` of
+# `create=True` meegeeft. Deze test leest de tests zelf en controleert elk doel.
+
+_PATCHES = {"setattr", "delattr", "object"}
+
+
+def _dashboardaliassen(boom: ast.Module) -> dict[str, str]:
+    """Naam in het testbestand -> module van data/dashboards die eraan gebonden is (ook binnen een functie)."""
+    uit: dict[str, str] = {}
+    for knoop in ast.walk(boom):
+        if isinstance(knoop, ast.ImportFrom) and knoop.module == "data.dashboards":
+            uit |= {a.asname or a.name: f"data.dashboards.{a.name}" for a in knoop.names}
+        elif isinstance(knoop, ast.ImportFrom) and knoop.module == "data" and not knoop.level:
+            uit |= {a.asname or a.name: "data.dashboards" for a in knoop.names if a.name == "dashboards"}
+        elif isinstance(knoop, ast.Import):
+            uit |= {a.asname: a.name for a in knoop.names if a.asname and a.name.startswith("data.dashboards")}
+    return uit
+
+
+def _doel(knoop: ast.expr, aliassen: dict[str, str]) -> str | None:
+    if isinstance(knoop, ast.Name):
+        return aliassen.get(knoop.id)
+    if isinstance(knoop, ast.Attribute) and (basis := _doel(knoop.value, aliassen)) == "data.dashboards":
+        return f"{basis}.{knoop.attr}"
+    return None
+
+
+def patchdoelen() -> list[tuple[str, int, str, str, dict]]:
+    """(bestand, regel, module, attribuut, trefwoorden) van elke patch op een module van data/dashboards."""
+    uit = []
+    for pad in sorted(Path(__file__).parent.glob("test_*.py")):
+        boom = ast.parse(pad.read_text(encoding="utf-8"))
+        aliassen = _dashboardaliassen(boom)
+        for knoop in ast.walk(boom):
+            if not isinstance(knoop, ast.Call):
+                continue
+            functie = knoop.func
+            naam = functie.attr if isinstance(functie, ast.Attribute) else getattr(functie, "id", "")
+            woorden = {k.arg: ast.unparse(k.value) for k in knoop.keywords if k.arg}
+            eerste = knoop.args[0] if knoop.args else None
+            if isinstance(eerste, ast.Constant) and isinstance(eerste.value, str):
+                pad_doel = eerste.value
+                if pad_doel.startswith("data.dashboards.") and naam in {"setattr", "patch", "delattr"}:
+                    module, _, attribuut = pad_doel.rpartition(".")
+                    uit.append((pad.name, knoop.lineno, module, attribuut, woorden))
+            elif (
+                naam in _PATCHES
+                and len(knoop.args) >= 2
+                and isinstance(knoop.args[1], ast.Constant)
+                and (module := _doel(eerste, aliassen))
+            ):
+                uit.append((pad.name, knoop.lineno, module, knoop.args[1].value, woorden))
+    return uit
+
+
+def test_elk_patchdoel_op_een_dashboardmodule_bestaat_en_een_patch_faalt_op_een_onbekende_naam():
+    doelen = patchdoelen()
+    assert len(doelen) >= 30, "de zoekregel vindt de patches niet meer"
+    ontbreekt = [
+        f"{bestand}:{regel} {module}.{attribuut}"
+        for bestand, regel, module, attribuut, _ in doelen
+        if not hasattr(importlib.import_module(module), attribuut)
+    ]
+    assert ontbreekt == []
+    stil = [
+        f"{bestand}:{regel}"
+        for bestand, regel, _, _, woorden in doelen
+        if woorden.get("raising") == "False" or woorden.get("create") == "True"
+    ]
+    assert stil == []
+
+
+def test_een_patch_op_een_verhuisde_naam_faalt(monkeypatch):
+    from data.dashboards import benchmark
+
+    oude_naam = "_omvang_per_code"  # heet nu omvang_per_code; als variabele, zodat de test hierboven hem niet leest
+    with pytest.raises(AttributeError):
+        monkeypatch.setattr(benchmark, oude_naam, lambda soort: {})

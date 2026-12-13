@@ -300,7 +300,7 @@ def test_een_onbekende_instelling_zonder_lijkende_naam():
 
 
 def test_een_leeg_register_is_een_storing_geen_niet_gevonden(monkeypatch):
-    from data.dashboard import BronNietBeschikbaar
+    from data.dashboards.lading import BronNietBeschikbaar
 
     monkeypatch.setattr(instellingen, "instellingsprofiel", lambda naam: None)
     monkeypatch.setattr(instellingen, "get_all", list)

@@ -1,4 +1,4 @@
-// `aanbod_vraag_duiding` zoals data/dashboard.py (_aanbod_vraag_duiding) het geeft sinds #1541 (tot dan `match_duiding`):
+// `aanbod_vraag_duiding` zoals data/dashboards/arbeidsmarktmatch.py (_aanbod_vraag_duiding) het geeft sinds #1541 (tot dan `match_duiding`):
 // de vacatures van CBS 83599NED, gemiddeld over de laatste vier kwartalen (uit het opgenomen CBS-antwoord van
 // tests/fixtures/cbs/, 26-11-2026), de diplomajaren en de koppeltabel van data/sbi_onderwijssector.csv. Geen drempel en
 // geen uitleg van labels: het dashboard toont het oordeel van ROA per sector. Tests die een ander getal willen, spreiden

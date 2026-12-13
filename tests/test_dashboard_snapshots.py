@@ -23,9 +23,9 @@ from onderwijsbronnen.duo import financien as duo_financien
 from onderwijsbronnen.skdb import proefbestand as skdb_proefbestand
 from onderwijsbronnen.unl import proefbestand as unl_proefbestand
 
-import data.dashboard as dashboard
 from core import actualiteit, config
 from data import instellingen
+from data.dashboards import arbeidsmarktmatch, nationaal, regio, rendement, vergelijkingsgroep
 from data.dashboards import financien as dashboard_financien
 from data.dashboards import opleidingen as dashboard_opleidingen
 from data.dashboards import personeel as dashboard_personeel
@@ -45,13 +45,14 @@ INSTELLINGEN = {
     "curio": "Curio",
     "onbekend": "Hogeschool Nergenshuizen",
 }
-LADERS = (
-    "load_dashboard_regio",
-    "load_dashboard_nationaal",
-    "load_dashboard_rendement",
-    "load_cohortrendement",
-    "load_dashboard_arbeidsmarktmatch",
-)
+# Lader -> de module waarin hij staat (#1681: tot dan alle vijf in data/dashboard.py).
+LADERS = {
+    "load_dashboard_regio": regio,
+    "load_dashboard_nationaal": nationaal,
+    "load_dashboard_rendement": rendement,
+    "load_cohortrendement": rendement,
+    "load_dashboard_arbeidsmarktmatch": arbeidsmarktmatch,
+}
 
 
 def _vorm(waarde):
@@ -105,19 +106,19 @@ def bevroren(duo_fixtures, arbeidsmarkt_fixtures, monkeypatch):
 @pytest.mark.parametrize("lader", LADERS)
 @pytest.mark.parametrize("instelling", INSTELLINGEN)
 def test_de_payload_van_de_dashboardlader_is_gelijk_aan_de_snapshot(lader, instelling):
-    _vergelijk(f"{lader}-{instelling}", getattr(dashboard, lader)(INSTELLINGEN[instelling]))
+    _vergelijk(f"{lader}-{instelling}", getattr(LADERS[lader], lader)(INSTELLINGEN[instelling]))
 
 
 @pytest.mark.usefixtures("bevroren")
 @pytest.mark.parametrize("instelling", INSTELLINGEN)
 def test_de_vergelijkingsgroep_is_gelijk_aan_de_snapshot(instelling):
-    _vergelijk(f"vergelijkingsgroep-{instelling}", dashboard.vergelijkingsgroep(INSTELLINGEN[instelling]))
+    _vergelijk(f"vergelijkingsgroep-{instelling}", vergelijkingsgroep.vergelijkingsgroep(INSTELLINGEN[instelling]))
 
 
 @pytest.mark.usefixtures("bevroren")
 def test_een_eigen_vergelijkingsgroep_is_gelijk_aan_de_snapshot():
     groep = ("Universiteit van Amsterdam", "21PL", "Onbekende Universiteit", "Hogeschool Utrecht")
-    _vergelijk("vergelijkingsgroep-uu-eigen", dashboard.vergelijkingsgroep("Universiteit Utrecht", groep))
+    _vergelijk("vergelijkingsgroep-uu-eigen", vergelijkingsgroep.vergelijkingsgroep("Universiteit Utrecht", groep))
 
 
 # ── De dashboards op een eigen bron: financiën, personeel en opleidingen ──

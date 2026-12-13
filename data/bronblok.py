@@ -1,6 +1,6 @@
 """Het bronblok van een dashboard (#904): per gebruikte bron wat de lading echt laadde.
 
-De laders melden elk bestand dat ze met succes laadden (`core.brongebruik`): DUO in `_duo_load` van data/dashboard.py,
+De laders melden elk bestand dat ze met succes laadden (`core.brongebruik`): DUO in `_duo_load` van data/dashboards/duo_bronnen.py,
 ROA in `_roa` van data/arbeidsmarkt.py, de vacatures van CBS (83599NED) in `_tabel` van data/vacatures_cbs.py, LCSK in
 `_export` van data/dashboards/opleidingen.py. Een bron die niet laadde, meldt niets en staat er dus niet in;
 hij staat in `niet_beschikbaar` (#901). Per dataset één regel, in de volgorde waarin het dashboard ze laadde:

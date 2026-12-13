@@ -12,8 +12,9 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-import data.dashboard as dashboard
 from data import arbeidsmarkt
+from data.dashboards import lading
+from data.dashboards import roa as roa_dashboard
 from tools import snippet
 from tools.arbeidsmarkt import get_roa_benchmark
 
@@ -192,6 +193,6 @@ def test_chat_en_dashboard_melden_de_fout_in_plaats_van_een_lege_tabel(monkeypat
         json.loads(uit)  # een foutmelding, geen resultaat met lege schoolverlaters
     assert "ROA" in uit
     gaten: list = []
-    monkeypatch.setattr(dashboard, "_niet_beschikbaar", lambda e, *a, **k: gaten.append(type(e)))
-    assert dashboard._roa_schoolverlaters("mbo") == {}
+    monkeypatch.setattr(lading, "niet_beschikbaar", lambda e, *a, **k: gaten.append(type(e)))
+    assert roa_dashboard.roa_schoolverlaters("mbo") == {}
     assert gaten == [arbeidsmarkt.RoaThemaOnbekend]

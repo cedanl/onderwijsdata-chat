@@ -18,17 +18,17 @@ import pytest
 from fastapi.responses import JSONResponse
 from onderwijsbronnen import duo
 
-import data.dashboard as dashboard
 import routes.instellingen
 from core.gelijktijdig import DRUK, Runplaatsen
 from data import arbeidsmarkt, vacatures_cbs
+from data.dashboards import arbeidsmarktmatch, lading, nationaal, regio, rendement
 from tests.lokaal import LokaleTestClient
 
 _LADERS = [
-    dashboard.load_dashboard_regio,
-    dashboard.load_dashboard_nationaal,
-    dashboard.load_dashboard_rendement,
-    dashboard.load_dashboard_arbeidsmarktmatch,
+    regio.load_dashboard_regio,
+    nationaal.load_dashboard_nationaal,
+    rendement.load_dashboard_rendement,
+    arbeidsmarktmatch.load_dashboard_arbeidsmarktmatch,
 ]
 
 # Een rij per thema: een bestand zonder herkend prognose- of SIS-thema is een fout, geen lege tabel (#1091).
@@ -82,7 +82,7 @@ def storing_bij(duo_fixtures, cbs_vacatures, monkeypatch):
 def test_een_duo_storing_is_bron_niet_beschikbaar_en_geen_niet_gevonden(storing_bij, lader):
     storing_bij.add("*")
 
-    with pytest.raises(dashboard.BronNietBeschikbaar, match="niet beschikbaar"):
+    with pytest.raises(lading.BronNietBeschikbaar, match="niet beschikbaar"):
         lader("Hogeschool Utrecht")
 
 
@@ -98,12 +98,12 @@ def test_een_storing_in_de_andere_sector_bij_een_onbekende_naam_is_wel_een_stori
     # Of "Hogeschool Utrecht" in de ho-bestanden staat, is zonder die bestanden niet te zeggen.
     storing_bij.update({"p01hoinges", "p02ho1ejrs", "p04hogdipl"})
 
-    with pytest.raises(dashboard.BronNietBeschikbaar):
-        dashboard.load_dashboard_regio("Hogeschool Utrecht")
+    with pytest.raises(lading.BronNietBeschikbaar):
+        regio.load_dashboard_regio("Hogeschool Utrecht")
 
 
 def test_een_onbekende_naam_is_niet_gevonden_met_de_dichtstbijzijnde_namen(storing_bij):
-    uit = dashboard.load_dashboard_regio("hogeschool utrect")
+    uit = regio.load_dashboard_regio("hogeschool utrect")
 
     assert uit["gevonden"] is False
     assert uit["beschikbare_instellingen"][0] == "Hogeschool Utrecht"
@@ -114,7 +114,7 @@ def test_een_onbekende_naam_is_niet_gevonden_met_de_dichtstbijzijnde_namen(stori
 def test_een_naam_die_op_geen_andere_lijkt_krijgt_geen_suggesties(storing_bij):
     # #1102: Horizon College is een roc die niet in het DUO-bestand staat. Namen als "Deltion College" lijken er alleen
     # door het woord "college" op en horen er niet bij: een suggestie hoort bij een tikfout.
-    uit = dashboard.load_dashboard_regio("Horizon College")
+    uit = regio.load_dashboard_regio("Horizon College")
 
     assert uit["gevonden"] is False
     assert uit["beschikbare_instellingen"] == []
@@ -122,7 +122,7 @@ def test_een_naam_die_op_geen_andere_lijkt_krijgt_geen_suggesties(storing_bij):
 
 
 def test_een_tikfout_in_een_mbo_naam_geeft_de_juiste_suggestie(storing_bij):
-    uit = dashboard.load_dashboard_regio("ROC Mondrian")
+    uit = regio.load_dashboard_regio("ROC Mondrian")
 
     assert uit["beschikbare_instellingen"][0] == "ROC Mondriaan"
 
@@ -133,7 +133,7 @@ def test_een_tikfout_in_een_mbo_naam_geeft_de_juiste_suggestie(storing_bij):
 def test_een_onderdeel_dat_niet_laadde_staat_in_de_payload_met_de_reden(storing_bij, monkeypatch):
     monkeypatch.setattr(vacatures_cbs, "stand", lambda *a, **k: (_ for _ in ()).throw(ConnectionError("CBS")))
 
-    uit = dashboard.load_dashboard_regio("Hogeschool Utrecht")
+    uit = regio.load_dashboard_regio("Hogeschool Utrecht")
 
     assert uit["gevonden"] is True
     assert uit["niet_beschikbaar"] == [
@@ -144,7 +144,7 @@ def test_een_onderdeel_dat_niet_laadde_staat_in_de_payload_met_de_reden(storing_
 
 
 def test_een_volledige_lading_heeft_geen_gaten(storing_bij):
-    uit = dashboard.load_dashboard_regio("Hogeschool Utrecht")
+    uit = regio.load_dashboard_regio("Hogeschool Utrecht")
 
     assert "niet_beschikbaar" not in uit
     assert uit["vacatureaanbod"]["dataset"] == "83599NED"
@@ -162,7 +162,7 @@ def test_de_reden_noemt_nooit_de_fouttekst():
         KeyError("INSTELLINGSNAAM"),
     ]
 
-    redenen = [dashboard._reden(e) for e in fouten]
+    redenen = [lading._reden(e) for e in fouten]
 
     assert redenen == [
         "de bron antwoordde niet op tijd",
@@ -174,12 +174,12 @@ def test_de_reden_noemt_nooit_de_fouttekst():
 
 def test_een_mislukte_hoofdlading_komt_niet_in_de_cache(storing_bij):
     storing_bij.add("*")
-    with pytest.raises(dashboard.BronNietBeschikbaar):
-        dashboard.load_dashboard_regio("Hogeschool Utrecht")
+    with pytest.raises(lading.BronNietBeschikbaar):
+        regio.load_dashboard_regio("Hogeschool Utrecht")
 
     storing_bij.clear()
 
-    assert dashboard.load_dashboard_regio("Hogeschool Utrecht")["gevonden"] is True
+    assert regio.load_dashboard_regio("Hogeschool Utrecht")["gevonden"] is True
 
 
 # ── Het eindpunt: foutstatus, tijdsgrens en gelijktijdigheid ──
@@ -204,14 +204,14 @@ def _nep_lader(monkeypatch, lader):
 
 def test_bron_niet_beschikbaar_geeft_503_met_de_melding(client, monkeypatch):
     def storing(instelling):
-        raise dashboard.BronNietBeschikbaar
+        raise lading.BronNietBeschikbaar
 
     _nep_lader(monkeypatch, storing)
 
     resp = client.get("/api/dashboard/regio", params={"instelling": "Hogeschool Utrecht"})
 
     assert resp.status_code == 503
-    assert resp.json() == {"error": dashboard.BRON_NIET_BESCHIKBAAR}
+    assert resp.json() == {"error": lading.BRON_NIET_BESCHIKBAAR}
 
 
 def test_een_lading_over_de_tijdsgrens_geeft_504_en_houdt_haar_plaats_tot_ze_klaar_is(dashboards_aan, monkeypatch):
@@ -283,7 +283,7 @@ def test_een_trage_lading_die_faalt_staat_ook_in_het_log(dashboards_aan, monkeyp
 
     def faalt(instelling):
         time.sleep(0.03)
-        raise dashboard.BronNietBeschikbaar
+        raise lading.BronNietBeschikbaar
 
     with caplog.at_level(logging.INFO, logger="routes.instellingen"):
         resp = asyncio.run(routes.instellingen._laad_dashboard(faalt, "HU"))

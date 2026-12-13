@@ -163,7 +163,7 @@ export function PrognoseSection({ data, sectieId }) {
 
 // ─── Het oordeel van ROA per opleidingssector (#1541) ────────────────────────
 // Het dashboard leidt zelf geen oordeel af: dit is de ITA-typering 2030 van ROA per sector en subsector, in de regio van
-// de instelling en landelijk, uit `roa_per_sector` (data/dashboard.py, _roa_per_sector). De typering staat er als woord,
+// de instelling en landelijk, uit `roa_per_sector` (data/dashboards/roa.py, roa_per_sector). De typering staat er als woord,
 // in de kleur van haar oordeel (PrognoseWaarde, 4,5:1); een rij zonder regionaal cijfer laat de backend weg.
 
 // "arbeidsmarktregio Twente", "provincie Overijssel" of "Nederland": de regio zoals de bronregel en de kolom haar noemen.

@@ -1,6 +1,6 @@
 """Arbeidsmarktdata na mbo/hbo/wo: UWV-vacatures en ROA-schoolverlatersinformatie (#441, #435).
 
-Eén plek voor de chattools (`tools/arbeidsmarkt.py`) en de dashboards (`data/dashboard.py`).
+Eén plek voor de chattools (`tools/arbeidsmarkt.py`) en de dashboards (`data/dashboards/`).
 Tot CH-23 haalden de tools private functies uit dashboard.py, terwijl dashboards in alle
 omgevingen uit staan.
 

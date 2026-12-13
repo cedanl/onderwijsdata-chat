@@ -6,7 +6,7 @@ label noemt regio, aantal en de reden van een terugval. Landelijk rangschikt all
 rekent het marktaandeel over het totaal van dat type (#950).
 
 De trap staat hier met een verzonnen register en verzonnen adressen; de rest draait op de bevroren DUO-bestanden
-(`duo_fixtures`) en rekent de verwachting met pandas na, los van data/dashboard.py.
+(`duo_fixtures`) en rekent de verwachting met pandas na, los van data/dashboards/.
 """
 
 import json
@@ -14,7 +14,9 @@ import json
 import pandas as pd
 import pytest
 
-from data import dashboard
+from data.dashboards import benchmark, duo_bronnen, lading, nationaal
+from data.dashboards import regio as regio_dashboard
+from data.dashboards import rendement as rendement_dashboard
 from tests import bestandskeuze_hulp
 
 # ─── De trap: arbeidsmarktregio → provincie → landelijk ──────────────────────
@@ -36,15 +38,15 @@ def register(monkeypatch):
         registry = [{"naam": i[0], "instellingscode": i[1], "type": i[2]} for i in instellingen]
         adres = {i[1]: _adres(i[3], i[4]) for i in instellingen if i[3] or i[4]}
         omvang = {i[1]: i[5] for i in instellingen if len(i) > 5 and i[5] is not None}
-        monkeypatch.setattr(dashboard, "get_all_instellingen", lambda: registry)
-        monkeypatch.setattr(dashboard, "get_adres_lookup", lambda: adres)
-        monkeypatch.setattr(dashboard, "_omvang_per_code", lambda _onderwijs_type: omvang)
+        monkeypatch.setattr(lading, "get_all_instellingen", lambda: registry)
+        monkeypatch.setattr(lading, "get_adres_lookup", lambda: adres)
+        monkeypatch.setattr(benchmark, "omvang_per_code", lambda _onderwijs_type: omvang)
 
     return zet
 
 
-def _context(instelling: str, onderwijs_type: str = "ho") -> dashboard.RegioContext:
-    ctx = dashboard._build_regio_context(instelling, onderwijs_type)
+def _context(instelling: str, onderwijs_type: str = "ho") -> benchmark.RegioContext:
+    ctx = benchmark.build_regio_context(instelling, onderwijs_type)
     assert ctx is not None
     return ctx
 
@@ -64,7 +66,7 @@ def test_hbo_in_de_arbeidsmarktregio_zonder_de_universiteit_ernaast(register):
     assert (ctx.regio_type, ctx.regio_naam, ctx.soort) == ("arbeidsmarktregio", "Midden-Utrecht", "hbo")
     assert ctx.peer_codes == {"HB", "HC", "HD"}
     assert ctx.terugval is None
-    kop = dashboard._benchmark_kop(ctx, 3)
+    kop = benchmark.benchmark_kop(ctx, 3)
     assert kop["label"] == "Arbeidsmarktregio Midden-Utrecht, 3 andere hogescholen"
     assert kop["populatie"] == "hogescholen in arbeidsmarktregio Midden-Utrecht"
 
@@ -84,7 +86,7 @@ def test_hbo_valt_terug_op_de_provincie_als_de_arbeidsmarktregio_alleen_universi
 
     assert (ctx.regio_type, ctx.regio_naam) == ("provincie", "Noord-Brabant")
     assert ctx.peer_codes == {"FO", "AV", "HS"}
-    assert dashboard._benchmark_kop(ctx, 3)["label"] == (
+    assert benchmark.benchmark_kop(ctx, 3)["label"] == (
         "Provincie Noord-Brabant, 3 andere hogescholen — te weinig hogescholen in arbeidsmarktregio West-Brabant (0 andere)"
     )
 
@@ -106,7 +108,7 @@ def test_wo_valt_terug_op_landelijk_met_de_reden_van_de_provincie(register):
     assert (ctx.regio_type, ctx.regio_naam, ctx.soort) == ("nationaal", "Nederland", "wo")
     assert ctx.peer_codes == {"TE", "LE", "ZA"}
     assert ctx.provincie == "Noord-Brabant"  # de UWV-vacatures blijven die van de eigen provincie
-    kop = dashboard._benchmark_kop(ctx, 3)
+    kop = benchmark.benchmark_kop(ctx, 3)
     assert kop["label"] == (
         "Landelijk, 3 andere universiteiten — te weinig universiteiten in provincie Noord-Brabant (1 andere)"
     )
@@ -127,7 +129,7 @@ def test_mbo_met_één_andere_in_de_arbeidsmarktregio_vergelijkt_in_de_provincie
 
     assert (ctx.regio_type, ctx.regio_naam, ctx.soort) == ("provincie", "Gelderland", "mbo")
     assert ctx.peer_codes == {"RB", "RC", "RD"}
-    assert dashboard._benchmark_kop(ctx, 1)["label"] == (
+    assert benchmark.benchmark_kop(ctx, 1)["label"] == (
         "Provincie Gelderland, 1 andere mbo-instelling — te weinig mbo-instellingen in arbeidsmarktregio FoodValley "
         "(1 andere)"
     )
@@ -162,7 +164,7 @@ def test_drempel_van_drie_andere_per_niveau(register, soort, trede, n):
 
     ctx = _context("Eigen", _ONDERWIJSTYPE[soort])
 
-    assert dashboard._MIN_PEERS == 3
+    assert benchmark.MIN_PEERS == 3
     assert ctx.soort == soort
     if n == 3:
         assert ctx.regio_type == trede
@@ -170,7 +172,7 @@ def test_drempel_van_drie_andere_per_niveau(register, soort, trede, n):
     else:
         regio_naam = "Eigen" if trede == "arbeidsmarktregio" else "Thuis"
         assert ctx.regio_type == _BREDER[trede]
-        assert ctx.terugval == f"te weinig {dashboard._SOORTNAAM[soort][1]} in {trede} {regio_naam} (2 andere)"
+        assert ctx.terugval == f"te weinig {benchmark.SOORTNAAM[soort][1]} in {trede} {regio_naam} (2 andere)"
 
 
 def test_zonder_adres_landelijk_met_die_reden(register):
@@ -186,8 +188,8 @@ def test_zonder_adres_landelijk_met_die_reden(register):
 def test_een_mbo_instelling_heeft_geen_ho_vergelijking(register):
     register(("Roc A", "RA", "mbo", "Utrecht", "Midden-Utrecht"), ("Roc B", "RB", "mbo", "Utrecht", "Midden-Utrecht"))
 
-    assert dashboard._build_regio_context("Roc A", "ho") is None
-    assert dashboard._build_regio_context("Onbekend", "mbo") is None
+    assert benchmark.build_regio_context("Roc A", "ho") is None
+    assert benchmark.build_regio_context("Onbekend", "mbo") is None
 
 
 # ─── Een peer telt vanaf 10% van de eigen omvang (#1008) ─────────────────────
@@ -221,7 +223,7 @@ def test_de_universiteit_utrecht_vergelijkt_niet_met_drie_kleine_universiteiten(
     assert ctx.terugval == (
         f"te weinig universiteiten van vergelijkbare omvang in provincie Utrecht (0 van 3 andere; {_OMVANG_TE_KLEIN})"
     )
-    assert dashboard._benchmark_kop(ctx, 3)["label"] == f"Landelijk, 3 andere universiteiten — {ctx.terugval}"
+    assert benchmark.benchmark_kop(ctx, 3)["label"] == f"Landelijk, 3 andere universiteiten — {ctx.terugval}"
 
 
 @pytest.mark.parametrize(("kleinste", "telt"), [(100, True), (99, False)])
@@ -236,7 +238,7 @@ def test_precies_tien_procent_telt_net_niet_tien_procent_niet(register, kleinste
 
     ctx = _context("Hogeschool A")
 
-    assert dashboard._MIN_PEER_OMVANG == 0.10
+    assert benchmark.MIN_PEER_OMVANG == 0.10
     if telt:
         assert (ctx.regio_type, ctx.peer_codes, ctx.terugval) == ("arbeidsmarktregio", {"HB", "HC", "HD"}, None)
     else:
@@ -285,7 +287,7 @@ def test_een_middelgrote_hogeschool_met_gewone_peers_houdt_haar_vergelijking(reg
 
     assert ctx == zonder_omvang
     assert (ctx.regio_type, ctx.peer_codes) == ("provincie", {"FO", "AV", "HS"})
-    assert dashboard._benchmark_kop(ctx, 3)["label"] == (
+    assert benchmark.benchmark_kop(ctx, 3)["label"] == (
         "Provincie Noord-Brabant, 3 andere hogescholen — te weinig hogescholen in arbeidsmarktregio West-Brabant (0 andere)"
     )
 
@@ -333,20 +335,20 @@ def test_de_omvang_van_een_mbo_instelling_telt_al_haar_codes_in_het_laatste_jaar
         ],
         columns=["JAAR", "INSTELLINGSCODE", "INSTELLINGSNAAM", "BBL", "BOLVT", "BOLDT", "EX"],
     )
-    monkeypatch.setattr(dashboard, "_load_mbo_studenten", lambda: mbo)
+    monkeypatch.setattr(duo_bronnen, "load_mbo_studenten", lambda: mbo)
 
-    assert dashboard._omvang_per_code("mbo") == {"11AA": 3315, "22BB": 3315, "33CC": 110}
+    assert benchmark.omvang_per_code("mbo") == {"11AA": 3315, "22BB": 3315, "33CC": 110}
 
 
 def test_de_omvang_is_leeg_als_de_bron_niet_laadt(monkeypatch):
     def faalt():
         raise OSError("DUO is weg")
 
-    monkeypatch.setattr(dashboard, "_load_ho_ingeschrevenen", faalt)
-    monkeypatch.setattr(dashboard, "_load_mbo_studenten", faalt)
+    monkeypatch.setattr(duo_bronnen, "load_ho_ingeschrevenen", faalt)
+    monkeypatch.setattr(duo_bronnen, "load_mbo_studenten", faalt)
 
-    assert dashboard._omvang_per_code("ho") == {}
-    assert dashboard._omvang_per_code("mbo") == {}
+    assert benchmark.omvang_per_code("ho") == {}
+    assert benchmark.omvang_per_code("mbo") == {}
 
 
 # ─── Mijn instelling op de bevroren DUO-bestanden ────────────────────────────
@@ -395,7 +397,7 @@ def _typen() -> dict[str, str]:
     ],
 )
 def test_vergelijkingsgroep_per_niveau_is_type_zuiver(instelling, soort, label):
-    bm = dashboard.load_dashboard_regio(instelling)["benchmark"]
+    bm = regio_dashboard.load_dashboard_regio(instelling)["benchmark"]
 
     typen = _typen()
     assert typen[instelling] == soort
@@ -412,7 +414,7 @@ def test_de_omvang_komt_uit_de_ingeschrevenen_van_het_laatste_jaar():
     # ho: per INSTELLINGSCODE_ACTUEEL over hbo en wo samen (HvA: 41.891 hbo + 58 wo), per instelling en jaar uit het
     # bestand met de minste -1 (#1238); mbo: per naam over alle codes, dezelfde 15.288 als de reeks van Curio
     # (test_dashboard_mbo_reeksen).
-    ho, mbo = dashboard._omvang_per_code("ho"), dashboard._omvang_per_code("mbo")
+    ho, mbo = benchmark.omvang_per_code("ho"), benchmark.omvang_per_code("mbo")
 
     assert (ho["21PD"], ho["28DN"], ho["14NI"]) == (37099, 41891 + 58, 966)
     assert mbo["21CY"] == mbo["25LX"] == 15288
@@ -425,7 +427,7 @@ def test_kaart_en_benchmark_volgen_de_peers_van_vergelijkbare_omvang():
     ctx = _context("Hogeschool Utrecht")
     assert "14NI" not in ctx.peer_codes
 
-    regio = dashboard.load_dashboard_regio("Hogeschool Utrecht")
+    regio = regio_dashboard.load_dashboard_regio("Hogeschool Utrecht")
     bm = regio["benchmark"]
     peers = set(bm["peers"]["ingeschrevenen"]) | set(bm.get("geen_gegevens", {}).get("ingeschrevenen", []))
     assert peers == {"Hogeschool voor de Kunsten Utrecht", "De Haagse Hogeschool", "Hogeschool van Amsterdam"}
@@ -436,7 +438,7 @@ def test_kaart_en_benchmark_volgen_de_peers_van_vergelijkbare_omvang():
     # Curio: BBO de Schalm (0 ingeschrevenen in 2025) is geen peer meer, ook niet in het rendement.
     curio = _context("Curio", "mbo")
     assert "24ZW" not in curio.peer_codes
-    rendement = dashboard.load_dashboard_rendement("Curio")
+    rendement = rendement_dashboard.load_dashboard_rendement("Curio")
     assert "BBO de Schalm" not in rendement["peers_rendement"] | rendement["peers_weggelaten"]
 
 
@@ -463,7 +465,7 @@ def test_landelijk_rangschikt_binnen_het_eigen_type(instelling, soort):
     in_soort = laatste[laatste[_INST].isin(hogescholen) == (soort == "hbo")]
     totaal = in_soort.groupby(_INST)["AANTAL_INGESCHREVENEN"].sum().sort_values(ascending=False)
 
-    result = dashboard.load_dashboard_nationaal(instelling)
+    result = nationaal.load_dashboard_nationaal(instelling)
 
     assert [i["naam"] for i in result["alle_instellingen"]] == list(totaal.index)
     assert {i["type"] for i in result["alle_instellingen"]} == {soort}
@@ -486,7 +488,7 @@ def test_landelijk_rangschikt_binnen_het_eigen_type(instelling, soort):
 
 @_met_duo
 def test_landelijk_mbo_noemt_zijn_populatie():
-    result = dashboard.load_dashboard_nationaal("Albeda")
+    result = nationaal.load_dashboard_nationaal("Albeda")
 
     assert result["populatie"] == {"soort": "mbo", "n": len(result["alle_instellingen"])}
     assert set(result["positie_populatie"]) == set(result["eigen_positie"])
@@ -507,7 +509,7 @@ def test_marktaandeel_rekent_over_het_totaal_van_het_eigen_type(instelling, soor
     for (onderdeel, jaar), n in in_soort.groupby(["ONDERDEEL", "STUDIEJAAR"])["AANTAL_INGESCHREVENEN"].sum().items():
         verwacht.setdefault(onderdeel, {})[int(jaar)] = int(n)
 
-    result = dashboard.load_dashboard_nationaal(instelling)
+    result = nationaal.load_dashboard_nationaal(instelling)
 
     assert result["sectoren_landelijk"] == verwacht
     # Het eigen aantal zit in de noemer: per sector ligt het aandeel tussen 0 en 1.
@@ -516,16 +518,16 @@ def test_marktaandeel_rekent_over_het_totaal_van_het_eigen_type(instelling, soor
         if reeks.get(laatste):
             assert 0 < reeks[laatste] <= result["sectoren_landelijk"][onderdeel][laatste]
     assert result["landelijk"]["definitie"].startswith(
-        f"de som van de DUO-aantallen ingeschrevenen per instelling over alle {dashboard._SOORTNAAM[soort][1]};"
+        f"de som van de DUO-aantallen ingeschrevenen per instelling over alle {benchmark.SOORTNAAM[soort][1]};"
     )
 
 
 @_met_duo
 def test_marktaandeel_mbo_blijft_over_alle_mbo_instellingen():
     # Het mbo was al type-zuiver: het bestand kent alleen mbo-instellingen, en de noemer blijft het hele bestand.
-    result = dashboard.load_dashboard_nationaal("Albeda")
+    result = nationaal.load_dashboard_nationaal("Albeda")
 
-    mbo = dashboard._load_mbo_studenten()
+    mbo = duo_bronnen.load_mbo_studenten()
     laatste = result["laatste_jaar"]
     for leerweg, kolom in (("BBL", "BBL"), ("BOL voltijd", "BOLVT")):
         assert result["sectoren_landelijk"][leerweg][laatste] == int(mbo[mbo["JAAR"] == laatste][kolom].sum())

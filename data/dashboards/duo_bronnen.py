@@ -87,7 +87,7 @@ def instromende_mbo_afwijkingen() -> list[str]:
 def _soorten_afwijkingen(namen: list[str]) -> list[str]:
     soorten = {i for i, naam in enumerate(namen) if _INSTROMENDE_MBO_SOORT in naam}
     nieuw = [
-        f"bestand {i} ({namen[i]}) staat niet in _INSTROMENDE_MBO_HISTORISCH (data/dashboard.py)"
+        f"bestand {i} ({namen[i]}) staat niet in _INSTROMENDE_MBO_HISTORISCH (data/dashboards/duo_bronnen.py)"
         for i in sorted(soorten - set(_INSTROMENDE_MBO_HISTORISCH))
     ]
     weg = [
@@ -103,13 +103,13 @@ def _hoofdgroep_afwijkingen(namen: list[str]) -> list[str]:
     jaren = {i: int(naam[:4]) for i, naam in enumerate(namen) if _INSTROMENDE_MBO_HOOFDGROEP_SOORT in naam}
     vast = (_INSTROMENDE_MBO_HOOFDGROEP, INSTROMENDE_MBO_HOOFDGROEP_JAAR)
     if not jaren:
-        return ["CKAN heeft geen hoofdgroep-bestand meer (_INSTROMENDE_MBO_HOOFDGROEP, data/dashboard.py)"]
+        return ["CKAN heeft geen hoofdgroep-bestand meer (_INSTROMENDE_MBO_HOOFDGROEP, data/dashboards/duo_bronnen.py)"]
     nieuwste = max(jaren, key=lambda i: (jaren[i], i))
     if (nieuwste, jaren[nieuwste]) == vast:
         return []
     return [
         f"het nieuwste hoofdgroep-bestand bij CKAN is bestand {nieuwste} ({jaren[nieuwste]}), niet bestand {vast[0]} "
-        f"({vast[1]}) uit _INSTROMENDE_MBO_HOOFDGROEP (data/dashboard.py)"
+        f"({vast[1]}) uit _INSTROMENDE_MBO_HOOFDGROEP (data/dashboards/duo_bronnen.py)"
     ]
 
 

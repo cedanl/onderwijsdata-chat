@@ -6,7 +6,7 @@ Eerder gingen STUDIEJAAR, DIPLOMAJAAR en het mbo-JAAR als kaal jaartal naar de f
 
 import pytest
 
-import data.dashboard as dashboard
+from data.dashboards import arbeidsmarktmatch, nationaal, regio, rendement
 from tools import periode
 
 pytestmark = pytest.mark.usefixtures("duo_fixtures", "arbeidsmarkt_fixtures")
@@ -34,12 +34,12 @@ def test_een_onbekende_jaarkolom_krijgt_geen_soort():
 @pytest.mark.parametrize(
     ("lader", "instelling"),
     [
-        (dashboard.load_dashboard_regio, _HU),
-        (dashboard.load_dashboard_regio, _MONDRIAAN),
-        (dashboard.load_dashboard_rendement, _HU),
-        (dashboard.load_dashboard_rendement, _MONDRIAAN),
-        (dashboard.load_dashboard_nationaal, _HU),
-        (dashboard.load_dashboard_arbeidsmarktmatch, _HU),
+        (regio.load_dashboard_regio, _HU),
+        (regio.load_dashboard_regio, _MONDRIAAN),
+        (rendement.load_dashboard_rendement, _HU),
+        (rendement.load_dashboard_rendement, _MONDRIAAN),
+        (nationaal.load_dashboard_nationaal, _HU),
+        (arbeidsmarktmatch.load_dashboard_arbeidsmarktmatch, _HU),
     ],
 )
 def test_elk_dashboard_zegt_welk_soort_jaar_zijn_reeksen_hebben(lader, instelling):
@@ -55,7 +55,7 @@ def test_elk_dashboard_zegt_welk_soort_jaar_zijn_reeksen_hebben(lader, instellin
 
 
 def test_een_onbekende_instelling_krijgt_geen_perioden():
-    result = dashboard.load_dashboard_regio("Hogeschool Nergenshuizen")
+    result = regio.load_dashboard_regio("Hogeschool Nergenshuizen")
 
     assert result["gevonden"] is False
     assert "perioden" not in result
