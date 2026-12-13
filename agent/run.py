@@ -4,7 +4,7 @@ import logging
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from functools import partial
-from typing import Any, TypeVar, cast
+from typing import Any, TypedDict, TypeVar, Unpack, cast
 
 import plotly.io as pio
 
@@ -751,20 +751,27 @@ class Controleverslag:
         return overzicht(self.per_controle, antwoord, citaties, self.ingetrokken, self.gecorrigeerd)
 
 
+class Slotvelden(TypedDict, total=False):
+    """De optionele velden van `_slotbericht` (parameterobject). `soort` is de soort antwoord die de beurt koos; zonder
+    soort geldt die van de tekst (`Antwoordsoort.van`)."""
+
+    bronlinks: dict[str, str] | None
+    manifest: dict | None
+    vervolgvragen: list[str] | None
+    code: str
+    controleverslag: Controleverslag | None
+    hoofdgetal: dict | None
+    modelstappen: list[tuple[str, str]] | None
+    soort: Antwoordsoort
+
+
 def _slotbericht(
     text_content: str,
     result: LoopResult,
     herzien: list[str],
     truncated: bool,
     bronnen: list[str],
-    bronlinks: dict[str, str] | None = None,
-    manifest: dict | None = None,
-    vervolgvragen: list[str] | None = None,
-    code: str = "",
-    controleverslag: Controleverslag | None = None,
-    hoofdgetal: dict | None = None,
-    modelstappen: list[tuple[str, str]] | None = None,
-    soort: Antwoordsoort | None = None,
+    **velden: Unpack[Slotvelden],
 ) -> dict:
     """Het message_end-event van een gewoon antwoord, met alleen de velden die er zijn.
 
@@ -773,26 +780,21 @@ def _slotbericht(
     `code` (het codeblok bij een codeverzoek) komt onder de tekst, na de citaties: die gaan alleen over de tekst.
     `controles` (wat de antwoordcontrole deed, #1260) alleen onder een data-antwoord: met bronnen, geen vast antwoord.
     `actualiteit` (#1266) net zo: "Let op: voorlopig cijfer" en een verwachte editie die de bron zelf noemt.
-    `vaste_maat` (#1242) alleen als elke datastap een get_maat was, uit de stappen en het recept; nooit onder een tekst
-    uit code (#565) of een ingehouden antwoord: die rusten niet op de maat. Het leest `modelstappen` als die er zijn:
-    de stappen van het model, zonder de stappen van code onder het antwoord (#1271). Een andere definitie of de DUO-kant
-    van een bronpaar verandert de route van het hoofdgetal niet; `result.steps` draagt ze wel, voor de citaties.
-    `soort` is de soort antwoord die de beurt koos; zonder soort geldt die van de tekst (`Antwoordsoort.van`)."""
-    soort = soort or Antwoordsoort.van(text_content)
-    vast_zonder_bronnen = soort.zonder_bronnen
+    De velden na `partial` staan in `_onder_het_antwoord`."""
+    soort = velden.get("soort") or Antwoordsoort.van(text_content)
+    met_data = bool(bronnen) and not soort.zonder_bronnen
     cites = _veilige_citaties(text_content, result.steps)
-    controles = (
-        controleverslag.overzicht(result.text, cites)
-        if controleverslag is not None and bronnen and not vast_zonder_bronnen
-        else None
-    )
-    actualiteit = _veilige_actualiteit(result.steps) if bronnen and not vast_zonder_bronnen else []
+    verslag = velden.get("controleverslag")
+    controles = verslag.overzicht(result.text, cites) if verslag is not None and met_data else None
+    actualiteit = _veilige_actualiteit(result.steps) if met_data else []
+    bronlinks = velden.get("bronlinks")
+    manifest = velden.get("manifest")
     return {
         "type": "message_end",
-        "content": met_code(text_content, code),
+        "content": met_code(text_content, velden.get("code", "")),
         "actions": [],
-        "bronnen": [] if vast_zonder_bronnen else bronnen,
-        **({"bronlinks": bronlinks} if bronlinks and not vast_zonder_bronnen else {}),
+        "bronnen": [] if soort.zonder_bronnen else bronnen,
+        **({"bronlinks": bronlinks} if bronlinks and not soort.zonder_bronnen else {}),
         **({"manifest": manifest} if manifest else {}),
         **({"citaties": cites} if cites else {}),
         **({"controles": controles} if controles is not None else {}),
@@ -800,16 +802,31 @@ def _slotbericht(
         **({"tussentekst": herzien} if herzien else {}),
         **({"truncated": True} if truncated else {}),
         **({"partial": True} if result.wrapped_up else {}),
+        **_onder_het_antwoord(soort, result, velden),
+    }
+
+
+def _onder_het_antwoord(soort: Antwoordsoort, result: LoopResult, velden: Slotvelden) -> dict:
+    """De laatste velden van message_end: de controlemeldingen, de vervolgvragen, het hoofdgetal, de vaste maat en `vast`.
+
+    `vaste_maat` (#1242) alleen als elke datastap een get_maat was, uit de stappen en het recept; nooit onder een tekst
+    uit code (#565) of een ingehouden antwoord: die rusten niet op de maat. Het leest `modelstappen` als die er zijn:
+    de stappen van het model, zonder de stappen van code onder het antwoord (#1271). Een andere definitie of de DUO-kant
+    van een bronpaar verandert de route van het hoofdgetal niet; `result.steps` draagt ze wel, voor de citaties."""
+    vervolg = velden.get("vervolgvragen")
+    hoofdgetal = velden.get("hoofdgetal")
+    stappen = velden.get("modelstappen")
+    return {
         # Een vast antwoord rust niet op de modeltekst: de meldingen over die tekst horen er niet onder.
         **({"controle": meldingen(result.problems)} if result.problems and not soort.vast_antwoord else {}),
-        **({"vervolgvragen": vervolgvragen} if vervolgvragen else {}),
+        **({"vervolgvragen": vervolg} if vervolg else {}),
         # Precies één hoofdgetal uit een vaste maat of een enkele selectie: de knop "Wijkt af van je eigen cijfer?"
         # (#1258). Nooit onder een vast of ingehouden antwoord.
-        **({"hoofdgetal": hoofdgetal} if hoofdgetal and not vast_zonder_bronnen else {}),
+        **({"hoofdgetal": hoofdgetal} if hoofdgetal and not soort.zonder_bronnen else {}),
         **(
             {"vaste_maat": maat}
             if not (soort.zonder_bronnen or soort.uit_code)
-            and (maat := _veilige_vaste_maat(result.steps if modelstappen is None else modelstappen))
+            and (maat := _veilige_vaste_maat(result.steps if stappen is None else stappen))
             else {}
         ),
         **_vast(soort),
@@ -1129,7 +1146,7 @@ async def run(
             herzien,
             truncated,
             bronnen,
-            bronlinks,
+            bronlinks=bronlinks,
             manifest=mani,
             vervolgvragen=gekozen,
             code=code,
