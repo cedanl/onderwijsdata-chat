@@ -143,6 +143,84 @@ def _onzekerheid(df: pd.DataFrame, van_skdb: pd.Series, nse: dict[str, str]) -> 
     return [bool(studiekeuze.is_onzeker(r)) if s else None for r, s in zip(rijen, van_skdb, strict=True)]
 
 
+@dataclass(frozen=True)
+class _Signalen:
+    """Per rij van de koppeling: de kleine-n-vlag (`_onzekerheid`), of er een NSE-cijfer (oordeel of thema) is, en of
+    de rij onzeker is. `met_score` is None als de SKDB-kant geen NSE-cijfer heeft. Telt ook als de SKDB-tabel een eigen
+    kolom onzeker heeft."""
+
+    vlag: list[bool | None]
+    met_score: pd.Series | None
+    onzeker: pd.Series
+
+    @classmethod
+    def van(cls, df: pd.DataFrame, skdb: _Kant, naam: dict[str, str]) -> "_Signalen":
+        """`naam` zegt per kolom van de SKDB hoe ze in de koppeling heet."""
+        van_skdb = df[KOPPELSTATUS].isin((BEIDE, skdb.alleen))
+        nse = {k: naam[k] for k in ("nse_respondenten", *studiekeuze.NSE_CIJFERS) if k in naam}
+        vlag = _onzekerheid(df, van_skdb, nse)
+        cijfers = [nse[k] for k in studiekeuze.NSE_CIJFERS if k in nse]
+        met_score = df[cijfers].notna().any(axis=1) if cijfers else None
+        return cls(vlag, met_score, pd.Series([v is True for v in vlag], index=df.index))
+
+    def per_graad(self, df: pd.DataFrame, graad: str, masker: pd.Series) -> dict[str, dict[str, int]]:
+        """`_per_graad` van de rijen in `masker`."""
+        return _per_graad(df.loc[masker, graad], _deel(self.met_score, masker), self.onzeker[masker])
+
+
+def _met_vlag(df: pd.DataFrame, vlag: list[bool | None], statussen: tuple[str, ...]) -> tuple[pd.DataFrame, dict]:
+    """De koppeling met de kolom `onzeker` na `koppelstatus` (en een `koppelreden`), en de toelichting per status die
+    voorkomt."""
+    na = [k for k in (KOPPELSTATUS, opvolger.KOPPELREDEN) if k in df.columns][-1]
+    df = df.copy()
+    df.insert(list(df.columns).index(na) + 1, ONZEKER, vlag)
+    zin = (
+        f"Een rij met {ONZEKER}: true heeft minder dan {studiekeuze.MIN_RESPONDENTEN} NSE-respondenten of geen "
+        "bekend aantal: noem het NSE-oordeel en de thema's van die rij onzeker. De code zette de vlag; neem haar "
+        "over en tel de respondenten niet zelf."
+    )
+    return df, {s: zin for s in statussen if (df[KOPPELSTATUS] == s).any()}
+
+
+def _per_graad_delen(df: pd.DataFrame, skdb: _Kant, graad: str, signalen: _Signalen) -> tuple[dict, dict]:
+    """De rijen `alleen SKDB` (PER_GRAAD) en `beide` (GEKOPPELD_PER_GRAAD) per graad, elk met de toelichting van hun
+    status; een status zonder rijen geeft niets."""
+    extra: dict = {}
+    toelichting: dict[str, str] = {}
+    met_nse = signalen.met_score is not None
+    if (alleen := df[KOPPELSTATUS] == skdb.alleen).any():
+        extra[PER_GRAAD] = signalen.per_graad(df, graad, alleen)
+        velden = ", met per graad rijen, met_score (een NSE-cijfer) en onzeker" if met_nse else ""
+        toelichting[skdb.alleen] = (
+            f"{PER_GRAAD} telt deze rijen per graad (bachelor, master, associate degree; zonder graad: {GEEN_GRAAD})"
+            f"{velden}, in code: noem die aantallen zoals ze er staan en tel de rijen niet zelf."
+        )
+    if (beide := df[KOPPELSTATUS] == BEIDE).any():
+        extra[GEKOPPELD_PER_GRAAD] = signalen.per_graad(df, graad, beide)
+        toelichting[BEIDE] = _alle(met_nse)
+    return extra, toelichting
+
+
+def _alleen_duo_deel(df: pd.DataFrame, duo: _Kant, sleutels: list[str], maximum: int) -> tuple[dict, dict]:
+    """De rijen `alleen DUO` (ALLEEN_DUO) met hun toelichting; zonder zulke rijen niets."""
+    if not (df[KOPPELSTATUS] == duo.alleen).any():
+        return {}, {}
+    zin = f"{ALLEEN_DUO} noemt deze rijen met hun reden en hun aantal, in code: neem ze over en tel niet zelf."
+    return {ALLEEN_DUO: _alleen_duo(df, duo.alleen, sleutels, maximum)}, {duo.alleen: zin}
+
+
+def _samen(delen: list[tuple[dict, dict]]) -> dict:
+    """De velden van de delen naast elkaar en hun toelichting per status aan elkaar geregen, in de volgorde van de
+    delen; een lege toelichting komt er niet in."""
+    extra: dict = {}
+    toelichting: dict[str, str] = {}
+    for velden, zinnen in delen:
+        extra |= velden
+        for status, zin in zinnen.items():
+            toelichting[status] = f"{toelichting.get(status, '')} {zin}".strip()
+    return {**extra, "toelichting": toelichting} if toelichting else extra
+
+
 def _skdb_signalen(
     links: _Kant, rechts: _Kant, sleutels: list[str], uitkomst: _Uitkomst, max_alleen_duo: int
 ) -> tuple[_Uitkomst, dict]:
@@ -165,45 +243,16 @@ def _skdb_signalen(
     skdb, duo = paar
     hernoemd = _hernoeming(skdb, _bezet(sleutels, duo))
     naam = {k: hernoemd.get(k, k) for k in skdb.df.columns}
-    df, extra, toelichting = uitkomst.df, {}, {}
-    statussen = (BEIDE, skdb.alleen)
-    van_skdb = df[KOPPELSTATUS].isin(statussen)
-    nse = {k: naam[k] for k in ("nse_respondenten", *studiekeuze.NSE_CIJFERS) if k in naam}
-    vlag = _onzekerheid(df, van_skdb, nse)
-    # Per rij: een NSE-cijfer (oordeel of thema) en de vlag; telt ook als de SKDB-tabel een eigen kolom onzeker heeft.
-    cijfers = [nse[k] for k in studiekeuze.NSE_CIJFERS if k in nse]
-    met_score = df[cijfers].notna().any(axis=1) if cijfers else None
-    onzeker = pd.Series([v is True for v in vlag], index=df.index)
+    df = uitkomst.df
+    signalen = _Signalen.van(df, skdb, naam)
+    delen: list[tuple[dict, dict]] = []
     if _met_onzeker(links, rechts, sleutels):
-        na = [k for k in (KOPPELSTATUS, opvolger.KOPPELREDEN) if k in df.columns][-1]
-        df = df.copy()
-        df.insert(list(df.columns).index(na) + 1, ONZEKER, vlag)
-        zin = (
-            f"Een rij met {ONZEKER}: true heeft minder dan {studiekeuze.MIN_RESPONDENTEN} NSE-respondenten of geen "
-            "bekend aantal: noem het NSE-oordeel en de thema's van die rij onzeker. De code zette de vlag; neem haar "
-            "over en tel de respondenten niet zelf."
-        )
-        toelichting = {s: zin for s in statussen if (df[KOPPELSTATUS] == s).any()}
-    alleen = df[KOPPELSTATUS] == skdb.alleen
-    if "graad" in naam and alleen.any():
-        extra[PER_GRAAD] = _per_graad(df.loc[alleen, naam["graad"]], _deel(met_score, alleen), onzeker[alleen])
-        velden = ", met per graad rijen, met_score (een NSE-cijfer) en onzeker" if cijfers else ""
-        zin = (
-            f"{PER_GRAAD} telt deze rijen per graad (bachelor, master, associate degree; zonder graad: {GEEN_GRAAD})"
-            f"{velden}, in code: noem die aantallen zoals ze er staan en tel de rijen niet zelf."
-        )
-        toelichting[skdb.alleen] = f"{toelichting.get(skdb.alleen, '')} {zin}".strip()
-    beide = df[KOPPELSTATUS] == BEIDE
-    if "graad" in naam and beide.any():
-        extra[GEKOPPELD_PER_GRAAD] = _per_graad(df.loc[beide, naam["graad"]], _deel(met_score, beide), onzeker[beide])
-        toelichting[BEIDE] = f"{toelichting.get(BEIDE, '')} {_alle(bool(cijfers))}".strip()
-    if (df[KOPPELSTATUS] == duo.alleen).any():
-        extra[ALLEEN_DUO] = _alleen_duo(df, duo.alleen, sleutels, max_alleen_duo)
-        zin = f"{ALLEEN_DUO} noemt deze rijen met hun reden en hun aantal, in code: neem ze over en tel niet zelf."
-        toelichting[duo.alleen] = zin
-    if toelichting:
-        extra["toelichting"] = toelichting
-    return replace(uitkomst, df=df), extra
+        df, toelichting = _met_vlag(df, signalen.vlag, (BEIDE, skdb.alleen))
+        delen.append(({}, toelichting))
+    if "graad" in naam:
+        delen.append(_per_graad_delen(df, skdb, naam["graad"], signalen))
+    delen.append(_alleen_duo_deel(df, duo, sleutels, max_alleen_duo))
+    return replace(uitkomst, df=df), _samen(delen)
 
 
 def _deel(reeks: pd.Series | None, masker: pd.Series) -> pd.Series | None:
