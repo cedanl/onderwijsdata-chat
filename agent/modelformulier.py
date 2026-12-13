@@ -224,14 +224,16 @@ def vastgelegd(vraag: str, settings: dict | None, vorige: Gespreksafbakening | N
     jaar noemt. In een gesprek ook wat het vorige antwoord met data vastlegde (`vorige`, #1353): zijn onderwijs, zijn
     instelling en zijn schooljaren of gekozen periode. Het register laadt over het netwerk: roep dit niet op de event
     loop aan."""
-    settings = settings or {}
+    lezing = bepaald.lees(Context(vraag, settings or {}, vorige))
     uit: set[str] = set()
-    for tekst in [vraag, *([vorige.tekst] if vorige else [])]:
-        if bepaald.sector(Context(tekst, settings)) is not None:
+    for gelezen in (lezing, lezing.vorige):
+        if gelezen is None:
+            continue
+        if gelezen.sector is not None:
             uit.add("sector")
-        if instelling.genoemde_namen(tekst) or str(settings.get("instelling") or "").strip():
+        if gelezen.instelling:
             uit.add("instelling")
-        if _PERIODE_IN_VRAAG.search(tekst):
+        if _PERIODE_IN_VRAAG.search(gelezen.ctx.vraag):
             uit.add("periode")
     if vorige and vorige.instellingen:
         uit.add("instelling")
