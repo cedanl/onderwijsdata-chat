@@ -22,6 +22,10 @@ Gebruik:
     # Financiële kengetallen en rijksbijdragen per bestuur (verantwoording uit XBRL, geen CKAN; #935)
     from onderwijsbronnen.duo import financien
     financien.overzicht(financien.laad(), "40597")
+
+    # Indicatoren van de kwaliteitsafspraken mbo 2024-2027 per instelling (één xlsx per levering, geen CKAN)
+    from onderwijsbronnen.duo import kwaliteitsafspraken
+    kwaliteitsafspraken.laad().van("25LH")
 """
 from __future__ import annotations
 import hashlib
@@ -32,7 +36,7 @@ from functools import lru_cache
 import httpx
 
 from .._kern import broncontract, sleutels, verrijking
-from . import financien
+from . import financien, kwaliteitsafspraken
 from .notes import details_from_pkg, zoekkaart_tijd
 
 # Algemene definities: alleen wat in elke dataset met deze kolom klopt. Controle tegen de
@@ -218,7 +222,8 @@ _DATA = "onderwijsbronnen.duo.data"
 def catalogusrecords(live: bool = False) -> list[dict]:
     """De DUO-datasets als catalogusrecords: de gepinde snapshot met verrijking, of met `live` van CKAN.
 
-    Beide met het record van de financiële verantwoording uit XBRL (`financien`, #935): die staat niet in CKAN.
+    Beide met de records van de financiële verantwoording uit XBRL (`financien`, #935) en de kwaliteitsafspraken mbo
+    (`kwaliteitsafspraken`): die staan niet in CKAN.
     """
     if live:
         return [_met_sleutels(r) for r in catalog()] + _buiten_ckan()
@@ -230,10 +235,19 @@ def catalogusrecords(live: bool = False) -> list[dict]:
     return [_met_sleutels(r) for r in records] + _buiten_ckan()
 
 
+# De DUO-bronnen met een eigen lader buiten CKAN, met hun vaste sleutelkolom: `financien` per bestuur (#935, zie
+# financien._SLEUTELKOLOMMEN) en `kwaliteitsafspraken` per instelling (de BRIN in de kolom instellingscode).
+_BUITEN_CKAN = (
+    ("duo_financien.json", [{"kolom": "Bevoegd Gezag", "sleutel": "bestuur"}]),
+    ("duo_kwaliteitsafspraken.json", [{"kolom": "instellingscode", "sleutel": "brin"}]),
+)
+
+
 def _buiten_ckan() -> list[dict]:
-    """De DUO-bronnen met een eigen lader buiten CKAN: nu alleen `financien`, per bestuur (#935)."""
-    vast = [{"kolom": "Bevoegd Gezag", "sleutel": "bestuur"}]  # financien._SLEUTELKOLOMMEN
-    return [sleutels.in_record(r, vast, "") for r in verrijking.lees_json(_DATA, "duo_financien.json")]
+    """De DUO-bronnen met een eigen lader buiten CKAN (`_BUITEN_CKAN`), in die volgorde."""
+    return [
+        sleutels.in_record(r, vast, "") for bestand, vast in _BUITEN_CKAN for r in verrijking.lees_json(_DATA, bestand)
+    ]
 
 
 def _kolomnamen(record: dict) -> list[str]:

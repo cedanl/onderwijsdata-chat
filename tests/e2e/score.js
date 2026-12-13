@@ -39,7 +39,7 @@ export const DATATOOLS = Object.freeze([
   'get_maat', 'get_duo_data', 'get_cbs_data', 'get_rio_data', 'get_rio_instelling', 'query_data', 'run_analysis',
   'compute_kpi', 'koppel_data', 'get_uwv_vacatures', 'get_vacatures', 'get_ontstane_vacatures', 'get_roa_benchmark',
   'get_inspectieoordeel', 'get_inspectieoordeel_vo', 'get_mbo_indicatoren', 'get_rendement_mbo', 'get_accreditatie',
-  'get_collegegeld', 'get_wo_personeel', 'get_bestuursfinancien', 'get_studiekeuze',
+  'get_collegegeld', 'get_wo_personeel', 'get_bestuursfinancien', 'get_studiekeuze', 'get_kwaliteitsafspraken_mbo',
 ])
 
 export function scoreResult(r, ev) {

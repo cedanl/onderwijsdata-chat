@@ -736,6 +736,46 @@ Diploma's na 3 jaar per eerstejaars van een mbo-instelling, zoals op het dashboa
 
 ---
 
+## get_kwaliteitsafspraken_mbo
+
+De indicatoren van de kwaliteitsafspraken mbo 2024-2027 van één mbo-instelling, uit het bestand van DUO
+(`tools/kwaliteitsafspraken.py`, de bron in `onderwijsbronnen.duo.kwaliteitsafspraken`).
+- **Route:** de code zoekt de instelling in het register en haar instellingscode (BRIN) in de nieuwste levering. Die
+  vindt ze via de indexpagina en de leveringspagina van DUO; het bestand staat een dag in de cache en wordt daarna met
+  If-Modified-Since opnieuw gevraagd. Zes tabbladen, elk met een eigen parser; de JOB-monitor niet.
+- **Resultaat:** per indicator (`vsv`, `hbo_studiesucces`, `werk_verwant`, `arbeidsmarktrendement`,
+  `startersresultaat`, `practoraten`) de definitie met `teller`, `noemer`, `cohort` en `peiljaar`, de `herkomst`, de
+  `maten` met hun eenheid, de titel van het tabblad, de voorlopige jaren (`voorlopig`) en de `rijen`. Elke rij heeft
+  `soort` (`instelling`, `deeltotaal` of `detail`), `indeling` (leerweg, niveau, hoofdgroep, opleiding) en per maat de
+  waarde per jaar.
+  - Een percentage staat in procenten op één decimaal; een aantal als geheel getal.
+  - Een cel zonder getal is een markering (`<5`, `verborgen`, `.`, `NA`, `leeg`, `op 0 gezet`), met haar reden in
+    `markeringen`; de regel staat in `onderdrukking`.
+  - `verschil_procentpunt` is het verschil tussen de laatste twee jaren van een percentage, uit code; het ontbreekt
+    zodra een van beide jaren een markering is.
+  - De vsv heeft een `kanttekening`: de definitie van DUO wijkt af van het vsv-cijfer van CBS (85368NED), van de
+    vsv-tabellen van CBS en van `get_mbo_indicatoren`.
+  - Zonder `indicator` staat per indicator alleen de totaalrij van de instelling; met `indicator` ook de uitsplitsing,
+    hooguit 25 rijen (opleidingsrijen vallen eerst weg, `weggelaten_rijen`). Een te lang resultaat verliest rijen van
+    achteren, nooit de noot of de bron.
+  - Een `noot` zegt dat het model bron, levering, peildatum en definitie noemt, niets zelf rekent, een markering nooit
+    0 noemt en bij onderdrukte cellen zegt dat ze onderdrukt zijn.
+- **Geen cijfers:** een hbo- of wo-instelling, een onbekende instelling en een onbekende indicator krijgen een
+  weigering (`bron_weigert`); een mbo-instelling die niet in de levering staat een melding. Wijkt het bestand af van
+  de bekende opbouw, dan volgt een foutmelding (`bron_fout`) met het tabblad, de rij en de kolom; ligt DUO eruit, dan
+  `bron_onbereikbaar`. Zonder bevestigde licentie (`tools/beschikbaarheid.py`) alleen een melding op playground en
+  productie.
+- **Bronregel:** de app zet "DUO · Kwaliteitsafspraken mbo 2024-2027, editie levering …, peildatum …, versie van …"
+  onder het antwoord, met een link naar het bestand. Elk getal uit de tool krijgt een citatie.
+
+| Parameter | Type | Beschrijving |
+|-----------|------|-------------|
+| `instelling` | string | Officiële naam, alias of instellingscode van de mbo-instelling, bijv. `"ROC Midden Nederland"` |
+| `indicator` | string, optioneel | `vsv`, `hbo_studiesucces`, `werk_verwant`, `arbeidsmarktrendement`, `startersresultaat` of `practoraten`: die indicator met haar uitsplitsing |
+| `opleiding` | string, optioneel | Met `indicator`: alleen de rijen van deze opleiding, hoofdgroep of dit domein (naam of code, een deel mag) |
+
+---
+
 ## get_bestuursfinancien
 
 De financiële positie van het bestuur (bevoegd gezag) van een mbo-, hbo- of wo-instelling, uit DUO's financiële

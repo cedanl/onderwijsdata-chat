@@ -124,6 +124,15 @@ vraag een fout in de rapportchecklist opgelost: het rapport toonde het formulier
 
 <!-- /betrouwbaarheid:releases -->
 
+## Bronnen buiten de evaluatie
+
+Deze bronnen zitten (nog) niet in de vaste vragenset; de score hierboven zegt niets over hun antwoorden. Wat er wel
+bewaakt wordt en wat bekend is:
+
+| Bron | Laatste controle | Bekende beperking |
+|---|---|---|
+| DUO, Kwaliteitsafspraken mbo 2024-2027 (`get_kwaliteitsafspraken_mbo`) | 13-12-2026: levering 2026 (peildatum 01-10-2025, gepubliceerd 04-06-2026) nagelopen tegen de parsers; daarna dagelijks de bron-ping `duo-kwaliteitsafspraken` | Onderdrukte cellen (`<5`, `verborgen`, een percentage op 0 in het arbeidsmarktrendement) hebben geen getal. De vsv-definitie van DUO wijkt af van die van CBS. De JOB-monitor wordt niet gelezen. |
+
 ## Zo komt een rij hier
 
 Na de `eval:bronwaarheid`-run van een release ([Promoten](promoten.md), stap 0):

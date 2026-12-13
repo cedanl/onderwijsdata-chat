@@ -13,6 +13,7 @@ from .inspectie import get_inspectieoordeel
 from .inspectie_vo import get_inspectieoordeel_vo
 from .koppel import koppel_data
 from .kpi import compute_kpi
+from .kwaliteitsafspraken import get_kwaliteitsafspraken_mbo
 from .maten import get_maat
 from .mbo_indicatoren import get_mbo_indicatoren
 from .outcome import outcome  # noqa: F401
@@ -39,6 +40,7 @@ from .schemas import (
     TOOL_GET_DUO_DATA,
     TOOL_GET_INSPECTIEOORDEEL,
     TOOL_GET_INSPECTIEOORDEEL_VO,
+    TOOL_GET_KWALITEITSAFSPRAKEN_MBO,
     TOOL_GET_MAAT,
     TOOL_GET_MBO_INDICATOREN,
     TOOL_GET_ONTSTANE_VACATURES,
@@ -91,6 +93,7 @@ LABELS = {
     TOOL_GET_INSPECTIEOORDEEL_VO: "Inspectie-oordelen vo-scholen opgehaald (vo-context)",
     TOOL_GET_MBO_INDICATOREN: "Mbo-indicatoren opgehaald",
     TOOL_GET_RENDEMENT_MBO: "Diploma's na 3 jaar per eerstejaars opgehaald",
+    TOOL_GET_KWALITEITSAFSPRAKEN_MBO: "Kwaliteitsafspraken mbo opgehaald",
     TOOL_GET_ACCREDITATIE: "Accreditatie opgezocht",
     TOOL_GET_COLLEGEGELD: "Collegegeld opgezocht",
     TOOL_GET_WO_PERSONEEL: "Personeel universiteiten opgehaald",
@@ -125,6 +128,7 @@ _HANDLERS = {
     TOOL_GET_INSPECTIEOORDEEL_VO: get_inspectieoordeel_vo,
     TOOL_GET_MBO_INDICATOREN: get_mbo_indicatoren,
     TOOL_GET_RENDEMENT_MBO: get_rendement_mbo,
+    TOOL_GET_KWALITEITSAFSPRAKEN_MBO: get_kwaliteitsafspraken_mbo,
     TOOL_GET_ACCREDITATIE: get_accreditatie,
     TOOL_GET_COLLEGEGELD: get_collegegeld,
     TOOL_GET_BESTUURSFINANCIEN: get_bestuursfinancien,

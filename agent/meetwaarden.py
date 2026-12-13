@@ -17,7 +17,16 @@ from decimal import ROUND_HALF_EVEN, ROUND_HALF_UP, Decimal
 from onderwijsbronnen.duo.financien import KENGETALLEN
 
 from data import vacatures_ontstaan
-from tools import TOOL_RUN_ANALYSIS, cbs_meta, collegegeld, financien, mbo_indicatoren, studiekeuze, wo_personeel
+from tools import (
+    TOOL_RUN_ANALYSIS,
+    cbs_meta,
+    collegegeld,
+    financien,
+    kwaliteitsafspraken,
+    mbo_indicatoren,
+    studiekeuze,
+    wo_personeel,
+)
 from tools.analysis import SCRIPTCONSTANTEN
 from tools.arbeidsmarkt import ROA_ID, ROA_ONDERDELEN, ROA_SCHOOLVERLATERS_OUD, UWV_ID, roa_blokken, roa_onderdeelnaam
 from tools.kolomlabel import kolomlabel
@@ -414,6 +423,37 @@ def _uit_mbo_indicatoren(parsed: dict) -> Iterator[Meetwaarde]:
                 yield from _afgerond(jaar.get(veld), maat, selectie, None, eenheid, regel)
 
 
+def _uit_kwaliteitsafspraken(parsed: dict) -> Iterator[Meetwaarde]:
+    """get_kwaliteitsafspraken_mbo: per indicator, rij, maat en periode het getal, met de instelling, de periode en de
+    indeling van de rij als selectie; een percentage in "%". Een markering ("<5", "verborgen") is geen getal en heeft
+    geen meetwaarde; `verschil_procentpunt` heeft de cel "Verschil"."""
+    naam = _blok(parsed, "instelling").get("naam")
+    bron = _blok(parsed, "bron")
+    regel = f"{bron.get('naam')}, {bron.get('editie')}"
+    for blok in _blok(parsed, "indicatoren").values():
+        if not isinstance(blok, dict):
+            continue
+        maten = blok.get("maten") if isinstance(blok.get("maten"), dict) else {}
+        for rij in blok.get("rijen") or ():
+            if not isinstance(rij, dict):
+                continue
+            indeling = rij.get("indeling") if isinstance(rij.get("indeling"), dict) else {}
+            delen = (f"Instelling: {naam}", *(f"{k}: {v}" for k, v in indeling.items()))
+            for maat, omschrijving in maten.items():
+                per_periode = rij.get(maat)
+                if not isinstance(per_periode, dict):
+                    continue
+                eenheid = "%" if maat.endswith("_procent") else None
+                for periode, waarde in per_periode.items():
+                    selectie = (*delen, f"Jaar: {periode}")
+                    yield from _afgerond(waarde, f"{blok.get('naam')}: {omschrijving}", selectie, None, eenheid, regel)
+            if isinstance(verschil := rij.get("verschil_procentpunt"), dict):
+                selectie = (*delen, f"Jaar: {verschil.get('naar')}", "Verschil")
+                yield from _afgerond(
+                    verschil.get("waarde"), str(blok.get("naam")), selectie, None, "procentpunt", regel
+                )
+
+
 def _uit_ontstane_vacatures(parsed: dict) -> Iterator[Meetwaarde]:
     """get_ontstane_vacatures (#1227): per beroep en jaar het aantal ontstane vacatures, met beroep en jaar als
     selectie. De rij is die in de tabel achter data_key: per beroep elk jaar, in de volgorde van het resultaat. Een
@@ -432,7 +472,7 @@ def _uit_ontstane_vacatures(parsed: dict) -> Iterator[Meetwaarde]:
 
 
 # Per dataset de vertaler van een tool met een eigen resultaatvorm: arbeidsmarkt (CH-39), financien en WOPI (#956), de
-# Studiekeuzedatabase (#957), het wettelijk collegegeld (#970), de mbo-indicatoren (#982).
+# Studiekeuzedatabase (#957), het wettelijk collegegeld (#970), de mbo-indicatoren (#982), de kwaliteitsafspraken mbo.
 _EIGEN_VORM = {
     UWV_ID: _uit_uwv,
     ROA_ID: _uit_roa,
@@ -441,6 +481,7 @@ _EIGEN_VORM = {
     studiekeuze.DATASET: _uit_skdb,
     collegegeld.DATASET: _uit_collegegeld,
     mbo_indicatoren.DATASET: _uit_mbo_indicatoren,
+    kwaliteitsafspraken.DATASET: _uit_kwaliteitsafspraken,
     vacatures_ontstaan.DATASET: _uit_ontstane_vacatures,
 }
 

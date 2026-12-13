@@ -1,10 +1,11 @@
 """Geeft een bron met een eigen tool in deze omgeving antwoord? Eén plek voor die vraag (#956).
 
-Twee bronnen hangen van de omgeving af:
+Deze bronnen hangen van de omgeving af:
 
 - de financiële verantwoording van DUO per bestuur (#935): overal, want op de open onderwijsdata van DUO rust een
   CC0-verklaring (zie `LICENTIE_BEVESTIGD`); zet die terug op False en `get_bestuursfinancien` geeft op playground en
   productie weer alleen een melding;
+- de kwaliteitsafspraken mbo 2024-2027 van DUO: dezelfde CC0-verklaring en dezelfde regel (`get_kwaliteitsafspraken_mbo`);
 - WOPI van UNL (#936): alleen met de vlag `ENABLE_WO_PERSONEEL` (core/config.py), aan op test en playground (sinds 6 december 2026,
   op besluit van de gebruiker; UNL heeft hergebruik niet schriftelijk bevestigd), uit op production;
 - de Studiekeuzedatabase van LCSK (#957): alleen waar de sleutel `STUDIEKEUZEDATABASE_API_KEY` staat (test en
@@ -40,6 +41,12 @@ def financien() -> bool:
     return LICENTIE_BEVESTIGD or Config.APP_ENV in _OMGEVINGEN_ZONDER_LICENTIE
 
 
+def kwaliteitsafspraken() -> bool:
+    """Mag get_kwaliteitsafspraken_mbo cijfers geven? Dezelfde regel als de financiën: het bestand staat op de open
+    onderwijsdata van DUO, met de CC0-verklaring."""
+    return LICENTIE_BEVESTIGD or Config.APP_ENV in _OMGEVINGEN_ZONDER_LICENTIE
+
+
 def wo_personeel() -> bool:
     """Staat WOPI aan (ENABLE_WO_PERSONEEL)?"""
     return config.WO_PERSONEEL_ENABLED
@@ -62,12 +69,14 @@ def tool(naam: str) -> bool:
     """Geeft deze tool hier antwoord? Een tool zonder omgevingsregel altijd."""
     from .schemas import (  # hier: schemas leest deze module
         TOOL_GET_BESTUURSFINANCIEN,
+        TOOL_GET_KWALITEITSAFSPRAKEN_MBO,
         TOOL_GET_STUDIEKEUZE,
         TOOL_GET_WO_PERSONEEL,
     )
 
     regel = {
         TOOL_GET_BESTUURSFINANCIEN: financien,
+        TOOL_GET_KWALITEITSAFSPRAKEN_MBO: kwaliteitsafspraken,
         TOOL_GET_WO_PERSONEEL: wo_personeel,
         TOOL_GET_STUDIEKEUZE: studiekeuze,
     }.get(naam)
