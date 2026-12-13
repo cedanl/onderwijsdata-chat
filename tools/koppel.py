@@ -15,6 +15,7 @@ import json
 import logging
 from dataclasses import dataclass, replace
 from itertools import combinations, islice
+from typing import Protocol
 
 import numpy as np
 import pandas as pd
@@ -583,8 +584,8 @@ def _koppel(links: _Kant, rechts: _Kant, sleutels: list[str]) -> _Uitkomst:
     if tellingen.nm_waarden:
         raise _nm_melding(links, rechts, sleutels, (a_ok, b_ok), tellingen, rijen)
     korrel = {links.label: _korrel(a_ok, sleutels), rechts.label: _korrel(b_ok, sleutels)}
-    # De sleutels één keer, plus koppelstatus, plus onzeker bij SKDB naast DUO (_skdb_signalen).
-    kolommen = len(a.columns) + len(b.columns) - len(sleutels) + 1 + int(_met_onzeker(links, rechts, sleutels))
+    # De sleutels één keer, plus koppelstatus, plus de kolommen die de verrijkingen erbij zetten (VERRIJKINGEN).
+    kolommen = len(a.columns) + len(b.columns) - len(sleutels) + 1 + _extra_kolommen(links, rechts, sleutels)
     melding = _te_groot(links, rechts, sleutels, rijen, kolommen, "_to_".join(korrel.values()))
     if melding is not None:
         raise melding
@@ -803,6 +804,73 @@ def _alle(met_nse: bool) -> str:
     )
 
 
+class Verrijking(Protocol):
+    """Een stap na de koppeling die het resultaat aanvult: kolommen in de tabel en velden in de uitvoer.
+
+    `van_toepassing` zegt of de stap bij deze twee tabellen en sleutels iets doet; `extra_kolommen` hoeveel kolommen
+    hij aan de tabel toevoegt, voor de celtelling vooraf (MAX_CELLEN); `pas_toe` geeft de aangevulde uitkomst en de
+    aanvullingen voor de tekst (`_samengevoegd`).
+    """
+
+    def van_toepassing(self, links: _Kant, rechts: _Kant, sleutels: list[str]) -> bool: ...
+
+    def extra_kolommen(self, links: _Kant, rechts: _Kant, sleutels: list[str]) -> int: ...
+
+    def pas_toe(
+        self, links: _Kant, rechts: _Kant, sleutels: list[str], uitkomst: _Uitkomst
+    ) -> tuple[_Uitkomst, dict]: ...
+
+
+class Opvolgers:
+    """De reden uit RIO per SKDB-rij zonder DUO-rij (`_opvolgers`), alleen op precies brin + croho.
+
+    De kolom `koppelreden` telt niet mee in de celtelling vooraf: zo was het, en dat blijft zo in deze stap
+    (tests/test_koppel_gouden.py legt het vast)."""
+
+    def van_toepassing(self, links: _Kant, rechts: _Kant, sleutels: list[str]) -> bool:
+        return _skdb_duo(links, rechts, sleutels) is not None
+
+    def extra_kolommen(self, links: _Kant, rechts: _Kant, sleutels: list[str]) -> int:
+        return 0
+
+    def pas_toe(self, links: _Kant, rechts: _Kant, sleutels: list[str], uitkomst: _Uitkomst) -> tuple[_Uitkomst, dict]:
+        return _opvolgers(links, rechts, sleutels, uitkomst)
+
+
+class SkdbSignalen:
+    """De kleine-n-vlag, de tellingen per graad en alleen DUO bij SKDB naast DUO (`_skdb_signalen`)."""
+
+    def van_toepassing(self, links: _Kant, rechts: _Kant, sleutels: list[str]) -> bool:
+        return _skdb_duo(links, rechts, sleutels, een_instelling=True) is not None
+
+    def extra_kolommen(self, links: _Kant, rechts: _Kant, sleutels: list[str]) -> int:
+        return int(_met_onzeker(links, rechts, sleutels))
+
+    def pas_toe(self, links: _Kant, rechts: _Kant, sleutels: list[str], uitkomst: _Uitkomst) -> tuple[_Uitkomst, dict]:
+        return _skdb_signalen(links, rechts, sleutels, uitkomst)
+
+
+# De verrijkingen na de koppeling, in deze volgorde: een latere stap ziet de kolommen van een eerdere.
+VERRIJKINGEN: tuple[Verrijking, ...] = (Opvolgers(), SkdbSignalen())
+
+
+def _extra_kolommen(links: _Kant, rechts: _Kant, sleutels: list[str]) -> int:
+    """Hoeveel kolommen de verrijkingen bij deze koppeling toevoegen, voor de celtelling vooraf."""
+    return sum(
+        v.extra_kolommen(links, rechts, sleutels) for v in VERRIJKINGEN if v.van_toepassing(links, rechts, sleutels)
+    )
+
+
+def _verrijkt(links: _Kant, rechts: _Kant, sleutels: list[str], uitkomst: _Uitkomst) -> tuple[_Uitkomst, dict]:
+    """De uitkomst na elke verrijking die van toepassing is, met hun aanvullingen samen."""
+    extras: list[dict] = []
+    for verrijking in VERRIJKINGEN:
+        if verrijking.van_toepassing(links, rechts, sleutels):
+            uitkomst, extra = verrijking.pas_toe(links, rechts, sleutels, uitkomst)
+            extras.append(extra)
+    return uitkomst, _samengevoegd(*extras)
+
+
 def _samengevoegd(*extras: dict) -> dict:
     """De aanvullingen van de stappen na de koppeling samen: een toelichting per status en een waarschuwing aan elkaar
     geregen, de rest naast elkaar."""
@@ -951,8 +1019,7 @@ def koppel_data(
         uitkomst = _koppel(links, rechts, namen)
     except _Melding as melding:
         return str(melding)
-    uitkomst, opvolging = _opvolgers(links, rechts, namen, uitkomst)
-    uitkomst, signalen = _skdb_signalen(links, rechts, namen, uitkomst)
+    uitkomst, extra = _verrijkt(links, rechts, namen, uitkomst)
     key = _koppelkey(links, rechts)
     volledig = _bewaar(key, uitkomst.df, links, rechts, _stap(links, rechts, namen, uitkomst.koppeling))
     # Wat er gekoppeld is, zonder waarden (#475): de sleutels, de korrel en de telling per status.
@@ -965,4 +1032,4 @@ def koppel_data(
         telling.get(links.alleen, 0),
         telling.get(rechts.alleen, 0),
     )
-    return _tekst(key, links, rechts, namen, uitkomst, volledig, _samengevoegd(opvolging, signalen))
+    return _tekst(key, links, rechts, namen, uitkomst, volledig, extra)
