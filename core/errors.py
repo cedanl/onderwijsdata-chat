@@ -19,6 +19,7 @@ import litellm
 import openai
 
 from core.config import get_available_models_for_user
+from core.foutmelding import meld_uitzondering
 from core.logging_util import foutkenmerk
 
 logger = logging.getLogger(__name__)
@@ -89,6 +90,8 @@ def log_interne_fout(exc: Exception, waar: str) -> str:
     logger.debug("Interne fout %s in %s", fout_id, waar, exc_info=exc)
     kenmerk = foutkenmerk(exc)
     logger.error("Interne fout %s in %s: %s", fout_id, waar, kenmerk)
+    # Naar GlitchTip als dat aanstaat (#1699): type en stacktrace, zonder fouttekst of waarden (core/foutmelding.py).
+    meld_uitzondering(exc)
     if BEWAREN:
         _BEWAARDER.submit(_bewaar, fout_id, int(time.time()), waar, kenmerk, plek(exc))
     return fout_id

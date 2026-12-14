@@ -4,6 +4,8 @@ Productie stond in geen audit; daar ontbrak de middleware waar de ingress naar
 verwijst, en draaiden drie pods met staat in het geheugen.
 """
 
+import os
+import re
 from pathlib import Path
 
 import pytest
@@ -377,3 +379,44 @@ def test_playground_heeft_hetzelfde_geheugen_als_test():
     assert playground["resources"]["limits"]["memory"] == test["resources"]["limits"]["memory"]
     assert playground["resources"]["requests"]["memory"] == "512Mi"
     assert playground["strategy"]["type"] == "Recreate"
+
+
+# ── GlitchTip: alleen een verwijzing naar de secret, nooit een DSN (#1699) ──
+
+# Zoals `git grep -nE 'https://[^ ]*@[^ ]*glitchtip'`, tot het einde van het adres, zodat de host te zien is.
+_DSN = re.compile(r"https://[^\s\"'`]*@[^\s\"'`]*glitchtip[^\s\"'`]*")
+_NIET_DOORZOEKEN = {".git", ".venv", "node_modules", "dist", "__pycache__", ".factory", ".pytest_cache", ".ruff_cache"}
+
+
+@pytest.mark.parametrize("omgeving", _OMGEVINGEN, ids=lambda p: p.name)
+def test_glitchtip_dsn_alleen_als_optionele_verwijzing_naar_de_secret(omgeving):
+    # Zonder de sleutel in het secret start de pod zoals nu (optional); een `value:` zou de DSN in git zetten.
+    for var in _values(omgeving).get("env") or []:
+        if var["name"] == "GLITCHTIP_DSN":
+            assert "value" not in var
+            assert var["valueFrom"] == {
+                "secretKeyRef": {"name": _SECRET, "key": "GLITCHTIP_DSN", "optional": True},
+            }
+
+
+def test_test_leest_glitchtip_dsn_uit_de_secret():
+    assert "GLITCHTIP_DSN" in _secretsleutels(_ROOT / "manifests" / "test")
+    sjabloon = yaml.safe_load((_ROOT / "manifests" / "test" / "secret.yaml.example").read_text())
+    assert sjabloon["stringData"]["GLITCHTIP_DSN"] == "..."
+
+
+def test_geen_glitchtip_dsn_in_de_repo():
+    """Alleen de nep-DSN van de tests (host `glitchtip.invalid`) mag er staan."""
+    gevonden = []
+    for map_, mappen, bestanden in os.walk(_ROOT):
+        mappen[:] = [m for m in mappen if m not in _NIET_DOORZOEKEN]
+        for naam in bestanden:
+            pad = Path(map_, naam)
+            try:
+                tekst = pad.read_text(encoding="utf-8")
+            except (UnicodeDecodeError, OSError):
+                continue
+            gevonden += [
+                f"{pad.relative_to(_ROOT)}: {m.group()}" for m in _DSN.finditer(tekst) if ".invalid" not in m.group()
+            ]
+    assert gevonden == []

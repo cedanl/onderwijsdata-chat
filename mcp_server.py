@@ -34,6 +34,7 @@ from typing import Any
 import tools
 from core import domeinregels
 from core.appversie import app_versie
+from core.foutmelding import start_foutmelding
 from core.productnaam import PRODUCTNAAM
 from tools import catalog, fouten, kernvragen
 from tools.schemas import TOOL_DATASET_COUNTS, TOOL_DATASET_DETAILS, TOOL_SCHEMAS, TOOL_SEARCH_CATALOG
@@ -482,6 +483,9 @@ def main() -> None:
 
     # Het protocol loopt over stdout; logregels (zoals de zoeklog van tools/catalog.py) gaan naar stderr.
     logging.basicConfig(level=logging.INFO, stream=sys.stderr, format="%(levelname)s %(name)s: %(message)s")
+    # Fouten naar GlitchTip, alleen met GLITCHTIP_DSN en buiten APP_ENV=local (#1699); bij het afsluiten verstuurt de
+    # SDK wat nog wacht.
+    start_foutmelding()
     anyio.run(_serveer)
 
 

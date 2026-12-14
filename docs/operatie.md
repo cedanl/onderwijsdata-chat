@@ -187,6 +187,26 @@ SOPS-versleuteld in `manifests/<omgeving>/secret.yaml`; Flux ontsleutelt met de 
 uitrollen: `Agents.md` (Secrets & Security) en de skill `sdp-secrets-management`. De platte versie
 (`secret_orig.yaml`) staat in `.gitignore` en komt nooit in een commit of een LLM-sessie.
 
+## Foutmeldingen naar GlitchTip
+
+De app kan fouten melden aan GlitchTip, de foutenverzamelaar van CEDA (`core/foutmelding.py`). Het staat nu **uit**:
+geen omgeving heeft een `GLITCHTIP_DSN`. Test leest de sleutel al uit het secret, als `optional`
+(`manifests/test/values.yaml`); zonder sleutel start de pod zoals altijd. Wat er meegaat en wat niet: zie
+[Privacy](privacy.md#het-logboek).
+
+Aanzetten op een omgeving:
+
+1. Maak in GlitchTip een project voor de app en neem de DSN over.
+2. Zet `GLITCHTIP_DSN` in `manifests/<omgeving>/secret.yaml` (SOPS, buiten een LLM-sessie; zie [Secrets](#secrets)).
+   Een omgeving zonder de verwijzing in `values.yaml` krijgt die er eerst bij, zoals op test.
+3. Sta egress naar de GlitchTip-host toe in de NetworkPolicy van de omgeving. De egress-regels staan live op het
+   cluster en nog niet in git (`manifests/base/network-policy.yaml` regelt alleen ingress). Zonder egress gaan de
+   meldingen verloren, de app merkt er niets van (een melding wacht bij het stoppen hooguit 1 s).
+4. Laat Flux uitrollen en herstart de pod (`kubectl rollout restart deploy/fn-onderwijsdata-chat -n
+   services-onderwijsdata-chat`, zie "Herstarten" in het [Runbook](#runbook)): de app leest de DSN alleen bij de start.
+
+Uitzetten: haal de sleutel uit het secret (of maak hem leeg) en herstart de pod.
+
 ## Back-ups
 
 De database is de Postgres van het platform (secret `onderwijsdata-chat-app`, key `uri`). Back-ups regelt SDP; met de

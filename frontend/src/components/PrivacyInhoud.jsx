@@ -174,6 +174,11 @@ export default function PrivacyInhoud() {
           en de plek in de code. Zo is een gemelde fout na te gaan. Er staat geen tekst van je gesprek bij, en geen
           account.
         </li>
+        <li>
+          De app kan fouten ook melden aan GlitchTip, de foutenverzamelaar van CEDA. Dat staat nu niet aan. Staat het
+          aan, dan gaan alleen de soort fout, de plek in de code, de versie en de omgeving mee. Nooit tekst van je
+          gesprek, wat je invult of je account.
+        </li>
       </ul>
 
       <h2>{PRIVACY_KOPJES[4]}</h2>
