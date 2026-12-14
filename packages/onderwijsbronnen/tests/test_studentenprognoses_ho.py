@@ -160,6 +160,46 @@ def test_laad_herkent_een_soft_404_en_een_http_fout():
         sp.laad(_haler({}))
 
 
+def _transport(antwoorden: dict[str, httpx.Response], gevraagd: list[str]) -> httpx.MockTransport:
+    def antwoord(request: httpx.Request) -> httpx.Response:
+        gevraagd.append(str(request.url))
+        return antwoorden.get(str(request.url), httpx.Response(404))
+
+    return httpx.MockTransport(antwoord)
+
+
+def test_haal_volgt_een_redirect_binnen_duo():
+    gevraagd: list[str] = []
+    transport = _transport(
+        {
+            _BESTAND.url: httpx.Response(301, headers={"location": "https://www.duo.nl/x.xlsx"}),
+            "https://www.duo.nl/x.xlsx": httpx.Response(200, content=b"PK..", headers={"content-type": "application/x"}),
+        },
+        gevraagd,
+    )
+    assert sp.haal(_BESTAND.url, transport=transport) == (b"PK..", "application/x")
+    assert gevraagd == [_BESTAND.url, "https://www.duo.nl/x.xlsx"]
+
+
+@pytest.mark.parametrize("doel", ["https://elders.example/x.xlsx", "http://duo.nl/x.xlsx", "http://127.0.0.1/x"])
+def test_haal_volgt_geen_redirect_buiten_duo_of_zonder_https(doel):
+    gevraagd: list[str] = []
+    transport = _transport({_BESTAND.url: httpx.Response(302, headers={"location": doel})}, gevraagd)
+    with pytest.raises(sp.StudentenprognosesOnbereikbaar, match=r"niet naar https://duo\.nl"):
+        sp.haal(_BESTAND.url, transport=transport)
+    assert gevraagd == [_BESTAND.url]  # het doel van de redirect is nooit gevraagd
+
+
+def test_haal_stopt_boven_de_grootte_van_een_prognosebestand(monkeypatch):
+    monkeypatch.setattr(sp, "MAX_BYTES", 1000)
+    gevraagd: list[str] = []
+    transport = _transport({_BESTAND.url: httpx.Response(200, content=b"PK" + b"x" * 1000)}, gevraagd)
+    with pytest.raises(sp.StudentenprognosesOnbereikbaar, match="groter dan"):
+        sp.haal(_BESTAND.url, transport=transport)
+    transport = _transport({_BESTAND.url: httpx.Response(200, content=b"PK" + b"x" * 998)}, gevraagd)
+    assert len(sp.haal(_BESTAND.url, transport=transport)[0]) == 1000
+
+
 # --- metadata (M1) en catalogus -------------------------------------------------------------------------------------
 
 

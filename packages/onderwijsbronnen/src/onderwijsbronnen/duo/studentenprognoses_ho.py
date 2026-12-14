@@ -150,7 +150,10 @@ DEFINITIES: dict[str, str] = {
 
 _HEADERS = {"User-Agent": "onderwijsbronnen (https://github.com/cedanl/onderwijsdata-chat)"}
 _TIMEOUT_S = 120
-_BESTAND = re.compile(r'href="(/open_onderwijsdata/images/studentenprognoses-(20\d\d)\.xlsx)"')
+# De editie 2026 is 9 MB; de download stopt hierboven (een kapotte of vreemde server, geen prognosebestand meer).
+MAX_BYTES = 50 * 1024 * 1024
+HOSTS = frozenset({"duo.nl", "www.duo.nl"})  # ook na een redirect: alleen https op deze hosts
+_BESTAND =re.compile(r'href="(/open_onderwijsdata/images/studentenprognoses-(20\d\d)\.xlsx)"')
 # Na de link volgen in dezelfde tabelrij de cellen peildatum en publicatiedatum ("1 oktober 2025").
 _CEL = re.compile(r"<td[^>]*>\s*([^<]*?)\s*</td>")
 _DATUM = re.compile(r"(\d{1,2}) ([a-z]+) (20\d{2})")
@@ -220,11 +223,41 @@ def lees_index(pagina: str) -> Bestand:
 Haler = Callable[[str], tuple[bytes, str]]  # URL → (inhoud, content-type)
 
 
-def haal(url: str) -> tuple[bytes, str]:
-    """De standaard-haler: één GET met timeout en herkenbare naam, redirects gevolgd."""
-    antwoord = httpx.get(url, headers=_HEADERS, timeout=_TIMEOUT_S, follow_redirects=True)
-    antwoord.raise_for_status()
-    return antwoord.content, antwoord.headers.get("content-type", "")
+def _alleen_duo(request: httpx.Request) -> None:
+    """Elk verzoek, ook dat van een redirect, gaat over https naar `HOSTS`; anders vertrekt het niet."""
+    if request.url.scheme != "https" or request.url.host not in HOSTS:
+        raise StudentenprognosesOnbereikbaar(
+            f"DUO verwees naar {request.url.scheme}://{request.url.host}, niet naar https://duo.nl"
+        )
+
+
+def haal(url: str, *, transport: httpx.BaseTransport | None = None) -> tuple[bytes, str]:
+    """De standaard-haler: één GET met timeout en herkenbare naam, redirects alleen binnen duo.nl (`HOSTS`, https),
+    en hooguit `MAX_BYTES`: de download stopt zodra het meer wordt.
+
+    `transport` alleen voor tests (`httpx.MockTransport`).
+    """
+    with (
+        httpx.Client(
+            headers=_HEADERS,
+            timeout=_TIMEOUT_S,
+            follow_redirects=True,
+            transport=transport,
+            event_hooks={"request": [_alleen_duo]},
+        ) as client,
+        client.stream("GET", url) as antwoord,
+    ):
+        antwoord.raise_for_status()
+        delen: list[bytes] = []
+        n = 0
+        for deel in antwoord.iter_bytes():
+            n += len(deel)
+            if n > MAX_BYTES:
+                raise StudentenprognosesOnbereikbaar(
+                    f"{url.rsplit('/', 1)[-1]} is groter dan {MAX_BYTES} bytes; geen prognosebestand"
+                )
+            delen.append(deel)
+        return b"".join(delen), antwoord.headers.get("content-type", "")
 
 
 def _veilig(haler: Haler, url: str) -> tuple[bytes, str]:
