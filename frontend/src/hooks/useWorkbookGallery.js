@@ -23,11 +23,27 @@ export function useWorkbookGallery({ type, pendingId, clearPending, deleteMessag
   // Het werkboek waarvan de DELETE niet lukte (#778): het staat weer in de galerij, met een nieuwe poging.
   const [nietVerwijderd, setNietVerwijderd] = useState(null)
 
+  // Een mislukte serverlijst is geen lege lijst (#1621): laadFout, met de lokale kopie (als die er is) en opnieuw.
+  const [laadFout, setLaadFout] = useState(false)
+  const [laadPoging, setLaadPoging] = useState(0)
   useEffect(() => {
+    let weg = false
+    const zet = wbs => setWorkbooks(type ? wbs.filter(w => getWorkbookType(w) === type) : wbs)
     loadWorkbooksFromServer().then(wbs => {
-      setWorkbooks(type ? wbs.filter(w => getWorkbookType(w) === type) : wbs)
-    }).finally(() => setLoading(false))
-  }, [type])
+      if (weg) return
+      zet(wbs)
+      setLaadFout(false)
+    }).catch(err => {
+      if (weg) return
+      zet(err?.lokaal ?? getWorkbooks())
+      setLaadFout(true)
+    }).finally(() => { if (!weg) setLoading(false) })
+    return () => { weg = true }
+  }, [type, laadPoging])
+  const opnieuwLaden = useCallback(() => {
+    setLoading(true)
+    setLaadPoging(n => n + 1)
+  }, [])
 
   // The list holds summaries (#633): a chosen one opens once its content is in. Until then the page
   // shows that it is opening; the viewer never gets a workbook without its report or spec.
@@ -105,7 +121,7 @@ export function useWorkbookGallery({ type, pendingId, clearPending, deleteMessag
 
   const selected = openen ? null : gekozen
   return {
-    workbooks, setWorkbooks, loading, missingId, openFout, opening: Boolean(openen),
+    workbooks, setWorkbooks, loading, laadFout, opnieuwLaden, missingId, openFout, opening: Boolean(openen),
     selected, setSelected, pendingConfirm, setPendingConfirm, handleUpdate, handleDelete, verwijderFout,
   }
 }
