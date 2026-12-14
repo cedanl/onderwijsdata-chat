@@ -276,6 +276,6 @@ def test_de_metadata_in_de_module_is_compleet():
 
 def test_het_catalogusrecord_staat_buiten_ckan_bij_duo():
     [record] = [r for r in onderwijsbronnen.catalog(source="duo") if r.get("_ckan_id") == "herkomst-studenten"]
-    assert record["_buiten_ckan"] is True and record["onderwijstype"] == ["MBO", "HBO", "WO"]
+    assert record["_buiten_ckan"] is True and record["onderwijstype"] == ["MBO", "HO"]
     assert record["documentatie"]["url"] == hk.INDEX
     assert any("vo-scholen" in n.lower() for n in record["niet_geschikt_voor"])

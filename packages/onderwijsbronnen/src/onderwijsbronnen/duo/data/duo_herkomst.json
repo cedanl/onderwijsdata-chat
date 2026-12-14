@@ -1,40 +1,35 @@
 [
   {
     "leverancier": "DUO",
-    "bron": "Herkomst van eerstejaars mbo- en ho-studenten (DUO, leerlingen- en studentenstromen, peildatum 1 oktober)",
-    "beschrijving": "Per opleiding en instelling (met de gemeente van de locatie) de eerstejaars in het mbo of in een hbo- of wo-bachelor of associate degree naar herkomst: de onderwijssoort waar ze een jaar eerder stonden of hun diploma haalden, en waar DUO dat toelaat de mbo- of ho-instelling met haar gemeente. Uit de CSV's van DUO: 2021-2025, peildatum 1 oktober, 2025 voorlopig (gepubliceerd 26 maart 2026). Beveiligd volgens de stromenregel: een te kleine groep heeft geen instelling ('niet onderscheiden'). Vo-scholen staan er niet bij naam in: een herkomst uit het vo telt alleen per onderwijssoort.",
-    "periode": "Peildatum 1 oktober 2021 tot en met 1 oktober 2025, één bestand per jaar en bestemming; de lader leest één jaar tegelijk (standaard het nieuwste)",
+    "bron": "Herkomst en vooropleiding bij aanvang (DUO-herkomstbestanden, peildatum 1 oktober)",
+    "beschrijving": "Bij een bestemming in het beroeps- of hoger onderwijs (school, gemeente van de locatie en opleiding) de herkomst van wie daar voor het eerst ingeschreven staat: de vooropleiding een jaar eerder en, waar DUO dat toelaat, de school van herkomst met haar gemeente. Bestanden 2021-2025, 2025 voorlopig (gepubliceerd 26 maart 2026). Beveiligd volgens de regel van DUO voor herkomstbestanden: een te kleine groep heeft geen school van herkomst ('niet onderscheiden'). Vo-scholen staan er niet bij naam in: een herkomst uit het vo telt alleen als soort.",
+    "periode": "Peildatum 1 oktober 2021 tot en met 1 oktober 2025, 2025 voorlopig; de lader leest één jaar tegelijk",
     "onderwijstype": [
       "MBO",
-      "HBO",
-      "WO"
+      "HO"
     ],
-    "doel": "Doorstroom naar een opleiding: van welke mbo-instellingen komen de eerstejaars van een hbo-bachelor, en uit welke onderwijssoorten (mbo, vo, hbo of wo, overig) komen de eerstejaars van een mbo- of ho-opleiding.",
-    "frequentie": "Jaarlijks (peildatum 1 oktober; het nieuwste jaar voorlopig)",
-    "categorie": "Doorstroom",
-    "sectie": "DUO Open Onderwijsdata (onderwijs algemeen, leerlingen- en studentenstromen)",
+    "doel": "Herkomstvragen: uit welke vooropleiding en van welke school van herkomst de beginners van een opleiding komen, met de beveiliging van DUO.",
+    "frequentie": "Elk jaar (peildatum 1 oktober; het laatste jaar voorlopig)",
+    "categorie": "Herkomst",
+    "sectie": "DUO Open Onderwijsdata (onderwijs algemeen)",
     "documentatie": {
-      "tekst": "Leerlingen- en studentenstromen: herkomst mbo-studenten en herkomst ho-studenten",
+      "tekst": "Herkomstbestanden van DUO",
       "url": "https://duo.nl/open_onderwijsdata/onderwijs-algemeen/leerlingen-en-studentenstromen/leerlingen-en-studentenstromen.jsp"
     },
     "filters": [],
     "sub_resources": [],
     "voorbeeldvragen": [
-      "Van welke mbo-instellingen komen de eerstejaars van de hbo-bachelor Verpleegkunde van Windesheim?",
-      "Uit welk onderwijs komen de eerstejaars van de opleiding Mbo-Verpleegkundige bij het Graafschap College?",
-      "Hoeveel eerstejaars van Hogeschool Utrecht kwamen direct na een mbo-diploma?"
+      "Uit welke vooropleiding komen de beginners van Verpleegkunde bij Windesheim?",
+      "Van welke roc's komen de beginners van Verpleegkunde bij Windesheim?",
+      "Uit welke vooropleiding komen de beginners van Mbo-Verpleegkundige bij het Graafschap College?"
     ],
     "tags": [
       "herkomst",
-      "doorstroom",
-      "instroom",
-      "eerstejaars",
       "vooropleiding",
-      "studentenstromen"
+      "toeleverende scholen"
     ],
     "combineerbaar_met": [
-      "RIO opleidingen (via opleidingscode)",
-      "Instellingen (via instellingscode)"
+      "RIO opleidingen (via opleidingscode)"
     ],
     "niet_geschikt_voor": [
       "Vo-scholen bij naam: een herkomst uit het vo staat alleen per onderwijssoort",
