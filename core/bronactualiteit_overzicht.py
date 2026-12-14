@@ -23,6 +23,8 @@ import re
 from collections.abc import Iterable
 from datetime import date, datetime
 
+from onderwijsbronnen.cbs import dataderden
+
 from core import actualiteit, bronstatus
 from core.logging_util import foutkenmerk
 from tools import beschikbaarheid
@@ -41,7 +43,8 @@ VERWACHT_BINNEN_DAGEN = 30
 
 # De bronnen op de pagina, in deze volgorde: (sleutel, naam, titel, link naar de bron).
 BRONNEN = (
-    ("cbs", "CBS", "Centraal Bureau voor de Statistiek (StatLine)", "https://opendata.cbs.nl"),
+    # CBS: StatLine en, voor de AZW-tabellen over zorg en welzijn, de catalogus DataDerden (dataderden.cbs.nl, #1675).
+    ("cbs", "CBS", "Centraal Bureau voor de Statistiek (StatLine en DataDerden)", "https://opendata.cbs.nl"),
     ("duo", "DUO", "Dienst Uitvoering Onderwijs (open onderwijsdata)", "https://onderwijsdata.duo.nl"),
     ("rio", "RIO", "Register Instellingen en Opleidingen", "https://lod.onderwijsregistratie.nl"),
     ("uwv", "UWV", "UWV Open Match (vacatures)", "https://data.overheid.nl/dataset/uwv-open-match-data"),
@@ -178,7 +181,9 @@ def cbs_verwacht(record: dict) -> str | None:
 
 
 def cbs_bron(cbs_id: str) -> str:
-    return f"CBS, tabelinformatie {cbs_id} (Wanneer komen er nieuwe cijfers?)"
+    """Waar de verwachte editie staat: de tabelinformatie van CBS, bij een AZW-tabel die van CBS DataDerden."""
+    catalogus = "CBS DataDerden" if dataderden.is_dataderden(cbs_id) else "CBS"
+    return f"{catalogus}, tabelinformatie {cbs_id} (Wanneer komen er nieuwe cijfers?)"
 
 
 def _laatste_code(record: dict) -> dict:

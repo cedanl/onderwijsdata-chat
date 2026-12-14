@@ -198,3 +198,26 @@ def vo_context_poort(zoekterm: str) -> bool:
     anders op de zoekterm (#597)."""
     vraag = _beurtvraag.get()
     return opent_vo_context(zoekterm if vraag is None else vraag)
+
+
+# Woorden waarmee een vraag over zorg en welzijn gaat (#1675): de zoekpoort van de AZW-tabellen van CBS DataDerden. Die
+# tellen alleen opleidingen in zorg en welzijn; zonder zo'n woord gaven ze bij "gediplomeerde mbo-studenten" of
+# "inschrijvingen in het hbo" een deeltelling boven de tabel over het hele mbo of hbo.
+_ZORG = re.compile(
+    r"\b(?:\w*zorg\w*|welzijn\w*|azw|verpleeg\w*|verzorg\w*|ziekenh\w*|kinderopvang\w*|ggz|geneeskund\w*"
+    r"|gezondheid\w*|\w*(?:artsen|dokters|apothekers|tandarts)assistent\w*|sociaal\s+werk\w*|social\s+work"
+    r"|pedagogisch\w*|fysiotherap\w*|verloskund\w*|ergotherap\w*|logopedi\w*|huisarts\w*|regioplus)\b",
+    re.IGNORECASE,
+)
+
+
+def noemt_zorg(tekst: str) -> bool:
+    """Noemt de tekst zorg en welzijn, een zorgopleiding of een zorgbranche?"""
+    return bool(_ZORG.search(tekst or ""))
+
+
+def azw_poort(zoekterm: str) -> bool:
+    """Gaat de zoekpoort voor de AZW-tabellen open (#1675)? Als de zoekterm of, in een beurt, de vraag van de gebruiker
+    over zorg en welzijn gaat. Een direct dataset-ID laadt zonder poort."""
+    vraag = _beurtvraag.get()
+    return noemt_zorg(zoekterm) or (vraag is not None and noemt_zorg(vraag))

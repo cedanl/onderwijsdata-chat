@@ -1,0 +1,776 @@
+{
+"_toelichting": "Opgenomen antwoord van CBS DataDerden (dataderden.cbs.nl) op 2026-12-14 voor 24142NED (Mbo; studieuitval, leerweg, opleiding, regio): TableInfos, DataProperties en de dimensies van ODataApi (Opleiding ingekort tot het totaal en de mbo-verpleegkundige), en TypedDataSet van ODataFeed met Opleiding A049773 (Dossier mbo-verpleegkundige), Leerweg A041867 (Totaal mbo excl. extranei) en Perioden 2024SJ00, alle 49 regio's.",
+"TableInfos": [
+{
+"Title": "Mbo; studieuitval, leerweg, opleiding, regio",
+"ShortTitle": "Mbo; studieuitval, opleiding, regio",
+"Identifier": "24142NED",
+"Modified": "2026-08-18T06:30:00",
+"Catalog": "AZW",
+"Frequency": "Perjaar",
+"Period": "2010/'11 t/m 2024/'25",
+"Description": "INHOUDSOPGAVE\r\n\r\n1. Toelichting\r\n2. Definities en verklaring van symbolen\r\n3. Koppelingen naar relevante tabellen en artikelen\r\n4. Bronnen en methoden\r\n5. Meer informatie \r\n\r\n1. TOELICHTING\r\n\r\nDeze tabel beschrijft welk aandeel van de instromers in een gegeven dossier aan de door de overheid bekostigde instellingen voor het middelbaar beroepsonderwijs (mbo) na één jaar de opleiding zonder diploma verlaten heeft. In de tabel worden alle dossiers getoond die vallen binnen zorg en welzijn. De cijfers kunnen verder uitgesplitst worden naar leerweg, woonregio en studiejaar. Deze tabel is ontwikkeld in het kader van het onderzoeksprogramma Arbeidsmarkt, Zorg en Welzijn (AZW), zie ook paragraaf 3.\r\n\r\nGegevens beschikbaar vanaf: 2010/'11.\r\n\r\nStatus van de cijfers:\r\nDe cijfers over 2010/'11 tot en met 2023/'24 zijn definitief en de cijfers over 2024/'25 zijn voorlopig.\r\n\r\nWijzigingen per 28 mei 2026:\r\nDe definitieve cijfers over 2023/'24 en de voorlopige cijfers over 2024/’25 zijn toegevoegd.\r\n\r\nWijzigingen per 18 augustus 2026:\r\nDe definitieve cijfers over 2023/'24 zijn gecorrigeerd, omdat de toedeling van opleidingscodes aan dossiers in enkele situaties niet correct was uitgevoerd. Afwijkingen ten opzichte van de eerder gepubliceerde cijfers zijn klein. \r\n\r\nWanneer komen er nieuwe cijfers?\r\nIn het tweede kwartaal van 2027 komen de definitieve cijfers over 2024/’25 en de voorlopige cijfers over 2025/'26 beschikbaar.\r\n\r\n2. DEFINITIES EN VERKLARING VAN SYMBOLEN\r\n\r\nDefinities:\r\n\r\nPerioden \r\nEen studiejaar in het mbo loopt van 1 augustus tot en met 31 juli van het volgende jaar. Het studiejaar in de tabel heeft betrekking op het instroomjaar. Zo beschrijft studiejaar 2010/’11 welk aandeel van de studenten die in studiejaar 2010/’11 zijn ingestroomd na een jaar de opleiding zonder diploma verlaten heeft.  \r\n\r\nLeerweg\r\nIn het mbo worden de leerwegen beroepsopleidende leerweg (bol) en beroepsbegeleidende leerweg (bbl) onderscheiden. Extranei zijn personen die geen onderwijs volgen maar slechts staan ingeschreven voor het doen van een examen.\r\n\r\nRegio’s\r\nDe verschillende regionale uitsplitsingen (landsdelen, provincies en RegioPlus-arbeidsmarktregio’s) zijn gebaseerd op de woongemeente van de instromers. Deze woongemeente is bepaald op 1 oktober van het instroomjaar. De indeling naar RegioPlus-arbeidsmarktregio’s betreft een indeling in regio's van waaruit regionale werkgeversorganisaties, verenigd in het samenwerkingsverband RegioPlus, zich inzetten voor het behouden en aantrekken van voldoende en goed gekwalificeerd personeel in zorg en welzijn. Deze indeling is tot stand gekomen vanuit dit samenwerkingsverband. Nederland telt 28 RegioPlus-arbeidsmarktregio's. Grenswijzigingen en gemeentelijke herindelingen kunnen effect hebben op regionale ontwikkelingen.\r\nVanaf 01-01-2020 hanteert het CBS de Friese naam (Fryslân) voor de provincie Friesland.\r\n\r\nOpleiding\r\nDe indeling naar dossiers is afkomstig van Samenwerkingsorganisatie Beroepsonderwijs Bedrijfsleven (SBB). Dossiers die tot zorg en welzijn worden gerekend zijn speciaal voor AZW geselecteerd. Gezondheids- en welzijnszorg omvat: behandeling in algemene en gespecialiseerde ziekenhuizen; geestelijke gezondheidszorg en verslavingszorg, eventueel in combinatie met overnachting; behandeling door medische en paramedische praktijken; ondersteunende activiteiten voor de gezondheidszorg, door bijvoorbeeld laboratoria en ambulancediensten; verpleging, verzorging of begeleiding met huisvesting door bijvoorbeeld verpleeg- en verzorgingshuizen of via begeleid wonen; welzijnszorg, zoals thuiszorg, lokaal welzijnswerk en hulp aan gehandicapten en ouderen; kinderopvang.\r\n\r\nVerklaring van symbolen:\r\n\r\nniets (blank): een cijfer kan op logische gronden niet voorkomen\r\n. : het cijfer is onbekend, onvoldoende betrouwbaar of geheim\r\n* : voorlopige cijfers\r\n** : nader voorlopige cijfers \r\n\r\nAlle percentages zijn berekend op de onafgeronde absolute getallen en afgerond op hele procenten. Een percentage is geheim wanneer de noemer waarop het percentage gebaseerd is lager dan 10 is. Een percentage kan op logische gronden niet voorkomen wanneer de instroom gelijk is aan 0.\r\n\r\n3. KOPPELINGEN NAAR RELEVANTE TABELLEN EN ARTIKELEN\r\n\r\nRelevante tabellen:\r\n\r\n<a href='https://azwstatline.cbs.nl/#/AZW/nl/dataset/24103NED'>Mbo; deelnemers, leerweg, opleiding, regio</a>\r\n<a href='https://azwstatline.cbs.nl/#/AZW/nl/dataset/24104NED'>Mbo; gediplomeerden, leerweg, opleiding, regio</a>\r\n<a href='https://azwstatline.cbs.nl/#/AZW/nl/dataset/24102NED'>Mbo; instroom, leerweg, opleiding, regio</a>\r\n<a href='https://azwstatline.cbs.nl/#/AZW/nl/dataset/24106NED'>Mbo; sectorrendement, leerweg, opleiding, regio</a>\r\n<a href='https://azwstatline.cbs.nl/#/AZW/nl/dataset/24105NED'>Mbo; studierendement, leerweg, opleiding, regio</a>\r\n<a href='https://azwstatline.cbs.nl/#/AZW/nl/dataset/24168NED'>Mbo; brancherendement, leerweg, opleiding</a>\r\n<a href='https://azwstatline.cbs.nl/#/AZW/nl/dataset/24171NED'>Mbo bol; sectoruitval, opleiding, regio</a>\r\n<a href='https://azwstatline.cbs.nl/#/AZW/nl/dataset/24173NED'>Mbo bbl; sectoruitval, opleiding, regio</a>\r\n\r\nAlgemene informatie over onderwijs is te vinden op de themapagina <a href='https://www.cbs.nl/nl-nl/maatschappij/onderwijs'>Onderwijs</a>. \r\n\r\nDeze tabel is ontwikkeld in het kader van het onderzoeksprogramma Arbeidsmarkt Zorg en Welzijn (AZW). Voor meer trends en ontwikkelingen op het gebied van de arbeidsmarkt in zorg en welzijn, zie <a href='https://www.azwinfo.nl/'>AZWinfo</a>, <a href='https://azwstatline.cbs.nl/#/AZW/nl/'>AZW StatLine</a>, <a href='https://dashboards.cbs.nl/AZWDashboard/'>AZW dashboard</a> en <a href='https://www.cbs.nl/nl-nl/dossier/arbeidsmarkt-zorg-en-welzijn'>dossier AZW</a>.\r\n\r\n4. BRONNEN EN METHODEN\r\n\r\nGebruikte databron(nen): \r\n- Eéncijferbestand middelbaar beroepsonderwijs, DUO/CBS; \r\n- Basisregistratie Personen (BRP);\r\n- Sociaal Statistisch Bestand (SSB)/CBS. \r\n\r\nDe onderzoeksmethode van deze tabel is te vinden in de <a href='https://www.cbs.nl/nl-nl/achtergrond/2020/48/toelichting-azw-onderwijstabellen-mbo'>onderzoeksbeschrijving Toelichting AZW onderwijstabellen mbo</a>.\r\n\r\n5. MEER INFORMATIE\r\n\r\nHeeft u vragen over AZW, over de gebruikte indicatoren, de publicatie of de onderzoeken? Bel dan de Infoservice AZW. Deze is van maandag tot en met vrijdag van 09.00 tot 17.00 te bereiken op telefoonnummer 088 570 7070. Of mail naar <a href='mailto:infoazw@cbs.nl'> infoazw@cbs.nl</a>.\r\n\r\nCopyright (c) Centraal Bureau voor de Statistiek, Den Haag/Heerlen \r\nVerveelvoudiging is toegestaan, mits het CBS als bron wordt vermeld.\r\n",
+"Source": "CBS."
+}
+],
+"DataProperties": [
+{
+"Key": "Leerweg",
+"Title": "Leerweg",
+"Description": "",
+"Type": "Dimension",
+"Unit": null,
+"Datatype": null,
+"Decimals": null
+},
+{
+"Key": "Opleiding",
+"Title": "Opleiding",
+"Description": "",
+"Type": "Dimension",
+"Unit": null,
+"Datatype": null,
+"Decimals": null
+},
+{
+"Key": "RegioS",
+"Title": "Regio's",
+"Description": "",
+"Type": "GeoDimension",
+"Unit": null,
+"Datatype": null,
+"Decimals": null
+},
+{
+"Key": "Perioden",
+"Title": "Perioden",
+"Description": "",
+"Type": "TimeDimension",
+"Unit": null,
+"Datatype": null,
+"Decimals": null
+},
+{
+"Key": "StudieuitvalMbo_1",
+"Title": "Studieuitval mbo",
+"Description": "Totaal studieuitval in mbo",
+"Type": "Topic",
+"Unit": "%",
+"Datatype": "Long",
+"Decimals": 0
+}
+],
+"Leerweg": [
+{
+"Key": "A041867",
+"Title": "Totaal mbo (excl. extranei)",
+"Description": "Totaal mbo (exclusief de extranei) bestaande uit de leerwegen bol (voltijd en deeltijd) en bbl."
+},
+{
+"Key": "A041868",
+"Title": "Bol totaal",
+"Description": "Bol - beroepsopleidende leerweg (voltijd en deeltijd) totaal."
+},
+{
+"Key": "A025293",
+"Title": "Bbl totaal",
+"Description": "Beroepsbegeleidende leerweg totaal. Deze leerweg is meer praktijkgericht dan de bol."
+}
+],
+"Opleiding": [
+{
+"Key": "T001605",
+"Title": "Totaal",
+"Description": ""
+},
+{
+"Key": "A049773",
+"Title": "Dossier mbo-verpleegkundige",
+"Description": ""
+}
+],
+"RegioS": [
+{
+"Key": "NL00  ",
+"Title": "Nederland, Buitenland, Niet in te delen",
+"Description": "Het totaal van Nederland (NL01), Buitenland (NL98) en Nederland; niet in te delen (NL99).\r\n\r\nNiet in te delen: door een gebrek aan informatie of door onjuiste informatie is een toedeling aan Nederland of Buitenland niet altijd mogelijk."
+},
+{
+"Key": "NL01  ",
+"Title": "Nederland",
+"Description": ""
+},
+{
+"Key": "LD01  ",
+"Title": "Noord-Nederland (LD)",
+"Description": "LD = Landsdeel\r\n\r\nNoord-Nederland: Groningen, Fryslân, Drenthe\r\n\r\nRegionale groepering van provincies. Nederland telt 4 landsdelen."
+},
+{
+"Key": "LD02  ",
+"Title": "Oost-Nederland (LD)",
+"Description": "LD = Landsdeel\r\n\r\nOost-Nederland: Overijssel, Flevoland, Gelderland\r\n\r\nRegionale groepering van provincies. Nederland telt 4 landsdelen."
+},
+{
+"Key": "LD03  ",
+"Title": "West-Nederland (LD)",
+"Description": "LD = Landsdeel\r\n\r\nWest-Nederland: Utrecht, Noord-Holland, Zuid-Holland, Zeeland\r\n\r\nRegionale groepering van provincies. Nederland telt 4 landsdelen."
+},
+{
+"Key": "LD04  ",
+"Title": "Zuid-Nederland (LD)",
+"Description": "LD = Landsdeel\r\n\r\nZuid-Nederland: Noord-Brabant, Limburg\r\n\r\nRegionale groepering van provincies. Nederland telt 4 landsdelen."
+},
+{
+"Key": "LD99  ",
+"Title": "Niet in te delen (LD)",
+"Description": "LD = Landsdeel\r\n\r\nRegionale groepering van provincies. Nederland telt 4 landsdelen.\r\n\r\nNiet in te delen: door een gebrek aan informatie of door onjuiste informatie is een toedeling aan een bepaald landsdeel niet altijd mogelijk."
+},
+{
+"Key": "PV20  ",
+"Title": "Groningen (PV)",
+"Description": "PV = Provincie\r\n\r\nBestuurlijke onderverdeling van het Nederlands grondgebied. Sinds het instellen van de provincie Flevoland per 1 januari 1986 telt Nederland 12 provincies."
+},
+{
+"Key": "PV21  ",
+"Title": "Fryslân (PV)",
+"Description": "PV = Provincie\r\n\r\nBestuurlijke onderverdeling van het Nederlands grondgebied. Sinds het instellen van de provincie Flevoland per 1 januari 1986 telt Nederland 12 provincies."
+},
+{
+"Key": "PV22  ",
+"Title": "Drenthe (PV)",
+"Description": "PV = Provincie\r\n\r\nBestuurlijke onderverdeling van het Nederlands grondgebied. Sinds het instellen van de provincie Flevoland per 1 januari 1986 telt Nederland 12 provincies."
+},
+{
+"Key": "PV23  ",
+"Title": "Overijssel (PV)",
+"Description": "PV = Provincie\r\n\r\nBestuurlijke onderverdeling van het Nederlands grondgebied. Sinds het instellen van de provincie Flevoland per 1 januari 1986 telt Nederland 12 provincies."
+},
+{
+"Key": "PV24  ",
+"Title": "Flevoland (PV)",
+"Description": "PV = Provincie\r\n\r\nBestuurlijke onderverdeling van het Nederlands grondgebied. Sinds het instellen van de provincie Flevoland per 1 januari 1986 telt Nederland 12 provincies."
+},
+{
+"Key": "PV25  ",
+"Title": "Gelderland (PV)",
+"Description": "PV = Provincie\r\n\r\nBestuurlijke onderverdeling van het Nederlands grondgebied. Sinds het instellen van de provincie Flevoland per 1 januari 1986 telt Nederland 12 provincies."
+},
+{
+"Key": "PV26  ",
+"Title": "Utrecht (PV)",
+"Description": "PV = Provincie\r\n\r\nBestuurlijke onderverdeling van het Nederlands grondgebied. Sinds het instellen van de provincie Flevoland per 1 januari 1986 telt Nederland 12 provincies."
+},
+{
+"Key": "PV27  ",
+"Title": "Noord-Holland (PV)",
+"Description": "PV = Provincie\r\n\r\nBestuurlijke onderverdeling van het Nederlands grondgebied. Sinds het instellen van de provincie Flevoland per 1 januari 1986 telt Nederland 12 provincies."
+},
+{
+"Key": "PV28  ",
+"Title": "Zuid-Holland (PV)",
+"Description": "PV = Provincie\r\n\r\nBestuurlijke onderverdeling van het Nederlands grondgebied. Sinds het instellen van de provincie Flevoland per 1 januari 1986 telt Nederland 12 provincies."
+},
+{
+"Key": "PV29  ",
+"Title": "Zeeland (PV)",
+"Description": "PV = Provincie\r\n\r\nBestuurlijke onderverdeling van het Nederlands grondgebied. Sinds het instellen van de provincie Flevoland per 1 januari 1986 telt Nederland 12 provincies."
+},
+{
+"Key": "PV30  ",
+"Title": "Noord-Brabant (PV)",
+"Description": "PV = Provincie\r\n\r\nBestuurlijke onderverdeling van het Nederlands grondgebied. Sinds het instellen van de provincie Flevoland per 1 januari 1986 telt Nederland 12 provincies."
+},
+{
+"Key": "PV31  ",
+"Title": "Limburg (PV)",
+"Description": "PV = Provincie\r\n\r\nBestuurlijke onderverdeling van het Nederlands grondgebied. Sinds het instellen van de provincie Flevoland per 1 januari 1986 telt Nederland 12 provincies."
+},
+{
+"Key": "PV99  ",
+"Title": "Niet in te delen (PV)",
+"Description": "PV = Provincie\r\n\r\nBestuurlijke onderverdeling van het Nederlands grondgebied. Sinds het instellen van de provincie Flevoland per 1 januari 1986 telt Nederland 12 provincies.\r\n\r\nNiet in te delen: door een gebrek aan informatie of door onjuiste informatie is een toedeling aan een bepaalde provincie niet altijd mogelijk."
+},
+{
+"Key": "RA0101",
+"Title": "Groningen (RA)",
+"Description": "RA = RegioPlus-arbeidsmarktregio\r\n\r\nEen indeling in regio's van waaruit regionale werkgeversorganisaties, verenigd in het samenwerkingsverband RegioPlus, zich inzetten voor het behouden en aantrekken van voldoende en goed gekwalificeerd personeel in zorg en welzijn. Deze indeling is tot stand gekomen vanuit dit samenwerkingsverband. Nederland telt 28 RegioPlus-arbeidsmarktregio’s."
+},
+{
+"Key": "RA0102",
+"Title": "Drenthe (RA)",
+"Description": "RA = RegioPlus-arbeidsmarktregio\r\n\r\nEen indeling in regio's van waaruit regionale werkgeversorganisaties, verenigd in het samenwerkingsverband RegioPlus, zich inzetten voor het behouden en aantrekken van voldoende en goed gekwalificeerd personeel in zorg en welzijn. Deze indeling is tot stand gekomen vanuit dit samenwerkingsverband. Nederland telt 28 RegioPlus-arbeidsmarktregio's."
+},
+{
+"Key": "RA0103",
+"Title": "Friesland (RA)",
+"Description": "RA = RegioPlus-arbeidsmarktregio\r\n\r\nEen indeling in regio's van waaruit regionale werkgeversorganisaties, verenigd in het samenwerkingsverband RegioPlus, zich inzetten voor het behouden en aantrekken van voldoende en goed gekwalificeerd personeel in zorg en welzijn. Deze indeling is tot stand gekomen vanuit dit samenwerkingsverband. Nederland telt 28 RegioPlus-arbeidsmarktregio's."
+},
+{
+"Key": "RA0204",
+"Title": "Regio Zwolle (RA)",
+"Description": "RA = RegioPlus-arbeidsmarktregio\r\n\r\nEen indeling in regio's van waaruit regionale werkgeversorganisaties, verenigd in het samenwerkingsverband RegioPlus, zich inzetten voor het behouden en aantrekken van voldoende en goed gekwalificeerd personeel in zorg en welzijn. Deze indeling is tot stand gekomen vanuit dit samenwerkingsverband. Nederland telt 28 RegioPlus-arbeidsmarktregio's."
+},
+{
+"Key": "RA0205",
+"Title": "Twente (RA)",
+"Description": "RA = RegioPlus-arbeidsmarktregio\r\n\r\nEen indeling in regio's van waaruit regionale werkgeversorganisaties, verenigd in het samenwerkingsverband RegioPlus, zich inzetten voor het behouden en aantrekken van voldoende en goed gekwalificeerd personeel in zorg en welzijn. Deze indeling is tot stand gekomen vanuit dit samenwerkingsverband. Nederland telt 28 RegioPlus-arbeidsmarktregio's."
+},
+{
+"Key": "RA0206",
+"Title": "Stedendriehoek & Noord-Veluwe (RA)",
+"Description": "RA = RegioPlus-arbeidsmarktregio\r\n\r\nEen indeling in regio's van waaruit regionale werkgeversorganisaties, verenigd in het samenwerkingsverband RegioPlus, zich inzetten voor het behouden en aantrekken van voldoende en goed gekwalificeerd personeel in zorg en welzijn. Deze indeling is tot stand gekomen vanuit dit samenwerkingsverband. Nederland telt 28 RegioPlus-arbeidsmarktregio's."
+},
+{
+"Key": "RA0207",
+"Title": "Achterhoek (RA)",
+"Description": "RA = RegioPlus-arbeidsmarktregio\r\n\r\nEen indeling in regio's van waaruit regionale werkgeversorganisaties, verenigd in het samenwerkingsverband RegioPlus, zich inzetten voor het behouden en aantrekken van voldoende en goed gekwalificeerd personeel in zorg en welzijn. Deze indeling is tot stand gekomen vanuit dit samenwerkingsverband. Nederland telt 28 RegioPlus-arbeidsmarktregio's."
+},
+{
+"Key": "RA0308",
+"Title": "Zuid-West Gelderland (RA)",
+"Description": "RA = RegioPlus-arbeidsmarktregio\r\n\r\nEen indeling in regio's van waaruit regionale werkgeversorganisaties, verenigd in het samenwerkingsverband RegioPlus, zich inzetten voor het behouden en aantrekken van voldoende en goed gekwalificeerd personeel in zorg en welzijn. Deze indeling is tot stand gekomen vanuit dit samenwerkingsverband. Nederland telt 28 RegioPlus-arbeidsmarktregio's."
+},
+{
+"Key": "RA0309",
+"Title": "Midden-Gelderland (RA)",
+"Description": "RA = RegioPlus-arbeidsmarktregio\r\n\r\nEen indeling in regio's van waaruit regionale werkgeversorganisaties, verenigd in het samenwerkingsverband RegioPlus, zich inzetten voor het behouden en aantrekken van voldoende en goed gekwalificeerd personeel in zorg en welzijn. Deze indeling is tot stand gekomen vanuit dit samenwerkingsverband. Nederland telt 28 RegioPlus-arbeidsmarktregio's."
+},
+{
+"Key": "RA0410",
+"Title": "Flevoland (RA)",
+"Description": "RA = RegioPlus-arbeidsmarktregio\r\n\r\nEen indeling in regio's van waaruit regionale werkgeversorganisaties, verenigd in het samenwerkingsverband RegioPlus, zich inzetten voor het behouden en aantrekken van voldoende en goed gekwalificeerd personeel in zorg en welzijn. Deze indeling is tot stand gekomen vanuit dit samenwerkingsverband. Nederland telt 28 RegioPlus-arbeidsmarktregio's."
+},
+{
+"Key": "RA0511",
+"Title": "Gooi- en Vechtstreek (RA)",
+"Description": "RA = RegioPlus-arbeidsmarktregio\r\n\r\nEen indeling in regio's van waaruit regionale werkgeversorganisaties, verenigd in het samenwerkingsverband RegioPlus, zich inzetten voor het behouden en aantrekken van voldoende en goed gekwalificeerd personeel in zorg en welzijn. Deze indeling is tot stand gekomen vanuit dit samenwerkingsverband. Nederland telt 28 RegioPlus-arbeidsmarktregio's."
+},
+{
+"Key": "RA0512",
+"Title": "Utrecht en omgeving (RA)",
+"Description": "RA = RegioPlus-arbeidsmarktregio\r\n\r\nEen indeling in regio's van waaruit regionale werkgeversorganisaties, verenigd in het samenwerkingsverband RegioPlus, zich inzetten voor het behouden en aantrekken van voldoende en goed gekwalificeerd personeel in zorg en welzijn. Deze indeling is tot stand gekomen vanuit dit samenwerkingsverband. Nederland telt 28 RegioPlus-arbeidsmarktregio's."
+},
+{
+"Key": "RA0513",
+"Title": "Amersfoort en omgeving (RA)",
+"Description": "RA = RegioPlus-arbeidsmarktregio\r\n\r\nEen indeling in regio's van waaruit regionale werkgeversorganisaties, verenigd in het samenwerkingsverband RegioPlus, zich inzetten voor het behouden en aantrekken van voldoende en goed gekwalificeerd personeel in zorg en welzijn. Deze indeling is tot stand gekomen vanuit dit samenwerkingsverband. Nederland telt 28 RegioPlus-arbeidsmarktregio's."
+},
+{
+"Key": "RA0614",
+"Title": "Noord-Holland Noord (RA)",
+"Description": "RA = RegioPlus-arbeidsmarktregio\r\n\r\nEen indeling in regio's van waaruit regionale werkgeversorganisaties, verenigd in het samenwerkingsverband RegioPlus, zich inzetten voor het behouden en aantrekken van voldoende en goed gekwalificeerd personeel in zorg en welzijn. Deze indeling is tot stand gekomen vanuit dit samenwerkingsverband. Nederland telt 28 RegioPlus-arbeidsmarktregio's."
+},
+{
+"Key": "RA0615",
+"Title": "Zaanstreek en Waterland (RA)",
+"Description": "RA = RegioPlus-arbeidsmarktregio\r\n\r\nEen indeling in regio's van waaruit regionale werkgeversorganisaties, verenigd in het samenwerkingsverband RegioPlus, zich inzetten voor het behouden en aantrekken van voldoende en goed gekwalificeerd personeel in zorg en welzijn. Deze indeling is tot stand gekomen vanuit dit samenwerkingsverband. Nederland telt 28 RegioPlus-arbeidsmarktregio's."
+},
+{
+"Key": "RA0616",
+"Title": "Amsterdam (RA)",
+"Description": "RA = RegioPlus-arbeidsmarktregio\r\n\r\nEen indeling in regio's van waaruit regionale werkgeversorganisaties, verenigd in het samenwerkingsverband RegioPlus, zich inzetten voor het behouden en aantrekken van voldoende en goed gekwalificeerd personeel in zorg en welzijn. Deze indeling is tot stand gekomen vanuit dit samenwerkingsverband. Nederland telt 28 RegioPlus-arbeidsmarktregio's."
+},
+{
+"Key": "RA0717",
+"Title": "Amstelland, Kennemerland en Meerl. (RA)",
+"Description": "RA = RegioPlus-arbeidsmarktregio\r\n\r\nAmstelland, Kennemerland en Meerlanden (RA)\r\n\r\nEen indeling in regio's van waaruit regionale werkgeversorganisaties, verenigd in het samenwerkingsverband RegioPlus, zich inzetten voor het behouden en aantrekken van voldoende en goed gekwalificeerd personeel in zorg en welzijn. Deze indeling is tot stand gekomen vanuit dit samenwerkingsverband. Nederland telt 28 RegioPlus-arbeidsmarktregio's."
+},
+{
+"Key": "RA0818",
+"Title": "Rijn Gouwe (RA)",
+"Description": "RA = RegioPlus-arbeidsmarktregio\r\n\r\nEen indeling in regio's van waaruit regionale werkgeversorganisaties, verenigd in het samenwerkingsverband RegioPlus, zich inzetten voor het behouden en aantrekken van voldoende en goed gekwalificeerd personeel in zorg en welzijn. Deze indeling is tot stand gekomen vanuit dit samenwerkingsverband. Nederland telt 28 RegioPlus-arbeidsmarktregio's."
+},
+{
+"Key": "RA0919",
+"Title": "Rijnmond (RA)",
+"Description": "RA = RegioPlus-arbeidsmarktregio\r\n\r\nEen indeling in regio's van waaruit regionale werkgeversorganisaties, verenigd in het samenwerkingsverband RegioPlus, zich inzetten voor het behouden en aantrekken van voldoende en goed gekwalificeerd personeel in zorg en welzijn. Deze indeling is tot stand gekomen vanuit dit samenwerkingsverband. Nederland telt 28 RegioPlus-arbeidsmarktregio's."
+},
+{
+"Key": "RA1020",
+"Title": "Haaglanden en Nieuwe Waterweg Noord (RA)",
+"Description": "RA = RegioPlus-arbeidsmarktregio\r\n\r\nEen indeling in regio's van waaruit regionale werkgeversorganisaties, verenigd in het samenwerkingsverband RegioPlus, zich inzetten voor het behouden en aantrekken van voldoende en goed gekwalificeerd personeel in zorg en welzijn. Deze indeling is tot stand gekomen vanuit dit samenwerkingsverband. Nederland telt 28 RegioPlus-arbeidsmarktregio's."
+},
+{
+"Key": "RA1121",
+"Title": "Zuid-Holland Zuid (RA)",
+"Description": "RA = RegioPlus-arbeidsmarktregio\r\n\r\nEen indeling in regio's van waaruit regionale werkgeversorganisaties, verenigd in het samenwerkingsverband RegioPlus, zich inzetten voor het behouden en aantrekken van voldoende en goed gekwalificeerd personeel in zorg en welzijn. Deze indeling is tot stand gekomen vanuit dit samenwerkingsverband. Nederland telt 28 RegioPlus-arbeidsmarktregio's."
+},
+{
+"Key": "RA1222",
+"Title": "Zeeland (RA)",
+"Description": "RA = RegioPlus-arbeidsmarktregio\r\n\r\nEen indeling in regio's van waaruit regionale werkgeversorganisaties, verenigd in het samenwerkingsverband RegioPlus, zich inzetten voor het behouden en aantrekken van voldoende en goed gekwalificeerd personeel in zorg en welzijn. Deze indeling is tot stand gekomen vanuit dit samenwerkingsverband. Nederland telt 28 RegioPlus-arbeidsmarktregio's."
+},
+{
+"Key": "RA1323",
+"Title": "West-Brabant (RA)",
+"Description": "RA = RegioPlus-arbeidsmarktregio\r\n\r\nEen indeling in regio's van waaruit regionale werkgeversorganisaties, verenigd in het samenwerkingsverband RegioPlus, zich inzetten voor het behouden en aantrekken van voldoende en goed gekwalificeerd personeel in zorg en welzijn. Deze indeling is tot stand gekomen vanuit dit samenwerkingsverband. Nederland telt 28 RegioPlus-arbeidsmarktregio's."
+},
+{
+"Key": "RA1324",
+"Title": "Midden-Brabant (RA)",
+"Description": "RA = RegioPlus-arbeidsmarktregio\r\n\r\nEen indeling in regio's van waaruit regionale werkgeversorganisaties, verenigd in het samenwerkingsverband RegioPlus, zich inzetten voor het behouden en aantrekken van voldoende en goed gekwalificeerd personeel in zorg en welzijn. Deze indeling is tot stand gekomen vanuit dit samenwerkingsverband. Nederland telt 28 RegioPlus-arbeidsmarktregio's."
+},
+{
+"Key": "RA1325",
+"Title": "Noordoost-Brabant (RA)",
+"Description": "RA = RegioPlus-arbeidsmarktregio\r\n\r\nEen indeling in regio's van waaruit regionale werkgeversorganisaties, verenigd in het samenwerkingsverband RegioPlus, zich inzetten voor het behouden en aantrekken van voldoende en goed gekwalificeerd personeel in zorg en welzijn. Deze indeling is tot stand gekomen vanuit dit samenwerkingsverband. Nederland telt 28 RegioPlus-arbeidsmarktregio's."
+},
+{
+"Key": "RA1326",
+"Title": "Zuidoost-Brabant (RA)",
+"Description": "RA = RegioPlus-arbeidsmarktregio\r\n\r\nEen indeling in regio's van waaruit regionale werkgeversorganisaties, verenigd in het samenwerkingsverband RegioPlus, zich inzetten voor het behouden en aantrekken van voldoende en goed gekwalificeerd personeel in zorg en welzijn. Deze indeling is tot stand gekomen vanuit dit samenwerkingsverband. Nederland telt 28 RegioPlus-arbeidsmarktregio's."
+},
+{
+"Key": "RA1427",
+"Title": "Noord- en Midden-Limburg (RA)",
+"Description": "RA = RegioPlus-arbeidsmarktregio\r\n\r\nEen indeling in regio's van waaruit regionale werkgeversorganisaties, verenigd in het samenwerkingsverband RegioPlus, zich inzetten voor het behouden en aantrekken van voldoende en goed gekwalificeerd personeel in zorg en welzijn. Deze indeling is tot stand gekomen vanuit dit samenwerkingsverband. Nederland telt 28 RegioPlus-arbeidsmarktregio's."
+},
+{
+"Key": "RA1428",
+"Title": "Zuid-Limburg (RA)",
+"Description": "RA = RegioPlus-arbeidsmarktregio\r\n\r\nEen indeling in regio's van waaruit regionale werkgeversorganisaties, verenigd in het samenwerkingsverband RegioPlus, zich inzetten voor het behouden en aantrekken van voldoende en goed gekwalificeerd personeel in zorg en welzijn. Deze indeling is tot stand gekomen vanuit dit samenwerkingsverband. Nederland telt 28 RegioPlus-arbeidsmarktregio's."
+},
+{
+"Key": "RA0999",
+"Title": "Niet in te delen (RA)",
+"Description": "RA = RegioPlus-arbeidsmarktregio\r\n\r\nEen indeling in regio's van waaruit regionale werkgeversorganisaties, verenigd in het samenwerkingsverband RegioPlus, zich inzetten voor het behouden en aantrekken van voldoende en goed gekwalificeerd personeel in zorg en welzijn. Deze indeling is tot stand gekomen vanuit dit samenwerkingsverband. Nederland telt 28 RegioPlus-arbeidsmarktregio's.\r\n\r\nNiet in te delen: door een gebrek aan informatie of door onjuiste informatie is een toedeling aan een bepaalde RegioPlus-arbeidsmarktregio niet altijd mogelijk."
+}
+],
+"Perioden": [
+{
+"Key": "2010SJ00",
+"Title": "2010/'11",
+"Description": null,
+"Status": "Definitief"
+},
+{
+"Key": "2011SJ00",
+"Title": "2011/'12",
+"Description": null,
+"Status": "Definitief"
+},
+{
+"Key": "2012SJ00",
+"Title": "2012/'13",
+"Description": null,
+"Status": "Definitief"
+},
+{
+"Key": "2013SJ00",
+"Title": "2013/'14",
+"Description": null,
+"Status": "Definitief"
+},
+{
+"Key": "2014SJ00",
+"Title": "2014/'15",
+"Description": null,
+"Status": "Definitief"
+},
+{
+"Key": "2015SJ00",
+"Title": "2015/'16",
+"Description": null,
+"Status": "Definitief"
+},
+{
+"Key": "2016SJ00",
+"Title": "2016/'17",
+"Description": null,
+"Status": "Definitief"
+},
+{
+"Key": "2017SJ00",
+"Title": "2017/'18",
+"Description": "",
+"Status": "Definitief"
+},
+{
+"Key": "2018SJ00",
+"Title": "2018/'19",
+"Description": "",
+"Status": "Definitief"
+},
+{
+"Key": "2019SJ00",
+"Title": "2019/'20",
+"Description": "",
+"Status": "Definitief"
+},
+{
+"Key": "2020SJ00",
+"Title": "2020/'21",
+"Description": "",
+"Status": "Definitief"
+},
+{
+"Key": "2021SJ00",
+"Title": "2021/'22",
+"Description": "",
+"Status": "Definitief"
+},
+{
+"Key": "2022SJ00",
+"Title": "2022/'23",
+"Description": "",
+"Status": "Definitief"
+},
+{
+"Key": "2023SJ00",
+"Title": "2023/'24",
+"Description": "",
+"Status": "Definitief"
+},
+{
+"Key": "2024SJ00",
+"Title": "2024/'25",
+"Description": "Voorlopige cijfers",
+"Status": "Voorlopig"
+}
+],
+"TypedDataSet": [
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "NL00  ",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 19
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "NL01  ",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 19
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "LD01  ",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 19
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "LD02  ",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 19
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "LD03  ",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 20
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "LD04  ",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 17
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "LD99  ",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 22
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "PV20  ",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 17
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "PV21  ",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 21
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "PV22  ",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 17
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "PV23  ",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 17
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "PV24  ",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 25
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "PV25  ",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 18
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "PV26  ",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 21
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "PV27  ",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 23
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "PV28  ",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 19
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "PV29  ",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 18
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "PV30  ",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 17
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "PV31  ",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 17
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "PV99  ",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 22
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "RA0101",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 17
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "RA0102",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 17
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "RA0103",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 21
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "RA0204",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 13
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "RA0205",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 17
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "RA0206",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 22
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "RA0207",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 12
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "RA0308",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 19
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "RA0309",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 19
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "RA0410",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 25
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "RA0511",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 20
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "RA0512",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 21
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "RA0513",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 20
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "RA0614",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 23
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "RA0615",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 20
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "RA0616",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 29
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "RA0717",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 19
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "RA0818",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 14
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "RA0919",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 21
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "RA1020",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 22
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "RA1121",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 15
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "RA1222",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 18
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "RA1323",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 17
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "RA1324",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 15
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "RA1325",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 17
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "RA1326",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 20
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "RA1427",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 18
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "RA1428",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 17
+},
+{
+"Leerweg": "A041867",
+"Opleiding": "A049773",
+"RegioS": "RA0999",
+"Perioden": "2024SJ00",
+"StudieuitvalMbo_1": 22
+}
+]
+}

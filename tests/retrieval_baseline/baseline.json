@@ -1,15 +1,15 @@
 {
-  "catalogus_digest": "bdae60b57b9c",
+  "catalogus_digest": "f68d970792dd",
   "catalogusversie": [
     {
       "pakket": "onderwijsbronnen",
       "versie": "0.11.2",
       "commit": null,
       "manifest": {
-        "catalogusrevisie": "4ffc13ac14afb0e2",
+        "catalogusrevisie": "0bbaaed1509c9fe7",
         "consistent": true,
-        "aantal": 283,
-        "laatste_succesvolle_controle": "2026-12-12",
+        "aantal": 309,
+        "laatste_succesvolle_controle": "2026-12-14",
         "versheid": {
           "oudste_controle": "2026-10-21",
           "zonder_controle": 0,
@@ -22,11 +22,37 @@
     }
   ],
   "dataset_counts": {
-    "CBS": 145,
+    "CBS": 171,
     "DUO": 15,
     "RIO": 8
   },
   "doorzoekbaar": [
+    "24102NED",
+    "24103NED",
+    "24104NED",
+    "24105NED",
+    "24106NED",
+    "24107NED",
+    "24108NED",
+    "24109NED",
+    "24110NED",
+    "24111NED",
+    "24112NED",
+    "24113NED",
+    "24114NED",
+    "24115NED",
+    "24116NED",
+    "24142NED",
+    "24143NED",
+    "24144NED",
+    "24147NED",
+    "24168NED",
+    "24169NED",
+    "24170NED",
+    "24171NED",
+    "24172NED",
+    "24173NED",
+    "24174NED",
     "3733chd",
     "37379ou",
     "37742CHV",
@@ -219,8 +245,8 @@
         0.6521,
         0.9313
       ],
-      "recall_at_5_vraag": 0.75,
-      "mrr_vraag": 0.62,
+      "recall_at_5_vraag": 0.7,
+      "mrr_vraag": 0.57,
       "onbeantwoordbaar_geslaagd": [
         1,
         2
@@ -363,8 +389,8 @@
         0.6627,
         0.8556
       ],
-      "recall_at_5_vraag": 0.7407,
-      "mrr_vraag": 0.5709,
+      "recall_at_5_vraag": 0.7222,
+      "mrr_vraag": 0.5523,
       "onbeantwoordbaar_geslaagd": [
         1,
         6

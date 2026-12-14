@@ -12,6 +12,7 @@ from functools import cache
 
 import onderwijsbronnen
 from onderwijsbronnen import sleutels
+from onderwijsbronnen.cbs import dataderden
 from onderwijsbronnen.rio.client import zonder_lijstendpoint
 
 from core.config import TOOL_RESULT_MAX_CHARS
@@ -347,6 +348,7 @@ _SEARCH_PUBLIC_FIELDS = frozenset(
         "sub_resources",
         "context",
         "archief",
+        "beperking",  # een AZW-tabel van CBS DataDerden: alleen zorg en welzijn, AZW-regio's (`_beperking`)
     }
 )
 # Eén korte tekst per hit: de samenvatting, anders de beschrijving of het doel, afgekapt.
@@ -834,10 +836,57 @@ def _zoekbaar(entry: dict, vervolgvraag: bool) -> bool:
     return vervolgvraag or not scopeprofiel.is_vo_context(entry)
 
 
+# Een AZW-tabel van CBS DataDerden telt alleen opleidingen in zorg en welzijn (#1675). Zonder vraag over zorg en welzijn
+# (`ho_markers.azw_poort`) is ze reserve, zoals het archief, en komt ze daar ook na het archief: anders stond een
+# deeltelling bij "gediplomeerde mbo-studenten" of "inschrijvingen in het hbo" boven de tabel over het hele mbo of hbo.
+_AZW_RESERVE = 0.01
+
+
+def _azw_reserve(entry: dict, zorgvraag: bool) -> bool:
+    return not zorgvraag and dataderden.is_dataderden(entry.get("_cbs_id"))
+
+
+def _azw_weging(entry: dict, zorgvraag: bool) -> float:
+    return _AZW_RESERVE if _azw_reserve(entry, zorgvraag) else 1.0
+
+
 def _context(entry: dict) -> dict:
     """Het etiket voor een treffer of de details van een record uit VO_CONTEXT; op de uitvoer, nooit op het gecachete
     catalogusrecord. Een direct dataset-ID laadt zonder zoekpoort (#1096), dus ook daar draagt het etiket."""
     return {"context": scopeprofiel.VO_CONTEXT_ETIKET} if scopeprofiel.is_vo_context(entry) else {}
+
+
+def _beperking(entry: dict) -> dict:
+    """Het etiket van een AZW-tabel uit CBS DataDerden voor een treffer: alleen zorg en welzijn, en AZW-regio's zijn
+    geen arbeidsmarktregio's. Zoals `_context` op de uitvoer, nooit op het gecachete catalogusrecord."""
+    return {"beperking": dataderden.ETIKET} if dataderden.is_dataderden(entry.get("_cbs_id")) else {}
+
+
+def _azw_details(entry: dict) -> dict:
+    """Voor dataset_details van een AZW-tabel: de beperking voluit, de onderdrukkingsregel en de licentie."""
+    if not dataderden.is_dataderden(entry.get("_cbs_id")):
+        return {}
+    return {
+        "beperking": dataderden.BEPERKING,
+        **({"onderdrukking": regel} if (regel := entry.get("_onderdrukking")) else {}),
+        **({"licentie": licentie} if (licentie := entry.get("licentie")) else {}),
+    }
+
+
+def dataderden_lading(dataset_id: str, laatste_periode: str | None) -> dict | None:
+    """Wat get_cbs_data bij een AZW-tabel van CBS DataDerden meegeeft (#1675): de bron met tabel-ID, de laatste periode
+    van de lading, de beperking, de onderdrukkingsregel en wat het antwoord daarvan noemt; None bij een andere tabel."""
+    entry = _cbs_record(dataset_id)
+    if entry is None or not dataderden.is_dataderden(dataset_id):
+        return None
+    return {
+        "bron": f"CBS DataDerden (AZW), tabel {entry['_cbs_id']}",
+        **({"laatste_periode": laatste_periode} if laatste_periode else {}),
+        "beperking": dataderden.BEPERKING,
+        **({"onderdrukking": regel} if (regel := entry.get("_onderdrukking")) else {}),
+        "licentie": entry.get("licentie") or dataderden.LICENTIE,
+        "noot": dataderden.NOOT,
+    }
 
 
 def _archief(entry: dict) -> dict:
@@ -847,13 +896,20 @@ def _archief(entry: dict) -> dict:
 
 
 def _verzamel(
-    words: list[tuple[str, float]], source: str, termen: list[str], nodig: int, *, vervolgvraag: bool
+    words: list[tuple[str, float]],
+    source: str,
+    termen: list[str],
+    nodig: int,
+    *,
+    vervolgvraag: bool,
+    zorgvraag: bool = False,
 ) -> tuple[list, list, list]:
     """De scorende treffers uit `source`: actief, archief, en te zwak voor de drempel (#351).
 
     `source` betekent wat de naam zegt (#356): `cbs`, `rio` (alleen leverancier RIO), `duo` (alleen DUO),
     `riodata` (alles uit de riodata-package: RIO, DUO, ROA, UWV) of `both` (alles). Zonder `vervolgvraag`
-    blijven de vo-contextrecords weg (#557, #877).
+    blijven de vo-contextrecords weg (#557, #877); zonder `zorgvraag` zijn de AZW-tabellen van CBS DataDerden reserve,
+    na het archief (#1675).
     """
     treffers: list = []
 
@@ -869,10 +925,11 @@ def _verzamel(
                     **_cbs_eigen_tool(entry),
                     **_context(entry),
                     **_archief(entry),
+                    **_beperking(entry),
                 },
             )
             for entry in _cbs()
-            if _zoekbaar(entry, vervolgvraag) and (s := _score(entry, words))
+            if _zoekbaar(entry, vervolgvraag) and (s := _score(entry, words) * _azw_weging(entry, zorgvraag))
         ]
 
     if source in ("riodata", "both", "rio", "duo"):
@@ -893,7 +950,8 @@ def _verzamel(
     zwak: list = []
     for s, entry, hit in treffers:
         te_zwak = len(_geraakte_termen(entry, termen)) < nodig
-        (zwak if te_zwak else archive if entry.get("_archief") else active).append((s, hit))
+        reserve = entry.get("_archief") or _azw_reserve(entry, zorgvraag)
+        (zwak if te_zwak else archive if reserve else active).append((s, hit))
     return active, archive, zwak
 
 
@@ -1046,7 +1104,12 @@ def kandidaten(query: str, n: int = _MAX_SUGGESTIES) -> list[dict]:
     trefwoorden = _filter_stopwoorden(woorden)
     termen, _nodig = _drempel(query, woorden, trefwoorden)
     active, archive, _zwak = _verzamel(
-        _expand_query(trefwoorden), "both", termen, len(termen), vervolgvraag=ho_markers.opent_vo_context(query)
+        _expand_query(trefwoorden),
+        "both",
+        termen,
+        len(termen),
+        vervolgvraag=ho_markers.opent_vo_context(query),
+        zorgvraag=ho_markers.noemt_zorg(query),
     )
     hits, _onbekend = _gerangschikt(active or archive, None)
     return [
@@ -1127,15 +1190,22 @@ def _zoek(query: str, source: str, top_n: int, geo_niveau: str | None) -> str:
     # De zoekpoort voor vo-context (#557, #877): de vraag van de gebruiker moet over vervolgonderwijs gaan, niet de
     # zoekterm (#597).
     vervolgvraag = ho_markers.vo_context_poort(query)
+    # De zoekpoort voor de AZW-tabellen van CBS DataDerden: alleen bij een vraag over zorg en welzijn (#1675).
+    zorgvraag = ho_markers.azw_poort(query)
 
     # De bron kiest de code, niet het model (#334): een instellingsvraag zoekt eerst in DUO en RIO,
     # waar instellingsdata staat, en valt pas daarna terug op CBS-benchmarkdata.
     instellingsvraag = source in ("cbs", "both") and instelling.noemt_instelling(query)
     active, archive, zwak = _verzamel(
-        words, "riodata" if instellingsvraag else source, termen, nodig, vervolgvraag=vervolgvraag
+        words,
+        "riodata" if instellingsvraag else source,
+        termen,
+        nodig,
+        vervolgvraag=vervolgvraag,
+        zorgvraag=zorgvraag,
     )
     if instellingsvraag and not (active or archive):
-        active, archive, zwak = _verzamel(words, source, termen, nodig, vervolgvraag=vervolgvraag)
+        active, archive, zwak = _verzamel(words, source, termen, nodig, vervolgvraag=vervolgvraag, zorgvraag=zorgvraag)
     historisch = bool(_HISTORISCH & set(query_words))
 
     elapsed_ms = int((time.perf_counter() - t0) * 1000)
@@ -1265,6 +1335,10 @@ _DETAILS_EXTRA = frozenset(
         # Een CBS-tabel met een eigen tool (de vacatures, #1226, #1227): welke tool en waarom (`_cbs_eigen_tool`).
         "via_tool",
         "melding",
+        # Een AZW-tabel van CBS DataDerden (`_azw_details`): wat de cijfers niet dekken, de onderdrukking, de licentie.
+        "beperking",
+        "onderdrukking",
+        "licentie",
     }
 )
 
@@ -1478,11 +1552,21 @@ def archief(dataset_id: str) -> dict | None:
 
 def bronetiketten(dataset_id: str, *, vo_context: bool = False) -> str | None:
     """Wat een bronregel achter de titel zet: het geladen deel of 'vo-context voor vervolgonderwijs'
-    (scopeprofiel.bronetiket) en bij een gearchiveerde CBS-tabel het archief met de laatste periode (#865); None als er niets bij hoort.
+    (scopeprofiel.bronetiket), bij een gearchiveerde CBS-tabel het archief met de laatste periode (#865) en bij een
+    AZW-tabel van CBS DataDerden dat de cijfers alleen zorg en welzijn dekken en AZW-regio's geen arbeidsmarktregio's
+    zijn; None als er niets bij hoort.
     `vo_context` is die van de lading (`KeyMeta.vo_context`, #879, #880)."""
     kaal = bron_id(dataset_id)
     entry = _cbs_record(kaal)
-    etiketten = [e for e in (scopeprofiel.bronetiket(kaal, vo_context), _archiefetiket(entry) if entry else None) if e]
+    etiketten = [
+        e
+        for e in (
+            scopeprofiel.bronetiket(kaal, vo_context),
+            _archiefetiket(entry) if entry else None,
+            dataderden.ETIKET if entry and dataderden.is_dataderden(kaal) else None,
+        )
+        if e
+    ]
     return ", ".join(etiketten) or None
 
 
@@ -1562,9 +1646,10 @@ _STATLINE_ID = re.compile(r"[A-Za-z0-9]+")
 
 
 def _statline_url(cbs_id: object) -> str | None:
-    """De StatLine-tabelpagina van een CBS-tabel (#638); None als het ID niet alfanumeriek is."""
+    """De StatLine-tabelpagina van een CBS-tabel (#638), voor een AZW-tabel die van AZW StatLine (CBS DataDerden);
+    None als het ID niet alfanumeriek is."""
     if isinstance(cbs_id, str) and _STATLINE_ID.fullmatch(cbs_id):
-        return _STATLINE_URL.format(cbs_id)
+        return dataderden.tabelpagina(cbs_id) if dataderden.is_dataderden(cbs_id) else _STATLINE_URL.format(cbs_id)
     return None
 
 
@@ -1707,7 +1792,15 @@ def dataset_details(dataset_id: str) -> str:
             # Een telregel uit de domeinregels zegt wat de tabel telt en waar de reeks eindigt (#1474).
             telregels = {"telregels": list(regels)} if (regels := duo_meta.telregels(cbs_id)) else {}
             return _build_details(
-                {"bron": "CBS", **entry, **cbs_meta.metadata(cbs_id), **_cbs_eigen_tool(entry), **telregels}, cbs_id
+                {
+                    "bron": "CBS",
+                    **entry,
+                    **cbs_meta.metadata(cbs_id),
+                    **_cbs_eigen_tool(entry),
+                    **telregels,
+                    **_azw_details(entry),
+                },
+                cbs_id,
             )
 
     for entry in _rio_duo():
