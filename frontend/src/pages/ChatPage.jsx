@@ -461,7 +461,7 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
     const ongemoeid = () => actief && !sessionEndedSince(tokenAtMount) && !runSoortRef.current &&
       openChatRef.current.id === id && openChatRef.current.messages.length === lokaal.length &&
       leesConcept(id) === conceptBijStart
-    fetchConversation(String(id)).then(server => {
+    Promise.resolve().then(() => fetchConversation(String(id))).then(server => {
       if (!ongemoeid() || !nieuwerOpServer({ messages: lokaal, timestamp }, server)) return
       const restored = conversationMessages(server)
       const json = JSON.stringify(restored)
