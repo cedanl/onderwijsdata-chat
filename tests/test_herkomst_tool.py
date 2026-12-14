@@ -15,6 +15,7 @@ waarin DUO bij die opleiding de bestemming niet onderscheidt. Nagerekend met de 
 
 import json
 from pathlib import Path
+from typing import Any
 
 import pytest
 from onderwijsbronnen.duo import herkomst as hk
@@ -182,7 +183,7 @@ def test_een_onbekende_keuze_of_een_vo_instelling_is_een_weigering(kwargs, tekst
 
 @pytest.mark.parametrize("herkomst", [None, "vo", "mbo", "overig"])
 def test_geen_vo_school_bij_naam_in_een_resultaat(herkomst):
-    for kwargs, scholen in (
+    gevallen: tuple[tuple[dict[str, Any], tuple[str, ...]], ...] = (
         ({"instelling": "Windesheim", "opleiding": "34560"}, _VO_SCHOLEN_HO),
         (
             {"instelling": "Windesheim", "opleiding": "34560", "jaar": 2021},
@@ -190,7 +191,8 @@ def test_geen_vo_school_bij_naam_in_een_resultaat(herkomst):
         ),
         ({"instelling": "Graafschap College"}, _VO_SCHOLEN_MBO),
         ({"opleiding": "25655", "bestemming": "mbo"}, _VO_SCHOLEN_MBO),
-    ):
+    )
+    for kwargs, scholen in gevallen:
         tekst = tool.get_studenten_herkomst(**kwargs, herkomst=herkomst)
         assert not [s for s in scholen if s in tekst], kwargs
 

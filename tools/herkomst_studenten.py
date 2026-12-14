@@ -339,10 +339,12 @@ def uitkomst(
 def telregels(parsed: dict) -> list[str]:
     """De vaste regels voor het Telling-blok onder het antwoord (agent/telling.py): uit code; het resultaat zegt alleen
     welke bestemming en welke beperkingen gelden."""
-    selectie = parsed.get("selectie") if isinstance(parsed.get("selectie"), dict) else {}
-    regels = [TELLING.get(selectie.get("bestemming"), TELLING[hk.HO])]
-    bron = parsed.get("bron") if isinstance(parsed.get("bron"), dict) else {}
-    if bron.get("voorlopig"):
+    selectie = parsed.get("selectie")
+    selectie = selectie if isinstance(selectie, dict) else {}
+    regels = [TELLING.get(str(selectie.get("bestemming")), TELLING[hk.HO])]
+    bron = parsed.get("bron")
+    bron = bron if isinstance(bron, dict) else {}
+    if isinstance(bron.get("voorlopig"), list):
         regels.append(f"Het jaar {', '.join(map(str, bron['voorlopig']))} is voorlopig.")
     instellingenlijst = parsed.get("herkomstinstellingen") or []
     if any(isinstance(b, dict) and b.get("markering") for b in instellingenlijst):
