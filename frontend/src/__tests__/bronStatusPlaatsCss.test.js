@@ -32,4 +32,13 @@ describe('plaats van de bronstatusmelding (#1620)', () => {
   it('neemt leeg geen ruimte in', () => {
     expect(ruleBody('.bronstatus:empty')).toContain('display: none')
   })
+
+  it('staat op papier gewoon bovenaan, in het ene printblok van styles.css', () => {
+    // De printtests van de dashboards (dashboardPrintkop, dashboardKorteAfdruk, …) lezen het eerste `@media print`-blok;
+    // een tweede blok ervoor liet ze de verkeerde regels lezen. Dus de printregel van de melding staat in dat ene blok.
+    const ruw = readFileSync(join(__dirname, '..', 'styles.css'), 'utf8')
+    expect(ruw.split('@media print').length - 1).toBe(1)
+    const begin = ruw.indexOf('@media print {')
+    expect(ruw.slice(begin, ruw.indexOf('\n}\n', begin))).toMatch(/\.bronstatus \{ position: static; \}/)
+  })
 })

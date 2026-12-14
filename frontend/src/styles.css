@@ -514,10 +514,6 @@ html.dark .feature-icon.purple { background: #2A1B47; color: #C4B5FD; }
 @media (min-width: 1025px) {
   .bronstatus--chat { left: 280px; }
 }
-/* Op papier weer gewoon bovenaan, één keer: vast zou ze op elke pagina over de tekst staan. */
-@media print {
-  .bronstatus { position: static; }
-}
 .chat-statusrij { min-height: 50px; display: flex; flex-direction: column; justify-content: center; align-items: center; }
 /* Bovenaan de rij, niet gecentreerd (#599): de wachtregel komt er tijdens het antwoord onder, en gecentreerd
    schoof de pil dan 8px omhoog. Pil plus regel (44px) passen in de 50px, dus de rij groeit niet. */
@@ -1780,6 +1776,9 @@ html.dark .db-momentopname--verouderd { background: rgba(180, 83, 9, 0.25); bord
    afdruk kort (#1540): alleen de blokken met data-afdruk-kort, met eronder de regel hoe het volledig kan; met
    data-afdruk="volledig" op het dashboard (de knop "Volledig afdrukken") het hele dashboard. */
 @media print {
+  /* De bronstatusmelding (#1620) staat op papier weer gewoon bovenaan, één keer: vast zou ze op elke pagina over de
+     tekst staan. Dit is het enige printblok: de printtests lezen het eerste. */
+  .bronstatus { position: static; }
   body:has(.dashboard-content) * { visibility: hidden; }
   body:has(.dashboard-content) .wb-viewer-content,
   body:has(.dashboard-content) .wb-viewer-content * { visibility: visible; }
