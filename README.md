@@ -113,6 +113,16 @@ Optionele instellingen:
 | `GENEREER_TIMEOUT_S` | `480` | Seconden tot een rapport aan de serverkant wordt gestopt (onder de 10 min van de frontend, #759) |
 | `BRONSTATUS_INTERVAL_S` | `120` | Seconden tussen twee metingen of CBS, DUO, RIO, UWV en de inspectie antwoorden (#1057); een bron die niet antwoordt staat dan bij het openen van de app als niet live. `0` zet de meting uit |
 
+### Foutmeldingen naar GlitchTip
+
+Met `GLITCHTIP_DSN` meldt de server (en de MCP-server) fouten aan GlitchTip, de foutenverzamelaar van CEDA
+(`core/foutmelding.py`). Het staat standaard uit, en met `APP_ENV=local` altijd. Wat meegaat: het type van de fout,
+de plaatsen in de code (module, functie, regel, het pad vanaf de map van de app), het niveau, de versie (zoals
+`/version`) en de omgeving. Van een logregel uit de eigen code alleen het vaste sjabloon (`Tool %s faalde: %s`), niet
+de ingevulde waarden. Wat niet meegaat: de fouttekst, vraag- of antwoordtekst, gesprekken, lokale variabelen,
+broncode, het verzoek (body, query, cookies, headers), de gebruiker, de servernaam en volledige paden. Uitzetten:
+haal `GLITCHTIP_DSN` weg (of maak hem leeg) en herstart de app.
+
 ## Starten
 
 ```bash
@@ -144,4 +154,4 @@ uv sync
 uv run python mcp_server.py
 ```
 
-Drie catalogustools met dezelfde schema's als in de chat: `search_catalog` (altijd één JSON-envelope met `status`, `kandidaten` en `vervolgstap`), `dataset_details` en `dataset_counts`. Daarnaast twee sessieloze datatools die in één aanroep ophalen en rekenen met de code van de chat: `aantallen_per_jaar` (studenten, eerstejaars of inschrijvingen van een instelling of opleiding per studiejaar, met verloop) en `vergelijk_instellingen`. Hun `bewijs.verwijzing` is de bronpagina zoals in de chat: de StatLine-tabel voor CBS, de datasetpagina in de DUO-portal voor DUO. Geen API-sleutel nodig. Dezelfde server staat ook op `/mcp` in de app (streamable HTTP), alleen met sleutels in `MCP_API_KEYS`. Deze koppeling is nog niet door een mens getest en daarom niet op de documentatiesite beschreven.
+Drie catalogustools met dezelfde schema's als in de chat: `search_catalog` (altijd één JSON-envelope met `status`, `kandidaten` en `vervolgstap`), `dataset_details` en `dataset_counts`. Daarnaast twee sessieloze datatools die in één aanroep ophalen en rekenen met de code van de chat: `aantallen_per_jaar` (studenten, eerstejaars of inschrijvingen van een instelling of opleiding per studiejaar, met verloop) en `vergelijk_instellingen`. Hun `bewijs.verwijzing` is de bronpagina zoals in de chat: de StatLine-tabel voor CBS, de datasetpagina in de DUO-portal voor DUO. Geen API-sleutel nodig. Dezelfde server staat ook op `/mcp` in de app (streamable HTTP), alleen met sleutels in `MCP_API_KEYS`. Deze koppeling is nog niet door een mens getest en daarom niet op de documentatiesite beschreven. Lokaal (`APP_ENV=local`, de standaard) meldt `mcp_server.py` geen fouten aan GlitchTip; met `GLITCHTIP_DSN` en een andere `APP_ENV` wel, zoals de app (zie [Foutmeldingen naar GlitchTip](#foutmeldingen-naar-glitchtip)).

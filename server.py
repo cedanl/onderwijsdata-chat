@@ -21,6 +21,7 @@ from core import bronstatus, config, foutmeldingen, openapi_schema
 from core.appversie import app_versie
 from core.catalogusversie import arbeidsmarktversie, catalogusdigest, catalogusversie
 from core.config import MAX_REQUEST_BYTES
+from core.foutmelding import start_foutmelding, stop_foutmelding
 from core.herkomst import LokaleHostControle
 from core.logging_util import foutkenmerk
 from core.metrics import HttpMeting
@@ -201,6 +202,9 @@ async def info() -> dict:
 
 async def on_startup() -> None:
     """Meld de start in het log, met een waarschuwing bij LOG_LEVEL=DEBUG."""
+    # Fouten naar GlitchTip, alleen met GLITCHTIP_DSN en buiten APP_ENV=local (#1699). Hier en niet bij het importeren:
+    # tests herladen deze module.
+    start_foutmelding()
     if Config.LOG_LEVEL == "DEBUG":
         # Op DEBUG staat vraag- en antwoordtekst in het log (#475), en dus eventuele
         # persoonsgegevens in de logaggregatie. Niet stil laten gebeuren (#516).
@@ -221,6 +225,7 @@ async def on_shutdown() -> None:
     except Exception as e:
         logger.warning("Error during shutdown cleanup: %s", foutkenmerk(e))
         logger.debug("Error during shutdown cleanup", exc_info=True)
+    stop_foutmelding()
     logger.info("Application shutdown completed")
 
 

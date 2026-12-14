@@ -54,6 +54,10 @@ class Config:
     APP_ENV: str = os.getenv("APP_ENV", "local").strip().lower()
     OMGEVINGEN = ("local", "development", "test", "playground", "production", "staging-otc", "production-otc")
 
+    # Foutmeldingen naar GlitchTip (#1699, core/foutmelding.py): het adres (DSN) van het project. Leeg of niet gezet =
+    # uit; met APP_ENV=local ook uit. Een geheim: via SOPS in het secret, nooit in de repo of het log.
+    GLITCHTIP_DSN: str | None = os.getenv("GLITCHTIP_DSN")
+
     # Een bewust openbare demo buiten lokaal, zonder login (#787). Zonder deze vlag start de app daar niet zonder login.
     ALLOW_ANONYMOUS: bool = os.getenv("ALLOW_ANONYMOUS", "").strip().lower() == "true"
 
