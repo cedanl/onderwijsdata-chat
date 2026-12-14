@@ -3,7 +3,9 @@ import { useDocumentTitle, pageTitle } from '../hooks/useDocumentTitle'
 
 // An unknown path says so (404); a page that exists but is switched off says that
 // instead, so a followed link is never mistaken for a typo (#223).
-export default function NotFoundPage({ unavailable = false }) {
+// Naast de startpagina biedt hij de chat en, als die aan staan, de dashboards aan (#1697): een gebroken link loopt zo
+// niet dood. De variant `unavailable` is de uitgezette dashboardpagina zelf; daar staat geen dashboardlink.
+export default function NotFoundPage({ unavailable = false, dashboardsEnabled = false }) {
   useDocumentTitle(pageTitle(unavailable ? 'Dashboards' : 'Pagina niet gevonden'))
   return (
     <div className="notfound" role="alert">
@@ -13,7 +15,12 @@ export default function NotFoundPage({ unavailable = false }) {
           ? 'Deze functie staat op dit moment uit. De link is wel goed: probeer het later opnieuw.'
           : 'Controleer de link, of ga terug naar de startpagina.'}
       </p>
-      <Link to="/" className="notfound-link">Terug naar de startpagina</Link>
+      <p>
+        <Link to="/" className="notfound-link">Terug naar de startpagina</Link>
+        {' · '}
+        <Link to="/chat" className="notfound-link">Naar de chat</Link>
+        {dashboardsEnabled && !unavailable && <>{' · '}<Link to="/dashboards" className="notfound-link">Naar de dashboards</Link></>}
+      </p>
     </div>
   )
 }

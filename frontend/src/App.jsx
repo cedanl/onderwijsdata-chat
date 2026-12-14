@@ -375,11 +375,11 @@ function AppShell() {
               <Routes>
                 <Route path="/" element={<HomePage dashboardsEnabled={dashboardsEnabled} feedbackEnabled={feedbackEnabled} functie={profiel.functie} promptLibraryBaseUrl={promptLibraryBaseUrl} />} />
                 <Route path="/chat" element={<ChatPage openRapport={openRapport} settings={profiel} sector={instellingType(profiel.instelling, instellingen)} bronnen={bronnen} user={user} feedbackEnabled={feedbackEnabled} maxMessageChars={maxMessageChars} maxChatTurns={maxChatTurns} maxHistory={maxHistory} teOpenenGesprek={teOpenenGesprek} onGesprekGeopend={gesprekGeopend} promptLibraryBaseUrl={promptLibraryBaseUrl} />} />
-                <Route path="/dashboards" element={dashboardsEnabled ? <BronnenAan.Provider value={bronnen}><DashboardPage settings={profiel} instellingen={instellingen} bronnen={bronnen} feedbackEnabled={feedbackEnabled} onOpenSettings={openInstellingen} /></BronnenAan.Provider> : <NotFoundPage unavailable />} />
+                <Route path="/dashboards" element={dashboardsEnabled ? <BronnenAan.Provider value={bronnen}><DashboardPage settings={profiel} instellingen={instellingen} bronnen={bronnen} feedbackEnabled={feedbackEnabled} onOpenSettings={openInstellingen} /></BronnenAan.Provider> : <NotFoundPage unavailable dashboardsEnabled={dashboardsEnabled} />} />
                 <Route path="/rapporten" element={<RapportenPage settings={profiel} feedbackEnabled={feedbackEnabled} />} />
                 <Route path="/privacy" element={<PrivacyPage />} />
                 <Route path="/bronnen" element={<BronActualiteitPage />} />
-                <Route path="*" element={<NotFoundPage />} />
+                <Route path="*" element={<NotFoundPage dashboardsEnabled={dashboardsEnabled} />} />
               </Routes>
             </Suspense>
           </ErrorBoundary>
