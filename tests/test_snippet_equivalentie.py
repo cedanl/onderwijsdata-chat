@@ -164,7 +164,10 @@ class Aanroep:
 
     @property
     def eerste(self) -> Any:
-        return next(iter(json.loads(self.argumenten).values()), None)
+        """Het eerste argument van de lader (de dataset), niet de alfabetisch eerste sleutel: `cbs.data` heeft ook
+        `basis`, en `$filter` komt in de JSON vóór `dataset_id`."""
+        naam = next(iter(inspect.signature(_LADERS[self.bron]).parameters))
+        return json.loads(self.argumenten).get(naam)
 
     def __str__(self) -> str:
         return f"{self.bron}.{json.loads(self.argumenten)}"
