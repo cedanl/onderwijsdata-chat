@@ -61,7 +61,10 @@ def onverwachte_fout(request: Request, exc: Exception) -> JSONResponse:
     type en een kenmerk van de uitzondering onder het fout-ID, de traceback op DEBUG (`log_interne_fout`).
     """
     route = request.scope.get("route")  # het pad met {parameters}, niet de waarden: die kunnen een id of naam zijn
-    fout_id = log_interne_fout(exc, f"{request.method} {getattr(route, 'path', 'onbekende route')}")
+    sjabloon = getattr(route, "path", None)
+    fout_id = log_interne_fout(
+        exc, f"{request.method} {sjabloon or 'onbekende route'}", route=sjabloon, methode=request.method, status=500
+    )
     return JSONResponse({"detail": melding_interne_fout(fout_id)}, status_code=500)
 
 

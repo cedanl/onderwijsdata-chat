@@ -19,7 +19,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from core import tokenbudget
+from core import foutmelding, tokenbudget
 from core.config import MAX_TOKENS
 from core.errors import log_interne_fout
 from core.geheugen import rss_mb
@@ -297,6 +297,10 @@ class _Loop:
             raise
         finally:
             _log_aanroep(self.model, meting)
+            # Voor een melding later in de beurt (#1701): alleen bij een actieve GlitchTip, en daar in klassen.
+            foutmelding.modelaanroep(
+                self.model, time.monotonic() - meting.start, self.result.tokens.invoer + self.result.tokens.uitvoer
+            )
 
     async def _ask_gemeten(self, meting: _Aanroepmeting, **extra: Any) -> StreamResult | None:
         gestopt, stream = await tenzij_gestopt(

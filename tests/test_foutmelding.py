@@ -5,11 +5,17 @@ een gesloten poort op localhost. Elke test zet het melden zelf aan en de fixture
 client van de SDK blijft hangen voor de volgende test.
 """
 
+import ast
+import asyncio
 import json
 import logging
+import os
+import platform
+import re
 import socket
 import sys
 import time
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -51,8 +57,12 @@ def melden_daarna_uit():
     assert not sentry_sdk.get_client().is_active()
 
 
+COMMIT = "0123456789abcdef0123456789abcdef01234567"
+
+
 @pytest.fixture
-def opname() -> Opname:
+def opname(monkeypatch) -> Opname:
+    monkeypatch.setattr(Config, "GIT_COMMIT", COMMIT)
     transport = Opname()
     assert foutmelding.start_foutmelding(dsn=NEP_DSN, omgeving="test", transport=transport) is True
     return transport
@@ -193,7 +203,6 @@ _VERBODEN_SLEUTELS = {
     "request",
     "breadcrumbs",
     "extra",
-    "tags",
     "value",
     "params",
     "formatted",
@@ -301,7 +310,9 @@ def test_melding_heeft_alleen_toegestane_velden(opname):
 
     for melding in opname.meldingen:
         assert not (_sleutels(melding) & _VERBODEN_SLEUTELS), json.dumps(melding)[:500]
-        assert set(melding) <= {*foutmelding._TOPVELDEN, "contexts", "logentry", "exception"}
+        assert set(melding) <= {*foutmelding._TOPVELDEN, "contexts", "logentry", "exception", "tags", "fingerprint"}
+        assert set(melding.get("tags", {})) <= set(foutmelding._TAGS)
+        assert set(melding.get("contexts", {})) <= {*foutmelding._CONTEXTS, "bibliotheken"}
         if "logentry" in melding:
             assert set(melding["logentry"]) == {"message"}
         for uitzondering in (melding.get("exception") or {}).get("values", []):
@@ -385,3 +396,368 @@ def test_ongeldige_dsn_start_niet_en_noemt_haar_niet(caplog):
         assert foutmelding.start_foutmelding(dsn="geen-dsn-MERKDSN", omgeving="test") is False
     assert "MERKDSN" not in caplog.text
     assert not sentry_sdk.get_client().is_active()
+
+
+# ── #1701: structurele context, zonder gegevens ──
+
+EXACT_TOKENS = 98765432
+KANARIE_BESTAND = "MERKBESTAND-cijfers-2024.xlsx"
+KANARIE_PAD = "/home/merkgebruikerklaas/data"
+KANARIE_EMAIL = "merk.klaas@example.org"
+KANARIE_CEL = "MERKCEL-4242"
+KANARIE_VRAAG = "MERKVRAAGTEKST hoeveel studenten in Delft"
+KANARIE_IP = "203.0.113.77"
+KANARIE_OMGEVING = "MERKOMGEVING-geheim"
+KANARIE_LOKAAL = "MERKLOKAAL-variabele"
+KANARIES = (
+    KANARIE_BESTAND,
+    KANARIE_PAD,
+    "merkgebruikerklaas",
+    KANARIE_EMAIL,
+    KANARIE_CEL,
+    KANARIE_VRAAG,
+    "MERKVRAAGTEKST",
+    KANARIE_IP,
+    KANARIE_OMGEVING,
+    KANARIE_LOKAAL,
+)
+
+
+def _route_app(pad: str = "/api/test-foutmelding/{naam}", methode: str = "GET"):
+    import server
+
+    app = server.create_app()
+
+    async def stuk(naam: str):
+        raise KeyError(f"geen {naam}")
+
+    app.add_api_route(pad, stuk, methods=[methode])
+    return app
+
+
+def _toolfout(monkeypatch, sql: str) -> str:
+    """Een echte aanroep via tools.dispatch van een tool die stukgaat, met de argumenten van het model."""
+    import tools
+
+    def stuk(data_key: str, sql: str = "") -> str:
+        lokaal = KANARIE_LOKAAL
+        raise ValueError(f"kan {sql} niet uitvoeren op {data_key} ({lokaal})")
+
+    monkeypatch.setitem(tools._HANDLERS, "query_data", stuk)
+    tekst, _ = tools.dispatch("query_data", {"data_key": f"{KANARIE_BESTAND}:{KANARIE_CEL}", "sql": sql})
+    return tekst
+
+
+def test_route_fout_heeft_route_sjabloon_methode_status_en_omgeving(opname):
+    antwoord = LokaleTestClient(_route_app()).get(f"/api/test-foutmelding/{KANARIE_CEL}")
+    assert antwoord.status_code == 500
+
+    (melding,) = opname.meldingen
+    tags, contexts = melding["tags"], melding["contexts"]
+    assert tags["route"] == "/api/test-foutmelding/{naam}"
+    assert (tags["methode"], tags["status"], tags["waar"]) == ("GET", "500", "route")
+    assert tags["commit"] == COMMIT
+    assert re.fullmatch(r"[0-9a-f]{12}", tags["run"])
+    assert tags["keten"] == "KeyError"
+    assert re.fullmatch(r"[0-9a-f]{8}", tags["foutcode"])
+    assert tags["installatie"] in {"kubernetes", "docker", "podman", "geen-container"}
+    assert contexts["fout"]["route"] == "/api/test-foutmelding/{naam}"
+    assert contexts["runtime"] == {"name": platform.python_implementation(), "version": platform.python_version()}
+    assert contexts["os"]["name"] == platform.system()
+    omgeving = contexts["omgeving"]
+    assert omgeving["arch"] == platform.machine()
+    assert re.fullmatch(r"\d+-\d+|\d+\+", omgeving["cpu"])
+    assert re.fullmatch(r"\d+-\d+|\d+\+", omgeving["geheugen_gib"])
+    assert {"fastapi", "litellm", "sentry-sdk"} <= set(contexts["bibliotheken"])
+    assert contexts["bibliotheken"]["sentry-sdk"] == sentry_sdk.VERSION
+    assert melding["release"] == app_versie(Config.APP_VERSION)
+    assert KANARIE_CEL not in opname.ruw()
+
+
+def test_toolfout_is_een_melding_met_toolnaam_en_duur(opname, monkeypatch):
+    tekst = _toolfout(monkeypatch, KANARIE_VRAAG)
+
+    assert tekst.startswith("Fout (toolfout): query_data faalde (ValueError)")
+    # Eén melding: de fout met stacktrace; de ERROR-regel van tools.fouten wordt er geen tweede.
+    (melding,) = opname.meldingen
+    _controleer_melding(melding, "ValueError")
+    assert melding["tags"]["tool"] == "query_data"
+    assert melding["contexts"]["fout"]["tool"] == "query_data"
+    assert re.fullmatch(r"0|0-10\^0|10\^\d+-10\^\d+", melding["contexts"]["verloop"]["duur_tool_ms"])
+    assert melding["fingerprint"] == ["ValueError", "tests.test_foutmelding", "stuk"]
+
+
+def test_een_beurt_geeft_model_duur_latentie_en_tokens_in_klassen(opname, monkeypatch):
+    from core import config
+    from routes import chat
+
+    async def run_met_fout(messages, session, emit, stop_event, model=None):
+        foutmelding.modelaanroep("mock/default", 1.5, EXACT_TOKENS)
+        raise RuntimeError(KANARIE_VRAAG)
+
+    monkeypatch.setattr(config, "_AVAILABLE_MODELS_RAW", None)
+    monkeypatch.setattr(chat, "agent_run", run_met_fout)
+    events: list[dict] = []
+
+    async def emit(event):
+        events.append(event)
+
+    asyncio.run(chat._process_message(KANARIE_VRAAG, chat._new_session(username="t"), emit, "mock/default"))
+
+    assert [e["type"] for e in events if e["type"] == "error"] == ["error"]
+    (melding,) = opname.meldingen
+    assert melding["tags"]["model"] == "mock/default"
+    assert melding["tags"]["waar"] == "verwerking"
+    verloop = melding["contexts"]["verloop"]
+    assert verloop["latentie_ms"] == "10^3-10^4"
+    assert verloop["tokens"] == "10^7-10^8"
+    assert re.fullmatch(r"0|0-10\^0|10\^\d+-10\^\d+", verloop["duur_beurt_ms"])
+    ruw = opname.ruw()
+    assert str(EXACT_TOKENS) not in ruw and KANARIE_VRAAG not in ruw
+    # Buiten de beurt is er geen verloop meer.
+    assert foutmelding._VERLOOP.get() is None
+
+
+def test_buiten_een_beurt_noteert_modelaanroep_niets(opname):
+    foutmelding.modelaanroep("mock/default", 1.0, 10)
+    errors.log_interne_fout(_vang(lambda: 1 / 0), "citaties")
+    (melding,) = opname.meldingen
+    assert "verloop" not in melding["contexts"]
+    assert melding["tags"]["waar"] == "citaties"
+
+
+# ── klassen, nooit exacte waarden ──
+
+
+@pytest.mark.parametrize(
+    ("waarde", "verwacht"),
+    [
+        (-5, "0"),
+        (0, "0"),
+        (0.5, "0-10^0"),
+        (1, "10^0-10^1"),
+        (9.99, "10^0-10^1"),
+        (10, "10^1-10^2"),
+        (999, "10^2-10^3"),
+        (1000, "10^3-10^4"),
+        (1001, "10^3-10^4"),
+        (98765432, "10^7-10^8"),
+        (float("nan"), "onbekend"),
+        (True, "onbekend"),
+    ],
+)
+def test_klasse_is_een_macht_van_tien(waarde, verwacht):
+    assert foutmelding.klasse(waarde) == verwacht
+
+
+@pytest.mark.parametrize(
+    ("waarde", "verwacht"),
+    [(0, "0-1"), (1, "0-1"), (1.5, "1-2"), (2, "1-2"), (3, "2-4"), (4, "2-4"), (64, "32-64"), (65, "64+")],
+)
+def test_emmer_heeft_vaste_grenzen(waarde, verwacht):
+    assert foutmelding.emmer(waarde, foutmelding._CPU_EMMERS) == verwacht
+
+
+def test_geen_exacte_geheugen_of_tokenwaarde_in_de_envelop(opname):
+    with foutmelding.beurt("mock/default"):
+        foutmelding.modelaanroep("mock/default", 0.123456, EXACT_TOKENS)
+        errors.log_interne_fout(_vang(lambda: 1 / 0), "citaties")
+    ruw = opname.ruw()
+    geheugen = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")
+    for exact in (str(EXACT_TOKENS), str(geheugen), "123.456", "0.123456"):
+        assert exact not in ruw, exact
+    assert opname.meldingen[0]["contexts"]["verloop"]["latentie_ms"] == "10^2-10^3"
+
+
+# ── fingerprint: type plus codeplaats, niet de tekst ──
+
+
+def _vingerafdrukken(opname: Opname) -> list[list[str]]:
+    return [m["fingerprint"] for m in opname.meldingen]
+
+
+def _fout_met_tekst(tekst: str, soort: type[Exception] = ValueError) -> None:
+    raise soort(tekst)
+
+
+def _andere_plek(tekst: str) -> None:
+    raise ValueError(tekst)
+
+
+def test_zelfde_oorzaak_andere_tekst_is_dezelfde_fingerprint(opname):
+    foutmelding.meld_uitzondering(_vang(lambda: _fout_met_tekst("vraag een")))
+    foutmelding.meld_uitzondering(_vang(lambda: _fout_met_tekst(f"vraag twee {KANARIE_VRAAG}")))
+    foutmelding.meld_uitzondering(_vang(lambda: _andere_plek("vraag een")))
+    foutmelding.meld_uitzondering(_vang(lambda: _fout_met_tekst("vraag een", KeyError)))
+
+    een, twee, plek, soort = _vingerafdrukken(opname)
+    assert een == twee == ["ValueError", "tests.test_foutmelding", "_fout_met_tekst"]
+    assert plek == ["ValueError", "tests.test_foutmelding", "_andere_plek"]
+    assert soort == ["KeyError", "tests.test_foutmelding", "_fout_met_tekst"]
+    codes = [m["tags"]["foutcode"] for m in opname.meldingen]
+    assert codes[0] == codes[1] and len(set(codes)) == 3
+
+
+def test_zelfde_route_ander_pad_is_dezelfde_fingerprint(opname):
+    client = LokaleTestClient(_route_app())
+    for waarde in ("a", KANARIE_CEL):
+        assert client.get(f"/api/test-foutmelding/{waarde}").status_code == 500
+    een, twee = _vingerafdrukken(opname)
+    assert een == twee == ["KeyError", "tests.test_foutmelding", "stuk"]
+
+
+def test_keten_van_typen_noemt_gevolg_en_oorzaak(opname):
+    def met_oorzaak():
+        try:
+            raise KeyError("binnen")
+        except KeyError as exc:
+            raise RuntimeError("buiten") from exc
+
+    errors.log_interne_fout(_vang(met_oorzaak), "verwerking")
+    (melding,) = opname.meldingen
+    assert melding["tags"]["keten"] == "RuntimeError<KeyError"
+    assert melding["contexts"]["fout"]["keten"] == "RuntimeError<KeyError"
+    assert melding["fingerprint"][0] == "RuntimeError"
+
+
+# ── kanaries: geen gegevens in wat weggaat ──
+
+
+def test_geen_kanarie_in_wat_weggaat(opname, monkeypatch):
+    monkeypatch.setenv("MERK_VARIABELE", KANARIE_OMGEVING)
+    # Opnieuw starten, zodat de omgeving wordt bepaald met de variabele erbij.
+    foutmelding.stop_foutmelding(timeout=0)
+    assert foutmelding.start_foutmelding(dsn=NEP_DSN, omgeving="test", transport=opname) is True
+
+    fouttekst = f"{KANARIE_VRAAG} {KANARIE_EMAIL} {KANARIE_IP} {KANARIE_PAD}/{KANARIE_BESTAND} {KANARIE_CEL}"
+    # In de fouttekst en de waar-tekst.
+    for waar in (f"verwerking {KANARIE_VRAAG}", KANARIE_EMAIL, f"kernzin {KANARIE_IP}", KANARIE_PAD, KANARIE_CEL):
+        errors.log_interne_fout(_vang(lambda: _fout_met_tekst(fouttekst)), waar)
+    # Velden van de aanroeper die niet in de vorm passen, of onbekend zijn.
+    foutmelding.meld_uitzondering(
+        _vang(lambda: _fout_met_tekst(fouttekst)),
+        methode=KANARIE_CEL,
+        tool=KANARIE_EMAIL,
+        model=KANARIE_VRAAG,
+        route=f"{KANARIE_PAD}/{KANARIE_BESTAND} x",
+        status=KANARIE_IP,
+        gebruiker=KANARIE_EMAIL,
+        vraag=KANARIE_VRAAG,
+    )
+    # In de route-padwaarde en de toolargumenten.
+    client = LokaleTestClient(_route_app())
+    assert client.get(f"/api/test-foutmelding/{KANARIE_CEL}-{KANARIE_IP}").status_code == 500
+    _toolfout(monkeypatch, f"SELECT * WHERE naam = '{KANARIE_EMAIL}' -- {KANARIE_VRAAG}")
+    # Een logregel met de kanaries als argument.
+    logger.error("Stap mislukt voor %s", KANARIE_EMAIL)
+
+    assert len(opname.meldingen) == 9
+    ruw = opname.ruw()
+    gelekt = [k for k in KANARIES if k in ruw]
+    assert gelekt == [], f"gelekt: {gelekt}"
+    waar = {m["tags"].get("waar") for m in opname.meldingen if "waar" in m.get("tags", {})}
+    assert waar <= foutmelding._WAAR_LABELS
+    assert {m["tags"]["methode"] for m in opname.meldingen if "methode" in m.get("tags", {})} == {"overig", "GET"}
+
+
+def test_een_veld_buiten_de_lijst_laat_de_filter_weg(opname):
+    event = {
+        "level": "error",
+        "tags": {"vraag": KANARIE_VRAAG, "route": f"/api/x/{KANARIE_CEL}", "run": KANARIE_CEL},
+        "contexts": {"gesprek": {"inhoud": KANARIE_VRAAG}, "omgeving": {"cpu": KANARIE_CEL, "eigen": KANARIE_CEL}},
+        "extra": {"invoer": KANARIE_EMAIL},
+        "breadcrumbs": {"values": [{"message": KANARIE_VRAAG}]},
+        "user": {"email": KANARIE_EMAIL, "ip_address": KANARIE_IP},
+        "fingerprint": [KANARIE_VRAAG],
+    }
+    hint = {foutmelding._HINT: {"gebruiker": KANARIE_EMAIL, "omgeving": KANARIE_OMGEVING, "run": KANARIE_CEL}}
+
+    nieuw = foutmelding._alleen_toegestaan(event, hint)
+
+    assert set(nieuw) <= {*foutmelding._TOPVELDEN, "tags", "contexts"}
+    assert "vraag" not in nieuw["tags"] and "route" not in nieuw["tags"]
+    assert nieuw["tags"]["run"] != KANARIE_CEL
+    assert "gesprek" not in nieuw["contexts"] and "eigen" not in nieuw["contexts"]["omgeving"]
+    tekst = json.dumps(nieuw)
+    assert [k for k in KANARIES if k in tekst] == []
+
+
+# ── zonder DSN of lokaal: niets bepaald, niets geïmporteerd ──
+
+
+@pytest.mark.parametrize(("dsn", "omgeving"), [(None, "test"), ("", "test"), (NEP_DSN, "local")])
+def test_zonder_melden_wordt_de_omgeving_niet_bepaald(monkeypatch, caplog, dsn, omgeving):
+    monkeypatch.setattr(Config, "GLITCHTIP_DSN", dsn)
+    monkeypatch.setattr(Config, "APP_ENV", omgeving)
+    for naam in ("_omgeving", "_cpu", "_geheugen", "_bibliotheken", "_installatie"):
+        monkeypatch.setattr(foutmelding, naam, lambda *a, _n=naam: pytest.fail(f"{_n} aangeroepen"))
+    # Een import van de SDK zou nu een ImportError geven, en daarmee de waarschuwing "niet gestart".
+    for naam in [n for n in sys.modules if n == "sentry_sdk" or n.startswith("sentry_sdk.")]:
+        monkeypatch.setitem(sys.modules, naam, None)
+
+    with caplog.at_level(logging.DEBUG, logger="core.foutmelding"):
+        assert foutmelding.start_foutmelding() is False
+        with foutmelding.beurt("mock/default"):
+            foutmelding.modelaanroep("mock/default", 1.0, 10)
+            assert foutmelding._VERLOOP.get() is None
+            errors.log_interne_fout(_vang(lambda: 1 / 0), "verwerking", route="/api/x", methode="GET", status=500)
+            foutmelding.meld_uitzondering(_vang(lambda: 1 / 0), tool="query_data")
+    assert "niet gestart" not in caplog.text and "mislukt" not in caplog.text
+    assert foutmelding._statisch == {}
+
+
+# ── de waar-labels volgen de code ──
+
+
+def _labels(knoop: ast.expr) -> list[str | None]:
+    """De mogelijke `waar`-teksten van een argument: een vaste tekst, het vaste begin van een f-string (None als die
+    met een waarde begint), of beide takken van een `a if x else b`."""
+    if isinstance(knoop, ast.Constant) and isinstance(knoop.value, str):
+        return [knoop.value]
+    if isinstance(knoop, ast.JoinedStr):
+        eerste = knoop.values[0] if knoop.values else None
+        return [eerste.value if isinstance(eerste, ast.Constant) and isinstance(eerste.value, str) else None]
+    if isinstance(knoop, ast.IfExp):
+        return [*_labels(knoop.body), *_labels(knoop.orelse)]
+    raise AssertionError(f"waar is geen vaste tekst op regel {knoop.lineno}: gebruik een label uit _WAAR")
+
+
+def test_elk_waar_label_in_de_code_staat_in_de_lijst():
+    wortel = Path(__file__).resolve().parent.parent
+    overgeslagen = {".venv", "node_modules", "tests", "packages", "frontend", ".git"}
+    gevonden = 0
+    for pad in wortel.rglob("*.py"):
+        if overgeslagen & set(pad.relative_to(wortel).parts):
+            continue
+        for knoop in ast.walk(ast.parse(pad.read_text(encoding="utf-8"))):
+            if not (isinstance(knoop, ast.Call) and getattr(knoop.func, "id", None) == "log_interne_fout"):
+                continue
+            if len(knoop.args) < 2:
+                continue
+            for label in _labels(knoop.args[1]):
+                gevonden += 1
+                if label is None:  # "{request.method} {route}": een route, het sjabloon staat in de tag
+                    continue
+                if isinstance(knoop.args[1], ast.JoinedStr) or label.endswith((" ", " (")):
+                    assert label.split(" ")[0] in foutmelding._WAAR_MET_DETAIL, f"{pad.name}: {label!r}"
+                else:
+                    assert foutmelding.waar_label(label) == label, f"{pad.name}: {label!r} staat niet in _WAAR"
+    assert gevonden >= 25
+
+
+@pytest.mark.parametrize(
+    ("waar", "label"),
+    [
+        ("citaties", "citaties"),
+        ("toolloop, deels bewaard", "toolloop, deels bewaard"),
+        ("verwerking (chat)", "verwerking"),
+        ("kernzin aantal", "kernzin"),
+        ("model/API (sleutel ontbreekt of is ongeldig)", "model/API"),
+        ("POST /api/conversations/{conversation_id}", "route"),
+        ("FOO /api/x", "overig"),
+        ("verwerkingjan@example.org", "overig"),
+        ("", "overig"),
+    ],
+)
+def test_waar_label(waar, label):
+    assert foutmelding.waar_label(waar) == label

@@ -1,3 +1,4 @@
+import time
 from typing import Any
 
 from . import argumenten, beschikbaarheid, fouten, store
@@ -158,10 +159,11 @@ def dispatch(name: str, tool_input: dict) -> tuple[str, Any]:
         tool_input = {**tool_input, "data_key": store.canoniek(key)}
     if melding := argumenten.onbekende_argumenten(name, handler, tool_input):
         return melding, None
+    begin = time.monotonic()
     try:
         result = handler(**tool_input)
         if isinstance(result, tuple):
             return result
         return result, None
     except Exception as e:
-        return fouten.toolfout(name, e), None
+        return fouten.toolfout(name, e, duur=time.monotonic() - begin), None

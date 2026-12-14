@@ -27,7 +27,7 @@ from agent.report import generate as generate_report_spec
 from agent.session_data import vergeet_hoofdgetal
 from agent.timebox import harde_grens
 from config import Config
-from core import geavanceerd, tokenbudget
+from core import foutmelding, geavanceerd, tokenbudget
 from core.auth import AUTH_ENABLED, FALLBACK_USER, WS_SUBPROTOCOL, token_uit_protocol, verify_token
 from core.config import (
     CHAT_RATE_LIMIT,
@@ -212,17 +212,19 @@ async def _process_message(content: str, session: dict, emit, model: str | None,
     vergeet_hoofdgetal(session)
 
     session["_clarified"] = False
-    try:
-        response_text = await agent_run(messages, session, emit, stop_event, model=model)
-    except Exception as e:
-        verduidelijkstaat.vergeet_bevestigd_plan(session)
-        # Zonder Geavanceerd kiest de gebruiker geen model (#1269), dus stelt de melding dat ook niet voor.
-        ander_model = bool(session.get("modelkeuze")) and ander_model_te_kiezen(session.get("username"))
-        await emit(error_event(e, ander_model=ander_model, actie=_actie.get()))
-        # De vraag blijft staan, met een afbreekmarkering als antwoord: het gesprek blijft in beurten,
-        # een herhaling bouwt op de afgeronde stappen (#431) en een andere vraag gaat niet op deze door (#548).
-        messages.append(afgebroken_beurt())
-        return
+    # Een fout in de beurt gaat naar GlitchTip met het model en de duur in klassen (#1701); zonder melden niets.
+    with foutmelding.beurt(model):
+        try:
+            response_text = await agent_run(messages, session, emit, stop_event, model=model)
+        except Exception as e:
+            verduidelijkstaat.vergeet_bevestigd_plan(session)
+            # Zonder Geavanceerd kiest de gebruiker geen model (#1269), dus stelt de melding dat ook niet voor.
+            ander_model = bool(session.get("modelkeuze")) and ander_model_te_kiezen(session.get("username"))
+            await emit(error_event(e, ander_model=ander_model, actie=_actie.get()))
+            # De vraag blijft staan, met een afbreekmarkering als antwoord: het gesprek blijft in beurten,
+            # een herhaling bouwt op de afgeronde stappen (#431) en een andere vraag gaat niet op deze door (#548).
+            messages.append(afgebroken_beurt())
+            return
 
     # Een bevestigd plan geldt voor de beurt die het uitvoert, niet voor een volgende kaart of vraag (#1268).
     verduidelijkstaat.vergeet_bevestigd_plan(session)

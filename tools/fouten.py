@@ -14,6 +14,7 @@ from enum import StrEnum
 
 import httpx
 
+from core.foutmelding import meld_uitzondering
 from core.logging_util import foutkenmerk
 
 from . import store
@@ -107,10 +108,14 @@ def _omschrijving(e: Exception) -> str:
     return next((tekst for soort, tekst in _OMSCHRIJVINGEN if isinstance(e, soort)), "onbekende fout")
 
 
-def toolfout(naam: str, e: Exception) -> str:
+def toolfout(naam: str, e: Exception, duur: float | None = None) -> str:
+    """`naam` is een tool uit de registry (tools.dispatch, mcp_server.voer_uit toetsen dat eerst); `duur` in seconden."""
     # De fouttekst kan de argumenten van het model citeren: op ERROR het type en een kenmerk, de rest op DEBUG (#502).
     logger.error("Tool %s faalde: %s", naam, foutkenmerk(e))
     logger.debug("Tool %s faalde", naam, exc_info=e)
+    # Naar GlitchTip als dat aanstaat (#1701): met stacktrace, de naam van de tool en de duur in klassen, nooit de
+    # argumenten. De ERROR-regel hierboven wordt daar geen tweede melding (core/foutmelding.py).
+    meld_uitzondering(e, tool=naam, duur_tool=duur)
     return melding(Fout.TOOLFOUT, f"{naam} faalde ({type(e).__name__}). Controleer de argumenten.")
 
 
