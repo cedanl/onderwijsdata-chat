@@ -199,8 +199,9 @@ Aanzetten op een omgeving:
 1. Maak in GlitchTip een project voor de app en neem de DSN over.
 2. Zet `GLITCHTIP_DSN` in `manifests/<omgeving>/secret.yaml` (SOPS, buiten een LLM-sessie; zie [Secrets](#secrets)).
    Een omgeving zonder de verwijzing in `values.yaml` krijgt die er eerst bij, zoals op test.
-3. Sta egress naar de GlitchTip-host toe in de NetworkPolicy van de omgeving (#674); zonder egress gaan de meldingen
-   verloren, de app merkt er niets van (een melding wacht bij het stoppen hooguit 1 s).
+3. Sta egress naar de GlitchTip-host toe in de NetworkPolicy van de omgeving. De egress-regels staan live op het
+   cluster en nog niet in git (`manifests/base/network-policy.yaml` regelt alleen ingress). Zonder egress gaan de
+   meldingen verloren, de app merkt er niets van (een melding wacht bij het stoppen hooguit 1 s).
 4. Laat Flux uitrollen en herstart de pod (`kubectl rollout restart deploy/fn-onderwijsdata-chat -n
    services-onderwijsdata-chat`, zie "Herstarten" in het [Runbook](#runbook)): de app leest de DSN alleen bij de start.
 
