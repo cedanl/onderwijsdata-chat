@@ -9,6 +9,7 @@ from .cbs import get_cbs_data, get_cbs_dimension
 from .collegegeld import get_collegegeld
 from .duo import get_duo_data
 from .financien import get_bestuursfinancien
+from .herkomst_studenten import get_studenten_herkomst
 from .inspectie import get_inspectieoordeel
 from .inspectie_vo import get_inspectieoordeel_vo
 from .koppel import koppel_data
@@ -50,6 +51,7 @@ from .schemas import (
     TOOL_GET_RIO_DATA,
     TOOL_GET_RIO_INSTELLING,
     TOOL_GET_ROA_BENCHMARK,
+    TOOL_GET_STUDENTEN_HERKOMST,
     TOOL_GET_STUDIEKEUZE,
     TOOL_GET_UWV_VACATURES,
     TOOL_GET_VACATURES,
@@ -97,6 +99,7 @@ LABELS = {
     TOOL_GET_RENDEMENT_MBO: "Diploma's na 3 jaar per eerstejaars opgehaald",
     TOOL_GET_KWALITEITSAFSPRAKEN_MBO: "Kwaliteitsafspraken mbo opgehaald",
     TOOL_GET_MBO_STUDENTEN_LOCATIE: "Mbo-studenten per onderwijslocatie opgehaald",
+    TOOL_GET_STUDENTEN_HERKOMST: "Herkomst van eerstejaars opgehaald",
     TOOL_GET_ACCREDITATIE: "Accreditatie opgezocht",
     TOOL_GET_COLLEGEGELD: "Collegegeld opgezocht",
     TOOL_GET_WO_PERSONEEL: "Personeel universiteiten opgehaald",
@@ -133,6 +136,7 @@ _HANDLERS = {
     TOOL_GET_RENDEMENT_MBO: get_rendement_mbo,
     TOOL_GET_KWALITEITSAFSPRAKEN_MBO: get_kwaliteitsafspraken_mbo,
     TOOL_GET_MBO_STUDENTEN_LOCATIE: get_mbo_studenten_locatie,
+    TOOL_GET_STUDENTEN_HERKOMST: get_studenten_herkomst,
     TOOL_GET_ACCREDITATIE: get_accreditatie,
     TOOL_GET_COLLEGEGELD: get_collegegeld,
     TOOL_GET_BESTUURSFINANCIEN: get_bestuursfinancien,

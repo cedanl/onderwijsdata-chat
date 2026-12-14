@@ -97,6 +97,18 @@ def mbo_locaties_bestand(naam: str) -> str:
     return f"duo-mbo-locaties-{naam}.gz"
 
 
+# De herkomst van de eerstejaars (stromen): per bestemming één instelling en één opleiding, in elk jaar, met de rijen
+# waarin DUO bij die opleiding de bestemmingsinstelling niet onderscheidt (XXXX), met de bytes van DUO (cp1252, CRLF).
+# Ho: Windesheim (01VU), B Opleiding tot Verpleegkundige (34560); mbo: ROC Graafschap College (24ZZ),
+# Mbo-Verpleegkundige (25655).
+HERKOMST_SELECTIE = {"ho": ("01VU", "34560"), "mbo": ("24ZZ", "25655")}
+
+
+def herkomst_bestand(naam: str) -> str:
+    """De fixture van één herkomst-CSV van DUO: `duo-herkomst-<bestandsnaam>.gz`."""
+    return f"duo-herkomst-{naam}.gz"
+
+
 def duo_bestand(dataset_id: str, resource: int | str) -> str:
     return f"duo-{dataset_id}_{resource}.csv.gz"
 
@@ -337,6 +349,27 @@ def _mbo_locaties(bronnen: dict) -> None:
                          "rijen": len(houden) - 1}  # fmt: skip
 
 
+def _herkomst(bronnen: dict) -> None:
+    from onderwijsbronnen.duo import herkomst as hk
+
+    for bestand in hk.index():
+        instelling, opleiding = HERKOMST_SELECTIE[bestand.bestemming]
+        inhoud = hk.csv_inhoud(*hk.haal(bestand.url), bestand.url)
+        regels = inhoud.splitlines(keepends=True)
+        houden = [regels[0]] + [
+            r for r in regels[1:] if r.split(b";")[1] in (instelling.encode(), b"XXXX") and r.split(b";")[6] == opleiding.encode()
+        ]  # fmt: skip
+        fragment = b"".join(houden)
+        hk.lees_csv(fragment, bestand)  # leest het fragment niet, dan geen fixture
+        naam = herkomst_bestand(bestand.naam)
+        (MAP / naam).write_bytes(gzip.compress(fragment, mtime=0))
+        bronnen[naam] = {"url": bestand.url, "jaar": bestand.jaar, "bestemming": bestand.bestemming,
+                         "peildatum": bestand.peildatum, "publicatiedatum": bestand.publicatiedatum,
+                         "voorlopig": bestand.voorlopig,
+                         "filter": f"instellingscode {instelling} of XXXX, opleidingscode {opleiding}",
+                         "rijen": len(houden) - 1}  # fmt: skip
+
+
 def main() -> None:
     MAP.mkdir(parents=True, exist_ok=True)
     bronnen: dict = {}
@@ -349,6 +382,7 @@ def main() -> None:
     _uwv(bronnen)
     _roa(bronnen)
     _mbo_locaties(bronnen)
+    _herkomst(bronnen)
     for info in bronnen.values():
         info["opgehaald"] = date.today().isoformat()
     BRONNEN.write_text(json.dumps(bronnen, indent=1, ensure_ascii=False, sort_keys=True) + "\n")

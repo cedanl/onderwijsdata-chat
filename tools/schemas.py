@@ -42,6 +42,7 @@ TOOL_GET_MBO_INDICATOREN = "get_mbo_indicatoren"
 TOOL_GET_RENDEMENT_MBO = "get_rendement_mbo"
 TOOL_GET_KWALITEITSAFSPRAKEN_MBO = "get_kwaliteitsafspraken_mbo"
 TOOL_GET_MBO_STUDENTEN_LOCATIE = "get_mbo_studenten_locatie"
+TOOL_GET_STUDENTEN_HERKOMST = "get_studenten_herkomst"
 TOOL_GET_ACCREDITATIE = "get_accreditatie"
 TOOL_GET_COLLEGEGELD = "get_collegegeld"
 TOOL_GET_WO_PERSONEEL = "get_wo_personeel"
@@ -631,6 +632,64 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
                         "description": (
                             "locatie (standaard): per instelling en onderwijslocatie. aanbieder: per onderwijsaanbieder "
                             "(eenheid van de instelling) op een locatie."
+                        ),
+                    },
+                },
+                "required": [],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": TOOL_GET_STUDENTEN_HERKOMST,
+            "description": (
+                "Herkomst van de eerstejaars van een mbo- of ho-opleiding, uit de stromenbestanden van DUO (peildatum 1 "
+                "oktober, één jaar per aanroep, 2021-2025, 2025 voorlopig): per bestemming (instelling en opleiding) "
+                "waar de eerstejaars een jaar eerder stonden of hun diploma haalden, als onderwijssoort en, waar DUO dat "
+                "toelaat, als mbo- of ho-instelling met gemeente. Gebruik dit bij een doorstroomvraag zoals 'van welke "
+                "mbo-instellingen komen de eerstejaars van de hbo-bachelor Verpleegkunde van Windesheim?'. Sommen uit "
+                "code; neem de getallen letterlijk over en reken niet zelf. Een instelling 'niet onderscheiden' heeft "
+                "DUO beveiligd: noem haar zo en gok niet. Vo-scholen staan er niet bij naam in: herkomst uit het vo telt "
+                "alleen per onderwijssoort. Alleen eerstejaars, geen alle studenten."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "instelling": {
+                        "type": "string",
+                        "maxLength": MAX_NAAM_TEKENS,
+                        "description": (
+                            "De bestemming: officiële naam, alias of instellingscode (BRIN) van de mbo-, hbo- of "
+                            "wo-instelling waar de eerstejaars instromen. Haar sector kiest het bestand."
+                        ),
+                    },
+                    "opleiding": {
+                        "type": "string",
+                        "maxLength": MAX_NAAM_TEKENS,
+                        "description": (
+                            "De opleiding van de bestemming: de RIO-opleidingscode (vijf cijfers) of de naam, zoals "
+                            "Verpleegkunde of HBO-ICT. Weglaten: alle opleidingen van de instelling samen."
+                        ),
+                    },
+                    "bestemming": {
+                        "type": "string",
+                        "enum": ["mbo", "ho", "hbo", "wo"],
+                        "description": (
+                            "Het bestand: mbo (eerstejaars in het mbo) of ho (eerstejaars in een hbo- of wo-bachelor of "
+                            "associate degree; hbo of wo kiest ook de soort). Nodig zonder instelling."
+                        ),
+                    },
+                    "jaar": {
+                        "type": "integer",
+                        "description": "Het jaar van instroom (peildatum 1 oktober). Weglaten: het nieuwste (voorlopig).",
+                    },
+                    "herkomst": {
+                        "type": "string",
+                        "enum": ["mbo", "ho", "vo", "overig"],
+                        "description": (
+                            "Alleen deze herkomstgroep in de lijsten per onderwijssoort en instelling, zoals mbo voor "
+                            "'van welke mbo-instellingen'. De groepssommen en het totaal blijven over alle herkomst."
                         ),
                     },
                 },

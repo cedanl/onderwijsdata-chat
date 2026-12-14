@@ -567,6 +567,16 @@
       }
     },
     {
+      "label": "herkomst-eerstejaars-verpleegkunde-windesheim",
+      "message": "Van welke mbo-instellingen komen de eerstejaars van de hbo-bachelor Verpleegkunde van Windesheim?",
+      "description": "Herkomst van eerstejaars ho van DUO (leerlingen- en studentenstromen): de mbo-instellingen van herkomst bij B Opleiding tot Verpleegkundige van Windesheim, met bron, peildatum 1 oktober, het voorlopige jaar en zonder vo-school (get_studenten_herkomst, herkomst mbo)",
+      "expected": {
+        "must_contain_tools": ["get_studenten_herkomst"],
+        "max_search_catalog": 1,
+        "must_mention": ["Windesheim", "DUO", "1 oktober", "eerstejaars|Eerstejaars", "voorlopig", "Deltion"]
+      }
+    },
+    {
       "label": "studiekeuze-nse-hbo",
       "message": "Hoe tevreden zijn studenten over ICT bij de Hogeschool Utrecht, vergeleken met landelijk?",
       "description": "#957: het NSE-oordeel per opleiding en vorm naast het landelijke oordeel van LCSK over dezelfde studie, met respondenten, NSE-jaar en de verplichte bronvermelding van LCSK (get_studiekeuze); alleen waar STUDIEKEUZEDATABASE_API_KEY staat (test, playground)",

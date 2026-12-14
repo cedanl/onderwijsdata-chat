@@ -12,7 +12,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from core.sentinels import BETEKENIS, CBS_BETEKENIS
-from tools import cbs_afronding, duo, duo_bestandskeuze, mbo_locaties, periode, regiolocaties, store
+from tools import cbs_afronding, duo, duo_bestandskeuze, herkomst_studenten, mbo_locaties, periode, regiolocaties, store
 from tools import ondergrens as ondergrens_mod
 from tools.catalog import bron_naam
 from tools.rio_instelling import FUSIEMELDING
@@ -224,12 +224,17 @@ def _telregels(tool_results: list[str], dragers: set[str] | None = None) -> list
 # voor het Telling-blok. De regels komen uit de module van de tool; het resultaat zegt alleen welke gelden.
 _TOOLREGELS = {
     mbo_locaties.DATASET: (f"{mbo_locaties.BRONNAAM}{SCHEIDING}{mbo_locaties.BRONTITEL}", mbo_locaties.telregels),
+    herkomst_studenten.DATASET: (
+        f"{herkomst_studenten.BRONNAAM}{SCHEIDING}{herkomst_studenten.BRONTITEL}",
+        herkomst_studenten.telregels,
+    ),
 }
 
 
 def _toolregels(tool_results: list[str]) -> list[str]:
     """Wat de getallen van een tool zonder tabel in de store tellen, elk één keer: de mbo-studenten per onderwijslocatie
-    zijn hoofdinschrijvingen zonder uitsplitsing naar opleiding, en geen instellingstotaal."""
+    zijn hoofdinschrijvingen zonder uitsplitsing naar opleiding, en geen instellingstotaal; de herkomst telt eerstejaars,
+    met voorlopig jaar, niet-onderscheiden instellingen en vo zonder school."""
     regels: dict[str, None] = {}
     for result in tool_results:
         try:

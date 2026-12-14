@@ -79,6 +79,7 @@ from tools.schemas import (
     TOOL_GET_RIO_DATA,
     TOOL_GET_RIO_INSTELLING,
     TOOL_GET_ROA_BENCHMARK,
+    TOOL_GET_STUDENTEN_HERKOMST,
     TOOL_GET_STUDIEKEUZE,
     TOOL_GET_UWV_VACATURES,
     TOOL_GET_VACATURES,
@@ -127,6 +128,7 @@ _ZONDER_LAADSTAP = {
     TOOL_GET_RENDEMENT_MBO: "diploma's na 3 jaar per eerstejaars van het dashboard, zonder laadaanroep in de store",
     TOOL_GET_KWALITEITSAFSPRAKEN_MBO: "de kwaliteitsafspraken mbo uit één DUO-bestand, zonder laadaanroep in de store",
     TOOL_GET_MBO_STUDENTEN_LOCATIE: "de mbo-studenten per onderwijslocatie uit de CSV's van DUO, zonder laadaanroep in de store",
+    TOOL_GET_STUDENTEN_HERKOMST: "de herkomst van eerstejaars uit de stromen-CSV's van DUO, zonder laadaanroep in de store",
 }
 
 # De bronladers: (bron, de echte functie). De opnemer vervangt elke verwijzing ernaar.
