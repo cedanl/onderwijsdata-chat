@@ -302,9 +302,11 @@ herstart terug door het recept opnieuw te draaien (`tools/herlaad.py`); de snipp
 **Vastlegging per recept**. Elk recept in `MATEN` heeft de verplichte velden `vastgelegd_in` (het issue,
 bijvoorbeeld `#188`) en `vastgelegd_op` (de datum, ISO, bijvoorbeeld `2026-10-14`); een recept zonder kan niet worden
 gemaakt, en `tests/test_vaste_maat_label.py` toetst de vorm. Nu: de vijf maten op 2026-10-14,
-`doorstroom_vmbo_mbo` op 2026-10-22 en `mbo_studenten_landelijk` op 2026-10-29. Rust een antwoord alleen op
-`get_maat`, dan noemt het label "Vaste maat" onder het antwoord die vastlegging (`agent/vaste_maat.py`, zie
-`docs/anti-hallucination-architecture.md`). Een nieuw recept krijgt het issue en de datum waarop het erbij kwam; een
+`doorstroom_vmbo_mbo` op 2026-10-22 en `mbo_studenten_landelijk` op 2026-10-29. Elk recept heeft ook een verplichte
+`titel`: een korte, leesbare naam zonder periode, afronding of bronnummer (bijvoorbeeld "ingeschrevenen hbo of wo
+landelijk" voor `deelnemers_ho_landelijk`). Rust een antwoord alleen op `get_maat`, dan noemt het label "Vaste maat"
+onder het antwoord die titel; de sleutel en de vastlegging staan er alleen met Geavanceerd aan bij, en altijd in de
+gespreksexport en "Bewijs (JSON)" (`agent/vaste_maat.py`, zie `docs/anti-hallucination-architecture.md`). Een nieuw recept krijgt het issue en de datum waarop het erbij kwam; een
 recept dat inhoudelijk verandert (ander bestand, andere codes of teldefinitie), het issue en de datum van die wijziging.
 
 **Andere definities onder het antwoord** (`tools/andere_definities.py`, `agent/controlestappen.py`). Per maat

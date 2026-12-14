@@ -60,7 +60,7 @@ function antwoordBlokken(msg) {
   // Only get_maat behind the answer (#1242): the label as under the answer, with what its disclosure says.
   const vm = vasteMaat(msg.vaste_maat)
   if (vm) {
-    blocks.push([`**${vasteMaatLabel(vm)}**`, VASTE_MAAT_UITLEG, `Teldefinitie: ${vm.teldefinitie}`, vastgelegdTekst(vm)].join('\n\n'))
+    blocks.push([`**${vasteMaatLabel(vm, true)}**`, VASTE_MAAT_UITLEG, `Teldefinitie: ${vm.teldefinitie}`, vastgelegdTekst(vm)].join('\n\n'))
   }
   for (const fig of msg.figures || []) blocks.push(grafiekTekst(fig))
   // Where the answer came from (#713): the model and versions that made it, and the version of the data behind it.

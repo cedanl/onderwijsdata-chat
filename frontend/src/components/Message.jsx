@@ -250,7 +250,7 @@ export function Message({ msg, gesprekId = null, vraag = null, figures = null, v
               {/* Voorlopige cijfers en een verwachte editie die de bron zelf noemt (#1266): één regel elk, uit code. */}
               {msg.done && actualiteitRegels(msg).map(regel => <p key={regel} className="message-actualiteit">{regel}</p>)}
               {/* Code, niet het model, zet dit label (#1242): het komt met message_end, net als de controle. */}
-              {msg.done && <VasteMaat waarde={msg.vaste_maat} />}
+              {msg.done && <VasteMaat waarde={msg.vaste_maat} geavanceerd={geavanceerd} />}
               {/* Vóór de blokken en de vervolgvragen: wat na de grafiek landt, verschuift hem niet (#610). */}
               {figuren.map((fig, i) => (
                 <PlotlyFigure key={fig.label || i} figureJson={fig.json} label={fig.label} voorbehoud={voorbehoud} />

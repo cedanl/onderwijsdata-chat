@@ -31,9 +31,13 @@ Het model formuleert dus in stap 4; de vervolgvragen in stap 9 kiest code, het m
 komt uit code. Een rapport heeft eigen poorten in plaats van stap 5 (`agent/report_checks.py`, zie laag 3).
 
 **Het label "Vaste maat".** Rust een antwoord alleen op `get_maat`, dan staat onder de tekst "Vaste maat:
-<naam>", met in een uitklap de teldefinitie en waar en wanneer het recept is vastgelegd (`vastgelegd_in`,
-`vastgelegd_op` in `tools/maten.py`). Code zet het label, na de eindtekst van stap 8: `agent/vaste_maat.py` leest
-alleen de stappen van het model en het recept, nooit de modeltekst. De stappen die code daarna onder het antwoord zet
+<naam>", met de leesbare naam van het recept (`titel` in `tools/maten.py`, bijvoorbeeld "ingeschrevenen hbo of wo
+landelijk"), en in een uitklap wat het label zegt en de teldefinitie. Dat ziet iedereen. De technische sleutel
+(`maat`, bijvoorbeeld `deelnemers_ho_landelijk`) en waar en wanneer het recept is vastgelegd (`vastgelegd_in`,
+`vastgelegd_op`) staan in de uitklap alleen met Geavanceerd aan: interne sleutels en verwijzingen horen niet in
+de tekst voor gebruikers. De gespreksexport en "Bewijs (JSON)" noemen ze altijd. Een antwoord dat bewaard is voordat
+het label een titel kreeg, heeft geen titel: dan staat er alleen "Vaste maat". Code zet het label, na de eindtekst
+van stap 8: `agent/vaste_maat.py` leest alleen de stappen van het model en het recept, nooit de modeltekst. De stappen die code daarna onder het antwoord zet
 (andere definities, kruiscontrole) tellen niet mee: ze veranderen de route van het hoofdgetal niet
 (`modelstappen` in `_slotbericht`). Het veld `vaste_maat` in `message_end` komt er alleen als
 elke datastap van de beurt een geslaagde `get_maat` op één maat was; stappen die zoeken, beschrijven of tonen

@@ -49,10 +49,11 @@ def _maatresultaat(result: str) -> dict | None:
 
 
 def vaste_maat(steps: list[tuple[str, str]]) -> dict | None:
-    """`{maat, teldefinitie, vastgelegd_in, vastgelegd_op}` als elke datastap van de beurt een get_maat is; anders None.
+    """`{maat, titel, teldefinitie, vastgelegd_in, vastgelegd_op}` als elke datastap een get_maat is; anders None.
 
-    De maat komt uit het resultaat van de stap (code, niet het model) en moet een recept in MATEN zijn; de vastlegging
-    komt uit dat recept. De teldefinitie is die van de stap, met de telling die geladen is (bij CBS de vorm of de
+    `maat` is de sleutel van het recept, `titel` de leesbare naam die het label toont (#1693). De maat komt uit het
+    resultaat van de stap (code, niet het model) en moet een recept in MATEN zijn; titel en vastlegging komen uit dat
+    recept. De teldefinitie is die van de stap, met de telling die geladen is (bij CBS de vorm of de
     standaard); verschilt ze tussen de stappen, dan die van het recept.
     """
     datastappen = [(tool, result) for tool, result in steps if tool not in _GEEN_DATASTAP]
@@ -66,6 +67,7 @@ def vaste_maat(steps: list[tuple[str, str]]) -> dict | None:
     gekozen = definities.pop() if len(definities) == 1 else None
     return {
         "maat": recept.naam,
+        "titel": recept.titel,
         "teldefinitie": gekozen if isinstance(gekozen, str) and gekozen else recept.teldefinitie,
         "vastgelegd_in": recept.vastgelegd_in,
         "vastgelegd_op": recept.vastgelegd_op,

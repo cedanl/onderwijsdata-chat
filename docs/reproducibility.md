@@ -234,7 +234,7 @@ bewaarde gesprek. Een vast antwoord uit code zonder bronnen heeft geen bewijsbes
 | `controle` | Wat de controle nog vond (de regels "Let op: …") |
 | `controles` | Wat de controle deed: `regel` is de regel "Wat is gecontroleerd" zoals onder het antwoord, altijd met de vaste zin over wat niet gecontroleerd is; daarnaast de tellingen uit code waar die regel op rust (`per_controle`, `getallen`, `gebonden`, `jaar_en_instelling`, `niet_gedraaid`, `ingetrokken`, `gecorrigeerd`) |
 | `toolstappen` | Per geslaagde stap `name`, `arguments` en `snippet`; nooit de ruwe uitvoer van de tool |
-| `vaste_maat` | Het label "Vaste maat": `maat`, `teldefinitie`, `vastgelegd_in`, `vastgelegd_op` |
+| `vaste_maat` | Het label "Vaste maat": `maat` (de sleutel van het recept), `titel` (de leesbare naam in het label; ontbreekt bij een antwoord dat bewaard is voordat het label een titel kreeg), `teldefinitie`, `vastgelegd_in`, `vastgelegd_op` |
 | `antwoord` | De antwoordtekst zoals hij er staat |
 
 Een sleutel die niet van toepassing is, is `null`: een antwoord zonder vaste maat heeft `"vaste_maat": null`, een
@@ -280,6 +280,7 @@ getallen rusten; een afgekapte pagina (`volledig: false`) noemt ze nooit, want d
   ],
   "vaste_maat": {
     "maat": "ingeschreven_personen_ho",
+    "titel": "ingeschreven personen per hbo- of wo-instelling",
     "teldefinitie": "personen: hoofdinschrijvingen op 1 oktober, elke persoon één keer in het hele ho (DUO p01hoinges)",
     "vastgelegd_in": "#188",
     "vastgelegd_op": "2026-10-14"
