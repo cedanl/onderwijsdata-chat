@@ -1,0 +1,52 @@
+[
+  {
+    "leverancier": "DUO",
+    "bron": "Herkomst en vooropleiding bij aanvang (DUO-herkomstbestanden, peildatum 1 oktober)",
+    "beschrijving": "Bij een bestemming in het beroeps- of hoger onderwijs (school, gemeente van de locatie en opleiding) de herkomst van wie daar voor het eerst ingeschreven staat: de vooropleiding een jaar eerder en, waar DUO dat toelaat, de school van herkomst met haar gemeente. Bestanden 2021-2025, 2025 voorlopig (gepubliceerd 26 maart 2026). Beveiligd volgens de regel van DUO voor herkomstbestanden: een te kleine groep heeft geen school van herkomst ('niet onderscheiden'). Vo-scholen staan er niet bij naam in: een herkomst uit het vo telt alleen als soort.",
+    "periode": "Peildatum 1 oktober 2021 tot en met 1 oktober 2025, 2025 voorlopig; de lader leest één jaar tegelijk",
+    "onderwijstype": [
+      "MBO",
+      "HO"
+    ],
+    "doel": "Herkomstvragen: uit welke vooropleiding en van welke school van herkomst de beginners van een opleiding komen, met de beveiliging van DUO.",
+    "frequentie": "Elk jaar (peildatum 1 oktober; het laatste jaar voorlopig)",
+    "categorie": "Herkomst",
+    "sectie": "DUO Open Onderwijsdata (onderwijs algemeen)",
+    "documentatie": {
+      "tekst": "Herkomstbestanden van DUO",
+      "url": "https://duo.nl/open_onderwijsdata/onderwijs-algemeen/leerlingen-en-studentenstromen/leerlingen-en-studentenstromen.jsp"
+    },
+    "filters": [],
+    "sub_resources": [],
+    "voorbeeldvragen": [
+      "Uit welke vooropleiding komen de beginners van Verpleegkunde bij Windesheim?",
+      "Van welke roc's komen de beginners van Verpleegkunde bij Windesheim?",
+      "Uit welke vooropleiding komen de beginners van Mbo-Verpleegkundige bij het Graafschap College?"
+    ],
+    "tags": [
+      "herkomst",
+      "vooropleiding",
+      "toeleverende scholen"
+    ],
+    "combineerbaar_met": [
+      "RIO opleidingen (via opleidingscode)"
+    ],
+    "niet_geschikt_voor": [
+      "Vo-scholen bij naam: een herkomst uit het vo staat alleen per onderwijssoort",
+      "De bestemming van vo-gediplomeerden (een ander bestand, vo-cohort)",
+      "Herleiden van een niet-onderscheiden instelling ('XXXX')",
+      "Alle studenten van een opleiding: alleen eerstejaars (eerste hoofdinschrijving in het mbo of ho)"
+    ],
+    "_rio_resource": null,
+    "_ckan_id": "herkomst-studenten",
+    "_buiten_ckan": true,
+    "_resources": [],
+    "_teldefinitie": {
+      "peildatum": "1 oktober van elk jaar (2021-2025), 2025 voorlopig, gepubliceerd 26 maart 2026 (26-03-2026)",
+      "teleenheid": "eerstejaars (personen) per combinatie van bestemming en herkomst",
+      "inschrijvingstype": "eerste hoofdinschrijving in het mbo, of in het ho in een bachelor of associate degree",
+      "ontdubbelingsdomein": "sector (mbo of ho)"
+    },
+    "_thema": "Doorstroom"
+  }
+]

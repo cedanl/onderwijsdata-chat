@@ -113,7 +113,7 @@ class TestGecommitteerdeData:
     def test_bestaande_enriched_waarden_blijven_identiek(self, source, bestand):
         enriched = self._enriched(bestand)
         for rec in onderwijsbronnen.catalog(source=source):
-            if rec.get("_buiten_ckan"):  # financien (#935), kwaliteitsafspraken, mbo-studenten-locatie: niet uit CKAN
+            if rec.get("_buiten_ckan"):  # financien (#935), kwaliteitsafspraken, mbo-locaties, herkomst: niet uit CKAN
                 continue
             for k, v in enriched[_catalog.record_id(rec)].items():
                 if k in (STAMP, STATUS):
@@ -121,8 +121,9 @@ class TestGecommitteerdeData:
                 assert rec.get(k) == v, f"{_catalog.record_id(rec)}.{k} is veranderd"
 
     # DUO: 56 datasets uit CKAN plus de financiële verantwoording uit XBRL (financien, #935), de kwaliteitsafspraken
-    # mbo (kwaliteitsafspraken) en de mbo-studenten per onderwijslocatie (mbo-studenten-locatie).
-    @pytest.mark.parametrize("source,aantal", [("duo", 59), ("rio", 14)])
+    # mbo (kwaliteitsafspraken), de mbo-studenten per onderwijslocatie (mbo-studenten-locatie) en de herkomst van de
+    # eerstejaars mbo en ho (herkomst-studenten).
+    @pytest.mark.parametrize("source,aantal", [("duo", 60), ("rio", 14)])
     def test_aantallen_blijven_gelijk(self, source, aantal):
         assert len(onderwijsbronnen.catalog(source=source)) == aantal
 

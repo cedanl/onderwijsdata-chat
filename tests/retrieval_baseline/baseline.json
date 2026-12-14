@@ -1,5 +1,5 @@
 {
-  "catalogus_digest": "9f061c507ff5",
+  "catalogus_digest": "bdae60b57b9c",
   "catalogusversie": [
     {
       "pakket": "onderwijsbronnen",
@@ -181,6 +181,7 @@
     "examenlicenties",
     "financien",
     "gediplomeerde-mbo-studenten",
+    "herkomst-studenten",
     "ho_opleidingsoverzicht",
     "instromende-mbo-studenten",
     "kwaliteitsafspraken",
@@ -203,7 +204,7 @@
     "uwv-open-match-data",
     "voprognoses"
   ],
-  "gemeten_op": "2026-12-13",
+  "gemeten_op": "2026-12-14",
   "metingen": {
     "mbo/ontwikkel": {
       "n": 22,
@@ -237,13 +238,13 @@
         0.565,
         0.9801
       ],
-      "mrr": 0.8056,
+      "mrr": 0.8,
       "mrr_95": [
-        0.5278,
+        0.5111,
         1.0
       ],
       "recall_at_5_vraag": 0.7778,
-      "mrr_vraag": 0.5185,
+      "mrr_vraag": 0.5093,
       "onbeantwoordbaar_geslaagd": [
         0,
         1
@@ -381,13 +382,13 @@
         0.6851,
         0.943
       ],
-      "mrr": 0.7542,
+      "mrr": 0.7524,
       "mrr_95": [
-        0.6042,
-        0.884
+        0.6023,
+        0.8822
       ],
       "recall_at_5_vraag": 0.6786,
-      "mrr_vraag": 0.5421,
+      "mrr_vraag": 0.5391,
       "onbeantwoordbaar_geslaagd": [
         1,
         3

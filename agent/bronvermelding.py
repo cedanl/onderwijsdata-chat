@@ -25,6 +25,7 @@ from data.arbeidsmarkt import ROA_LANDELIJK
 from tools import (
     collegegeld,
     financien,
+    herkomst_studenten,
     inspectie,
     inspectie_vo,
     kwaliteitsafspraken,
@@ -58,6 +59,7 @@ from tools.schemas import (
     TOOL_GET_RENDEMENT_MBO,
     TOOL_GET_RIO_INSTELLING,
     TOOL_GET_ROA_BENCHMARK,
+    TOOL_GET_STUDENTEN_HERKOMST,
     TOOL_GET_STUDIEKEUZE,
     TOOL_GET_WO_PERSONEEL,
     TOOL_VERGELIJKINGSGROEP,
@@ -278,6 +280,8 @@ _BESTANDSBRONNEN = {
     TOOL_GET_KWALITEITSAFSPRAKEN_MBO: f"{kwaliteitsafspraken.BRONNAAM}{SCHEIDING}{kwaliteitsafspraken.BRONTITEL}",
     # De mbo-studenten per onderwijslocatie: de jaren, de peildatum 1 oktober en de publicatiedatum uit `bron`.
     TOOL_GET_MBO_STUDENTEN_LOCATIE: f"{mbo_locaties.BRONNAAM}{SCHEIDING}{mbo_locaties.BRONTITEL}",
+    # De herkomst van eerstejaars mbo en ho: het jaar (met 'voorlopig'), de peildatum en de publicatiedatum uit `bron`.
+    TOOL_GET_STUDENTEN_HERKOMST: f"{herkomst_studenten.BRONNAAM}{SCHEIDING}{herkomst_studenten.BRONTITEL}",
 }
 # Welke velden van `bron` in de bronregel komen, en met welk woord ervoor.
 _BRONVELDEN = {"editie": "editie", "peildatum": "peildatum", "versie": "versie van", "opgehaald": "opgehaald op"}

@@ -114,7 +114,7 @@ hbo en wo niets aan toe (onderzoek 04-11-2026, no-go): de chat gebruikt alleen R
 [Hergebruik open onderwijsdata](https://duo.nl/open_onderwijsdata/veelgestelde-vragen/hergebruik.jsp) dat op de open
 onderwijsdata die DUO beschikbaar stelt een CC0-verklaring van toepassing is, met de Engelse Legal Code als leidend
 (nagelezen 06-11-2026). Dat geldt voor de CKAN-portal onderwijsdata.duo.nl en voor de bestanden op
-duo.nl/open_onderwijsdata (de indicatoren mbo, de financiën uit XBRL, de mbo-studenten per onderwijslocatie), ook als een bestand of pagina zelf geen licentie
+duo.nl/open_onderwijsdata (de indicatoren mbo, de financiën uit XBRL, de mbo-studenten per onderwijslocatie, de herkomst van eerstejaars), ook als een bestand of pagina zelf geen licentie
 noemt. Het CKAN-veld `license_id` zegt bij 51 van de 57 datasets `cc-by` en bij 6 niets; de app volgt de verklaring van
 DUO zelf. Omdat de app bij elk antwoord DUO en de URL noemt, voldoet ze ook aan CC-BY. Een DUO-bestand als testfixture
 in de repo (en dus op de publieke spiegel) valt onder dezelfde regel, met de URL in `tests/fixtures/gouden/bronnen.json`.
@@ -695,6 +695,69 @@ In de chat via `get_mbo_studenten_locatie`; in het pakket `onderwijsbronnen.duo.
 | Inhoud | Hoofdinschrijvingen mbo per onderwijslocatie en per onderwijsaanbieder op een locatie |
 | Formaat | CSV (en xlsx), twee bestanden per jaar, peildatum 1 oktober (2021-2025; 2025 gepubliceerd 21 januari 2026) |
 | Koppeling | `instellingscode` (BRIN) uit het register, onderwijslocatiecode uit RIO |
+
+---
+
+## DUO — herkomst van eerstejaars mbo en ho (leerlingen- en studentenstromen)
+
+DUO publiceert per jaar twee herkomstbestanden op de pagina
+[Leerlingen- en studentenstromen](https://duo.nl/open_onderwijsdata/onderwijs-algemeen/leerlingen-en-studentenstromen/leerlingen-en-studentenstromen.jsp):
+`herkomst-middelbaar-beroepsonderwijs-<jaar>.csv` en `herkomst-hoger-onderwijs-<jaar>.csv`. In de chat via
+`get_studenten_herkomst`; in het pakket `onderwijsbronnen.duo.herkomst`, in de catalogus als `duo:herkomst-studenten`
+(geen CKAN-dataset; `get_duo_data` verwijst naar de tool).
+
+- **Wat:** per bestemming (instelling, gemeente van de onderwijslocatie, opleiding met RIO-code; in het mbo ook niveau
+  en leerweg, in het ho de soort hbo of wo) de herkomst van de eerstejaars: de onderwijssoort waar ze een jaar eerder
+  stonden of hun diploma haalden (zoals `mbo-d regulier (direct)`, `havo-d (indirect)`, `vmbo-gt-d`, `hbo`) en, waar
+  DUO dat toelaat, de instelling van herkomst met de gemeente van haar locatie, met het aantal.
+- **Definities** (toelichting op de pagina en de bestandsbeschrijvingen `herkomst-mbo.pdf` en `herkomst-ho.pdf`):
+  - het cohort mbo is iedereen met op 1 oktober van het jaar voor het eerst een hoofdinschrijving in het mbo
+    (onderwijsbreed);
+  - het cohort ho is iedereen met op 1 oktober voor het eerst een hoofdinschrijving in het ho, ingestroomd in een
+    bachelor of associate degree;
+  - de herkomst is het onderwijs op 1 oktober van het jaar ervoor en/of het diploma van het schooljaar ervoor;
+  - het jaar is het stroomjaar: van schooljaar JJJJ-1/JJJJ naar JJJJ/JJJJ+1, gemeenten volgens de indeling van 1
+    januari JJJJ+1;
+  - een aantal telt personen, geen inschrijvingen.
+- **Scope:** de bestemming is mbo, hbo of wo. De herkomstkant noemt bij een herkomst uit het vo (vmbo, havo, vwo, pro,
+  vso, vavo, brugjaar) de vo-school; die vallen buiten de scope. Het pakket leest van zo'n rij alleen de onderwijssoort
+  en het aantal en voegt de rijen per bestemming en onderwijssoort samen tot één rij zonder school. Er is dus geen
+  vo-poort: in de app bestaat geen vo-schoolnaam uit deze bron, ook niet met een vo-vraag. In het mbo is daarmee bijna
+  elke herkomstinstelling weg: de andere herkomstsoorten (hbo, wo, vavo, indirect of onbekend) hebben geen instelling.
+  De bestanden "Bestemming vo-gediplomeerden" op dezelfde pagina (een vo-cohort) worden niet gelezen.
+- **Actualiteit:** 2021-2025, elk jaar met peildatum 1 oktober. 2024 en 2025 zijn gepubliceerd op 26 maart 2026,
+  2021-2023 op 27 juni 2025; DUO noemt 2025 "voorlopig" en de app zegt dat in de bron, de noot en het Telling-blok. De
+  tool leest één jaar van één bestemming per aanroep (7 tot 9 MB) en houdt het een dag in de cache.
+- **Beveiliging:** volgens de stromenregel van DUO ([statistische
+  beveiliging](https://duo.nl/open_onderwijsdata/statistische-beveiliging.jsp)): een aantal onder 5 staat er als getal
+  wanneer de herkomstgroep en de bestemmingsgroep elk 5 of meer personen tellen. Is een groep te klein, dan noemt DUO de
+  instelling niet: `XXXX` met de naam "Niet onderscheiden" en zonder gemeente, aan de herkomst- of de bestemmingskant.
+  Gemeten op de tien bestanden (14-12-2026): elk aantal is een getal (het kleinste is 1); ho 2025 heeft 118
+  herkomstrijen en 121 bestemmingsrijen "Niet onderscheiden" van 47.863, mbo 2025 3.642 en 6.417 van 71.584. De app
+  houdt zo'n instelling als "niet onderscheiden", nooit als gok of code. Een aantal per herkomstinstelling naast zulke
+  rijen in dezelfde herkomstgroep heet een ondergrens, en het totaal van een bestemmingsinstelling ook, wanneer DUO bij
+  dezelfde opleiding bestemmingen niet onderscheidt.
+- **Kop en soorten:** de kop is in alle jaren gelijk (cp1252, puntkomma). Elke kolom en elke herkomstsoort staat in
+  een vaste lijst; een onbekende kolom, soort, instellingscode of een aantal dat geen getal is, geeft een foutmelding
+  zonder cijfers.
+- **Bekende beperkingen:** alleen eerstejaars, niet alle studenten van een opleiding. Een herkomst als "mbo-d
+  (indirect)" of "internationaal" heeft geen instelling. Een opleiding zoekt de tool op code of op naam (elk woord als
+  begin van een woord in de naam); meer opleidingen die passen, telt ze samen en noemt ze.
+- **Licentie:** CC0 1.0, zoals alle open onderwijsdata van DUO ([de regel](#duo-dienst-uitvoering-onderwijs)); de
+  stromenpagina noemt zelf geen licentie (nagelezen 14-12-2026, ook de verklaring op Hergebruik open onderwijsdata).
+  Dezelfde regel als de financiën (`LICENTIE_BEVESTIGD` in `tools/beschikbaarheid.py`). De testfixtures zijn
+  fragmenten van de bestanden van DUO, met de URL in `tests/fixtures/gouden/bronnen.json`.
+- **Bereikbaarheid en nieuwe jaren:** `bron:ping` (`duo-herkomst`) leest dagelijks de indexpagina en per bestemming het
+  nieuwste bestand door dezelfde parser. Ze wordt rood bij een nieuw jaar, een nieuwe publicatiedatum of bestandsnaam,
+  een andere peildatum dan 1 oktober, een ander voorlopig jaar of te weinig rijen. De wekelijkse broncontrole van CKAN
+  ziet deze bestanden niet: ze staan niet in CKAN.
+
+| Eigenschap | Details |
+|------------|---------|
+| Toegang | duo.nl, open onderwijsdata (CC0) |
+| Inhoud | Eerstejaars mbo en ho per bestemming naar herkomst (onderwijssoort, instelling, gemeente) |
+| Formaat | CSV, één bestand per jaar en bestemming, peildatum 1 oktober (2021-2025; 2025 voorlopig, gepubliceerd 26 maart 2026) |
+| Koppeling | `instellingscode` (BRIN) uit het register, opleidingscode uit RIO |
 
 ---
 

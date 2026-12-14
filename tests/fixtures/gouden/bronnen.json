@@ -24,6 +24,116 @@
   "rijen": 31,
   "url": "https://onderwijsdata.duo.nl/dataset/c8e6ffdd-cc2b-44ee-880f-0ff03f72e868/resource/5187f8d5-ff9c-4284-8e06-4311f0354956/download/vestigingenvo.csv"
  },
+ "duo-herkomst-herkomst-hoger-onderwijs-2021.csv.gz": {
+  "bestemming": "ho",
+  "filter": "instellingscode 01VU of XXXX, opleidingscode 34560",
+  "jaar": 2021,
+  "opgehaald": "2026-12-14",
+  "peildatum": "1 oktober 2021",
+  "publicatiedatum": "27 juni 2025",
+  "rijen": 133,
+  "url": "https://duo.nl/open_onderwijsdata/images/herkomst-hoger-onderwijs-2021.csv",
+  "voorlopig": false
+ },
+ "duo-herkomst-herkomst-hoger-onderwijs-2022.csv.gz": {
+  "bestemming": "ho",
+  "filter": "instellingscode 01VU of XXXX, opleidingscode 34560",
+  "jaar": 2022,
+  "opgehaald": "2026-12-14",
+  "peildatum": "1 oktober 2022",
+  "publicatiedatum": "27 juni 2025",
+  "rijen": 124,
+  "url": "https://duo.nl/open_onderwijsdata/images/herkomst-hoger-onderwijs-2022.csv",
+  "voorlopig": false
+ },
+ "duo-herkomst-herkomst-hoger-onderwijs-2023.csv.gz": {
+  "bestemming": "ho",
+  "filter": "instellingscode 01VU of XXXX, opleidingscode 34560",
+  "jaar": 2023,
+  "opgehaald": "2026-12-14",
+  "peildatum": "1 oktober 2023",
+  "publicatiedatum": "27 juni 2025",
+  "rijen": 88,
+  "url": "https://duo.nl/open_onderwijsdata/images/herkomst-hoger-onderwijs-2023.csv",
+  "voorlopig": false
+ },
+ "duo-herkomst-herkomst-hoger-onderwijs-2024.csv.gz": {
+  "bestemming": "ho",
+  "filter": "instellingscode 01VU of XXXX, opleidingscode 34560",
+  "jaar": 2024,
+  "opgehaald": "2026-12-14",
+  "peildatum": "1 oktober 2024",
+  "publicatiedatum": "26 maart 2026",
+  "rijen": 106,
+  "url": "https://duo.nl/open_onderwijsdata/images/herkomst-hoger-onderwijs-2024.csv",
+  "voorlopig": false
+ },
+ "duo-herkomst-herkomst-hoger-onderwijs-2025.csv.gz": {
+  "bestemming": "ho",
+  "filter": "instellingscode 01VU of XXXX, opleidingscode 34560",
+  "jaar": 2025,
+  "opgehaald": "2026-12-14",
+  "peildatum": "1 oktober 2025",
+  "publicatiedatum": "26 maart 2026",
+  "rijen": 109,
+  "url": "https://duo.nl/open_onderwijsdata/images/herkomst-hoger-onderwijs-2025.csv",
+  "voorlopig": true
+ },
+ "duo-herkomst-herkomst-middelbaar-beroepsonderwijs-2021.csv.gz": {
+  "bestemming": "mbo",
+  "filter": "instellingscode 24ZZ of XXXX, opleidingscode 25655",
+  "jaar": 2021,
+  "opgehaald": "2026-12-14",
+  "peildatum": "1 oktober 2021",
+  "publicatiedatum": "27 juni 2025",
+  "rijen": 60,
+  "url": "https://duo.nl/open_onderwijsdata/images/herkomst-middelbaar-beroepsonderwijs-2021.csv",
+  "voorlopig": false
+ },
+ "duo-herkomst-herkomst-middelbaar-beroepsonderwijs-2022.csv.gz": {
+  "bestemming": "mbo",
+  "filter": "instellingscode 24ZZ of XXXX, opleidingscode 25655",
+  "jaar": 2022,
+  "opgehaald": "2026-12-14",
+  "peildatum": "1 oktober 2022",
+  "publicatiedatum": "27 juni 2025",
+  "rijen": 46,
+  "url": "https://duo.nl/open_onderwijsdata/images/herkomst-middelbaar-beroepsonderwijs-2022.csv",
+  "voorlopig": false
+ },
+ "duo-herkomst-herkomst-middelbaar-beroepsonderwijs-2023.csv.gz": {
+  "bestemming": "mbo",
+  "filter": "instellingscode 24ZZ of XXXX, opleidingscode 25655",
+  "jaar": 2023,
+  "opgehaald": "2026-12-14",
+  "peildatum": "1 oktober 2023",
+  "publicatiedatum": "27 juni 2025",
+  "rijen": 53,
+  "url": "https://duo.nl/open_onderwijsdata/images/herkomst-middelbaar-beroepsonderwijs-2023.csv",
+  "voorlopig": false
+ },
+ "duo-herkomst-herkomst-middelbaar-beroepsonderwijs-2024.csv.gz": {
+  "bestemming": "mbo",
+  "filter": "instellingscode 24ZZ of XXXX, opleidingscode 25655",
+  "jaar": 2024,
+  "opgehaald": "2026-12-14",
+  "peildatum": "1 oktober 2024",
+  "publicatiedatum": "26 maart 2026",
+  "rijen": 71,
+  "url": "https://duo.nl/open_onderwijsdata/images/herkomst-middelbaar-beroepsonderwijs-2024.csv",
+  "voorlopig": false
+ },
+ "duo-herkomst-herkomst-middelbaar-beroepsonderwijs-2025.csv.gz": {
+  "bestemming": "mbo",
+  "filter": "instellingscode 24ZZ of XXXX, opleidingscode 25655",
+  "jaar": 2025,
+  "opgehaald": "2026-12-14",
+  "peildatum": "1 oktober 2025",
+  "publicatiedatum": "26 maart 2026",
+  "rijen": 67,
+  "url": "https://duo.nl/open_onderwijsdata/images/herkomst-middelbaar-beroepsonderwijs-2025.csv",
+  "voorlopig": true
+ },
  "duo-mbo-locaties-02.-onderwijslocaties-mbo-met-inschrijvingen-en-geografische-gegevens-per-1-oktober-2021.csv.gz": {
   "filter": "eerste kolom (instellingscode) in ['24ZZ', '31JC']",
   "jaar": 2021,

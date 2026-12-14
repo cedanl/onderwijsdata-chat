@@ -45,6 +45,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from onderwijsbronnen.duo import financien as xbrl
+from onderwijsbronnen.duo import herkomst as hk
 from onderwijsbronnen.duo import kwaliteitsafspraken as ka
 from onderwijsbronnen.duo import mbo_locaties as ml
 from onderwijsbronnen.skdb import spec as skdb_spec
@@ -294,6 +295,54 @@ def _mbo_locaties_bewijs(uitkomst: dict) -> str | None:
     return "; ".join(meldingen) or None
 
 
+# Zoveel rijen geeft de lezer minstens per nieuwste herkomstbestand (na het samenvoegen van de vo-rijen); 2021-2025:
+# ho 16.676 tot 17.739, mbo 23.809 tot 25.693.
+_MIN_HERKOMST_RIJEN = {hk.HO: 12_000, hk.MBO: 18_000}
+
+
+def _herkomst() -> dict:
+    # Dezelfde weg als get_studenten_herkomst: de indexpagina en per bestemming het nieuwste CSV, soft 404 herkend, elke
+    # kop en onderwijssoort door de parser (een onbekende is een fout, dus een rode ping). De oudere jaren alleen op de
+    # pagina: elk bestand is 7-9 MB.
+    bestanden = hk.index()
+    nieuwste = {b: hk.laad(b) for b in hk.BESTEMMINGEN}
+    return {
+        "jaren": {b: sorted(x.jaar for x in bestanden if x.bestemming == b) for b in hk.BESTEMMINGEN},
+        "bestanden": sorted(x.naam for x in bestanden),
+        "publicatiedatum": {b: d.bestand.publicatiedatum for b, d in nieuwste.items()},
+        "peildatums": {x.naam: x.peildatum for x in bestanden},
+        "voorlopig": sorted({x.jaar for x in bestanden if x.voorlopig}),
+        "rijen": {b: len(d.rijen) for b, d in nieuwste.items()},
+    }
+
+
+def _herkomst_bewijs(uitkomst: dict) -> str | None:
+    """Rood bij een nieuw jaar, een nieuwe publicatiedatum of bestandsnaam, een andere peildatum dan 1 oktober, een
+    ander voorlopig jaar of te weinig rijen: dan moet iemand de kop, de onderwijssoorten en de definities naast het
+    nieuwe bestand leggen (en BEKENDE_JAREN, BEKENDE_PUBLICATIEDATUM en BEKEND_VOORLOPIG bijwerken)."""
+    meldingen = []
+    for bestemming, jaren in (uitkomst.get("jaren") or {}).items():
+        if list(jaren) != list(hk.BEKENDE_JAREN):
+            meldingen.append(f"andere jaren {bestemming}: {jaren} (nagekeken: {list(hk.BEKENDE_JAREN)})")
+    bekend = sorted(n.format(jaar=j) for j in hk.BEKENDE_JAREN for n in hk.BESTANDSNAMEN.values())
+    if nieuw := sorted(set(uitkomst.get("bestanden") or []) - set(bekend)):
+        meldingen.append(f"nieuwe bestandsnaam: {', '.join(nieuw)}")
+    for bestemming, datum in (uitkomst.get("publicatiedatum") or {}).items():
+        if datum != hk.BEKENDE_PUBLICATIEDATUM:
+            meldingen.append(
+                f"nieuwe levering {bestemming}: publicatiedatum {datum} (nagekeken: {hk.BEKENDE_PUBLICATIEDATUM})"
+            )
+    afwijkend = [n for n, p in (uitkomst.get("peildatums") or {}).items() if not str(p or "").startswith(hk.PEILDATUM)]
+    if afwijkend:
+        meldingen.append(f"peildatum niet 1 oktober: {', '.join(afwijkend)}")
+    if list(uitkomst.get("voorlopig") or []) != list(hk.BEKEND_VOORLOPIG):
+        meldingen.append(f"ander voorlopig jaar: {uitkomst.get('voorlopig')} (bekend: {list(hk.BEKEND_VOORLOPIG)})")
+    te_weinig = [f"{b} {n}" for b, n in (uitkomst.get("rijen") or {}).items() if n < _MIN_HERKOMST_RIJEN.get(b, 0)]
+    if s := ", ".join(te_weinig):
+        meldingen.append(f"te weinig rijen: {s}")
+    return "; ".join(meldingen) or None
+
+
 def _instroom_mbo() -> dict:
     # De vaste bestanden van de mbo-eerstejaars en -hoofdgroepen in de dashboards tegen wat DUO nu publiceert (#924, #934).
     return {"afwijkingen": duo_bronnen.instromende_mbo_afwijkingen()}
@@ -375,6 +424,13 @@ PINGS: tuple[Ping, ...] = (
         "mbo-studenten per onderwijslocatie en onderwijsaanbieder, alle jaren (get_mbo_studenten_locatie)",
         _mbo_locaties,
         _mbo_locaties_bewijs,
+    ),
+    Ping(
+        "duo-herkomst",
+        "duo",
+        "herkomst van eerstejaars mbo en ho, het nieuwste jaar per bestemming (get_studenten_herkomst)",
+        _herkomst,
+        _herkomst_bewijs,
     ),
     Ping(
         "duo-instroom-mbo",

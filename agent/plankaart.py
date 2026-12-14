@@ -45,6 +45,7 @@ from tools.schemas import (
     TOOL_GET_RIO_DATA,
     TOOL_GET_RIO_INSTELLING,
     TOOL_GET_ROA_BENCHMARK,
+    TOOL_GET_STUDENTEN_HERKOMST,
     TOOL_GET_STUDIEKEUZE,
     TOOL_GET_UWV_VACATURES,
     TOOL_GET_VACATURES,
@@ -83,6 +84,7 @@ LAADSTAPPEN = frozenset(
         TOOL_GET_RENDEMENT_MBO,
         TOOL_GET_KWALITEITSAFSPRAKEN_MBO,
         TOOL_GET_MBO_STUDENTEN_LOCATIE,
+        TOOL_GET_STUDENTEN_HERKOMST,
         TOOL_GET_ACCREDITATIE,
         TOOL_GET_COLLEGEGELD,
         TOOL_GET_BESTUURSFINANCIEN,
@@ -113,6 +115,7 @@ _BRONNAAM = {
     TOOL_GET_RENDEMENT_MBO: "Diploma's na 3 jaar per eerstejaars (mbo)",
     TOOL_GET_KWALITEITSAFSPRAKEN_MBO: "Kwaliteitsafspraken mbo 2024-2027",
     TOOL_GET_MBO_STUDENTEN_LOCATIE: "Mbo-studenten per onderwijslocatie",
+    TOOL_GET_STUDENTEN_HERKOMST: "Herkomst van eerstejaars mbo en ho",
     TOOL_GET_ACCREDITATIE: "NVAO: accreditaties",
     TOOL_GET_COLLEGEGELD: "Collegegeld",
 }

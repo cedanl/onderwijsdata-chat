@@ -5,7 +5,7 @@ Python client voor Nederlandse onderwijs- en arbeidsmarktdata uit acht bronnen, 
 - **CBS** — StatLine-tabellen over onderwijs via de OData API (`onderwijsbronnen.cbs`, zie [CBS.md](CBS.md))
 
 - **RIO LOD API v3** — dagelijks bijgewerkt register van instellingen en opleidingen (14 resources, waarvan 3 alleen als sub-resource) (`onderwijsbronnen.rio`)
-- **DUO Open Data** — 59 datasets: 56 via [onderwijsdata.duo.nl](https://onderwijsdata.duo.nl) (CKAN API), de financiële verantwoording uit XBRL per bestuur (`onderwijsbronnen.duo`, `duo.financien`), de kwaliteitsafspraken mbo 2024-2027 per instelling (`duo.kwaliteitsafspraken`) en de mbo-hoofdinschrijvingen per onderwijslocatie en onderwijsaanbieder (`duo.mbo_locaties`)
+- **DUO Open Data** — 60 datasets: 56 via [onderwijsdata.duo.nl](https://onderwijsdata.duo.nl) (CKAN API), de financiële verantwoording uit XBRL per bestuur (`onderwijsbronnen.duo`, `duo.financien`), de kwaliteitsafspraken mbo 2024-2027 per instelling (`duo.kwaliteitsafspraken`), de mbo-hoofdinschrijvingen per onderwijslocatie en onderwijsaanbieder (`duo.mbo_locaties`) en de herkomst van eerstejaars mbo en ho (`duo.herkomst`)
 - **ROA** — arbeidsmarktprognoses (2 datasets) (`onderwijsbronnen.roa`)
 - **UWV** — Open Match Data (1 dataset) (`onderwijsbronnen.uwv`)
 - **Inspectie van het Onderwijs** — open data (2 datasets) (`onderwijsbronnen.inspectie`)
@@ -201,6 +201,26 @@ data.rijen(ml.LOCATIE, jaar=2025, plaats="Doetinchem")
 ml.DEFINITIES["teleenheid"]                         # hoofdinschrijvingen, geen unieke personen
 ```
 
+### Herkomst van eerstejaars mbo en ho (leerlingen- en studentenstromen)
+
+DUO publiceert per jaar (peildatum 1 oktober, nu 2021-2025, het nieuwste voorlopig) twee herkomstbestanden: de
+eerstejaars in het mbo en die in het ho (bachelor en associate degree), per bestemming (instelling, gemeente, opleiding)
+naar herkomst (onderwijssoort, instelling, gemeente). Niet in CKAN. `duo.herkomst` leest één jaar van één bestemming.
+Beveiligd volgens de stromenregel: aantallen staan altijd als getal, een te kleine groep heeft geen instelling (`XXXX`,
+"Niet onderscheiden"), wat de markering `NIET_ONDERSCHEIDEN` wordt. Vo-scholen leest het pakket niet: een herkomst uit
+het vo houdt alleen soort en aantal, samengevoegd per bestemming en soort (`Rij.vo`, `Rij.bronrijen`). De bestanden
+"Bestemming vo-gediplomeerden" op dezelfde pagina leest het niet.
+
+```python
+from onderwijsbronnen.duo import herkomst as hk
+
+data = hk.laad(hk.HO)                               # het nieuwste jaar; hk.laad(hk.MBO, 2023) voor een ander
+data.bestand.voorlopig                              # True voor 2025
+rijen = data.rijen_van(instellingscodes=["01VU"], opleidingscodes=["34560"])
+hk.DEFINITIES["herkomst"]                           # wat de herkomst is
+hk.ONDERDRUKKINGSREGEL                              # de stromenregel en wat de lezer ermee doet
+```
+
 ## Datasetcontract
 
 Modelonafhankelijk contract voor de zes bronnen naast CBS, afgestemd op `onderwijsbronnen.cbs.contract`:
@@ -341,8 +361,8 @@ alleen op verzoek: `RIODATA_LIVE=1 uv run pytest tests/test_rio_live.py` (de naa
 import onderwijsbronnen
 
 onderwijsbronnen.catalog(source="rio")   # 14 RIO-resources (offline, lokale JSON)
-onderwijsbronnen.catalog(source="duo")   # 59 DUO-datasets (offline, lokale JSON; met financien, kwaliteitsafspraken en mbo-studenten-locatie)
-onderwijsbronnen.catalog(source="all")   # 80 gecombineerd (RIO, DUO, ROA, UWV, Inspectie, SBB)
+onderwijsbronnen.catalog(source="duo")   # 60 DUO-datasets (offline, lokale JSON; met financien, kwaliteitsafspraken, mbo-studenten-locatie en herkomst-studenten)
+onderwijsbronnen.catalog(source="all")   # 81 gecombineerd (RIO, DUO, ROA, UWV, Inspectie, SBB)
 
 # Live DUO-catalogus vernieuwen vanuit CKAN
 onderwijsbronnen.catalog(source="duo", live=True)

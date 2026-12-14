@@ -139,6 +139,26 @@ def mbo_locaties():
     return ml.lees(bestanden)
 
 
+def herkomst(bestemming: str, jaar: int | None = None):
+    """De herkomst van de eerstejaars uit de bevroren fragmenten (`duo-herkomst-*`): ho Windesheim B Opleiding tot
+    Verpleegkundige, mbo ROC Graafschap College Mbo-Verpleegkundige, elk met de niet-onderscheiden bestemmingen bij die
+    opleiding; gelezen door het pakket. Zonder jaar het nieuwste."""
+    import gzip
+
+    from onderwijsbronnen.duo import herkomst as hk
+
+    bestanden = {
+        info["jaar"]: (hk.Bestand(info["bestemming"], info["jaar"], info["url"], info["peildatum"],
+                                  info["publicatiedatum"], info["voorlopig"]), naam)
+        for naam, info in bronnen().items()
+        if naam.startswith("duo-herkomst-") and info["bestemming"] == bestemming
+    }  # fmt: skip
+    if jaar is not None and jaar not in bestanden:
+        raise KeyError(f"geen herkomstbestand {bestemming} voor {jaar}")
+    bestand, naam = bestanden[max(bestanden) if jaar is None else jaar]
+    return hk.lees_csv(gzip.decompress((g.MAP / naam).read_bytes()), bestand)
+
+
 def wis_caches() -> None:
     import tools.cbs
     from tools import inspectie_vo

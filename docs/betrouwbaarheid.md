@@ -133,6 +133,7 @@ bewaakt wordt en wat bekend is:
 |---|---|---|
 | DUO, Kwaliteitsafspraken mbo 2024-2027 (`get_kwaliteitsafspraken_mbo`) | 13-12-2026: levering 2026 (peildatum 01-10-2025, gepubliceerd 04-06-2026) nagelopen tegen de parsers; daarna dagelijks de bron-ping `duo-kwaliteitsafspraken` | Onderdrukte cellen (`<5`, `verborgen`, een percentage op 0 in het arbeidsmarktrendement) hebben geen getal. De vsv-definitie van DUO wijkt af van die van CBS. De JOB-monitor wordt niet gelezen. |
 | DUO, Mbo-studenten per onderwijslocatie en onderwijsaanbieder (`get_mbo_studenten_locatie`) | 13-12-2026: de jaren 2021-2025 (peildatum 01-10, het laatste jaar gepubliceerd 21-01-2026) nagelopen tegen de parser; daarna dagelijks de bron-ping `duo-mbo-locaties` | Hoofdinschrijvingen zonder uitsplitsing naar opleiding. Onderdrukte aantallen (`<5`) hebben geen getal; een som erover is een ondergrens. Een locatietelling is geen instellingstotaal. In 2021 en 2022 staat de inhoud onder de verwisselde bestandsnaam. |
+| DUO, Herkomst mbo- en ho-studenten (`get_studenten_herkomst`) | 14-12-2026: de tien bestanden 2021-2025 (peildatum 01-10; 2025 voorlopig, gepubliceerd 26-03-2026) nagelopen tegen de parser; daarna dagelijks de bron-ping `duo-herkomst` | Alleen eerstejaars. Een instelling die DUO niet onderscheidt (`XXXX`) blijft "niet onderscheiden"; een aantal per instelling ernaast is een ondergrens. Vo-scholen staan er niet bij naam in: herkomst uit het vo alleen per onderwijssoort. 2025 is voorlopig. |
 
 ## Zo komt een rij hier
 
