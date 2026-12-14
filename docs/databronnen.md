@@ -14,7 +14,7 @@ De assistent haalt data op uit drie open bronnen: **CBS, DUO en RIO**. De juiste
 
 ## CBS — Centraal Bureau voor de Statistiek
 
-**145 datasets** met statistische onderwijsdata over mbo, hbo en wo, waarvan twee met vacatures als arbeidsmarkt-context ([83599NED](#cbs-83599ned-openstaande-vacatures) en [85081NED](#cbs-85081ned-ontstane-vacatures-per-beroep)): aantallen studenten, diploma's, voortijdig schoolverlaters en meer, uitgesplitst naar diverse dimensies. Tabellen over po/vo, en tabellen over alle onderwijssoorten zonder sectorselectie, laadt de chat niet. Bij de VSV-tabellen over mbo én vo (waaronder `85368NED` en `85367NED`, naar leeftijd) laadt hij alleen de mbo-rijen; bij de woonregiotabellen over alle onderwijssoorten (`85701NED` studenten, `85702NED` gediplomeerden) alleen de rijen voor mbo, hbo en wo. Bij een doorstroomvraag die zelf het vo noemt, komen hun vo- en vavo-rijen erbij, als [vo-context voor vervolgonderwijs](#vo-context-voor-vervolgonderwijs). Die regio is waar de student woont, niet waar de instelling staat. Vier gearchiveerde vsv-tabellen geven historische trends in het mbo over 2004/'05-2017/'18: `71291ned` (migratieachtergrond), `71292ned` (onderwijssoort, met mbo-niveau, bol, bbl en extranei), `71293ned` (leeftijd) en `71294ned` (woonregio). Ook daarvan laadt de chat alleen de mbo-rijen, zonder vo-deel, ook bij een doorstroomvraag. De reeks eindigt in 2017/'18 (voorlopige cijfers) en CBS vult haar niet meer aan; 2012/'13 staat erin volgens de oude en de nieuwe methode. Ze tellen de voortijdig schoolverlaters in hun eigen onderzoekspopulatie, een andere populatie dan `85368NED` (in 2016/'17 in het mbo 487.310 tegen 395.090 leerlingen): plak de twee reeksen dus niet aan elkaar. Een domeinregel zegt dat aan het model (`dataset_details`) en in het Telling-blok onder het antwoord. `84312NED` geeft de mbo-studenten van Caribisch Nederland (Bonaire, Sint Eustatius en Saba); de tabel over po, vo en mbo samen (`84732NED`) laadt de chat niet. Negen tabellen over het vo (doorstroom, vo-leerlingen en -gediplomeerden, vo-cohorten, vavo en de terugkeer van voortijdig schoolverlaters) zijn [vo-context voor vervolgonderwijs](#vo-context-voor-vervolgonderwijs): de zoekfunctie toont ze alleen bij een vraag over het ho of over doorstroom uit het vo, en elke bronvermelding zegt "…, vo-context voor vervolgonderwijs". Ongeveer twee derde van de tabellen is gearchiveerd: CBS werkt ze niet meer bij. De zoekfunctie toont ze pas als er geen lopende tabel past, en de zoektreffer, het resultaat van `get_cbs_data` (`gearchiveerd`, `laatste_periode`), de Bronnen, de bronregel onder een rapportgrafiek en de kop van een CSV-export zeggen "…, gearchiveerd, laatste periode 2016/'17".
+**171 datasets** met statistische onderwijsdata over mbo, hbo en wo, waarvan twee met vacatures als arbeidsmarkt-context ([83599NED](#cbs-83599ned-openstaande-vacatures) en [85081NED](#cbs-85081ned-ontstane-vacatures-per-beroep)): aantallen studenten, diploma's, voortijdig schoolverlaters en meer, uitgesplitst naar diverse dimensies. Tabellen over po/vo, en tabellen over alle onderwijssoorten zonder sectorselectie, laadt de chat niet. Bij de VSV-tabellen over mbo én vo (waaronder `85368NED` en `85367NED`, naar leeftijd) laadt hij alleen de mbo-rijen; bij de woonregiotabellen over alle onderwijssoorten (`85701NED` studenten, `85702NED` gediplomeerden) alleen de rijen voor mbo, hbo en wo. Bij een doorstroomvraag die zelf het vo noemt, komen hun vo- en vavo-rijen erbij, als [vo-context voor vervolgonderwijs](#vo-context-voor-vervolgonderwijs). Die regio is waar de student woont, niet waar de instelling staat. Vier gearchiveerde vsv-tabellen geven historische trends in het mbo over 2004/'05-2017/'18: `71291ned` (migratieachtergrond), `71292ned` (onderwijssoort, met mbo-niveau, bol, bbl en extranei), `71293ned` (leeftijd) en `71294ned` (woonregio). Ook daarvan laadt de chat alleen de mbo-rijen, zonder vo-deel, ook bij een doorstroomvraag. De reeks eindigt in 2017/'18 (voorlopige cijfers) en CBS vult haar niet meer aan; 2012/'13 staat erin volgens de oude en de nieuwe methode. Ze tellen de voortijdig schoolverlaters in hun eigen onderzoekspopulatie, een andere populatie dan `85368NED` (in 2016/'17 in het mbo 487.310 tegen 395.090 leerlingen): plak de twee reeksen dus niet aan elkaar. Een domeinregel zegt dat aan het model (`dataset_details`) en in het Telling-blok onder het antwoord. `84312NED` geeft de mbo-studenten van Caribisch Nederland (Bonaire, Sint Eustatius en Saba); de tabel over po, vo en mbo samen (`84732NED`) laadt de chat niet. Negen tabellen over het vo (doorstroom, vo-leerlingen en -gediplomeerden, vo-cohorten, vavo en de terugkeer van voortijdig schoolverlaters) zijn [vo-context voor vervolgonderwijs](#vo-context-voor-vervolgonderwijs): de zoekfunctie toont ze alleen bij een vraag over het ho of over doorstroom uit het vo, en elke bronvermelding zegt "…, vo-context voor vervolgonderwijs". Ongeveer twee derde van de tabellen is gearchiveerd: CBS werkt ze niet meer bij. De zoekfunctie toont ze pas als er geen lopende tabel past, en de zoektreffer, het resultaat van `get_cbs_data` (`gearchiveerd`, `laatste_periode`), de Bronnen, de bronregel onder een rapportgrafiek en de kop van een CSV-export zeggen "…, gearchiveerd, laatste periode 2016/'17".
 
 | Eigenschap | Details |
 |------------|---------|
@@ -345,7 +345,10 @@ naar `get_vacatures`.
     Een vacature telt bij de bedrijfstak van de werkgever, niet bij het beroep: een verpleegkundige in de industrie
     telt bij C Industrie, een programmeur bij een bank bij K Financiële dienstverlening. De koppeltabel zegt dus welke
     bedrijfstakken vooral de gediplomeerden van een sector aannemen, niet hoeveel vacatures er voor hun beroep zijn, en
-    CBS legt bij vacatures geen opleidingsniveau vast. De vacatures per sector op het dashboard zijn daarom een
+    CBS legt bij vacatures geen opleidingsniveau vast, behalve voor zorg en welzijn: daar telt
+    [24147NED](#cbs-dataderden-azw-zorg-en-welzijn) (CBS DataDerden) de ontstane vacatures naar
+    `GevraagdOnderwijsniveau` (vo, mbo, hbo, wo, onbekend). Voor de andere sectoren, en in 83599NED en 85081NED, is er
+    geen opleidingsniveau. De vacatures per sector op het dashboard zijn daarom een
     indicatie; dat staat er ook bij. Het dashboard leidt er geen oordeel per sector uit af: het oordeel per sector is dat
     van ROA. Een sector zonder koppeling heeft geen vacatures, geen 0.
 
@@ -381,6 +384,42 @@ status per jaar; `search_catalog` en `dataset_details` wijzen naar `get_ontstane
   met haar segmenten of één segment. Het totaal staat er altijd bij. Het resultaat is een dataset zoals 83599NED:
   bronregel ("jaren 2018 t/m 2025", met de voorlopige jaren), citaties per beroep en jaar, snippet, herlaad en
   CSV-export.
+
+---
+
+## CBS DataDerden (AZW) — zorg en welzijn
+
+**CBS DataDerden** is de catalogus waarin CBS tabellen publiceert die het in opdracht van derden maakt
+(`dataderden.cbs.nl`). De chat leest daaruit 26 tabellen van het onderzoeksprogramma **Arbeidsmarkt Zorg en Welzijn
+(AZW)**: mbo-, hbo- en wo-opleidingen in zorg en welzijn, per leerweg of opleidingsvorm, opleiding (de AZW-indeling) en
+bij de meeste per woonregio. Ze staan in de CBS-catalogus (`cbs_datasets*.json`, `cbs_tableinfo.json`) met sector "zorg
+en welzijn", en `search_catalog`, `dataset_details` en `get_cbs_data` werken ermee zoals met een StatLine-tabel.
+
+| Eigenschap | Details |
+|------------|---------|
+| Toegang | Dezelfde OData v3 als StatLine, op een andere basis-URL: `https://dataderden.cbs.nl/ODataApi/OData/<ID>` en `/ODataFeed/OData/<ID>` (`onderwijsbronnen.cbs.client`; de basis per tabel staat in `onderwijsbronnen.cbs.dataderden`). Tabelpagina: AZW StatLine (`azwstatline.cbs.nl`) |
+| Licentie | CC BY 4.0, per tabel in de catalogus (`licentie`, met de bron in `_licentie_bron`): de copyrightpagina van CBS (nagelezen op 14-12-2026) geldt tenzij anders vermeld, en de tabelinformatie van de AZW-tabellen vermeldt niets anders |
+| Inhoud | Mbo (`24102NED`-`24106NED`), hbo (`24107NED`-`24111NED`) en wo (`24112NED`-`24116NED`): instroom, deelnemers, gediplomeerden, studierendement en sectorrendement; studieuitval na één jaar (`24142NED` mbo, `24143NED` hbo, `24144NED` wo); brancherendement naar AZW-branche (`24168NED`-`24170NED`); sectoruitval van werknemers na de opleiding (`24171NED` mbo bol, `24172NED` hbo voltijd, `24173NED` mbo bbl, `24174NED` hbo deeltijd); ontstane vacatures in zorg en welzijn naar gevraagd onderwijsniveau en AZW-branche, landelijk (`24147NED`) |
+| Scope | Alleen opleidingen en werk in zorg en welzijn. De studententabellen zijn mbo, hbo of wo (`onderwijstype`); `24147NED` is arbeidsmarktcontext, zoals de andere vacaturetabellen |
+| Actualiteit | Per studiejaar, `2010/'11` tot `2025/'26` (instroom, deelnemers) of `2024/'25` (de rest); de sectoruitval tot `2022/'23` of `2023/'24`. Het laatste jaar is meestal voorlopig, bij de studieuitval hbo en wo alle jaren. CBS vult de tabellen eens per jaar aan (tweede of derde kwartaal); `24147NED` per kwartaal, nu tot het 3e kwartaal van 2026, voorlopig |
+| Regio | Woonregio van de student: landsdelen, provincies en de 28 RegioPlus-regio's van zorg en welzijn (code `RA`, geo-niveau `azw-regio`). Een studiejaar- of rendementstabel naar opleiding (`24110NED`, `24115NED`) en de brancherendementen zijn alleen landelijk |
+| Onderdrukking | Een cel met `.` is onbekend, onvoldoende betrouwbaar of geheim. CBS maakt een percentage geheim als de noemer kleiner is dan 10 (studieuitval) of 20 (studierendement); bij `24147NED` zijn cellen met minder dan 1000 waarnemingen onderdrukt. Per tabel staat de regel in `_onderdrukking` |
+| Indicatoren | De definitie van elke meetwaarde uit `DataProperties` staat in `_meetwaarden_details`; de uitgebreidere definities uit de tabelinformatie in `cbs_tableinfo.json` |
+
+- **Beperkingen in elk antwoord:** de bronregel onder een antwoord, een grafiek of een CSV-export zet achter de titel
+  "CBS DataDerden (AZW): alleen zorg en welzijn; AZW-regio's (RegioPlus) zijn geen arbeidsmarktregio's van UWV", met
+  het tabel-ID, het laatste studiejaar en de voorlopige jaren. De zoektreffer heeft hetzelfde etiket (`beperking`), en
+  `get_cbs_data` geeft een blok `dataderden` met de bron, de laatste periode, de beperking, de onderdrukkingsregel en
+  de licentie.
+- **Geen arbeidsmarktregio's:** de RegioPlus-regio's zijn een indeling van de werkgeversorganisaties in zorg en
+  welzijn, niet de 35 arbeidsmarktregio's van UWV. Vergelijk ze niet met cijfers per arbeidsmarktregio.
+- **Andere indeling dan DUO en StatLine:** de opleiding is een dossier van SBB (mbo) of een AZW-selectie van
+  opleidingen (hbo, wo) in zorg en welzijn. De aantallen wijken daardoor af van DUO en van de onderwijstabellen in
+  StatLine; zet ze niet zonder die kanttekening naast elkaar.
+- **Zoeken:** zonder een woord over zorg en welzijn in de vraag of de zoekterm (zorg, welzijn, verpleegkunde,
+  kinderopvang, AZW, …) zijn de AZW-tabellen reserve, na het archief. Zo staat een deeltelling over zorg en welzijn
+  niet boven de tabel over het hele mbo, hbo of wo. Een direct tabel-ID laadt altijd.
+- **Discovery:** de wekelijkse `cbs:discovery` leest ook catalogus AZW van DataDerden (zie [Operatie](operatie.md)).
 
 ---
 
