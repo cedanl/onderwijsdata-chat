@@ -13,6 +13,7 @@ import { aantalBronnen, heeftGelicentieerd, onderwijsdata, useBronnenLijst } fro
 import { useAppVersie } from '../hooks/useAppVersie'
 import { citeerReferentie } from '../citeerregel'
 import { NIEUW_TABBLAD, promptLibraryStart } from '../promptLibrary'
+import HulpLink from '../components/HulpLink'
 import { zetFocusNaWissel } from '../focusNa'
 
 const EUPL_URL = 'https://eupl.eu/1.2/nl/'
@@ -162,6 +163,7 @@ export default function HomePage({ dashboardsEnabled = false, feedbackEnabled = 
               </button>
               <Link to="/bronnen" className="sources-link">Actualiteit van de bronnen</Link>
               <PrivacyLink className="sources-link">Privacy</PrivacyLink>
+              <HulpLink className="sources-link" />
               {feedbackEnabled && <FeedbackLink className="sources-link" />}
             </span>
           </div>

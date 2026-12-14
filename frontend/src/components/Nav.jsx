@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom'
 import DataSourcesModal from './DataSourcesModal'
 import InstalleerUitleg from './InstalleerUitleg'
 import PrivacyLink from './PrivacyLink'
+import HulpLink from './HulpLink'
 import { useEscape } from '../hooks/useEscape'
 import { sneltoetsHint } from '../hooks/useZoekSneltoets'
 import { useInstallatieAanbod, vraagInstallatie } from '../installeerApp'
@@ -197,6 +198,7 @@ function NavMenu({ bestemmingen, user, instelling, onLogout, onOpenSettings }) {
               </button>
             )}
             <PrivacyLink className="navbar-menu-item">Privacy-informatie</PrivacyLink>
+            <HulpLink className="navbar-menu-item" onClick={sluit} />
             {onLogout && (
               <button type="button" className="navbar-menu-item" onClick={kies(onLogout)}>Uitloggen</button>
             )}
