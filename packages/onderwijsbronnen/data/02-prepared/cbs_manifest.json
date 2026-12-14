@@ -4,45 +4,45 @@
     "naam": "catalogus/bouw_artefact.py",
     "package_versie": "0.11.2"
   },
-  "catalogusrevisie": "4ffc13ac14afb0e2",
+  "catalogusrevisie": "0bbaaed1509c9fe7",
   "bestanden": {
     "cbs_datasets.json": {
-      "sha256": "9e2fb4f834a753847c1fc0e725492c15cff412a11ab4145ab176af08096863f8",
-      "records": 283
+      "sha256": "3fe5f9a8875f2a9b576d8fe53bc3a3fff946ac347d6779d11ae5fffb37e02d09",
+      "records": 309
     },
     "cbs_datasets_ai.json": {
-      "sha256": "89dd2385a94027eb99c4936eac74bc4a9f565326cabfb24386eecedff3cd42c8",
-      "records": 283
+      "sha256": "c7037195fb1e99cb8d24efa5177d61099883d5128a8d797e1e67b4ddccb50b47",
+      "records": 309
     },
     "cbs_datasets_enriched.json": {
-      "sha256": "e05d43daa5d9df0f5d130621666e739d40e223bda7364ebf01d9c22c88bf8f61",
-      "records": 283
+      "sha256": "37daff84086e6a99908def3197cda83094f0c45ec59884d7d65cdf5cbc2f5b2f",
+      "records": 309
     },
     "cbs_tableinfo.json": {
-      "sha256": "33cd78c449be142dc2dc466d5492887f9069f4a9999bf062df45acdeb2e4e12d",
-      "records": 283
+      "sha256": "60f9fb0b409bc2f10a6f4bdce71a01442fcf794bb86f015f29c6432869db8e9a",
+      "records": 309
     }
   },
   "aantallen": {
-    "breed": 283,
+    "breed": 309,
     "per_scopeprofiel": {
-      "mbo": 75,
-      "hbo": 42,
-      "wo": 48,
-      "review": 133
+      "mbo": 84,
+      "hbo": 51,
+      "wo": 55,
+      "review": 134
     }
   },
   "datadekking": {
     "gearchiveerd": 174,
-    "actueel": 109,
-    "met_tableinfo": 283,
-    "met_periodecodes": 256
+    "actueel": 135,
+    "met_tableinfo": 309,
+    "met_periodecodes": 282
   },
   "bronwijziging": {
-    "laatste_update_max": "2026-11-12",
-    "metadata_modified_max": "2026-10-30T02:00:00"
+    "laatste_update_max": "2026-11-17",
+    "metadata_modified_max": "2026-11-17T06:30:00"
   },
-  "laatste_succesvolle_controle": "2026-12-12",
+  "laatste_succesvolle_controle": "2026-12-14",
   "versheid": {
     "oudste_controle": "2026-10-21",
     "zonder_controle": 0,
