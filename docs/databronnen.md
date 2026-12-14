@@ -100,7 +100,7 @@ hbo en wo niets aan toe (onderzoek 04-11-2026, no-go): de chat gebruikt alleen R
 
 ## DUO — Dienst Uitvoering Onderwijs
 
-**15 open datasets** gepubliceerd door DUO over mbo, hbo en wo, inclusief prognoses, diplomering, instroom en adressen. DUO publiceert ook po-, so- en vo-bestanden; die vallen buiten het profiel van de chat, behalve `voprognoses`: [vo-context voor vervolgonderwijs](#vo-context-voor-vervolgonderwijs), net als de negen vo-tabellen van CBS.
+**16 open datasets** gepubliceerd door DUO over mbo, hbo en wo, inclusief prognoses, diplomering, instroom en adressen; één daarvan, de [studentenprognoses ho](#duo-studentenprognoses-hbo-en-wo-per-instelling), staat niet in CKAN maar als xlsx op duo.nl. DUO publiceert ook po-, so- en vo-bestanden; die vallen buiten het profiel van de chat, behalve `voprognoses`: [vo-context voor vervolgonderwijs](#vo-context-voor-vervolgonderwijs), net als de negen vo-tabellen van CBS.
 
 | Eigenschap | Details |
 |------------|---------|
@@ -114,7 +114,7 @@ hbo en wo niets aan toe (onderzoek 04-11-2026, no-go): de chat gebruikt alleen R
 [Hergebruik open onderwijsdata](https://duo.nl/open_onderwijsdata/veelgestelde-vragen/hergebruik.jsp) dat op de open
 onderwijsdata die DUO beschikbaar stelt een CC0-verklaring van toepassing is, met de Engelse Legal Code als leidend
 (nagelezen 06-11-2026). Dat geldt voor de CKAN-portal onderwijsdata.duo.nl en voor de bestanden op
-duo.nl/open_onderwijsdata (de indicatoren mbo, de financiën uit XBRL, de mbo-studenten per onderwijslocatie, de herkomst van eerstejaars), ook als een bestand of pagina zelf geen licentie
+duo.nl/open_onderwijsdata (de indicatoren mbo, de financiën uit XBRL, de mbo-studenten per onderwijslocatie, de herkomst van eerstejaars, de studentenprognoses ho), ook als een bestand of pagina zelf geen licentie
 noemt. Het CKAN-veld `license_id` zegt bij 51 van de 57 datasets `cc-by` en bij 6 niets; de app volgt de verklaring van
 DUO zelf. Omdat de app bij elk antwoord DUO en de URL noemt, voldoet ze ook aan CC-BY. Een DUO-bestand als testfixture
 in de repo (en dus op de publieke spiegel) valt onder dezelfde regel, met de URL in `tests/fixtures/gouden/bronnen.json`.
@@ -123,7 +123,7 @@ in de repo (en dus op de publieke spiegel) valt onder dezelfde regel, met de URL
 
 | Categorie | Voorbeelden |
 |-----------|------------|
-| Prognoses | Studentprognoses MBO, HO |
+| Prognoses | Studentprognoses mbo per instelling (`studentprognoses-mbo-per-instelling`); studentenprognoses hbo en wo per instelling (`studentenprognoses-ho`, xlsx buiten CKAN, [hieronder](#duo-studentenprognoses-hbo-en-wo-per-instelling)) |
 | Diplomering | Geslaagden per opleiding, sector |
 | Instroom | Eerstejaars (voor het eerst in het hoger onderwijs) |
 | Adressen | Vestigingsadressen instellingen: `adressen_ho` en `adressen_mbo` hebben de besturen in bestand 0 en de instellingen (met BRIN) in bestand 1, de standaard zonder bestandskeuze |
@@ -229,7 +229,61 @@ DUO-data wordt in twee stappen geladen: eerst `get_duo_data` (schema + preview),
 
 **Voorbeeldvragen:**
 - *"Laad de dataset over studentprognoses MBO en maak een trendgrafiek."*
+- *"Hoeveel studenten verwacht DUO in 2030 bij de Universiteit Utrecht?"*
 - *"Vergelijk de diplomering in de sector techniek voor 2020-2023."*
+
+### DUO — studentenprognoses hbo en wo per instelling
+
+DUO publiceert op de pagina
+[Aantallen en prognoses ho](https://duo.nl/open_onderwijsdata/hoger-onderwijs/aantal-studenten/prognose-studenten-ho.jsp)
+één bestand per editie: [`studentenprognoses-2026.xlsx`](https://duo.nl/open_onderwijsdata/images/studentenprognoses-2026.xlsx)
+(9 MB). Geen CKAN-dataset; in de catalogus als `duo:studentenprognoses-ho`, in het pakket
+`onderwijsbronnen.duo.studentenprognoses_ho`. In de chat laadt `get_duo_data("studentenprognoses-ho")` het als elke
+DUO-dataset (één bestand, resource 0), en lopen `query_data`, grafiek, CSV en snippet mee.
+
+- **Wat:** per hbo- en wo-instelling en jaar het aantal studenten (`INGESCHREVENEN_HO`), de instroom (`INSTROOM_HO`,
+  `INSTROOM_RR`, `INSTROOM_THO_NW`), tweedejaars en hogerejaars. De lader leest alleen het tabblad `i` (per instelling):
+  DUO raadt het grootste aggregatieniveau aan, omdat kleine aantallen op de fijnere tabbladen (vestiging, herkomst,
+  soort en type ho, opleidingsvorm) vaker gemaskeerd zijn.
+- **Telling of prognose:** de kolom `TELLING_OF_PROGNOSE` zegt per rij `Telling` (2018-2025, uit het 1-cijferbestand ho)
+  of `Prognose` (2026-2039), zoals de bron het aangeeft (kolom `status`: realisatie of prognose). Een prognose is de
+  instellingsprognose van DUO: een verdeling van de Referentieramingen van OCW (RR2026) over de instellingen, met de
+  bevolkingsprognose Primos, beleidsarm. Een prognose is geen telling. Het resultaat van `get_duo_data` (blok
+  `prognose`), elke selectie van `query_data` (`databewerking`), de CSV-export en elke bronregel zeggen dat; de bronregel
+  met het etiket "tellingen en prognoses; een prognose is een raming op basis van de Referentieramingen van OCW, geen
+  telling". Prognosecijfers hebben decimalen; de app rondt ze af op hele personen (`duo.PROGNOSE_NOOT`), `compute_kpi`
+  rekent met de onafgeronde waarden.
+- **Definities** (tabblad "Gebruik van dit bestand"): ingeschrevenen zijn hoofdinschrijvingen in het domein ho, ieder
+  natuurlijk persoon één keer; `INSTROOM_HO` is voor het eerst ingeschreven in het ho; `INSTROOM_RR` is de instroom
+  volgens de Referentieraming (wisselen van onderwijscategorie, niet de gewone eerstejaars); de `_THO_NW`-kolommen
+  tellen binnen de combinatie van type ho (ad, ba, ma) en soort ho (hbo, wo). `JAAR` is het jaar van de peildatum 1
+  oktober (2025 = studiejaar 2025/2026). Elke kolom heeft haar definitie in de catalogus (`_kolomdefinities`).
+- **Scope:** alleen hbo en wo. Een zoekvraag die alleen het mbo noemt, krijgt dit bestand niet (de mbo-prognoses staan
+  in `studentprognoses-mbo-per-instelling`).
+- **Actualiteit:** editie 2026, peildatum 1 oktober 2025 (de laatste telling), gepubliceerd 29 april 2026,
+  prognoseversie 2026.1. DUO ververst het bestand elk jaar; een nieuwe editie krijgt een nieuw jaartal in de naam.
+  Prognoses uit eerdere jaren geeft DUO alleen op aanvraag.
+- **Beveiliging:** een telling van 1 tot en met 4 staat er als `<5` (de toelichting in het bestand noemt 1 tot en met
+  5); de lader maakt er -1 van, zoals de CKAN-bestanden van DUO, en de app sluit die cel uit (een som erover is een
+  ondergrens). Op het tabblad per instelling zijn het 7 cellen, alle bij kleine instellingen. Prognoses zijn niet
+  gemaskeerd.
+- **Bekende beperkingen:** alleen per instelling, niet per opleiding. Instellingen staan met hun actuele BRIN (bij een
+  fusie omgerekend) en hun naam in RIO; koppel op de code, een naam kan afwijken van andere bronnen. Een onbekende kop,
+  status of tekst in een getalcel geeft een foutmelding zonder cijfers.
+- **Licentie:** CC0 1.0, zoals alle open onderwijsdata van DUO ([de regel](#duo-dienst-uitvoering-onderwijs)); de pagina
+  noemt zelf geen licentie. De testfixture `tests/fixtures/gouden/duo-studentenprognoses-ho-2026.xlsx` is een fragment
+  van het bestand (drie instellingen), met de URL in `tests/fixtures/gouden/bronnen.json`.
+- **Nieuwe editie:** `bron:ping` (`duo-studentenprognoses-ho`) leest dagelijks de pagina en het nieuwste bestand door
+  dezelfde parser. Ze wordt rood bij een nieuwe bestandsnaam, publicatiedatum of prognoseversie, een andere peildatum,
+  andere tel- of prognosejaren, een nieuw tabblad of te weinig rijen. De broncontrole van CKAN (`rio:broncontrole`)
+  ziet dit bestand niet.
+
+| Eigenschap | Details |
+|------------|---------|
+| Toegang | duo.nl, open onderwijsdata (CC0) |
+| Inhoud | Studenten hbo en wo per instelling en jaar: tellingen 2018-2025, prognoses 2026-2039 |
+| Formaat | xlsx, één bestand per editie; de chat leest tabblad `i` |
+| Koppeling | `INSTELLINGSCODE` (BRIN), `JAAR` (peildatum 1 oktober) |
 
 ---
 

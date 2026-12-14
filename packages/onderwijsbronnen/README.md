@@ -5,7 +5,7 @@ Python client voor Nederlandse onderwijs- en arbeidsmarktdata uit acht bronnen, 
 - **CBS** — StatLine-tabellen over onderwijs via de OData API (`onderwijsbronnen.cbs`, zie [CBS.md](CBS.md))
 
 - **RIO LOD API v3** — dagelijks bijgewerkt register van instellingen en opleidingen (14 resources, waarvan 3 alleen als sub-resource) (`onderwijsbronnen.rio`)
-- **DUO Open Data** — 60 datasets: 56 via [onderwijsdata.duo.nl](https://onderwijsdata.duo.nl) (CKAN API), de financiële verantwoording uit XBRL per bestuur (`onderwijsbronnen.duo`, `duo.financien`), de kwaliteitsafspraken mbo 2024-2027 per instelling (`duo.kwaliteitsafspraken`), de mbo-hoofdinschrijvingen per onderwijslocatie en onderwijsaanbieder (`duo.mbo_locaties`) en de herkomst van eerstejaars mbo en ho (`duo.herkomst`)
+- **DUO Open Data** — 61 datasets: 56 via [onderwijsdata.duo.nl](https://onderwijsdata.duo.nl) (CKAN API), de financiële verantwoording uit XBRL per bestuur (`onderwijsbronnen.duo`, `duo.financien`), de kwaliteitsafspraken mbo 2024-2027 per instelling (`duo.kwaliteitsafspraken`), de mbo-hoofdinschrijvingen per onderwijslocatie en onderwijsaanbieder (`duo.mbo_locaties`), de herkomst van eerstejaars mbo en ho (`duo.herkomst`) en de studentenprognoses hbo en wo per instelling (`duo.studentenprognoses_ho`)
 - **ROA** — arbeidsmarktprognoses (2 datasets) (`onderwijsbronnen.roa`)
 - **UWV** — Open Match Data (1 dataset) (`onderwijsbronnen.uwv`)
 - **Inspectie van het Onderwijs** — open data (2 datasets) (`onderwijsbronnen.inspectie`)
@@ -221,6 +221,28 @@ hk.DEFINITIES["herkomst"]                           # wat de herkomst is
 hk.ONDERDRUKKINGSREGEL                              # de stromenregel en wat de lezer ermee doet
 ```
 
+### Studentenprognoses hbo en wo per instelling
+
+DUO publiceert op de pagina "Aantallen en prognoses ho" één xlsx per editie (`studentenprognoses-2026.xlsx`: tellingen
+2018-2025 uit het 1-cijferbestand ho, prognoses 2026-2039 op basis van de Referentieraming OCW 2026; peildatum 1 oktober
+2025, gepubliceerd 29 april 2026). Niet in CKAN. `duo.studentenprognoses_ho` leest de nieuwste editie van de pagina en
+van het bestand alleen het tabblad `i` (per instelling); de kolom `status` (realisatie of prognose) wordt `Telling` of
+`Prognose`. Een prognose is een raming, geen telling (`NOOT`); prognosecijfers blijven onafgerond. Een telling `<5` is
+None in `Rij`, -1 in `dataframe()` (zoals de CKAN-bestanden van DUO). Een andere kop, status of tekst in een getalcel is
+een fout (`StudentenprognosesAfwijkend`), een HTTP-fout of soft 404 `StudentenprognosesOnbereikbaar`.
+
+```python
+from onderwijsbronnen.duo import studentenprognoses_ho as sp
+
+prognoses = sp.laad()                               # de nieuwste editie op de pagina
+prognoses.teljaren, prognoses.prognosejaren         # (2018, …, 2025), (2026, …, 2039)
+prognoses.referentieraming                          # 'RR2026'
+uu = prognoses.van("21PD")                          # de rijen van de Universiteit Utrecht
+df = prognoses.dataframe()                          # kolommen sp.KOLOMMEN, met TELLING_OF_PROGNOSE
+sp.DEFINITIES["INSTROOM_RR"]                        # de definitie van elke kolom
+sp.ONDERDRUKKINGSREGEL, sp.LICENTIE, sp.VERVERSING
+```
+
 ## Datasetcontract
 
 Modelonafhankelijk contract voor de zes bronnen naast CBS, afgestemd op `onderwijsbronnen.cbs.contract`:
@@ -361,8 +383,8 @@ alleen op verzoek: `RIODATA_LIVE=1 uv run pytest tests/test_rio_live.py` (de naa
 import onderwijsbronnen
 
 onderwijsbronnen.catalog(source="rio")   # 14 RIO-resources (offline, lokale JSON)
-onderwijsbronnen.catalog(source="duo")   # 60 DUO-datasets (offline, lokale JSON; met financien, kwaliteitsafspraken, mbo-studenten-locatie en herkomst-studenten)
-onderwijsbronnen.catalog(source="all")   # 81 gecombineerd (RIO, DUO, ROA, UWV, Inspectie, SBB)
+onderwijsbronnen.catalog(source="duo")   # 61 DUO-datasets (offline, lokale JSON; met financien, kwaliteitsafspraken, mbo-studenten-locatie, herkomst-studenten en studentenprognoses-ho)
+onderwijsbronnen.catalog(source="all")   # 82 gecombineerd (RIO, DUO, ROA, UWV, Inspectie, SBB)
 
 # Live DUO-catalogus vernieuwen vanuit CKAN
 onderwijsbronnen.catalog(source="duo", live=True)
