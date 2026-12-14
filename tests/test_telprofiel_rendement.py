@@ -28,10 +28,10 @@ from agent.telprofielen.diplomas import (
     RENDEMENT_5,
     RENDEMENT_7,
     RENDEMENT_MBO,
-    uitgangspunt_delen,
 )
 from agent.telprofielen.motor import Context
-from agent.uitgangspunt import KOP, uitgangspunt
+from agent.uitgangspunt import KOP, _populatie, _startsoort, uitgangspunt
+from agent.uitgangspunt import rendement_delen as uitgangspunt_delen
 from agent.vaste_vragen import vaste_vragen
 from tests.telprofiel_hulp import REGISTER, controleer_vaste_regels, profielnaam, sleutels, zet_register
 from tools import instelling, store
@@ -527,8 +527,8 @@ def test_een_filter_op_de_startsoort_in_query_data_geeft_dezelfde_populatie_als_
     for filters in ({"OnderwijssoortStartjaar": "A025297"}, {"OnderwijssoortStartjaar__in": ["A025297"]}):
         resultaat = query_data(sleutel, filters=filters)
         afgeleid = json.loads(resultaat)["data_key"]
-        assert diplomas._startsoort(afgeleid) == "wo"
-        assert diplomas._populatie("83282NED", afgeleid) == "starters in het wo"
+        assert _startsoort(afgeleid) == "wo"
+        assert _populatie("83282NED", afgeleid) == "starters in het wo"
         stappen = [*geladen, ("query_data", resultaat)]
         assert uitgangspunt_delen(_WO_GEKOZEN, stappen) == [
             "ho-rendement: landelijk, starters in het wo (CBS 83282NED)"
@@ -536,10 +536,10 @@ def test_een_filter_op_de_startsoort_in_query_data_geeft_dezelfde_populatie_als_
 
     # Een selectie die de kolom weglaat, houdt de populatie van haar filter.
     resultaat = query_data(sleutel, filters={"OnderwijssoortStartjaar": "A025294"}, columns=["TotaalGediplomeerden_10"])
-    assert diplomas._startsoort(json.loads(resultaat)["data_key"]) == "hbo"
+    assert _startsoort(json.loads(resultaat)["data_key"]) == "hbo"
     # Hbo en wo samen gefilterd: geen één soort.
     resultaat = query_data(sleutel, filters={"OnderwijssoortStartjaar__in": ["A025294", "A025297"]})
-    assert diplomas._startsoort(json.loads(resultaat)["data_key"]) is None
+    assert _startsoort(json.loads(resultaat)["data_key"]) is None
 
 
 # ── Een mbo-rendement zonder instelling ───────────────────────────────────────

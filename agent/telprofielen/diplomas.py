@@ -46,11 +46,8 @@ Na de keuze van een termijn laadt de beurt de cohorttabel die het formulier noem
 toolset. Met een instelling in de vraag of het profiel geeft het antwoord het landelijke cijfer en zegt het dat er geen
 rendement per instelling is, zonder te vragen of het dat moet ophalen (#1570).
 
-Na de keuze noemt de Uitgangspunt-regel wat het cijfer is (`uitgangspunt_delen`, agent/uitgangspunt.py): bij het ho
-landelijk en de populatie van de selectie die de beurt laadde (alleen als ze een cohorttabel laadde; filterde de lading
-van 83282NED, of daarna `query_data`, op de onderwijssoort van het startjaar, dan die starters, #1569), bij het mbo dat het diplomaresultaat geen
-rendement van starters is, of dat de diploma's na 3 jaar per eerstejaars per instelling zijn en geen cohortrendement
-(alleen als de beurt `get_rendement_mbo` laadde).
+Na de keuze noemt de Uitgangspunt-regel wat het cijfer is (`rendement_delen` in agent/uitgangspunt.py, met de teksten
+`UITGANGSPUNT_*` en de cohorttabellen `COHORTEN` van hier).
 
 Een vraag per opleiding (`per_opleiding`: het NSE-oordeel, de doorstroom naar jaar 2, de Studiekeuzedatabase, één
 opleiding bij alle aanbieders, of een rendement van een opleiding met naam, "de bachelor Psychologie") krijgt geen
@@ -74,12 +71,6 @@ from __future__ import annotations
 
 import re
 
-from tools import store
-from tools.canoniek import parse_filter_key
-from tools.query import stapfilters
-from tools.schemas import TOOL_GET_RENDEMENT_MBO
-
-from ..selectie import bladeren, keten, laadkey, stapkeys
 from .bepaald import (
     HO,
     MBO,
@@ -173,6 +164,11 @@ def _herkent(ctx: Context) -> bool:
 def rendement_gevraagd(ctx: Context) -> bool:
     """Vraagt de vraag een rendement (`_RENDEMENT`), of noemt ze de mbo-maat per eerstejaars (`MBO_MAAT`)?"""
     return bool(_RENDEMENT.search(ctx.vraag) or MBO_MAAT.search(ctx.vraag))
+
+
+def termijn_genoemd(tekst: str) -> bool:
+    """Noemt de tekst een termijn ("na 5 jaar")? "na 3 jaar" in de mbo-maat (`MBO_MAAT`) is er geen (#1465)."""
+    return bool(_TERMIJN.search(MBO_MAAT.sub("", tekst)))
 
 
 def _aantal_gevraagd(ctx: Context) -> bool:
@@ -311,96 +307,6 @@ def _termijn_opties(ctx: Context) -> tuple[dict, ...]:
         _rendement(RENDEMENT_5, 5, aanbevolen=True, tabel=tabel),
         _rendement(RENDEMENT_7, 7, tabel=tabel),
     )
-
-
-# De onderwijssoort van het startjaar in 83282NED (hbo en wo samen): een selectie op één soort telt alleen die starters
-# (#1569). Dezelfde codes als de sector in de andere ho-tabellen van CBS (tools/maten.py, SECTORCODES_CBS).
-_STARTSOORT = {"A025294": "hbo", "A025297": "wo"}
-# De kolom met de codes, niet haar `_label`-kolom (tools/cbs.py).
-_STARTSOORT_KOLOM = re.compile(r"\w*onderwijssoort\w*(?<!_label)", re.IGNORECASE)
-_STARTSOORT_FILTER = re.compile(r"trim\((\w*onderwijssoort\w*)\)\s+eq\s+'(\w+)'", re.IGNORECASE)
-
-
-def _soorten_in_data(key: str) -> set[str | None] | None:
-    """De soorten van het startjaar in de rijen van `key` (None voor een code die geen soort is, zoals het totaal);
-    None als de selectie die kolom niet heeft."""
-    df = store.get(key)
-    kolom = next(
-        (k for k in getattr(df, "columns", ()) if isinstance(k, str) and _STARTSOORT_KOLOM.fullmatch(k)),
-        None,
-    )
-    if kolom is None or df is None:
-        return None
-    return {_STARTSOORT.get(str(v).strip().upper()) for v in df[kolom].dropna().unique()}
-
-
-def _soorten_in_filter(known: store.KeyMeta) -> set[str | None] | None:
-    """De soorten waarop één stap filterde: de laadaanroep (`laad`, een OData-filter) of een selectie van
-    `query_data` (`stap`, haar filters zoals het model ze gaf); None als die stap niet op de soort filterde."""
-    if known.laad:
-        filters = known.laad[1].get("filters")
-        tekst = filters.get("$filter") if isinstance(filters, dict) else filters
-        codes = [m.group(2) for m in _STARTSOORT_FILTER.finditer(tekst)] if isinstance(tekst, str) else []
-    else:
-        codes = []
-        for kolom, waarden in stapfilters(known.stap).items():
-            naam, op = parse_filter_key(kolom)
-            if _STARTSOORT_KOLOM.fullmatch(naam) and op in ("eq", "in"):
-                codes += [str(w) for w in (waarden if isinstance(waarden, list) else [waarden])]
-    return {_STARTSOORT.get(c.strip().upper()) for c in codes} or None
-
-
-def _startsoort(key: str) -> str | None:
-    """De onderwijssoort van het startjaar (hbo of wo) van de selectie `key`; None als ze meer dan één soort (of het
-    totaal) telt, of als dat niet vast te stellen is. Uit de store, niet uit de modeltekst: de rijen van de selectie
-    als die de kolom nog heeft, anders het filter van de dichtstbijzijnde stap in haar keten die op de soort filterde,
-    in de lading (`KeyMeta.laad`) of in `query_data` (`KeyMeta.stap`). Een filter in `query_data` geeft zo dezelfde
-    populatie als een filter in de lading."""
-    soorten = _soorten_in_data(key)
-    if soorten is None:
-        metas = (store.meta(k) for k in keten(key))
-        soorten = next((s for m in metas if m is not None and (s := _soorten_in_filter(m)) is not None), None)
-    return soorten.pop() if soorten and len(soorten) == 1 and None not in soorten else None
-
-
-def _populatie(tabel: str, key: str) -> str:
-    """Wie er starten in de selectie `key`: die van de tabel, of de soort waarop 83282NED filterde (#1569)."""
-    if tabel == "83282NED" and (soort := _startsoort(key)):
-        return f"starters in het {soort}"
-    return COHORTEN[tabel][0]
-
-
-def _geladen_cohorten(steps: list[tuple[str, str]]) -> list[tuple[str, str]]:
-    """De CBS-cohorttabellen waarop de toolstappen rusten, met de populatie van hun selectie, in volgorde. Per selectie
-    (een key waar in deze beurt geen andere key van is afgeleid) de tabel van haar laadkey "cbs:<tabel>[:…]": laadde de
-    beurt 83282NED en filterde `query_data` daarna op de wo-starters, dan telt die selectie, niet de hele lading."""
-    keys = [k for _, result in steps for k in stapkeys(result) if laadkey(k).startswith("cbs:")]
-    paren = ((laadkey(key).split(":")[1], key) for key in bladeren(keys))
-    return list(dict.fromkeys((t, _populatie(t, key)) for t, key in paren if t in COHORTEN))
-
-
-def uitgangspunt_delen(vraag: str, steps: list[tuple[str, str]]) -> list[str]:
-    """Wat een rendement is, voor de Uitgangspunt-regel: `vraag` is de vraag met de gekozen opties, `steps` de
-    toolstappen van de beurt.
-
-    Een termijn bij een rendement is het ho-rendement, landelijk, met de populatie van de cohorttabel die de beurt
-    laadde (#1368); laadde ze er geen (DUO, de Studiekeuzedatabase), dan zegt de regel er niets over. Filterde de
-    lading van 83282NED (hbo en wo samen) op de onderwijssoort van het startjaar, dan noemt de regel die starters, niet
-    "hbo en wo samen" (#1569): de populatie komt uit de selectie, niet blind uit de tabel. Het
-    diplomaresultaat van het mbo is geen rendement van starters. De diploma's na 3 jaar per eerstejaars (#1336) zijn per
-    instelling en geen cohortrendement, als de beurt `get_rendement_mbo` laadde, ook als de vraag de maat zelf noemt
-    in een andere vorm of hoofdletter (#1465); "na 3 jaar" in dat label is geen termijn van het ho. Een aantal diploma's
-    krijgt niets."""
-    ctx = Context(vraag)
-    zonder_mbo_maat = MBO_MAAT.sub("", vraag)
-    uit = []
-    if steps and rendement_gevraagd(ctx) and _TERMIJN.search(zonder_mbo_maat):
-        uit += [f"{UITGANGSPUNT_HO}, {populatie} (CBS {t})" for t, populatie in _geladen_cohorten(steps)]
-    if steps and re.search(r"\bdiplomaresultaat\b", vraag, re.IGNORECASE):
-        uit.append(UITGANGSPUNT_MBO)
-    if MBO_MAAT.search(vraag) and any(naam == TOOL_GET_RENDEMENT_MBO for naam, _ in steps):
-        uit.append(UITGANGSPUNT_RENDEMENT_MBO)
-    return uit
 
 
 DIPLOMAS = Profiel(

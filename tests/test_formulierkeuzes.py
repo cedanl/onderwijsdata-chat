@@ -20,9 +20,9 @@ from agent.telprofielen.diplomas import (
     UITGANGSPUNT_HO,
     UITGANGSPUNT_MBO,
     UITGANGSPUNT_RENDEMENT_MBO,
-    uitgangspunt_delen,
 )
 from agent.telprofielen.instroom import CBS_PER_FASE, DUO_ERSTEJAARS
+from agent.uitgangspunt import rendement_delen as uitgangspunt_delen
 from tests.telprofiel_hulp import zet_register
 from tools import store
 
