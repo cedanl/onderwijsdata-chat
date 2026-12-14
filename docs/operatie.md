@@ -359,7 +359,7 @@ nodig (de approval rule uit gitlab-config). Blijft een bot-MR liggen, dan schrij
 *Push als bot.* De runner zet het job-token zelf in de git-config van de checkout, lokaal, globaal of via een include:
 als herschrijving `url.<URL met job-token>.insteadOf <project-URL>`, als `http.extraheader` met een
 Authorization-kop of als credential helper. Een job-token mag niet pushen, dus GitLab weigert de push dan met een 403
-("You are not allowed to push code"; #974, #1387). De bot zet voor zijn ene `git push` alle drie buiten spel met
+("You are not allowed to push code"). De bot zet voor zijn ene `git push` alle drie buiten spel met
 `-c`-opties, die voor elke configbron gaan (`push_config` in `scripts/pakketbot.py`): een lege `credential.helper` plus
 de bothelper, die het token uit de omgeving leest; een `url.<push-URL>.pushInsteadOf` naar zichzelf, die bij een push
 van elke `insteadOf` wint; en een lege `http.extraheader`, algemeen en voor de push-URL. Het token staat nooit in een
