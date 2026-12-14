@@ -30,6 +30,10 @@ Gebruik:
     # Hoofdinschrijvingen mbo per onderwijslocatie en per aanbieder op een locatie (CSV's per jaar, geen CKAN)
     from onderwijsbronnen.duo import mbo_locaties
     mbo_locaties.laad().rijen(mbo_locaties.LOCATIE, plaats="Doetinchem")
+
+    # Herkomst van de eerstejaars mbo en ho (stromen; één CSV per jaar en bestemming, geen CKAN; vo-scholen niet bij naam)
+    from onderwijsbronnen.duo import herkomst
+    herkomst.laad(herkomst.HO).rijen_van(instellingscodes=["01VU"], opleidingscodes=["34560"])
 """
 from __future__ import annotations
 import hashlib
@@ -40,7 +44,7 @@ from functools import lru_cache
 import httpx
 
 from .._kern import broncontract, sleutels, verrijking
-from . import financien, kwaliteitsafspraken, mbo_locaties
+from . import financien, herkomst, kwaliteitsafspraken, mbo_locaties
 from .notes import details_from_pkg, zoekkaart_tijd
 
 # Algemene definities: alleen wat in elke dataset met deze kolom klopt. Controle tegen de
@@ -227,7 +231,8 @@ def catalogusrecords(live: bool = False) -> list[dict]:
     """De DUO-datasets als catalogusrecords: de gepinde snapshot met verrijking, of met `live` van CKAN.
 
     Beide met de records van de financiële verantwoording uit XBRL (`financien`, #935), de kwaliteitsafspraken mbo
-    (`kwaliteitsafspraken`) en de mbo-studenten per onderwijslocatie (`mbo-studenten-locatie`): die staan niet in CKAN.
+    (`kwaliteitsafspraken`), de mbo-studenten per onderwijslocatie (`mbo-studenten-locatie`) en de herkomst van de
+    eerstejaars mbo en ho (`herkomst-studenten`): die staan niet in CKAN.
     """
     if live:
         return [_met_sleutels(r) for r in catalog()] + _buiten_ckan()
@@ -240,12 +245,14 @@ def catalogusrecords(live: bool = False) -> list[dict]:
 
 
 # De DUO-bronnen met een eigen lader buiten CKAN, met hun vaste sleutelkolom: `financien` per bestuur (#935, zie
-# financien._SLEUTELKOLOMMEN), `kwaliteitsafspraken` per instelling (de BRIN in de kolom instellingscode) en
-# `mbo-studenten-locatie` per instelling en onderwijslocatie (de BRIN in de kolom instellingscode).
+# financien._SLEUTELKOLOMMEN), `kwaliteitsafspraken` per instelling (de BRIN in de kolom instellingscode),
+# `mbo-studenten-locatie` per instelling en onderwijslocatie (de BRIN in de kolom instellingscode) en
+# `herkomst-studenten` per bestemmingsinstelling (de BRIN in de kolom instellingscode).
 _BUITEN_CKAN = (
     ("duo_financien.json", [{"kolom": "Bevoegd Gezag", "sleutel": "bestuur"}]),
     ("duo_kwaliteitsafspraken.json", [{"kolom": "instellingscode", "sleutel": "brin"}]),
     ("duo_mbo_locaties.json", [{"kolom": "instellingscode", "sleutel": "brin"}]),
+    ("duo_herkomst.json", [{"kolom": "instellingscode", "sleutel": "brin"}]),
 )
 
 
