@@ -152,11 +152,26 @@ def test_onder_het_budget_mag_het(budget):
     assert budget.over_budget("anna@hu.nl") is None
 
 
-def test_boven_het_dagbudget_een_melding_voor_morgen(budget):
+# Vaste klokken voor de dagmelding (#1684): met de echte klok zegt de melding tussen 00:00 en 01:00 "vandaag om 01:00".
+MIDDAG_NL = dt.datetime(2026, 1, 15, 11, 0, tzinfo=dt.UTC)  # 12:00 NL (winter)
+NACHT_NL = dt.datetime(2026, 1, 15, 23, 30, tzinfo=dt.UTC)  # 00:30 NL op de 16e, voor de UTC-grens
+
+
+def test_boven_het_dagbudget_een_melding_voor_morgen(budget, monkeypatch):
+    monkeypatch.setattr(budget, "_nu", lambda: MIDDAG_NL)
     budget.zet_gebruiker("anna@hu.nl")
     budget.boek(Tokens(invoer=100_000))
     melding = budget.over_budget("anna@hu.nl")
-    assert melding and "vandaag" in melding.lower() and "morgen" in melding.lower()
+    assert melding and "vandaag" in melding.lower() and "morgen om 01:00" in melding.lower()
+
+
+def test_na_middernacht_zegt_de_melding_vandaag_om_een_uur(budget, monkeypatch):
+    """#1684: tussen 00:00 en 01:00 NL is de UTC-dag nog niet om; het budget komt "vandaag om 01:00" terug."""
+    monkeypatch.setattr(budget, "_nu", lambda: NACHT_NL)
+    budget.zet_gebruiker("anna@hu.nl")
+    budget.boek(Tokens(invoer=100_000))
+    melding = budget.over_budget("anna@hu.nl")
+    assert melding and "Vandaag om 01:00 kun je weer vragen stellen" in melding and "morgen" not in melding.lower()
 
 
 def test_boven_het_maandbudget_een_melding_voor_volgende_maand(budget, monkeypatch):
@@ -246,9 +261,11 @@ def test_oude_dagen_worden_opgeruimd(budget, monkeypatch):
 # ── De chat weigert boven het budget, zonder modelaanroep ────────────────────────────────────────────────────────
 
 
-def test_de_chat_weigert_een_vraag_boven_het_budget(budget, monkeypatch):
+def _weigering(budget, monkeypatch, nu: dt.datetime) -> list[dict]:
+    """Anna zit boven het dagbudget met de klok op `nu`; geeft wat de chat haar terugstuurt."""
     import routes.chat as chat
 
+    monkeypatch.setattr(budget, "_nu", lambda: nu)
     monkeypatch.setattr(chat._berichtlimiter, "probeer", lambda sleutel: None)
     budget.zet_gebruiker("anna@hu.nl")
     budget.boek(Tokens(invoer=100_000))
@@ -258,8 +275,20 @@ def test_de_chat_weigert_een_vraag_boven_het_budget(budget, monkeypatch):
         gezien.append(bericht)
 
     assert asyncio.run(chat._binnen_limiet({"username": "anna@hu.nl"}, emit)) is False
-    assert gezien and gezien[0]["type"] == "error" and "morgen" in gezien[0]["message"].lower()
     assert asyncio.run(chat._binnen_limiet({"username": "bob@hu.nl"}, emit)) is True
+    return gezien
+
+
+def test_de_chat_weigert_een_vraag_boven_het_budget(budget, monkeypatch):
+    gezien = _weigering(budget, monkeypatch, MIDDAG_NL)
+    assert gezien and gezien[0]["type"] == "error" and "morgen om 01:00" in gezien[0]["message"].lower()
+
+
+def test_de_chat_weigert_na_middernacht_tot_vandaag_om_een_uur(budget, monkeypatch):
+    """#1684: dezelfde weigering tussen 00:00 en 01:00 NL noemt "vandaag om 01:00", niet "morgen"."""
+    gezien = _weigering(budget, monkeypatch, NACHT_NL)
+    assert gezien and gezien[0]["type"] == "error"
+    assert "Vandaag om 01:00" in gezien[0]["message"] and "morgen" not in gezien[0]["message"].lower()
 
 
 # ── De stand voor de client (#1462) ──────────────────────────────────────────────────────────────────────────────
