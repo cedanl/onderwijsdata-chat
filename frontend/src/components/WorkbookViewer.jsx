@@ -67,6 +67,10 @@ export default function WorkbookViewer({ workbook, instelling, sector = null, ge
     setTimeout(() => titleInputRef.current?.focus(), 0)
   }, [workbook])
 
+  // Na Enter of Escape komt de focus terug op de knop waarmee het bewerken begon (#1658).
+  const bewerkKnopRef = useRef(null)
+  const focusBewerkKnop = useCallback(() => { setTimeout(() => bewerkKnopRef.current?.focus(), 0) }, [])
+
   const handleTitleSave = useCallback(() => {
     const trimmed = titleDraft.trim()
     if (!trimmed || trimmed === workbook.title) {
@@ -107,36 +111,45 @@ export default function WorkbookViewer({ workbook, instelling, sector = null, ge
           </svg>
           {backLabel}
         </button>
-        <h1 className="wb-viewer-heading" tabIndex={-1}>
-          {editingTitle ? (
-            <input
-              ref={titleInputRef}
-              className="wb-viewer-title title-edit-input"
-              value={titleDraft}
-              onChange={e => setTitleDraft(e.target.value)}
-              onBlur={handleTitleSave}
-              onKeyDown={e => { if (e.key === 'Enter') handleTitleSave(); if (e.key === 'Escape') setEditingTitle(false) }}
-            />
-          ) : (
-            <span
-              className="wb-viewer-title"
-              role={workbook.builtin ? undefined : "button"}
-              tabIndex={workbook.builtin ? undefined : 0}
-              onClick={handleTitleEdit}
-              onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleTitleEdit() } }}
-              style={{ cursor: workbook.builtin ? 'default' : 'pointer' }}
-              title={workbook.builtin ? undefined : 'Klik om titel te bewerken'}
-            >
-              {workbook.title}
-              {!workbook.builtin && (
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 14, height: 14, opacity: 0.4, flexShrink: 0 }}>
-                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                  <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                </svg>
-              )}
-            </span>
+        {/* De kop bevat alleen de titel; bewerken gaat via een eigen knop met een naam (#1658). Klikken op de
+            titel blijft een muisgemak, zonder knoprol. */}
+        <div className="wb-viewer-titelrij">
+          <h1 className="wb-viewer-heading" tabIndex={-1}>
+            {editingTitle ? (
+              <input
+                ref={titleInputRef}
+                className="wb-viewer-title title-edit-input"
+                aria-label="Titel"
+                value={titleDraft}
+                onChange={e => setTitleDraft(e.target.value)}
+                onBlur={handleTitleSave}
+                onKeyDown={e => {
+                  if (e.key === 'Enter') { handleTitleSave(); focusBewerkKnop() }
+                  if (e.key === 'Escape') { setEditingTitle(false); focusBewerkKnop() }
+                }}
+              />
+            ) : (
+              // Een muisgemak naast de knop "Titel bewerken", die het voor toetsenbord en schermlezer doet (#1658).
+              // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
+              <span
+                className="wb-viewer-title"
+                onClick={handleTitleEdit}
+                style={{ cursor: workbook.builtin ? 'default' : 'pointer' }}
+              >
+                {workbook.title}
+              </span>
+            )}
+          </h1>
+          {!workbook.builtin && !editingTitle && (
+            <button type="button" ref={bewerkKnopRef} className="wb-titel-bewerken" onClick={handleTitleEdit}
+              aria-label="Titel bewerken" title="Titel bewerken">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+              </svg>
+            </button>
           )}
-        </h1>
+        </div>
         {smal ? (
           <RapportNavActies
             workbook={workbook} save={save}

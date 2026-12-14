@@ -129,7 +129,7 @@ export default function RapportenPage({ settings, feedbackEnabled = false }) {
   // setSearchParams/History API calls that can hit Firefox's rate limit.
   const navWorkbook = location.state?.pendingWorkbook ?? null
 
-  const { workbooks: rapporten, loading, missingId, openFout, opening, selected, setSelected, pendingConfirm, setPendingConfirm, handleUpdate, handleDelete, verwijderFout } =
+  const { workbooks: rapporten, loading, laadFout, opnieuwLaden, missingId, openFout, opening, selected, setSelected, pendingConfirm, setPendingConfirm, handleUpdate, handleDelete, verwijderFout } =
     useWorkbookGallery({
       type: 'report',
       pendingId: navWorkbook ? null : pendingId,
@@ -252,7 +252,7 @@ export default function RapportenPage({ settings, feedbackEnabled = false }) {
             {/* A live region only during a search: a screen reader hears the number of hits while the user
                 types, but not the total once when the list loads. */}
             <div className="wb-gallery-sub" role={zoekt ? 'status' : undefined}>
-              {loading && rapporten.length === 0 ? '' : aantalTekst(zichtbaar.length, rapporten.length, zoekt)}
+              {(loading || laadFout) && rapporten.length === 0 ? '' : aantalTekst(zichtbaar.length, rapporten.length, zoekt)}
             </div>
           </div>
         </div>
@@ -275,13 +275,21 @@ export default function RapportenPage({ settings, feedbackEnabled = false }) {
         )}
         {openFout && !missingId && <div className="wb-gallery-notice" role="alert">{openFout}</div>}
         <VerwijderFout fout={verwijderFout} />
+        {/* Een mislukte serverlijst is geen lege lijst (#1621): zeg dat het laden niet lukt, met een nieuwe poging;
+            een lokale kopie blijft eronder staan. */}
+        {laadFout && !(loading && rapporten.length === 0) && (
+          <div className="wb-gallery-notice" role="alert">
+            De rapporten laden nu niet.{rapporten.length > 0 && ' Deze lijst is misschien niet actueel.'}
+            <button type="button" className="wb-gallery-notice-actie" onClick={opnieuwLaden}>Opnieuw proberen</button>
+          </div>
+        )}
 
         {loading && rapporten.length === 0 ? (
           <div className="wb-gallery-loading" aria-busy="true" role="status">
             <span className="spinner" aria-hidden="true" />
             Rapporten laden…
           </div>
-        ) : rapporten.length === 0 ? (
+        ) : laadFout && rapporten.length === 0 ? null : rapporten.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '64px 24px', color: 'var(--gray-500)' }}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ width: 48, height: 48, margin: '0 auto 16px', display: 'block', opacity: .4 }}>
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />

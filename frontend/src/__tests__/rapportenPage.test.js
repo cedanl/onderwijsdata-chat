@@ -11,7 +11,7 @@ vi.mock('../workbooks', () => ({
   deleteWorkbook: vi.fn(id => { server.local = server.local.filter(wb => wb.id !== id); return Promise.resolve() }),
   isVolledig: (wb) => !wb?.samenvatting,
   loadWorkbook: vi.fn(id => server.load(id)),
-  loadWorkbooksFromServer: () => new Promise(r => { server.resolve = r }),
+  loadWorkbooksFromServer: () => new Promise((r, j) => { server.resolve = r; server.reject = j }),
 }))
 vi.mock('../components/WorkbookViewer', () => ({
   default: ({ workbook, onBack, mode }) => createElement(Fragment, null,
@@ -93,6 +93,52 @@ describe('RapportenPage first load', () => {
 
 // A report link opened on a device that has never seen the report (#387): the id is only
 // known to the server, so the page waits for the server list instead of dropping the id.
+// #1621: een mislukte serverlijst is geen lege lijst.
+describe('RapportenPage when the server list fails', () => {
+  const fout = (lokaal = []) => Object.assign(new Error('Rapporten laden mislukt'), { status: 500, lokaal })
+  const opnieuw = () => [...container.querySelectorAll('button')].find(b => b.textContent === 'Opnieuw proberen')
+
+  it('says the reports do not load, with a retry, instead of "no reports"', async () => {
+    await render()
+    await act(async () => { server.reject(fout()) })
+    expect(container.querySelector('[role="alert"]').textContent).toContain('De rapporten laden nu niet.')
+    expect(opnieuw()).toBeDefined()
+    expect(container.textContent).not.toContain('Nog geen rapporten opgeslagen.')
+    expect(container.textContent).not.toMatch(/\b0 rapporten\b/)
+  })
+
+  it('keeps the local copy visible, with a line that it may be out of date', async () => {
+    const lokaal = [{ id: 'wb-1', type: 'report', title: 'Instroom hbo', createdAt: '2026-10-01T00:00:00Z' }]
+    await render()
+    await act(async () => { server.reject(fout(lokaal)) })
+    expect(container.textContent).toContain('Instroom hbo')
+    const melding = container.querySelector('[role="alert"]').textContent
+    expect(melding).toContain('De rapporten laden nu niet.')
+    expect(melding).toContain('niet actueel')
+    expect(opnieuw()).toBeDefined()
+  })
+
+  it('fetches again on "Opnieuw proberen" and clears the error once that works', async () => {
+    await render()
+    await act(async () => { server.reject(fout()) })
+    const eerste = server.resolve
+    await act(async () => { opnieuw().click() })
+    expect(server.resolve).not.toBe(eerste)
+    await act(async () => {
+      server.resolve([{ id: 'wb-2', type: 'report', title: 'Uitval mbo', createdAt: '2026-10-01T00:00:00Z' }])
+    })
+    expect(container.textContent).not.toContain('De rapporten laden nu niet.')
+    expect(container.textContent).toContain('Uitval mbo')
+  })
+
+  it('still says "Nog geen rapporten opgeslagen." for an empty server list', async () => {
+    await render()
+    await act(async () => { server.resolve([]) })
+    expect(container.textContent).toContain('Nog geen rapporten opgeslagen.')
+    expect(container.querySelector('[role="alert"]')).toBeNull()
+  })
+})
+
 describe('RapportenPage opened via a report link', () => {
   it('says the report is being fetched while the server list loads', async () => {
     await render('/rapporten?id=wb-9')

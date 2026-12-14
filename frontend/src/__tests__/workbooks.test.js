@@ -223,6 +223,23 @@ describe('loadWorkbooksFromServer', () => {
     expect(await loadWorkbooksFromServer()).toEqual([])
     expect(api.putWorkbook).not.toHaveBeenCalled()
   })
+
+  // #1621: een mislukte lijst is geen lege lijst; de aanroeper krijgt de fout met de lokale kopie.
+  it('throws on a server or network error, with the local copy', async () => {
+    storage.edudata_workbooks = JSON.stringify([{ ...kaart, samenvatting: true }])
+    api.fetchWorkbooks.mockRejectedValue(Object.assign(new Error('API 500'), { status: 500 }))
+    const fout = await loadWorkbooksFromServer().catch(e => e)
+    expect(fout).toBeInstanceOf(Error)
+    expect(fout.status).toBe(500)
+    expect(fout.lokaal.map(w => w.id)).toEqual(['r1'])
+    api.fetchWorkbooks.mockRejectedValue(new TypeError('Failed to fetch'))
+    await expect(loadWorkbooksFromServer()).rejects.toMatchObject({ lokaal: [expect.objectContaining({ id: 'r1' })] })
+  })
+
+  it('does not throw on a 401: the session ends without an error message (#480)', async () => {
+    api.fetchWorkbooks.mockRejectedValue(Object.assign(new Error('Unauthorized'), { status: 401 }))
+    expect(await loadWorkbooksFromServer()).toEqual([])
+  })
 })
 
 describe('loadWorkbook', () => {

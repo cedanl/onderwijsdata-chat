@@ -166,6 +166,7 @@ export function loadWorkbook(id) {
   return volledig.get(key)
 }
 
+// The server list, also kept in localStorage. A failure other than 401 throws, with `lokaal`: the local copy.
 export async function loadWorkbooksFromServer() {
   try {
     let wbs = await fetchWorkbooks()
@@ -173,8 +174,11 @@ export async function loadWorkbooksFromServer() {
     const lijst = wbs.map(samenvatting)
     localStorage.setItem(STORAGE_WORKBOOKS, JSON.stringify(lijst))
     return lijst
-  } catch {
-    return getWorkbooks()
+  } catch (err) {
+    // Een 401 beëindigt de sessie al (#480): dan geen foutmelding, alleen wat hier nog staat.
+    if (err?.status === 401) return getWorkbooks()
+    // Andere fouten zijn geen lege lijst (#1621): de aanroeper toont een fout, met de lokale kopie erbij.
+    throw Object.assign(new Error('Rapporten laden mislukt', { cause: err }), { status: err?.status, lokaal: getWorkbooks() })
   }
 }
 

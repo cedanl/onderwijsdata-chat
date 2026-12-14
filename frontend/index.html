@@ -12,6 +12,9 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="EDUdata+" />
+    <!-- Inter vóór de stylesheet ophalen, zodat de tekst niet verspringt wanneer het font binnenkomt (#1663).
+         Vite zet hier dezelfde gehashte bestandsnaam als in de CSS. -->
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="./node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2" />
     <!-- Inline so the loading state paints before the JS bundle arrives -->
     <style>
       .app-loading { min-height: 100vh; display: flex; align-items: center; justify-content: center; gap: 10px;
