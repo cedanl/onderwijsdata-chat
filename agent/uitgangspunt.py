@@ -51,6 +51,7 @@ from tools.canoniek import parse_filter_key
 from tools.catalog import bron_naam
 from tools.herlaad import STAP_ANALYSE
 from tools.maten import ALLE
+from tools.query import stapfilters
 from tools.schemas import TOOL_GET_MAAT, TOOL_GET_RIO_DATA, TOOL_GET_RIO_INSTELLING, TOOL_GET_WO_PERSONEEL
 from tools.store import KeyMeta
 
@@ -184,21 +185,10 @@ def _niveaukolommen(df) -> list[str]:
     return [k for k in df.columns if str(k).upper().replace(" ", "_") in _NIVEAUKOLOMMEN]
 
 
-def _filters(stap: str | None) -> dict:
-    """De filters van query_data uit de stap in woorden ("filters {…}; groepering […]"), of {} (tools/query.py)."""
-    if not stap or not stap.startswith("filters "):
-        return {}
-    try:
-        filters, _ = json.JSONDecoder().raw_decode(stap, len("filters "))
-    except ValueError:
-        return {}
-    return filters if isinstance(filters, dict) else {}
-
-
 def _gefilterd(key: str, kolom: str) -> Iterator[str]:
     """De filterwaarden op `kolom` in de afleiding van `key`, zoals query_data ze kreeg: één waarde per filter."""
     for k in keten(key)[:-1]:
-        for naam, waarde in _filters(m.stap if (m := store.meta(k)) else None).items():
+        for naam, waarde in stapfilters(m.stap if (m := store.meta(k)) else None).items():
             col, op = parse_filter_key(naam)
             if col != kolom or op not in ("eq", "in"):
                 continue

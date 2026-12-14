@@ -78,6 +78,17 @@ def _stap(filters, columns, group_by, aggregate, weights=None) -> str:
     )
 
 
+def stapfilters(stap: str | None) -> dict:
+    """De filters van een selectie uit haar `stap` ("filters {…}; kolommen […]", `_stap`), of {} zonder filters."""
+    if not stap or not stap.startswith("filters "):
+        return {}
+    try:
+        filters, _ = json.JSONDecoder().raw_decode(stap, len("filters "))
+    except ValueError:
+        return {}
+    return filters if isinstance(filters, dict) else {}
+
+
 def _kenmerk(group_by) -> str:
     """Het kenmerk van een selectie voor de bestandsnaam van haar CSV: haar groepering, anders alleen "selectie"."""
     return f"per {' '.join(group_by)}" if group_by else "selectie"

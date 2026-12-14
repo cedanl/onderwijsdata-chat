@@ -5,7 +5,7 @@ import pytest
 
 from tools import store
 from tools.csv_export import naar_csv
-from tools.query import query_data
+from tools.query import query_data, stapfilters
 
 
 def _put(key: str, data: list[dict]) -> None:
@@ -628,3 +628,14 @@ def test_legacy_selectie_key_blijft_als_alias_werken():
     legacy = f"test:df:{hashlib.md5(sig.encode()).hexdigest()[:8]}"
     assert store.get(legacy) is store.get(r["data_key"])
     assert store.meta(legacy) is store.meta(r["data_key"])
+
+
+def test_stapfilters_leest_de_filters_terug_uit_de_stap():
+    """De stap in woorden van een selectie geeft haar filters terug (#1687); zonder filters, of kapot, een lege dict."""
+    _put("test:stap", [{"jaar": 2021}, {"jaar": 2023}])
+    resultaat = json.loads(query_data("test:stap", filters={"jaar__gte": 2022}, columns=["jaar"]))
+    meta = store.meta(resultaat["data_key"])
+    assert meta is not None and stapfilters(meta.stap) == {"jaar__gte": 2022}
+    assert stapfilters('filters {"a": [1, "x"]}; kolommen ["a"]') == {"a": [1, "x"]}
+    assert stapfilters('kolommen ["a"]') == {} and stapfilters(None) == {} and stapfilters("") == {}
+    assert stapfilters("filters {kapot") == {} and stapfilters('filters ["a"]') == {}

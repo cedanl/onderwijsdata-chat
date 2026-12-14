@@ -72,11 +72,11 @@ Bewust niet als optie, uit de bijlage:
 
 from __future__ import annotations
 
-import json
 import re
 
 from tools import store
 from tools.canoniek import parse_filter_key
+from tools.query import stapfilters
 from tools.schemas import TOOL_GET_RENDEMENT_MBO
 
 from ..selectie import bladeren, keten, laadkey, stapkeys
@@ -343,22 +343,11 @@ def _soorten_in_filter(known: store.KeyMeta) -> set[str | None] | None:
         codes = [m.group(2) for m in _STARTSOORT_FILTER.finditer(tekst)] if isinstance(tekst, str) else []
     else:
         codes = []
-        for kolom, waarden in _stapfilters(known.stap).items():
+        for kolom, waarden in stapfilters(known.stap).items():
             naam, op = parse_filter_key(kolom)
             if _STARTSOORT_KOLOM.fullmatch(naam) and op in ("eq", "in"):
                 codes += [str(w) for w in (waarden if isinstance(waarden, list) else [waarden])]
     return {_STARTSOORT.get(c.strip().upper()) for c in codes} or None
-
-
-def _stapfilters(stap: str | None) -> dict:
-    """De filters van een selectie uit haar `stap` ("filters {…}; kolommen […]", tools/query.py)."""
-    if not stap or not stap.startswith("filters "):
-        return {}
-    try:
-        filters, _ = json.JSONDecoder().raw_decode(stap.removeprefix("filters "))
-    except ValueError:
-        return {}
-    return filters if isinstance(filters, dict) else {}
 
 
 def _startsoort(key: str) -> str | None:
