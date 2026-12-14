@@ -91,8 +91,10 @@ beschermend onderdeel weg: zie [De vorm van het rapport](#de-vorm-van-het-rappor
 | De stappen in de kaart "Redenering", zonder code | Altijd aan | `MessageContent.jsx` |
 | CSV onder een grafiek | Altijd aan | `PlotlyFigure.jsx` |
 | "Bewijs (JSON)" bij een dataantwoord | Altijd aan | `DataExport.jsx` |
+| Label "Vaste maat: <leesbare naam>" met wat het zegt en de teldefinitie | Altijd aan | `VasteMaat.jsx` |
 | Python-code per stap in de kaart "Redenering" ("Bekijk code" en het codeblok) | Achter Geavanceerd | `MessageContent.jsx` |
 | Technische key onder "Technische details" bij een getal | Achter Geavanceerd | `CitedNumber.jsx` |
+| Sleutel van de vaste maat en de vastlegging (issue en datum) in de uitklap van het label | Achter Geavanceerd | `VasteMaat.jsx` |
 | "Download data als CSV" (bij meer tabellen "Tabel N als CSV" en "Tussenstap N als CSV (niet in het antwoord)"), "Download cijfers als CSV" en "Vraag opnieuw stellen" na een mislukte download | Achter Geavanceerd | `DataExport.jsx` |
 | Keuze "Code per stap" in de gespreksexport; uit: een export zonder code | Achter Geavanceerd | `ConversationExport.jsx` |
 | "Herhaal deze analyse" onder een antwoord met een CBS-tabel: de stand van nu naast die van toen, als tak; het antwoord en zijn controles blijven | Achter Geavanceerd | `HerhaalAnalyse.jsx`, `routes/herhaal.py` |
