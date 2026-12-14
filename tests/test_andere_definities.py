@@ -291,6 +291,7 @@ def test_het_label_vaste_maat_blijft_naast_de_stappen_van_code(bron, zonder_scop
     recept = MATEN[MBO_STUDENTEN_LANDELIJK]
     assert einde["vaste_maat"] == {
         "maat": MBO_STUDENTEN_LANDELIJK,
+        "titel": recept.titel,
         "teldefinitie": json.loads(hoofd[1])["teldefinitie"],
         "vastgelegd_in": recept.vastgelegd_in,
         "vastgelegd_op": recept.vastgelegd_op,

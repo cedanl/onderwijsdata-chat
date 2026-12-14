@@ -93,6 +93,9 @@ class DuoRecept:
     vormkolom: str = "OPLEIDINGSVORM"
     vormen: Mapping[str, str] = field(default_factory=lambda: dict(VORMEN_HO))
     bestand: Mapping[str, tuple[str, ...]] = field(default_factory=lambda: dict(_BESTAND_HO))
+    # De naam in het label "Vaste maat" onder een antwoord (#1693): kort en leesbaar, zonder periode, afronding of
+    # bronnummer; `naam` is de technische sleutel en staat alleen met Geavanceerd aan in beeld. Verplicht.
+    titel: str = field(kw_only=True)
     # Waar en wanneer dit recept is vastgelegd (#1242): het issue en de datum (ISO). Verplicht: het label "Vaste maat"
     # onder een antwoord noemt ze, dus een recept zonder vastlegging faalt al bij het maken.
     vastgelegd_in: str = field(kw_only=True)
@@ -113,6 +116,7 @@ class DuoBreedRecept:
     periodekolom: str = "JAAR"
     leerwegen: Mapping[str, tuple[str, ...]] = field(default_factory=lambda: dict(LEERWEGEN_MBO))
     bestand: Mapping[str, tuple[str, ...]] = field(default_factory=lambda: {"mbo": ("instelling", "en leerweg")})
+    titel: str = field(kw_only=True)  # de leesbare naam in het label (#1693), zie DuoRecept
     vastgelegd_in: str = field(kw_only=True)  # de vastlegging (#1242), zie DuoRecept
     vastgelegd_op: str = field(kw_only=True)
     bron: ClassVar[str] = "duo"
@@ -148,6 +152,7 @@ class CbsRecept:
     vormen: Mapping[str, str] = field(default_factory=lambda: dict(VORMEN_HO_CBS))
     vast: Mapping[str, str] = field(default_factory=lambda: {"Opleidingsfase": "A045745", "Geslacht": "T001038"})
     alternatieve_bron: AlternatieveBron | None = None
+    titel: str = field(kw_only=True)  # de leesbare naam in het label (#1693), zie DuoRecept
     vastgelegd_in: str = field(kw_only=True)  # de vastlegging (#1242), zie DuoRecept
     vastgelegd_op: str = field(kw_only=True)
     bron: ClassVar[str] = "cbs"
@@ -174,6 +179,7 @@ class CbsSomRecept:
     sectoren: tuple[str, ...] = ("mbo",)
     vormen: Mapping[str, str] = field(default_factory=lambda: {ALLE: ALLE})
     vormdimensie: str | None = None  # de dimensie waarop een andere vorm dan alle een code pint
+    titel: str = field(kw_only=True)  # de leesbare naam in het label (#1693), zie DuoRecept
     vastgelegd_in: str = field(kw_only=True)  # de vastlegging (#1242), zie DuoRecept
     vastgelegd_op: str = field(kw_only=True)
     bron: ClassVar[str] = "cbs"
@@ -236,6 +242,7 @@ MATEN: dict[str, Recept] = {
         "p01hoinges",
         "personen: hoofdinschrijvingen op 1 oktober, elke persoon één keer in het hele ho (DUO p01hoinges)",
         "AANTAL_INGESCHREVENEN",
+        titel="ingeschreven personen per hbo- of wo-instelling",
         vastgelegd_in="#188",
         vastgelegd_op="2026-10-14",
     ),
@@ -245,6 +252,7 @@ MATEN: dict[str, Recept] = {
         "p03hoinschr",
         "inschrijvingen: hoofd- én neveninschrijvingen op 1 oktober, geen personen (DUO p03hoinschr)",
         "AANTAL_INSCHRIJVINGEN",
+        titel="inschrijvingen per hbo- of wo-instelling",
         vastgelegd_in="#188",
         vastgelegd_op="2026-10-14",
     ),
@@ -255,6 +263,7 @@ MATEN: dict[str, Recept] = {
         "eerstejaars personen: eerste hoofdinschrijving in het ho op 1 oktober (DUO p02ho1ejrs); wo: alleen bachelor; "
         "hbo: bachelor en associate degree, geen hbo-masters",
         "AANTAL_EERSTEJAARS_INGESCHREVENEN",
+        titel="eerstejaars per hbo- of wo-instelling",
         vastgelegd_in="#188",
         vastgelegd_op="2026-10-14",
     ),
@@ -264,6 +273,7 @@ MATEN: dict[str, Recept] = {
         "85423NED",
         "ingeschrevenen in het hbo of wo landelijk, alle fasen en geslachten; CBS rondt af op tientallen",
         "TotaalIngeschrevenen_1",
+        titel="ingeschrevenen hbo of wo landelijk",
         vastgelegd_in="#188",
         vastgelegd_op="2026-10-14",
     ),
@@ -273,6 +283,7 @@ MATEN: dict[str, Recept] = {
         "mbo-studenten-per-instelling",
         "hoofdinschrijvingen op 1 oktober: bol en bbl (bekostigd en niet-bekostigd) en examendeelnemers "
         "(DUO mbo-studenten-per-instelling)",
+        titel="mbo-studenten per instelling",
         vastgelegd_in="#188",
         vastgelegd_op="2026-10-14",
     ),
@@ -289,6 +300,7 @@ MATEN: dict[str, Recept] = {
         vormen={**_LEERWEGEN_MBO_CBS, **_EXTRANEI_CBS},
         vast={"Geslacht": "T001038", "Niveau": "T001336", "Herkomstland": "T001040", "GeboortelandOuders": "T001638"},
         alternatieve_bron=_DUO_MBO_STUDENTEN,
+        titel="mbo-studenten landelijk",
         vastgelegd_in="#805",
         vastgelegd_op="2026-10-29",
     ),
@@ -311,6 +323,7 @@ MATEN: dict[str, Recept] = {
         _DUO_INSTROOM_MBO,
         vormen={ALLE: ALLE, **_EXTRANEI_CBS},
         vormdimensie="Leerweg",
+        titel="doorstroom vmbo → mbo landelijk",
         vastgelegd_in="#667",
         vastgelegd_op="2026-10-22",
     ),

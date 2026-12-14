@@ -77,10 +77,20 @@ def test_een_recept_zonder_vastlegging_kan_niet_bestaan(naam):
 # --- het veld in message_end ---
 
 
+@pytest.mark.parametrize("naam", sorted(MATEN))
+def test_elk_recept_heeft_een_leesbare_titel(naam):
+    """Het label noemt de titel, niet de sleutel (#1693): geen snake_case en geen issuenummer voor de gebruiker."""
+    titel = MATEN[naam].titel
+    assert titel.strip() == titel and titel, naam
+    assert "_" not in titel and "#" not in titel, titel
+    assert titel != naam
+
+
 def test_alleen_get_maat_geeft_het_veld_uit_stap_en_recept():
     recept = MATEN[PERSONEN_HO]
     assert _slot(_ANTWOORD, [_maatstap()])["vaste_maat"] == {
         "maat": PERSONEN_HO,
+        "titel": recept.titel,
         "teldefinitie": _TELDEFINITIE,
         "vastgelegd_in": recept.vastgelegd_in,
         "vastgelegd_op": recept.vastgelegd_op,
