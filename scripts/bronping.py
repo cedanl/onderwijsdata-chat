@@ -48,6 +48,7 @@ from onderwijsbronnen.duo import financien as xbrl
 from onderwijsbronnen.duo import herkomst as hk
 from onderwijsbronnen.duo import kwaliteitsafspraken as ka
 from onderwijsbronnen.duo import mbo_locaties as ml
+from onderwijsbronnen.duo import studentenprognoses_ho as sp
 from onderwijsbronnen.skdb import spec as skdb_spec
 
 from data.dashboards import duo_bronnen
@@ -343,6 +344,49 @@ def _herkomst_bewijs(uitkomst: dict) -> str | None:
     return "; ".join(meldingen) or None
 
 
+# Zoveel rijen heeft het tabblad per instelling minstens; editie 2026: 1.188 (54 instellingen, 22 jaren).
+_MIN_PROGNOSE_RIJEN = 900
+
+
+def _studentenprognoses_ho() -> dict:
+    # Dezelfde weg als get_duo_data op duo:studentenprognoses-ho (#1678): de pagina, het nieuwste xlsx (9 MB), soft 404
+    # herkend, de kop en elke status en getalcel door de parser (een afwijking is een fout, dus een rode ping).
+    gelezen = sp.laad()
+    return {
+        "bestand": gelezen.bestand.naam,
+        "peildatum": gelezen.bestand.peildatum,
+        "publicatiedatum": gelezen.bestand.publicatiedatum,
+        "prognoseversie": gelezen.prognoseversie,
+        "teljaren": list(gelezen.teljaren),
+        "prognosejaren": list(gelezen.prognosejaren),
+        "onbekende_tabbladen": list(gelezen.onbekende_tabbladen),
+        "rijen": len(gelezen.rijen),
+    }
+
+
+def _studentenprognoses_ho_bewijs(uitkomst: dict) -> str | None:
+    """Rood bij een nieuwe editie (bestandsnaam, publicatiedatum, prognoseversie), een andere peildatum, andere
+    tel- of prognosejaren, een nieuw tabblad of te weinig rijen: dan legt iemand de kop, de jaren en de definities naast
+    het nieuwe bestand (en werkt de BEKEND-constanten in duo/studentenprognoses_ho.py en het catalogusrecord bij)."""
+    verwacht = {
+        "bestand": sp.BEKEND_BESTAND,
+        "peildatum": sp.BEKENDE_PEILDATUM,
+        "publicatiedatum": sp.BEKENDE_PUBLICATIEDATUM,
+        "prognoseversie": sp.BEKENDE_PROGNOSEVERSIE,
+        "teljaren": list(sp.BEKENDE_TELJAREN),
+        "prognosejaren": list(sp.BEKENDE_PROGNOSEJAREN),
+        "onbekende_tabbladen": [],
+    }
+    meldingen = [
+        f"ander(e) {veld}: {uitkomst.get(veld)} (nagekeken: {waarde})"
+        for veld, waarde in verwacht.items()
+        if uitkomst.get(veld) != waarde
+    ]
+    if (rijen := uitkomst.get("rijen") or 0) < _MIN_PROGNOSE_RIJEN:
+        meldingen.append(f"te weinig rijen: {rijen}")
+    return "; ".join(meldingen) or None
+
+
 def _instroom_mbo() -> dict:
     # De vaste bestanden van de mbo-eerstejaars en -hoofdgroepen in de dashboards tegen wat DUO nu publiceert (#924, #934).
     return {"afwijkingen": duo_bronnen.instromende_mbo_afwijkingen()}
@@ -431,6 +475,13 @@ PINGS: tuple[Ping, ...] = (
         "herkomst van eerstejaars mbo en ho, het nieuwste jaar per bestemming (get_studenten_herkomst)",
         _herkomst,
         _herkomst_bewijs,
+    ),
+    Ping(
+        "duo-studentenprognoses-ho",
+        "duo",
+        "studentenprognoses hbo en wo per instelling, nieuwste editie (get_duo_data duo:studentenprognoses-ho)",
+        _studentenprognoses_ho,
+        _studentenprognoses_ho_bewijs,
     ),
     Ping(
         "duo-instroom-mbo",

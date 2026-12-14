@@ -26,7 +26,7 @@ import httpx
 import pandas as pd
 from onderwijsbronnen import duo as _duo
 
-from . import bestandsversie
+from . import bestandsversie, duo_buiten_ckan
 from .bronretry import haal_op_met_retry
 
 logger = logging.getLogger(__name__)
@@ -65,7 +65,10 @@ _drift_per_bestand: dict[str, Kolomdrift] = {}
 
 
 def laad(dataset_id: str, resource: int | str) -> pd.DataFrame:
-    """`onderwijsbronnen.duo.load` met herhaling bij een tijdelijke fout (#867) en een tweede poging in cp1252."""
+    """`onderwijsbronnen.duo.load` met herhaling bij een tijdelijke fout (#867) en een tweede poging in cp1252. Een
+    DUO-bestand buiten CKAN (de studentenprognoses ho, #1678) laadt met zijn eigen lader, met dezelfde herhaling."""
+    if duo_buiten_ckan.kent(dataset_id):
+        return haal_op_met_retry("DUO", lambda: duo_buiten_ckan.laad(dataset_id, resource))
     try:
         return haal_op_met_retry("DUO", lambda: _duo.load(dataset_id, resource))
     except UnicodeDecodeError:

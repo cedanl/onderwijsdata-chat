@@ -55,9 +55,12 @@ def in_woorden(dag: date | None) -> str | None:
 
 
 def peilmoment(bron: Mapping, dataset: str | None = None, kolommen: Iterable = ()) -> str | None:
-    """Het peilmoment van het geladen bestand in de bronregel: bij een jaarkolomregel met peilmoment de peildatum van
-    het nieuwste kolomjaar ('peildatum 1 oktober 2025', `periode.kolompeilmoment`), anders 'versie van 08-04-2026', de
-    versiedag van het bestand (`versiedag`); None zonder beide."""
+    """Het peilmoment van het geladen bestand in de bronregel: wat een lader buiten CKAN zelf zegt ('peildatum 1 oktober
+    2025, gepubliceerd 29-04-2026' bij de studentenprognoses ho, #1678), bij een jaarkolomregel met peilmoment de
+    peildatum van het nieuwste kolomjaar ('peildatum 1 oktober 2025', `periode.kolompeilmoment`), anders 'versie van
+    08-04-2026', de versiedag van het bestand (`versiedag`); None zonder een van drieën."""
+    if isinstance(eigen := bron.get("peilmoment"), str) and eigen:
+        return eigen
     return periode.kolompeilmoment(dataset, periode.kolomjaar(dataset, kolommen)) or in_woorden(versiedag(bron))
 
 

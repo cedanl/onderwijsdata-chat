@@ -32,6 +32,7 @@ from . import (
     cbs_selectie,
     cbs_standaard,
     duo_bestandskeuze,
+    duo_buiten_ckan,
     geslacht_opleiding,
     instellingsprovincie,
     kaartlocaties,
@@ -41,7 +42,7 @@ from . import (
     store,
     studiekeuze,
 )
-from .bron_ids import cbs_tabel_id
+from .bron_ids import bron_id, cbs_tabel_id
 from .canoniek import parse_filter_key
 from .duo import cijferresource, is_prognose
 from .herlaad import Receptbron
@@ -95,12 +96,16 @@ def _lit(value) -> str:
 
 
 def _duo_laadregels(args: dict) -> list[str]:
-    return [
-        "import pandas as pd",
+    # Een DUO-bestand buiten CKAN (de studentenprognoses ho, #1678) laadt met de lader van het pakket, zoals in de app.
+    laden = duo_buiten_ckan.snippetregels(bron_id(args["dataset_id"])) or [
         "from onderwijsbronnen import duo",
         "",
         # De resource zoals de app hem laadde: "4" is index 4, niet een naamdeel (#944).
         f"df = duo.load({_lit(args['dataset_id'])}, {_lit(cijferresource(args.get('resource', 0)))})",
+    ]
+    return [
+        "import pandas as pd",
+        *laden,
         *_duo_sentinelregels(),
         # De app voegt dit label toe (#115); analysecode mag het gebruiken.
         'if "STUDIEJAAR" in df.columns:',
