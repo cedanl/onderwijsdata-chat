@@ -154,7 +154,10 @@ vervangt het zolang er geen nieuwe vraag is.
 code het model daarheen, niet alleen de prompt: zonder die sturing koos het model per run zelf een tabel, ook een die
 de keuze uitsloot. Een beurtinstructie noemt de bron en de tool, een `get_cbs_data` naar een andere tabel loopt niet
 (het model krijgt de reden als toolresultaat), en tools die niet bij de keuze horen, staan niet in de toolset van die
-beurt.
+beurt. De route leest de keuze uit de sessie, als data: per vraag van het formulier de gekozen labels
+(`agent/verduidelijkstaat.py`). Alleen als de sessie die keuzes niet heeft, zoals bij een heropend gesprek, zoekt ze het
+label als heel woord in de tekst van de vraag met haar keuzes ("Eerstejaars ho" telt dan niet in "Eerstejaars hoger").
+De Uitgangspunt-regel van het rendement leest de keuzes op dezelfde manier.
 
 | Keuze | Bron van het hoofdgetal | Geweigerd in die beurt |
 |---|---|---|
