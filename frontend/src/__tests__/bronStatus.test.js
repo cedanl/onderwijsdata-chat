@@ -141,6 +141,16 @@ describe('BronStatusMelding', () => {
     expect(container.textContent).toBe('')
   })
 
+  it('krijgt op de chat een eigen klasse, zodat ze naast de gesprekkenbalk ligt (#1620)', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => antwoord([DUO])))
+    await act(async () => {
+      root.render(createElement(BronStatusMelding, { opChat: true }))
+    })
+    const regio = container.querySelector('[role="status"]')
+    expect(regio.className).toBe('bronstatus bronstatus--chat')
+    expect(regio.textContent).toContain(DUO.tekst)
+  })
+
   it('stopt met verversen als de component weg is', async () => {
     const fetchMock = vi.fn(() => antwoord([]))
     vi.stubGlobal('fetch', fetchMock)

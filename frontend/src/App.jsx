@@ -367,7 +367,7 @@ function AppShell() {
         slotRef={setNavSlot}
         onZoek={openZoeken}
       />
-      <BronStatusMelding />
+      <BronStatusMelding opChat={location.pathname === '/chat'} />
       <main className="page-wrap" id={MAIN_ID} tabIndex={-1}>
         <NavSlotContext.Provider value={navSlot}>
           <ErrorBoundary key={location.pathname}>

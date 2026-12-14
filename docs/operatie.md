@@ -163,7 +163,8 @@ API van DataverseNL), de Studiekeuzedatabase en de inspectie (`core/bronstatus.p
 seconden, standaard 120). De Studiekeuzedatabase alleen als `STUDIEKEUZEDATABASE_API_KEY` staat (test en playground):
 de probe stuurt die sleutel als bearer-kop mee, nooit in een URL, log of melding; zonder sleutel wordt ze niet geprobeerd
 en staat ze op `/bronnen` niet. Antwoordt een bron niet, dan staat er bij het openen van de app (en bij herverbinden)
-een melding boven de pagina; antwoorden alle bronnen, dan staat er niets.
+een melding direct onder de navigatie, over de bovenkant van de pagina (ze schuift de pagina niet op); antwoorden alle
+bronnen, dan staat er niets.
 
 - **Wat telt als live:** een antwoord onder de 400 binnen de time-out van de tool van die bron: 30 seconden voor CBS,
   DUO en RIO, 15 voor UWV, en 30 als bovengrens voor ROA, de Studiekeuzedatabase en de inspectie (hun tools wachten

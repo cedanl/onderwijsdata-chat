@@ -51,7 +51,7 @@ import { onderzoeksvraagVoorstel } from '../onderzoeksvraagVoorstel'
 import { clarificationAnswer, hasOpenClarification, originalQuestion } from '../clarificationState'
 import { planStatus } from '../planState'
 import { formulierStatus } from '../formulierState'
-import { SEARCH_LIMIT, useConversationSearch } from '../hooks/useConversationSearch'
+import { SEARCH_LIMIT, SEARCH_MAX_CHARS, useConversationSearch } from '../hooks/useConversationSearch'
 import { platteTekst } from '../platteTekst'
 import { statusregel } from '../statusregel'
 import { AFGEBROKEN_GETALLEN, heeftVerborgenGetallen, nietGecontroleerd, zoalsGetoond } from '../getalWacht'
@@ -1308,6 +1308,7 @@ export function ConversationHistory({ history, hasMore = false, loadingMore = fa
           className="history-search"
           placeholder="Zoek in gesprekken"
           aria-label="Zoek in gesprekken"
+          maxLength={SEARCH_MAX_CHARS}
           value={search.query}
           onChange={e => search.setQuery(e.target.value)}
         />

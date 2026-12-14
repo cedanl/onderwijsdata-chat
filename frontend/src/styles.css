@@ -63,6 +63,8 @@
   --tap-min-aa: 24px;
   --tap-min: 44px;
   --navbar-h: 64px;
+  /* De gesprekkenbalk op een breed scherm; de bronstatusmelding schuift op de chat even ver op (#1620). */
+  --chat-sidebar-w: 280px;
   /* De verstuurknop op een telefoon (#1296): 44 px bij gewone tekst, groter met grotere tekst (2,9333rem = 44 px bij de
      root van 15 px). */
   --send-maat: max(var(--tap-min), 2.9333rem);
@@ -452,7 +454,7 @@ html.dark .feature-icon.purple { background: #2A1B47; color: #C4B5FD; }
 /* ─── CHAT PAGE ───────────────────────────────────────────── */
 .chat-layout {
   display: grid;
-  grid-template-columns: 280px 1fr;
+  grid-template-columns: var(--chat-sidebar-w) 1fr;
   height: calc(100vh - 64px);
   overflow: hidden;
 }
@@ -491,12 +493,28 @@ html.dark .feature-icon.purple { background: #2A1B47; color: #C4B5FD; }
   background: none; border: none; text-decoration: underline; cursor: pointer;
 }
 /* Welke bronnen nu niet live zijn (#1057): alleen als er een is. Geen foutrood: de app werkt, de bron niet, en de
-   melding staat boven de pagina zodat ze bij het openen opvalt zonder te blokkeren. Leeg: geen ruimte. */
+   melding staat bovenaan zodat ze bij het openen opvalt zonder te blokkeren. Leeg: geen ruimte.
+   Ze ligt over de pagina, vast direct onder de navigatie (#1620). Als blok tussen navigatie en inhoud maakte ze de chat
+   (venster min navigatie hoog) hoger dan het venster: het invoerveld en de voettekst vielen eronder, bij scrollen
+   verdween de melding onder de navigatie, en haar verschijnen schoof de hele pagina omlaag. Nu reserveert ze niets en
+   verschuift er niets. Onder de navigatie en haar menu's (z-index 100 en hoger) en onder elke dialoog; de rij zelf laat
+   klikken door, alleen de melding vangt ze. Gecentreerd en smal, zodat ze zo min mogelijk afdekt; op de chat midden
+   boven het gesprek, naast de gesprekkenbalk (.bronstatus--chat). */
 .bronstatus:empty { display: none; }
-.bronstatus { display: flex; flex-direction: column; gap: 4px; padding: 8px 16px 0; }
+.bronstatus {
+  position: fixed; top: var(--navbar-h); left: 0; right: 0; z-index: 90;
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 16px 0;
+  pointer-events: none;
+}
 .bronstatus-melding {
+  width: 100%; max-width: 720px; box-sizing: border-box; pointer-events: auto;
   margin: 0; padding: 8px 12px; border-radius: var(--radius-sm); font-size: 14px;
-  border: 1px solid rgba(217, 119, 6, .45); background: rgba(217, 119, 6, .09); color: var(--gray-700);
+  border: 1px solid rgba(217, 119, 6, .45); color: var(--gray-700); box-shadow: var(--shadow);
+  /* Dezelfde amber tint als toen ze in de stroom stond, nu op een dichte ondergrond: er ligt inhoud onder. */
+  background: linear-gradient(rgba(217, 119, 6, .09), rgba(217, 119, 6, .09)), var(--white);
+}
+@media (min-width: 1025px) {
+  .bronstatus--chat { left: var(--chat-sidebar-w); }
 }
 .chat-statusrij { min-height: 50px; display: flex; flex-direction: column; justify-content: center; align-items: center; }
 /* Bovenaan de rij, niet gecentreerd (#599): de wachtregel komt er tijdens het antwoord onder, en gecentreerd
@@ -1760,6 +1778,9 @@ html.dark .db-momentopname--verouderd { background: rgba(180, 83, 9, 0.25); bord
    afdruk kort (#1540): alleen de blokken met data-afdruk-kort, met eronder de regel hoe het volledig kan; met
    data-afdruk="volledig" op het dashboard (de knop "Volledig afdrukken") het hele dashboard. */
 @media print {
+  /* De bronstatusmelding (#1620) staat op papier weer gewoon bovenaan, één keer: vast zou ze op elke pagina over de
+     tekst staan. Dit is het enige printblok: de printtests lezen het eerste. */
+  .bronstatus { position: static; }
   body:has(.dashboard-content) * { visibility: hidden; }
   body:has(.dashboard-content) .wb-viewer-content,
   body:has(.dashboard-content) .wb-viewer-content * { visibility: visible; }

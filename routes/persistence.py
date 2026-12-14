@@ -75,15 +75,19 @@ def list_conversations(
     limit: Annotated[int, Query(ge=1, le=50)] = 15,
     before_ts: Annotated[int, Query(ge=_INT64_MIN, le=_INT64_MAX)] | None = None,
     before_id: str | None = None,
-    q: str = "",
+    q: Annotated[str, Query(max_length=persistence_db.MAX_SEARCH_CHARS)] = "",
 ) -> list[dict]:
     """Newest first; pass the timestamp and id of the last one shown for the next page (#123).
 
-    With `q`, only the conversations whose title or text contains it, in one page (#124).
+    With `q`, only the conversations that hold every word of it in their title or text, in one page (#124, #1634).
+    A `q` over 200 characters or 32 words gets a 422: every word costs a pass over all text (#1634).
     Each row is id, title and timestamp; the messages come from GET /api/conversations/{id} (#509).
     """
     if q.strip():
-        return persistence_db.search_conversations(username, q.strip(), limit=limit)
+        try:
+            return persistence_db.search_conversations(username, q.strip(), limit=limit)
+        except persistence_db.SearchQueryTooLong as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
     before = (before_ts, before_id) if before_ts is not None and before_id is not None else None
     return persistence_db.list_conversations(username, before=before, limit=limit)
 

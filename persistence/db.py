@@ -6,6 +6,7 @@ import re
 import sqlite3
 import threading
 import time
+import unicodedata
 import uuid
 from collections.abc import Callable, Generator, Iterable
 from contextlib import contextmanager
@@ -1328,35 +1329,89 @@ def _summary(row: dict) -> dict:
     return {"id": row["id"], "title": row["title"], "timestamp": row["timestamp"]}
 
 
+# Elk zoekwoord doorzoekt de hele tekst van elk gesprek: de kosten zijn woorden maal tekst, en `in` houdt de GIL vast.
+# Zonder grens hield een `q` van 4000 woorden over één gesprek van 4 MB de server 35 s bezig (#1634). De route
+# weigert een langere `q` al met een 422 (Query max_length); hier staat de grens ook voor elke andere aanroeper.
+MAX_SEARCH_CHARS = 200
+MAX_SEARCH_WORDS = 32
+
+
+class SearchQueryTooLong(ValueError):
+    """A query above MAX_SEARCH_CHARS characters or MAX_SEARCH_WORDS words; the message is for the user (#1634).
+
+    Refused, never trimmed: every word must occur, so dropping some would return conversations that lack them.
+    """
+
+
 def search_conversations(username: str, query: str, limit: int = _MAX_CONVERSATIONS) -> list[dict]:
-    """Conversations whose title or message text contains `query`, newest first (#124).
+    """Conversations that hold every word of `query`, newest first (#124, #1634).
+
+    Per word, like the report filter (#562): each word must occur somewhere in the title or the message text of
+    the same conversation, in any order; case and accents do not count ("economie" finds "Economië"). An exact
+    phrase still finds its conversation, since every word of it occurs there.
 
     Matched in Python on the parsed messages, not with LIKE on the stored JSON:
     that JSON escapes non-ASCII ("é" is stored as "\\u00e9") and would
-    match its own keys ("role", "content"). The hits carry no messages (#509).
+    match its own keys ("role", "content"). So SQLite and PostgreSQL match alike. The hits carry no messages (#509).
+
+    Raises SearchQueryTooLong before reading any row when the query is over the limits (see `_search_words`).
     """
-    needle = query.casefold()
+    words = _search_words(query)
     with _connection() as conn:
         rows = _execute(
             conn,
             "SELECT id, title, timestamp, messages FROM conversations WHERE username = ? ORDER BY timestamp DESC, id DESC",
             (username,),
         ).fetchall()
-    hits = [_summary(row) for r in rows if _contains(row := dict(r), needle)]
+    hits = [_summary(row) for r in rows if _contains(row := dict(r), words)]
     return hits[:limit]
 
 
-def _contains(row: dict, needle: str) -> bool:
-    if needle in (row.get("title") or "").casefold():
-        return True
+def _search_words(query: str) -> list[str]:
+    """The folded words of `query` that a conversation must hold (#1634).
+
+    A word twice is one word, and a word inside another query word ("de" in "verpleegkunde") adds nothing: where the
+    longer word occurs, so does it. Neither changes the hits, and neither counts towards MAX_SEARCH_WORDS, so a pasted
+    question of 200 characters stays within it.
+    """
+    if len(query) > MAX_SEARCH_CHARS:
+        raise SearchQueryTooLong(f"Zoek met hooguit {MAX_SEARCH_CHARS} tekens.")
+    words = list(dict.fromkeys(_fold(query).split()))
+    words = [word for word in words if not any(word != other and word in other for other in words)]
+    if len(words) > MAX_SEARCH_WORDS:
+        raise SearchQueryTooLong(f"Zoek met hooguit {MAX_SEARCH_WORDS} woorden.")
+    return words
+
+
+_COMBINING_MARKS = re.compile("[\u0300-\u036f]")
+
+
+def _fold(text: str) -> str:
+    """Lowercase without accents, as `workbookFilter.js` does it: NFD, then drop the marks U+0300-U+036F (#1634).
+
+    Plain ASCII has no accents: it is only casefolded. Every step runs in C, so a search over a user's whole
+    history stays cheap (a per-character Python loop made it about 35 times slower than the old substring match).
+    """
+    if text.isascii():
+        return text.casefold()
+    return _COMBINING_MARKS.sub("", unicodedata.normalize("NFD", text)).casefold()
+
+
+def _contains(row: dict, words: list[str]) -> bool:
+    """True when every word occurs in the title or in the text of one of the messages (#1634).
+
+    The title and the messages are folded as one text, one per line: a word holds no whitespace, so it never
+    matches across two of them.
+    """
     try:
         messages = json.loads(row.get("messages") or "[]")
     except ValueError:
-        return False
-    return any(
-        isinstance(m, dict) and isinstance(m.get("content"), str) and needle in m["content"].casefold()
-        for m in messages
-    )
+        messages = []
+    texts = [row.get("title") or ""]
+    if isinstance(messages, list):
+        texts += [m["content"] for m in messages if isinstance(m, dict) and isinstance(m.get("content"), str)]
+    haystack = _fold("\n".join(texts))
+    return all(word in haystack for word in words)
 
 
 def _normalize_ts(timestamp: float) -> int:
