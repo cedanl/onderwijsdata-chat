@@ -166,9 +166,16 @@ def rendement_gevraagd(ctx: Context) -> bool:
     return bool(_RENDEMENT.search(ctx.vraag) or MBO_MAAT.search(ctx.vraag))
 
 
+def buiten_mbo_maat(patroon: re.Pattern[str], tekst: str) -> bool:
+    """Staat `patroon` in `tekst` buiten de mbo-maat (`MBO_MAAT`)? In "diploma's na 3 jaar per eerstejaars" is "na 3
+    jaar" geen termijn en "eerstejaars" geen instroom (#1465)."""
+    maten = [m.span() for m in MBO_MAAT.finditer(tekst)]
+    return any(all(not begin <= m.start() < eind for begin, eind in maten) for m in patroon.finditer(tekst))
+
+
 def termijn_genoemd(tekst: str) -> bool:
-    """Noemt de tekst een termijn ("na 5 jaar")? "na 3 jaar" in de mbo-maat (`MBO_MAAT`) is er geen (#1465)."""
-    return bool(_TERMIJN.search(MBO_MAAT.sub("", tekst)))
+    """Noemt de tekst een termijn ("na 5 jaar")? "na 3 jaar" in de mbo-maat is er geen."""
+    return buiten_mbo_maat(_TERMIJN, tekst)
 
 
 def _aantal_gevraagd(ctx: Context) -> bool:

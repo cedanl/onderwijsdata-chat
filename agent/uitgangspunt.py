@@ -44,7 +44,7 @@ geen getal op een rij met een schooljaar uit de key, dan blijft de periode van d
 
 import json
 import re
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field, replace
 
 from tools import instelling, periode, store, wo_personeel
@@ -71,6 +71,7 @@ from .selectie import SCHEIDING, bladeren, keten, laadkey, periode_in_woorden, s
 from .telling import zonder_telling
 from .telprofielen import diplomas
 from .telprofielen.motor import Context
+from .verduidelijkstaat import Keuzes
 
 KOP = "**Uitgangspunt:**"
 KOP_EN = "**Starting point:**"
@@ -465,9 +466,25 @@ def _geladen_cohorten(steps: list[tuple[str, str]]) -> list[tuple[str, str]]:
     return list(dict.fromkeys((t, _populatie(t, key)) for t, key in paren if t in diplomas.COHORTEN))
 
 
-def rendement_delen(vraag: str, steps: list[tuple[str, str]]) -> list[str]:
+# Het diplomaresultaat, door de vraag genoemd of gekozen (`diplomas.DIPLOMARESULTAAT`).
+_DIPLOMARESULTAAT = re.compile(r"\bdiplomaresultaat\b", re.IGNORECASE)
+_TERMIJNEN = (diplomas.RENDEMENT_4, diplomas.RENDEMENT_5, diplomas.RENDEMENT_7)
+
+
+def _gekozen_of_genoemd(
+    keuzes: Keuzes | None, vraag: str, labels: tuple[str, ...], genoemd: Callable[[str], bool]
+) -> bool:
+    """Koos de gebruiker een van `labels` op het formulier, of noemt de vraag het zelf (`genoemd`)? Met de keuzes als
+    data leest `genoemd` alleen de vraag van de gebruiker; zonder (een heropend gesprek) de vraag met haar keuzes als
+    tekst."""
+    if keuzes is None:
+        return genoemd(vraag)
+    return keuzes.eerste(labels) is not None or genoemd(keuzes.vraag)
+
+
+def rendement_delen(vraag: str, steps: list[tuple[str, str]], keuzes: Keuzes | None = None) -> list[str]:
     """Wat een rendement is, voor de Uitgangspunt-regel: `vraag` is de vraag met de gekozen opties, `steps` de
-    toolstappen van de beurt.
+    toolstappen van de beurt, `keuzes` de keuzes als data (zonder die leest de regel ze in `vraag`).
 
     Een termijn bij een rendement is het ho-rendement, landelijk, met de populatie van de cohorttabel die de beurt
     laadde (#1368); laadde ze er geen (DUO, de Studiekeuzedatabase), dan zegt de regel er niets over. Filterde de
@@ -475,14 +492,19 @@ def rendement_delen(vraag: str, steps: list[tuple[str, str]]) -> list[str]:
     "hbo en wo samen" (#1569): de populatie komt uit de selectie, niet blind uit de tabel. Het
     diplomaresultaat van het mbo is geen rendement van starters. De diploma's na 3 jaar per eerstejaars (#1336) zijn per
     instelling en geen cohortrendement, als de beurt `get_rendement_mbo` laadde, ook als de vraag de maat zelf noemt
-    in een andere vorm of hoofdletter (#1465); "na 3 jaar" in dat label is geen termijn van het ho. Een aantal diploma's
+    in een andere vorm of hoofdletter (#1465); "na 3 jaar" in die maat is geen termijn van het ho. Een aantal diploma's
     krijgt niets."""
     uit = []
-    if steps and diplomas.rendement_gevraagd(Context(vraag)) and diplomas.termijn_genoemd(vraag):
+    termijn = _gekozen_of_genoemd(keuzes, vraag, _TERMIJNEN, diplomas.termijn_genoemd)
+    if steps and termijn and diplomas.rendement_gevraagd(Context(vraag)):
         uit += [f"{diplomas.UITGANGSPUNT_HO}, {populatie} (CBS {t})" for t, populatie in _geladen_cohorten(steps)]
-    if steps and re.search(r"\bdiplomaresultaat\b", vraag, re.IGNORECASE):
+    resultaat = (diplomas.DIPLOMARESULTAAT,)
+    if steps and _gekozen_of_genoemd(keuzes, vraag, resultaat, lambda t: bool(_DIPLOMARESULTAAT.search(t))):
         uit.append(diplomas.UITGANGSPUNT_MBO)
-    if diplomas.MBO_MAAT.search(vraag) and any(naam == TOOL_GET_RENDEMENT_MBO for naam, _ in steps):
+    maat = (diplomas.RENDEMENT_MBO,)
+    if any(naam == TOOL_GET_RENDEMENT_MBO for naam, _ in steps) and _gekozen_of_genoemd(
+        keuzes, vraag, maat, lambda t: bool(diplomas.MBO_MAAT.search(t))
+    ):
         uit.append(diplomas.UITGANGSPUNT_RENDEMENT_MBO)
     return uit
 
@@ -561,11 +583,12 @@ def _modeltekst(tekst: str) -> str:
     return zonder_onder_antwoord(zonder_telling(zonder_niet_meegeteld(tekst)))
 
 
-def uitgangspunt(vraag: str, tekst: str, steps: list[tuple[str, str]]) -> str | None:
+def uitgangspunt(vraag: str, tekst: str, steps: list[tuple[str, str]], keuzes: Keuzes | None = None) -> str | None:
     """De Uitgangspunt-regel, of None als de selectie niets vastlegt, de gebruiker alles al noemde en het model geen
     aanname schreef.
 
-    `vraag` is de vraag van deze beurt met de gekozen verduidelijkingsopties. `tekst` beslist of het model de
+    `vraag` is de vraag van deze beurt met de gekozen verduidelijkingsopties, `keuzes` die opties als data (None: alleen
+    de tekst in `vraag`, zoals in een heropend gesprek). `tekst` beslist of het model de
     instelling al volledig noemde (naam of code) en op welke stappen zijn getallen rusten; de onderdelen komen uit de
     toolstappen. Alleen de alinea's "**Aanname:** …" van een antwoord met data gaan de regel in, als aanname (#1330),
     en bij een antwoord met data wat een gekozen rendement is (#1333), en dat het per instelling telt als de vraag
@@ -577,7 +600,7 @@ def uitgangspunt(vraag: str, tekst: str, steps: list[tuple[str, str]]) -> str | 
     vestiging = _vestigingsdeel(vraag, tekst, steps) if steps else None
     delen = [
         *_code_delen(vraag, tekst, steps),
-        *rendement_delen(vraag, steps),
+        *rendement_delen(vraag, steps, keuzes),
         *([vestiging] if vestiging else []),
         *(f"{marker} {zin}" for zin in aannames),
     ]
@@ -594,7 +617,7 @@ def zonder_uitgangspunt(tekst: str) -> str:
     return uit.rstrip() if aantal else tekst
 
 
-def met_uitgangspunt(tekst: str, vraag: str, steps: list[tuple[str, str]]) -> str:
+def met_uitgangspunt(tekst: str, vraag: str, steps: list[tuple[str, str]], keuzes: Keuzes | None = None) -> str:
     """Het antwoord met de Uitgangspunt-regel ervoor, als de selectie iets vastlegt dat de gebruiker niet noemde of
     het model een aanname schreef.
 
@@ -603,18 +626,20 @@ def met_uitgangspunt(tekst: str, vraag: str, steps: list[tuple[str, str]]) -> st
     tweede bij, en is er niets om te vervangen. Een alinea "**Aanname:** …" die de regel inging, staat er niet nog
     een keer onder (#1330).
     """
-    regel, rest = uitgangspunt_en_rest(tekst, vraag, steps)
+    regel, rest = uitgangspunt_en_rest(tekst, vraag, steps, keuzes)
     if not regel:
         return tekst
     return f"{regel}\n\n{rest}" if rest.strip() else regel
 
 
-def uitgangspunt_en_rest(tekst: str, vraag: str, steps: list[tuple[str, str]]) -> tuple[str | None, str]:
+def uitgangspunt_en_rest(
+    tekst: str, vraag: str, steps: list[tuple[str, str]], keuzes: Keuzes | None = None
+) -> tuple[str | None, str]:
     """(de Uitgangspunt-regel uit code, de tekst zonder eigen Uitgangspunt-regel en zonder de aannames die de regel
     inging), of (None, de tekst ongewijzigd) als de code geen regel geeft. Waar de regel komt, beslist de aanroeper
     (`_met_kopregels` in agent/run.py, #1536)."""
     eigen = zonder_uitgangspunt(tekst)
-    regel = uitgangspunt(vraag, eigen, steps) if eigen.strip() else None
+    regel = uitgangspunt(vraag, eigen, steps, keuzes) if eigen.strip() else None
     if not regel:
         return None, tekst
     rest, _ = _zonder_aannames(eigen) if steps else (eigen, [])

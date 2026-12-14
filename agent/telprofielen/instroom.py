@@ -40,7 +40,7 @@ from __future__ import annotations
 import re
 
 from .bepaald import HO, MBO, OPLEIDINGSNAAM, lees, nooit_bepaald, periode, regio, sector, studiekeuze_gevraagd
-from .diplomas import MBO_MAAT
+from .diplomas import buiten_mbo_maat
 from .motor import Context, Dimensie, Profiel
 from .opties import PERIODE
 from .prognose import roa_gevraagd
@@ -75,11 +75,7 @@ def _herkent(ctx: Context) -> bool:
     van schoolverlaters op de arbeidsmarkt (#1608): dan wijkt dit profiel voor de prognose. De doorstroom van
     eerstejaars naar jaar 2 of hun oordeel geeft de Studiekeuzedatabase per opleiding, één jaar en dus zonder trend
     (#1603): dan legt dit profiel niets voor."""
-    return (
-        bool(_INSTROOM.search(MBO_MAAT.sub(" ", ctx.vraag)))
-        and not roa_gevraagd(ctx.vraag)
-        and not studiekeuze_gevraagd(ctx)
-    )
+    return buiten_mbo_maat(_INSTROOM, ctx.vraag) and not roa_gevraagd(ctx.vraag) and not studiekeuze_gevraagd(ctx)
 
 
 def _fase_genoemd(ctx: Context) -> str | None:

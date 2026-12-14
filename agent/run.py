@@ -443,7 +443,7 @@ def _met_kopregels(
     vraag = bv.laatste
     lezing = interpretatie_bij(tekst, vraag, steps, session, vervolg=is_vervolgvraag(messages))
     niet_meegeteld = niet_meegeteld_regel([result for _, result in steps]) if tekst.strip() else None
-    uitgangspunt, tekst = uitgangspunt_en_rest(tekst, bv.met_keuzes, steps)
+    uitgangspunt, tekst = uitgangspunt_en_rest(tekst, bv.met_keuzes, steps, bv.formulierkeuzes)
     try:
         premisse = premisse_bij(vraag, steps)
     except Exception as exc:

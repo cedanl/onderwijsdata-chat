@@ -8,11 +8,13 @@ de keuzes als data (`verduidelijkstaat.Keuzes`): dezelfde keuze geeft langs beid
 
 import importlib
 import json
+import re
 
 import pandas as pd
 import pytest
 
 from agent import beurtvraag, formulier, formulierroute, verduidelijkstaat
+from agent.telprofielen import diplomas
 from agent.telprofielen.bepaald import HO, MBO
 from agent.telprofielen.diplomas import (
     DIPLOMARESULTAAT,
@@ -24,7 +26,7 @@ from agent.telprofielen.diplomas import (
     UITGANGSPUNT_RENDEMENT_MBO,
 )
 from agent.telprofielen.instroom import CBS_PER_FASE, DUO_ERSTEJAARS
-from agent.uitgangspunt import rendement_delen as uitgangspunt_delen
+from agent.uitgangspunt import rendement_delen
 from agent.verduidelijkstaat import Keuzes
 from tests.telprofiel_hulp import zet_register
 from tools import store
@@ -96,22 +98,22 @@ def test_eerstejaars_hoger_is_geen_keuze_voor_eerstejaars_ho():
 def test_het_mbo_label_met_na_3_jaar_geeft_geen_ho_rendement():
     """ "na 3 jaar" in "Diploma's na 3 jaar per eerstejaars" is geen termijn, ook niet met een cohorttabel geladen."""
     stappen = [_cohort(), _RENDEMENT_MBO_STAP]
-    assert uitgangspunt_delen(_MBO_GEKOZEN, stappen) == [UITGANGSPUNT_RENDEMENT_MBO]
+    assert rendement_delen(_MBO_GEKOZEN, stappen) == [UITGANGSPUNT_RENDEMENT_MBO]
     getypt = "Hoeveel diploma's na 3 jaar per eerstejaars heeft Albeda?"
-    assert uitgangspunt_delen(getypt, stappen) == [UITGANGSPUNT_RENDEMENT_MBO]
+    assert rendement_delen(getypt, stappen) == [UITGANGSPUNT_RENDEMENT_MBO]
 
 
 def test_een_termijn_geeft_het_ho_rendement_met_de_populatie():
-    assert uitgangspunt_delen(_HO_GEKOZEN, [_cohort()]) == [f"{UITGANGSPUNT_HO}, starters in het wo (CBS 83285NED)"]
+    assert rendement_delen(_HO_GEKOZEN, [_cohort()]) == [f"{UITGANGSPUNT_HO}, starters in het wo (CBS 83285NED)"]
     # Ook als de vraag de termijn zelf noemt.
     getypt = "Wat is het rendement na 5 jaar in het wo?"
-    assert uitgangspunt_delen(getypt, [_cohort()]) == [f"{UITGANGSPUNT_HO}, starters in het wo (CBS 83285NED)"]
+    assert rendement_delen(getypt, [_cohort()]) == [f"{UITGANGSPUNT_HO}, starters in het wo (CBS 83285NED)"]
 
 
 def test_het_diplomaresultaat():
     vraag = f"Wat is het rendement? Onderwijs: {MBO}\nDiploma's: {DIPLOMARESULTAAT}\n{_PERIODE}"
-    assert uitgangspunt_delen(vraag, [("get_mbo_indicatoren", "{}")]) == [UITGANGSPUNT_MBO]
-    assert uitgangspunt_delen(vraag, []) == []
+    assert rendement_delen(vraag, [("get_mbo_indicatoren", "{}")]) == [UITGANGSPUNT_MBO]
+    assert rendement_delen(vraag, []) == []
 
 
 # ── Een heropend gesprek: alleen tekst, geen sleutels in de sessie ────────────
@@ -225,3 +227,94 @@ def test_de_sessie_draagt_de_keuzes_per_vraag_naar_de_route(monkeypatch):
     monkeypatch.setattr(formulierroute, "_gekozen", lambda label, vraag: pytest.fail("tekstpad in een live sessie"))
     route = run_module._formulierroute(bv, sessie)
     assert route is not None and route == als_tekst
+
+
+_DELEN = [
+    (_MBO_GEKOZEN, _ROUTES[0][1], [_cohort, lambda: _RENDEMENT_MBO_STAP], [UITGANGSPUNT_RENDEMENT_MBO]),
+    (_HO_GEKOZEN, _ROUTES[1][1], [_cohort], [f"{UITGANGSPUNT_HO}, starters in het wo (CBS 83285NED)"]),
+    (
+        f"Wat is het rendement? Onderwijs: {MBO}\nDiploma's: {DIPLOMARESULTAAT}\n{_PERIODE}",
+        Keuzes({"sector": (MBO,), "diploma_mbo": (DIPLOMARESULTAAT,), "periode": _JAAR}, "Wat is het rendement?"),
+        [lambda: ("get_mbo_indicatoren", "{}")],
+        [UITGANGSPUNT_MBO],
+    ),
+    # De vraag noemt de termijn of de mbo-maat zelf: geen keuze, wel dezelfde regel.
+    (
+        "Wat is het rendement na 5 jaar in het wo?",
+        Keuzes({}, "Wat is het rendement na 5 jaar in het wo?"),
+        [_cohort],
+        [f"{UITGANGSPUNT_HO}, starters in het wo (CBS 83285NED)"],
+    ),
+    (
+        "Hoeveel diploma's na 3 jaar per eerstejaars heeft Albeda?",
+        Keuzes({}, "Hoeveel diploma's na 3 jaar per eerstejaars heeft Albeda?"),
+        [_cohort, lambda: _RENDEMENT_MBO_STAP],
+        [UITGANGSPUNT_RENDEMENT_MBO],
+    ),
+]
+
+
+@pytest.mark.parametrize(("tekst", "keuzes", "stappen", "verwacht"), _DELEN)
+def test_dezelfde_keuze_als_data_en_als_tekst_geeft_dezelfde_uitgangspuntregel(tekst, keuzes, stappen, verwacht):
+    steps = [stap() for stap in stappen]
+    assert rendement_delen(tekst, steps) == verwacht
+    assert rendement_delen(tekst, steps, keuzes) == verwacht
+
+
+def test_met_keuzes_als_data_telt_de_keuze_niet_de_tekst():
+    """Een termijn als data geeft het ho-rendement; staat er alleen tekst die op een termijn lijkt, maar is de keuze de
+    mbo-maat, dan niet."""
+    steps = [_cohort()]
+    termijn = Keuzes({"termijn": (RENDEMENT_5,)}, "Wat is het rendement in het wo?")
+    assert rendement_delen("Wat is het rendement in het wo?", steps, termijn) == [
+        f"{UITGANGSPUNT_HO}, starters in het wo (CBS 83285NED)"
+    ]
+    mbo = Keuzes({"diploma_mbo": (RENDEMENT_MBO,)}, "Wat is het rendement?")
+    assert rendement_delen(_MBO_GEKOZEN, [*steps, _RENDEMENT_MBO_STAP], mbo) == [UITGANGSPUNT_RENDEMENT_MBO]
+
+
+@pytest.mark.parametrize(
+    "tekst",
+    [
+        "Hoeveel diploma's na 3 jaar per eerstejaars?",
+        "Rendement na 5 jaar en diploma's na drie jaar per eerstejaars",
+        "diploma per eerstejaars na 4 jaar",
+        "Wat is het rendement per eerstejaars binnen vijf jaar?",
+        "Hoeveel eerstejaars, en diploma's na 3 jaar per eerstejaars?",
+        "nieuwe diploma's per eerstejaars studenten",
+        "Hoeveel Diploma’s na 3 jaar per Eerstejaars?",
+        "eerste jaars",
+        "",
+    ],
+)
+def test_buiten_de_mbo_maat_leest_als_de_tekst_zonder_die_maat(tekst):
+    """Wat `buiten_mbo_maat` zegt, is wat het patroon vond in de tekst met de mbo-maat eruit (de oude lezing, #1465)."""
+    termijn = re.compile(
+        r"\b(?:na|binnen) (\d+|een|twee|drie|vier|vijf|zes|zeven|acht|negen|tien) jaar\b", re.IGNORECASE
+    )
+    assert diplomas.termijn_genoemd(tekst) == bool(termijn.search(diplomas.MBO_MAAT.sub("", tekst)))
+    instroom = re.compile(r"\b(eerstejaars\w*|eerste jaars|nieuwe (?:studenten|deelnemers))\b", re.IGNORECASE)
+    assert diplomas.buiten_mbo_maat(instroom, tekst) == bool(instroom.search(diplomas.MBO_MAAT.sub(" ", tekst)))
+
+
+def test_de_sessie_draagt_de_keuzes_per_vraag_naar_de_uitgangspuntregel(monkeypatch):
+    sessie: dict = {}
+    antwoorden = [
+        formulier.Antwoord("sector", "Onderwijs", (MBO,), None),
+        formulier.Antwoord("diploma_mbo", "Diploma's", (RENDEMENT_MBO,), None),
+        formulier.Antwoord("periode", "Periode", _JAAR, None),
+    ]
+    berichten = _beantwoord(sessie, "Wat is het rendement?", antwoorden)
+    bv = beurtvraag.bouw(berichten, sessie)
+    assert bv.met_keuzes == _MBO_GEKOZEN and bv.formulierkeuzes is not None
+    gezien: list = []
+    echt = run_module.uitgangspunt_en_rest
+
+    def onthoud(tekst, vraag, steps, keuzes=None):
+        gezien.append(keuzes)
+        return echt(tekst, vraag, steps, keuzes)
+
+    monkeypatch.setattr(run_module, "uitgangspunt_en_rest", onthoud)
+    tekst = run_module._met_kopregels("Het cijfer is 61%.", berichten, sessie, [_cohort(), _RENDEMENT_MBO_STAP], bv=bv)
+    assert gezien == [bv.formulierkeuzes]
+    assert UITGANGSPUNT_RENDEMENT_MBO in tekst and UITGANGSPUNT_HO not in tekst
