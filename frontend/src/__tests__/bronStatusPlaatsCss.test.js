@@ -29,6 +29,12 @@ describe('plaats van de bronstatusmelding (#1620)', () => {
     expect(melding).toContain('var(--white)')
   })
 
+  it('schuift op de chat zo ver op als de gesprekkenbalk breed is: één maat voor beide', () => {
+    expect(css).toMatch(/:root \{[^}]*--chat-sidebar-w: \d+px;/)
+    expect(ruleBody('.chat-layout')).toContain('grid-template-columns: var(--chat-sidebar-w) 1fr')
+    expect(css).toMatch(/\.bronstatus--chat \{ left: var\(--chat-sidebar-w\); \}/)
+  })
+
   it('neemt leeg geen ruimte in', () => {
     expect(ruleBody('.bronstatus:empty')).toContain('display: none')
   })
