@@ -14,7 +14,7 @@ icon: lucide/life-buoy
 | "Chat is vol (20 vragen). Begin een nieuw gesprek om door te gaan." | Een gesprek heeft hoogstens 20 vragen. | Begin een nieuw gesprek. |
 | "Het is nu erg druk. Probeer het over een paar minuten opnieuw." | Er stellen nu veel mensen tegelijk een vraag, en je vraag kreeg niet op tijd een plaats. | Probeer het over een paar minuten opnieuw. |
 | Een foutmelding in het antwoord, of een antwoord dat afbreekt | De vraag mislukte, bijvoorbeeld door het maximale aantal stappen of een limiet van het model. | Kies **Opnieuw**. Met **Geavanceerd** staat er ook "Opnieuw met" een ander model, en dat lukt vaak wel. |
-| Een melding boven de pagina over een bron | Een bron antwoordt niet. De assistent meet dat standaard elke 120 seconden. | Wacht en probeer het later opnieuw. Zie [Actualiteit van de bronnen](databronnen.md#hoe-actueel-zijn-de-cijfers). |
+| Een melding onder de navigatie over een bron | Een bron antwoordt niet. De assistent meet dat standaard elke 120 seconden. | Wacht en probeer het later opnieuw. Zie [Actualiteit van de bronnen](databronnen.md#hoe-actueel-zijn-de-cijfers). |
 | "Eerste versie van dit antwoord is aangepast na controle" | De controle vond een fout in het eerste antwoord. | Lees het aangepaste antwoord en de regel "Let op". |
 | "Zinnen met een getal dat niet in de opgehaalde data staat, zijn weggelaten." | De controle haalde een zin of tabelrij weg. | Vraag opnieuw als je de weggelaten gegevens nodig hebt. |
 | "Deze cel is door de bron onderdrukt; terugrekenen doe ik niet." | De bron publiceert kleine aantallen niet. Het antwoord gaf een getal dat precies zo'n cel teruggeeft: een totaal min de zichtbare delen. Een gewone som per niveau, een niveaucode of een rekenstap als `axis=1` telt daarbij niet als totaal. | Dit is bedoeld en geen fout. Het antwoord noemt de zichtbare cellen en het totaal. |
@@ -55,6 +55,6 @@ openEDUdata+ draait als één serverproces. Dat houdt de dienst eenvoudig, maar 
 
 ## Een bron antwoordt niet
 
-De assistent controleert regelmatig of CBS, DUO, RIO, UWV en de Onderwijsinspectie antwoorden. Antwoordt een bron niet, dan staat er bij het openen van de assistent een melding boven de pagina. Antwoorden alle bronnen, dan staat er niets. Een bron die niet antwoordt, blokkeert niets: de melding informeert alleen, en een vraag over een andere bron werkt gewoon.
+De assistent controleert regelmatig of CBS, DUO, RIO, UWV en de Onderwijsinspectie antwoorden. Antwoordt een bron niet, dan staat er bij het openen van de assistent een melding direct onder de navigatie, over de bovenkant van de pagina. Antwoorden alle bronnen, dan staat er niets. Een bron die niet antwoordt, blokkeert niets: de melding informeert alleen, en een vraag over een andere bron werkt gewoon.
 
 Lost dit het niet op, of klopt de documentatie niet? [Open een issue](https://github.com/cedanl/onderwijsdata-chat/issues).
