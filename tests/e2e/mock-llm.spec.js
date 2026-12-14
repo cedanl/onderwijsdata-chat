@@ -210,3 +210,57 @@ test('de plankaart: focus, toetsenbord, axe en Pas aan (#1268)', async ({ page }
   await expect(kaart.getByRole('status')).toContainText('Pas aan')
   await expect(kaart.getByRole('button', { name: 'Klopt, ga door' })).toHaveCount(0)
 })
+
+// #1692: een gesprek dat op een ander apparaat verderging, opende na herladen uit de verouderde lokale kopie; een nieuwe
+// vraag gaf dan een 409 en een "(afsplitsing)". Twee browsercontexten (twee apparaten) met hetzelfde account: zonder
+// login is dat de vaste lokale gebruiker. Scenario verzonnen roept geen tools aan: zonder netwerk naar CBS.
+test('een gesprek dat op een ander apparaat verderging, toont na herladen de nieuwste versie (#1692)', async ({ browser }) => {
+  const VRAAG_B = 'Hoeveel mbo-studenten waren er in 2022/23 landelijk in de bol?'
+  const VRAAG_A = 'Hoeveel mbo-studenten waren er in 2021/22 landelijk in de bol?'
+  const opgeslagen = page => page.waitForResponse(r =>
+    r.request().method() === 'PUT' && /\/api\/conversations\/[^/]+$/.test(new URL(r.url()).pathname))
+  const vraag = async (page, tekst) => {
+    await page.getByRole('combobox', { name: 'Model' }).first().selectOption('mock/verzonnen')
+    const opslag = opgeslagen(page)
+    await page.locator('textarea.chat-input').fill(tekst)
+    await page.getByRole('button', { name: 'Verstuur bericht' }).click()
+    await expect(page.locator('.message.assistant .message-bubble').filter({ hasText: KOP }).last())
+      .toContainText('noemt daarom geen aantal', { timeout: 60_000 })
+    return opslag
+  }
+  const apparaatA = await browser.newContext()
+  const apparaatB = await browser.newContext()
+  try {
+    const a = await apparaatA.newPage()
+    await a.goto('/chat')
+    await handleLoginIfNeeded(a)
+    await zetGeavanceerdAan(a)
+    const eerste = await vraag(a, VRAAG)
+    expect(eerste.status()).toBe(200)
+    const id = decodeURIComponent(new URL(eerste.url()).pathname.split('/').at(-1))
+
+    // Apparaat B opent hetzelfde gesprek uit de lijst en stelt een vervolgvraag.
+    const b = await apparaatB.newPage()
+    await b.goto('/chat')
+    await handleLoginIfNeeded(b)
+    await zetGeavanceerdAan(b)
+    await b.locator(`.history-btn[data-conv-id="${id}"]`).click()
+    await expect(b.locator('.chat-messages')).toContainText(VRAAG)
+    expect((await vraag(b, VRAAG_B)).status()).toBe(200)
+
+    // Apparaat A herlaadt: beide vragen, met een korte melding waarom het gesprek veranderde.
+    await a.reload()
+    const gesprekA = a.locator('.chat-messages')
+    await expect(gesprekA).toContainText(VRAAG_B)
+    await expect(gesprekA).toContainText(VRAAG)
+    await expect(a.locator('.restored-banner[role="status"]')).toHaveText('Bijgewerkt met de nieuwste versie van de server.')
+
+    // Een nieuwe vraag op A volgt de serverversie: geen 409 en geen afsplitsing in de lijst.
+    expect((await vraag(a, VRAAG_A)).status()).toBe(200)
+    await expect(a.locator(`.history-btn[data-conv-id="${id}"]`)).toHaveCount(1)
+    await expect(a.getByText(/afsplitsing/)).toHaveCount(0)
+  } finally {
+    await apparaatA.close()
+    await apparaatB.close()
+  }
+})

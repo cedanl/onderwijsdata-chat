@@ -13,7 +13,7 @@ import { useGeavanceerd } from '../geavanceerd'
 import { personalizeQuestion, startvragen, suggestionsFor } from '../suggestions'
 import { PERSOONSGEGEVENS_WAARSCHUWING } from '../persoonsgegevens'
 import { refusalReason } from '../sendBlockReason'
-import { afsplitsing, appendPage, clearCurrentChat, conversationMessages, conversationRecord, HISTORY_FETCH_LIMIT, historyPage, loadConversationHistory, loadCurrentChat, newConversationId, nextPageQuery, persistConversationHistory, persistCurrentChat, upsertConversation } from '../conversationStore'
+import { afsplitsing, appendPage, clearCurrentChat, conversationMessages, conversationRecord, HISTORY_FETCH_LIMIT, historyPage, loadConversationHistory, loadCurrentChat, newConversationId, nextPageQuery, nieuwerOpServer, persistConversationHistory, persistCurrentChat, upsertConversation } from '../conversationStore'
 import { getToken, sessionEndedSince } from '../auth'
 import { bijUitloggen, isOpgeslagen, noteerOpgeslagen, volgOpslag } from '../gesprekOpslag'
 import { uitgesteldeVerwijdering, terugInLijst } from '../verwijderenMetUitstel'
@@ -22,7 +22,7 @@ import { buurVan, focusEerste, idsInDocument, kiezerMetId, neemFocusNaWissel } f
 import { useFocusNaRender } from '../hooks/useFocusNaRender'
 import ToastStack from '../components/ToastStack'
 import { isVerwijderd, markeerVerwijderd } from '../verwijderdGesprek'
-import { heeftConcept, verplaatsConcept, wisConcept } from '../conceptOpslag'
+import { heeftConcept, leesConcept, verplaatsConcept, wisConcept } from '../conceptOpslag'
 import { fetchConversation, fetchConversations, putConversation, renameConversationApi, fetchSettingsConfig } from '../api'
 import { buildReportHtml } from '../reportHtml'
 import { roundSettled } from '../dataExport'
@@ -460,6 +460,45 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
       .catch(() => addToast('Gesprek openen is mislukt. Probeer het opnieuw.', 'error'))
       .finally(() => setOpeningId(null))
   }, [openingId, saveConversation, openConversation, addToast, tokenAtMount])
+
+  // Ging het gesprek op een ander apparaat verder (#1692), dan is de lokale kopie verouderd: bij binnenkomst de
+  // serverversie ophalen en die tonen als zij nieuwer is (nieuwerOpServer). Zoals openConversation, maar zonder de
+  // focus te verplaatsen en met het concept in het invoerveld erbij (#1623). Niet als de gebruiker intussen typte, een
+  // vraag stelde, een ander gesprek opende of er een run loopt: dan wint wat hij doet, en de opslag en zo nodig de
+  // afsplitsing (#760) lossen het verschil op. Mislukt het ophalen, dan blijft de lokale kopie met een melding.
+  const [serverStand, setServerStand] = useState(null)
+  const modelsRef = useRef(models)
+  useEffect(() => { modelsRef.current = models })
+  const openInChatRef = useRef(openInChat)
+  useEffect(() => { openInChatRef.current = openInChat })
+  const [conceptBijStart] = useState(() => leesConcept(initialChat.id))
+  useEffect(() => {
+    const { id, messages: lokaal } = initialChat
+    if (!lokaal.length) return
+    let actief = true
+    const timestamp = loadConversationHistory().find(c => String(c.id) === String(id))?.timestamp
+    const ongemoeid = () => actief && !sessionEndedSince(tokenAtMount) && !runSoortRef.current &&
+      openChatRef.current.id === id && openChatRef.current.messages.length === lokaal.length &&
+      leesConcept(id) === conceptBijStart
+    Promise.resolve().then(() => fetchConversation(String(id))).then(server => {
+      if (!ongemoeid() || !nieuwerOpServer({ messages: lokaal, timestamp }, server)) return
+      const restored = conversationMessages(server)
+      const json = JSON.stringify(restored)
+      openChatRef.current = { id, messages: restored }
+      savedJsonRef.current = json
+      noteerOpgeslagen(id, json)
+      verwijderdRef.current = null
+      setRestoredMessages(restored)
+      setSelectedModel(current => pickModel(modelsRef.current, conversationModel(restored), current))
+      openInChatRef.current(restored, id)
+      setServerStand('bijgewerkt')
+    }, err => {
+      // Nog niet bewaard (404): de lokale kopie is de enige, er valt niets te melden.
+      if (!actief || sessionEndedSince(tokenAtMount) || err?.status === 404) return
+      if (openChatRef.current.id === id) setServerStand('verouderd')
+    })
+    return () => { actief = false }
+  }, [initialChat, tokenAtMount, conceptBijStart])
 
   // Een ander of nieuw gesprek stopt een lopende run: via de bevestiging (#772).
   const laadGesprek = useCallback(conv => bewaak(() => handleLoad(conv)), [bewaak, handleLoad])
@@ -958,6 +997,14 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
                   ? 'Ingeladen gesprek — kies een optie of stel een nieuwe vraag om door te gaan'
                   : 'Ingeladen gesprek — stel een nieuwe vraag om door te gaan'}
               </div>
+            )}
+            {/* Kort, en als status: wie het gesprek bij binnenkomst ziet veranderen of verouderd ziet, weet waarom (#1692). */}
+            {serverStand && conversationId === initialChat.id && messages.length === 0 && (
+              <p className="restored-banner" role="status">
+                {serverStand === 'verouderd'
+                  ? <><span>Mogelijk niet de nieuwste versie</span>: de server was niet bereikbaar om dit gesprek te vergelijken.</>
+                  : 'Bijgewerkt met de nieuwste versie van de server.'}
+              </p>
             )}
             {rijen.map(({ msg, index: i, figures, laatsteId }) => (
               <Message
