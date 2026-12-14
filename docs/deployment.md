@@ -58,7 +58,9 @@ plaats van een HMAC, en staat er geen gebruikerspseudoniem in het log (`gebruike
 `core/logging_util.py`). Op test ook `MCP_API_KEYS`, `optional`, uit het eigen secret `onderwijsdata-chat-mcp` (niet uit git en niet van Flux:
 zonder die sleutel bestaat `/mcp` niet; het aanmaken staat bij de env in `manifests/test/values.yaml`).
 Op test ook `GLITCHTIP_DSN`, `optional`: zonder die sleutel staat het melden van fouten aan GlitchTip uit, en zo staat
-het nu (aanzetten: [Operatie](operatie.md#foutmeldingen-naar-glitchtip)).
+het daar nu. Playground leest `GLITCHTIP_DSN`, `optional`, uit het eigen secret `onderwijsdata-chat-glitchtip` (niet
+uit git en niet van Flux, zoals `onderwijsdata-chat-mcp`; #1700): daar staat het aan zodra de beheerder dat secret
+heeft aangemaakt (aanzetten: [Operatie](operatie.md#foutmeldingen-naar-glitchtip)).
 De overige waarden zetten is beheer via SOPS, zoals hierboven. `POSTGRES_URI`
 komt uit de secret `onderwijsdata-chat-app` van het platform (zie hierboven).
 

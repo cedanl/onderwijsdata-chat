@@ -388,15 +388,35 @@ _DSN = re.compile(r"https://[^\s\"'`]*@[^\s\"'`]*glitchtip[^\s\"'`]*")
 _NIET_DOORZOEKEN = {".git", ".venv", "node_modules", "dist", "__pycache__", ".factory", ".pytest_cache", ".ruff_cache"}
 
 
+# Playground leest de DSN uit een eigen secret buiten git (#1700): `onderwijsdata-chat-secrets` beheert Flux uit git
+# en zet een met kubectl toegevoegde sleutel terug, net als bij `onderwijsdata-chat-mcp` (#941).
+_GLITCHTIP_SECRET = {"playground": "onderwijsdata-chat-glitchtip"}
+
+
 @pytest.mark.parametrize("omgeving", _OMGEVINGEN, ids=lambda p: p.name)
 def test_glitchtip_dsn_alleen_als_optionele_verwijzing_naar_de_secret(omgeving):
     # Zonder de sleutel in het secret start de pod zoals nu (optional); een `value:` zou de DSN in git zetten.
+    naam = _GLITCHTIP_SECRET.get(omgeving.name, _SECRET)
     for var in _values(omgeving).get("env") or []:
         if var["name"] == "GLITCHTIP_DSN":
             assert "value" not in var
             assert var["valueFrom"] == {
-                "secretKeyRef": {"name": _SECRET, "key": "GLITCHTIP_DSN", "optional": True},
+                "secretKeyRef": {"name": naam, "key": "GLITCHTIP_DSN", "optional": True},
             }
+
+
+def test_playground_leest_glitchtip_dsn_uit_een_eigen_secret():
+    env = [var for var in _values(_ROOT / "manifests" / "playground")["env"] if var["name"] == "GLITCHTIP_DSN"]
+    assert env == [
+        {
+            "name": "GLITCHTIP_DSN",
+            "valueFrom": {
+                "secretKeyRef": {"name": "onderwijsdata-chat-glitchtip", "key": "GLITCHTIP_DSN", "optional": True},
+            },
+        }
+    ]
+    # Het eigen secret staat niet in git: de sleutel hoort dus niet in het SOPS-secret van playground.
+    assert "GLITCHTIP_DSN" not in _secretsleutels(_ROOT / "manifests" / "playground")
 
 
 def test_test_leest_glitchtip_dsn_uit_de_secret():
