@@ -86,7 +86,7 @@ NOOT = (
     "verdeling van de Referentieramingen van OCW over de instellingen (beleidsarm: zonder toekomstig beleid dat nog "
     "niet vaststaat). Alleen de jaren met Telling zijn geteld (1-cijferbestand ho, peildatum 1 oktober)."
 )
-ETIKET = "prognose op basis van de Referentieramingen van OCW, geen telling"
+ETIKET = "tellingen en prognoses; een prognose is een raming op basis van de Referentieramingen van OCW, geen telling"
 
 # Kolom in het bestand → kolom in de tabel van `dataframe()`, met de definitie uit de toelichting (M1).
 KOLOMMEN: dict[str, str] = {
@@ -125,7 +125,8 @@ DEFINITIES: dict[str, str] = {
     ),
     "INSTROOM_RR": (
         "Instromers volgens de telling van de Referentieraming: studenten die van onderwijscategorie wisselen (onder "
-        "meer opleidingsvorm of type ho); ieder natuurlijk persoon één keer. Niet de gewone eerstejaars." + _GEPROGNOSTICEERD
+        "meer opleidingsvorm of type ho); ieder natuurlijk persoon één keer. Niet de gewone eerstejaars."
+        + _GEPROGNOSTICEERD
     ),
     "INSTROOM_HO": (
         "Instromers in het domein ho: studenten die voor het eerst een inschrijving in het hoger onderwijs hebben; "

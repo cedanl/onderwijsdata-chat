@@ -1,7 +1,7 @@
 [
   {
     "leverancier": "DUO",
-    "bron": "Studentenprognoses hoger onderwijs per instelling (hbo en wo, telling en prognose)",
+    "bron": "Studentenprognoses hoger onderwijs per instelling (hbo en wo)",
     "beschrijving": "Per hbo- en wo-instelling en jaar het aantal studenten: tellingen 2018-2025 uit het 1-cijferbestand ho (peildatum 1 oktober 2025) en de instellingsprognose van DUO voor 2026-2039, een verdeling van de Referentieramingen van OCW (RR2026) over de instellingen. Ingeschrevenen, instroom, tweedejaars en hogerejaars. Elke rij zegt of het een telling of een prognose is; een prognose is geen telling. Gepubliceerd 29 april 2026.",
     "periode": "Tellingen 2018-2025 (peildatum 1 oktober), prognoses 2026-2039 (editie 2026)",
     "onderwijstype": [
@@ -133,6 +133,7 @@
         "waarde": "jaarlijks",
         "bronzin": "Update: Elk jaar"
       },
+      "claims_in_conflict": [],
       "reviewstatus": "bronverificatie 2026-12-14"
     },
     "_thema": "Prognoses"

@@ -381,7 +381,6 @@ def studentenprognoses_ho_fragment(inhoud: bytes) -> tuple[bytes, int]:
     """Een klein xlsx-bestand uit het bestand van DUO: de toelichting en van tabblad `i` de kop en de rijen van
     `STUDENTENPROGNOSES_HO_INSTELLINGEN`, met de celwaarden zoals DUO ze schrijft (tekst, ook de getallen)."""
     import openpyxl
-
     from onderwijsbronnen.duo import studentenprognoses_ho as sp
 
     bron = openpyxl.load_workbook(io.BytesIO(inhoud), read_only=True, data_only=True)

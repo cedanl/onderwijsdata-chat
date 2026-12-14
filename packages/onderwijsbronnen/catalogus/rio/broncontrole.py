@@ -15,11 +15,11 @@ Wat het doet (en wat niet):
   410) op bij de eerstvolgende controle in plaats van bij een gebruiker.
 - SBB, ROA, UWV en Inspectie worden nog **niet** gecontroleerd.
 - De DUO-bronnen buiten CKAN (de financiële verantwoording uit XBRL, de kwaliteitsafspraken mbo 2024-2027, de
-  mbo-studenten per onderwijslocatie en onderwijsaanbieder en de herkomst van de eerstejaars mbo en ho) staan hier niet
-  in: ze hebben geen CKAN-record om te vergelijken, en ``BEOORDEELDE_DUO_IDS`` is alleen voor CKAN-namen. Hun eigen
-  lader leest de nieuwste editie, levering of de jaren van de DUO-pagina; de bron-ping (``scripts/bronping.py``,
-  ``duo-financien``, ``duo-kwaliteitsafspraken``, ``duo-mbo-locaties`` en ``duo-herkomst``) wordt rood bij een nieuwe
-  levering, een nieuw jaar of een nieuwe bestandsnaam.
+  mbo-studenten per onderwijslocatie en onderwijsaanbieder, de herkomst van de eerstejaars mbo en ho en de
+  studentenprognoses ho) staan hier niet in: ze hebben geen CKAN-record om te vergelijken, en ``BEOORDEELDE_DUO_IDS`` is
+  alleen voor CKAN-namen. Hun eigen lader leest de nieuwste editie, levering of de jaren van de DUO-pagina; de bron-ping
+  (``scripts/bronping.py``, ``duo-financien``, ``duo-kwaliteitsafspraken``, ``duo-mbo-locaties``, ``duo-herkomst`` en
+  ``duo-studentenprognoses-ho``) wordt rood bij een nieuwe levering, een nieuw jaar of een nieuwe bestandsnaam.
 
 Het manifest houdt vier tijdstempels apart: ``laatste_succesvolle_controle`` (wanneer wij
 keken), ``bron_laatst_gewijzigd`` (wat de bron zelf meldt), ``catalogus_gebouwd`` (wanneer de
@@ -48,7 +48,8 @@ SCHEMA_VERSIE = 1
 # ze niet meer als nieuw, zodat het issue niet elke week dezelfde dataset meldt (net als BEOORDEELDE_TABEL_IDS bij
 # cbs:discovery). Een dataset die toch in de catalogus komt, haal je hier weg. De kwaliteitsafspraken mbo (`duo:
 # kwaliteitsafspraken`), de mbo-studenten per onderwijslocatie (`duo:mbo-studenten-locatie`), de herkomst van de
-# eerstejaars (`duo:herkomst-studenten`) en de financiën staan hier niet: het zijn geen CKAN-datasets maar losse
+# eerstejaars (`duo:herkomst-studenten`), de studentenprognoses ho (`duo:studentenprognoses-ho`, #1678) en de financiën
+# staan hier niet: het zijn geen CKAN-datasets maar losse
 # bestanden op duo.nl, die deze controle nooit als nieuw kan melden; de bron-ping bewaakt hun levering (zie de
 # docstring). De bestanden "Bestemming vo-gediplomeerden" op de stromenpagina zijn een vo-cohort en worden niet gelezen.
 BEOORDEELDE_DUO_IDS: dict[str, str] = {

@@ -20,7 +20,8 @@ _KOP = list(sp.KOLOMMEN)
 _UU_2025 = ("21PD", "Universiteit Utrecht", "2025", "realisatie", "37099", "13026", "6020", "6153", "24926", "12413",
             "9613", "15073")  # fmt: skip
 _UU_2030 = ("21PD", "Universiteit Utrecht", "2030", "prognose", "34666.231", "12605.03", "6099.39497577932",
-            "5802.41796652712", "22764.4180576936", "11973.9136388874", "8996.54382282644", "13695.7735382861")  # fmt: skip
+            "5802.41796652712", "22764.4180576936", "11973.9136388874", "8996.54382282644",
+            "13695.7735382861")  # fmt: skip
 _PTHU_2024 = ("00DV", "Protestantse Theologische Universiteit", "2024", "realisatie", "136", "46", "6", "<5", "127",
               "27", "18", "91")  # fmt: skip
 _TOELICHTING = [
@@ -180,5 +181,22 @@ def test_het_catalogusrecord_staat_buiten_ckan_bij_duo_met_de_metadata_van_de_mo
     assert r["_kolomdefinities"] == sp.DEFINITIES and list(r["_kolommen"]) == list(sp.KOLOMMEN.values())
     assert (r["_beperking"], r["_onderdrukking"], r["_licentie"]) == (sp.NOOT, sp.ONDERDRUKKINGSREGEL, sp.LICENTIE)
     assert {s["sleutel"] for s in r["_sleutels"]} == {"brin", "schooljaar"}
-    assert r["_zoekkaart"]["tijd"]["historie_prognose"] == "kolom TELLING_OF_PROGNOSE: historie 2018-2025, prognose 2026-2039"
+    tijd = r["_zoekkaart"]["tijd"]
+    assert tijd["historie_prognose"] == "kolom TELLING_OF_PROGNOSE: historie 2018-2025, prognose 2026-2039"
     assert {"prognose", "verwachting", "raming"} <= set(r["tags"])
+
+
+def test_de_broncontrole_van_ckan_meldt_het_bestand_niet_als_ontbrekend():
+    """Het record staat buiten CKAN: rio:broncontrole vergelijkt alleen de CKAN-namen, dus het is nooit 'niet meer in
+    CKAN' of 'nieuw' (de bron-ping duo-studentenprognoses-ho bewaakt de editie)."""
+    import importlib.util
+    from pathlib import Path
+
+    pad = Path(__file__).resolve().parent.parent / "catalogus" / "rio" / "broncontrole.py"
+    spec = importlib.util.spec_from_file_location("broncontrole_prognoses", pad)
+    bc = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bc)
+    ids = bc._catalogus_ids()
+    assert sp.DATASET not in ids and sp.DATASET not in bc.BEOORDEELDE_DUO_IDS
+    pakketten = [{"name": i, "metadata_modified": None, "notes": "", "resources": []} for i in sorted(ids)]
+    assert bc.meldingen_duo(None, bc.duo_inventaris(pakketten), ids) == []
