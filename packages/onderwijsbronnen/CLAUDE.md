@@ -8,8 +8,9 @@ tests/test_importgrens.py. Dit bestand gaat over RIO en DUO (tot november 2026 h
 1. **RIO LOD API v3** — dagelijks bijgewerkt register van instellingen en opleidingen (typefilters heten `type`; cohorten, contactadressen en onderwijslocatiegebruiken alleen als sub-resource)
 2. **DUO Open Data** — 56 datasets via onderwijsdata.duo.nl (CKAN API), plus de financiële verantwoording uit XBRL
    per bestuur (`duo.financien`, geen CKAN; #935), de kwaliteitsafspraken mbo 2024-2027 per instelling
-   (`duo.kwaliteitsafspraken`, één xlsx per levering, geen CKAN) en de mbo-hoofdinschrijvingen per onderwijslocatie
-   en onderwijsaanbieder (`duo.mbo_locaties`, twee CSV's per jaar, geen CKAN)
+   (`duo.kwaliteitsafspraken`, één xlsx per levering, geen CKAN), de mbo-hoofdinschrijvingen per onderwijslocatie
+   en onderwijsaanbieder (`duo.mbo_locaties`, twee CSV's per jaar, geen CKAN) en de herkomst van eerstejaars mbo en
+   ho (`duo.herkomst`, één CSV per jaar en bestemming, geen CKAN; vo-scholen niet bij naam)
 
 Hieronder staat hoe je als AI-assistent een nieuwe analyse maakt van A tot Z.
 
@@ -48,7 +49,8 @@ import onderwijsbronnen
 # RIO: 14 live API-resources
 rio = onderwijsbronnen.catalog(source="rio")
 
-# DUO: 59 datasets (offline, lokale JSON): 56 uit CKAN, financien (#935), kwaliteitsafspraken en mbo-studenten-locatie
+# DUO: 60 datasets (offline, lokale JSON): 56 uit CKAN, financien (#935), kwaliteitsafspraken, mbo-studenten-locatie
+# en herkomst-studenten
 duo = onderwijsbronnen.catalog(source="duo")
 
 # Alles gecombineerd
@@ -275,8 +277,8 @@ contract.catalog_records(sector="mbo"); contract.get_dataset("duo:p01hoinges")
 import onderwijsbronnen
 
 onderwijsbronnen.catalog(source="rio")              # 14 RIO-resources
-onderwijsbronnen.catalog(source="duo")              # 59 DUO-datasets (lokale snapshot, met financien, kwaliteitsafspraken en mbo-studenten-locatie)
-onderwijsbronnen.catalog(source="all")              # 80 gecombineerd
+onderwijsbronnen.catalog(source="duo")              # 60 DUO-datasets (lokale snapshot, met financien, kwaliteitsafspraken, mbo-studenten-locatie en herkomst-studenten)
+onderwijsbronnen.catalog(source="all")              # 81 gecombineerd
 onderwijsbronnen.catalog(source="duo", live=True)   # live van CKAN
 onderwijsbronnen.catalog(source="rio", ai=False)    # zonder AI-verrijking
 ```

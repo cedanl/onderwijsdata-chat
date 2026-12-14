@@ -822,6 +822,53 @@ Minstens één van `plaats`, `gemeente`, `arbeidsmarktregio` en `instelling` is 
 
 ---
 
+## get_studenten_herkomst
+
+Herkomst van de eerstejaars van een mbo-, hbo- of wo-opleiding, uit de herkomstbestanden van DUO op de pagina
+"Leerlingen- en studentenstromen" (`tools/herkomst_studenten.py`, de bron in `onderwijsbronnen.duo.herkomst`): waar de
+eerstejaars een jaar eerder stonden of hun diploma haalden, als onderwijssoort en, waar DUO dat toelaat, als mbo- of
+ho-instelling met gemeente.
+- **Route:** de code leest de indexpagina van DUO en één bestand: `bestemming` (mbo, of ho, hbo en wo voor het
+  ho-bestand) of anders de sector van de instelling uit het register kiest het; `jaar` kiest het jaar, standaard het
+  nieuwste (voorlopig). Het bestand staat een dag in de cache.
+- **Selectie:** `instelling` is de bestemming (naam, alias of BRIN); `opleiding` een RIO-opleidingscode of een naam
+  (elk woord als begin van een woord in de naam, zonder woorden als "hbo" of "bachelor": `Verpleegkunde` vindt
+  `B Opleiding tot Verpleegkundige`). `herkomst` (mbo, ho, vo of overig) beperkt de lijsten per onderwijssoort en per
+  instelling; het totaal en de sommen per herkomstgroep gaan over alle herkomst.
+- **Resultaat:** `telling` (eerstejaars, personen, eerste hoofdinschrijving in de sector), de `selectie`, de `bron`
+  (pagina, bestand met peil- en publicatiedatum, `voorlopig`, licentie), `beperkingen`, `onderdrukking`, en dan:
+  - `totaal` over alle herkomst, met `ondergrens: true` en `niet_onderscheiden_bestemmingen` als DUO bij dezelfde
+    opleiding ook bestemmingen niet onderscheidt;
+  - `per_herkomstgroep` (mbo, hbo of wo, vo zonder school, overig of onbekend) en `per_herkomstsoort` (de soort zoals
+    DUO hem schrijft, met `zonder_school` bij het vo);
+  - `opleidingen` (code, naam, soort of niveau, gemeenten, eerstejaars), hooguit 15;
+  - `herkomstinstellingen`: per instelling van herkomst het aantal, de onderwijssoorten en de gemeenten, op aantal;
+    daarna per herkomstgroep één regel "niet onderscheiden" met `markering`. Een instelling in een groep met zo'n
+    regel heeft `ondergrens: true`. Hooguit 40; een te lang resultaat verliest instellingen van achteren, nooit de
+    noot of de sommen (`weggelaten_instellingen`).
+  - Bij herkomst uit het vo: `vo_scholen_weggelaten` met het aantal rijen van DUO en de regel. Geen vo-school bij naam.
+- **Telling-blok:** onder het antwoord zet de app dat het eerstejaars zijn, of het jaar voorlopig is, of er
+  niet-onderscheiden instellingen of bestemmingen in zitten (ondergrens) en dat het vo alleen per onderwijssoort telt.
+- **Geen cijfers:** zonder instelling en opleiding, zonder bestemming bij alleen een opleiding, een onbekende
+  instelling, bestemming, herkomst of jaar, en een instelling buiten mbo, hbo en wo krijgen een weigering
+  (`bron_weigert`). Een selectie zonder eerstejaars krijgt een melding, met de opleidingen van de instelling. Een
+  bestand met een onbekende kolom of herkomstsoort geeft `bron_fout`; ligt DUO eruit, dan `bron_onbereikbaar`.
+- **Bronregel:** "DUO · Herkomst mbo- en ho-studenten (leerlingen- en studentenstromen), editie 2025 (voorlopig),
+  peildatum 1 oktober 2025, versie van 26 maart 2026", met een link naar de pagina van DUO. Elk getal uit de tool
+  krijgt een citatie.
+
+| Parameter | Type | Beschrijving |
+|-----------|------|-------------|
+| `instelling` | string, optioneel | De bestemming: officiële naam, alias of instellingscode van de mbo-, hbo- of wo-instelling |
+| `opleiding` | string, optioneel | RIO-opleidingscode (vijf cijfers) of naam, bijv. `"Verpleegkunde"` |
+| `bestemming` | string, optioneel | `mbo`, `ho`, `hbo` of `wo`; nodig zonder instelling |
+| `jaar` | integer, optioneel | Het jaar van instroom (peildatum 1 oktober); weglaten geeft het nieuwste |
+| `herkomst` | string, optioneel | `mbo`, `ho`, `vo` of `overig`: alleen die herkomstgroep in de lijsten |
+
+Minstens één van `instelling` en `opleiding` is nodig.
+
+---
+
 ## get_bestuursfinancien
 
 De financiële positie van het bestuur (bevoegd gezag) van een mbo-, hbo- of wo-instelling, uit DUO's financiële
