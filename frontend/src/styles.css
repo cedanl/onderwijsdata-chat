@@ -1569,10 +1569,12 @@ span.wb-viewer-title { display: inline-flex; align-items: center; gap: 6px; }
 }
 .wb-viewer-loading { position: absolute; inset: 0; align-items: flex-start; background: var(--white); }
 .wb-viewer-empty { margin: 0; padding: 64px 24px; text-align: center; color: var(--muted-text); font-size: .9rem; }
-.wb-gallery-notice, .wb-viewer-fallback {
+.wb-gallery-notice, .wb-viewer-fallback, .history-laadfout {
   margin: 0 0 16px; padding: 10px 14px; border-radius: var(--radius-sm);
   border: 1px solid rgba(245, 158, 11, .5); background: rgba(245, 158, 11, .12); color: var(--gray-700); font-size: .85rem;
 }
+/* De gesprekkenlijst in de zijbalk laadt niet (#1622): dezelfde melding als in de galerij, compacter. */
+.history-laadfout { margin: 0 0 10px; padding: 8px 10px; font-size: .8rem; }
 /* De melding "voorbeeld" boven een vast dashboard (#1098) staat in het scherm van het dashboard: dezelfde rand als de inhoud. */
 .wb-viewer-content > .db-voorbeeld { margin: 16px 24px 0; }
 /* "Opnieuw proberen" in de melding van een mislukte verwijdering (#778): een tekstknop met een tikvlak van AA. */

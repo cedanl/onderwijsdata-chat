@@ -205,6 +205,39 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
     addToast('Dit gesprek is niet volledig bewaard: grafieken ontbreken na verversen.', 'warning')
   }, [initialChat, addToast])
 
+  // De serverlijst in de zijbalk; een lege server krijgt de gesprekken uit localStorage.
+  const toonGesprekken = useCallback((rows, nogWeg) => {
+    if (rows.length > 0) {
+      const { items, hasMore } = historyPage(rows)
+      const zichtbaar = zonderTeVerwijderen(items, nogWeg)
+      persistHistoryMetMelding(zichtbaar)
+      setConversationHistory(zichtbaar)
+      setHasMoreHistory(hasMore)
+    } else {
+      // Conversations from before the server copy; a cached list without messages has nothing to migrate (#509).
+      const local = loadConversationHistory().filter(c => Array.isArray(c.messages))
+      if (local.length > 0) {
+        Promise.allSettled(local.map(c =>
+          putConversation(String(c.id), { title: c.title, timestamp: c.timestamp, messages: c.messages })
+        ))
+      }
+    }
+  }, [persistHistoryMetMelding])
+
+  // Een mislukte lijst is geen lege lijst (#1622): de zijbalk zegt het, met een nieuwe poging; een lokale kopie blijft
+  // eronder staan. Na het einde van de sessie geen melding (#507).
+  const [gesprekkenFout, setGesprekkenFout] = useState(false)
+  const gesprekkenMislukt = useCallback(() => {
+    if (!sessionEndedSince(tokenAtMount)) setGesprekkenFout(true)
+  }, [tokenAtMount])
+  const opnieuwGesprekken = useCallback(() => {
+    fetchConversations({ limit: HISTORY_FETCH_LIMIT }).then(rows => {
+      if (sessionEndedSince(tokenAtMount)) return
+      setGesprekkenFout(false)
+      toonGesprekken(rows)
+    }).catch(gesprekkenMislukt)
+  }, [tokenAtMount, toonGesprekken, gesprekkenMislukt])
+
   // Load conversations from server on mount; migrate localStorage if server is empty.
   // Wat de server nog niet als verwijderd bevestigde (de wachtrij, #801), gaat nu opnieuw en staat tot dan niet in de
   // lijst. Lukt het weer niet, dan komt het gesprek terug op zijn plaats, met de melding en "Opnieuw proberen" van #778.
@@ -220,24 +253,10 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
     rijen.then(rows => {
       // Het antwoord kan na uitloggen binnenkomen; dan niets meer opslaan (#507).
       if (sessionEndedSince(tokenAtMount)) return
-      if (rows.length > 0) {
-        const { items, hasMore } = historyPage(rows)
-        const zichtbaar = zonderTeVerwijderen(items, nogWeg)
-        persistHistoryMetMelding(zichtbaar)
-        setConversationHistory(zichtbaar)
-        setHasMoreHistory(hasMore)
-      } else {
-        // Conversations from before the server copy; a cached list without messages has nothing to migrate (#509).
-        const local = loadConversationHistory().filter(c => Array.isArray(c.messages))
-        if (local.length > 0) {
-          Promise.allSettled(local.map(c =>
-            putConversation(String(c.id), { title: c.title, timestamp: c.timestamp, messages: c.messages })
-          ))
-        }
-      }
-    }).catch(() => {})
+      toonGesprekken(rows, nogWeg)
+    }).catch(() => { if (actief) gesprekkenMislukt() })
     return () => { actief = false }
-  }, [tokenAtMount, persistHistoryMetMelding])
+  }, [tokenAtMount, toonGesprekken, gesprekkenMislukt])
 
   // The unmount save runs after the last render, so it reads the open conversation from a ref.
   useEffect(() => {
@@ -883,6 +902,8 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
             onRename={handleRenameConversation}
             search={historySearch}
             activeId={conversationId}
+            laadFout={gesprekkenFout}
+            onOpnieuw={opnieuwGesprekken}
           />
         </aside>
 
@@ -1163,14 +1184,14 @@ function GesprekIcoon() {
 // gesprek waar de focus het laatst stond, anders het open gesprek (`activeId`), anders het eerste.
 const LIJSTTOETSEN_ID = 'gesprekkenlijst-toetsen'
 
-export function ConversationHistory({ history, hasMore = false, loadingMore = false, openingId = null, onLoadMore, onLoad, onDelete, onRename, search = null, activeId = null }) {
+export function ConversationHistory({ history, hasMore = false, loadingMore = false, openingId = null, onLoadMore, onLoad, onDelete, onRename, search = null, activeId = null, laadFout = false, onOpnieuw }) {
   const [editingId, setEditingId] = useState(null)
   const [editDraft, setEditDraft] = useState('')
   const [stopId, setStopId] = useState(null)
   const titleInputRef = useRef(null)
   const focusNa = useFocusNaRender()
 
-  if (history.length === 0) return null
+  if (history.length === 0 && !laadFout) return null
 
   const startEditing = (conv, e) => {
     e.stopPropagation()
@@ -1228,6 +1249,12 @@ export function ConversationHistory({ history, hasMore = false, loadingMore = fa
   return (
     <div style={{ marginTop: 24 }}>
       <h2 className="sidebar-section-title" style={{ marginBottom: 10 }}>Eerdere gesprekken</h2>
+      {laadFout && (
+        <div className="history-laadfout" role="alert">
+          De gesprekken laden nu niet.
+          <button type="button" className="wb-gallery-notice-actie" onClick={onOpnieuw}>Opnieuw proberen</button>
+        </div>
+      )}
       {search && (
         <input
           type="search"
