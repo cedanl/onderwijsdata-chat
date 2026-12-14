@@ -3,6 +3,11 @@ Discovery-diff: meldt CBS-tabellen onder onderwijsthema's die nog niet in de
 catalogus staan, geclassificeerd op productscope (mbo/hbo/wo). De uitkomst is een
 JSON-rapport voor review; er wordt niets automatisch aan de catalogus toegevoegd.
 
+Twee catalogi: StatLine (opendata.cbs.nl) met de themasweep, en CBS DataDerden
+(dataderden.cbs.nl) zonder themasweep: daar de tabellen met een onderwijstitel uit
+de catalogi in DATADERDEN_CATALOGI (AZW, Arbeidsmarkt Zorg en Welzijn). DataDerden
+heeft 848 tabellen (Jeugdmonitor, MVstat, InterReg, …); alleen AZW hoort bij de chat.
+
 Het rapport scheidt:
   - nieuw_voor_review:   mogelijk mbo/hbo/wo-relevant (inclusief onbekend)
   - uitgesloten:         buiten scope, arbeidsmarkt-only of al beoordeeld en afgewezen
@@ -25,6 +30,7 @@ import httpx
 
 sys.path.insert(0, str(Path(__file__).parent))
 from sector import classificeer_sector, is_toegelaten, ONBEKEND
+from onderwijsbronnen.cbs import dataderden
 
 ROOT = Path(__file__).parent.parent.parent
 CATALOG = "https://opendata.cbs.nl/ODataCatalog"
@@ -32,6 +38,12 @@ API = "https://opendata.cbs.nl/ODataApi/OData"
 CATALOGUS = ROOT / "data/02-prepared/cbs_datasets_ai.json"
 DEFAULT_OUTPUT = ROOT / "data/03-output/cbs_discovery.json"
 SCHEMA_VERSIE = 1
+# CBS DataDerden: dezelfde OData, een andere basis-URL (onderwijsbronnen.cbs.dataderden).
+DATADERDEN = dataderden.BASISSEN[dataderden.DATADERDEN]
+# De catalogi binnen DataDerden (veld Catalog) die de sweep leest, en het thema-ID waaronder hun tabellen in het
+# rapport staan (geen echt CBS-thema: DataDerden heeft geen themahiërarchie voor deze tabellen).
+DATADERDEN_CATALOGI = (dataderden.AZW_CATALOGUS,)
+DATADERDEN_THEMA = -2
 
 # Themasweep: onderwijsthema's worden uit de live themahiërarchie afgeleid (eigen titel
 # of die van een bovenliggend thema), niet uit een vaste ID-lijst. Zo vallen hernummerde
@@ -88,6 +100,11 @@ BEOORDEELDE_TABEL_IDS: dict[str, str] = {
            ("80460ned", "kenmerken van werk", "2005-2009"), ("80461ned", "loon", "2005-2009"))},
     "70790ned": "bijbanen van ingeschrevenen in het ho 1998/'99-2000/'01: een bijbaan naast de studie is "
                 "arbeidsmarkt, geen onderwijsdata; te oud en buiten de gewenste scope (#1474)",
+    # CBS DataDerden, catalogus AZW (#1675): de stopgezette reeks naar studierichting 2010/'11-2019/'20; elke tabel
+    # heeft een lopende opvolger naar opleiding in de catalogus (24026NED → 24102NED, …, 24040NED → 24116NED).
+    **{f"{oud}NED": f"AZW-tabel (DataDerden) naar studierichting, stopgezet; vervangen door de lopende catalogustabel "
+                    f"{oud + 76}NED naar opleiding (#1675)"
+       for oud in range(24026, 24041)},
 }
 
 
@@ -143,10 +160,26 @@ def fetch_sweep(thema_ids: list[int] | None = None) -> tuple[dict[str, int], dic
     return ids, namen, list(thema_ids)
 
 
-def fetch_details(dataset_id: str) -> dict:
-    """Titel, frequentie, periode, wijzigingsdatum en dimensietitels van één tabel."""
-    info = (_get(f"{API}/{dataset_id}/TableInfos") or [{}])[0]
-    props = _get(f"{API}/{dataset_id}/DataProperties")
+def fetch_dataderden(catalogi: tuple[str, ...] = DATADERDEN_CATALOGI) -> tuple[dict[str, int], dict[int, str]]:
+    """De tabellen uit CBS DataDerden → ({tabel-ID: DATADERDEN_THEMA}, {DATADERDEN_THEMA: naam}).
+
+    Geen themasweep: per catalogus in `catalogi` de tabellen waarvan de titel over onderwijs gaat (dezelfde regel als
+    de onderwijsthema's van StatLine). De classificatie beslist daarna over scope, zoals bij StatLine.
+    """
+    ids: dict[str, int] = {}
+    for catalogus in catalogi:
+        rows = _get(f"{DATADERDEN.catalogus}/Tables",
+                    **{"$filter": f"Catalog eq '{catalogus}'", "$select": "Identifier,Title,Catalog"})
+        for r in rows:
+            if _ONDERWIJS_THEMA.search(r.get("Title") or ""):
+                ids.setdefault(r["Identifier"], DATADERDEN_THEMA)
+    return ids, {DATADERDEN_THEMA: f"CBS DataDerden, catalogus {', '.join(catalogi)}"}
+
+
+def fetch_details(dataset_id: str, api: str = API) -> dict:
+    """Titel, frequentie, periode, wijzigingsdatum en dimensietitels van één tabel; `api` is StatLine of DataDerden."""
+    info = (_get(f"{api}/{dataset_id}/TableInfos") or [{}])[0]
+    props = _get(f"{api}/{dataset_id}/DataProperties")
     return {
         "titel": (info.get("Title") or "").strip(),
         "frequentie": (info.get("Frequency") or "").strip(),
@@ -230,7 +263,8 @@ def bouw_rapport(catalogus: list[dict], sweep: dict[str, int], themanamen: dict[
 
 
 def main():
-    p = argparse.ArgumentParser(description="Meld nieuwe CBS-tabellen onder onderwijsthema's ter review.")
+    p = argparse.ArgumentParser(
+        description="Meld nieuwe CBS-tabellen onder onderwijsthema's en in CBS DataDerden (AZW) ter review.")
     p.add_argument("--output", default=str(DEFAULT_OUTPUT))
     p.add_argument("--fail-on-new", action="store_true", help="exit 3 als er nieuwe tabellen voor review zijn")
     args = p.parse_args()
@@ -240,12 +274,18 @@ def main():
     print("Themasweep via Tables_Themes...")
     sweep, namen, themas = fetch_sweep()
     print(f"{len(themas)} onderwijsthema's uit de themahiërarchie")
+    print(f"CBS DataDerden, catalogus {', '.join(DATADERDEN_CATALOGI)}...")
+    derden, derden_namen = fetch_dataderden()
+    print(f"{len(derden)} DataDerden-tabellen met een onderwijstitel")
+    namen.update(derden_namen)
+    for tid, thema in derden.items():
+        sweep.setdefault(tid, thema)
     nieuw_ids = [i for i in sweep if i.upper() not in bekend]
     print(f"{len(sweep)} tabellen in sweep, {len(nieuw_ids)} niet in catalogus; details ophalen...")
     details = {}
     for n, tid in enumerate(nieuw_ids, 1):
         try:
-            details[tid] = fetch_details(tid)
+            details[tid] = fetch_details(tid, DATADERDEN.api if tid in derden else API)
         except Exception as e:
             print(f"  [{n}/{len(nieuw_ids)}] {tid} FOUT: {type(e).__name__}")
     rapport = bouw_rapport(catalogus, sweep, namen, details, themas)

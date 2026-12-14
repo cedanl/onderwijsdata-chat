@@ -52897,5 +52897,1550 @@
     "_perioden_formaat": [
       "SJ"
     ]
+  },
+  {
+    "leverancier": "CBS",
+    "bron": "Mbo; instroom, leerweg, opleiding, regio",
+    "periode": "2010/'11-2025/'26",
+    "onderwijstype": [
+      "MBO"
+    ],
+    "doel": "Mbo; instroom, leerweg, opleiding, regio (CBS DataDerden, AZW): het aantal instromers, voor mbo-opleidingen in zorg en welzijn, per leerweg, opleiding, woonregio (landsdeel, provincie, AZW-regio), 2010/'11-2025/'26. Alleen zorg en welzijn; de AZW-regio's (RegioPlus) zijn geen arbeidsmarktregio's van UWV.",
+    "frequentie": "Perjaar",
+    "categorie": "Zorg en welzijn",
+    "sectie": "Studentgegevens & Onderwijs",
+    "documentatie": {
+      "tekst": "CBS DataDerden (AZW) 24102NED",
+      "url": "https://dataderden.cbs.nl/ODataApi/OData/24102NED"
+    },
+    "repositories": [],
+    "publieke_producten": [],
+    "_cbs_id": "24102NED",
+    "_thema": "Arbeidsmarkt zorg en welzijn (AZW)",
+    "_archief": false,
+    "_laatste_update": "2026-05-28",
+    "_dimensies": [
+      "Leerweg",
+      "Opleiding",
+      "Regio's",
+      "Perioden"
+    ],
+    "_meetwaarden": [
+      "InstromersMbo_1"
+    ],
+    "_meetwaarden_details": {
+      "InstromersMbo_1": {
+        "title": "Instromers mbo",
+        "unit": "aantal",
+        "description": "Totaal instromers in mbo",
+        "datatype": "Long",
+        "decimals": 0
+      }
+    },
+    "_perioden_formaat": [
+      "SJ"
+    ],
+    "_geo_niveau": [
+      "landelijk",
+      "provincie",
+      "landsdeel",
+      "azw-regio"
+    ],
+    "sector": "zorg en welzijn",
+    "licentie": "CC BY 4.0",
+    "_licentie_bron": {
+      "url": "https://www.cbs.nl/nl-nl/over-ons/website/copyright",
+      "gecontroleerd_op": "2026-12-14"
+    },
+    "_catalogus": "dataderden",
+    "_onderdrukking": "Een cel met '.' is onbekend, onvoldoende betrouwbaar of geheim (verklaring van symbolen van CBS). Een lege cel kan op logische gronden niet voorkomen."
+  },
+  {
+    "leverancier": "CBS",
+    "bron": "Mbo; deelnemers, leerweg, opleiding, regio",
+    "periode": "2010/'11-2025/'26",
+    "onderwijstype": [
+      "MBO"
+    ],
+    "doel": "Mbo; deelnemers, leerweg, opleiding, regio (CBS DataDerden, AZW): het aantal deelnemers (ingeschreven studenten), voor mbo-opleidingen in zorg en welzijn, per leerweg, opleiding, woonregio (landsdeel, provincie, AZW-regio), 2010/'11-2025/'26. Alleen zorg en welzijn; de AZW-regio's (RegioPlus) zijn geen arbeidsmarktregio's van UWV.",
+    "frequentie": "Perjaar",
+    "categorie": "Zorg en welzijn",
+    "sectie": "Studentgegevens & Onderwijs",
+    "documentatie": {
+      "tekst": "CBS DataDerden (AZW) 24103NED",
+      "url": "https://dataderden.cbs.nl/ODataApi/OData/24103NED"
+    },
+    "repositories": [],
+    "publieke_producten": [],
+    "_cbs_id": "24103NED",
+    "_thema": "Arbeidsmarkt zorg en welzijn (AZW)",
+    "_archief": false,
+    "_laatste_update": "2026-05-28",
+    "_dimensies": [
+      "Leerweg",
+      "Opleiding",
+      "Regio's",
+      "Perioden"
+    ],
+    "_meetwaarden": [
+      "DeelnemersMbo_1"
+    ],
+    "_meetwaarden_details": {
+      "DeelnemersMbo_1": {
+        "title": "Deelnemers mbo",
+        "unit": "aantal",
+        "description": "Totaal deelnemers in mbo",
+        "datatype": "Long",
+        "decimals": 0
+      }
+    },
+    "_perioden_formaat": [
+      "SJ"
+    ],
+    "_geo_niveau": [
+      "landelijk",
+      "provincie",
+      "landsdeel",
+      "azw-regio"
+    ],
+    "sector": "zorg en welzijn",
+    "licentie": "CC BY 4.0",
+    "_licentie_bron": {
+      "url": "https://www.cbs.nl/nl-nl/over-ons/website/copyright",
+      "gecontroleerd_op": "2026-12-14"
+    },
+    "_catalogus": "dataderden",
+    "_onderdrukking": "Een cel met '.' is onbekend, onvoldoende betrouwbaar of geheim (verklaring van symbolen van CBS). Een lege cel kan op logische gronden niet voorkomen."
+  },
+  {
+    "leverancier": "CBS",
+    "bron": "Mbo; gediplomeerden, leerweg, opleiding, regio",
+    "periode": "2010/'11-2024/'25",
+    "onderwijstype": [
+      "MBO"
+    ],
+    "doel": "Mbo; gediplomeerden, leerweg, opleiding, regio (CBS DataDerden, AZW): het aantal gediplomeerden, voor mbo-opleidingen in zorg en welzijn, per leerweg, opleiding, woonregio (landsdeel, provincie, AZW-regio), 2010/'11-2024/'25. Alleen zorg en welzijn; de AZW-regio's (RegioPlus) zijn geen arbeidsmarktregio's van UWV.",
+    "frequentie": "Perjaar",
+    "categorie": "Zorg en welzijn",
+    "sectie": "Studentgegevens & Onderwijs",
+    "documentatie": {
+      "tekst": "CBS DataDerden (AZW) 24104NED",
+      "url": "https://dataderden.cbs.nl/ODataApi/OData/24104NED"
+    },
+    "repositories": [],
+    "publieke_producten": [],
+    "_cbs_id": "24104NED",
+    "_thema": "Arbeidsmarkt zorg en welzijn (AZW)",
+    "_archief": false,
+    "_laatste_update": "2026-05-28",
+    "_dimensies": [
+      "Leerweg",
+      "Opleiding",
+      "Regio's",
+      "Perioden"
+    ],
+    "_meetwaarden": [
+      "GediplomeerdenMbo_1"
+    ],
+    "_meetwaarden_details": {
+      "GediplomeerdenMbo_1": {
+        "title": "Gediplomeerden mbo",
+        "unit": "aantal",
+        "description": "Totaal gediplomeerden in mbo",
+        "datatype": "Long",
+        "decimals": 0
+      }
+    },
+    "_perioden_formaat": [
+      "SJ"
+    ],
+    "_geo_niveau": [
+      "landelijk",
+      "provincie",
+      "landsdeel",
+      "azw-regio"
+    ],
+    "sector": "zorg en welzijn",
+    "licentie": "CC BY 4.0",
+    "_licentie_bron": {
+      "url": "https://www.cbs.nl/nl-nl/over-ons/website/copyright",
+      "gecontroleerd_op": "2026-12-14"
+    },
+    "_catalogus": "dataderden",
+    "_onderdrukking": "Een cel met '.' is onbekend, onvoldoende betrouwbaar of geheim (verklaring van symbolen van CBS). Een lege cel kan op logische gronden niet voorkomen."
+  },
+  {
+    "leverancier": "CBS",
+    "bron": "Mbo; studierendement, leerweg, opleiding, regio",
+    "periode": "2010/'11-2024/'25",
+    "onderwijstype": [
+      "MBO"
+    ],
+    "doel": "Mbo; studierendement, leerweg, opleiding, regio (CBS DataDerden, AZW): het aandeel instromers dat binnen een vaste termijn een diploma haalt in dezelfde opleiding, voor mbo-opleidingen in zorg en welzijn, per leerweg, opleiding, woonregio (landsdeel, provincie, AZW-regio), 2010/'11-2024/'25. Alleen zorg en welzijn; de AZW-regio's (RegioPlus) zijn geen arbeidsmarktregio's van UWV.",
+    "frequentie": "Perjaar",
+    "categorie": "Zorg en welzijn",
+    "sectie": "Studentgegevens & Onderwijs",
+    "documentatie": {
+      "tekst": "CBS DataDerden (AZW) 24105NED",
+      "url": "https://dataderden.cbs.nl/ODataApi/OData/24105NED"
+    },
+    "repositories": [],
+    "publieke_producten": [],
+    "_cbs_id": "24105NED",
+    "_thema": "Arbeidsmarkt zorg en welzijn (AZW)",
+    "_archief": false,
+    "_laatste_update": "2026-08-18",
+    "_dimensies": [
+      "Leerweg",
+      "Opleiding",
+      "Regio's",
+      "Perioden"
+    ],
+    "_meetwaarden": [
+      "StudierendementMbo_1"
+    ],
+    "_meetwaarden_details": {
+      "StudierendementMbo_1": {
+        "title": "Studierendement mbo",
+        "unit": "%",
+        "description": "Totaal studierendement in mbo",
+        "datatype": "Long",
+        "decimals": 0
+      }
+    },
+    "_perioden_formaat": [
+      "SJ"
+    ],
+    "_geo_niveau": [
+      "landelijk",
+      "provincie",
+      "landsdeel",
+      "azw-regio"
+    ],
+    "sector": "zorg en welzijn",
+    "licentie": "CC BY 4.0",
+    "_licentie_bron": {
+      "url": "https://www.cbs.nl/nl-nl/over-ons/website/copyright",
+      "gecontroleerd_op": "2026-12-14"
+    },
+    "_catalogus": "dataderden",
+    "_onderdrukking": "Een cel met '.' is onbekend, onvoldoende betrouwbaar of geheim: CBS onderdrukt een percentage als de noemer kleiner is dan 20. Een lege cel kan op logische gronden niet voorkomen."
+  },
+  {
+    "leverancier": "CBS",
+    "bron": "Mbo; sectorrendement, leerweg, opleiding, regio",
+    "periode": "2010/'11-2024/'25",
+    "onderwijstype": [
+      "MBO"
+    ],
+    "doel": "Mbo; sectorrendement, leerweg, opleiding, regio (CBS DataDerden, AZW): het aandeel gediplomeerden dat na het diploma werkt in zorg en welzijn, voor mbo-opleidingen in zorg en welzijn, per leerweg, opleiding, woonregio (landsdeel, provincie, AZW-regio), 2010/'11-2024/'25. Alleen zorg en welzijn; de AZW-regio's (RegioPlus) zijn geen arbeidsmarktregio's van UWV.",
+    "frequentie": "Perjaar",
+    "categorie": "Zorg en welzijn",
+    "sectie": "Studentgegevens & Onderwijs",
+    "documentatie": {
+      "tekst": "CBS DataDerden (AZW) 24106NED",
+      "url": "https://dataderden.cbs.nl/ODataApi/OData/24106NED"
+    },
+    "repositories": [],
+    "publieke_producten": [],
+    "_cbs_id": "24106NED",
+    "_thema": "Arbeidsmarkt zorg en welzijn (AZW)",
+    "_archief": false,
+    "_laatste_update": "2026-05-28",
+    "_dimensies": [
+      "Leerweg",
+      "Opleiding",
+      "Regio's",
+      "Perioden"
+    ],
+    "_meetwaarden": [
+      "SectorrendementMbo_1"
+    ],
+    "_meetwaarden_details": {
+      "SectorrendementMbo_1": {
+        "title": "Sectorrendement mbo",
+        "unit": "%",
+        "description": "Totaal sectorrendement in mbo",
+        "datatype": "Long",
+        "decimals": 0
+      }
+    },
+    "_perioden_formaat": [
+      "SJ"
+    ],
+    "_geo_niveau": [
+      "landelijk",
+      "provincie",
+      "landsdeel",
+      "azw-regio"
+    ],
+    "sector": "zorg en welzijn",
+    "licentie": "CC BY 4.0",
+    "_licentie_bron": {
+      "url": "https://www.cbs.nl/nl-nl/over-ons/website/copyright",
+      "gecontroleerd_op": "2026-12-14"
+    },
+    "_catalogus": "dataderden",
+    "_onderdrukking": "Een cel met '.' is onbekend, onvoldoende betrouwbaar of geheim (verklaring van symbolen van CBS). Een lege cel kan op logische gronden niet voorkomen."
+  },
+  {
+    "leverancier": "CBS",
+    "bron": "Hbo; instroom, opleidingsvorm, opleiding, regio",
+    "periode": "2010/'11-2025/'26",
+    "onderwijstype": [
+      "HBO"
+    ],
+    "doel": "Hbo; instroom, opleidingsvorm, opleiding, regio (CBS DataDerden, AZW): het aantal instromers, voor hbo-opleidingen in zorg en welzijn, per opleidingsvorm, opleiding, woonregio (landsdeel, provincie, AZW-regio), 2010/'11-2025/'26. Alleen zorg en welzijn; de AZW-regio's (RegioPlus) zijn geen arbeidsmarktregio's van UWV.",
+    "frequentie": "Perjaar",
+    "categorie": "Zorg en welzijn",
+    "sectie": "Studentgegevens & Onderwijs",
+    "documentatie": {
+      "tekst": "CBS DataDerden (AZW) 24107NED",
+      "url": "https://dataderden.cbs.nl/ODataApi/OData/24107NED"
+    },
+    "repositories": [],
+    "publieke_producten": [],
+    "_cbs_id": "24107NED",
+    "_thema": "Arbeidsmarkt zorg en welzijn (AZW)",
+    "_archief": false,
+    "_laatste_update": "2026-05-28",
+    "_dimensies": [
+      "Opleidingsvorm",
+      "Opleiding",
+      "Regio's",
+      "Perioden"
+    ],
+    "_meetwaarden": [
+      "InstromersHbo_1"
+    ],
+    "_meetwaarden_details": {
+      "InstromersHbo_1": {
+        "title": "Instromers hbo",
+        "unit": "aantal",
+        "description": "Totaal instromers in hbo",
+        "datatype": "Long",
+        "decimals": 0
+      }
+    },
+    "_perioden_formaat": [
+      "SJ"
+    ],
+    "_geo_niveau": [
+      "landelijk",
+      "provincie",
+      "landsdeel",
+      "azw-regio"
+    ],
+    "sector": "zorg en welzijn",
+    "licentie": "CC BY 4.0",
+    "_licentie_bron": {
+      "url": "https://www.cbs.nl/nl-nl/over-ons/website/copyright",
+      "gecontroleerd_op": "2026-12-14"
+    },
+    "_catalogus": "dataderden",
+    "_onderdrukking": "Een cel met '.' is onbekend, onvoldoende betrouwbaar of geheim (verklaring van symbolen van CBS). Een lege cel kan op logische gronden niet voorkomen."
+  },
+  {
+    "leverancier": "CBS",
+    "bron": "Hbo; deelnemers, opleidingsvorm, opleiding, regio",
+    "periode": "2010/'11-2025/'26",
+    "onderwijstype": [
+      "HBO"
+    ],
+    "doel": "Hbo; deelnemers, opleidingsvorm, opleiding, regio (CBS DataDerden, AZW): het aantal deelnemers (ingeschreven studenten), voor hbo-opleidingen in zorg en welzijn, per opleidingsvorm, opleiding, woonregio (landsdeel, provincie, AZW-regio), 2010/'11-2025/'26. Alleen zorg en welzijn; de AZW-regio's (RegioPlus) zijn geen arbeidsmarktregio's van UWV.",
+    "frequentie": "Perjaar",
+    "categorie": "Zorg en welzijn",
+    "sectie": "Studentgegevens & Onderwijs",
+    "documentatie": {
+      "tekst": "CBS DataDerden (AZW) 24108NED",
+      "url": "https://dataderden.cbs.nl/ODataApi/OData/24108NED"
+    },
+    "repositories": [],
+    "publieke_producten": [],
+    "_cbs_id": "24108NED",
+    "_thema": "Arbeidsmarkt zorg en welzijn (AZW)",
+    "_archief": false,
+    "_laatste_update": "2026-05-28",
+    "_dimensies": [
+      "Opleidingsvorm",
+      "Opleiding",
+      "Regio's",
+      "Perioden"
+    ],
+    "_meetwaarden": [
+      "DeelnemersHbo_1"
+    ],
+    "_meetwaarden_details": {
+      "DeelnemersHbo_1": {
+        "title": "Deelnemers hbo",
+        "unit": "aantal",
+        "description": "Totaal deelnemers in hbo",
+        "datatype": "Long",
+        "decimals": 0
+      }
+    },
+    "_perioden_formaat": [
+      "SJ"
+    ],
+    "_geo_niveau": [
+      "landelijk",
+      "provincie",
+      "landsdeel",
+      "azw-regio"
+    ],
+    "sector": "zorg en welzijn",
+    "licentie": "CC BY 4.0",
+    "_licentie_bron": {
+      "url": "https://www.cbs.nl/nl-nl/over-ons/website/copyright",
+      "gecontroleerd_op": "2026-12-14"
+    },
+    "_catalogus": "dataderden",
+    "_onderdrukking": "Een cel met '.' is onbekend, onvoldoende betrouwbaar of geheim (verklaring van symbolen van CBS). Een lege cel kan op logische gronden niet voorkomen."
+  },
+  {
+    "leverancier": "CBS",
+    "bron": "Hbo; gediplomeerden, opleidingsvorm, opleiding, regio",
+    "periode": "2010/'11-2024/'25",
+    "onderwijstype": [
+      "HBO"
+    ],
+    "doel": "Hbo; gediplomeerden, opleidingsvorm, opleiding, regio (CBS DataDerden, AZW): het aantal gediplomeerden, voor hbo-opleidingen in zorg en welzijn, per opleidingsvorm, opleiding, woonregio (landsdeel, provincie, AZW-regio), 2010/'11-2024/'25. Alleen zorg en welzijn; de AZW-regio's (RegioPlus) zijn geen arbeidsmarktregio's van UWV.",
+    "frequentie": "Perjaar",
+    "categorie": "Zorg en welzijn",
+    "sectie": "Studentgegevens & Onderwijs",
+    "documentatie": {
+      "tekst": "CBS DataDerden (AZW) 24109NED",
+      "url": "https://dataderden.cbs.nl/ODataApi/OData/24109NED"
+    },
+    "repositories": [],
+    "publieke_producten": [],
+    "_cbs_id": "24109NED",
+    "_thema": "Arbeidsmarkt zorg en welzijn (AZW)",
+    "_archief": false,
+    "_laatste_update": "2026-05-28",
+    "_dimensies": [
+      "Opleidingsvorm",
+      "Opleiding",
+      "Regio's",
+      "Perioden"
+    ],
+    "_meetwaarden": [
+      "GediplomeerdenHbo_1"
+    ],
+    "_meetwaarden_details": {
+      "GediplomeerdenHbo_1": {
+        "title": "Gediplomeerden hbo",
+        "unit": "aantal",
+        "description": "Totaal gediplomeerden in hbo",
+        "datatype": "Long",
+        "decimals": 0
+      }
+    },
+    "_perioden_formaat": [
+      "SJ"
+    ],
+    "_geo_niveau": [
+      "landelijk",
+      "provincie",
+      "landsdeel",
+      "azw-regio"
+    ],
+    "sector": "zorg en welzijn",
+    "licentie": "CC BY 4.0",
+    "_licentie_bron": {
+      "url": "https://www.cbs.nl/nl-nl/over-ons/website/copyright",
+      "gecontroleerd_op": "2026-12-14"
+    },
+    "_catalogus": "dataderden",
+    "_onderdrukking": "Een cel met '.' is onbekend, onvoldoende betrouwbaar of geheim (verklaring van symbolen van CBS). Een lege cel kan op logische gronden niet voorkomen."
+  },
+  {
+    "leverancier": "CBS",
+    "bron": "Hbo; studierendement, opleidingsvorm, opleiding",
+    "periode": "2010/'11-2024/'25",
+    "onderwijstype": [
+      "HBO"
+    ],
+    "doel": "Hbo; studierendement, opleidingsvorm, opleiding (CBS DataDerden, AZW): het aandeel instromers dat binnen een vaste termijn een diploma haalt in dezelfde opleiding, voor hbo-opleidingen in zorg en welzijn, per opleidingsvorm, opleiding, 2010/'11-2024/'25. Alleen zorg en welzijn.",
+    "frequentie": "Perjaar",
+    "categorie": "Zorg en welzijn",
+    "sectie": "Studentgegevens & Onderwijs",
+    "documentatie": {
+      "tekst": "CBS DataDerden (AZW) 24110NED",
+      "url": "https://dataderden.cbs.nl/ODataApi/OData/24110NED"
+    },
+    "repositories": [],
+    "publieke_producten": [],
+    "_cbs_id": "24110NED",
+    "_thema": "Arbeidsmarkt zorg en welzijn (AZW)",
+    "_archief": false,
+    "_laatste_update": "2026-05-28",
+    "_dimensies": [
+      "Opleidingsvorm",
+      "Opleiding",
+      "Perioden"
+    ],
+    "_meetwaarden": [
+      "StudierendementHbo_1"
+    ],
+    "_meetwaarden_details": {
+      "StudierendementHbo_1": {
+        "title": "Studierendement hbo",
+        "unit": "%",
+        "description": "Totaal studierendement in hbo",
+        "datatype": "Long",
+        "decimals": 0
+      }
+    },
+    "_perioden_formaat": [
+      "SJ"
+    ],
+    "_geo_niveau": [],
+    "sector": "zorg en welzijn",
+    "licentie": "CC BY 4.0",
+    "_licentie_bron": {
+      "url": "https://www.cbs.nl/nl-nl/over-ons/website/copyright",
+      "gecontroleerd_op": "2026-12-14"
+    },
+    "_catalogus": "dataderden",
+    "_onderdrukking": "Een cel met '.' is onbekend, onvoldoende betrouwbaar of geheim: CBS onderdrukt een percentage als de noemer kleiner is dan 20. Een lege cel kan op logische gronden niet voorkomen."
+  },
+  {
+    "leverancier": "CBS",
+    "bron": "Hbo; sectorrendement, opleidingsvorm, opleiding, regio",
+    "periode": "2010/'11-2024/'25",
+    "onderwijstype": [
+      "HBO"
+    ],
+    "doel": "Hbo; sectorrendement, opleidingsvorm, opleiding, regio (CBS DataDerden, AZW): het aandeel gediplomeerden dat na het diploma werkt in zorg en welzijn, voor hbo-opleidingen in zorg en welzijn, per opleidingsvorm, opleiding, woonregio (landsdeel, provincie, AZW-regio), 2010/'11-2024/'25. Alleen zorg en welzijn; de AZW-regio's (RegioPlus) zijn geen arbeidsmarktregio's van UWV.",
+    "frequentie": "Perjaar",
+    "categorie": "Zorg en welzijn",
+    "sectie": "Studentgegevens & Onderwijs",
+    "documentatie": {
+      "tekst": "CBS DataDerden (AZW) 24111NED",
+      "url": "https://dataderden.cbs.nl/ODataApi/OData/24111NED"
+    },
+    "repositories": [],
+    "publieke_producten": [],
+    "_cbs_id": "24111NED",
+    "_thema": "Arbeidsmarkt zorg en welzijn (AZW)",
+    "_archief": false,
+    "_laatste_update": "2026-05-28",
+    "_dimensies": [
+      "Opleidingsvorm",
+      "Opleiding",
+      "Regio's",
+      "Perioden"
+    ],
+    "_meetwaarden": [
+      "SectorrendementHbo_1"
+    ],
+    "_meetwaarden_details": {
+      "SectorrendementHbo_1": {
+        "title": "Sectorrendement hbo",
+        "unit": "%",
+        "description": "Totaal sectorrendement in hbo",
+        "datatype": "Long",
+        "decimals": 0
+      }
+    },
+    "_perioden_formaat": [
+      "SJ"
+    ],
+    "_geo_niveau": [
+      "landelijk",
+      "provincie",
+      "landsdeel",
+      "azw-regio"
+    ],
+    "sector": "zorg en welzijn",
+    "licentie": "CC BY 4.0",
+    "_licentie_bron": {
+      "url": "https://www.cbs.nl/nl-nl/over-ons/website/copyright",
+      "gecontroleerd_op": "2026-12-14"
+    },
+    "_catalogus": "dataderden",
+    "_onderdrukking": "Een cel met '.' is onbekend, onvoldoende betrouwbaar of geheim (verklaring van symbolen van CBS). Een lege cel kan op logische gronden niet voorkomen."
+  },
+  {
+    "leverancier": "CBS",
+    "bron": "Wo; instroom, opleidingsvorm, opleiding, regio",
+    "periode": "2010/'11-2025/'26",
+    "onderwijstype": [
+      "WO"
+    ],
+    "doel": "Wo; instroom, opleidingsvorm, opleiding, regio (CBS DataDerden, AZW): het aantal instromers, voor wo-opleidingen in zorg en welzijn, per opleidingsvorm, opleiding, woonregio (landsdeel, provincie, AZW-regio), 2010/'11-2025/'26. Alleen zorg en welzijn; de AZW-regio's (RegioPlus) zijn geen arbeidsmarktregio's van UWV.",
+    "frequentie": "Perjaar",
+    "categorie": "Zorg en welzijn",
+    "sectie": "Studentgegevens & Onderwijs",
+    "documentatie": {
+      "tekst": "CBS DataDerden (AZW) 24112NED",
+      "url": "https://dataderden.cbs.nl/ODataApi/OData/24112NED"
+    },
+    "repositories": [],
+    "publieke_producten": [],
+    "_cbs_id": "24112NED",
+    "_thema": "Arbeidsmarkt zorg en welzijn (AZW)",
+    "_archief": false,
+    "_laatste_update": "2026-05-28",
+    "_dimensies": [
+      "Opleidingsvorm",
+      "Opleiding",
+      "Regio's",
+      "Perioden"
+    ],
+    "_meetwaarden": [
+      "InstromersWo_1"
+    ],
+    "_meetwaarden_details": {
+      "InstromersWo_1": {
+        "title": "Instromers wo",
+        "unit": "aantal",
+        "description": "Totaal instromers in wo",
+        "datatype": "Long",
+        "decimals": 0
+      }
+    },
+    "_perioden_formaat": [
+      "SJ"
+    ],
+    "_geo_niveau": [
+      "landelijk",
+      "provincie",
+      "landsdeel",
+      "azw-regio"
+    ],
+    "sector": "zorg en welzijn",
+    "licentie": "CC BY 4.0",
+    "_licentie_bron": {
+      "url": "https://www.cbs.nl/nl-nl/over-ons/website/copyright",
+      "gecontroleerd_op": "2026-12-14"
+    },
+    "_catalogus": "dataderden",
+    "_onderdrukking": "Een cel met '.' is onbekend, onvoldoende betrouwbaar of geheim (verklaring van symbolen van CBS). Een lege cel kan op logische gronden niet voorkomen."
+  },
+  {
+    "leverancier": "CBS",
+    "bron": "Wo; deelnemers, opleidingsvorm, opleiding, regio",
+    "periode": "2010/'11-2025/'26",
+    "onderwijstype": [
+      "WO"
+    ],
+    "doel": "Wo; deelnemers, opleidingsvorm, opleiding, regio (CBS DataDerden, AZW): het aantal deelnemers (ingeschreven studenten), voor wo-opleidingen in zorg en welzijn, per opleidingsvorm, opleiding, woonregio (landsdeel, provincie, AZW-regio), 2010/'11-2025/'26. Alleen zorg en welzijn; de AZW-regio's (RegioPlus) zijn geen arbeidsmarktregio's van UWV.",
+    "frequentie": "Perjaar",
+    "categorie": "Zorg en welzijn",
+    "sectie": "Studentgegevens & Onderwijs",
+    "documentatie": {
+      "tekst": "CBS DataDerden (AZW) 24113NED",
+      "url": "https://dataderden.cbs.nl/ODataApi/OData/24113NED"
+    },
+    "repositories": [],
+    "publieke_producten": [],
+    "_cbs_id": "24113NED",
+    "_thema": "Arbeidsmarkt zorg en welzijn (AZW)",
+    "_archief": false,
+    "_laatste_update": "2026-05-28",
+    "_dimensies": [
+      "Opleidingsvorm",
+      "Opleiding",
+      "Regio's",
+      "Perioden"
+    ],
+    "_meetwaarden": [
+      "DeelnemersWo_1"
+    ],
+    "_meetwaarden_details": {
+      "DeelnemersWo_1": {
+        "title": "Deelnemers wo",
+        "unit": "aantal",
+        "description": "Totaal deelnemers in wo",
+        "datatype": "Long",
+        "decimals": 0
+      }
+    },
+    "_perioden_formaat": [
+      "SJ"
+    ],
+    "_geo_niveau": [
+      "landelijk",
+      "provincie",
+      "landsdeel",
+      "azw-regio"
+    ],
+    "sector": "zorg en welzijn",
+    "licentie": "CC BY 4.0",
+    "_licentie_bron": {
+      "url": "https://www.cbs.nl/nl-nl/over-ons/website/copyright",
+      "gecontroleerd_op": "2026-12-14"
+    },
+    "_catalogus": "dataderden",
+    "_onderdrukking": "Een cel met '.' is onbekend, onvoldoende betrouwbaar of geheim (verklaring van symbolen van CBS). Een lege cel kan op logische gronden niet voorkomen."
+  },
+  {
+    "leverancier": "CBS",
+    "bron": "Wo; gediplomeerden, opleidingsvorm, opleiding, regio",
+    "periode": "2010/'11-2024/'25",
+    "onderwijstype": [
+      "WO"
+    ],
+    "doel": "Wo; gediplomeerden, opleidingsvorm, opleiding, regio (CBS DataDerden, AZW): het aantal gediplomeerden, voor wo-opleidingen in zorg en welzijn, per opleidingsvorm, opleiding, woonregio (landsdeel, provincie, AZW-regio), 2010/'11-2024/'25. Alleen zorg en welzijn; de AZW-regio's (RegioPlus) zijn geen arbeidsmarktregio's van UWV.",
+    "frequentie": "Perjaar",
+    "categorie": "Zorg en welzijn",
+    "sectie": "Studentgegevens & Onderwijs",
+    "documentatie": {
+      "tekst": "CBS DataDerden (AZW) 24114NED",
+      "url": "https://dataderden.cbs.nl/ODataApi/OData/24114NED"
+    },
+    "repositories": [],
+    "publieke_producten": [],
+    "_cbs_id": "24114NED",
+    "_thema": "Arbeidsmarkt zorg en welzijn (AZW)",
+    "_archief": false,
+    "_laatste_update": "2026-05-28",
+    "_dimensies": [
+      "Opleidingsvorm",
+      "Opleiding",
+      "Regio's",
+      "Perioden"
+    ],
+    "_meetwaarden": [
+      "GediplomeerdenWo_1"
+    ],
+    "_meetwaarden_details": {
+      "GediplomeerdenWo_1": {
+        "title": "Gediplomeerden wo",
+        "unit": "aantal",
+        "description": "Totaal gediplomeerden in wo",
+        "datatype": "Long",
+        "decimals": 0
+      }
+    },
+    "_perioden_formaat": [
+      "SJ"
+    ],
+    "_geo_niveau": [
+      "landelijk",
+      "provincie",
+      "landsdeel",
+      "azw-regio"
+    ],
+    "sector": "zorg en welzijn",
+    "licentie": "CC BY 4.0",
+    "_licentie_bron": {
+      "url": "https://www.cbs.nl/nl-nl/over-ons/website/copyright",
+      "gecontroleerd_op": "2026-12-14"
+    },
+    "_catalogus": "dataderden",
+    "_onderdrukking": "Een cel met '.' is onbekend, onvoldoende betrouwbaar of geheim (verklaring van symbolen van CBS). Een lege cel kan op logische gronden niet voorkomen."
+  },
+  {
+    "leverancier": "CBS",
+    "bron": "Wo; studierendement, opleidingsvorm, opleiding",
+    "periode": "2010/'11-2024/'25",
+    "onderwijstype": [
+      "WO"
+    ],
+    "doel": "Wo; studierendement, opleidingsvorm, opleiding (CBS DataDerden, AZW): het aandeel instromers dat binnen een vaste termijn een diploma haalt in dezelfde opleiding, voor wo-opleidingen in zorg en welzijn, per opleidingsvorm, opleiding, 2010/'11-2024/'25. Alleen zorg en welzijn.",
+    "frequentie": "Perjaar",
+    "categorie": "Zorg en welzijn",
+    "sectie": "Studentgegevens & Onderwijs",
+    "documentatie": {
+      "tekst": "CBS DataDerden (AZW) 24115NED",
+      "url": "https://dataderden.cbs.nl/ODataApi/OData/24115NED"
+    },
+    "repositories": [],
+    "publieke_producten": [],
+    "_cbs_id": "24115NED",
+    "_thema": "Arbeidsmarkt zorg en welzijn (AZW)",
+    "_archief": false,
+    "_laatste_update": "2026-05-28",
+    "_dimensies": [
+      "Opleidingsvorm",
+      "Opleiding",
+      "Perioden"
+    ],
+    "_meetwaarden": [
+      "StudierendementWo_1"
+    ],
+    "_meetwaarden_details": {
+      "StudierendementWo_1": {
+        "title": "Studierendement wo",
+        "unit": "%",
+        "description": "Totaal studierendement in wo",
+        "datatype": "Long",
+        "decimals": 0
+      }
+    },
+    "_perioden_formaat": [
+      "SJ"
+    ],
+    "_geo_niveau": [],
+    "sector": "zorg en welzijn",
+    "licentie": "CC BY 4.0",
+    "_licentie_bron": {
+      "url": "https://www.cbs.nl/nl-nl/over-ons/website/copyright",
+      "gecontroleerd_op": "2026-12-14"
+    },
+    "_catalogus": "dataderden",
+    "_onderdrukking": "Een cel met '.' is onbekend, onvoldoende betrouwbaar of geheim: CBS onderdrukt een percentage als de noemer kleiner is dan 20. Een lege cel kan op logische gronden niet voorkomen."
+  },
+  {
+    "leverancier": "CBS",
+    "bron": "Wo; sectorrendement, opleidingsvorm, opleiding, regio",
+    "periode": "2010/'11-2024/'25",
+    "onderwijstype": [
+      "WO"
+    ],
+    "doel": "Wo; sectorrendement, opleidingsvorm, opleiding, regio (CBS DataDerden, AZW): het aandeel gediplomeerden dat na het diploma werkt in zorg en welzijn, voor wo-opleidingen in zorg en welzijn, per opleidingsvorm, opleiding, woonregio (landsdeel, provincie, AZW-regio), 2010/'11-2024/'25. Alleen zorg en welzijn; de AZW-regio's (RegioPlus) zijn geen arbeidsmarktregio's van UWV.",
+    "frequentie": "Perjaar",
+    "categorie": "Zorg en welzijn",
+    "sectie": "Studentgegevens & Onderwijs",
+    "documentatie": {
+      "tekst": "CBS DataDerden (AZW) 24116NED",
+      "url": "https://dataderden.cbs.nl/ODataApi/OData/24116NED"
+    },
+    "repositories": [],
+    "publieke_producten": [],
+    "_cbs_id": "24116NED",
+    "_thema": "Arbeidsmarkt zorg en welzijn (AZW)",
+    "_archief": false,
+    "_laatste_update": "2026-05-28",
+    "_dimensies": [
+      "Opleidingsvorm",
+      "Opleiding",
+      "Regio's",
+      "Perioden"
+    ],
+    "_meetwaarden": [
+      "SectorrendementWo_1"
+    ],
+    "_meetwaarden_details": {
+      "SectorrendementWo_1": {
+        "title": "Sectorrendement wo",
+        "unit": "%",
+        "description": "Totaal sectorrendement in wo",
+        "datatype": "Long",
+        "decimals": 0
+      }
+    },
+    "_perioden_formaat": [
+      "SJ"
+    ],
+    "_geo_niveau": [
+      "landelijk",
+      "provincie",
+      "landsdeel",
+      "azw-regio"
+    ],
+    "sector": "zorg en welzijn",
+    "licentie": "CC BY 4.0",
+    "_licentie_bron": {
+      "url": "https://www.cbs.nl/nl-nl/over-ons/website/copyright",
+      "gecontroleerd_op": "2026-12-14"
+    },
+    "_catalogus": "dataderden",
+    "_onderdrukking": "Een cel met '.' is onbekend, onvoldoende betrouwbaar of geheim (verklaring van symbolen van CBS). Een lege cel kan op logische gronden niet voorkomen."
+  },
+  {
+    "leverancier": "CBS",
+    "bron": "Mbo; studieuitval, leerweg, opleiding, regio",
+    "periode": "2010/'11-2024/'25",
+    "onderwijstype": [
+      "MBO"
+    ],
+    "doel": "Mbo; studieuitval, leerweg, opleiding, regio (CBS DataDerden, AZW): het aandeel instromers dat na één jaar de opleiding zonder diploma heeft verlaten, voor mbo-opleidingen in zorg en welzijn, per leerweg, opleiding, woonregio (landsdeel, provincie, AZW-regio), 2010/'11-2024/'25. Alleen zorg en welzijn; de AZW-regio's (RegioPlus) zijn geen arbeidsmarktregio's van UWV.",
+    "frequentie": "Perjaar",
+    "categorie": "Zorg en welzijn",
+    "sectie": "Studentgegevens & Onderwijs",
+    "documentatie": {
+      "tekst": "CBS DataDerden (AZW) 24142NED",
+      "url": "https://dataderden.cbs.nl/ODataApi/OData/24142NED"
+    },
+    "repositories": [],
+    "publieke_producten": [],
+    "_cbs_id": "24142NED",
+    "_thema": "Arbeidsmarkt zorg en welzijn (AZW)",
+    "_archief": false,
+    "_laatste_update": "2026-08-18",
+    "_dimensies": [
+      "Leerweg",
+      "Opleiding",
+      "Regio's",
+      "Perioden"
+    ],
+    "_meetwaarden": [
+      "StudieuitvalMbo_1"
+    ],
+    "_meetwaarden_details": {
+      "StudieuitvalMbo_1": {
+        "title": "Studieuitval mbo",
+        "unit": "%",
+        "description": "Totaal studieuitval in mbo",
+        "datatype": "Long",
+        "decimals": 0
+      }
+    },
+    "_perioden_formaat": [
+      "SJ"
+    ],
+    "_geo_niveau": [
+      "landelijk",
+      "provincie",
+      "landsdeel",
+      "azw-regio"
+    ],
+    "sector": "zorg en welzijn",
+    "licentie": "CC BY 4.0",
+    "_licentie_bron": {
+      "url": "https://www.cbs.nl/nl-nl/over-ons/website/copyright",
+      "gecontroleerd_op": "2026-12-14"
+    },
+    "_catalogus": "dataderden",
+    "_onderdrukking": "Een cel met '.' is onbekend, onvoldoende betrouwbaar of geheim: CBS onderdrukt een percentage als de noemer kleiner is dan 10. Een lege cel kan op logische gronden niet voorkomen."
+  },
+  {
+    "leverancier": "CBS",
+    "bron": "Hbo; studieuitval, opleidingsvorm, opleiding, regio",
+    "periode": "2010/'11-2024/'25",
+    "onderwijstype": [
+      "HBO"
+    ],
+    "doel": "Hbo; studieuitval, opleidingsvorm, opleiding, regio (CBS DataDerden, AZW): het aandeel instromers dat na één jaar de opleiding zonder diploma heeft verlaten, voor hbo-opleidingen in zorg en welzijn, per opleidingsvorm, opleiding, woonregio (landsdeel, provincie, AZW-regio), 2010/'11-2024/'25. Alleen zorg en welzijn; de AZW-regio's (RegioPlus) zijn geen arbeidsmarktregio's van UWV.",
+    "frequentie": "Perjaar",
+    "categorie": "Zorg en welzijn",
+    "sectie": "Studentgegevens & Onderwijs",
+    "documentatie": {
+      "tekst": "CBS DataDerden (AZW) 24143NED",
+      "url": "https://dataderden.cbs.nl/ODataApi/OData/24143NED"
+    },
+    "repositories": [],
+    "publieke_producten": [],
+    "_cbs_id": "24143NED",
+    "_thema": "Arbeidsmarkt zorg en welzijn (AZW)",
+    "_archief": false,
+    "_laatste_update": "2026-05-28",
+    "_dimensies": [
+      "Opleidingsvorm",
+      "Opleiding",
+      "Regio's",
+      "Perioden"
+    ],
+    "_meetwaarden": [
+      "StudieuitvalHbo_1"
+    ],
+    "_meetwaarden_details": {
+      "StudieuitvalHbo_1": {
+        "title": "Studieuitval hbo",
+        "unit": "%",
+        "description": "Totaal studieuitval in hbo",
+        "datatype": "Long",
+        "decimals": 0
+      }
+    },
+    "_perioden_formaat": [
+      "SJ"
+    ],
+    "_geo_niveau": [
+      "landelijk",
+      "provincie",
+      "landsdeel",
+      "azw-regio"
+    ],
+    "sector": "zorg en welzijn",
+    "licentie": "CC BY 4.0",
+    "_licentie_bron": {
+      "url": "https://www.cbs.nl/nl-nl/over-ons/website/copyright",
+      "gecontroleerd_op": "2026-12-14"
+    },
+    "_catalogus": "dataderden",
+    "_onderdrukking": "Een cel met '.' is onbekend, onvoldoende betrouwbaar of geheim: CBS onderdrukt een percentage als de noemer kleiner is dan 10. Een lege cel kan op logische gronden niet voorkomen."
+  },
+  {
+    "leverancier": "CBS",
+    "bron": "Wo; studieuitval, opleidingsvorm, opleiding, regio",
+    "periode": "2010/'11-2024/'25",
+    "onderwijstype": [
+      "WO"
+    ],
+    "doel": "Wo; studieuitval, opleidingsvorm, opleiding, regio (CBS DataDerden, AZW): het aandeel instromers dat na één jaar de opleiding zonder diploma heeft verlaten, voor wo-opleidingen in zorg en welzijn, per opleidingsvorm, opleiding, woonregio (landsdeel, provincie, AZW-regio), 2010/'11-2024/'25. Alleen zorg en welzijn; de AZW-regio's (RegioPlus) zijn geen arbeidsmarktregio's van UWV.",
+    "frequentie": "Perjaar",
+    "categorie": "Zorg en welzijn",
+    "sectie": "Studentgegevens & Onderwijs",
+    "documentatie": {
+      "tekst": "CBS DataDerden (AZW) 24144NED",
+      "url": "https://dataderden.cbs.nl/ODataApi/OData/24144NED"
+    },
+    "repositories": [],
+    "publieke_producten": [],
+    "_cbs_id": "24144NED",
+    "_thema": "Arbeidsmarkt zorg en welzijn (AZW)",
+    "_archief": false,
+    "_laatste_update": "2026-05-28",
+    "_dimensies": [
+      "Opleidingsvorm",
+      "Opleiding",
+      "Regio's",
+      "Perioden"
+    ],
+    "_meetwaarden": [
+      "StudieuitvalWo_1"
+    ],
+    "_meetwaarden_details": {
+      "StudieuitvalWo_1": {
+        "title": "Studieuitval wo",
+        "unit": "%",
+        "description": "Totaal studieuitval in wo",
+        "datatype": "Long",
+        "decimals": 0
+      }
+    },
+    "_perioden_formaat": [
+      "SJ"
+    ],
+    "_geo_niveau": [
+      "landelijk",
+      "provincie",
+      "landsdeel",
+      "azw-regio"
+    ],
+    "sector": "zorg en welzijn",
+    "licentie": "CC BY 4.0",
+    "_licentie_bron": {
+      "url": "https://www.cbs.nl/nl-nl/over-ons/website/copyright",
+      "gecontroleerd_op": "2026-12-14"
+    },
+    "_catalogus": "dataderden",
+    "_onderdrukking": "Een cel met '.' is onbekend, onvoldoende betrouwbaar of geheim: CBS onderdrukt een percentage als de noemer kleiner is dan 10. Een lege cel kan op logische gronden niet voorkomen."
+  },
+  {
+    "leverancier": "CBS",
+    "bron": "Mbo; brancherendement, leerweg, opleiding",
+    "periode": "2010/'11-2024/'25",
+    "onderwijstype": [
+      "MBO"
+    ],
+    "doel": "Mbo; brancherendement, leerweg, opleiding (CBS DataDerden, AZW): het aandeel gediplomeerden dat werkt in een AZW-branche (ziekenhuizen, ggz, verpleeg- en verzorgingshuizen, kinderopvang …), voor mbo-opleidingen in zorg en welzijn, per leerweg, opleiding, AZW-branche, 2010/'11-2024/'25. Alleen zorg en welzijn.",
+    "frequentie": "Perjaar",
+    "categorie": "Zorg en welzijn",
+    "sectie": "Studentgegevens & Onderwijs",
+    "documentatie": {
+      "tekst": "CBS DataDerden (AZW) 24168NED",
+      "url": "https://dataderden.cbs.nl/ODataApi/OData/24168NED"
+    },
+    "repositories": [],
+    "publieke_producten": [],
+    "_cbs_id": "24168NED",
+    "_thema": "Arbeidsmarkt zorg en welzijn (AZW)",
+    "_archief": false,
+    "_laatste_update": "2026-08-18",
+    "_dimensies": [
+      "AZW branches",
+      "Leerweg",
+      "Opleiding",
+      "Perioden"
+    ],
+    "_meetwaarden": [
+      "BrancherendementMbo_1"
+    ],
+    "_meetwaarden_details": {
+      "BrancherendementMbo_1": {
+        "title": "Brancherendement mbo",
+        "unit": "%",
+        "description": "Totaal brancherendement in mbo",
+        "datatype": "Long",
+        "decimals": 0
+      }
+    },
+    "_perioden_formaat": [
+      "SJ"
+    ],
+    "_geo_niveau": [],
+    "sector": "zorg en welzijn",
+    "licentie": "CC BY 4.0",
+    "_licentie_bron": {
+      "url": "https://www.cbs.nl/nl-nl/over-ons/website/copyright",
+      "gecontroleerd_op": "2026-12-14"
+    },
+    "_catalogus": "dataderden",
+    "_onderdrukking": "Een cel met '.' is onbekend, onvoldoende betrouwbaar of geheim (verklaring van symbolen van CBS). Een lege cel kan op logische gronden niet voorkomen."
+  },
+  {
+    "leverancier": "CBS",
+    "bron": "Hbo; brancherendement, opleidingsvorm, opleiding",
+    "periode": "2010/'11-2024/'25",
+    "onderwijstype": [
+      "HBO"
+    ],
+    "doel": "Hbo; brancherendement, opleidingsvorm, opleiding (CBS DataDerden, AZW): het aandeel gediplomeerden dat werkt in een AZW-branche (ziekenhuizen, ggz, verpleeg- en verzorgingshuizen, kinderopvang …), voor hbo-opleidingen in zorg en welzijn, per opleidingsvorm, opleiding, AZW-branche, 2010/'11-2024/'25. Alleen zorg en welzijn.",
+    "frequentie": "Perjaar",
+    "categorie": "Zorg en welzijn",
+    "sectie": "Studentgegevens & Onderwijs",
+    "documentatie": {
+      "tekst": "CBS DataDerden (AZW) 24169NED",
+      "url": "https://dataderden.cbs.nl/ODataApi/OData/24169NED"
+    },
+    "repositories": [],
+    "publieke_producten": [],
+    "_cbs_id": "24169NED",
+    "_thema": "Arbeidsmarkt zorg en welzijn (AZW)",
+    "_archief": false,
+    "_laatste_update": "2026-08-18",
+    "_dimensies": [
+      "AZW branches",
+      "Opleidingsvorm",
+      "Opleiding",
+      "Perioden"
+    ],
+    "_meetwaarden": [
+      "BrancherendementHbo_1"
+    ],
+    "_meetwaarden_details": {
+      "BrancherendementHbo_1": {
+        "title": "Brancherendement hbo",
+        "unit": "%",
+        "description": "Totaal brancherendement in hbo",
+        "datatype": "Long",
+        "decimals": 0
+      }
+    },
+    "_perioden_formaat": [
+      "SJ"
+    ],
+    "_geo_niveau": [],
+    "sector": "zorg en welzijn",
+    "licentie": "CC BY 4.0",
+    "_licentie_bron": {
+      "url": "https://www.cbs.nl/nl-nl/over-ons/website/copyright",
+      "gecontroleerd_op": "2026-12-14"
+    },
+    "_catalogus": "dataderden",
+    "_onderdrukking": "Een cel met '.' is onbekend, onvoldoende betrouwbaar of geheim (verklaring van symbolen van CBS). Een lege cel kan op logische gronden niet voorkomen."
+  },
+  {
+    "leverancier": "CBS",
+    "bron": "Wo; brancherendement, opleidingsvorm, opleiding",
+    "periode": "2010/'11-2024/'25",
+    "onderwijstype": [
+      "WO"
+    ],
+    "doel": "Wo; brancherendement, opleidingsvorm, opleiding (CBS DataDerden, AZW): het aandeel gediplomeerden dat werkt in een AZW-branche (ziekenhuizen, ggz, verpleeg- en verzorgingshuizen, kinderopvang …), voor wo-opleidingen in zorg en welzijn, per opleidingsvorm, opleiding, AZW-branche, 2010/'11-2024/'25. Alleen zorg en welzijn.",
+    "frequentie": "Perjaar",
+    "categorie": "Zorg en welzijn",
+    "sectie": "Studentgegevens & Onderwijs",
+    "documentatie": {
+      "tekst": "CBS DataDerden (AZW) 24170NED",
+      "url": "https://dataderden.cbs.nl/ODataApi/OData/24170NED"
+    },
+    "repositories": [],
+    "publieke_producten": [],
+    "_cbs_id": "24170NED",
+    "_thema": "Arbeidsmarkt zorg en welzijn (AZW)",
+    "_archief": false,
+    "_laatste_update": "2026-08-18",
+    "_dimensies": [
+      "AZW branches",
+      "Opleidingsvorm",
+      "Opleiding",
+      "Perioden"
+    ],
+    "_meetwaarden": [
+      "BrancherendementWo_1"
+    ],
+    "_meetwaarden_details": {
+      "BrancherendementWo_1": {
+        "title": "Brancherendement wo",
+        "unit": "%",
+        "description": "Totaal brancherendement in wo",
+        "datatype": "Long",
+        "decimals": 0
+      }
+    },
+    "_perioden_formaat": [
+      "SJ"
+    ],
+    "_geo_niveau": [],
+    "sector": "zorg en welzijn",
+    "licentie": "CC BY 4.0",
+    "_licentie_bron": {
+      "url": "https://www.cbs.nl/nl-nl/over-ons/website/copyright",
+      "gecontroleerd_op": "2026-12-14"
+    },
+    "_catalogus": "dataderden",
+    "_onderdrukking": "Een cel met '.' is onbekend, onvoldoende betrouwbaar of geheim (verklaring van symbolen van CBS). Een lege cel kan op logische gronden niet voorkomen."
+  },
+  {
+    "leverancier": "CBS",
+    "bron": "Mbo bol; sectoruitval, opleiding, regio",
+    "periode": "2010/'11-2022/'23",
+    "onderwijstype": [
+      "MBO"
+    ],
+    "doel": "Mbo bol; sectoruitval, opleiding, regio (CBS DataDerden, AZW): de werknemers in zorg en welzijn in het startjaar na de opleiding en het aandeel dat de sector later verlaat (breed en smal), voor mbo-opleidingen in zorg en welzijn, per leerweg, opleiding, peilmoment, woonregio (landsdeel, provincie, AZW-regio), 2010/'11-2022/'23. Alleen zorg en welzijn; de AZW-regio's (RegioPlus) zijn geen arbeidsmarktregio's van UWV.",
+    "frequentie": "Perjaar",
+    "categorie": "Zorg en welzijn",
+    "sectie": "Studentgegevens & Onderwijs",
+    "documentatie": {
+      "tekst": "CBS DataDerden (AZW) 24171NED",
+      "url": "https://dataderden.cbs.nl/ODataApi/OData/24171NED"
+    },
+    "repositories": [],
+    "publieke_producten": [],
+    "_cbs_id": "24171NED",
+    "_thema": "Arbeidsmarkt zorg en welzijn (AZW)",
+    "_archief": false,
+    "_laatste_update": "2026-08-18",
+    "_dimensies": [
+      "Opleiding",
+      "Peilmoment",
+      "Regio's",
+      "Perioden"
+    ],
+    "_meetwaarden": [
+      "WerknemersZorgEnWelzijnBreed_1",
+      "WerknemersZorgEnWelzijnSmal_2",
+      "UitvalZorgEnWelzijnBreed_3",
+      "UitvalZorgEnWelzijnSmal_4"
+    ],
+    "_meetwaarden_details": {
+      "WerknemersZorgEnWelzijnBreed_1": {
+        "title": "Werknemers zorg en welzijn (breed)",
+        "unit": "aantal",
+        "description": "Totaal werknemers startjaar zorg en welzijn (breed)",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "WerknemersZorgEnWelzijnSmal_2": {
+        "title": "Werknemers zorg en welzijn (smal)",
+        "unit": "aantal",
+        "description": "Totaal werknemers startjaar zorg en welzijn (smal)",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "UitvalZorgEnWelzijnBreed_3": {
+        "title": "Uitval zorg en welzijn (breed)",
+        "unit": "%",
+        "description": "Uitval zorg en welzijn (breed)",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "UitvalZorgEnWelzijnSmal_4": {
+        "title": "Uitval zorg en welzijn (smal)",
+        "unit": "%",
+        "description": "Uitval zorg en welzijn (smal)",
+        "datatype": "Long",
+        "decimals": 0
+      }
+    },
+    "_perioden_formaat": [
+      "SJ"
+    ],
+    "_geo_niveau": [
+      "landelijk",
+      "provincie",
+      "landsdeel",
+      "azw-regio"
+    ],
+    "sector": "zorg en welzijn",
+    "licentie": "CC BY 4.0",
+    "_licentie_bron": {
+      "url": "https://www.cbs.nl/nl-nl/over-ons/website/copyright",
+      "gecontroleerd_op": "2026-12-14"
+    },
+    "_catalogus": "dataderden",
+    "_onderdrukking": "Een cel met '.' is onbekend, onvoldoende betrouwbaar of geheim (verklaring van symbolen van CBS). Een lege cel kan op logische gronden niet voorkomen."
+  },
+  {
+    "leverancier": "CBS",
+    "bron": "Hbo voltijd; sectoruitval, opleiding, regio",
+    "periode": "2010/'11-2022/'23",
+    "onderwijstype": [
+      "HBO"
+    ],
+    "doel": "Hbo voltijd; sectoruitval, opleiding, regio (CBS DataDerden, AZW): de werknemers in zorg en welzijn in het startjaar na de opleiding en het aandeel dat de sector later verlaat (breed en smal), voor hbo-opleidingen in zorg en welzijn, per opleidingsvorm, opleiding, peilmoment, woonregio (landsdeel, provincie, AZW-regio), 2010/'11-2022/'23. Alleen zorg en welzijn; de AZW-regio's (RegioPlus) zijn geen arbeidsmarktregio's van UWV.",
+    "frequentie": "Perjaar",
+    "categorie": "Zorg en welzijn",
+    "sectie": "Studentgegevens & Onderwijs",
+    "documentatie": {
+      "tekst": "CBS DataDerden (AZW) 24172NED",
+      "url": "https://dataderden.cbs.nl/ODataApi/OData/24172NED"
+    },
+    "repositories": [],
+    "publieke_producten": [],
+    "_cbs_id": "24172NED",
+    "_thema": "Arbeidsmarkt zorg en welzijn (AZW)",
+    "_archief": false,
+    "_laatste_update": "2026-08-18",
+    "_dimensies": [
+      "Opleiding",
+      "Peilmoment",
+      "Regio's",
+      "Perioden"
+    ],
+    "_meetwaarden": [
+      "WerknemersZorgEnWelzijnBreed_1",
+      "WerknemersZorgEnWelzijnSmal_2",
+      "UitvalZorgEnWelzijnBreed_3",
+      "UitvalZorgEnWelzijnSmal_4"
+    ],
+    "_meetwaarden_details": {
+      "WerknemersZorgEnWelzijnBreed_1": {
+        "title": "Werknemers zorg en welzijn (breed)",
+        "unit": "aantal",
+        "description": "Totaal werknemers startjaar zorg en welzijn (breed)",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "WerknemersZorgEnWelzijnSmal_2": {
+        "title": "Werknemers zorg en welzijn (smal)",
+        "unit": "aantal",
+        "description": "Totaal werknemers startjaar zorg en welzijn (smal)",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "UitvalZorgEnWelzijnBreed_3": {
+        "title": "Uitval zorg en welzijn (breed)",
+        "unit": "%",
+        "description": "Uitval zorg en welzijn (breed)",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "UitvalZorgEnWelzijnSmal_4": {
+        "title": "Uitval zorg en welzijn (smal)",
+        "unit": "%",
+        "description": "Uitval zorg en welzijn (smal)",
+        "datatype": "Long",
+        "decimals": 0
+      }
+    },
+    "_perioden_formaat": [
+      "SJ"
+    ],
+    "_geo_niveau": [
+      "landelijk",
+      "provincie",
+      "landsdeel",
+      "azw-regio"
+    ],
+    "sector": "zorg en welzijn",
+    "licentie": "CC BY 4.0",
+    "_licentie_bron": {
+      "url": "https://www.cbs.nl/nl-nl/over-ons/website/copyright",
+      "gecontroleerd_op": "2026-12-14"
+    },
+    "_catalogus": "dataderden",
+    "_onderdrukking": "Een cel met '.' is onbekend, onvoldoende betrouwbaar of geheim (verklaring van symbolen van CBS). Een lege cel kan op logische gronden niet voorkomen."
+  },
+  {
+    "leverancier": "CBS",
+    "bron": "Mbo bbl; sectoruitval, opleiding, regio",
+    "periode": "2010/'11-2023/'24",
+    "onderwijstype": [
+      "MBO"
+    ],
+    "doel": "Mbo bbl; sectoruitval, opleiding, regio (CBS DataDerden, AZW): de werknemers in zorg en welzijn in het startjaar na de opleiding en het aandeel dat de sector later verlaat (breed en smal), voor mbo-opleidingen in zorg en welzijn, per leerweg, opleiding, peilmoment, woonregio (landsdeel, provincie, AZW-regio), 2010/'11-2023/'24. Alleen zorg en welzijn; de AZW-regio's (RegioPlus) zijn geen arbeidsmarktregio's van UWV.",
+    "frequentie": "Perjaar",
+    "categorie": "Zorg en welzijn",
+    "sectie": "Studentgegevens & Onderwijs",
+    "documentatie": {
+      "tekst": "CBS DataDerden (AZW) 24173NED",
+      "url": "https://dataderden.cbs.nl/ODataApi/OData/24173NED"
+    },
+    "repositories": [],
+    "publieke_producten": [],
+    "_cbs_id": "24173NED",
+    "_thema": "Arbeidsmarkt zorg en welzijn (AZW)",
+    "_archief": false,
+    "_laatste_update": "2026-08-18",
+    "_dimensies": [
+      "Opleiding",
+      "Peilmoment",
+      "Regio's",
+      "Perioden"
+    ],
+    "_meetwaarden": [
+      "WerknemersZorgEnWelzijnBreed_1",
+      "WerknemersZorgEnWelzijnSmal_2",
+      "UitvalZorgEnWelzijnBreed_3",
+      "UitvalZorgEnWelzijnSmal_4"
+    ],
+    "_meetwaarden_details": {
+      "WerknemersZorgEnWelzijnBreed_1": {
+        "title": "Werknemers zorg en welzijn (breed)",
+        "unit": "aantal",
+        "description": "Totaal werknemers startjaar zorg en welzijn (breed)",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "WerknemersZorgEnWelzijnSmal_2": {
+        "title": "Werknemers zorg en welzijn (smal)",
+        "unit": "aantal",
+        "description": "Totaal werknemers startjaar zorg en welzijn (smal)",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "UitvalZorgEnWelzijnBreed_3": {
+        "title": "Uitval zorg en welzijn (breed)",
+        "unit": "%",
+        "description": "Uitval zorg en welzijn (breed)",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "UitvalZorgEnWelzijnSmal_4": {
+        "title": "Uitval zorg en welzijn (smal)",
+        "unit": "%",
+        "description": "Uitval zorg en welzijn (smal)",
+        "datatype": "Long",
+        "decimals": 0
+      }
+    },
+    "_perioden_formaat": [
+      "SJ"
+    ],
+    "_geo_niveau": [
+      "landelijk",
+      "provincie",
+      "landsdeel",
+      "azw-regio"
+    ],
+    "sector": "zorg en welzijn",
+    "licentie": "CC BY 4.0",
+    "_licentie_bron": {
+      "url": "https://www.cbs.nl/nl-nl/over-ons/website/copyright",
+      "gecontroleerd_op": "2026-12-14"
+    },
+    "_catalogus": "dataderden",
+    "_onderdrukking": "Een cel met '.' is onbekend, onvoldoende betrouwbaar of geheim (verklaring van symbolen van CBS). Een lege cel kan op logische gronden niet voorkomen."
+  },
+  {
+    "leverancier": "CBS",
+    "bron": "Hbo deeltijd; sectoruitval, opleiding, regio",
+    "periode": "2010/'11-2023/'24",
+    "onderwijstype": [
+      "HBO"
+    ],
+    "doel": "Hbo deeltijd; sectoruitval, opleiding, regio (CBS DataDerden, AZW): de werknemers in zorg en welzijn in het startjaar na de opleiding en het aandeel dat de sector later verlaat (breed en smal), voor hbo-opleidingen in zorg en welzijn, per opleidingsvorm, opleiding, peilmoment, woonregio (landsdeel, provincie, AZW-regio), 2010/'11-2023/'24. Alleen zorg en welzijn; de AZW-regio's (RegioPlus) zijn geen arbeidsmarktregio's van UWV.",
+    "frequentie": "Perjaar",
+    "categorie": "Zorg en welzijn",
+    "sectie": "Studentgegevens & Onderwijs",
+    "documentatie": {
+      "tekst": "CBS DataDerden (AZW) 24174NED",
+      "url": "https://dataderden.cbs.nl/ODataApi/OData/24174NED"
+    },
+    "repositories": [],
+    "publieke_producten": [],
+    "_cbs_id": "24174NED",
+    "_thema": "Arbeidsmarkt zorg en welzijn (AZW)",
+    "_archief": false,
+    "_laatste_update": "2026-08-18",
+    "_dimensies": [
+      "Opleiding",
+      "Peilmoment",
+      "Regio's",
+      "Perioden"
+    ],
+    "_meetwaarden": [
+      "WerknemersZorgEnWelzijnBreed_1",
+      "WerknemersZorgEnWelzijnSmal_2",
+      "UitvalZorgEnWelzijnBreed_3",
+      "UitvalZorgEnWelzijnSmal_4"
+    ],
+    "_meetwaarden_details": {
+      "WerknemersZorgEnWelzijnBreed_1": {
+        "title": "Werknemers zorg en welzijn (breed)",
+        "unit": "aantal",
+        "description": "Totaal werknemers startjaar zorg en welzijn (breed)",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "WerknemersZorgEnWelzijnSmal_2": {
+        "title": "Werknemers zorg en welzijn (smal)",
+        "unit": "aantal",
+        "description": "Totaal werknemers startjaar zorg en welzijn (smal)",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "UitvalZorgEnWelzijnBreed_3": {
+        "title": "Uitval zorg en welzijn (breed)",
+        "unit": "%",
+        "description": "Uitval zorg en welzijn (breed)",
+        "datatype": "Long",
+        "decimals": 0
+      },
+      "UitvalZorgEnWelzijnSmal_4": {
+        "title": "Uitval zorg en welzijn (smal)",
+        "unit": "%",
+        "description": "Uitval zorg en welzijn (smal)",
+        "datatype": "Long",
+        "decimals": 0
+      }
+    },
+    "_perioden_formaat": [
+      "SJ"
+    ],
+    "_geo_niveau": [
+      "landelijk",
+      "provincie",
+      "landsdeel",
+      "azw-regio"
+    ],
+    "sector": "zorg en welzijn",
+    "licentie": "CC BY 4.0",
+    "_licentie_bron": {
+      "url": "https://www.cbs.nl/nl-nl/over-ons/website/copyright",
+      "gecontroleerd_op": "2026-12-14"
+    },
+    "_catalogus": "dataderden",
+    "_onderdrukking": "Een cel met '.' is onbekend, onvoldoende betrouwbaar of geheim (verklaring van symbolen van CBS). Een lege cel kan op logische gronden niet voorkomen."
+  },
+  {
+    "leverancier": "CBS",
+    "bron": "Ontstane vacatures; onderwijsniveau",
+    "periode": "2018 1e kwartaal-2026 3e kwartaal",
+    "onderwijstype": [
+      "Allen"
+    ],
+    "doel": "Ontstane vacatures; onderwijsniveau (CBS DataDerden, AZW): ontstane vacatures bij bedrijven en instellingen in zorg en welzijn per kwartaal (2018 1e kwartaal-2026 3e kwartaal), naar gevraagd onderwijsniveau (vo, mbo, hbo, wo, onbekend) en AZW-branche, landelijk. Alleen zorg en welzijn; voorlopige cijfers.",
+    "frequentie": "Perkwartaal",
+    "categorie": "Zorg en welzijn",
+    "sectie": "Alumni en arbeidsmarkt",
+    "documentatie": {
+      "tekst": "CBS DataDerden (AZW) 24147NED",
+      "url": "https://dataderden.cbs.nl/ODataApi/OData/24147NED"
+    },
+    "repositories": [],
+    "publieke_producten": [],
+    "_cbs_id": "24147NED",
+    "_thema": "Arbeidsmarkt zorg en welzijn (AZW)",
+    "_archief": false,
+    "_laatste_update": "2026-11-17",
+    "_dimensies": [
+      "Gevraagd onderwijsniveau",
+      "AZW branches",
+      "Perioden"
+    ],
+    "_meetwaarden": [
+      "OntstaneVacatures_1"
+    ],
+    "_meetwaarden_details": {
+      "OntstaneVacatures_1": {
+        "title": "Ontstane vacatures",
+        "unit": "aantal",
+        "description": "Aantal ontstane vacatures bij bedrijven en instellingen in de zorg en welzijn.",
+        "datatype": "Long",
+        "decimals": 0
+      }
+    },
+    "_perioden_formaat": [
+      "KW"
+    ],
+    "_geo_niveau": [],
+    "sector": "zorg en welzijn",
+    "licentie": "CC BY 4.0",
+    "_licentie_bron": {
+      "url": "https://www.cbs.nl/nl-nl/over-ons/website/copyright",
+      "gecontroleerd_op": "2026-12-14"
+    },
+    "_catalogus": "dataderden",
+    "_onderdrukking": "Cellen met minder dan 1000 waarnemingen zijn onderdrukt, en cellen die niet robuust genoeg zijn voor een correcte classificatie of door variatie in de online waarneming."
   }
 ]

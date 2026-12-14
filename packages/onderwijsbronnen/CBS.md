@@ -57,6 +57,25 @@ rows = data("85380NED", **{
 props = properties("85353NED")
 ```
 
+### CBS DataDerden (AZW)
+
+De AZW-tabellen over opleidingen en vacatures in zorg en welzijn (`24102NED`-`24116NED`, `24142NED`-`24144NED`,
+`24147NED`, `24168NED`-`24174NED`) staan in de CBS-catalogus voor derden, `dataderden.cbs.nl`: dezelfde OData v3, een
+andere basis-URL. De client kiest die per tabel (`onderwijsbronnen.cbs.dataderden.AZW_TABELLEN`); een andere tabel gaat
+naar StatLine (`opendata.cbs.nl`, de standaard). Een aanroep kan de basis ook zelf noemen:
+
+```python
+from onderwijsbronnen.cbs import client, data
+
+rows = data("24142NED", **{"$filter": "Opleiding eq 'A049773' and Perioden eq '2024SJ00'"})  # van DataDerden
+info = client.get("24142NED", "TableInfos", basis="dataderden")  # basis: "statline" of "dataderden"
+```
+
+Elk catalogusrecord van zo'n tabel heeft `licentie` (CC BY 4.0, met de bron in `_licentie_bron`), `_onderdrukking` (de
+regel voor onderdrukte cellen), `sector` ("zorg en welzijn") en `_catalogus` ("dataderden"). De cijfers dekken alleen
+zorg en welzijn, en de regio's met code `RA` (geo-niveau `azw-regio`) zijn de RegioPlus-regio's van zorg en welzijn,
+geen arbeidsmarktregio's van UWV (`dataderden.BEPERKING`).
+
 De vacaturetabellen hebben eigen rekenstappen, dezelfde als de chat-app: de functies rekenen op de antwoorden
 van de client, dus zonder netwerk te testen.
 

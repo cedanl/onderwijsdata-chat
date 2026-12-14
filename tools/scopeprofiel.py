@@ -351,6 +351,10 @@ CBS_SECTORFILTER: dict[str, CbsSectorfilter] = {
 ARBEIDSMARKT_CBS: dict[str, str] = {
     "83599NED": "CBS-vacatures per provincie en bedrijfstak (get_vacatures)",
     "85081NED": "CBS-vacatures per beroep, landelijk (get_ontstane_vacatures)",
+    # CBS DataDerden, AZW (#1675): de dimensie 'Gevraagd onderwijsniveau' is het niveau dat een vacature vraagt, geen
+    # leerlingen of studenten; ook 'Voortgezet onderwijs' daarin is een vacature, geen vo-data.
+    "24147NED": "CBS DataDerden (AZW): ontstane vacatures in zorg en welzijn naar gevraagd onderwijsniveau "
+    "(get_cbs_data)",
 }
 
 # Records waarvan `onderwijstype` de sector niet noemt ('Allen', 'Arbeidsmarkt') of

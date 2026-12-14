@@ -9,9 +9,10 @@ een nieuwe analyse maakt van A tot Z.
 ## Repo-structuur
 
 ```
-src/onderwijsbronnen/cbs/client.py  CBS OData client (data, dimension, properties)
+src/onderwijsbronnen/cbs/client.py  CBS OData client (data, dimension, properties); basis per tabel of per aanroep
+src/onderwijsbronnen/cbs/dataderden.py  CBS DataDerden: de AZW-tabellen, hun basis-URL, licentie en beperking
 data/02-prepared/
-  cbs_datasets_ai.json          Catalogus: 283 datasets met AI-samenvatting, tags, voorbeeldvragen
+  cbs_datasets_ai.json          Catalogus: 309 datasets met AI-samenvatting, tags, voorbeeldvragen
   cbs_datasets.json             Catalogus: zelfde datasets, zonder AI-verrijking
 voorbeelden/cbs/
   manifest.json                 Bron voor alle voorbeelden op de site

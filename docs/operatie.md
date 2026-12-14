@@ -367,9 +367,9 @@ plus `SAST_DISABLED=1` en `SECRET_DETECTION_DISABLED=1`, zoals bij `bron:ping`).
 
 | Job | Schema | Variabele | Wat | Uitkomst |
 |---|---|---|---|---|
-| `cbs:laatste-update` | wekelijks, zondag 06:00 (`0 6 * * 0`) | `LAATSTE_UPDATE=1` | `_laatste_update` en `periode` per CBS-tabel uit TableInfos, dan afleiding, TableInfos/perioden, `bouw_artefact.py` en de pakkettests | MR `bot/cbs-laatste-update` met auto-merge; geen MR zonder wijziging |
+| `cbs:laatste-update` | wekelijks, zondag 06:00 (`0 6 * * 0`) | `LAATSTE_UPDATE=1` | `_laatste_update` en `periode` per CBS-tabel uit TableInfos (van StatLine, of van CBS DataDerden voor de AZW-tabellen), dan afleiding, TableInfos/perioden, `bouw_artefact.py` en de pakkettests | MR `bot/cbs-laatste-update` met auto-merge; geen MR zonder wijziging |
 | `catalogus:site` | dagelijks, 05:30 (`30 5 * * *`) | `CATALOGUS_SITE=1` | de catalogussites in `packages/onderwijsbronnen/docs/{cbs,rio}` opnieuw uit de catalogus en de voorbeelden (`scripts/catalogussite.py`) | MR `bot/catalogus-site` met auto-merge |
-| `cbs:discovery` en `rio:broncontrole` | wekelijks, maandag 05:17 (`17 5 * * 1`) | `BRONCONTROLE=1` | nieuwe CBS-tabellen onder onderwijsthema's; DUO CKAN en de RIO-spec tegen de catalogus | één open issue per controle; rood als een bron niet antwoordt |
+| `cbs:discovery` en `rio:broncontrole` | wekelijks, maandag 05:17 (`17 5 * * 1`) | `BRONCONTROLE=1` | nieuwe CBS-tabellen uit twee catalogi: StatLine onder onderwijsthema's, en CBS DataDerden (catalogus AZW, tabellen met een onderwijstitel); DUO CKAN en de RIO-spec tegen de catalogus | één open issue per controle; rood als een bron niet antwoordt |
 
 *Bot-MR's.* De Actions pushten zelf op `main`. Hier maakt `scripts/pakketbot.py mr` een commit op een vaste
 botbranch (elke run opnieuw vanaf de commit van de pipeline, met force), opent of hergebruikt de MR naar `main` en zet
@@ -403,7 +403,7 @@ worden ("PAKKETBOT_TOKEN mag niet pushen").
 *Issues.* `cbs:discovery` en `rio:broncontrole` houden elk één open issue bij ("Discovery: nieuwe CBS-tabellen ter
 review" en "Broncontrole: review nodig (DUO CKAN en RIO)", label `data`). Bestaat het al, dan blijft het ongemoeid
 zolang de stand gelijk is; bij een andere stand wordt de beschrijving vervangen en komt de nieuwe stand als notitie.
-Sluit het issue na de beoordeling; een volgende bevinding opent een nieuw. Zet bij `cbs:discovery` de afgewezen tabellen met reden in `BEOORDEELDE_TABEL_IDS` (`catalogus/cbs/discovery_diff.py`), anders meldt de volgende run ze opnieuw. Zet bij `rio:broncontrole` een afgewezen nieuwe DUO-dataset met reden in `BEOORDEELDE_DUO_IDS` (`catalogus/rio/broncontrole.py`); die meldt hij dan niet meer als nieuw. De broncontrole vergelijkt met het
+Sluit het issue na de beoordeling; een volgende bevinding opent een nieuw. Zet bij `cbs:discovery` de afgewezen tabellen met reden in `BEOORDEELDE_TABEL_IDS` (`catalogus/cbs/discovery_diff.py`), anders meldt de volgende run ze opnieuw; dat geldt ook voor een tabel uit CBS DataDerden (in het issue met thema "CBS DataDerden, catalogus AZW"). Welke DataDerden-catalogi de sweep leest, staat in `DATADERDEN_CATALOGI`; de andere (Jeugdmonitor, MVstat, InterReg, …) leest hij niet. Zet bij `rio:broncontrole` een afgewezen nieuwe DUO-dataset met reden in `BEOORDEELDE_DUO_IDS` (`catalogus/rio/broncontrole.py`); die meldt hij dan niet meer als nieuw. De broncontrole vergelijkt met het
 manifest van de vorige geslaagde controle, dat in de GitLab-cache staat (sleutel `rio-bronmanifest`). Is die cache leeg
 (eerste run, of een runner zonder gedeelde cache), dan legt de run de basis: de vergelijking met de catalogus werkt,
 "gewijzigd sinds vorige keer" pas vanaf de volgende run. De log zegt het als dat zo is.

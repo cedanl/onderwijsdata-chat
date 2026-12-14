@@ -32,7 +32,7 @@ from . import (
 )
 from .bron_ids import cbs_tabel_id
 from .bronretry import haal_op_met_retry
-from .catalog import archief, bron_titel, catalogus_laatste_update, scope_blokkade
+from .catalog import archief, bron_titel, catalogus_laatste_update, dataderden_lading, scope_blokkade
 from .columns import sample_values
 from .definitie import met_voorbeeldstatus
 
@@ -670,6 +670,11 @@ def laad_cbs_data(
     # Een tabel waarvan het cijfer vaak wordt verward met een ander gepubliceerd cijfer, zegt dat zelf (#1405).
     if noot := DEFINITIENOTEN.get(dataset_id.upper()):
         result["definitienoot"] = noot
+
+    # Een AZW-tabel van CBS DataDerden (#1675): bron, laatste studiejaar, beperking en onderdrukkingsregel.
+    laatste = periode.label(max(schooljaren)) if schooljaren else None
+    if azw := dataderden_lading(dataset_id, laatste):
+        result["dataderden"] = azw
 
     if eenheid:
         result["afronding"] = cbs_afronding.noot(eenheid)

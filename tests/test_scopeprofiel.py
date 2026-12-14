@@ -678,8 +678,11 @@ def test_in_de_echte_catalogus_valt_geen_gemengde_of_po_vo_cbs_tabel_binnen_de_g
     gemengd = {i for i, e in cbs.items() if not set(e.get("onderwijstype") or []) <= scopeprofiel.SECTOREN}
     toegestaan = {"71229ned", *scopeprofiel.CBS_SECTORFILTER, *scopeprofiel.VO_CONTEXT, *scopeprofiel.ARBEIDSMARKT_CBS}
     assert gemengd <= toegestaan
+    # Het gevraagde onderwijsniveau van een vacature (24147NED, CBS DataDerden, #1675) is geen onderwijssoort van
+    # leerlingen: ook 'Voortgezet onderwijs' daarin is een vacature.
     for tabel in scopeprofiel.ARBEIDSMARKT_CBS:
-        assert not any("onderwijs" in d.lower() for d in _echt()[tabel].get("_dimensies") or []), tabel
+        dims = [d for d in _echt()[tabel].get("_dimensies") or [] if d != "Gevraagd onderwijsniveau"]
+        assert not any("onderwijs" in d.lower() for d in dims), tabel
     # De gearchiveerde vo-reeksen blijven erbuiten (#877): pas mee bij een echte vraag.
     assert not {"80040ned", "80041ned", "80042ned", "80043ned", "71215ned"} & set(cbs)
     assert {"85701NED", "85702NED"} <= gemengd  # Assen-replay: toegelaten, met de sectorselectie (#473)

@@ -549,6 +549,12 @@ Een tabel waarvan het cijfer vaak voor een ander gepubliceerd cijfer wordt gehou
 en populatie (bekostigd, DUO-registratie, leeftijdsgrens); dat ligt lager." De systeemprompt laat het model die noot
 noemen als de gebruiker het OCW-cijfer bedoelt.
 
+Een AZW-tabel van CBS DataDerden (zorg en welzijn, zie `docs/databronnen.md`, "CBS DataDerden (AZW)")
+laadt van `dataderden.cbs.nl` en draagt een blok `dataderden`: `bron` ("CBS DataDerden (AZW), tabel 24142NED"),
+`laatste_periode` (het laatste studiejaar van de lading), `beperking` (alleen zorg en welzijn, AZW-regio's zijn geen
+arbeidsmarktregio's, een andere indeling dan DUO en StatLine), `onderdrukking`, `licentie` en een `noot` met wat het
+antwoord daarvan noemt. De zoektreffer en de bronregel zetten het korte etiket achter de titel.
+
 De parameter `filters` (ruwe OData, `{"$filter": …}`) bestaat nog voor bewaarde recepten
 en het herladen/verversen van oudere gesprekken, maar zit niet meer in de modelinterface.
 
