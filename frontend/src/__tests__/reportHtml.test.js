@@ -8,7 +8,7 @@ import { runPage, runPageNaTekenen, luminance, contrast } from './helpers/pageRu
 import { layout, data } from './fixtures/plotFigure'
 import { parseRules } from './helpers/cssRegels'
 import { NPULS } from '../npulsHuisstijl'
-import { JSDOM } from 'jsdom'
+import { JSDOM, VirtualConsole } from 'jsdom'
 import { figuurBeschrijving } from '../figuurBeschrijving'
 
 const fullSpec = {
@@ -390,6 +390,106 @@ describe('rapportthema volgt de app-keuze (#568)', () => {
   it('volgt zonder klasse de OS-voorkeur, zoals voorheen', () => {
     expect(runPage(html, { dark: true }).plots[0][2].plot_bgcolor).toBe('#111827')
     expect(runPage(html, { dark: false }).plots[0][2].plot_bgcolor).toBe('#F9FAFB')
+  })
+
+  // #1685: in modus "Systeem" (geen klasse) volgde de CSS een OS-wissel, de grafiek niet. Een nep-matchMedia met
+  // een `change`-listener; `wissel(donker)` zet de voorkeur om en roept de listeners aan, zoals de browser.
+  function metWissel(pagina, { donker = false, oudeApi = false, breedte = 1024 } = {}) {
+    const seen = { plots: [], react: [], errors: [] }
+    const luisteraars = []
+    const virtualConsole = new VirtualConsole()
+    virtualConsole.on('jsdomError', err => seen.errors.push(err.message))
+    const dom = new JSDOM(pagina, {
+      runScripts: 'dangerously',
+      virtualConsole,
+      beforeParse(window) {
+        const mq = { matches: donker, media: '(prefers-color-scheme:dark)' }
+        if (oudeApi) mq.addListener = fn => luisteraars.push(fn)
+        else mq.addEventListener = (type, fn) => { if (type === 'change') luisteraars.push(fn) }
+        window.matchMedia = () => mq
+        window.innerWidth = breedte
+        window.Plotly = {
+          newPlot: (el, ...args) => seen.plots.push([el.id, ...args]),
+          react: (el, ...args) => seen.react.push([el.id, ...args]),
+        }
+        seen.wissel = nieuw => {
+          mq.matches = nieuw
+          luisteraars.forEach(fn => fn({ matches: nieuw, media: mq.media }))
+        }
+      },
+    })
+    seen.luisteraars = luisteraars
+    seen.dom = dom
+    return seen
+  }
+  const zwart = { data: [{ type: 'bar', x: ['a'], y: [1], marker: { color: '#000000' } }], layout: { title: { text: 'T' } } }
+  const metZwart = buildReportHtml({ ...fullSpec, visualisaties: [{ titel: 'G', figure_json: JSON.stringify(zwart) }] })
+
+  it('#1685: tekent zonder klasse de grafiek opnieuw bij een OS-wissel, beide richtingen', () => {
+    const seen = metWissel(metZwart, { donker: false })
+    expect(seen.errors).toEqual([])
+    expect(seen.plots[0][2].plot_bgcolor).toBe('#F9FAFB')
+    seen.wissel(true)
+    expect(seen.react).toHaveLength(1)
+    const [id, data, layout, config] = seen.react[0]
+    expect(id).toBe('rp0')
+    expect(layout.plot_bgcolor).toBe('#111827')
+    expect(layout.font.color).toBe('#D1D5DB')
+    expect(data[0].marker.color).toBe('#F9FAFB')
+    expect(config).toEqual(seen.plots[0][3])
+    seen.wissel(false)
+    expect(seen.react).toHaveLength(2)
+    expect(seen.react[1][2].plot_bgcolor).toBe('#F9FAFB')
+    expect(seen.react[1][2].font.color).toBe('#374151')
+    // Uit de figuur zelf opnieuw opgebouwd, niet uit de omgezette data: de zwarte staaf is weer zwart.
+    expect(seen.react[1][1][0].marker.color).toBe('#000000')
+    expect(seen.errors).toEqual([])
+    seen.dom.window.close()
+  })
+
+  it('#1685: valt terug op addListener in een oudere browser', () => {
+    const seen = metWissel(metZwart, { donker: true, oudeApi: true })
+    expect(seen.luisteraars).toHaveLength(1)
+    seen.wissel(false)
+    expect(seen.react[0][2].plot_bgcolor).toBe('#F9FAFB')
+    seen.dom.window.close()
+  })
+
+  it('#1685: laat modi Licht en Donker staan bij een OS-wissel', () => {
+    for (const [mode, os] of [['light', true], ['dark', false]]) {
+      const seen = metWissel(metThema(metZwart, mode), { donker: !os })
+      seen.wissel(os)
+      expect(seen.react, mode).toEqual([])
+      seen.dom.window.close()
+    }
+  })
+
+  it('#1685: leest de klasse bij elke wissel opnieuw', () => {
+    const seen = metWissel(metZwart, { donker: false })
+    seen.dom.window.document.documentElement.classList.add('light')
+    seen.wissel(true)
+    expect(seen.react).toEqual([])
+    seen.dom.window.document.documentElement.classList.remove('light')
+    seen.wissel(true)
+    expect(seen.react[0][2].plot_bgcolor).toBe('#111827')
+    seen.dom.window.close()
+  })
+
+  it('#1685: houdt op een telefoon de smalle opmaak na een wissel', () => {
+    const lang = { ...zwart, layout: { title: { text: 'Een lange titel die op een telefoon zeker over twee regels moet afbreken' } } }
+    const pagina = buildReportHtml({ ...fullSpec, visualisaties: [{ titel: 'G', figure_json: JSON.stringify(lang) }] })
+    const seen = metWissel(pagina, { donker: false, breedte: 390 })
+    // Na de eerste tekenbeurt liet _ng de figuur groeien (Plotly.relayout met height): die hoogte blijft staan.
+    seen.dom.window.document.getElementById('rp0').layout = { height: 601 }
+    seen.wissel(true)
+    const voor = seen.plots[0][2]
+    const na = seen.react[0][2]
+    expect(na.dragmode).toBe(false)
+    expect(na.title.text).toBe(voor.title.text)
+    expect(na.title.text).toContain('<br>')
+    expect(na.margin).toEqual(voor.margin)
+    expect(na.height).toBe(601)
+    seen.dom.window.close()
   })
 })
 

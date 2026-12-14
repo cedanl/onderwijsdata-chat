@@ -226,6 +226,11 @@ const TOP_ZONDER_TITEL = 16
 // Op elke breedte (#1503, #1504): de titel breekt af op de breedte van de grafiek, en bij meer lijnen met waardelabels
 // gaan die labels weg (ze lagen over elkaar; de waarden blijven in de hover). `__titelOp(w)` op de plot geeft de titel
 // en bovenmarge voor een andere breedte: voor afdrukken (PRINT_JS) en de Word-afbeelding (rapportGrafieken.js).
+// Modus "Systeem" (#1685): zonder klasse light/dark op <html> volgt de CSS een wissel van prefers-color-scheme, en de
+// grafiek ook: bij `change` bouwt _t() data en layout opnieuw op uit de figuur zelf (een kopie, zodat de donkere
+// omzetting nooit twee keer gebeurt) en tekent Plotly.react de grafiek over, met de smalle opmaak, de groei (_ng) en
+// role="none" (_pr) erbij; de hoogte die de grafiek nu heeft (ook na de groei van _ng) blijft staan. De klasse wordt
+// bij elke wissel opnieuw gelezen; met light of dark gebeurt er niets.
 function plotlyHtml(figureJson, id, { titelWeg = false, extraBoven = 0, naam = '' } = {}) {
   const eigen = figureHeightOfJson(figureJson, 0)
   const div = eigen
@@ -235,7 +240,11 @@ function plotlyHtml(figureJson, id, { titelWeg = false, extraBoven = 0, naam = '
   return `<div class="card"><div class="plot-img" role="img" aria-label="${escapeHtml(naam)}">${div}</div></div></div>
     <script>(function(){${DARK_FIGURE_JS}
 ${NARROW_FIGURE_JS}
-var f=${scriptSafe(figureJson)},_h=document.documentElement.classList,_d=_h.contains('dark')||(!_h.contains('light')&&window.matchMedia('(prefers-color-scheme:dark)').matches),_n=window.innerWidth<=${NARROW_PX},_e=document.getElementById('${id}'),_l=Object.assign({},f.layout,{paper_bgcolor:'transparent',plot_bgcolor:_d?'#111827':'#F9FAFB',margin:{t:${boven},r:24,b:48,l:60},font:{color:_d?'#D1D5DB':'#374151',family:'system-ui,sans-serif',size:12}}),_data=_lw(_d?_dd(f.data):f.data),_rij=0,_bw=_e.getBoundingClientRect().width||window.innerWidth-32;if(_d)_l=_dl(_l);if(_n){var _y=_ny(_nl(_l),_data);_l=_nx(_y.layout,_data,_bw);_l.dragmode=false;_rij=_y.rij;_data=_nd(_data);if(Array.isArray(_l.annotations))_l.annotations=_l.annotations.filter(function(a){return !a||a.name!=='trendbreuk'})}_e.__titelOp=_to(_l);_l=_tw(_l,_bw);var _p=Plotly.newPlot(_e,_data,_l,{responsive:true,displayModeBar:false}),_pr=function(){Array.prototype.forEach.call(_e.querySelectorAll('*'),function(n){n.setAttribute('role','none')})};if(_p&&typeof _p.then==='function')_p.then(function(){_pr();if(_e.on)_e.on('plotly_afterplot',_pr)});if(_n&&_p&&typeof _p.then==='function')_p.then(function(){return _ng(_e,_rij)});})()</script>`
+var f=${scriptSafe(figureJson)},_h=document.documentElement.classList,_mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)'),_n=window.innerWidth<=${NARROW_PX},_e=document.getElementById('${id}'),_rij=0,_bw=_e.getBoundingClientRect().width||window.innerWidth-32,_cf={responsive:true,displayModeBar:false};
+function _t(){var g=JSON.parse(JSON.stringify(f)),_d=_h.contains('dark')||(!_h.contains('light')&&!!_mq&&_mq.matches),_l=Object.assign({},g.layout,{paper_bgcolor:'transparent',plot_bgcolor:_d?'#111827':'#F9FAFB',margin:{t:${boven},r:24,b:48,l:60},font:{color:_d?'#D1D5DB':'#374151',family:'system-ui,sans-serif',size:12}}),_data=_lw(_d?_dd(g.data):g.data);if(_d)_l=_dl(_l);if(_n){var _y=_ny(_nl(_l),_data);_l=_nx(_y.layout,_data,_bw);_l.dragmode=false;_rij=_y.rij;_data=_nd(_data);if(Array.isArray(_l.annotations))_l.annotations=_l.annotations.filter(function(a){return !a||a.name!=='trendbreuk'})}_e.__titelOp=_to(_l);return{data:_data,layout:_tw(_l,_bw)}}
+var _g=_t(),_p=Plotly.newPlot(_e,_g.data,_g.layout,_cf),_pr=function(){Array.prototype.forEach.call(_e.querySelectorAll('*'),function(n){n.setAttribute('role','none')})};if(_p&&typeof _p.then==='function')_p.then(function(){_pr();if(_e.on)_e.on('plotly_afterplot',_pr)});if(_n&&_p&&typeof _p.then==='function')_p.then(function(){return _ng(_e,_rij)});
+function _wis(){if(_h.contains('light')||_h.contains('dark'))return;var g=_t();if(_e.layout&&_e.layout.height)g.layout.height=_e.layout.height;var p=Plotly.react(_e,g.data,g.layout,_cf);if(p&&typeof p.then==='function')p.then(function(){_pr();if(_n)return _ng(_e,_rij)})}
+if(_mq&&_mq.addEventListener)_mq.addEventListener('change',_wis);else if(_mq&&_mq.addListener)_mq.addListener(_wis);})()</script>`
 }
 
 // Afdrukken als PDF (#622): de browser drukt af, het rapport zorgt dat het op A4 past. Licht thema (de
