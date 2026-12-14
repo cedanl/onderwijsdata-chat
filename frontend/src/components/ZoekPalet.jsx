@@ -2,7 +2,7 @@
 import { useEffect, useId, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useDialog } from '../hooks/useDialog'
-import { useConversationSearch } from '../hooks/useConversationSearch'
+import { SEARCH_MAX_CHARS, useConversationSearch } from '../hooks/useConversationSearch'
 import { getWorkbooks, getWorkbookType, loadWorkbooksFromServer } from '../workbooks'
 import { filterWorkbooks } from '../workbookFilter'
 import { relatieveDatumTijd } from '../relatieveDatum'
@@ -108,6 +108,7 @@ export default function ZoekPalet({ onClose, onOpenGesprek, onOpenRapport }) {
             aria-autocomplete="list"
             aria-label="Zoek in gesprekken en rapporten"
             placeholder="Zoek in gesprekken en rapporten"
+            maxLength={SEARCH_MAX_CHARS}
             value={gesprekken.query}
             onChange={e => { gesprekken.setQuery(e.target.value); setActief(0) }}
             onKeyDown={onKeyDown}

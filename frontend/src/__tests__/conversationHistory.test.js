@@ -16,6 +16,7 @@ vi.mock('../api', () => ({
 vi.mock('react-plotly.js', () => ({ default: function PlotStub() { return null } }))
 
 import { ConversationHistory } from '../pages/ChatPage'
+import { SEARCH_MAX_CHARS } from '../hooks/useConversationSearch'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -78,6 +79,12 @@ describe('conversation history: search', () => {
       input.dispatchEvent(new Event('input', { bubbles: true }))
     })
     expect(search.setQuery).toHaveBeenCalledWith('uitval')
+  })
+
+  it('takes no more characters than the server searches with (#1634)', async () => {
+    await renderHistory({ search: zoek() })
+    expect(SEARCH_MAX_CHARS).toBe(200)
+    expect(container.querySelector('input[type="search"]').maxLength).toBe(SEARCH_MAX_CHARS)
   })
 
   it('shows the results instead of the list, without "Meer laden"', async () => {

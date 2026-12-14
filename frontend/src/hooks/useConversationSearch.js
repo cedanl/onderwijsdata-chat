@@ -6,6 +6,9 @@ import { terugInLijst } from '../verwijderenMetUitstel'
 export const SEARCH_DELAY_MS = 300
 // One page of hits, the server's maximum; the server searches all of the user's conversations (#124), newest first.
 export const SEARCH_LIMIT = 50
+// The server's longest query (MAX_SEARCH_CHARS in persistence/db.py, #1634): above it the route answers 422, since
+// every word is a pass over all of the user's text. Both search fields stop typing here, so a long paste is cut, not refused.
+export const SEARCH_MAX_CHARS = 200
 
 // Search in the conversation history (#124). Lives in the page, not in the sidebar, so the
 // query and its results survive closing and opening the mobile drawer.

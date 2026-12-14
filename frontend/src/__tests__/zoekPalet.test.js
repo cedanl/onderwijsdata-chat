@@ -15,7 +15,7 @@ vi.mock('../api', async importOriginal => ({ ...await importOriginal(), ...api }
 import ZoekPalet from '../components/ZoekPalet'
 import Nav from '../components/Nav'
 import { isZoekSneltoets, sneltoetsHint, useZoekSneltoets } from '../hooks/useZoekSneltoets'
-import { SEARCH_DELAY_MS } from '../hooks/useConversationSearch'
+import { SEARCH_DELAY_MS, SEARCH_MAX_CHARS } from '../hooks/useConversationSearch'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -108,6 +108,11 @@ describe('het zoekpalet', () => {
     expect(palet().getAttribute('aria-modal')).toBe('true')
     expect(document.activeElement).toBe(invoer())
     expect(status()).toContain('Typ om te zoeken')
+  })
+
+  it('neemt niet meer tekens aan dan de server doorzoekt (#1634)', async () => {
+    await openPalet()
+    expect(invoer().maxLength).toBe(SEARCH_MAX_CHARS)
   })
 
   it('vindt een gesprek én een rapporttitel, geen dashboard', async () => {
