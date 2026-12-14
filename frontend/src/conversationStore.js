@@ -124,6 +124,29 @@ export function conversationMessages(conv) {
   return restorableMessages(Array.isArray(messages) ? messages : [])
 }
 
+// De server bewaart de tijd in seconden, de browser zet Date.now() (milliseconden) in de lijst: vergelijk in seconden.
+const inSeconden = ts => (typeof ts === 'number' && Number.isFinite(ts) ? (ts > 1e12 ? Math.floor(ts / 1000) : ts) : null)
+const vragenIn = messages => messages.filter(m => m.role === 'user').map(m => m.content)
+
+// Ging het gesprek op een ander apparaat verder (#1692), dan is de lokale kopie bij binnenkomst verouderd. De
+// serverversie wint als zij meer vragen heeft, of evenveel met een latere tijd. Alleen als de lokale vragen het begin
+// van de serverversie zijn: een lokale vraag die de server niet kent, gaat niet verloren maar loopt via de gewone
+// opslag en zo nodig de afsplitsing (#760). Zonder lokale tijd telt alleen het aantal vragen.
+// lokaal: { messages, timestamp? }; server: het gesprek van GET /api/conversations/{id}.
+export function nieuwerOpServer(lokaal, server) {
+  if (!server || !Array.isArray(lokaal?.messages)) return false
+  let serverBerichten
+  try { serverBerichten = conversationMessages(server) } catch { return false }
+  if (JSON.stringify(serverBerichten) === JSON.stringify(lokaal.messages)) return false
+  const hier = vragenIn(lokaal.messages)
+  const daar = vragenIn(serverBerichten)
+  if (daar.length < hier.length || hier.some((vraag, i) => vraag !== daar[i])) return false
+  if (daar.length > hier.length) return true
+  const lokaleTijd = inSeconden(lokaal.timestamp)
+  const serverTijd = inSeconden(server.timestamp)
+  return lokaleTijd !== null && serverTijd !== null && serverTijd > lokaleTijd
+}
+
 // The next page starts after the last conversation shown; the server orders by (timestamp, id).
 export function nextPageQuery(list) {
   const last = list.at(-1)

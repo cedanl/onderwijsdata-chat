@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { STORAGE_CURRENT_CHAT, MAX_CONVERSATIONS } from '../constants'
 import {
   appendPage, conversationMessages, conversationRecord, historyPage, loadConversationHistory, loadCurrentChat,
-  nextPageQuery, persistConversationHistory, persistCurrentChat, restorableMessages, upsertConversation,
+  nextPageQuery, nieuwerOpServer, persistConversationHistory, persistCurrentChat, restorableMessages, upsertConversation,
 } from '../conversationStore'
 import { clarificationAnswer, hasOpenClarification } from '../clarificationState'
 import herstelClarify from './fixtures/herstelClarify.json'
@@ -290,5 +290,51 @@ describe('persistCurrentChat bij een volle opslag', () => {
 
   it('geeft ok terug wanneer het past', () => {
     expect(persistCurrentChat('c1', [{ id: 1, role: 'user', content: 'vraag', done: true }])).toBe('ok')
+  })
+})
+
+// #1692: een gesprek dat op een ander apparaat verderging, opende hier uit de verouderde lokale kopie.
+describe('nieuwerOpServer', () => {
+  const v1 = { role: 'user', content: 'Hoeveel studenten?' }
+  const a1 = { role: 'assistant', content: '470.000', done: true }
+  const v2 = { role: 'user', content: 'En in 2020?' }
+  const a2 = { role: 'assistant', content: '450.000', done: true }
+
+  it('kiest de server als die meer vragen heeft', () => {
+    expect(nieuwerOpServer({ messages: [v1, a1] }, { id: 'c', timestamp: 1, messages: [v1, a1, v2, a2] })).toBe(true)
+  })
+
+  it('leest de berichten ook als JSON-tekst', () => {
+    expect(nieuwerOpServer({ messages: [v1, a1] }, { id: 'c', messages: JSON.stringify([v1, a1, v2, a2]) })).toBe(true)
+  })
+
+  it('kiest de server bij evenveel vragen en een latere tijd, ook als de lokale tijd in milliseconden staat', () => {
+    const lokaal = { messages: [v1, a1], timestamp: 1_700_000_000_000 }
+    const ander = { role: 'assistant', content: '471.000', done: true }
+    expect(nieuwerOpServer(lokaal, { messages: [v1, ander], timestamp: 1_700_000_100 })).toBe(true)
+    expect(nieuwerOpServer(lokaal, { messages: [v1, ander], timestamp: 1_700_000_000 })).toBe(false)
+    expect(nieuwerOpServer(lokaal, { messages: [v1, ander], timestamp: 1_600_000_000 })).toBe(false)
+  })
+
+  it('houdt de lokale kopie bij evenveel vragen zonder lokale tijd', () => {
+    expect(nieuwerOpServer({ messages: [v1, a1] }, { messages: [v1, { ...a1, content: 'anders' }], timestamp: 2e9 })).toBe(false)
+  })
+
+  it('houdt de lokale kopie als die gelijk is aan de server', () => {
+    expect(nieuwerOpServer({ messages: [v1, a1], timestamp: 1 }, { messages: [v1, a1], timestamp: 2e9 })).toBe(false)
+  })
+
+  it('houdt de lokale kopie als die meer vragen heeft', () => {
+    expect(nieuwerOpServer({ messages: [v1, a1, v2, a2], timestamp: 1 }, { messages: [v1, a1], timestamp: 2e9 })).toBe(false)
+  })
+
+  it('houdt een lokale vraag die de server niet kent (de afsplitsing van #760 bewaart haar)', () => {
+    const eigen = { role: 'user', content: 'Alleen hier gevraagd' }
+    expect(nieuwerOpServer({ messages: [v1, a1, eigen] }, { messages: [v1, a1, v2, a2, v2, a2] })).toBe(false)
+  })
+
+  it('doet niets met een leeg of kapot antwoord van de server', () => {
+    expect(nieuwerOpServer({ messages: [v1, a1] }, null)).toBe(false)
+    expect(nieuwerOpServer({ messages: [v1, a1] }, { messages: '{kapot' })).toBe(false)
   })
 })
