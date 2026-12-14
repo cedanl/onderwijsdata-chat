@@ -10,6 +10,7 @@ Gebruik:
 """
 import json
 import httpx
+from onderwijsbronnen.cbs import dataderden
 from helpers import _infer_geo_niveau, _infer_perioden_formaat, _KALENDERJAAR_THEMAS, meetwaarden_uit_properties
 
 CATALOG     = "https://opendata.cbs.nl/ODataCatalog"
@@ -124,9 +125,11 @@ def build_entry(dataset_id, info, dims, topics, theme_name, details=None):
         "frequentie":       freq,
         "categorie":        categorie,
         "sectie":           sectie,
+        # Een AZW-tabel staat in de catalogus DataDerden, met haar eigen API (onderwijsbronnen.cbs.dataderden).
         "documentatie": {
-            "tekst": f"CBS Open Data {dataset_id}",
-            "url":   f"https://opendata.cbs.nl/ODataApi/OData/{dataset_id}",
+            "tekst": f"CBS DataDerden (AZW) {dataset_id}" if dataderden.is_dataderden(dataset_id)
+                     else f"CBS Open Data {dataset_id}",
+            "url":   f"{dataderden.basis(dataset_id).api}/{dataset_id}",
         },
         "repositories":       [],
         "publieke_producten": [],

@@ -157,6 +157,27 @@ class TestBronvelden:
 
         assert bronvelden({"Modified": "2026-09-15T02:00:00", "Period": ""}) == {"_laatste_update": "2026-09-15"}
 
+    def test_een_azw_tabel_vraagt_dataderden_en_een_statline_tabel_opendata(self):
+        """De AZW-tabellen staan in CBS DataDerden (#1675): de wekelijkse controle vraagt ze daar, niet bij StatLine."""
+        import httpx
+        from update_laatste_update import fetch_bronvelden, fetch_periodelabels
+
+        urls = []
+
+        def antwoord(request):
+            urls.append(str(request.url).split("?")[0])
+            return httpx.Response(200, json={"value": [{"Modified": "2026-08-18T06:30:00", "Title": "2024/'25"}]})
+
+        with httpx.Client(transport=httpx.MockTransport(antwoord)) as client:
+            assert fetch_bronvelden(client, "24142NED") == {"_laatste_update": "2026-08-18"}
+            fetch_periodelabels(client, "24142NED")
+            fetch_bronvelden(client, "85423NED")
+        assert urls == [
+            "https://dataderden.cbs.nl/ODataApi/OData/24142NED/TableInfos",
+            "https://dataderden.cbs.nl/ODataApi/OData/24142NED/Perioden",
+            "https://opendata.cbs.nl/ODataApi/OData/85423NED/TableInfos",
+        ]
+
     def test_alleen_een_gewijzigd_veld_wordt_teruggeschreven(self):
         from update_laatste_update import werk_bij
 

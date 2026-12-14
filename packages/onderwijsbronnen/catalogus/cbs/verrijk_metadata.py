@@ -26,9 +26,12 @@ AI_DATASETS = Path(__file__).parent.parent.parent / "data/02-prepared/cbs_datase
 DIM_TYPES = {"Dimension", "GeoDimension", "TimeDimension"}
 
 # Vaste volgorde van geo-niveaus in de output
-GEO_VOLGORDE = ["landelijk", "corop", "arbeidsmarktregio", "provincie", "gemeente", "landsdeel"]
-# Codeprefix → geo-niveau. AM: de arbeidsmarktregio's in Regio van de mbo-tabellen met regiokenmerken (#1035).
-GEO_PREFIXEN = {"GM": "gemeente", "PV": "provincie", "CR": "corop", "LD": "landsdeel", "AM": "arbeidsmarktregio"}
+GEO_VOLGORDE = ["landelijk", "corop", "arbeidsmarktregio", "provincie", "gemeente", "landsdeel", "azw-regio"]
+# Codeprefix → geo-niveau. AM: de arbeidsmarktregio's in Regio van de mbo-tabellen met regiokenmerken (#1035). RA: de
+# 28 RegioPlus-regio's van zorg en welzijn in de AZW-tabellen van DataDerden; geen arbeidsmarktregio's van UWV.
+GEO_PREFIXEN = {
+    "GM": "gemeente", "PV": "provincie", "CR": "corop", "LD": "landsdeel", "AM": "arbeidsmarktregio", "RA": "azw-regio",
+}
 
 
 def bepaal_geo_niveau(dataset_id: str, props: list[dict]) -> list[str]:

@@ -13,7 +13,7 @@ from pathlib import Path
 import httpx
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
-from onderwijsbronnen.cbs import periode
+from onderwijsbronnen.cbs import dataderden, periode
 
 CATALOGUS = Path("data/02-prepared/cbs_datasets_ai.json")
 
@@ -35,7 +35,8 @@ def werk_bij(ds: dict, velden: dict[str, str]) -> list[str]:
 
 
 def fetch_bronvelden(client: httpx.Client, cbs_id: str) -> dict[str, str]:
-    url = f"https://opendata.cbs.nl/ODataApi/OData/{cbs_id}/TableInfos"
+    # Een AZW-tabel staat in CBS DataDerden, de rest in StatLine (onderwijsbronnen.cbs.dataderden).
+    url = f"{dataderden.basis(cbs_id).api}/{cbs_id}/TableInfos"
     r = client.get(url, params={"$format": "json"}, timeout=30)
     r.raise_for_status()
     value = r.json().get("value", [])
@@ -43,7 +44,7 @@ def fetch_bronvelden(client: httpx.Client, cbs_id: str) -> dict[str, str]:
 
 
 def fetch_periodelabels(client: httpx.Client, cbs_id: str) -> list[str]:
-    url = f"https://opendata.cbs.nl/ODataApi/OData/{cbs_id}/Perioden"
+    url = f"{dataderden.basis(cbs_id).api}/{cbs_id}/Perioden"
     r = client.get(url, params={"$format": "json"}, timeout=30)
     r.raise_for_status()
     return [rij["Title"] for rij in r.json().get("value", []) if rij.get("Title")]
