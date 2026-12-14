@@ -5,6 +5,9 @@ import { useDocumentTitle, pageTitle } from '../hooks/useDocumentTitle'
 // instead, so a followed link is never mistaken for a typo (#223).
 // Naast de startpagina biedt hij de chat en, als die aan staan, de dashboards aan (#1697): een gebroken link loopt zo
 // niet dood. De variant `unavailable` is de uitgezette dashboardpagina zelf; daar staat geen dashboardlink.
+// Elke link blijft heel op een telefoon: de regel breekt tussen de links, niet midden in "Naar de dashboards".
+const HEEL = { whiteSpace: 'nowrap' }
+
 export default function NotFoundPage({ unavailable = false, dashboardsEnabled = false }) {
   useDocumentTitle(pageTitle(unavailable ? 'Dashboards' : 'Pagina niet gevonden'))
   return (
@@ -16,10 +19,10 @@ export default function NotFoundPage({ unavailable = false, dashboardsEnabled = 
           : 'Controleer de link, of ga terug naar de startpagina.'}
       </p>
       <p>
-        <Link to="/" className="notfound-link">Terug naar de startpagina</Link>
+        <Link to="/" className="notfound-link" style={HEEL}>Terug naar de startpagina</Link>
         {' · '}
-        <Link to="/chat" className="notfound-link">Naar de chat</Link>
-        {dashboardsEnabled && !unavailable && <>{' · '}<Link to="/dashboards" className="notfound-link">Naar de dashboards</Link></>}
+        <Link to="/chat" className="notfound-link" style={HEEL}>Naar de chat</Link>
+        {dashboardsEnabled && !unavailable && <>{' · '}<Link to="/dashboards" className="notfound-link" style={HEEL}>Naar de dashboards</Link></>}
       </p>
     </div>
   )
