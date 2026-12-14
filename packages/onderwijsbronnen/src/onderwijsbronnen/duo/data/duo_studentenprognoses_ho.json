@@ -1,0 +1,140 @@
+[
+  {
+    "leverancier": "DUO",
+    "bron": "Studentenprognoses hoger onderwijs per instelling (hbo en wo, telling en prognose)",
+    "beschrijving": "Per hbo- en wo-instelling en jaar het aantal studenten: tellingen 2018-2025 uit het 1-cijferbestand ho (peildatum 1 oktober 2025) en de instellingsprognose van DUO voor 2026-2039, een verdeling van de Referentieramingen van OCW (RR2026) over de instellingen. Ingeschrevenen, instroom, tweedejaars en hogerejaars. Elke rij zegt of het een telling of een prognose is; een prognose is geen telling. Gepubliceerd 29 april 2026.",
+    "periode": "Tellingen 2018-2025 (peildatum 1 oktober), prognoses 2026-2039 (editie 2026)",
+    "onderwijstype": [
+      "HO"
+    ],
+    "doel": "Verwachtingsvragen over het hoger onderwijs: hoeveel studenten DUO verwacht bij een hbo- of wo-instelling in een toekomstig jaar, naast de tellingen van de afgelopen jaren.",
+    "frequentie": "Jaarlijks (een nieuwe editie per jaar, gepubliceerd in het voorjaar)",
+    "categorie": "Prognoses",
+    "sectie": "DUO Open Onderwijsdata (hoger onderwijs)",
+    "documentatie": {
+      "tekst": "Aantallen en prognoses ho (DUO)",
+      "url": "https://duo.nl/open_onderwijsdata/hoger-onderwijs/aantal-studenten/prognose-studenten-ho.jsp"
+    },
+    "filters": [],
+    "sub_resources": [],
+    "voorbeeldvragen": [
+      "Hoeveel studenten verwacht DUO in 2030 bij de Universiteit Utrecht?",
+      "Hoe ontwikkelt de verwachte instroom bij Hogeschool Utrecht zich tot 2035?",
+      "Welke hogescholen krimpen volgens de prognose het sterkst?"
+    ],
+    "tags": [
+      "prognose",
+      "prognoses",
+      "studentenprognose",
+      "instellingsprognose",
+      "verwachting",
+      "raming",
+      "referentieraming",
+      "hbo",
+      "wo"
+    ],
+    "combineerbaar_met": [
+      "DUO p01hoinges en p03hoinschr (tellingen hoger onderwijs, via instellingscode)",
+      "RIO organisatorische-eenheden (via BRIN-code)"
+    ],
+    "niet_geschikt_voor": [
+      "Mbo of vo: alleen hbo en wo (de mbo-prognoses staan in studentprognoses-mbo-per-instelling)",
+      "Getelde aantallen na 2025: dat zijn prognoses, geen telling",
+      "Prognoses per opleiding: alleen per instelling"
+    ],
+    "_rio_resource": null,
+    "_ckan_id": "studentenprognoses-ho",
+    "_buiten_ckan": true,
+    "_resources": [
+      {
+        "naam": "studentenprognoses-2026.xlsx, tabblad i (per instelling)",
+        "url": "https://duo.nl/open_onderwijsdata/images/studentenprognoses-2026.xlsx",
+        "format": "XLSX",
+        "id": "i"
+      }
+    ],
+    "_kolommen": {
+      "INSTELLINGSCODE": ["21PD", "25DW", "00DV"],
+      "INSTELLINGSNAAM": ["Universiteit Utrecht", "Hogeschool Utrecht", "Protestantse Theologische Universiteit"],
+      "JAAR": [2018, 2025, 2026, 2039],
+      "TELLING_OF_PROGNOSE": ["Telling", "Prognose"],
+      "INGESCHREVENEN_HO": [37099, 34666.231],
+      "INSTROOM_RR": [13026, 12605.03],
+      "INSTROOM_HO": [6020, 6099.39],
+      "TWEEDEJAARS_HO": [6153, 5802.42],
+      "HOGEREJAARS_HO": [24926, 22764.42],
+      "INSTROOM_THO_NW": [12413, 11973.91],
+      "TWEEDEJAARS_THO_NW": [9613, 8996.54],
+      "HOGEREJAARS_THO_NW": [15073, 13695.77]
+    },
+    "_kolomdefinities": {
+      "INSTELLINGSCODE": "Instellingscode (BRIN) van de hbo- of wo-instelling; bij een fusie omgerekend naar de actuele instelling.",
+      "INSTELLINGSNAAM": "Huidige naam van de instelling, zoals bekend bij RIO.",
+      "JAAR": "Jaar van de peildatum 1 oktober (2025 = 1 oktober 2025, studiejaar 2025/2026). Tellingen 2018-2025, prognoses 2026-2039 (editie 2026).",
+      "TELLING_OF_PROGNOSE": "Telling (realisatie volgens het 1-cijferbestand ho) of Prognose (instellingsprognose van DUO op basis van de Referentieraming OCW). Niet optellen over beide; een prognose is geen telling.",
+      "INGESCHREVENEN_HO": "Aantal hoofdinschrijvingen in het domein ho: ieder natuurlijk persoon telt één keer. In een prognosejaar het geprognosticeerde aantal (een raming met decimalen).",
+      "INSTROOM_RR": "Instromers volgens de telling van de Referentieraming: studenten die van onderwijscategorie wisselen (onder meer opleidingsvorm of type ho); ieder natuurlijk persoon één keer. Niet de gewone eerstejaars. In een prognosejaar het geprognosticeerde aantal (een raming met decimalen).",
+      "INSTROOM_HO": "Instromers in het domein ho: studenten die voor het eerst een inschrijving in het hoger onderwijs hebben; ieder natuurlijk persoon één keer. In een prognosejaar het geprognosticeerde aantal (een raming met decimalen).",
+      "TWEEDEJAARS_HO": "Tweedejaars in het domein ho; ieder natuurlijk persoon één keer. In een prognosejaar het geprognosticeerde aantal (een raming met decimalen).",
+      "HOGEREJAARS_HO": "Hogerejaars in het domein ho; ieder natuurlijk persoon één keer. In een prognosejaar het geprognosticeerde aantal (een raming met decimalen).",
+      "INSTROOM_THO_NW": "Instromers in het domein type-binnen-soort: voor het eerst ingeschreven in deze combinatie van type ho (ad, ba, ma) en soort ho (hbo, wo); ieder natuurlijk persoon één keer. In een prognosejaar het geprognosticeerde aantal (een raming met decimalen).",
+      "TWEEDEJAARS_THO_NW": "Tweedejaars in het domein type-binnen-soort: het tweede jaar ingeschreven in deze combinatie van type ho en soort ho. In een prognosejaar het geprognosticeerde aantal (een raming met decimalen).",
+      "HOGEREJAARS_THO_NW": "Hogerejaars in het domein type-binnen-soort: het derde jaar of later ingeschreven in deze combinatie van type ho en soort ho. In een prognosejaar het geprognosticeerde aantal (een raming met decimalen)."
+    },
+    "_beperking": "Een prognose is geen telling: de cijfers vanaf het eerste prognosejaar zijn de instellingsprognose van DUO, een verdeling van de Referentieramingen van OCW over de instellingen (beleidsarm: zonder toekomstig beleid dat nog niet vaststaat). Alleen de jaren met Telling zijn geteld (1-cijferbestand ho, peildatum 1 oktober).",
+    "_onderdrukking": "Een telling van 1 tot en met 4 studenten staat er als '<5' (de toelichting in het bestand noemt kleine aantallen van 1 tot en met 5 gemaskeerd); 0 staat er als 0. Op het tabblad per instelling gaat het om een handvol cellen van kleine instellingen. Prognosecijfers zijn niet gemaskeerd: het zijn ramingen met decimalen. Een som over een gemaskeerde cel is een ondergrens.",
+    "_licentie": "CC0 1.0 (DUO, hergebruik open onderwijsdata)",
+    "_teldefinitie": {
+      "peildatum": "1 oktober 2025 (laatste telling); prognoses 2026-2039, gepubliceerd 29 april 2026 (29-04-2026)",
+      "teleenheid": "studenten (natuurlijke personen) met een hoofdinschrijving in het hoger onderwijs, per instelling",
+      "inschrijvingstype": "hoofdinschrijving in het domein ho",
+      "ontdubbelingsdomein": "hoger onderwijs (ho)",
+      "selectie": "Hoofdinschrijvingen in het hoger onderwijs (hbo en wo) per instelling: tellingen 2018-2025 uit het 1-cijferbestand ho en prognoses 2026-2039 op basis van de Referentieraming OCW 2026; tellingen van 1 tot en met 4 als '<5'."
+    },
+    "_zoekkaart": {
+      "teleenheid": "studenten (natuurlijke personen) met een hoofdinschrijving in het hoger onderwijs, per instelling",
+      "inschrijvingstype": "hoofdinschrijving in het domein ho",
+      "peildatum": "1 oktober 2025 (laatste telling); prognoses gepubliceerd 29-04-2026",
+      "uitsluitingen": [
+        "mbo en vo"
+      ]
+    },
+    "_tijd": {
+      "bron": {
+        "url": "https://duo.nl/open_onderwijsdata/hoger-onderwijs/aantal-studenten/prognose-studenten-ho.jsp",
+        "metadata_modified": "2026-04-29",
+        "opgehaald_op": "2026-12-14"
+      },
+      "periode": {
+        "waarde": "2018-2039",
+        "soort": "telling en prognose",
+        "bronzin": "In het bestand vindt u het aantal wo en hbo studenten van 2018 t/m 2025 en prognoses voor 2026 t/m 2039."
+      },
+      "historie_prognose": {
+        "kolom": "TELLING_OF_PROGNOSE",
+        "historie": "2018-2025",
+        "prognose": "2026-2039",
+        "bron": "data: tabblad i van studentenprognoses-2026.xlsx volledig gelezen op 2026-12-14 (kolom status: realisatie of prognose)",
+        "let_op": "Filter op TELLING_OF_PROGNOSE om tellingen en prognoses niet op te tellen."
+      },
+      "editie": {
+        "jaar": 2026,
+        "publicatiedatum": "2026-04-29",
+        "prognoseversie": "2026.1",
+        "referentieraming": "RR2026",
+        "voorlopig": false,
+        "bronzin": "Studentenprognoses 2026 (xlsx), peildatum 1 oktober 2025, publicatiedatum 29 april 2026"
+      },
+      "peildatum": {
+        "waarde": "1 oktober 2025",
+        "bronzin": "Peildatum 1 oktober 2025 (de laatste telling uit het 1-cijferbestand ho 2025)"
+      },
+      "verversing": {
+        "waarde": "jaarlijks",
+        "bronzin": "Update: Elk jaar"
+      },
+      "reviewstatus": "bronverificatie 2026-12-14"
+    },
+    "_thema": "Prognoses"
+  }
+]
