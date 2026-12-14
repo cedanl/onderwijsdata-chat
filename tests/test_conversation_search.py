@@ -138,3 +138,81 @@ def test_vouwen_zoals_workbookfilter():
     assert _fold("éë") == "ee"
     assert _fold("Plain ASCII 2024") == "plain ascii 2024"
     assert _fold("Café – 300") == "cafe – 300"
+
+
+# Een grens aan de zoekterm (#1634, review-security ronde 2): elk woord doorzoekt de hele tekst van elk gesprek, dus
+# zonder grens hield één lange `q` de server tientallen seconden bezig. Te lang wordt geweigerd, nooit ingekort: dan
+# zou niet meer elk woord hoeven voor te komen.
+
+# 33 woorden van drie letters waarvan er geen in een ander zit: 131 tekens, ruim onder de tekengrens.
+_TE_VEEL_WOORDEN = " ".join(f"{a}{b}x" for a in "abcdefghijk" for b in "abc")
+# Een lange vraag zoals een gebruiker hem plakt: 200 tekens, 38 woorden, waarvan 30 verschillend.
+_LANGE_VRAAG = (
+    "Kun je voor mij uitzoeken hoe het aantal mbo-studenten in de zorg en het welzijn zich in de afgelopen zeven jaar "
+    "per regio heeft ontwikkeld en of er een verband is met het aantal vacatures in de zorg?"
+)
+
+
+def test_een_te_lange_zoekterm_geeft_422(woorden_client):
+    """Hooguit 200 tekens, zoals docs/api.md zegt en het zoekveld toelaat (SEARCH_MAX_CHARS)."""
+    from core.foutmeldingen import ONGELDIGE_INVOER
+
+    resp = woorden_client.get("/api/conversations", params={"q": "verpleegkunde " + "x" * 200})
+    assert resp.status_code == 422
+    assert resp.json() == {"detail": ONGELDIGE_INVOER}  # de validatie van FastAPI, met de melding van de app
+    # Precies op de grens zoekt hij gewoon.
+    assert _ids(woorden_client, q=("verpleegkunde " * 20)[:200]) == ["v1"]
+
+
+def test_te_veel_woorden_geeft_422_met_een_melding(woorden_client):
+    assert len(_TE_VEEL_WOORDEN.split()) == 33
+    resp = woorden_client.get("/api/conversations", params={"q": _TE_VEEL_WOORDEN})
+    assert resp.status_code == 422
+    assert resp.json()["detail"] == "Zoek met hooguit 32 woorden."
+    # Een woord minder is binnen de grens.
+    assert _ids(woorden_client, q=_TE_VEEL_WOORDEN.rsplit(" ", 1)[0]) == []
+
+
+def test_een_lange_geplakte_vraag_vindt_zijn_gesprek_nog(woorden_client):
+    """38 woorden, 30 verschillend: binnen de grens, en als exacte zin vindt hij het gesprek (criterium 10)."""
+    woorden_client.put(
+        "/api/conversations/v6",
+        json={"title": "Zorg per regio", "timestamp": 6000, "messages": [{"role": "user", "content": _LANGE_VRAAG}]},
+    )
+    assert len(_LANGE_VRAAG) == 200
+    assert _ids(woorden_client, q=_LANGE_VRAAG) == ["v6"]
+
+
+def test_een_woord_binnen_een_ander_zoekwoord_telt_niet_mee():
+    """Waar 'verpleegkunde' staat, staat 'de' ook: dat woord voegt niets toe en telt niet mee voor de grens."""
+    from persistence.db import _search_words
+
+    assert _search_words("de Verpleegkunde DE hva v") == ["verpleegkunde", "hva"]
+    assert _search_words("hbo hbo-v") == ["hbo-v"]
+    # 25 woorden die allemaal in het alfabet zitten, zijn samen één woord.
+    alfabet = "abcdefghijklmnopqrstuvwxyz"
+    assert _search_words(" ".join([alfabet] + [alfabet[i : i + 3] for i in range(24)])) == [alfabet]
+
+
+def test_de_opslaglaag_weigert_ook_zonder_route(woorden_client):
+    """De grens zit in `search_conversations` zelf, niet alleen in de route: ook een andere aanroeper zit eraan vast."""
+    from persistence import db
+
+    assert (db.MAX_SEARCH_CHARS, db.MAX_SEARCH_WORDS) == (200, 32)
+    with pytest.raises(db.SearchQueryTooLong, match="hooguit 32 woorden"):
+        db.search_conversations("gast", _TE_VEEL_WOORDEN)
+    with pytest.raises(db.SearchQueryTooLong, match="hooguit 200 tekens"):
+        db.search_conversations("gast", "verpleegkunde " + "x" * 200)
+
+
+def test_het_zoekveld_houdt_dezelfde_tekengrens_aan():
+    """De zijbalk en Ctrl+K houden bij SEARCH_MAX_CHARS op met typen, zodat de route nooit een 422 geeft om de lengte."""
+    import re
+    from pathlib import Path
+
+    from persistence.db import MAX_SEARCH_CHARS
+
+    hook = Path(__file__).resolve().parents[1] / "frontend" / "src" / "hooks" / "useConversationSearch.js"
+    grens = re.search(r"export const SEARCH_MAX_CHARS = (\d+)", hook.read_text(encoding="utf-8"))
+    assert grens, "SEARCH_MAX_CHARS ontbreekt in useConversationSearch.js"
+    assert int(grens.group(1)) == MAX_SEARCH_CHARS
