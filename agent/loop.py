@@ -296,11 +296,9 @@ class _Loop:
             meting.uitkomst = _uitkomst_van(exc)
             raise
         finally:
-            _log_aanroep(self.model, meting)
+            duur = _log_aanroep(self.model, meting)
             # Voor een melding later in de beurt (#1701): alleen bij een actieve GlitchTip, en daar in klassen.
-            foutmelding.modelaanroep(
-                self.model, time.monotonic() - meting.start, self.result.tokens.invoer + self.result.tokens.uitvoer
-            )
+            foutmelding.modelaanroep(self.model, duur, self.result.tokens.invoer + self.result.tokens.uitvoer)
 
     async def _ask_gemeten(self, meting: _Aanroepmeting, **extra: Any) -> StreamResult | None:
         gestopt, stream = await tenzij_gestopt(
@@ -706,13 +704,13 @@ def _sec(moment: float | None, start: float) -> str:
     return "-" if moment is None else f"{moment - start:.1f}s"
 
 
-def _log_aanroep(model: str, m: _Aanroepmeting) -> None:
+def _log_aanroep(model: str, m: _Aanroepmeting) -> float:
     """One line per model call, without user text, to choose LITELLM_REQUEST_TIMEOUT by measurement (#800).
 
     open: until the provider answered the request, including the waits of acompletion_with_backoff after a rate limit
     or time-out (each logged on its own); eerste_chunk: until the first chunk of the stream; totaal: until the stream
     ended, or the stop, error or abort. uitkomst is ok, gestopt, afgebroken_runlimiet (the hard limit of the run or
-    report cut it off), geannuleerd (cancelled from outside) or the type of the error.
+    report cut it off), geannuleerd (cancelled from outside) or the type of the error. Returns totaal in seconds.
     """
     einde = time.monotonic()
     logger.info(
@@ -726,6 +724,7 @@ def _log_aanroep(model: str, m: _Aanroepmeting) -> None:
     )
     # Dezelfde meting in de metrics (#678): aantal per uitkomst, fouten, duur en tijd tot de eerste chunk.
     meet_modelaanroep(model, m.uitkomst, einde - m.start, None if m.eerste_chunk is None else m.eerste_chunk - m.start)
+    return einde - m.start
 
 
 def _answered(result: LoopResult) -> bool:
