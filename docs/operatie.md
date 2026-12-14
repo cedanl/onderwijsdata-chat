@@ -191,14 +191,14 @@ uitrollen: `Agents.md` (Secrets & Security) en de skill `sdp-secrets-management`
 ## Foutmeldingen naar GlitchTip
 
 De app kan fouten melden aan GlitchTip, de foutenverzamelaar van CEDA (`core/foutmelding.py`). Op **playground** staat
-het aan (#1700), zodra de beheerder het secret hieronder heeft aangemaakt: `manifests/playground/values.yaml` leest `GLITCHTIP_DSN` uit het eigen secret
+het aan zodra de beheerder het secret hieronder heeft aangemaakt: `manifests/playground/values.yaml` leest `GLITCHTIP_DSN` uit het eigen secret
 `onderwijsdata-chat-glitchtip`, als `optional`. Test leest de sleutel optioneel uit `onderwijsdata-chat-secrets`
 (`manifests/test/values.yaml`). Zonder sleutel of secret staat het uit en start de pod zoals altijd. Wat er meegaat
 en wat niet: zie [Privacy](privacy.md#het-logboek).
 
 **Playground: eigen secret.** `onderwijsdata-chat-secrets` beheert Flux uit git: een sleutel die je er met `kubectl`
 bij zet, zet Flux binnen een minuut terug. Daarom staat de DSN in een eigen secret dat niet in git staat en dus niet
-van Flux is, zoals `onderwijsdata-chat-mcp` (#941). De beheerder maakt het aan, buiten een LLM-sessie:
+van Flux is, zoals `onderwijsdata-chat-mcp`. De beheerder maakt het aan, buiten een LLM-sessie:
 
 ```bash
 kubectl --context <playground> -n services-onderwijsdata-chat create secret generic onderwijsdata-chat-glitchtip \
