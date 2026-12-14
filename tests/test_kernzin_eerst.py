@@ -182,7 +182,9 @@ def _vaste_regels(monkeypatch):
     """Elke bouwsteen geeft een vaste regel: de test gaat over de volgorde, niet over wanneer een regel komt."""
     monkeypatch.setattr(run, "interpretatie_bij", lambda *a, **k: "LEZING.")
     monkeypatch.setattr(run, "niet_meegeteld_regel", lambda results: "**Niet meegeteld:** NIET.")
-    monkeypatch.setattr(run, "uitgangspunt_en_rest", lambda tekst, vraag, steps: ("**Uitgangspunt:** U", tekst))
+    monkeypatch.setattr(
+        run, "uitgangspunt_en_rest", lambda tekst, vraag, steps, keuzes=None: ("**Uitgangspunt:** U", tekst)
+    )
     monkeypatch.setattr(run, "premisse_bij", lambda vraag, steps: "PREMISSE.")
     monkeypatch.setattr(run, "voorbehoud_bij", lambda tekst, model, vraag, steps: (["VOORBEHOUD."], tekst))
 
