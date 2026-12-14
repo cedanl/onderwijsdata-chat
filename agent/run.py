@@ -479,11 +479,11 @@ def _berichtstart() -> dict:
 def _formulierroute(bv: Beurtvraag, session: dict) -> formulierroute.Route | None:
     """De route na een formulier (#1568, #1569, #1570): alleen in de beurt na een formulier, en als stuurtekst en
     toolkeuze een extra, faalt ze zacht zoals de werkwijze hieronder. Het register laadt over het netwerk: niet op de
-    event loop. Op de vraag met haar keuzes."""
+    event loop. Op de keuzes als data, en zonder die (een heropend gesprek) op de vraag met haar keuzes."""
     if not bv.rondes:
         return None
     try:
-        return formulierroute.route(bv.met_keuzes, session.get("chat_settings") or {})
+        return formulierroute.route(bv.met_keuzes, session.get("chat_settings") or {}, bv.formulierkeuzes)
     except Exception as exc:
         log_interne_fout(exc, "formulierroute")
         return None
