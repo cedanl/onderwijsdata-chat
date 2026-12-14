@@ -1550,6 +1550,15 @@ html.dark .send-notice:not(:empty) {
 .wb-viewer-heading { margin: 0; font: inherit; min-width: 0; overflow-wrap: anywhere; }
 .wb-viewer-title { font-size: .9rem; font-weight: 700; color: var(--gray-800); }
 span.wb-viewer-title { display: inline-flex; align-items: center; gap: 6px; }
+/* Titel en bewerkknop naast elkaar (#1658): de kop bevat alleen de titel. */
+.wb-viewer-titelrij { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.wb-titel-bewerken {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  min-width: var(--tap-min-aa); min-height: var(--tap-min-aa); border-radius: var(--radius-sm);
+  color: var(--gray-500); transition: background .15s, color .15s;
+}
+.wb-titel-bewerken:hover { color: var(--gray-800); background: var(--gray-100); }
+.wb-titel-bewerken svg { width: 14px; height: 14px; }
 .wb-viewer-content { flex: 1; overflow: hidden; }
 .wb-iframe { width: 100%; height: 100%; border: none; }
 /* Never a blank report page (#387): a spinner while the link or the report frame loads. */
@@ -2333,9 +2342,9 @@ html.dark .suggested-btn:hover {
 @media (max-width: 1024px) {
   .wb-viewer-bar { flex-wrap: nowrap; align-items: center; padding: 8px 12px; }
   .wb-back-btn { flex-shrink: 0; }
+  .wb-viewer-titelrij { flex: 1 1 auto; }
   .wb-viewer-heading { flex: 1 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   span.wb-viewer-title { display: block; overflow: hidden; text-overflow: ellipsis; }
-  span.wb-viewer-title svg { display: none; }
   .wb-viewer-fallback { margin: 8px 12px; }
   .wb-viewer-fallback-error { margin: 0 12px 8px; }
   /* De downloadknop als menu-item: geen eigen kader, wel een volle tikrij. */
@@ -2437,7 +2446,7 @@ html.dark .settings-keuze[aria-pressed="true"] { color: var(--accent-text); }
    Last in the file, so no rule above lowers them again. */
 @media (pointer: coarse), (max-width: 1024px) {
   .chat-sidebar button, .settings-modal button, .suggested-btn, .navbar-profile-btn, .navbar-menu-btn, .navbar-icon-btn, .navbar-zoek-btn, .wb-delete-btn, .wb-fav-btn,
-  .resend-btn, .pas-aan-btn, .copy-btn, .modal-close, .modal-overlay-close,
+  .wb-titel-bewerken, .resend-btn, .pas-aan-btn, .copy-btn, .modal-close, .modal-overlay-close,
   .scroll-to-bottom-btn, .message-continue, .data-export-btn, .bewijs-btn, .clarification-reformulate {
     min-width: var(--tap-min); min-height: var(--tap-min);
   }

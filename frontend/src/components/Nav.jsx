@@ -76,6 +76,8 @@ export default function Nav({ user, onLogout, onOpenSettings, instelling, dashbo
                 borderRadius: 'var(--radius-sm)', transition: 'all .15s',
               }}
               title="Instellingen"
+              // De naam begint met de zichtbare tekst (WCAG 2.5.3) en zegt waar de knop heen gaat (#1658).
+              aria-label={`${instelling ? `${instelling} ` : ''}${user}, Instellingen`}
             >
               {instelling && (
                 <span className="navbar-profile-instelling">
