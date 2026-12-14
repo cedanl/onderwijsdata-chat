@@ -11,7 +11,9 @@ staat ervoor. Wat de beurt daarom leest, staat hier op één plek, in plaats van
   gebruiker);
 - `vorige`: de vraag vóór deze beurt, voor een elliptisch vervolg ("En voor wo?");
 - `formulier_mogelijk`: mag er bij deze vraag nog een formulier komen (agent/verduidelijkstaat.py);
-- `keuzelabels` (elke keuze los, voor de controle) en `keuzes` (per vraag van het formulier, met haar sleutel).
+- `keuzelabels` (elke keuze los, voor de controle) en `keuzes` (per vraag van het formulier, met haar sleutel);
+- `formulierkeuzes`: die keuzes per vraag met de vraag zelf als data (`verduidelijkstaat.Keuzes`), voor de route na het
+  formulier en de Uitgangspunt-regel; None als de sessie ze niet bijhoudt, dan lezen die de keuzes in `met_keuzes`.
 """
 
 from __future__ import annotations
@@ -53,6 +55,7 @@ class Beurtvraag:
     vorige: str  # de vraag vóór deze beurt; leeg zonder
     keuzelabels: tuple[str, ...]  # de keuzes, elk los
     keuzes: dict[str, tuple[str, ...]] = field(default_factory=dict, hash=False)  # per vraag van het formulier
+    formulierkeuzes: verduidelijkstaat.Keuzes | None = None  # de keuzes als data; None: alleen als tekst
 
 
 def bouw(messages: list[dict], session: dict) -> Beurtvraag:
@@ -76,4 +79,5 @@ def bouw(messages: list[dict], session: dict) -> Beurtvraag:
         vorige=alle[-beurt - 1] if len(alle) > beurt else "",
         keuzelabels=keuzelabels,
         keuzes=verduidelijkstaat.keuzes_per_vraag(session),
+        formulierkeuzes=verduidelijkstaat.formulierkeuzes(session, vraag),
     )

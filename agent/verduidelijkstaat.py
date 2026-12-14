@@ -4,7 +4,9 @@ Bij één vraag houdt de sessie bij hoeveel verduidelijkingsrondes er waren (`RO
 (`KEUZES`, elke keuze los, en `KEUZES_PER_VRAAG`, per vraag van het formulier), welke optielabels de formulieren uit
 code in deze reeks toonden (`CODE_OPTIES`), en welk formulier of plan openstaat (`FORMULIER_OPEN`, `PLAN_OPEN`) of
 bevestigd is (`PLAN_BEVESTIGD`). De chatroute (routes/chat.py) en de beurt (agent/run.py) schrijven die sleutels alleen
-via de functies hieronder; lezen gaat via `rondes`, `keuzes`, `code_opties` en `formulier_mogelijk`.
+via de functies hieronder; lezen gaat via `rondes`, `keuzes`, `keuzes_per_vraag`, `formulierkeuzes`, `code_opties` en
+`formulier_mogelijk`. `formulierkeuzes` geeft de keuzes per vraag als `Keuzes`: daarop lezen de route na het formulier
+en de Uitgangspunt-regel welke optie de gebruiker koos.
 
 Een nieuwe vraag zet de staat terug (`reset_clarify`). "Wijzig" op een formulier zet het aantal rondes en de keuzes
 terug naar hoe ze bij het formulier stonden, maar niet `CODE_OPTIES`: dat is een bewuste keuze (docs/architecture-
@@ -15,7 +17,8 @@ Dit module importeert niets uit `agent`: `formulier` en `plankaart` nemen hun sl
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass, field
 from typing import Protocol
 
 # Hoeveel verduidelijkingsrondes de vraag had: een antwoord op een formulier of een losse keuze telt er één.
@@ -49,6 +52,26 @@ class Formulierantwoord(Protocol):
     def waarden(self) -> list[str]: ...
 
 
+@dataclass(frozen=True)
+class Keuzes:
+    """De keuzes bij een vraag als data, voor de beurt na het formulier (agent/formulierroute.py, de Uitgangspunt-regel in
+    agent/uitgangspunt.py): de gekozen labels per vraag van het formulier, en de vraag van de gebruiker zelf, zonder de
+    keuzes die erop volgden. Zo zoekt de beurt een gekozen optie niet als woord in de tekst."""
+
+    per_vraag: Mapping[str, tuple[str, ...]] = field(default_factory=dict, hash=False)
+    vraag: str = ""
+
+    @property
+    def labels(self) -> frozenset[str]:
+        """Alle gekozen labels (en vrije antwoorden), van elke vraag."""
+        return frozenset(label for labels in self.per_vraag.values() for label in labels)
+
+    def eerste(self, labels: Iterable[str]) -> str | None:
+        """Het eerste van `labels` dat de gebruiker koos, in de volgorde van `labels`; None als geen."""
+        gekozen = self.labels
+        return next((label for label in labels if label in gekozen), None)
+
+
 # ── Lezen ─────────────────────────────────────────────────────────────────────
 
 
@@ -65,6 +88,15 @@ def keuzes(session: dict) -> list[str]:
 def keuzes_per_vraag(session: dict) -> dict[str, tuple[str, ...]]:
     """De keuzes bij de vraag per vraag van het formulier: {sleutel: (label, ...)}."""
     return {sleutel: tuple(labels) for sleutel, labels in (session.get(KEUZES_PER_VRAAG) or {}).items()}
+
+
+def formulierkeuzes(session: dict, vraag: str) -> Keuzes | None:
+    """De keuzes bij de vraag als data, met `vraag` de vraag zelf. None als de sessie ze niet bijhoudt (een sessie zonder
+    verduidelijkingsstaat, zoals bij een aanroep met alleen tekst): dan lezen de route en de Uitgangspunt-regel de keuzes
+    uit de vraag met haar keuzes als tekst, zoals in een heropend gesprek."""
+    if KEUZES_PER_VRAAG not in session:
+        return None
+    return Keuzes(keuzes_per_vraag(session), vraag)
 
 
 def code_opties(session: dict) -> list[str]:

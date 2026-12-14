@@ -28,6 +28,7 @@ from ..scopevraag import Kaart
 
 if TYPE_CHECKING:
     from ..gespreksafbakening import Gespreksafbakening
+    from ..verduidelijkstaat import Keuzes
 
 # Hoogstens zoveel vragen tegelijk zichtbaar in één formulier (#1304, besluit 7): zoveel past op een telefoon.
 MAX_ZICHTBAAR = formulier.MAX_VRAGEN
@@ -41,6 +42,9 @@ class Context:
     vraag: str
     settings: dict = field(default_factory=dict)
     vorige: Gespreksafbakening | None = None
+    # De keuzes op het formulier als data (agent/verduidelijkstaat.py), voor de beurt erna: de route en de
+    # Uitgangspunt-regel. None: alleen de tekst in `vraag` (een heropend gesprek, of een aanroep met alleen tekst).
+    keuzes: Keuzes | None = None
 
 
 # Wat een dimensie zegt over de vraag: None = nog open; een optielabel = de vraag legt die keuze al vast (voor een

@@ -755,12 +755,17 @@ komen, stond op vier plekken. Elke fix aan het formulier moest al die plekken vi
 - **Eén schrijver:** `agent/verduidelijkstaat.py` heeft de sleutelnamen als constanten en de enige functies die ze
   schrijven: `reset_clarify` bij een nieuwe vraag, `sluit_open`, `open_formulier`, `beantwoord_formulier`, `kies`,
   `voeg_code_opties_toe`, `open_plan`, `bevestig_plan` en de functies die een formulier of plan sluiten. `formulier.OPEN`,
-  `plankaart.OPEN` en `plankaart.BEVESTIGD` zijn dezelfde waarden. Lezen gaat via `rondes`, `keuzes`, `code_opties` en
-  `formulier_mogelijk`. `tests/test_verduidelijkstaat.py` faalt als een ander bestand onder `agent/`, `routes/`,
+  `plankaart.OPEN` en `plankaart.BEVESTIGD` zijn dezelfde waarden. Lezen gaat via `rondes`, `keuzes`,
+  `keuzes_per_vraag`, `formulierkeuzes`, `code_opties` en `formulier_mogelijk`. `tests/test_verduidelijkstaat.py` faalt als een ander bestand onder `agent/`, `routes/`,
   `core/` of `tools/` een sleutel als tekst noemt, of er een schrijft.
 - **De vraag van de beurt** is een `Beurtvraag` (`agent/beurtvraag.py`), één keer gebouwd bij het begin van de beurt:
   het laatste bericht, de vraag met haar keuzes, de vraag voor de zoekpoort, de vorige vraag, `formulier_mogelijk` en
   de keuzes, ook per vraag van het formulier. De rest van de beurt leest haar.
+- **De keuzes als data:** `Beurtvraag.formulierkeuzes` (een `verduidelijkstaat.Keuzes`: de gekozen labels per vraag en
+  de vraag zelf) gaat via `Context.keuzes` naar de route na het formulier (`agent/formulierroute.py`) en naar de
+  Uitgangspunt-regel van het rendement (`agent/uitgangspunt.py`). Die zoeken een gekozen optie niet meer als woord in
+  de tekst (de Uitgangspunt-regel telt daarnaast wat de vraag zelf noemt, zoals "na 5 jaar"); alleen als de sessie de
+  keuzes per vraag niet heeft (None) lezen ze de vraag met haar keuzes als tekst.
 - **Het modelformulier krijgt `formulier_mogelijk` mee** en leest de sessie niet zelf; `beschikbare_jaren` staat bij de
   andere sessiegegevens in `agent/session_data.py`.
 

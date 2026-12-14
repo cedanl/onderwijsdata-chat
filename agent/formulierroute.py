@@ -17,6 +17,9 @@ het formulier vast:
 - `zonder_tools`: de tools die deze beurt niet in de toolset krijgt (de mbo-tools bij het ho-rendement).
 
 Alleen na een formulier, en alleen bij een keuze die een bron vastlegt; anders None en blijft de beurt zoals ze was.
+De keuze komt als data uit de sessie (`verduidelijkstaat.Keuzes`: per vraag van het formulier de gekozen labels), niet
+als woord in de tekst. Alleen zonder die keuzes (een heropend gesprek, of een aanroep met alleen tekst) zoekt
+`_keuze_uit_tekst` het label als woord in de vraag met haar keuzes.
 "Ook masters" houdt CBS 85422NED: die route weigert niets. Bij "Eerstejaars ho" landelijk of per provincie telt de
 beurt alleen het hbo of het wo als de vraag zelf één sector noemt ("instroom in het hbo"), anders hbo en wo samen.
 
@@ -30,6 +33,7 @@ from __future__ import annotations
 
 import logging
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 from tools.schemas import (
@@ -44,6 +48,7 @@ from tools.schemas import (
 from .loop import ToolCall
 from .telprofielen import bepaald, diplomas, instroom
 from .telprofielen.motor import Context
+from .verduidelijkstaat import Keuzes
 
 logger = logging.getLogger(__name__)
 
@@ -81,6 +86,20 @@ def _gekozen(label: str, vraag: str) -> bool:
     return re.search(rf"(?<!\w){re.escape(label)}(?!\w)", vraag) is not None
 
 
+def _keuze_uit_tekst(labels: Iterable[str], vraag: str) -> str | None:
+    """De terugval zonder keuzes als data (een heropend gesprek): het eerste label dat als woord in de vraag met haar
+    keuzes staat."""
+    return next((label for label in labels if _gekozen(label, vraag)), None)
+
+
+def _keuze(ctx: Context, *labels: str) -> str | None:
+    """Het eerste van `labels` dat de gebruiker op het formulier koos: uit de keuzes per vraag, of zonder die (een
+    heropend gesprek) uit de tekst."""
+    if ctx.keuzes is None:
+        return _keuze_uit_tekst(labels, ctx.vraag)
+    return ctx.keuzes.eerste(labels)
+
+
 def _per_instelling(ctx: Context) -> bool:
     """Telt de vraag per instelling: een gekozen "Per instelling", of een ho-instelling in de vraag of het profiel."""
     if _PER_INSTELLING.search(ctx.vraag):
@@ -89,14 +108,14 @@ def _per_instelling(ctx: Context) -> bool:
 
 
 def _instroom(ctx: Context) -> Route | None:
-    if _gekozen(instroom.CBS_PER_FASE, ctx.vraag):
+    if _keuze(ctx, instroom.CBS_PER_FASE):
         return Route(
             "85422NED",
             (TOOL_GET_CBS_DATA,),
             f'De gebruiker koos op het formulier "{instroom.CBS_PER_FASE}": laad CBS 85422NED (eerstejaars per '
             "opleidingsfase, bachelor en master naast elkaar, alleen landelijk) en noem bachelor en master apart.",
         )
-    if not _gekozen(instroom.DUO_ERSTEJAARS, ctx.vraag):
+    if not _keuze(ctx, instroom.DUO_ERSTEJAARS):
         return None
     weigering = (
         "Laad geen CBS 85422NED of 85421NED: die tellen ook wie aan een master begint, en dat is de andere optie "
@@ -137,7 +156,7 @@ def _rendement(ctx: Context) -> Route | None:
     """Een termijn bij het ho-rendement: de cohorttabel van het formulier, landelijk, ook met een instelling (#1570)."""
     if not diplomas.rendement_gevraagd(ctx):
         return None
-    termijn = next((label for label in _TERMIJNEN if _gekozen(label, ctx.vraag)), None)
+    termijn = _keuze(ctx, *_TERMIJNEN)
     if termijn is None:
         return None
     tabel = diplomas.cohorttabel(ctx)
@@ -173,7 +192,7 @@ def _mbo_zonder_instelling(ctx: Context) -> Route | None:
     in de vraag of het profiel: een landelijk getal, geen wedervraag. Een landelijk cijfer van die maten is er niet (DUO
     geeft ze per instelling, de mbo-cohorttabellen van CBS zijn gearchiveerd): de beurt zegt dat en geeft het
     landelijke aantal mbo-diploma's van CBS."""
-    gekozen = next((label for label in _MBO_PER_INSTELLING if _gekozen(label, ctx.vraag)), None)
+    gekozen = _keuze(ctx, *_MBO_PER_INSTELLING)
     if gekozen is None or diplomas.met_mbo_instelling(ctx):
         return None
     return Route(
@@ -189,12 +208,13 @@ def _mbo_zonder_instelling(ctx: Context) -> Route | None:
     )
 
 
-def route(vraag: str, settings: dict | None = None) -> Route | None:
-    """De route van de beurt na het formulier: `vraag` is de vraag met de gekozen opties (`Beurtvraag.met_keuzes`).
+def route(vraag: str, settings: dict | None = None, keuzes: Keuzes | None = None) -> Route | None:
+    """De route van de beurt na het formulier: `vraag` is de vraag met de gekozen opties (`Beurtvraag.met_keuzes`),
+    `keuzes` de keuzes als data (`Beurtvraag.formulierkeuzes`); zonder die leest de route de keuze in `vraag`.
 
     None als de keuze geen bron vastlegt. Het register kan over het netwerk laden (de instelling in het profiel): roep
     dit niet op de event loop aan."""
-    ctx = Context(vraag, settings or {})
+    ctx = Context(vraag, settings or {}, keuzes=keuzes)
     return _rendement(ctx) or _mbo_zonder_instelling(ctx) or _instroom(ctx)
 
 

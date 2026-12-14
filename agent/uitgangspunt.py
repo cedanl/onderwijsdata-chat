@@ -18,7 +18,8 @@ Na de keuze van een rendement in het formulier noemt de regel wat het cijfer is,
 agent/telprofielen/diplomas.py): bij het ho landelijk en de populatie van de CBS-cohorttabel die de beurt laadde (#1368;
 geen cohorttabel, dan niets), bij het mbo dat het diplomaresultaat geen rendement van starters is, en bij de keuze
 "Diploma's na 3 jaar per eerstejaars" (#1336, `get_rendement_mbo`) dat dat cijfer per instelling is en geen
-cohortrendement.
+cohortrendement (`rendement_delen`). Filterde de lading van 83282NED, of daarna `query_data`, op de onderwijssoort van
+het startjaar, dan noemt de regel die starters (#1569).
 
 Vraagt de vraag naar vestigingen of locaties en telt de beurt per instelling (de plaats van de instelling, geen
 locatiedata uit RIO), dan zegt de regel "per instelling (plaats van de hoofdvestiging), niet per vestiging" (#1353): het
@@ -43,7 +44,7 @@ geen getal op een rij met een schooljaar uit de key, dan blijft de periode van d
 
 import json
 import re
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field, replace
 
 from tools import instelling, periode, store, wo_personeel
@@ -51,7 +52,14 @@ from tools.canoniek import parse_filter_key
 from tools.catalog import bron_naam
 from tools.herlaad import STAP_ANALYSE
 from tools.maten import ALLE
-from tools.schemas import TOOL_GET_MAAT, TOOL_GET_RIO_DATA, TOOL_GET_RIO_INSTELLING, TOOL_GET_WO_PERSONEEL
+from tools.query import stapfilters
+from tools.schemas import (
+    TOOL_GET_MAAT,
+    TOOL_GET_RENDEMENT_MBO,
+    TOOL_GET_RIO_DATA,
+    TOOL_GET_RIO_INSTELLING,
+    TOOL_GET_WO_PERSONEEL,
+)
 from tools.store import KeyMeta
 
 from .antwoordtaal import taal
@@ -61,7 +69,9 @@ from .niet_meegeteld import zonder_regel as zonder_niet_meegeteld
 from .onder_antwoord import zonder_regels as zonder_onder_antwoord
 from .selectie import SCHEIDING, bladeren, keten, laadkey, periode_in_woorden, stapkeys
 from .telling import zonder_telling
-from .telprofielen.diplomas import uitgangspunt_delen as rendement_delen
+from .telprofielen import diplomas
+from .telprofielen.motor import Context
+from .verduidelijkstaat import Keuzes
 
 KOP = "**Uitgangspunt:**"
 KOP_EN = "**Starting point:**"
@@ -184,21 +194,10 @@ def _niveaukolommen(df) -> list[str]:
     return [k for k in df.columns if str(k).upper().replace(" ", "_") in _NIVEAUKOLOMMEN]
 
 
-def _filters(stap: str | None) -> dict:
-    """De filters van query_data uit de stap in woorden ("filters {…}; groepering […]"), of {} (tools/query.py)."""
-    if not stap or not stap.startswith("filters "):
-        return {}
-    try:
-        filters, _ = json.JSONDecoder().raw_decode(stap, len("filters "))
-    except ValueError:
-        return {}
-    return filters if isinstance(filters, dict) else {}
-
-
 def _gefilterd(key: str, kolom: str) -> Iterator[str]:
     """De filterwaarden op `kolom` in de afleiding van `key`, zoals query_data ze kreeg: één waarde per filter."""
     for k in keten(key)[:-1]:
-        for naam, waarde in _filters(m.stap if (m := store.meta(k)) else None).items():
+        for naam, waarde in stapfilters(m.stap if (m := store.meta(k)) else None).items():
             col, op = parse_filter_key(naam)
             if col != kolom or op not in ("eq", "in"):
                 continue
@@ -401,6 +400,115 @@ def _gezo_delen(steps: list[tuple[str, str]]) -> list[str]:
     return list(dict.fromkeys(delen))
 
 
+# De onderwijssoort van het startjaar in 83282NED (hbo en wo samen): een selectie op één soort telt alleen die starters
+# (#1569). Dezelfde codes als de sector in de andere ho-tabellen van CBS (tools/maten.py, SECTORCODES_CBS).
+_STARTSOORT = {"A025294": "hbo", "A025297": "wo"}
+# De kolom met de codes, niet haar `_label`-kolom (tools/cbs.py).
+_STARTSOORT_KOLOM = re.compile(r"\w*onderwijssoort\w*(?<!_label)", re.IGNORECASE)
+_STARTSOORT_FILTER = re.compile(r"trim\((\w*onderwijssoort\w*)\)\s+eq\s+'(\w+)'", re.IGNORECASE)
+
+
+def _soorten_in_data(key: str) -> set[str | None] | None:
+    """De soorten van het startjaar in de rijen van `key` (None voor een code die geen soort is, zoals het totaal);
+    None als de selectie die kolom niet heeft."""
+    df = store.get(key)
+    kolom = next(
+        (k for k in getattr(df, "columns", ()) if isinstance(k, str) and _STARTSOORT_KOLOM.fullmatch(k)),
+        None,
+    )
+    if kolom is None or df is None:
+        return None
+    return {_STARTSOORT.get(str(v).strip().upper()) for v in df[kolom].dropna().unique()}
+
+
+def _soorten_in_filter(known: store.KeyMeta) -> set[str | None] | None:
+    """De soorten waarop één stap filterde: de laadaanroep (`laad`, een OData-filter) of een selectie van
+    `query_data` (`stap`, haar filters zoals het model ze gaf); None als die stap niet op de soort filterde."""
+    if known.laad:
+        filters = known.laad[1].get("filters")
+        tekst = filters.get("$filter") if isinstance(filters, dict) else filters
+        codes = [m.group(2) for m in _STARTSOORT_FILTER.finditer(tekst)] if isinstance(tekst, str) else []
+    else:
+        codes = []
+        for kolom, waarden in stapfilters(known.stap).items():
+            naam, op = parse_filter_key(kolom)
+            if _STARTSOORT_KOLOM.fullmatch(naam) and op in ("eq", "in"):
+                codes += [str(w) for w in (waarden if isinstance(waarden, list) else [waarden])]
+    return {_STARTSOORT.get(c.strip().upper()) for c in codes} or None
+
+
+def _startsoort(key: str) -> str | None:
+    """De onderwijssoort van het startjaar (hbo of wo) van de selectie `key`; None als ze meer dan één soort (of het
+    totaal) telt, of als dat niet vast te stellen is. Uit de store, niet uit de modeltekst: de rijen van de selectie
+    als die de kolom nog heeft, anders het filter van de dichtstbijzijnde stap in haar keten die op de soort filterde,
+    in de lading (`KeyMeta.laad`) of in `query_data` (`KeyMeta.stap`). Een filter in `query_data` geeft zo dezelfde
+    populatie als een filter in de lading."""
+    soorten = _soorten_in_data(key)
+    if soorten is None:
+        metas = (store.meta(k) for k in keten(key))
+        soorten = next((s for m in metas if m is not None and (s := _soorten_in_filter(m)) is not None), None)
+    return soorten.pop() if soorten and len(soorten) == 1 and None not in soorten else None
+
+
+def _populatie(tabel: str, key: str) -> str:
+    """Wie er starten in de selectie `key`: die van de tabel, of de soort waarop 83282NED filterde (#1569)."""
+    if tabel == "83282NED" and (soort := _startsoort(key)):
+        return f"starters in het {soort}"
+    return diplomas.COHORTEN[tabel][0]
+
+
+def _geladen_cohorten(steps: list[tuple[str, str]]) -> list[tuple[str, str]]:
+    """De CBS-cohorttabellen waarop de toolstappen rusten, met de populatie van hun selectie, in volgorde. Per selectie
+    (een key waar in deze beurt geen andere key van is afgeleid) de tabel van haar laadkey "cbs:<tabel>[:…]": laadde de
+    beurt 83282NED en filterde `query_data` daarna op de wo-starters, dan telt die selectie, niet de hele lading."""
+    keys = [k for _, result in steps for k in stapkeys(result) if laadkey(k).startswith("cbs:")]
+    paren = ((laadkey(key).split(":")[1], key) for key in bladeren(keys))
+    return list(dict.fromkeys((t, _populatie(t, key)) for t, key in paren if t in diplomas.COHORTEN))
+
+
+# Het diplomaresultaat, door de vraag genoemd of gekozen (`diplomas.DIPLOMARESULTAAT`).
+_DIPLOMARESULTAAT = re.compile(r"\bdiplomaresultaat\b", re.IGNORECASE)
+_TERMIJNEN = (diplomas.RENDEMENT_4, diplomas.RENDEMENT_5, diplomas.RENDEMENT_7)
+
+
+def _gekozen_of_genoemd(
+    keuzes: Keuzes | None, vraag: str, labels: tuple[str, ...], genoemd: Callable[[str], bool]
+) -> bool:
+    """Koos de gebruiker een van `labels` op het formulier, of noemt de vraag het zelf (`genoemd`)? Met de keuzes als
+    data leest `genoemd` alleen de vraag van de gebruiker; zonder (een heropend gesprek) de vraag met haar keuzes als
+    tekst."""
+    if keuzes is None:
+        return genoemd(vraag)
+    return keuzes.eerste(labels) is not None or genoemd(keuzes.vraag)
+
+
+def rendement_delen(vraag: str, steps: list[tuple[str, str]], keuzes: Keuzes | None = None) -> list[str]:
+    """Wat een rendement is, voor de Uitgangspunt-regel: `vraag` is de vraag met de gekozen opties, `steps` de
+    toolstappen van de beurt, `keuzes` de keuzes als data (zonder die leest de regel ze in `vraag`).
+
+    Een termijn bij een rendement is het ho-rendement, landelijk, met de populatie van de cohorttabel die de beurt
+    laadde (#1368); laadde ze er geen (DUO, de Studiekeuzedatabase), dan zegt de regel er niets over. Filterde de
+    lading van 83282NED (hbo en wo samen) op de onderwijssoort van het startjaar, dan noemt de regel die starters, niet
+    "hbo en wo samen" (#1569): de populatie komt uit de selectie, niet blind uit de tabel. Het
+    diplomaresultaat van het mbo is geen rendement van starters. De diploma's na 3 jaar per eerstejaars (#1336) zijn per
+    instelling en geen cohortrendement, als de beurt `get_rendement_mbo` laadde, ook als de vraag de maat zelf noemt
+    in een andere vorm of hoofdletter (#1465); "na 3 jaar" in die maat is geen termijn van het ho. Een aantal diploma's
+    krijgt niets."""
+    uit = []
+    termijn = _gekozen_of_genoemd(keuzes, vraag, _TERMIJNEN, diplomas.termijn_genoemd)
+    if steps and termijn and diplomas.rendement_gevraagd(Context(vraag)):
+        uit += [f"{diplomas.UITGANGSPUNT_HO}, {populatie} (CBS {t})" for t, populatie in _geladen_cohorten(steps)]
+    resultaat = (diplomas.DIPLOMARESULTAAT,)
+    if steps and _gekozen_of_genoemd(keuzes, vraag, resultaat, lambda t: bool(_DIPLOMARESULTAAT.search(t))):
+        uit.append(diplomas.UITGANGSPUNT_MBO)
+    maat = (diplomas.RENDEMENT_MBO,)
+    if any(naam == TOOL_GET_RENDEMENT_MBO for naam, _ in steps) and _gekozen_of_genoemd(
+        keuzes, vraag, maat, lambda t: bool(diplomas.MBO_MAAT.search(t))
+    ):
+        uit.append(diplomas.UITGANGSPUNT_RENDEMENT_MBO)
+    return uit
+
+
 def _code_delen(vraag: str, tekst: str, steps: list[tuple[str, str]]) -> list[str]:
     """De onderdelen uit de toolstappen, of [] als de selectie niets vastlegt of de gebruiker alles al noemde. De
     GEZO-variant van personeel staat er altijd bij (#1356)."""
@@ -475,11 +583,12 @@ def _modeltekst(tekst: str) -> str:
     return zonder_onder_antwoord(zonder_telling(zonder_niet_meegeteld(tekst)))
 
 
-def uitgangspunt(vraag: str, tekst: str, steps: list[tuple[str, str]]) -> str | None:
+def uitgangspunt(vraag: str, tekst: str, steps: list[tuple[str, str]], keuzes: Keuzes | None = None) -> str | None:
     """De Uitgangspunt-regel, of None als de selectie niets vastlegt, de gebruiker alles al noemde en het model geen
     aanname schreef.
 
-    `vraag` is de vraag van deze beurt met de gekozen verduidelijkingsopties. `tekst` beslist of het model de
+    `vraag` is de vraag van deze beurt met de gekozen verduidelijkingsopties, `keuzes` die opties als data (None: alleen
+    de tekst in `vraag`, zoals in een heropend gesprek). `tekst` beslist of het model de
     instelling al volledig noemde (naam of code) en op welke stappen zijn getallen rusten; de onderdelen komen uit de
     toolstappen. Alleen de alinea's "**Aanname:** …" van een antwoord met data gaan de regel in, als aanname (#1330),
     en bij een antwoord met data wat een gekozen rendement is (#1333), en dat het per instelling telt als de vraag
@@ -491,7 +600,7 @@ def uitgangspunt(vraag: str, tekst: str, steps: list[tuple[str, str]]) -> str | 
     vestiging = _vestigingsdeel(vraag, tekst, steps) if steps else None
     delen = [
         *_code_delen(vraag, tekst, steps),
-        *rendement_delen(vraag, steps),
+        *rendement_delen(vraag, steps, keuzes),
         *([vestiging] if vestiging else []),
         *(f"{marker} {zin}" for zin in aannames),
     ]
@@ -508,7 +617,7 @@ def zonder_uitgangspunt(tekst: str) -> str:
     return uit.rstrip() if aantal else tekst
 
 
-def met_uitgangspunt(tekst: str, vraag: str, steps: list[tuple[str, str]]) -> str:
+def met_uitgangspunt(tekst: str, vraag: str, steps: list[tuple[str, str]], keuzes: Keuzes | None = None) -> str:
     """Het antwoord met de Uitgangspunt-regel ervoor, als de selectie iets vastlegt dat de gebruiker niet noemde of
     het model een aanname schreef.
 
@@ -517,18 +626,20 @@ def met_uitgangspunt(tekst: str, vraag: str, steps: list[tuple[str, str]]) -> st
     tweede bij, en is er niets om te vervangen. Een alinea "**Aanname:** …" die de regel inging, staat er niet nog
     een keer onder (#1330).
     """
-    regel, rest = uitgangspunt_en_rest(tekst, vraag, steps)
+    regel, rest = uitgangspunt_en_rest(tekst, vraag, steps, keuzes)
     if not regel:
         return tekst
     return f"{regel}\n\n{rest}" if rest.strip() else regel
 
 
-def uitgangspunt_en_rest(tekst: str, vraag: str, steps: list[tuple[str, str]]) -> tuple[str | None, str]:
+def uitgangspunt_en_rest(
+    tekst: str, vraag: str, steps: list[tuple[str, str]], keuzes: Keuzes | None = None
+) -> tuple[str | None, str]:
     """(de Uitgangspunt-regel uit code, de tekst zonder eigen Uitgangspunt-regel en zonder de aannames die de regel
     inging), of (None, de tekst ongewijzigd) als de code geen regel geeft. Waar de regel komt, beslist de aanroeper
     (`_met_kopregels` in agent/run.py, #1536)."""
     eigen = zonder_uitgangspunt(tekst)
-    regel = uitgangspunt(vraag, eigen, steps) if eigen.strip() else None
+    regel = uitgangspunt(vraag, eigen, steps, keuzes) if eigen.strip() else None
     if not regel:
         return None, tekst
     rest, _ = _zonder_aannames(eigen) if steps else (eigen, [])
