@@ -34,6 +34,8 @@ AFGEWEZEN_1056 = {
 # trends in het mbo; de acht over arbeidsmarktpositie, werk, loon en bijbanen na het ho bewust afgewezen.
 TOEGEVOEGD_1474 = {"71291ned", "71292ned", "71293ned", "71294ned"}
 AFGEWEZEN_1474 = {"70784ned", "70790ned", "80450ned", "80451ned", "80452ned", "80459ned", "80460ned", "80461ned"}
+# CBS DataDerden, catalogus AZW (#1675): de stopgezette reeks naar studierichting, elk met een lopende opvolger.
+AFGEWEZEN_AZW = {f"{i}NED" for i in range(24026, 24041)}
 
 
 class TestClassificatie:
@@ -164,7 +166,7 @@ class TestDiff:
         """De triage van 19-11 (#1056) wees 47 tabellen af: de zes actieve en 41 historische, elk met een reden."""
         ids = {k.upper() for k in dd.BEOORDEELDE_TABEL_IDS}
         assert {t.upper() for t in AFGEWEZEN_1056} <= ids
-        assert len(AFGEWEZEN_1056) == 47 and len(ids) == 47 + len(AFGEWEZEN_1474)
+        assert len(AFGEWEZEN_1056) == 47 and len(ids) == 47 + len(AFGEWEZEN_1474) + len(AFGEWEZEN_AZW)
         assert all(reden.strip() for reden in dd.BEOORDEELDE_TABEL_IDS.values())
 
     def test_de_acht_afgewezen_tabellen_van_het_besluit_staan_in_de_lijst_met_reden(self):
@@ -236,3 +238,82 @@ class TestThemaselectie:
         r = dd.bouw_rapport([], {"11111NED": 912, "99999NED": 912}, THEMA, {"11111NED": DETAILS["11111NED"]}, [912, 480])
         assert r["thema_ids_aangevraagd"] == [480, 912]
         assert r["mislukte_details"] == ["cbs:99999NED"]
+
+
+class TestDataDerden:
+    """CBS DataDerden (#1675): de sweep leest ook catalogus AZW, zonder themasweep."""
+
+    TABELLEN = [
+        {"Identifier": "24142NED", "Title": "Mbo; studieuitval, leerweg, opleiding, regio", "Catalog": "AZW"},
+        {"Identifier": "24999NED", "Title": "Hbo; nieuwe AZW-tabel, opleiding", "Catalog": "AZW"},
+        {"Identifier": "24026NED", "Title": "Mbo; instroom, leerweg, studierichting, regio 2010/'11-2019/'20",
+         "Catalog": "AZW"},
+        {"Identifier": "24062NED", "Title": "Werknemers met een baan in de zorg en welzijn", "Catalog": "AZW"},
+    ]
+
+    @pytest.fixture
+    def cbs_api(self, monkeypatch):
+        """De twee catalogi zonder netwerk: StatLine zonder onderwijstabellen, DataDerden met TABELLEN."""
+        gevraagd: list[tuple[str, dict]] = []
+
+        def nep_get(url, **params):
+            gevraagd.append((url, params))
+            if url == f"{dd.CATALOG}/Themes":
+                return [{"ID": 912, "Title": "Mbo studenten", "ParentID": None}]
+            if url == f"{dd.CATALOG}/Tables_Themes":
+                return []
+            if url == f"{dd.DATADERDEN.catalogus}/Tables":
+                assert params["$filter"] == "Catalog eq 'AZW'"
+                return self.TABELLEN
+            tabel, endpoint = url.removeprefix(f"{dd.DATADERDEN.api}/").split("/")
+            titel = next(t["Title"] for t in self.TABELLEN if t["Identifier"] == tabel)
+            if endpoint == "TableInfos":
+                return [{"Title": titel, "Frequency": "Perjaar", "Period": "2010/'11 - 2024/'25",
+                         "Modified": "2026-08-18T06:30:00"}]
+            return [{"Type": "Dimension", "Title": "Opleidingsvorm"}, {"Type": "TimeDimension", "Title": "Perioden"}]
+
+        monkeypatch.setattr(dd, "_get", nep_get)
+        return gevraagd
+
+    def test_fetch_dataderden_neemt_alleen_tabellen_met_een_onderwijstitel(self, cbs_api):
+        ids, namen = dd.fetch_dataderden()
+        assert ids == {"24142NED": dd.DATADERDEN_THEMA, "24999NED": dd.DATADERDEN_THEMA,
+                       "24026NED": dd.DATADERDEN_THEMA}
+        assert namen == {dd.DATADERDEN_THEMA: "CBS DataDerden, catalogus AZW"}
+        assert cbs_api[0][0] == "https://dataderden.cbs.nl/ODataCatalog/Tables"
+
+    def test_een_nieuwe_dataderden_tabel_komt_in_het_rapport_en_een_beoordeelde_niet(self, cbs_api, tmp_path,
+                                                                                         monkeypatch):
+        uit = tmp_path / "rapport.json"
+        monkeypatch.setattr(sys, "argv", ["discovery_diff.py", "--output", str(uit)])
+        dd.main()
+
+        import json
+        rapport = json.loads(uit.read_text(encoding="utf-8"))
+        nieuw = {n["dataset_id"]: n for n in rapport["nieuw_voor_review"]}
+        assert set(nieuw) == {"cbs:24999NED"}
+        assert nieuw["cbs:24999NED"]["thema"] == "CBS DataDerden, catalogus AZW"
+        assert nieuw["cbs:24999NED"]["classificatie"] == "hbo" and nieuw["cbs:24999NED"]["advies"] == "review"
+        uitgesloten = {u["dataset_id"]: u for u in rapport["uitgesloten"]}
+        assert uitgesloten["cbs:24026NED"]["advies"] == "niet_toevoegen"
+        assert "24102NED" in uitgesloten["cbs:24026NED"]["motivatie"]
+        # 24142NED staat al in de catalogus; de details komen van de DataDerden-API, niet van StatLine.
+        assert rapport["samenvatting"]["al_in_catalogus"] == 1
+        assert "cbs:24142NED" not in rapport["bestaand_niet_gevonden"]
+        detailurls = {url for url, _ in cbs_api if url.endswith(("TableInfos", "DataProperties"))}
+        assert detailurls == {f"https://dataderden.cbs.nl/ODataApi/OData/{t}/{e}"
+                              for t in ("24999NED", "24026NED") for e in ("TableInfos", "DataProperties")}
+
+    def test_de_stopgezette_azw_reeks_staat_in_de_lijst_met_haar_opvolger(self):
+        from onderwijsbronnen import cbs
+        catalogus = {r["_cbs_id"] for r in cbs.catalog()}
+        per_id = {k.upper(): reden for k, reden in dd.BEOORDEELDE_TABEL_IDS.items()}
+        for tabel in AFGEWEZEN_AZW:
+            reden = per_id[tabel.upper()]
+            opvolger = f"{int(tabel[:5]) + 76}NED"
+            assert opvolger in reden and opvolger in catalogus, (tabel, reden)
+            assert tabel not in catalogus
+
+    def test_geen_azw_tabel_uit_de_catalogus_staat_in_de_lijst(self):
+        from onderwijsbronnen.cbs import dataderden
+        assert not {t.upper() for t in dataderden.AZW_TABELLEN} & {k.upper() for k in dd.BEOORDEELDE_TABEL_IDS}
