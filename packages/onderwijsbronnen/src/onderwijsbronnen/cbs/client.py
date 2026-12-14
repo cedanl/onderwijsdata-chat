@@ -11,11 +11,21 @@ BASE_FEED = dataderden.BASISSEN[dataderden.STATLINE].feed
 TIMEOUT_S = 30
 
 
+def _ingangen(dataset_id: str, basis: str | None) -> tuple[str, str]:
+    """API en feed voor deze tabel. StatLine leest `BASE_API` en `BASE_FEED` bij elke aanroep, zodat een test de client
+    met monkeypatch op een nepserver zet (tests/nepserver.py in de app)."""
+    gekozen = dataderden.basis(dataset_id, basis)
+    if gekozen is dataderden.BASISSEN[dataderden.STATLINE]:
+        return BASE_API, BASE_FEED
+    return gekozen.api, gekozen.feed
+
+
 def get(dataset_id: str, endpoint: str, *, basis: str | None = None, **params):
     """Een endpoint van de API (TableInfos, DataProperties, een dimensie). `basis` (statline of dataderden) kiest de
     catalogus; zonder kiest de tabel zelf (`dataderden.basis_voor`)."""
     params.setdefault("$format", "json")
-    url = f"{dataderden.basis(dataset_id, basis).api}/{dataset_id}/{endpoint}"
+    api, _ = _ingangen(dataset_id, basis)
+    url = f"{api}/{dataset_id}/{endpoint}"
     r = httpx.get(url, params=params, timeout=TIMEOUT_S)
     r.raise_for_status()
     return r.json()["value"]
@@ -34,7 +44,7 @@ def data(dataset_id: str, *, basis: str | None = None, **params):
     skip = params.pop("$skip", 0)
     page = params.pop("$top", None)
     single_page = page is not None
-    feed = dataderden.basis(dataset_id, basis).feed
+    _, feed = _ingangen(dataset_id, basis)
 
     while True:
         r = httpx.get(

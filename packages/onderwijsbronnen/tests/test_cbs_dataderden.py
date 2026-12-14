@@ -54,6 +54,23 @@ def test_de_standaard_blijft_statline():
     assert dataderden.basis_voor("cbs:24142ned") == dataderden.DATADERDEN
 
 
+def test_een_statline_tabel_volgt_base_api_en_base_feed_bij_elke_aanroep(verzoeken, monkeypatch):
+    """Een test zet de client met monkeypatch op een nepserver (tests/nepserver.py in de app); een AZW-tabel niet."""
+    monkeypatch.setattr(client, "BASE_API", "http://127.0.0.1:1/api")
+    monkeypatch.setattr(client, "BASE_FEED", "http://127.0.0.1:1/feed")
+    client.get("85423NED", "TableInfos")
+    client.data("85423NED")
+    client.data("99999NED", basis="statline")
+    client.data("24142NED")
+
+    assert [url for url, _ in verzoeken] == [
+        "http://127.0.0.1:1/api/85423NED/TableInfos",
+        "http://127.0.0.1:1/feed/85423NED/TypedDataSet",
+        "http://127.0.0.1:1/feed/99999NED/TypedDataSet",
+        "https://dataderden.cbs.nl/ODataFeed/OData/24142NED/TypedDataSet",
+    ]
+
+
 def test_de_basis_per_aanroep_wint_van_de_keuze_per_tabel(verzoeken):
     client.get("99999NED", "TableInfos", basis="dataderden")
     client.data("24142NED", basis="statline", **{"$top": 1})
