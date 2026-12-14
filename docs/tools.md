@@ -1273,7 +1273,7 @@ Laadt een DUO open dataset. Retourneert kolomschema, voorbeeldwaarden en een `da
 !!! note
     De geladen data wordt gecached in de sessie. Roep `get_duo_data` eenmalig aan per dataset en gebruik daarna `query_data` voor gefilterde analyses.
 
-**Studentenprognoses ho (`studentenprognoses-ho`, #1678).** Dit DUO-bestand staat niet in CKAN: `get_duo_data` laadt het
+**Studentenprognoses ho (`studentenprognoses-ho`).** Dit DUO-bestand staat niet in CKAN: `get_duo_data` laadt het
 met de lader van `onderwijsbronnen.duo.studentenprognoses_ho` (de pagina "Aantallen en prognoses ho" en het nieuwste
 `studentenprognoses-<jaar>.xlsx`, tabblad `i`). Er is één bestand (resource 0; een andere resource geeft een
 foutmelding). De tabel heeft per hbo- en wo-instelling en jaar `TELLING_OF_PROGNOSE` (`Telling` 2018-2025, `Prognose`
@@ -1281,7 +1281,7 @@ foutmelding). De tabel heeft per hbo- en wo-instelling en jaar `TELLING_OF_PROGN
 gepubliceerd 29-04-2026), `teljaren`, `prognosejaren`, `referentieraming` (RR2026), `prognoseversie`, `beperking`,
 `noot` (een prognose is geen telling), `onderdrukking`, `licentie` en wat het antwoord noemt (`antwoord`). `query_data`
 rondt prognoses af op hele personen en zet de noot in `databewerking`; de CSV-export en de bronregel dragen haar ook.
-Zie [Databronnen](databronnen.md#duo-studentenprognoses-hbo-en-wo-per-instelling).
+Zie `docs/databronnen.md` in de repository, "DUO — studentenprognoses hbo en wo per instelling".
 
 ---
 
