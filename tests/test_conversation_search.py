@@ -113,3 +113,28 @@ def test_search_conversations_vouwt_ook_in_de_opslaglaag(woorden_client):
 
     assert [c["id"] for c in db.search_conversations("gast", "Hva VERPLEEGKUNDE")] == ["v1"]
     assert [c["id"] for c in db.search_conversations("gast", "economie tilburg")] == ["v2"]
+
+
+def test_een_ontleed_geschreven_accent_telt_ook_niet(woorden_client):
+    """Een titel met een los accentteken (NFD, 'e' plus U+0308) vouwt net zo als een met 'ë'."""
+    woorden_client.put(
+        "/api/conversations/v5",
+        json={"title": "Econom" + "ië in Breda", "timestamp": 5000, "messages": []},
+    )
+    assert _ids(woorden_client, q="economie breda") == ["v5"]
+    assert _ids(woorden_client, q="ECONOMIË BREDA") == ["v5"]
+
+
+def test_een_woord_twee_keer_is_een_woord(woorden_client):
+    assert _ids(woorden_client, q="hva HvA verpleegkunde") == ["v1"]
+
+
+def test_vouwen_zoals_workbookfilter():
+    """NFD, de accenttekens U+0300-U+036F eruit, kleine letters; gewone ASCII alleen kleine letters."""
+    from persistence.db import _fold
+
+    assert _fold("Économie") == "economie"
+    assert _fold("ECONOMIË") == "economie"
+    assert _fold("éë") == "ee"
+    assert _fold("Plain ASCII 2024") == "plain ascii 2024"
+    assert _fold("Café – 300") == "cafe – 300"

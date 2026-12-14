@@ -1340,7 +1340,7 @@ def search_conversations(username: str, query: str, limit: int = _MAX_CONVERSATI
     that JSON escapes non-ASCII ("é" is stored as "\\u00e9") and would
     match its own keys ("role", "content"). So SQLite and PostgreSQL match alike. The hits carry no messages (#509).
     """
-    words = _fold(query).split()
+    words = list(dict.fromkeys(_fold(query).split()))  # een woord twee keer is één woord
     with _connection() as conn:
         rows = _execute(
             conn,
@@ -1351,14 +1351,26 @@ def search_conversations(username: str, query: str, limit: int = _MAX_CONVERSATI
     return hits[:limit]
 
 
+_COMBINING_MARKS = re.compile("[\u0300-\u036f]")
+
+
 def _fold(text: str) -> str:
-    """Lowercase without accents, as `workbookFilter.js` does it: NFD, then drop the combining marks (#1634)."""
-    decomposed = unicodedata.normalize("NFD", text)
-    return "".join(c for c in decomposed if not unicodedata.combining(c)).casefold()
+    """Lowercase without accents, as `workbookFilter.js` does it: NFD, then drop the marks U+0300-U+036F (#1634).
+
+    Plain ASCII has no accents: it is only casefolded. Every step runs in C, so a search over a user's whole
+    history stays cheap (a per-character Python loop made it about 35 times slower than the old substring match).
+    """
+    if text.isascii():
+        return text.casefold()
+    return _COMBINING_MARKS.sub("", unicodedata.normalize("NFD", text)).casefold()
 
 
 def _contains(row: dict, words: list[str]) -> bool:
-    """True when every word occurs in the title or in the text of one of the messages (#1634)."""
+    """True when every word occurs in the title or in the text of one of the messages (#1634).
+
+    The title and the messages are folded as one text, one per line: a word holds no whitespace, so it never
+    matches across two of them.
+    """
     try:
         messages = json.loads(row.get("messages") or "[]")
     except ValueError:
@@ -1366,8 +1378,8 @@ def _contains(row: dict, words: list[str]) -> bool:
     texts = [row.get("title") or ""]
     if isinstance(messages, list):
         texts += [m["content"] for m in messages if isinstance(m, dict) and isinstance(m.get("content"), str)]
-    folded = [_fold(text) for text in texts]
-    return all(any(word in text for text in folded) for word in words)
+    haystack = _fold("\n".join(texts))
+    return all(word in haystack for word in words)
 
 
 def _normalize_ts(timestamp: float) -> int:
