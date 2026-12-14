@@ -29,8 +29,18 @@ function render(element) {
   return { container, root }
 }
 
+// Een vaste klok (#1684): met de echte klok zegt 'Vernieuwt' tussen 00:00 en 01:00 NL "vandaag om 01:00".
+// Alleen Date wordt nagebootst, zodat de andere timers van React gewoon lopen.
+const MIDDAG_NL = '2026-01-15T11:00:00Z' // 12:00 NL (winter)
+const NACHT_NL = '2026-01-15T23:30:00Z' // 00:30 NL op de 16e, voor de UTC-grens
+function zetKlok(iso) {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(iso))
+}
+
 afterEach(() => {
   document.body.innerHTML = ''
+  vi.useRealTimers()
 })
 
 describe('UsageMeter in de voet (#1463)', () => {
@@ -48,6 +58,7 @@ describe('UsageMeter in de voet (#1463)', () => {
   })
 
   it('klapt de details open: dag, maand, vragen in dit gesprek en de vernieuwing; Escape sluit ze', () => {
+    zetKlok(MIDDAG_NL)
     const { container, root } = render(createElement(ChatInputFooter, voet({ verbruik: stand(), vragenInGesprek: 3, maxVragen: 20 })))
     const knop = container.querySelector('.usage-meter-knop')
     expect(knop.getAttribute('aria-expanded')).toBe('false')
@@ -59,10 +70,20 @@ describe('UsageMeter in de voet (#1463)', () => {
     expect(popover.textContent).toContain('Deze maand20% van het maandbudget')
     expect(popover.textContent).toContain('Nog ongeveer28 vragen')
     expect(popover.textContent).toContain('Vragen in dit gesprek3/20')
-    expect(popover.textContent).toContain('Vernieuwtmorgen')
+    expect(popover.textContent).toContain('Vernieuwtmorgen om 01:00')
     act(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })))
     expect(container.querySelector('.usage-meter-popover')).toBeNull()
     expect(document.activeElement).toBe(knop)
+    act(() => root.unmount())
+  })
+
+  it('noemt na middernacht de vernieuwing van vandaag om 01:00 (#1684)', () => {
+    zetKlok(NACHT_NL)
+    const { container, root } = render(createElement(ChatInputFooter, voet({ verbruik: stand(), vragenInGesprek: 3, maxVragen: 20 })))
+    const knop = container.querySelector('.usage-meter-knop')
+    act(() => knop.click())
+    const popover = container.querySelector(`#${knop.getAttribute('aria-controls')}`)
+    expect(popover.textContent).toContain('Vernieuwtvandaag om 01:00')
     act(() => root.unmount())
   })
 
