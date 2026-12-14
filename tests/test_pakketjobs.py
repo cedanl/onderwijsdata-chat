@@ -51,9 +51,22 @@ def test_de_mr_jobs_hebben_git_en_lopen_nooit_tegelijk(ci):
     basis = ci[".pakketbot-mr"]
     assert basis["resource_group"] == "pakketcatalogus"
     assert any("install" in regel and "git" in regel for regel in basis["before_script"])
-    assert basis["before_script"][-1] == "uv sync --frozen"
+    assert "uv sync --frozen" in basis["before_script"]
     for naam in ("cbs:laatste-update", "catalogus:site"):
         assert ci[naam]["extends"] == ".pakketbot-mr"
+
+
+def test_de_gitdiagnose_staat_standaard_uit_en_toont_geen_variabelen(ci):
+    """De diagnose van #1387 draait alleen met PAKKETBOT_DIAGNOSE=1, na uv sync en voor controleer; geen job van de
+    bot zet env, printenv of set -x in de log."""
+    regels = ci[".pakketbot-mr"]["before_script"]
+    (diagnose,) = [r for r in regels if "pakketbot.py diagnose" in r]
+    assert diagnose.startswith('if [ "${PAKKETBOT_DIAGNOSE:-0}" = "1" ]; then ')
+    assert regels.index(diagnose) > regels.index("uv sync --frozen")
+    for naam in (".pakketbot-mr", *JOBS):
+        for regel in [*ci[naam].get("before_script", []), *ci[naam].get("script", [])]:
+            woorden = regel.replace(";", " ").split()
+            assert "env" not in woorden and "printenv" not in woorden and "set -x" not in regel
 
 
 def test_de_pytest_job_heeft_git_voor_de_tests_van_de_bot(ci):

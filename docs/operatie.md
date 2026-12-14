@@ -356,6 +356,30 @@ botbranch (elke run opnieuw vanaf de commit van de pipeline, met force), opent o
 auto-merge zodra de MR-pipeline loopt. De MR doorloopt dus de volle pipeline en heeft net als elke MR één goedkeuring
 nodig (de approval rule uit gitlab-config). Blijft een bot-MR liggen, dan schrijft de volgende run hem opnieuw.
 
+*Push als bot.* De runner zet het job-token zelf in de git-config van de checkout, lokaal, globaal of via een include:
+als herschrijving `url.<URL met job-token>.insteadOf <project-URL>`, als `http.extraheader` met een
+Authorization-kop of als credential helper. Een job-token mag niet pushen, dus GitLab weigert de push dan met een 403
+("You are not allowed to push code"). De bot zet voor zijn ene `git push` alle drie buiten spel met
+`-c`-opties, die voor elke configbron gaan (`push_config` in `scripts/pakketbot.py`): een lege `credential.helper` plus
+de bothelper, die het token uit de omgeving leest; een `url.<push-URL>.pushInsteadOf` naar zichzelf, die bij een push
+van elke `insteadOf` wint; en een lege `http.extraheader`, algemeen en voor de push-URL. Het token staat nooit in een
+URL of op de opdrachtregel. De globale config (`safe.directory`) blijft gelden.
+
+*Een 403 bij de push*, controleer in deze volgorde:
+
+1. Wat zet de runner in de git-config? "Run pipeline" op `main` met de variabele van de job (`CATALOGUS_SITE=1` of
+   `LAATSTE_UPDATE=1`) plus `PAKKETBOT_DIAGNOSE=1`. De stap `scripts/pakketbot.py diagnose` toont dan van elke
+   `url.*`-, `credential.*`-, `http.*`- en include-instelling de herkomst en sleutel, de URL na herschrijving en één
+   `git ls-remote` met `GIT_CURL_VERBOSE=1`. Inlog in URL's, Authorization- en Cookie-regels en waarden met een token
+   staan er als `<verborgen>` of `[regel weggelaten]`. Een mechanisme dat hier staat maar niet in `push_config`, hoort
+   daar bij. Zonder `PAKKETBOT_DIAGNOSE` draait de stap niet.
+2. Scope: het token heeft `write_repository` (zonder `api` faalt al `controleer`).
+3. Rol: het token heeft een rol die mag pushen (Developer of hoger).
+4. Branch: `bot/*` is voor die rol pushbaar (Settings → Repository → Protected branches).
+
+Punten 2 tot en met 4 zijn instellingen van een Maintainer; de bot meldt bij een 403 alleen dat die nagelopen moeten
+worden ("PAKKETBOT_TOKEN mag niet pushen").
+
 *Issues.* `cbs:discovery` en `rio:broncontrole` houden elk één open issue bij ("Discovery: nieuwe CBS-tabellen ter
 review" en "Broncontrole: review nodig (DUO CKAN en RIO)", label `data`). Bestaat het al, dan blijft het ongemoeid
 zolang de stand gelijk is; bij een andere stand wordt de beschrijving vervangen en komt de nieuwe stand als notitie.
