@@ -1,10 +1,14 @@
 """De bot van de geplande pakketjobs (#887): MR met auto-merge in plaats van een push op main, één issue per controle."""
 
 import argparse
+import base64
+import http.server
 import json
 import os
 import subprocess
+import threading
 from pathlib import Path
+from typing import ClassVar
 
 import httpx
 import pytest
@@ -334,6 +338,211 @@ def test_de_bothelper_gaat_voor_de_jobtokenhelper_van_de_runner(repo, monkeypatc
     uit = gevraagd(*pakketbot.CREDENTIAL_CONFIG)
     assert "username=oauth2" in uit
     assert "password=geheim-token" in uit
+
+
+class _NepGitServer(http.server.BaseHTTPRequestHandler):
+    """Een git-server over http die elke Authorization-kop bewaart: zonder kop 401 (vraag om inloggen), met kop 403."""
+
+    koppen: ClassVar[list[str]] = []
+
+    def do_GET(self):
+        gezien = self.headers.get_all("Authorization") or []
+        type(self).koppen.extend(gezien)
+        self.send_response(403 if gezien else 401)
+        if not gezien:
+            self.send_header("WWW-Authenticate", 'Basic realm="git"')
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    do_POST = do_GET
+
+    def log_message(self, format: str, *args: object) -> None:  # geen toegangslog in de testuitvoer
+        pass
+
+
+def _als_gebruiker(kop: str) -> str:
+    """Basic-kop → gebruiker:wachtwoord; elke andere kop blijft zoals hij is."""
+    soort, _, waarde = kop.partition(" ")
+    return base64.b64decode(waarde).decode() if soort.lower() == "basic" else kop
+
+
+JOB_BASIC = "Authorization: Basic " + base64.b64encode(b"gitlab-ci-token:job-token").decode()
+
+
+@pytest.fixture
+def nep_gitserver(repo, monkeypatch, tmp_path):
+    """De checkout uit `repo` met een nep-gitserver op 127.0.0.1; geeft de basis-URL. Systeem-, gebruikers- en
+    proxyconfig staan buiten de test."""
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)
+    for var in ("http_proxy", "https_proxy", "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "all_proxy"):
+        monkeypatch.delenv(var, raising=False)
+    _NepGitServer.koppen = []
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _NepGitServer)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        yield f"http://127.0.0.1:{server.server_address[1]}/"
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+@pytest.mark.parametrize(
+    "mechanisme",
+    ["insteadof", "insteadof-via-include", "extraheader", "extraheader-per-url", "helper"],
+)
+def test_de_push_gaat_alleen_met_het_bottoken_wat_de_runner_ook_in_de_git_config_zet(
+    repo, nep_gitserver, tmp_path, mechanisme
+):
+    """Runner 19.x zet het job-token in de git-config (#1387). Een lege credential.helper (#974) helpt niet tegen een
+    insteadOf-herschrijving met inloggegevens of een extraheader: dan vraagt git geen helper. Een nep-gitserver
+    bewaart elke Authorization-kop van de push; die mag alleen het bottoken bevatten."""
+    werk, _ = repo
+    basis = nep_gitserver
+    met_job_token = basis.replace("http://", "http://gitlab-ci-token:job-token@")
+    if mechanisme == "insteadof":
+        _git(werk, "config", f"url.{met_job_token}.insteadOf", basis)
+    elif mechanisme == "insteadof-via-include":
+        extra = tmp_path / "runner.gitconfig"
+        _git(tmp_path, "config", "--file", str(extra), f"url.{met_job_token}.insteadOf", basis)
+        _git(werk, "config", "include.path", str(extra))
+    elif mechanisme == "extraheader":
+        _git(werk, "config", "--global", "http.extraheader", JOB_BASIC)
+    elif mechanisme == "extraheader-per-url":
+        _git(werk, "config", f"http.{basis}.extraheader", JOB_BASIC)
+    else:
+        _git(werk, "config", "credential.helper", "!f() { echo username=gitlab-ci-token; echo password=job-token; }; f")
+    (werk / "data/a.json").write_text("2")
+    with pytest.raises(pakketbot.BotFout, match="mag niet pushen"):  # de nep-server weigert elke push
+        pakketbot.commit_en_push("bot/test", "chore: test", ["data"], basis + "groep/repo.git", ENV)
+    gebruikers = [_als_gebruiker(k) for k in _NepGitServer.koppen]
+    assert gebruikers, "git stuurde nooit inloggegevens"
+    assert set(gebruikers) == {"oauth2:geheim-token"}
+
+
+def test_de_push_zet_de_runnerconfig_buiten_spel_zonder_token_of_inlog_in_de_argumenten():
+    url = "https://gitlab.test/groep/repo.git"
+    config = pakketbot.push_config(url)
+    tekst = " ".join(config)
+    assert "geheim-token" not in tekst and "@" not in tekst
+    assert config[: len(pakketbot.CREDENTIAL_CONFIG)] == pakketbot.CREDENTIAL_CONFIG
+    paren = list(zip(config[::2], config[1::2], strict=True))
+    assert all(optie == "-c" for optie, _ in paren)
+    instellingen = [waarde for _, waarde in paren]
+    assert f"url.{url}.pushInsteadOf={url}" in instellingen
+    assert "http.extraheader=" in instellingen and f"http.{url}.extraheader=" in instellingen
+
+    gezien = []
+
+    def run(cmd, **kw):
+        gezien.append(cmd)
+        return subprocess.CompletedProcess(cmd, 0, stdout="abc123\n", stderr="")
+
+    pakketbot.commit_en_push("bot/test", "chore: test", ["data"], url, ENV, run=run)
+    push = next(c for c in gezien if "push" in c)
+    assert push[1 : 1 + len(config)] == list(config)
+    assert url in push and not any("@" in deel for deel in push)
+    assert "geheim-token" not in " ".join(push)
+    ci = {"CI_SERVER_URL": "https://gitlab.test", "CI_PROJECT_PATH": "groep/repo"}
+    assert pakketbot.push_url(ci) == url
+
+
+# --- diagnose (#1387) ------------------------------------------------------------------------
+
+
+def test_de_diagnose_toont_herkomst_en_sleutel_maar_geen_inlog_of_kop():
+    uitvoer = "\0".join(
+        [
+            "file:.git/config",
+            "url.https://gitlab-ci-token:job-geheim@gitlab.test/.insteadof\nhttps://gitlab.test/",
+            "file:/runner/extra.gitconfig",
+            "http.https://gitlab.test.extraheader\nAUTHORIZATION: bearer job-geheim",
+            "file:.git/config",
+            "credential.https://gitlab.test.helper\n!f() { echo password=job-geheim; }; f",
+            "file:.git/config",
+            "url.https://gitlab.test/.pushinsteadof\nhttps://oauth2:job-geheim@gitlab.test/",
+            "file:/etc/gitconfig",
+            "http.sslverify\ntrue",
+            "file:.git/config",
+            "include.path\n/runner/extra.gitconfig",
+            "file:.git/config",
+            "http.novalue",
+            "",
+        ]
+    )
+    regels = pakketbot.config_regels(uitvoer)
+    tekst = "\n".join(regels)
+    assert "job-geheim" not in tekst and "gitlab-ci-token:" not in tekst and "bearer" not in tekst.lower()
+    assert regels == [
+        "file:.git/config\turl.https://<verborgen>@gitlab.test/.insteadof = https://gitlab.test/",
+        "file:/runner/extra.gitconfig\thttp.https://gitlab.test.extraheader = <verborgen>",
+        "file:.git/config\tcredential.https://gitlab.test.helper = <verborgen>",
+        "file:.git/config\turl.https://gitlab.test/.pushinsteadof = <verborgen>",
+        "file:/etc/gitconfig\thttp.sslverify = true",
+        "file:.git/config\tinclude.path = /runner/extra.gitconfig",
+        "file:.git/config\thttp.novalue",
+    ]
+
+
+def test_de_diagnose_weert_bekende_geheime_waarden_ook_zonder_herkenbaar_patroon():
+    geheimen = pakketbot._geheimen({"CI_JOB_TOKEN": "abc123xyz", "HOME": "/root", "KORT_TOKEN": "x"})
+    assert geheimen == ["abc123xyz"]
+    regel = pakketbot.configregel("file:.git/config", "http.proxy", "http://abc123xyz.proxy.test", geheimen)
+    assert "abc123xyz" not in regel and "<verborgen>" in regel
+
+
+def test_de_curluitvoer_verliest_authorization_cookie_en_inlog_in_urls():
+    stderr = "\n".join(
+        [
+            "> GET /groep/repo.git/info/refs?service=git-upload-pack HTTP/1.1",
+            "> Authorization: Basic <redacted>",
+            "> authorization: Bearer job-geheim",
+            "> Cookie: sessie=1",
+            "< Set-Cookie: sessie=2",
+            "< PRIVATE-TOKEN: x",
+            "< HTTP/1.1 403 Forbidden",
+            "* Server auth using Basic with user 'gitlab-ci-token'",
+            "fatal: unable to access 'https://gitlab-ci-token:job-geheim@gitlab.test/groep/repo.git/': 403",
+        ]
+    )
+    regels = pakketbot.curl_regels(stderr)
+    tekst = "\n".join(regels)
+    for verboden in ("Authorization", "authorization", "Cookie", "job-geheim", "PRIVATE-TOKEN"):
+        assert verboden not in tekst
+    assert "< HTTP/1.1 403 Forbidden" in regels
+    assert "* Server auth using Basic with user 'gitlab-ci-token'" in regels
+    assert "fatal: unable to access 'https://<verborgen>@gitlab.test/groep/repo.git/': 403" in regels
+    assert regels.count("[regel weggelaten]") == 5
+
+
+def test_de_diagnose_noemt_de_herschrijving_van_de_runner_zonder_het_job_token(
+    repo, nep_gitserver, monkeypatch, capsys
+):
+    """Zoals in CI: de runner herschrijft de project-URL met het job-token en zet een extraheader. De diagnose draait
+    zonder bottoken en toont het mechanisme, maar nergens het job-token of een Authorization-regel."""
+    werk, _ = repo
+    basis = nep_gitserver
+    met_job_token = basis.replace("http://", "http://gitlab-ci-token:job-geheim-123@")
+    _git(werk, "config", f"url.{met_job_token}.insteadOf", basis)
+    _git(werk, "config", f"http.{basis}.extraheader", "Authorization: Bearer job-geheim-123")
+    monkeypatch.setenv("CI_JOB_TOKEN", "job-geheim-123")
+    env = {"CI_SERVER_URL": basis.rstrip("/"), "CI_PROJECT_PATH": "groep/repo"}
+    assert pakketbot.main(["diagnose"], env=env) == 0
+    uit = capsys.readouterr()
+    log = uit.out + uit.err
+    assert "job-geheim-123" not in log
+    assert "authorization:" not in log.lower() and "cookie:" not in log.lower()
+    assert f"file:.git/config\turl.{basis.replace('http://', 'http://<verborgen>@')}.insteadof = {basis}" in log
+    assert f"file:.git/config\thttp.{basis}.extraheader = <verborgen>" in log
+    assert f"{basis.replace('http://', 'http://<verborgen>@')}groep/repo.git" in log  # URL na herschrijving
+    assert "[regel weggelaten]" in log and "exitcode 128" in log  # de nep-server weigert met 403
+    assert _NepGitServer.koppen, "de ls-remote bereikte de server niet"
+
+
+def test_de_diagnose_zonder_projectvariabelen_faalt_met_een_melding(capsys):
+    assert pakketbot.main(["diagnose"], env={}) == 2
+    assert "CI_SERVER_URL ontbreekt" in capsys.readouterr().err
 
 
 def test_een_open_mr_van_de_botbranch_wordt_hergebruikt():

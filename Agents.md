@@ -232,6 +232,10 @@ De taken die in de oude pakketrepo's GitHub Actions waren, zijn GitLab-jobs met 
   vernieuwt het zelf.
 - Het token heeft de scope `write_repository` en een rol die mag pushen, en `bot/*` moet voor het token pushbaar zijn
   (protected-branchregel); anders weigert GitLab de push met een 403.
+- De runner zet het job-token in de git-config (insteadOf, extraheader of credential helper); `scripts/pakketbot.py`
+  zet dat voor de push buiten spel (`push_config`, #1387). Diagnose van een 403: "Run pipeline" met
+  `PAKKETBOT_DIAGNOSE=1` (standaard uit), daarna scope, rol en `bot/*` (`docs/operatie.md`, "Een 403 bij de push").
+  Zet nooit `env`, `printenv` of `set -x` in een botjob.
 - De catalogussites (`packages/*/docs`) staan op de Pages-site van de GitHub-mirror als `/catalogus/cbs/` en
   `/catalogus/rio/` (`.github/workflows/docs.yml`). Pas `docs/` daar niet met de hand aan.
 

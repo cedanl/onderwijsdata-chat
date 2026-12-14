@@ -343,6 +343,10 @@ ijkwaarden:ververs:
 # (branch bot/<taak>, elke run opnieuw vanaf main); een bevinding komt in één open issue per controle. Het token staat
 # in de protected, masked variabele PAKKETBOT_TOKEN (projecttoken, rol Developer, scopes api en write_repository);
 # zonder die variabele faalt de job in de eerste stap met een melding die zegt wat er moet gebeuren.
+# De runner zet het job-token zelf in de git-config van de checkout (insteadOf, extraheader of een credential helper);
+# een job-token mag niet pushen (403, #974, #1387). pakketbot.py zet die config voor de push buiten spel. Met
+# PAKKETBOT_DIAGNOSE=1 bij "Run pipeline" toont `pakketbot.py diagnose` welke config de runner zette, zonder geheime
+# waarden en zonder token; standaard staat die stap uit.
 .pakketbot-mr:
   extends: .bronnen-python
   # Beide MR-jobs schrijven in packages/onderwijsbronnen; nooit twee tegelijk.
@@ -353,6 +357,7 @@ ijkwaarden:ververs:
     # Zoals .bronnen-python (een eigen before_script vervangt dat van de basis).
     - pip install --no-cache-dir "uv==${UV_VERSIE}"
     - uv sync --frozen
+    - if [ "${PAKKETBOT_DIAGNOSE:-0}" = "1" ]; then uv run python scripts/pakketbot.py diagnose; fi
 
 # Wekelijks (zondag): _laatste_update en periode per CBS-tabel uit TableInfos, dan de keten die de catalogus consistent houdt
 # (afleiding, TableInfos-methodiek en perioden, validatie en publicatie naar package, site en manifest) en de tests van

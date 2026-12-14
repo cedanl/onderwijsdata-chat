@@ -9,6 +9,8 @@ Gebruik (in CI, zie .gitlab-ci.yml en docs/operatie.md "Bronpakketten bijhouden"
         # wijzigingen onder de paden → commit op bot/<naam> (force) → MR naar main met auto-merge
     python scripts/pakketbot.py meld-discovery --rapport packages/onderwijsbronnen/data/03-output/cbs_discovery.json
     python scripts/pakketbot.py meld-broncontrole --meldingen meldingen.txt --code <exitcode van broncontrole.py>
+    python scripts/pakketbot.py diagnose
+        # welke git-config het job-token in een push zet, zonder geheime waarden (#1387); zonder token
 
 In de oude pakketrepo's pushten de GitHub Actions zelf op main en maakte de broncontrole elke week een nieuw issue.
 Hier gaat een wijziging door een MR (review en de volle pipeline), en een bevinding staat in één open issue per
@@ -16,7 +18,8 @@ controle: bestaat dat al, dan krijgt het alleen een notitie als de stand verande
 
 Het token komt uit de CI-variabele PAKKETBOT_TOKEN (masked en protected): een projecttoken met rol Developer en de
 scopes `api` en `write_repository`. Het script print het nooit; git krijgt het via een credential helper die het
-uit de omgeving leest, niet op de opdrachtregel of in een URL.
+uit de omgeving leest, niet op de opdrachtregel of in een URL. Wat de runner zelf met het job-token in de git-config
+zet, staat voor de push buiten spel (zie CREDENTIAL_CONFIG en push_config).
 """
 
 from __future__ import annotations
@@ -24,10 +27,11 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
 import httpx
@@ -214,10 +218,31 @@ def push_url(env: Mapping[str, str]) -> str:
 
 # Git vraagt de helper om gebruiker en wachtwoord; de helper leest het token uit de omgeving van het git-proces.
 CREDENTIAL_HELPER = f'!f() {{ echo username=oauth2; echo "password=${{{TOKEN_VAR}}}"; }}; f'
-# De runner (19.x) zet zelf een credential helper met het job-token in de git-config, en git vraagt de helpers op
-# volgorde: die van de runner antwoordde eerst, en een job-token mag niet pushen ("You are not allowed to push code",
-# #974). Een lege credential.helper maakt de lijst leeg, zodat alleen de bothelper overblijft.
+# De runner zet het job-token zelf in de git-config van de checkout (lokaal, globaal of via een include), en een
+# job-token mag niet pushen ("You are not allowed to push code", 403). Dat kan op drie manieren, en elke manier moet
+# voor de push buiten spel:
+# - een credential helper (#974): git vraagt de helpers op volgorde en die van de runner antwoordde eerst. Een lege
+#   credential.helper maakt de lijst leeg, zodat alleen de bothelper overblijft;
+# - een herschrijving url.<met job-token>.insteadOf <projecturl> (#1387): git zet de inlog dan in de URL en vraagt
+#   geen helper. Een pushInsteadOf van de push-URL naar zichzelf wint bij een push van elke insteadOf;
+# - een http.extraheader (algemeen of per URL) met een Authorization-kop: een lege waarde maakt de lijst leeg, en de
+#   lege waarde per push-URL wint van een kop per host.
+# Alle opties staan op de opdrachtregel en gaan dus voor elke configbron. Globale en systeemconfig blijven gelden
+# (safe.directory uit de before_script); het token staat nooit in argv of in een URL.
 CREDENTIAL_CONFIG = ("-c", "credential.helper=", "-c", f"credential.helper={CREDENTIAL_HELPER}")
+
+
+def push_config(url: str) -> tuple[str, ...]:
+    """De `-c`-opties voor de push naar `url`: alleen de bothelper, geen herschrijving en geen extra kop."""
+    return (
+        *CREDENTIAL_CONFIG,
+        "-c",
+        f"url.{url}.pushInsteadOf={url}",
+        "-c",
+        "http.extraheader=",
+        "-c",
+        f"http.{url}.extraheader=",
+    )
 
 
 def commit_en_push(
@@ -231,7 +256,7 @@ def commit_en_push(
     git_env = {**os.environ, **env, "GIT_TERMINAL_PROMPT": "0"}
     _git(
         run,
-        *CREDENTIAL_CONFIG,
+        *push_config(url),
         "push",
         "--force",
         "--quiet",
@@ -240,6 +265,121 @@ def commit_en_push(
         env=git_env,
     )
     return sha
+
+
+# --- diagnose (#1387) ------------------------------------------------------------------------
+
+VERBORGEN = "<verborgen>"
+# De git-config waarin een runner inloggegevens kan zetten: herschrijvingen, helpers, http-koppen en includes.
+DIAGNOSE_CONFIG = r"^(url\.|credential\.|http\.|include)"
+# Een inlog in een URL: schema://gebruiker[:wachtwoord]@host.
+_INLOG_IN_URL = re.compile(r"([a-z][a-z0-9+.-]*://)[^/@\s]+@", re.IGNORECASE)
+# Een waarde met een van deze woorden toont de diagnose nooit.
+_GEVOELIG = ("@", "authorization", "token", "password", "bearer", "basic ", "cookie")
+# Een regel van GIT_CURL_VERBOSE met een van deze woorden valt helemaal weg.
+_GEVOELIGE_REGEL = re.compile(r"authorization|cookie|private-token|job-token|password", re.IGNORECASE)
+_GEHEIM_IN_NAAM = ("TOKEN", "PASSWORD", "SECRET", "JWT")
+DIAGNOSE_MAX_REGELS = 200
+
+
+def _geheimen(env: Mapping[str, str]) -> list[str]:
+    """Waarden van geheime variabelen in de omgeving, alleen om ze uit de uitvoer te weren (nooit om te tonen)."""
+    return sorted(
+        {w for n, w in env.items() if any(d in n.upper() for d in _GEHEIM_IN_NAAM) and len(w.strip()) >= 6},
+        key=len,
+        reverse=True,
+    )
+
+
+def verberg(tekst: str, geheimen: Sequence[str] = ()) -> str:
+    """Inlog in URL's en bekende geheime waarden vervangen door <verborgen>."""
+    for geheim in geheimen:
+        tekst = tekst.replace(geheim, VERBORGEN)
+    return _INLOG_IN_URL.sub(rf"\1{VERBORGEN}@", tekst)
+
+
+def configregel(herkomst: str, sleutel: str, waarde: str | None, geheimen: Sequence[str] = ()) -> str:
+    """Eén regel git-config voor de log: herkomst en sleutel (zonder inlog), de waarde alleen als die onschuldig is."""
+    # De naam na de laatste punt; het deel ervoor kan een URL zijn (url.<url>.insteadof), die verberg() opschoont.
+    naam = sleutel.rsplit(".", 1)[-1].lower()
+    if waarde is not None and (
+        naam == "extraheader"
+        or "token" in naam
+        or "password" in naam
+        or any(woord in waarde.lower() for woord in _GEVOELIG)
+    ):
+        waarde = VERBORGEN
+    regel = f"{herkomst}\t{sleutel}" + ("" if waarde is None else f" = {waarde}")
+    return verberg(regel, geheimen)
+
+
+def config_regels(uitvoer: str, geheimen: Sequence[str] = ()) -> list[str]:
+    """De uitvoer van `git config -z --show-origin --get-regexp` (herkomst NUL sleutel LF waarde NUL) als logregels."""
+    delen = uitvoer.split("\0")
+    regels = []
+    for herkomst, sleutelwaarde in zip(delen[::2], delen[1::2], strict=False):
+        sleutel, heeft_waarde, waarde = sleutelwaarde.partition("\n")
+        regels.append(configregel(herkomst, sleutel, waarde if heeft_waarde else None, geheimen))
+    return regels
+
+
+def curl_regels(uitvoer: str, geheimen: Sequence[str] = ()) -> list[str]:
+    """De stderr van GIT_CURL_VERBOSE zonder Authorization-, Cookie- en tokenregels en zonder inlog in URL's."""
+    regels = [
+        "[regel weggelaten]" if _GEVOELIGE_REGEL.search(r) else verberg(r, geheimen)
+        for r in uitvoer.splitlines()
+        if r.strip()
+    ]
+    if len(regels) > DIAGNOSE_MAX_REGELS:
+        regels = [*regels[:DIAGNOSE_MAX_REGELS], f"[nog {len(regels) - DIAGNOSE_MAX_REGELS} regels weggelaten]"]
+    return regels
+
+
+def diagnose(env: Mapping[str, str], run: Run = subprocess.run) -> str:
+    """Welke git-config het job-token in een push kan zetten, zonder één geheime waarde te tonen (#1387).
+
+    Toont de herkomst en sleutel van elke url.*-, credential.*-, http.*- en include-instelling (waarden met een inlog of
+    een kop verborgen), de URL die git na herschrijving gebruikt, en één `git ls-remote` met GIT_CURL_VERBOSE zonder
+    Authorization- en Cookie-regels. Geen env, printenv of set -x: geen CI-variabele komt in de log.
+    """
+    for var in ("CI_SERVER_URL", "CI_PROJECT_PATH"):
+        if not env.get(var):
+            raise BotFout(f"{var} ontbreekt: dit script draait in een GitLab-job.", code=2)
+    geheimen = _geheimen({**os.environ, **env})
+    url = push_url(env)
+    uit = ["== git-versie", verberg(run(["git", "--version"], capture_output=True, text=True).stdout.strip())]
+
+    config = run(
+        ["git", "config", "-z", "--show-origin", "--get-regexp", DIAGNOSE_CONFIG], capture_output=True, text=True
+    )
+    uit.append(f"== git config --show-origin --get-regexp '{DIAGNOSE_CONFIG}'")
+    uit += config_regels(config.stdout, geheimen) or ["(niets gevonden)"]
+
+    herschreven = run(["git", "ls-remote", "--get-url", url], capture_output=True, text=True)
+    uit += ["== URL na herschrijving (git ls-remote --get-url)", verberg(herschreven.stdout.strip(), geheimen)]
+
+    git_env = {
+        **os.environ,
+        **env,
+        "GIT_CURL_VERBOSE": "1",
+        "GIT_TRACE_REDACT": "1",
+        "GIT_TERMINAL_PROMPT": "0",
+    }
+    uit.append("== GIT_CURL_VERBOSE=1 git ls-remote <projecturl> HEAD (zonder Authorization- en Cookie-regels)")
+    try:
+        ls = run(["git", "ls-remote", url, "HEAD"], capture_output=True, text=True, env=git_env, timeout=120)
+        uit += curl_regels(ls.stderr, geheimen)
+        uit.append(f"exitcode {ls.returncode}")
+    except subprocess.TimeoutExpired:
+        uit.append("git ls-remote antwoordde niet binnen 120 s")
+    uit += [
+        "== Lezen",
+        "url.https://<verborgen>@...insteadof: de runner herschrijft de URL met het job-token; http.*extraheader: een "
+        "Authorization-kop; credential.*helper: een helper. De push van de bot zet alle drie buiten spel "
+        "(push_config in scripts/pakketbot.py); staat er niets, dan ligt een 403 aan rol, scope of de "
+        "protected-branchregel (docs/operatie.md).",
+    ]
+    return "\n".join(uit)
 
 
 def mr_openen(gl: httpx.Client, branch: str, titel: str, beschrijving: str, doel: str) -> dict:
@@ -344,6 +484,7 @@ def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__.strip().splitlines()[0])
     sub = p.add_subparsers(dest="commando", required=True)
     sub.add_parser("controleer", help="het token bestaat en werkt")
+    sub.add_parser("diagnose", help="git-config die het job-token in een push kan zetten, zonder geheimen")
     mr = sub.add_parser("mr", help="wijzigingen onder de paden als MR met auto-merge")
     mr.add_argument("--branch", required=True)
     mr.add_argument("--titel", required=True)
@@ -360,6 +501,9 @@ def parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None, env: Mapping[str, str] = os.environ) -> int:
     args = parser().parse_args(argv)
     try:
+        if args.commando == "diagnose":
+            print(diagnose(env))
+            return 0
         with gitlab(env) as gl:
             if args.commando == "controleer":
                 uit = f"{TOKEN_VAR} werkt voor {controleer(gl)}."
