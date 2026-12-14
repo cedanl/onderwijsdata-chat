@@ -6,6 +6,7 @@ import re
 import sqlite3
 import threading
 import time
+import unicodedata
 import uuid
 from collections.abc import Callable, Generator, Iterable
 from contextlib import contextmanager
@@ -1329,34 +1330,44 @@ def _summary(row: dict) -> dict:
 
 
 def search_conversations(username: str, query: str, limit: int = _MAX_CONVERSATIONS) -> list[dict]:
-    """Conversations whose title or message text contains `query`, newest first (#124).
+    """Conversations that hold every word of `query`, newest first (#124, #1634).
+
+    Per word, like the report filter (#562): each word must occur somewhere in the title or the message text of
+    the same conversation, in any order; case and accents do not count ("economie" finds "Economië"). An exact
+    phrase still finds its conversation, since every word of it occurs there.
 
     Matched in Python on the parsed messages, not with LIKE on the stored JSON:
     that JSON escapes non-ASCII ("é" is stored as "\\u00e9") and would
-    match its own keys ("role", "content"). The hits carry no messages (#509).
+    match its own keys ("role", "content"). So SQLite and PostgreSQL match alike. The hits carry no messages (#509).
     """
-    needle = query.casefold()
+    words = _fold(query).split()
     with _connection() as conn:
         rows = _execute(
             conn,
             "SELECT id, title, timestamp, messages FROM conversations WHERE username = ? ORDER BY timestamp DESC, id DESC",
             (username,),
         ).fetchall()
-    hits = [_summary(row) for r in rows if _contains(row := dict(r), needle)]
+    hits = [_summary(row) for r in rows if _contains(row := dict(r), words)]
     return hits[:limit]
 
 
-def _contains(row: dict, needle: str) -> bool:
-    if needle in (row.get("title") or "").casefold():
-        return True
+def _fold(text: str) -> str:
+    """Lowercase without accents, as `workbookFilter.js` does it: NFD, then drop the combining marks (#1634)."""
+    decomposed = unicodedata.normalize("NFD", text)
+    return "".join(c for c in decomposed if not unicodedata.combining(c)).casefold()
+
+
+def _contains(row: dict, words: list[str]) -> bool:
+    """True when every word occurs in the title or in the text of one of the messages (#1634)."""
     try:
         messages = json.loads(row.get("messages") or "[]")
     except ValueError:
-        return False
-    return any(
-        isinstance(m, dict) and isinstance(m.get("content"), str) and needle in m["content"].casefold()
-        for m in messages
-    )
+        messages = []
+    texts = [row.get("title") or ""]
+    if isinstance(messages, list):
+        texts += [m["content"] for m in messages if isinstance(m, dict) and isinstance(m.get("content"), str)]
+    folded = [_fold(text) for text in texts]
+    return all(any(word in text for text in folded) for word in words)
 
 
 def _normalize_ts(timestamp: float) -> int:

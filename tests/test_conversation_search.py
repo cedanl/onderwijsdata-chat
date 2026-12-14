@@ -51,3 +51,65 @@ def test_hits_carry_no_messages(client):
     """Zoeken leest de berichten server-side; de treffers dragen ze niet mee (#509)."""
     [hit] = client.get("/api/conversations", params={"q": "Tilburg"}).json()
     assert hit == {"id": "c1", "title": "Instroom mbo", "timestamp": 1000}
+
+
+# Per woord, zonder hoofdletters en accenten (#1634), zoals de rapportfilter (#562).
+
+
+@pytest.fixture
+def woorden_client(app_client):
+    c = app_client()
+    gesprekken = [
+        (
+            "v1",
+            "Hoeveel eerstejaars had de bachelor Verpleegkunde van de HvA in 2024?",
+            1000,
+            [{"role": "user", "content": "Hoeveel eerstejaars had de bachelor Verpleegkunde van de HvA in 2024?"}],
+        ),
+        ("v2", "Economië in Tilburg", 2000, [{"role": "assistant", "content": "De opleiding heeft 300 studenten."}]),
+        ("v3", "Rendement wo", 3000, [{"role": "user", "content": "Hoeveel studenten economie haalden een diploma?"}]),
+        ("v4", "Instroom Fontys", 4000, [{"role": "user", "content": "Welke opleidingen in Eindhoven groeien?"}]),
+    ]
+    for conv_id, title, ts, messages in gesprekken:
+        c.put(f"/api/conversations/{conv_id}", json={"title": title, "timestamp": ts, "messages": messages})
+    return c
+
+
+def test_elk_woord_mag_overal_in_de_titel_staan(woorden_client):
+    assert _ids(woorden_client, q="verpleegkunde hva") == ["v1"]
+
+
+def test_een_woord_dat_ontbreekt_geeft_geen_treffer(woorden_client):
+    assert _ids(woorden_client, q="verpleegkunde utrecht") == []
+
+
+def test_volgorde_en_extra_spaties_tellen_niet(woorden_client):
+    assert _ids(woorden_client, q="  hva   verpleegkunde ") == ["v1"]
+
+
+def test_woorden_mogen_over_titel_en_berichten_verdeeld_zijn(woorden_client):
+    """Per gesprek: titel en alle berichten samen ('fontys' in de titel, 'eindhoven' in een bericht)."""
+    assert _ids(woorden_client, q="fontys eindhoven") == ["v4"]
+
+
+def test_accenten_en_hoofdletters_tellen_niet(woorden_client):
+    """'economie' vindt 'Economië' in de titel, en 'Economië' vindt 'economie' in een bericht."""
+    assert _ids(woorden_client, q="economie") == ["v3", "v2"]
+    assert _ids(woorden_client, q="ECONOMIË") == ["v3", "v2"]
+
+
+def test_een_exacte_zin_vindt_het_gesprek_nog(woorden_client):
+    assert _ids(woorden_client, q="bachelor Verpleegkunde van de HvA") == ["v1"]
+
+
+def test_lege_zoekterm_bij_woorden_geeft_de_gewone_lijst(woorden_client):
+    assert _ids(woorden_client, q="   ") == ["v4", "v3", "v2", "v1"]
+
+
+def test_search_conversations_vouwt_ook_in_de_opslaglaag(woorden_client):
+    """De functie zelf, zonder de route: splitsen en vouwen zitten in `persistence.db`, dus SQLite en PostgreSQL
+    gedragen zich gelijk (de matching is Python, geen LIKE)."""
+    from persistence import db
+
+    assert [c["id"] for c in db.search_conversations("gast", "Hva VERPLEEGKUNDE")] == ["v1"]
+    assert [c["id"] for c in db.search_conversations("gast", "economie tilburg")] == ["v2"]
