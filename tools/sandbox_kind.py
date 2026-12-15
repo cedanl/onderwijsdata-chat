@@ -7,9 +7,11 @@ uitkomst als JSON naar stdout; de server ontpickelt nooit iets van dit proces.
 Vóór het script draait, sluit het proces zichzelf af:
 - resourcelimieten: CPU-tijd, geheugen, geen bestanden schrijven, geen nieuwe processen;
 - een audit hook (niet te verwijderen) weigert netwerk, processen, schrijven en elk
-  bestand buiten de Python-installatie, en elke import die niet op een vaste lijst staat;
+  bestand buiten de Python-installatie, en elke import die niet op een vaste lijst staat; C-code
+  alleen uit het eigen bestand van die module;
 - wat al geladen is en buiten de hook om gaat, is uitgeschakeld: subinterpreters, elke functie die
-  een ander proces aanwijst (kill, pidfd, prlimit, prioriteit), fork_exec, mknod en mkfifo;
+  een ander proces aanwijst (kill, pidfd, prlimit, prioriteit), fork_exec, mknod, mkfifo, en
+  nieuwe ingebouwde C-code;
 - het script krijgt alleen een handvol builtins en pd, np, math, px, go, df en store_get.
 
 Dit is geen beveiligingsgrens: hook en script delen één proces (docs/sandbox-isolatie.md).
@@ -22,13 +24,12 @@ import io
 import json
 import math
 import os
+import pathlib
 import pickle
 import resource
 import sys
 import traceback
 import warnings
-from importlib.machinery import ModuleSpec
-from types import ModuleType
 
 import numpy as np
 import pandas as pd
@@ -100,8 +101,8 @@ _C_FUNCTIE = type(len)
 # en ook de stdlib heeft modules die in C bestanden en sockets openen zonder audit event. Gevonden, buiten de hook om:
 # libc via cffi, lxml, tokenizers, Tcl via tkinter (bestanden en sockets), subinterpreters (zonder hook), gedeeld
 # geheugen, dbm. Wat hier niet staat, weigert de hook, ook een module die er later bij komt. De import geeft een audit
-# event vóór het zoeken, en opnieuw bij het laden van C-code (`_imp.create_dynamic`); C-code die in de interpreter is
-# ingebouwd, controleert `_bewaak_ingebouwde_modules`.
+# event vóór het zoeken, en opnieuw bij het laden van C-code (`_imp.create_dynamic`, met het bestand: zie
+# `_c_bestand_toegestaan`); nieuwe C-code die in de interpreter is ingebouwd, weigert `_sluit_ingebouwde_modules_af`.
 # De lijst: wat pandas, numpy en plotly na de afsluiting nog importeren (gemeten met een logregel per import in de tests
 # van run_analysis en in alledaagse scripts, tests/test_sandbox_uitgaand.py), plus een paar rekenmodules uit de stdlib.
 _TOEGESTANE_IMPORTS = frozenset(
@@ -136,7 +137,12 @@ _LEESBAAR = tuple(
     os.path.join(os.path.realpath(p), "")
     for p in {sys.prefix, sys.base_prefix, sys.exec_prefix, sys.base_exec_prefix, "/usr/share/zoneinfo"}
 )
+# Paden uit pathlib: hun `__fspath__` is die van de klasse zelf. Een ander object met `__fspath__` telt niet als pad.
+_PADKLASSEN = (pathlib.PosixPath, pathlib.PurePosixPath)
+# Per naam op de lijst de mappen waar haar C-code mag staan; vastgelegd bij de afsluiting (`_c_mappen`).
+_C_MAPPEN: dict[str, tuple[str, ...]] = {}
 
+# Geen `type`: met drie argumenten maakt die een klasse, met methoden die de sandbox misleiden (#1704).
 _BUILTINS = {
     "len": len,
     "range": range,
@@ -157,7 +163,6 @@ _BUILTINS = {
     "round": round,
     "abs": abs,
     "isinstance": isinstance,
-    "type": type,
     "True": True,
     "False": False,
     "None": None,
@@ -180,32 +185,110 @@ def _schrijft(args: tuple) -> bool:
     return bool(isinstance(flags, int) and flags & _SCHRIJVEN)
 
 
+def _tekst(waarde) -> str | None:
+    """De tekens die C gebruikt, als gewone str; None voor iets anders dan een str (#1704).
+
+    Een subklasse van str kan eigen methoden hebben: met een `split` die liegt, liet `os.path.realpath` de hook een pad
+    in de installatie zien, terwijl C de tekens van `/proc/<ppid>/environ` opende. C kijkt alleen naar de tekens, en
+    `str.__str__` geeft die zonder code van de subklasse. Geen `isinstance`: dat vraagt het object om zijn `__class__`.
+    """
+    soort = type(waarde)
+    if soort is str:
+        return waarde
+    return str.__str__(waarde) if issubclass(soort, str) else None
+
+
+def _pad(waarde) -> str | None:
+    """Het pad dat C opent, als gewone str; None als het geen betrouwbaar pad is (#1704).
+
+    Een str of bytes (ook een subklasse: de tekens zelf), of een pad uit pathlib. Een ander object met `__fspath__` kan
+    eerst de hook een pad in de installatie geven en daarna C een ander: dat telt niet als pad.
+    """
+    soort = type(waarde)
+    if soort is _PADKLASSEN[0] or soort is _PADKLASSEN[1]:
+        waarde = os.fspath(waarde)
+        soort = type(waarde)
+    if issubclass(soort, bytes):
+        return os.fsdecode(bytes.__bytes__(waarde))
+    return _tekst(waarde)
+
+
 def _leesbaar(pad) -> bool:
     if pad is None:
         return True  # de eigen, lege werkmap
-    if isinstance(pad, int):
-        return False
-    return os.path.join(os.path.realpath(os.fsdecode(pad)), "").startswith(_LEESBAAR)
+    tekst = _pad(pad)  # een fd (int) of een eigen object is geen pad: geweigerd
+    return tekst is not None and os.path.join(os.path.realpath(tekst), "").startswith(_LEESBAAR)
 
 
-def _import_toegestaan(naam: str) -> bool:
+def _op_de_lijst(naam: str) -> str | None:
+    """De naam op de lijst waar `naam` onder valt, of None."""
     deel = naam
     while deel:  # `numpy.linalg._umath_linalg` valt onder `numpy`; `concurrent.interpreters` niet onder iets
         if deel in _TOEGESTANE_IMPORTS:
-            return True
+            return deel
         deel = deel.rpartition(".")[0]
-    return False
+    return None
+
+
+def module_op_de_lijst(naam: str) -> bool:
+    """Mag de sandbox `naam` importeren? Ook de AST-controle vooraf (`tools/scriptcontrole.py`) leest deze lijst."""
+    return _op_de_lijst(naam) is not None
+
+
+def _map(pad: str) -> str:
+    return os.path.join(os.path.realpath(pad), "")
+
+
+def _c_mappen() -> dict[str, tuple[str, ...]]:
+    """Per naam op de lijst de mappen waar haar C-code staat: van een pakket zijn eigen map (`__path__`, zoals het bij de
+    afsluiting geladen is), van een losse module (`_statistics`, de tekencodes) `lib-dynload` van de stdlib."""
+    dynload = tuple(_map(p) for p in sys.path if os.path.basename(p) == "lib-dynload")
+    mappen: dict[str, tuple[str, ...]] = {}
+    for naam in _TOEGESTANE_IMPORTS:
+        pakket = getattr(sys.modules.get(naam), "__path__", None)
+        mappen[naam] = tuple(_map(p) for p in pakket) if pakket is not None else dynload
+    return mappen
+
+
+def _c_bestand_toegestaan(naam: str, bestand) -> bool:
+    """C-code uit een eigen bestand (`_imp.create_dynamic`) alleen uit het bestand van die module zelf (#1704).
+
+    CPython zoekt de init-functie op het laatste deel van de naam; de naam zegt dus niets over het bestand. Zo laadde de
+    C-code van cffi als `numpy._cffi_backend`, en daarmee libc buiten de hook om. Het echte bestand (na symlinks) moet in
+    de map van de naam op de lijst staan en heten zoals het laatste deel van de naam (`_umath_linalg.cpython-...so`).
+    """
+    op_de_lijst = _op_de_lijst(naam)
+    pad = _pad(bestand)
+    if op_de_lijst is None or pad is None:
+        return False
+    echt = os.path.realpath(pad)
+    return os.path.basename(echt).partition(".")[0] == naam.rpartition(".")[2] and echt.startswith(
+        _C_MAPPEN.get(op_de_lijst, ())
+    )
+
+
+def _toon(pad) -> str:
+    """Het pad voor een melding, zonder code van het object zelf (geen `repr` van iets onbekends)."""
+    tekst = _pad(pad)
+    return repr(tekst) if tekst is not None else repr(pad) if type(pad) is int else "(geen pad)"
 
 
 def _audit(event: str, args: tuple) -> None:
     if event.startswith(_VERBODEN_EVENTS):
         raise Geweigerd(f"Niet toegestaan in de sandbox: {event}")
-    if event == "import" and args and not _import_toegestaan(str(args[0])):
-        raise GeweigerdeImport(f"Niet toegestaan in de sandbox: import {args[0]}", name=str(args[0]))
+    if event == "import" and args:
+        naam = _tekst(args[0])
+        bestand = args[1] if len(args) > 1 else None  # alleen bij C-code uit een eigen bestand
+        if (
+            naam is None
+            or not module_op_de_lijst(naam)
+            or (bestand is not None and not _c_bestand_toegestaan(naam, bestand))
+        ):
+            raise GeweigerdeImport(f"Niet toegestaan in de sandbox: import {naam}", name=naam)
     if event in _PAD_EVENTS:
         pad = args[0] if args else None
         if (event == "open" and _schrijft(args)) or not _leesbaar(pad):
-            raise Geweigerd(f"Niet toegestaan in de sandbox: {event} {pad!r}")
+            raise Geweigerd(f"Niet toegestaan in de sandbox: {event} {_toon(pad)}")
 
 
 def _weigering(wat: str):
@@ -256,22 +339,25 @@ def _schakel_uit() -> None:
                 attributen[naam] = _weigering(uit[id(waarde)][1])
 
 
-def _bewaak_ingebouwde_modules() -> None:
-    """Ook C-code die in de interpreter is ingebouwd, gaat langs de lijst (#1704).
+def _weiger_ingebouwde_module(spec, /):
+    naam = _tekst(getattr(spec, "name", None))
+    raise GeweigerdeImport(f"Niet toegestaan in de sandbox: import {naam}", name=naam)
+
+
+def _sluit_ingebouwde_modules_af() -> None:
+    """Geen nieuwe C-code die in de interpreter is ingebouwd (#1704).
 
     `importlib.import_module` geeft geen `import`-event voor de module zelf, en `_imp.create_builtin` heeft er geen. In
-    deze Python zijn onder meer `_posixshmem`, `_socket`, `_remote_debugging` en `syslog` ingebouwd, en pandas reikt het
-    script `importlib.import_module` aan (`pd.compat._optional.import_optional_dependency`). Een uitbreiding in een
-    eigen bestand (`.so`) geeft wel een event (`_imp.create_dynamic`).
+    deze Python zijn onder meer `_posixshmem`, `_socket`, `_remote_debugging` en `syslog` ingebouwd. Wat daarvan op de
+    lijst staat (de tekencodes, `_statistics`), laadt het kindproces hier vooraf; daarna weigert `create_builtin` elke
+    module. De oorspronkelijke functie blijft nergens bewaard: een bewaking die haar in een closure hield, gaf haar terug.
+    Een geweigerde module valt als een ontbrekende, zoals bij een `import`. C-code in een eigen bestand (`.so`) geeft wel
+    een event (`_imp.create_dynamic`).
     """
-    origineel = _imp.create_builtin
-
-    def create_builtin(spec: ModuleSpec, /) -> ModuleType:
-        if not _import_toegestaan(spec.name):
-            raise GeweigerdeImport(f"Niet toegestaan in de sandbox: import {spec.name}", name=spec.name)
-        return origineel(spec)
-
-    vars(_imp)["create_builtin"] = create_builtin  # in het modulewoordenboek, zoals _schakel_uit
+    for naam in sys.builtin_module_names:
+        if module_op_de_lijst(naam) and naam not in sys.modules:
+            __import__(naam)
+    vars(_imp)["create_builtin"] = _weiger_ingebouwde_module  # in het modulewoordenboek, zoals _schakel_uit
 
 
 def _sluit_af() -> None:
@@ -281,7 +367,8 @@ def _sluit_af() -> None:
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     resource.setrlimit(resource.RLIMIT_NPROC, (0, 0))
     _schakel_uit()
-    _bewaak_ingebouwde_modules()
+    _sluit_ingebouwde_modules_af()
+    _C_MAPPEN.update(_c_mappen())
     sys.addaudithook(_audit)
 
 

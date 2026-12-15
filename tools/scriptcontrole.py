@@ -5,6 +5,10 @@ De controle werkt op de AST, niet op tekst:
 
 - geen import, geen dunder (`__globals__`, `__class__`, ...) en geen frame-attributen,
   ook niet in een string (`df.query('x.__class__')`, `'{0.__class__}'.format`);
+- geen privé-attribuut (`_naam`) en geen importhulp van een bibliotheek, ook niet in een pandas-expressie, en geen
+  string-argument dat een module buiten de lijst van de sandbox noemt (#1704): in de interne delen van pandas en numpy
+  zitten functies die een module laden of een attribuut ophalen op naam (`pd.compat._optional.import_optional_dependency`,
+  `np.core._ufunc_reconstruct`), en daarmee kwam een script door de hele tool bij `importlib`, `setattr` en `__main__`;
 - geen stdlib-module als attribuut van een bibliotheekobject (`pd.io.common.os`,
   `pd.compat.sys`, #443): het kindproces heeft geen omgeving, netwerk of schrijfrechten,
   maar `os.getpid()`, `os.getcwd()` en `os.environ` waren zo nog bereikbaar; ook niet in
@@ -18,7 +22,7 @@ De controle werkt op de AST, niet op tekst:
   ook met keywords), over alle takken samen: een naam die in één tak een andere key krijgt, draagt beide. Een `join`
   telt op een tabel en op de klasse zelf (`pd.DataFrame.join(a, b)`, ook via `DF = pd.DataFrame`, #1019), niet op een
   string (`", ".join(...)`). Het werk is lineair in de lengte van het script (#1018): een werklijst voor de herkomst en
-  één pass voor de keys per expressie. Dit is een patroonwacht, geen sluitende dataflow-analyse: `type(a).join(a, b)`,
+  één pass voor de keys per expressie. Dit is een patroonwacht, geen sluitende dataflow-analyse: `DF = a.join`,
   `map`, `isin`, `reindex`, een opzoeking in een dict of een functie die een tabel als argument krijgt, combineren
   twee keys zonder dat de controle het ziet. Ze dwingt de gewone koppeling naar de tool, niet elk gebruik van twee keys
   samen.
@@ -33,10 +37,15 @@ processen; `tests/test_sandbox_isolatie.py` legt dat restrisico vast.
 
 import ast
 import io
+import pkgutil
+import sys
 import tokenize
 from collections import deque
 from collections.abc import Iterator
 from dataclasses import dataclass
+from functools import cache
+
+from .sandbox_kind import module_op_de_lijst
 
 _VERBODEN_NAMEN = frozenset(
     {
@@ -111,8 +120,6 @@ _VERBODEN_MODULES = frozenset(
         "webbrowser",
     }
 )
-# In een pandas-expressie geldt dezelfde regel als in de AST: geen module en geen frame achter een punt.
-_VERBODEN_ACHTER_PUNT = _VERBODEN_MODULES | _VERBODEN_ATTRIBUTEN
 # Tokens waar pandas overheen leest tussen een punt en de naam erna.
 _TUSSENRUIMTE = frozenset({tokenize.NL, tokenize.NEWLINE, tokenize.COMMENT, tokenize.INDENT, tokenize.DEDENT})
 _HARDCODED_MIN = 6
@@ -122,6 +129,29 @@ _KOPPELAANROEPEN = frozenset({"merge", "merge_asof", "merge_ordered", "join", "c
 _VULLERS = frozenset({"append", "extend", "insert", "update", "setdefault", "add"})
 # Klassen waarvan `Klasse.join(a, b)` twee tabellen samenvoegt, net als `a.join(b)` (#1019).
 _TABELKLASSEN = frozenset({"DataFrame", "Series"})
+# Importhulpen die publiek zijn (#1704; de privé-delen weigert de regel op `_`): ze laden een module op naam of uit een
+# bestand, of geven er een uit `sys.modules` (plotly's `get_module(..., should_load=False)`). Ook elke naam met een deel
+# `import` (`import_module`, `relative_import`, `optional_imports`) en elke lader, vinder of importer van importlib.
+_IMPORTHULPEN = frozenset(
+    {
+        "get_module",
+        "machinery",
+        "module_from_spec",
+        "spec_from_loader",
+        "spec_from_file_location",
+        "find_spec",
+        "exec_module",
+        "create_module",
+        "load_module",
+        "reload",
+    }
+)
+_IMPORTDELEN = frozenset({"import", "imports", "importer", "importers"})
+_LADERS = ("loader", "finder", "importer")
+# Waar een bibliotheek een string als module importeert (#1704): `df.plot(backend=...)`, `pd.set_option(
+# 'plotting.backend', ...)`, `pd.options.plotting.backend = ...`. Daar telt ook een losse naam (`'tkinter'`).
+_MODULE_ARGUMENTEN = frozenset({"backend"})
+_MODULE_AANROEPEN = frozenset({"set_option", "option_context"})
 
 
 class Geweigerd(ValueError):
@@ -146,13 +176,77 @@ def _niet_toegestaan(wat: str) -> Geweigerd:
     return Geweigerd(f"Niet toegestaan in analyse-scripts: '{wat}'. Gebruik de beschikbare libraries (pd, np, px, go).")
 
 
+def _is_importhulp(naam: str) -> bool:
+    """`import_optional_dependency`, `get_module`, `ExtensionFileLoader`; niet een woord als `Import` in gewone tekst."""
+    laag = naam.lower()
+    return (
+        naam in _IMPORTHULPEN
+        or laag.endswith(_LADERS)
+        or ("_" in naam and not _IMPORTDELEN.isdisjoint(laag.split("_")))
+    )
+
+
+def _verboden_attribuut(naam: str) -> str | None:
+    """Een attribuut dat niet mag: privé of dunder (`_optional`, `__class__`), een frame-attribuut, een importhulp."""
+    if naam.startswith("_") or naam in _VERBODEN_ATTRIBUTEN:
+        return naam
+    if _is_importhulp(naam):
+        return f"{naam} (laadt een module)"
+    return None
+
+
+@cache
+def _modulenamen() -> frozenset[str]:
+    """De modules op het hoogste niveau: de stdlib en wat in `sys.path` staat. Gezocht zonder iets te importeren."""
+    return frozenset(sys.stdlib_module_names) | {module.name for module in pkgutil.iter_modules()}
+
+
+def _noemt_module_buiten_de_lijst(tekst: str, op_moduleplek: bool) -> bool:
+    """Een string die een module noemt die de sandbox niet laadt (#1704).
+
+    Een pad als `importlib.machinery` telt in elk argument; een losse naam (`tkinter`) alleen waar een bibliotheek hem
+    importeert (`backend=`), want `'time'` of `'code'` is ook een gewone kolomnaam.
+    """
+    delen = tekst.split(".")
+    if (len(delen) == 1 and not op_moduleplek) or not all(deel.isidentifier() for deel in delen):
+        return False
+    return delen[0] in _modulenamen() and not module_op_de_lijst(tekst)
+
+
+def _naam_van(functie: ast.AST) -> str:
+    if isinstance(functie, ast.Attribute):
+        return functie.attr
+    return functie.id if isinstance(functie, ast.Name) else ""
+
+
+def _module_in_argument(node: ast.AST) -> str | None:
+    """Een string-argument dat een module buiten de lijst noemt, ook als waarde van `….backend = '...'`."""
+    if isinstance(node, ast.Call):
+        moduleplek = _naam_van(node.func) in _MODULE_AANROEPEN
+        argumenten = [(arg, moduleplek) for arg in node.args]
+        argumenten += [(kw.value, moduleplek or kw.arg in _MODULE_ARGUMENTEN) for kw in node.keywords]
+    elif isinstance(node, ast.Assign) and any(_naam_van(doel) in _MODULE_ARGUMENTEN for doel in node.targets):
+        argumenten = [(node.value, True)]
+    else:
+        return None
+    for waarde, plek in argumenten:
+        if (
+            isinstance(waarde, ast.Constant)
+            and isinstance(waarde.value, str)
+            and _noemt_module_buiten_de_lijst(waarde.value, plek)
+        ):
+            return f"{waarde.value} (een module buiten de lijst van de sandbox)"
+    return None
+
+
 def _verboden_in_tekst(tekst: str) -> str | None:
     """Wat een string niet mag bevatten: een dunder, of een verboden naam achter een punt.
 
     Een string kan een pandas-expressie zijn (`df.query`, `df.eval`, `pd.eval`). pandas leest
     die als Python-tokens en lost `@naam`, en zonder kolomresolvers elke naam, op in de
     variabelen van het script: `@pd.io.common.os` komt zo bij `os` zonder import en zonder
-    attribuut in de AST. Dezelfde regel als voor de AST, op dezelfde tokens.
+    attribuut in de AST. Dezelfde regel als voor de AST, op dezelfde tokens: geen module en geen
+    verboden attribuut achter een punt.
     """
     if "__" in tekst:
         return tekst
@@ -166,8 +260,10 @@ def _verboden_in_tekst(tekst: str) -> str | None:
     for tok in tokens:
         if tok.type in _TUSSENRUIMTE:
             continue
-        if na_punt and tok.type == tokenize.NAME and tok.string in _VERBODEN_ACHTER_PUNT:
+        if na_punt and tok.type == tokenize.NAME and tok.string in _VERBODEN_MODULES:
             return f"{tok.string} (een module via een bibliotheekobject, in een pandas-expressie)"
+        if na_punt and tok.type == tokenize.NAME and (wat := _verboden_attribuut(tok.string)):
+            return f"{wat}, in een pandas-expressie"
         na_punt = tok.type == tokenize.OP and tok.string == "."
     return None
 
@@ -177,13 +273,13 @@ def _verboden(node: ast.AST) -> str | None:
         return "import"
     if isinstance(node, ast.Name) and (node.id in _VERBODEN_NAMEN or node.id.startswith("__")):
         return node.id
-    if isinstance(node, ast.Attribute) and (node.attr in _VERBODEN_ATTRIBUTEN or node.attr.startswith("__")):
-        return node.attr
+    if isinstance(node, ast.Attribute) and (wat := _verboden_attribuut(node.attr)):
+        return wat
     if isinstance(node, ast.Attribute) and node.attr in _VERBODEN_MODULES:
         return f"{node.attr} (een module via een bibliotheekobject)"
     if isinstance(node, ast.Constant) and isinstance(node.value, str):
         return _verboden_in_tekst(node.value)
-    return None
+    return _module_in_argument(node)
 
 
 def _store_key(node: ast.Call) -> str:

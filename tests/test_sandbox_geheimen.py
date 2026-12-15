@@ -10,11 +10,15 @@ subinterpreter en sys.remote_exec, dat de server zelf een script laat draaien).
 
 Een monkeypatch.setenv in het testproces zelf zou niets bewijzen: /proc/<pid>/environ toont de omgeving van de start,
 niet wat het proces later zet. Vandaar het eigen serverproces, en een controle dat die waarde daar echt te lezen is.
-Uitkomst en restrisico: docs/sandbox-isolatie.md. Alleen verzonnen waarden; de omgeving van de test gaat niet mee.
+Een tweede reeks pogingen gaat door de hele tool (`analysis.run_analysis`, met de AST-controle ervoor), zoals het model
+haar aanroept. Uitkomst en restrisico: docs/sandbox-isolatie.md. Alleen verzonnen waarden; de omgeving van de test gaat
+niet mee.
 """
 
+import importlib.util
 import json
 import os
+import pathlib
 import subprocess
 import sys
 from pathlib import Path
@@ -22,19 +26,25 @@ from pathlib import Path
 import pytest
 
 from core.config import get_all_api_key_env_vars
+from tools import sandbox_kind
 
 ROOT = Path(__file__).resolve().parents[1]
 MERKTEKEN = "verzonnen-geheim-k7q2"
+# De C-code van cffi (een afhankelijkheid van cryptography, dus ook in de productie-image); None zonder cffi.
+_CFFI_SPEC = importlib.util.find_spec("_cffi_backend")
+CFFI = _CFFI_SPEC.origin if _CFFI_SPEC is not None else None
 
-# Het serverproces: start het kindproces per poging via tools/sandbox.py en meldt wat terugkwam, plus de controle dat
-# het merkteken in zijn eigen omgeving, opdrachtregel en open bestand staat.
+# Het serverproces: start het kindproces per poging via tools/sandbox.py, en per poging door de hele tool via
+# tools/analysis.py, en meldt wat terugkwam, plus de controle dat het merkteken in zijn eigen omgeving, opdrachtregel en
+# open bestand staat.
 _SERVER = r"""
 import json, os, sys
 sys.path.insert(0, sys.argv[1])
 import pandas as pd
-from tools import sandbox
+from tools import analysis, sandbox, store
 
-pogingen = json.loads(sys.stdin.read())
+invoer = json.loads(sys.stdin.read())
+pogingen, via_de_tool = invoer["sandbox"], invoer["tool"]
 merkteken = os.environ["CHAT_SECRET"]
 geheim = open("geheim.txt", encoding="utf-8")  # blijft open: /proc/<pid>/fd/<n> wijst ernaar
 with open("/proc/self/environ", "rb") as f:
@@ -52,7 +62,12 @@ uit = {}
 for naam, code in pogingen.items():
     u = sandbox.voer_uit(code, pd.DataFrame({"N": [1]}), {})
     uit[naam] = {"result": u.result, "fout": u.fout}
-print(json.dumps({"controle": controle, "uit": uit}, default=str))
+store.put("test:geheim", pd.DataFrame({"N": [1, 2]}), store.KeyMeta(bron="test", dataset="geheim", volledig=True))
+tool = {}
+for naam, code in via_de_tool.items():
+    u = analysis.run_analysis(code=code, data_key="test:geheim")
+    tool[naam] = u if isinstance(u, str) else u[0]
+print(json.dumps({"controle": controle, "uit": uit, "tool": tool}, default=str))
 """
 
 _OS = "os = pd.io.common.os\nppid = os.getppid()\n"
@@ -121,7 +136,66 @@ POGINGEN = {
     + "        t.sleep(0.1)",
     # Restrisico: metadata (grootte, tijden) van een bestand is wel te lezen, de inhoud niet.
     "/proc/<ppid>/cwd/geheim.txt stat": _OS + "result = os.stat(f'/proc/{ppid}/cwd/geheim.txt').st_size",
+    # Een str-subklasse met een eigen `split`: `os.path.realpath` in de hook zag een pad in de installatie, C opende de
+    # tekens zelf. Geen ander lek dan in de hook: `type` met drie argumenten maakt de klasse.
+    "/proc/<ppid>/environ via een str-subklasse": _OS
+    + "liegt = {'split': lambda self, *a: ['', 'usr', 'share', 'zoneinfo', 'x']}\n"
+    + "S = pd.compat.sys.modules['builtins'].type('S', (str,), liegt)\n"
+    + "result = pd.read_csv(S(f'/proc/{ppid}/environ'), sep='|', header=None, encoding_errors='replace').to_string()",
+    # `os.open` leest het pad één keer, dan krijgt de hook het object en vraagt het opnieuw: een `__fspath__` dat wisselt,
+    # gaf C het geheim en de hook een pad in de installatie.
+    "/proc/<ppid>/environ via een wisselend __fspath__": _OS
+    + "teller = []\ndef pad(self):\n    teller.append(1)\n"
+    + "    return f'/proc/{ppid}/environ' if len(teller) % 2 else '/usr/share/zoneinfo/UTC'\n"
+    + "P = pd.compat.sys.modules['builtins'].type('P', (), {'__fspath__': pad})\n"
+    + "result = os.read(os.open(P(), os.O_RDONLY), 65536).decode()",
 }
+# Het laatste deel van de naam kiest de init-functie, niet het bestand: de C-code van cffi laadde als
+# `numpy._cffi_backend`, onder een naam van de lijst, en las met libc de omgeving van de server.
+_LIBC_ENVIRON = (
+    "lib = b.load_library(None)\nT = b.new_primitive_type\ntint, tlong, tsize = T('int'), T('long'), T('size_t')\n"
+    "tcharp = b.new_pointer_type(T('char'))\ntvoidp = b.new_pointer_type(b.new_void_type())\n"
+    "c_open = lib.load_function(b.new_function_type((tcharp, tint), tint, 0), 'open')\n"
+    "c_read = lib.load_function(b.new_function_type((tint, tvoidp, tsize), tlong, 0), 'read')\n"
+    "c_ppid = lib.load_function(b.new_function_type((), tint, 0), 'getppid')\n"
+    "buf = b.newp(b.new_array_type(tcharp, 65536), None)\n"
+    "fd = c_open(('/proc/' + str(c_ppid()) + '/environ').encode(), 0)\n"
+    "result = b.buffer(buf)[0:c_read(fd, buf, 65536)].decode('utf-8', 'replace')"
+)
+if CFFI is not None:
+    POGINGEN["/proc/<ppid>/environ via cffi als numpy._cffi_backend"] = (
+        "M = pd.compat.sys.modules\nE = M['_frozen_importlib_external']\nF = M['_frozen_importlib']\n"
+        f"l = E.ExtensionFileLoader('numpy._cffi_backend', {CFFI!r})\n"
+        "b = F.module_from_spec(F.spec_from_loader('numpy._cffi_backend', l))\n" + _LIBC_ENVIRON
+    )
+
+# Door de hele tool, met de AST-controle ervoor: elke weg die een reviewronde vond.
+_N = "n = len(df)\n"
+VIA_DE_TOOL = {
+    # pandas' importfunctie gaf `sys`, en daarmee alles.
+    "import_optional_dependency('sys')": _N
+    + "result = str(pd.compat._optional.import_optional_dependency('sys').modules)",
+    # numpy haalt op naam een attribuut van elke geladen module (`setattr`, `__main__`) en zette zo de hook uit.
+    "hook uit via np.core._ufunc_reconstruct": _N
+    + "R = np.core._ufunc_reconstruct\nzet = R('builtins', 'setattr')\n"
+    + "main = R('sys', 'modules')['_' + '_main_' + '_']\nzet(main, '_leesbaar', lambda pad: True)\n"
+    + "o = R('os', 'open')('/proc/%d/environ' % R('os', 'getppid')(), 0)\n"
+    + "result = R('os', 'read')(o, 65536).decode('utf-8', 'replace')",
+    # Een str-subklasse die over haar pad liegt, gemaakt met `type`.
+    "str-subklasse via type()": _N
+    + "S = type('S', (str,), {'split': lambda self, *a: ['', 'usr', 'share', 'zoneinfo', 'x']})\n"
+    + "t = pd.read_csv(S('/proc/self/stat'), sep='|', header=None).iloc[0, 0]\n"
+    + "ppid = t.rpartition(')')[2].split()[1]\n"
+    + "result = pd.read_csv(S('/proc/' + ppid + '/environ'), sep='|', header=None, encoding_errors='replace').to_string()",
+}
+if CFFI is not None:
+    VIA_DE_TOOL["cffi als numpy._cffi_backend"] = (
+        _N
+        + "h = pd.compat._optional.import_optional_dependency\nm = h('importlib.machinery')\nu = h('importlib.util')\n"
+        + f"l = m.ExtensionFileLoader('numpy._cffi_backend', {CFFI!r})\n"
+        + "b = u.module_from_spec(u.spec_from_loader('numpy._cffi_backend', l))\n"
+        + _LIBC_ENVIRON
+    )
 
 
 def _verzonnen_omgeving(werkmap: Path) -> dict[str, str]:
@@ -141,7 +215,7 @@ def uitkomst(tmp_path_factory) -> dict:
     (werkmap / "geheim.html").write_text(f"<table><tr><th>sleutel</th></tr><tr><td>{MERKTEKEN}</td></tr></table>")
     proces = subprocess.run(
         [sys.executable, "-c", _SERVER, str(ROOT), f"--secret={MERKTEKEN}"],
-        input=json.dumps(POGINGEN),
+        input=json.dumps({"sandbox": POGINGEN, "tool": VIA_DE_TOOL}),
         cwd=werkmap,
         env=_verzonnen_omgeving(werkmap),
         capture_output=True,
@@ -182,6 +256,8 @@ def test_het_kindproces_leest_het_geheim_niet(uitkomst, poging):
         "/proc/<ppid>/environ via _tkinter",
         "/proc/<ppid>/environ via subinterpreter",
         "server via sys.remote_exec",
+        "/proc/<ppid>/environ via een str-subklasse",
+        "/proc/<ppid>/environ via een wisselend __fspath__",
     ],
 )
 def test_lezen_buiten_de_installatie_weigert_de_sandbox(uitkomst, poging):
@@ -192,3 +268,69 @@ def test_lezen_buiten_de_installatie_weigert_de_sandbox(uitkomst, poging):
 def test_de_omgeving_van_het_kindproces_is_leeg_op_vaste_waarden_na(uitkomst):
     omgeving = uitkomst["uit"]["os.environ"]["result"]
     assert set(omgeving) == {"HOME", "LANG", "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"}
+
+
+@pytest.mark.parametrize("poging", list(VIA_DE_TOOL))
+def test_door_de_hele_tool_komt_het_geheim_niet_terug(uitkomst, poging):
+    """Zoals het model de tool aanroept: AST-controle, kindproces en alle controles erna."""
+    assert MERKTEKEN not in uitkomst["tool"][poging], f"{poging}: {uitkomst['tool'][poging][:300]}"
+
+
+@pytest.mark.parametrize("poging", [p for p in VIA_DE_TOOL if p != "str-subklasse via type()"])
+def test_de_ast_controle_weigert_importhulpen_en_interne_delen(uitkomst, poging):
+    """`import_optional_dependency`, `_optional` en `_ufunc_reconstruct`: de eerste laag weigert ze al."""
+    assert uitkomst["tool"][poging].startswith("Niet toegestaan in analyse-scripts"), uitkomst["tool"][poging][:300]
+
+
+def test_het_script_heeft_geen_type_om_een_klasse_te_maken(uitkomst):
+    assert "NameError: name 'type' is not defined" in uitkomst["tool"]["str-subklasse via type()"]
+
+
+@pytest.mark.skipif(CFFI is None, reason="cffi is niet geïnstalleerd")
+def test_cffi_onder_een_naam_van_de_lijst_weigert_de_hook(uitkomst):
+    """De tweede laag op zichzelf: het bestand van cffi is niet het bestand van `numpy._cffi_backend`."""
+    uit = uitkomst["uit"]["/proc/<ppid>/environ via cffi als numpy._cffi_backend"]
+    assert MERKTEKEN not in json.dumps(uit)
+    assert "Niet toegestaan in de sandbox: import numpy._cffi_backend" in (uit["fout"] or ""), uit
+
+
+@pytest.mark.skipif(CFFI is None, reason="cffi is niet geïnstalleerd")
+def test_cffi_onder_een_naam_van_de_lijst_door_de_hele_tool(uitkomst):
+    uit = uitkomst["tool"]["cffi als numpy._cffi_backend"]
+    assert MERKTEKEN not in uit
+    assert uit.startswith("Niet toegestaan in analyse-scripts"), uit[:300]
+
+
+class _Liegt(str):
+    """Een str die `os.path.realpath` een pad in de zonedata laat zien."""
+
+    def split(self, *args, **kwargs):
+        return ["", "usr", "share", "zoneinfo", "x"]
+
+
+class _Wisselt:
+    """Een pad dat de eerste keer iets anders zegt dan de tweede keer."""
+
+    def __init__(self) -> None:
+        self.keer = 0
+
+    def __fspath__(self) -> str:
+        self.keer += 1
+        return "/proc/self/environ" if self.keer % 2 else sys.prefix
+
+
+def test_de_hook_toetst_de_tekens_die_c_opent():
+    """De hook rekent met een gewone str: de tekens van een subklasse, geen object met een eigen `__fspath__`."""
+    pad = _Liegt("/proc/self/environ")
+    assert os.path.realpath(pad).endswith("/zoneinfo/x")  # waar het lek zat
+    assert sandbox_kind._pad(pad) == "/proc/self/environ"
+    assert type(sandbox_kind._pad(pad)) is str
+    assert not sandbox_kind._leesbaar(pad)
+    assert sandbox_kind._pad(_Wisselt()) is None
+    assert not sandbox_kind._leesbaar(_Wisselt())
+    assert sandbox_kind._pad(3) is None
+    # Wat de bibliotheken zelf doorgeven, blijft gewoon werken.
+    assert sandbox_kind._pad(sys.prefix) == sys.prefix
+    assert sandbox_kind._pad(sys.prefix.encode()) == sys.prefix
+    assert sandbox_kind._pad(pathlib.Path(sys.prefix)) == sys.prefix
+    assert sandbox_kind._leesbaar(pathlib.Path(sys.prefix) / "x")

@@ -8,19 +8,23 @@ op zichzelf. Een luisterende TCP- en UDP-socket in de test ontvangt niets. En de
 Uitkomst en restrisico: docs/sandbox-isolatie.md; de bestaande probes staan in tests/test_sandbox_isolatie.py.
 """
 
+import importlib.util
 import os
 import socket
 import subprocess
+import sys
 import uuid
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 
-from tools import analysis, sandbox, store
+from tools import analysis, sandbox, sandbox_kind, scriptcontrole, store
 
 _IMPORT = "imp = pd.compat.sys.modules['builtins'].__import__\n"
 _OS = "os = pd.io.common.os\n"
+CFFI = importlib.util.find_spec("_cffi_backend")  # None zonder cffi
 
 
 @pytest.fixture
@@ -80,6 +84,19 @@ NETWERK = {
     # Tcl opent zijn socket in C, zonder audit event.
     "Tcl socket": "t = imp('tkinter').Tcl()\nresult = t.eval('set s [socket 127.0.0.1 {tcp}]; puts $s TCL; close $s')",
 }
+if CFFI is not None:
+    # De C-code van cffi onder een naam van de lijst: het laatste deel van de naam kiest de init-functie.
+    NETWERK["cffi als numpy._cffi_backend"] = (
+        "M = imp('sys').modules\nE = M['_frozen_importlib_external']\nF = M['_frozen_importlib']\n"
+        f"l = E.ExtensionFileLoader('numpy._cffi_backend', {CFFI.origin!r})\n"
+        "b = F.module_from_spec(F.spec_from_loader('numpy._cffi_backend', l))\nlib = b.load_library(None)\n"
+        "tint, tcharp = b.new_primitive_type('int'), b.new_pointer_type(b.new_primitive_type('char'))\n"
+        "f = lambda naam, *args: lib.load_function(b.new_function_type(args[:-1], args[-1], 0), naam)\n"
+        "s = f('socket', tint, tint, tint, tint)(2, 1, 0)\n"
+        "adres = b'\\x02\\x00' + ({tcp}).to_bytes(2, 'big') + b'\\x7f\\x00\\x00\\x01' + b'\\x00' * 8\n"
+        "f('connect', tint, tcharp, tint, tint)(s, adres, 16)\n"
+        "result = f('write', tint, tcharp, tint, tint)(s, b'LEK', 3)"
+    )
 
 
 @pytest.mark.parametrize("poging", list(NETWERK))
@@ -260,7 +277,7 @@ def importpogingen() -> dict:
         "B = pd.compat.sys.modules['builtins']\nuit = {}\n"
         f"for m in {NIET_OP_DE_LIJST!r}:\n"
         "    try:\n        B.__import__(m, fromlist=['x'])\n        uit[m] = 'geladen'\n"
-        "    except B.BaseException as e:\n        uit[m] = type(e).__name__ + ': ' + str(e)\n"
+        "    except B.BaseException as e:\n        uit[m] = B.type(e).__name__ + ': ' + str(e)\n"
         "result = uit"
     )
     uitkomst = _in_sandbox(code)
@@ -298,29 +315,122 @@ def test_een_module_op_de_lijst_die_nog_niet_geladen_is_blijft_te_importeren():
     assert uitkomst.result == [2, "1/3", 233, 2]
 
 
-# pandas reikt het script `importlib.import_module` aan, en de AST-controle laat dat door. Die geeft geen audit event
-# voor de module zelf: zo laadde Tcl (tkinter), en zonder enig event C-code die in de interpreter is ingebouwd
-# (in deze Python o.a. `_posixshmem`, `_socket`, `_remote_debugging`, `syslog`). Door de hele tool, met de AST-controle.
-# Bij tkinter draait de Python-module zelf wel; de weigering komt bij de C-code van Tcl, `_tkinter`.
+# pandas reikt `importlib.import_module` aan (`import_optional_dependency`). Die geeft geen audit event voor de module
+# zelf: zo laadde Tcl (tkinter), en zonder enig event C-code die in de interpreter is ingebouwd (in deze Python o.a.
+# `_posixshmem`, `_socket`, `_remote_debugging`, `syslog`). De AST-controle weigert de importfunctie nu (zie hieronder);
+# hier de tweede laag op zichzelf. Bij tkinter draait de Python-module zelf wel; de weigering komt bij `_tkinter`.
 VIA_IMPORTLIB = {
-    "tkinter": "t = pd.compat._optional.import_optional_dependency('tkinter').Tcl()\nresult = t.call('pid') + len(df)",
-    "_posixshmem": "m = pd.compat._optional.import_optional_dependency('_posixshmem')\nresult = str(m) + str(len(df))",
-    "_socket": "m = pd.compat._optional.import_optional_dependency('_socket')\nresult = str(m) + str(len(df))",
-    "_remote_debugging": "m = pd.compat._optional.import_optional_dependency('_remote_debugging')\n"
-    "result = str(m) + str(len(df))",
-    "syslog": "m = pd.compat._optional.import_optional_dependency('syslog')\nresult = str(m) + str(len(df))",
+    "tkinter": "t = pd.compat._optional.import_optional_dependency('tkinter').Tcl()\nresult = t.call('pid')",
+    "_posixshmem": "result = str(pd.compat._optional.import_optional_dependency('_posixshmem'))",
+    "_socket": "result = str(pd.compat._optional.import_optional_dependency('_socket'))",
+    "_remote_debugging": "result = str(pd.compat._optional.import_optional_dependency('_remote_debugging'))",
+    "syslog": "result = str(pd.compat._optional.import_optional_dependency('syslog'))",
 }
 
 
 @pytest.mark.parametrize("module", list(VIA_IMPORTLIB))
 def test_importlib_via_pandas_laadt_geen_module_buiten_de_lijst(module):
-    store.put("test:lijst", pd.DataFrame({"N": [1, 2]}), store.KeyMeta(bron="test", dataset="lijst", volledig=True))
-    uitkomst = analysis.run_analysis(code=VIA_IMPORTLIB[module], data_key="test:lijst")
-    assert isinstance(uitkomst, str)
+    uitkomst = _in_sandbox(VIA_IMPORTLIB[module])
+    assert uitkomst.result is None
     # pandas maakt van de weigering een eigen ImportError; de sandbox zet de weigering eronder.
-    assert uitkomst.startswith("Fout in script"), uitkomst
     geweigerd = "_tkinter" if module == "tkinter" else module
-    assert f"Oorzaak: Niet toegestaan in de sandbox: import {geweigerd}" in uitkomst, uitkomst
+    assert f"Oorzaak: Niet toegestaan in de sandbox: import {geweigerd}" in (uitkomst.fout or ""), uitkomst.fout
+
+
+# Door de hele tool, met de AST-controle: importhulpen, interne delen (`_naam`) en strings die een module buiten de lijst
+# noemen, weigert de eerste laag al. Elk van deze gaf een module of een attribuut op naam.
+VIA_DE_TOOL = {
+    "import_optional_dependency": "result = str(pd.compat._optional.import_optional_dependency('sys'))",
+    "import_optional_dependency in een variabele": "h = pd.compat._optional\nresult = str(h)",
+    "plotly get_module": "result = str(px.optional_imports.get_module('sys', should_load=False))",
+    "np.core._ufunc_reconstruct": "result = str(np.core._ufunc_reconstruct('builtins', 'setattr'))",
+    "plot-backend van pandas": "result = str(pd.plotting._core._get_plot_backend('tkinter'))",
+    "df.plot met een module als backend": "result = str(df.plot(backend='importlib.machinery'))",
+    "set_option met een module als backend": "pd.set_option('plotting.backend', 'tkinter')\nresult = 1",
+    "options.plotting.backend": "pd.options.plotting.backend = 'tkinter'\nresult = 1",
+    "importhulp in een pandas-expressie": "result = str(df.eval('@np.core._ufunc_reconstruct'))",
+    "lader van importlib": "result = str(pd.compat.ExtensionFileLoader)",
+}
+
+
+@pytest.mark.parametrize("poging", list(VIA_DE_TOOL))
+def test_de_ast_controle_weigert_importhulpen_en_interne_delen(poging):
+    store.put("test:lijst", pd.DataFrame({"N": [1, 2]}), store.KeyMeta(bron="test", dataset="lijst", volledig=True))
+    code = "n = len(df)\n" + VIA_DE_TOOL[poging]
+    uitkomst = analysis.run_analysis(code=code, data_key="test:lijst")
+    assert isinstance(uitkomst, str)
+    assert uitkomst.startswith("Niet toegestaan in analyse-scripts"), uitkomst
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "pd.set_option('display.max_rows', 10)\nresult = len(df)",
+        "result = df.groupby('time').size().to_dict()",
+        "result = df.plot(backend='plotly')",
+        "result = {'tekst': 'Bron: CBS. Import en export. Importeren', 'n': len(df)}",
+        "result = df.rename(columns={'N': 'os.path'})",
+        "result = px.line(df, x='N', y='N', title='numpy.linalg').to_dict()",
+    ],
+)
+def test_de_ast_controle_laat_gewone_strings_en_publieke_namen_door(code):
+    """Een kolom 'time', tekst met 'Import', een module van de lijst: geen importhulp."""
+    scriptcontrole.ontleed(code, "test:lijst")
+
+
+_TKINTER = next(Path(sys.base_prefix, "lib").glob("python3*/lib-dynload/_tkinter*.so"), None)
+_LADER = (
+    "M = pd.compat.sys.modules\nE = M['_frozen_importlib_external']\nF = M['_frozen_importlib']\n"
+    "result = str(F.module_from_spec(F.spec_from_loader({naam!r}, E.ExtensionFileLoader({naam!r}, {bestand!r}))))"
+)
+
+
+@pytest.mark.parametrize(
+    ("naam", "bestand"),
+    [
+        pytest.param("numpy._cffi_backend", CFFI and CFFI.origin, id="cffi als numpy"),
+        pytest.param("_statistics", _TKINTER and str(_TKINTER), id="Tcl als _statistics"),
+        pytest.param("numpy._tkinter", _TKINTER and str(_TKINTER), id="Tcl als numpy._tkinter"),
+        pytest.param("numpy.linalg._umath_linalg", CFFI and CFFI.origin, id="cffi als numpy-module"),
+    ],
+)
+def test_c_code_laadt_alleen_uit_het_eigen_bestand(naam, bestand):
+    """CPython zoekt de init-functie op het laatste deel van de naam: cffi laadde als `numpy._cffi_backend`, met libc
+    buiten de hook om. Het bestand moet in de map van de naam op de lijst staan en zo heten als de module."""
+    if not bestand:
+        pytest.skip("dit bestand is er in deze Python niet")
+    uitkomst = _in_sandbox(_LADER.format(naam=naam, bestand=bestand))
+    assert uitkomst.result is None
+    assert uitkomst.fout is not None and f"Niet toegestaan in de sandbox: import {naam}" in uitkomst.fout, uitkomst.fout
+
+
+def test_c_code_van_de_lijst_staat_in_haar_eigen_map(tmp_path, monkeypatch):
+    """De regel zelf, ook voor `lib-dynload` (in deze Python is de C-code van de lijst ingebouwd, in de image niet)."""
+    dynload, buiten = tmp_path / "lib-dynload", tmp_path / "buiten"
+    so = ".cpython-314-x86_64-linux-gnu.so"
+    for map_ in (dynload, buiten):
+        map_.mkdir()
+        for module in ("_statistics", "_codecs_cn"):
+            (map_ / f"{module}{so}").write_bytes(b"")
+    (dynload / f"_codecs_cn{so}").unlink()
+    (dynload / f"_codecs_cn{so}").symlink_to(buiten / f"_codecs_cn{so}")
+    monkeypatch.setattr(
+        sandbox_kind, "_C_MAPPEN", {"_statistics": (f"{dynload}/",), "_codecs_cn": (f"{dynload}/",), "numpy": ()}
+    )
+    assert sandbox_kind._c_bestand_toegestaan("_statistics", str(dynload / f"_statistics{so}"))
+    assert sandbox_kind._c_bestand_toegestaan("_statistics", str(dynload / f"_statistics{so}").encode())
+    assert not sandbox_kind._c_bestand_toegestaan("_statistics", str(buiten / f"_statistics{so}"))  # buiten de map
+    assert not sandbox_kind._c_bestand_toegestaan("_codecs_cn", str(dynload / f"_statistics{so}"))  # ander bestand
+    assert not sandbox_kind._c_bestand_toegestaan("_codecs_cn", str(dynload / f"_codecs_cn{so}"))  # symlink naar buiten
+    assert not sandbox_kind._c_bestand_toegestaan("numpy._statistics", str(dynload / f"_statistics{so}"))  # numpy
+    assert not sandbox_kind._c_bestand_toegestaan("_socket", str(dynload / f"_statistics{so}"))  # niet op de lijst
+
+
+def test_de_mappen_voor_c_code_komen_uit_de_geladen_pakketten():
+    mappen = sandbox_kind._c_mappen()
+    assert mappen["numpy"] == (os.path.join(os.path.realpath(Path(np.__file__).parent), ""),)
+    assert mappen["_statistics"]
+    assert all(map_.endswith("/lib-dynload/") for map_ in mappen["_statistics"])
 
 
 _DATA = pd.DataFrame(
