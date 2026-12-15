@@ -190,12 +190,27 @@ uitrollen: `Agents.md` (Secrets & Security) en de skill `sdp-secrets-management`
 
 ## Foutmeldingen naar GlitchTip
 
-De app kan fouten melden aan GlitchTip, de foutenverzamelaar van CEDA (`core/foutmelding.py`). Het staat nu **uit**:
-geen omgeving heeft een `GLITCHTIP_DSN`. Test leest de sleutel al uit het secret, als `optional`
-(`manifests/test/values.yaml`); zonder sleutel start de pod zoals altijd. Wat er meegaat en wat niet: zie
-[Privacy](privacy.md#het-logboek).
+De app kan fouten melden aan GlitchTip, de foutenverzamelaar van CEDA (`core/foutmelding.py`). Op **playground** staat
+het aan zodra de beheerder het secret hieronder heeft aangemaakt: `manifests/playground/values.yaml` leest `GLITCHTIP_DSN` uit het eigen secret
+`onderwijsdata-chat-glitchtip`, als `optional`. Test leest de sleutel optioneel uit `onderwijsdata-chat-secrets`
+(`manifests/test/values.yaml`). Zonder sleutel of secret staat het uit en start de pod zoals altijd. Wat er meegaat
+en wat niet: zie [Privacy](privacy.md#het-logboek).
 
-Aanzetten op een omgeving:
+**Playground: eigen secret.** `onderwijsdata-chat-secrets` beheert Flux uit git: een sleutel die je er met `kubectl`
+bij zet, zet Flux binnen een minuut terug. Daarom staat de DSN in een eigen secret dat niet in git staat en dus niet
+van Flux is, zoals `onderwijsdata-chat-mcp`. De beheerder maakt het aan, buiten een LLM-sessie:
+
+```bash
+kubectl --context <playground> -n services-onderwijsdata-chat create secret generic onderwijsdata-chat-glitchtip \
+  --from-literal=GLITCHTIP_DSN=...
+kubectl --context <playground> -n services-onderwijsdata-chat rollout restart deploy/fn-onderwijsdata-chat
+```
+
+Egress naar GlitchTip staat op playground al open: de NetworkPolicy `onderwijsdata-chat-allow-sram-egress` laat
+verkeer op poort 443 naar buiten toe. De herstart is nodig omdat de app de DSN alleen bij de start leest. Uitzetten:
+verwijder het secret (`kubectl … delete secret onderwijsdata-chat-glitchtip`) en herstart de pod.
+
+Aanzetten op een andere omgeving (via SOPS):
 
 1. Maak in GlitchTip een project voor de app en neem de DSN over.
 2. Zet `GLITCHTIP_DSN` in `manifests/<omgeving>/secret.yaml` (SOPS, buiten een LLM-sessie; zie [Secrets](#secrets)).

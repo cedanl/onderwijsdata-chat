@@ -111,6 +111,19 @@ env:
         name: onderwijsdata-chat-secrets
         key: STUDIEKEUZEDATABASE_API_KEY
         optional: true
+  # Foutmeldingen naar GlitchTip (#1699, #1700, core/foutmelding.py): type en plaats in de code van een fout, zonder
+  # fouttekst of gegevens. optional: zonder dit secret staat het uit en start de pod zoals nu. Eigen secret, niet
+  # onderwijsdata-chat-secrets: dat beheert Flux uit git en zet een met kubectl toegevoegde sleutel terug. Dit secret
+  # staat niet in git en is dus niet van Flux; de beheerder maakt het buiten een LLM-sessie aan (docs/operatie.md):
+  #   kubectl --context <playground> -n services-onderwijsdata-chat create secret generic onderwijsdata-chat-glitchtip \
+  #     --from-literal=GLITCHTIP_DSN=...
+  # Daarna een rollout restart: de app leest de DSN bij de start. Egress op 443 staat al open.
+  - name: GLITCHTIP_DSN
+    valueFrom:
+      secretKeyRef:
+        name: onderwijsdata-chat-glitchtip
+        key: GLITCHTIP_DSN
+        optional: true
   - name: LOG_LEVEL
     value: "INFO"
   # Tokenbudget per gebruiker (#1458, core/tokenbudget.py): op playground twee keer de standaard (3 mln per dag, 30 mln
