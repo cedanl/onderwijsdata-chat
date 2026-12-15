@@ -27,6 +27,8 @@ import resource
 import sys
 import traceback
 import warnings
+from importlib.machinery import ModuleSpec
+from types import ModuleType
 
 import numpy as np
 import pandas as pd
@@ -264,7 +266,7 @@ def _bewaak_ingebouwde_modules() -> None:
     """
     origineel = _imp.create_builtin
 
-    def create_builtin(spec):
+    def create_builtin(spec: ModuleSpec, /) -> ModuleType:
         if not _import_toegestaan(spec.name):
             raise GeweigerdeImport(f"Niet toegestaan in de sandbox: import {spec.name}", name=spec.name)
         return origineel(spec)
