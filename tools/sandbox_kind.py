@@ -7,7 +7,7 @@ uitkomst als JSON naar stdout; de server ontpickelt nooit iets van dit proces.
 Vóór het script draait, sluit het proces zichzelf af:
 - resourcelimieten: CPU-tijd, geheugen, geen bestanden schrijven, geen nieuwe processen;
 - een audit hook (niet te verwijderen) weigert netwerk, processen, schrijven en elk
-  bestand buiten de Python-installatie;
+  bestand buiten de Python-installatie, en de import van modules die de hook omzeilen;
 - het script krijgt alleen een handvol builtins en pd, np, math, px, go, df en store_get.
 
 Dit bestand importeert niets uit het project: het draait buiten het projectpad.
@@ -75,6 +75,11 @@ _VERBODEN_EVENTS = (
     "mmap.",
     "sqlite3.",
 )
+# Modules die de audit hook omzeilen (#1704, tests/test_sandbox_geheimen.py en test_sandbox_uitgaand.py): lxml opent
+# een bestand zelf, in C (pd.read_html las zo een tabel buiten de installatie), en _posixshmem maakt een bestand in
+# /dev/shm zonder event. Geen van beide is nodig voor pandas, numpy of plotly. Hun import geeft een audit event zolang
+# ze nog niet geladen zijn; dit proces laadt ze niet vóór de afsluiting.
+_VERBODEN_MODULES = ("lxml", "_posixshmem")
 # Events met een pad: alleen lezen, en alleen binnen de Python-installatie (lazy imports).
 _PAD_EVENTS = ("open", "os.listdir", "os.scandir", "glob.glob")
 _SCHRIJVEN = os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND
@@ -133,6 +138,8 @@ def _leesbaar(pad) -> bool:
 def _audit(event: str, args: tuple) -> None:
     if event.startswith(_VERBODEN_EVENTS):
         raise Geweigerd(f"Niet toegestaan in de sandbox: {event}")
+    if event == "import" and args and str(args[0]).partition(".")[0] in _VERBODEN_MODULES:
+        raise Geweigerd(f"Niet toegestaan in de sandbox: import {args[0]}")
     if event in _PAD_EVENTS:
         pad = args[0] if args else None
         if (event == "open" and _schrijft(args)) or not _leesbaar(pad):
