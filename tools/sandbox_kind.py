@@ -271,7 +271,7 @@ def _bewaak_ingebouwde_modules() -> None:
             raise GeweigerdeImport(f"Niet toegestaan in de sandbox: import {spec.name}", name=spec.name)
         return origineel(spec)
 
-    _imp.create_builtin = create_builtin
+    vars(_imp)["create_builtin"] = create_builtin  # in het modulewoordenboek, zoals _schakel_uit
 
 
 def _sluit_af() -> None:
