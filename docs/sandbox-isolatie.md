@@ -244,16 +244,17 @@ de cyclische gc uit: een script dat veel kringverwijzingen maakt, gebruikt meer 
   ook zonder de AST-controle getoetst: zijn regels zijn geen globale namen meer (`__main__`, `posixpath` en de builtins
   herschrijven verandert niets), de code van zijn functies vervangen weigert hij, en geen code van het script draait
   terwijl hij draait (geen tracer, signaalhandler, tweede draad of finalizer uit de cyclische gc), zodat niemand zijn
-  lokale variabelen zet. Wat overblijft, is wat de hook niet ziet:
-  - **Geheugen.** numpy maakt een array op elk adres dat een object via `__array_interface__` opgeeft, zonder
-    controle, en `np.lib.stride_tricks.as_strided` maakt een view buiten de array. Door de hele tool gemeten, vóór de
-    regels hierboven: met een klasse uit `type` en een adres uit de `repr` van een functie las een script het geheugen
-    van het kindproces. Zo'n array is ook schrijfbaar (gemeten zonder de AST-controle), en wie het geheugen schrijft,
-    zet elke regel in dat proces uit, ook de vaste regels van de hook. `type` en `as_strided` weigert alleen de
-    AST-controle; een andere weg naar zo'n object is niet uitgesloten.
-  - **Bytecode.** `marshal.loads` maakt een code-object uit bytes, en `exec` voert het uit; bytecode zonder controle
-    leest en schrijft het geheugen net zo. De hook kan `marshal` niet weigeren: de import van een `.pyc` gebruikt het.
-  - Beide zijn in het proces niet dicht te zetten; de runner zet ze buiten de server.
+  lokale variabelen zet. Wat overblijft, is wat de hook niet ziet: het geheugen en bytecode, de twee punten hieronder.
+- **Geheugen.** numpy maakt een array op elk adres dat een object via `__array_interface__` opgeeft, zonder controle,
+  en `np.lib.stride_tricks.as_strided` maakt een view buiten de array. Door de hele tool gemeten, vóór de regels
+  hierboven: met een klasse uit `type` en een adres uit de `repr` van een functie las een script het geheugen van het
+  kindproces. Zo'n array is ook schrijfbaar (gemeten zonder de AST-controle), en wie het geheugen schrijft, zet elke
+  regel in dat proces uit, ook de vaste regels van de hook. `type` en `as_strided` weigert alleen de AST-controle; een
+  andere weg naar zo'n object is niet uitgesloten. In het proces is dit niet dicht te zetten; de runner zet het buiten
+  de server.
+- **Bytecode.** `marshal.loads` maakt een code-object uit bytes, en `exec` voert het uit. CPython controleert bytecode
+  niet, dus zo'n code-object kan het geheugen net zo lezen en schrijven (niet gemeten). De hook kan `marshal` niet
+  weigeren: de import van een `.pyc` gebruikt het. Ook dit zet alleen de runner buiten de server.
 - **De uitzonderingen van de hook.** `Geweigerd` en `GeweigerdeImport` zijn Python-klassen die een script kan aanpassen
   (een attribuut van een klasse zetten heeft geen audit event). Dat verandert geen weigering in een toestemming: wat
   de hook ook gooit, het audit event breekt de actie af.
