@@ -1,4 +1,4 @@
-import { useRef, useEffect, useState, useCallback } from 'react'
+import { useRef, useEffect, useState, useCallback, useId } from 'react'
 import { useChat } from '../hooks/useChat'
 import { useEscape } from '../hooks/useEscape'
 import { useDocumentTitle, pageTitle } from '../hooks/useDocumentTitle'
@@ -1437,16 +1437,18 @@ function Startkaarten({ kaarten, onSend, busy, instelling }) {
 
 function SuggestedCategory({ category, questions, onSend, busy, instelling }) {
   const [open, setOpen] = useState(false)
+  // #1655: de knop zegt of de lijst open is en welke lijst hij opent.
+  const lijstId = useId()
   return (
     <div className="suggested-category">
-      <button type="button" className="suggested-category-btn" onClick={() => setOpen(o => !o)}>
+      <button type="button" className="suggested-category-btn" aria-expanded={open} aria-controls={lijstId} onClick={() => setOpen(o => !o)}>
         <span>{category}</span>
-        <svg className={`suggested-category-chevron${open ? ' open' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+        <svg className={`suggested-category-chevron${open ? ' open' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <polyline points="6 9 12 15 18 9" />
         </svg>
       </button>
       {open && (
-        <div className="suggested-list">
+        <div className="suggested-list" id={lijstId}>
           {questions.map(q => {
             const label = personalizeQuestion(q, instelling)
             return <button type="button" key={q} className="suggested-btn" onClick={() => !busy && onSend(label)}>{label}</button>

@@ -90,4 +90,24 @@ describe('SuggestedQuestions', () => {
     expect(shown.length).toBeGreaterThanOrEqual(4)
     expect(shown.filter(q => /\b(ons|onze|mijn)\b/i.test(q))).toEqual([])
   })
+
+  // #1655: een schermlezer hoort of een categorie open is en waar de vragen staan.
+  it('tells assistive tech whether a category is open and which list it controls', async () => {
+    await renderIn(createElement(SuggestedQuestions, { onSend: vi.fn(), busy: false, instelling: '', sector: null }))
+    const knoppen = [...container.querySelectorAll('.suggested-category-btn')]
+    expect(knoppen.length).toBeGreaterThan(1)
+    for (const knop of knoppen) {
+      expect(knop.getAttribute('aria-expanded')).toBe('false')
+      expect(knop.querySelector('svg').getAttribute('aria-hidden')).toBe('true')
+    }
+    const ids = knoppen.map(k => k.getAttribute('aria-controls'))
+    expect(ids.every(Boolean)).toBe(true)
+    expect(new Set(ids).size).toBe(ids.length)
+    await act(async () => knoppen[0].click())
+    expect(knoppen[0].getAttribute('aria-expanded')).toBe('true')
+    const lijst = document.getElementById(ids[0])
+    expect(lijst).not.toBeNull()
+    expect(lijst.querySelectorAll('.suggested-btn').length).toBeGreaterThan(0)
+    expect(knoppen[1].getAttribute('aria-expanded')).toBe('false')
+  })
 })

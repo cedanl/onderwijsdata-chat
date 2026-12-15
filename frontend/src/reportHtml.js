@@ -487,7 +487,7 @@ ${(s.visualisaties || []).length ? plotlyScript() : ''}
   .header-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
   .print-merk{display:none}
   .header-label{font-size:.7rem;font-weight:700;color:#2563EB;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
-  .header h1{font-size:1.35rem;font-weight:800;color:#111827;line-height:1.3}
+  .header h1{font-size:1.35rem;font-weight:800;color:#111827;line-height:1.3;hyphens:auto;-webkit-hyphens:auto}
   .meta{margin-top:8px;display:flex;flex-wrap:wrap;gap:14px;align-items:center}
   .meta-chip{font-size:.74rem;color:#6B7280}
   .meta-chip b{color:#374151;font-weight:600}

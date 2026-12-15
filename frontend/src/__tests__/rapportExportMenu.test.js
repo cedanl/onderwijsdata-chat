@@ -33,7 +33,7 @@ function render(props) {
   return container
 }
 
-const knop = () => container.querySelector('button[aria-haspopup="true"]')
+const knop = () => container.querySelector('button.wb-export-knop')
 const paneel = () => container.querySelector(`#${knop().getAttribute('aria-controls')}`)
 const formaten = () => [...paneel().querySelectorAll('button')].map(b => b.textContent)
 
@@ -95,5 +95,12 @@ describe('exportmenu van een rapport', () => {
   it('verschijnt niet als er niets te downloaden is (een ingebouwd dashboard)', () => {
     render({ workbook: { id: '__builtin_nationaal__', title: 'Landelijk', builtin: true } })
     expect(container.innerHTML).toBe('')
+  })
+
+  // #1657: geen ARIA-menu, dus ook geen aria-haspopup; het is een uitklapknop met aria-expanded.
+  it('belooft geen menu: geen aria-haspopup', () => {
+    render()
+    expect(knop().hasAttribute('aria-haspopup')).toBe(false)
+    expect(knop().getAttribute('aria-controls')).toBe(paneel().id)
   })
 })

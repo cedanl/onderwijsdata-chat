@@ -37,7 +37,7 @@ export default function RapportExportMenu({ workbook, save, printDoc = null, gra
     <div className="wb-export" ref={houderRef}>
       <button
         type="button" ref={knopRef} className="wb-download-btn wb-export-knop"
-        aria-haspopup="true" aria-expanded={open} aria-controls={paneelId}
+        aria-expanded={open} aria-controls={paneelId}
         onClick={() => setOpen(o => !o)}
       >
         Downloaden

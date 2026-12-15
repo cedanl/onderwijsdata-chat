@@ -102,3 +102,51 @@ describe('LoginPage notice', () => {
     expect(css).toMatch(/html:not\(\.dark\):not\(\.light\) \.login-melding\s*\{\s*color:\s*var\(--accent-text\)/)
   })
 })
+
+// #1656: na een mislukte poging staat de focus op het wachtwoordveld en wijzen beide velden naar de melding.
+describe('LoginPage after a failed attempt', () => {
+  const typ = (el, waarde) => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, waarde)
+    el.dispatchEvent(new Event('input', { bubbles: true }))
+  }
+  const velden = () => [container.querySelector('#login-username'), container.querySelector('#login-password')]
+  const probeer = async () => {
+    await act(async () => {
+      typ(velden()[0], 'demo')
+      typ(velden()[1], 'fout')
+    })
+    await act(async () => { container.querySelector('button[type="submit"]').click() })
+  }
+
+  it('sets neither attribute before any attempt', () => {
+    for (const veld of velden()) {
+      expect(veld.hasAttribute('aria-invalid')).toBe(false)
+      expect(veld.hasAttribute('aria-describedby')).toBe(false)
+    }
+  })
+
+  it('moves focus to the password field and marks both fields invalid', async () => {
+    login.mockRejectedValueOnce(new Error('Onjuiste gebruikersnaam of wachtwoord.'))
+    await probeer()
+    const melding = container.querySelector('[role="alert"]')
+    expect(melding.textContent).toBe('Onjuiste gebruikersnaam of wachtwoord.')
+    expect(document.activeElement).toBe(velden()[1])
+    for (const veld of velden()) {
+      expect(veld.getAttribute('aria-invalid')).toBe('true')
+      expect(veld.getAttribute('aria-describedby')).toBe(melding.id)
+    }
+    expect(melding.id).not.toBe('')
+  })
+
+  it('clears both attributes after a successful attempt', async () => {
+    login.mockRejectedValueOnce(new Error('Onjuiste gebruikersnaam of wachtwoord.'))
+    await probeer()
+    login.mockResolvedValueOnce({ user: { name: 'demo' } })
+    await probeer()
+    expect(container.querySelector('[role="alert"]')).toBeNull()
+    for (const veld of velden()) {
+      expect(veld.hasAttribute('aria-invalid')).toBe(false)
+      expect(veld.hasAttribute('aria-describedby')).toBe(false)
+    }
+  })
+})

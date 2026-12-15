@@ -133,7 +133,7 @@ describe('geopend rapport op desktop (#604)', () => {
     // De formaten staan achter één knop Downloaden (RapportExportMenu), niet als vier knoppen naast elkaar.
     const zichtbaar = [...acties.querySelectorAll('button')].filter(b => !b.closest('[hidden]')).map(b => b.textContent)
     expect(zichtbaar).toEqual(['Downloaden', 'Geef feedback op dit rapport'])
-    await klik(acties.querySelector('button[aria-haspopup="true"]'))
+    await klik(acties.querySelector('button.wb-export-knop'))
     expect(acties.querySelector('.wb-export-paneel').hidden).toBe(false)
     expect(acties.textContent).toContain('Download als HTML')
     expect(slot.querySelector('button')).toBeNull()
