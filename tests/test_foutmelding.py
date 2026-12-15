@@ -1139,3 +1139,14 @@ def test_een_fout_in_de_spanfilter_stuurt_geen_gegevens(tracing, monkeypatch):
 )
 def test_steekproef_is_een_deel_van_0_tot_en_met_1(waarde, verwacht):
     assert foutmelding.steekproef(waarde) == verwacht
+
+
+@pytest.mark.parametrize(
+    ("waarde", "waarschuwing"), [("0,1", True), ("abc", True), ("2", True), ("0", False), ("", False)]
+)
+def test_een_ongeldige_steekproef_zet_tracing_uit_met_een_waarschuwing(monkeypatch, caplog, waarde, waarschuwing):
+    monkeypatch.setattr(Config, "GLITCHTIP_TRACES_SAMPLE_RATE", waarde)
+    with caplog.at_level(logging.WARNING, logger="core.foutmelding"):
+        assert foutmelding.start_foutmelding(dsn=NEP_DSN, omgeving="test", transport=Opname()) is True
+    assert foutmelding._traceren is False
+    assert ("GLITCHTIP_TRACES_SAMPLE_RATE" in caplog.text) is waarschuwing
