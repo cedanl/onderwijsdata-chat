@@ -227,7 +227,14 @@ def test_de_issuevragen_krijgen_de_uitleg_zonder_model_en_zonder_tool(monkeypatc
     assert tekst == SCOPE_UITLEG
     assert [e["type"] for e in events] == ["message_start", "message_end"]
     # vast: de tekst komt uit code, dus geen "Antwoord van <model>" eronder (#565); geen bronnen.
-    assert events[-1] == {"type": "message_end", "content": SCOPE_UITLEG, "actions": [], "bronnen": [], "vast": True}
+    assert events[-1] == {
+        "type": "message_end",
+        "content": SCOPE_UITLEG,
+        "actions": [],
+        "bronnen": [],
+        "vast": True,
+        "ai_generated": False,
+    }
     for aanbod in ("ophalen", "85701", "totaal aantal"):
         assert aanbod not in tekst
 

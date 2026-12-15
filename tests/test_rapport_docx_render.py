@@ -12,6 +12,7 @@ from docx.oxml import parse_xml
 from docx.oxml.ns import qn
 from docxtpl import DocxTemplate
 
+from core.ai_markering import AI_REGEL
 from core.productnaam import PRODUCTNAAM
 from tests.rapport_docx_hulp import FIXTURES, RAPPORT_HTML, png
 from tools.rapport_docx import render as render_module
@@ -197,7 +198,13 @@ def test_een_conclusie_met_een_html_tabel_en_lijsten_wordt_een_echte_tabel():
 def test_een_lege_sectie_staat_niet_in_het_document():
     html = '<div class="header"><h1>Kort</h1></div><div class="vraag"><div class="vraag-text">Alleen dit?</div></div>'
     doc, _ = _document(html, {})
-    assert _alineas(doc) == [("Title", "Kort"), ("Heading 2", "Onderzoeksvraag"), ("Onderzoeksvraag", "Alleen dit?")]
+    # De metaregel noemt de AI-assistent ook zonder auteursregel in het rapport (AI Act art. 50, core/ai_markering.py).
+    assert _alineas(doc) == [
+        ("Title", "Kort"),
+        ("Rapport meta", AI_REGEL),
+        ("Heading 2", "Onderzoeksvraag"),
+        ("Onderzoeksvraag", "Alleen dit?"),
+    ]
     assert doc.tables == []
 
 
@@ -221,7 +228,7 @@ def test_tekst_uit_het_rapport_staat_er_letterlijk(tekst):
     html = f'<div class="header"><h1>{escape(tekst)}</h1></div><div class="vraag"><div class="vraag-text">{escape(tekst)}</div></div>'
     doc, _ = _document(html, {})
     assert _alineas(doc)[0] == ("Title", tekst)
-    assert _alineas(doc)[2] == ("Onderzoeksvraag", tekst)
+    assert _alineas(doc)[3] == ("Onderzoeksvraag", tekst)
 
 
 def test_tekens_die_xml_niet_toestaat_gaan_eruit():
@@ -232,7 +239,7 @@ def test_tekens_die_xml_niet_toestaat_gaan_eruit():
     assert len([s for s, _ in _alineas(doc) if s == "Onderzoeksvraag"]) == 1
     html = '<div class="vraag"><div class="vraag-text">a&#1;b\x07c\x0cd</div></div>'
     assert rapport_uit_html(html).onderzoeksvraag == "a\x01b\x07c d"
-    assert _alineas(_document(html, {})[0])[1:] == [("Heading 2", "Onderzoeksvraag"), ("Onderzoeksvraag", "abc d")]
+    assert _alineas(_document(html, {})[0])[2:] == [("Heading 2", "Onderzoeksvraag"), ("Onderzoeksvraag", "abc d")]
 
 
 # ── Alternatieve tekst voor grafiek en logo (#1410) ─────────────────────────────────────────────────────────────

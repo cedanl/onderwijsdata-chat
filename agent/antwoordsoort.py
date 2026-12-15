@@ -74,6 +74,12 @@ class Antwoordsoort(Enum):
         #565). Niet een ingehouden of leeg antwoord: die noemen het model dat het antwoord niet gaf."""
         return self in _UIT_CODE
 
+    @property
+    def door_model(self) -> bool:
+        """De tekst bevat modeltekst: het veld `ai_generated` (AI Act art. 50, core/ai_markering.py). Alleen een gewoon
+        antwoord; een vast, ingehouden, leeg of door de provider geweigerd antwoord is een tekst uit code."""
+        return self is Antwoordsoort.GEWOON
+
 
 # Vaste antwoorden uit code: ze rusten niet op de data van de beurt, dus ook geen bronnen eronder.
 # Een weigering komt nu alleen zonder tools (dus zonder bronnen), maar hoort er ook met tools bij.

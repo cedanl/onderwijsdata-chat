@@ -21,6 +21,8 @@ from docx.shared import Mm
 from docxtpl import DocxTemplate, InlineImage
 from jinja2 import Environment, StrictUndefined
 
+from core.ai_markering import AI_REGEL, DOCX_OPMERKING, DOCX_TREFWOORDEN
+
 from .afbeeldingen import Grafiek
 from .uit_html import Blok, Chattabel, Definitie, Rapport, Visualisatie, conclusie_blokken
 
@@ -196,7 +198,7 @@ def _chattabel(i: int, t: Chattabel) -> dict:
 def context(tpl: DocxTemplate, rapport: Rapport, grafieken: Mapping[int, Grafiek]) -> dict:
     """Alle velden die het sjabloon gebruikt. Een lege sectie is leeg, en het sjabloon laat haar dan weg."""
     r = rapport
-    meta = [*r.meta, f"Instelling: {r.instelling}" if r.instelling else ""]
+    meta = [*_met_ai_regel(r.meta), f"Instelling: {r.instelling}" if r.instelling else ""]
     return {
         "titel": r.titel or "Rapport",
         "metaregel": " · ".join(m for m in meta if m),
@@ -214,16 +216,27 @@ def context(tpl: DocxTemplate, rapport: Rapport, grafieken: Mapping[int, Grafiek
     }
 
 
+def _met_ai_regel(meta: tuple[str, ...]) -> list[str]:
+    """De metaregel zegt altijd dat een AI-assistent het rapport opstelde (AI Act art. 50): het rapport zelf noemt dat in
+    zijn auteursregel (reportHtml.js `auteursregel`); een rapport zonder die regel krijgt hem hier."""
+    return list(meta) if any("AI-assistent" in m for m in meta) else [*meta, AI_REGEL]
+
+
 def omgeving() -> Environment:
     return Environment(autoescape=True, finalize=_letterlijk, undefined=StrictUndefined)
 
 
 def eigenschappen(props, rapport: Rapport) -> None:
     """De documenteigenschappen zijn die van het rapport, niet van het sjabloon (#1121): titel, het moment van
-    renderen (UTC) en de opsteller uit het rapport, leeg zonder opsteller (nooit de toolnaam van het sjabloon)."""
+    renderen (UTC) en de opsteller uit het rapport, leeg zonder opsteller (nooit de toolnaam van het sjabloon).
+
+    `keywords` en `comments` markeren de tekst machine-leesbaar als door AI geschreven (AI Act art. 50,
+    core/ai_markering.py)."""
     props.title = schoon(rapport.titel or "Rapport")[:MAX_EIGENSCHAP]
     props.created = props.modified = datetime.now(UTC).replace(microsecond=0)
     props.author = props.last_modified_by = schoon(rapport.opsteller)[:MAX_EIGENSCHAP]
+    props.keywords = DOCX_TREFWOORDEN
+    props.comments = DOCX_OPMERKING
 
 
 def alternatieve_tekst(body, beelden: list[Grafiekbeeld]) -> None:

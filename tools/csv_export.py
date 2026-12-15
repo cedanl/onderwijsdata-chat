@@ -9,6 +9,7 @@ zoals Nederlandse Excel ze verwacht; wat de tabel over zichzelf moet zeggen
 zoals bij de grafiekexport (#118); een rij met een onderdrukte cel zegt dat in
 de kolom `ondergrens` (#1257). Data die na een herstart opnieuw bij de bron
 is opgehaald zegt dat bovenaan: de cijfers kunnen afwijken van het antwoord (#472).
+De laatste '#'-regel is de AI-markering `ai_generated: false` (AI Act art. 50, core/ai_markering.py).
 """
 
 import csv
@@ -18,6 +19,7 @@ import re
 
 import pandas as pd
 
+from core.ai_markering import CSV_REGEL
 from core.bestandsnaam import bestandsdeel
 
 from . import catalog, duo, herlaad, ondergrens, store
@@ -145,6 +147,12 @@ def _noten(key: str, username: str | None) -> list[str]:
     return noten + duo.prognose_noten(store.meta(key))
 
 
+def _slotnoten(noten: list[str]) -> list[str]:
+    """De noten met als laatste de AI-markering (AI Act art. 50, core/ai_markering.py): een tabel uit de bron, geen
+    modeltekst. Achteraan, zodat de regels over de tabel zelf bovenaan blijven staan."""
+    return [*noten, CSV_REGEL]
+
+
 # Bestandsnaam van een export (#533): <titel>_<dataset-id>.csv, zonder titel alleen het id. Elk deel veilig
 # voor een bestandsnaam en de Content-Disposition-header: accenten weg (é → e), al het andere dan letters en
 # cijfers een underscore, de titel hoogstens 80 tekens (core/bestandsnaam.py). Dezelfde regel als figureCsvFilename
@@ -189,7 +197,7 @@ def naar_csv(key: str, username: str | None = None) -> str | None:
         noten.append(ondergrens.KOLOMREGEL)
         df = met_vlag
     uit = io.StringIO()
-    for noot in noten:
+    for noot in _slotnoten(noten):
         uit.write(f"# {noot}\n")
     writer = csv.writer(uit, delimiter=";", lineterminator="\n")
     writer.writerow(_veilig(kolom) if isinstance(kolom, str) else kolom for kolom in df.columns)

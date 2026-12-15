@@ -28,6 +28,7 @@ from agent.session_data import vergeet_hoofdgetal
 from agent.timebox import harde_grens
 from config import Config
 from core import foutmelding, geavanceerd, tokenbudget
+from core.ai_markering import markering
 from core.auth import AUTH_ENABLED, FALLBACK_USER, WS_SUBPROTOCOL, token_uit_protocol, verify_token
 from core.config import (
     CHAT_RATE_LIMIT,
@@ -294,7 +295,8 @@ async def _generate_report(
                 vorm=vorm,
                 tabellen=tabellen,
             )
-        await emit({"type": "report_ready", "spec": spec.to_dict()})
+        # De tekst van het rapport schrijft het model: `ai_generated` (AI Act art. 50, core/ai_markering.py).
+        await emit({"type": "report_ready", "spec": spec.to_dict(), **markering(True)})
     except TimeoutError as e:
         if not grens.expired():
             # Een time-out van iets binnen het rapport (een bron), niet de grens: de gewone foutmelding.

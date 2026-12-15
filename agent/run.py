@@ -8,6 +8,7 @@ from typing import Any, TypedDict, TypeVar, Unpack, cast
 
 import plotly.io as pio
 
+from core.ai_markering import markering
 from core.config import (
     MAX_TOOL_ITERATIONS,
     MODEL,
@@ -471,9 +472,11 @@ def _log_plan_overgeslagen(result: LoopResult) -> None:
         logger.info("PLANKAART overgeslagen  koppeling zonder plan")
 
 
-def _berichtstart() -> dict:
-    """message_start met de regel van de getalcontrole: de frontend houdt die getallen achter tot message_end (#1254)."""
-    return {"type": "message_start", "getalregel": getalregel()}
+def _berichtstart(door_model: bool = True) -> dict:
+    """message_start met de regel van de getalcontrole: de frontend houdt die getallen achter tot message_end (#1254).
+
+    `ai_generated` (AI Act art. 50, core/ai_markering.py): schrijft het model dit bericht, of komt het uit code."""
+    return {"type": "message_start", "getalregel": getalregel(), **markering(door_model)}
 
 
 def _formulierroute(bv: Beurtvraag, session: dict) -> formulierroute.Route | None:
@@ -620,7 +623,7 @@ async def _vroeg_einde(
         await emit({"type": "message_end", "aborted": True, **gestopt})
         return ""
     if result.aborted == "stream":
-        await emit({"type": "message_end", "content": result.text, "aborted": True, **gestopt})
+        await emit({"type": "message_end", "content": result.text, "aborted": True, **gestopt, **markering(True)})
         return result.text
     if result.halted_on:
         session["_last_turn_tool_calls"] = result.tool_calls
@@ -633,7 +636,16 @@ async def _vroeg_einde(
     if result.exhausted:
         text_content = zonder_antwoord(result.steps)
         # partial: the frontend offers 'Opnieuw met <ander model>' (#405). No data answer, so no sources (#416).
-        await emit({"type": "message_end", "content": text_content, "actions": [], "bronnen": [], "partial": True})
+        await emit(
+            {
+                "type": "message_end",
+                "content": text_content,
+                "actions": [],
+                "bronnen": [],
+                "partial": True,
+                **markering(False),
+            }
+        )
         return text_content
     return None
 
@@ -808,6 +820,8 @@ def _onder_het_antwoord(soort: Antwoordsoort, result: LoopResult, velden: Slotve
             else {}
         ),
         **_vast(soort),
+        # AI Act art. 50 (core/ai_markering.py): modeltekst of een tekst uit code.
+        **markering(soort.door_model),
     }
 
 
@@ -935,8 +949,10 @@ async def _zonder_model(
     # Wat code zelf beantwoordt (-1, een vo-school, een po/so/vo-vraag), krijgt geen kaart en geen model.
     if not plan and (vast := await _vast_vooraf(bv)):
         soort, vast = Antwoordsoort.van(vast), str(vast)
-        await emit(_berichtstart())
-        await emit({"type": "message_end", "content": vast, "actions": [], "bronnen": [], **_vast(soort)})
+        await emit(_berichtstart(door_model=False))
+        await emit(
+            {"type": "message_end", "content": vast, "actions": [], "bronnen": [], **_vast(soort), **markering(False)}
+        )
         return vast
 
     # De open slots (plaats of instelling, maat, fase, afbakening) komen samen in één formulier uit code, vóór het model
