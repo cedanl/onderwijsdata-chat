@@ -708,6 +708,10 @@
       "parse_status": "ok",
       "parse_fouten": []
     },
+    "_kolomdefinities": {
+      "BRIN_NUMMER": "Basisregistratie Instellingen-nummer: unieke code voor elke onderwijsinstelling.",
+      "GEMEENTENAAM": "Naam van de gemeente conform CBS-gemeentelijke indeling."
+    },
     "_kolomtypes": {
       "Functiemix besturen": {
         "ONDERWIJSSECTOR": "numeriek (4 waarden)",
@@ -898,11 +902,25 @@
         "TOELICHTING_MAATWERKAFSPRAAK": "tekst (0 waarden)"
       }
     },
-    "_kolomdefinities": {
-      "BRIN_NUMMER": "Basisregistratie Instellingen-nummer: unieke code voor elke onderwijsinstelling.",
-      "GEMEENTENAAM": "Naam van de gemeente conform CBS-gemeentelijke indeling."
-    },
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "JAAR",
+        "sleutel": "schooljaar"
+      },
+      {
+        "kolom": "BRIN_NUMMER",
+        "sleutel": "brin"
+      },
+      {
+        "kolom": "INSTELLINGSNAAM",
+        "sleutel": "instellingsnaam"
+      },
+      {
+        "kolom": "GEMEENTENAAM",
+        "sleutel": "gemeentenaam"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -2116,6 +2134,10 @@
       "reviewstatus": "bronverificatie 2026-10-05",
       "data_dekking": null
     },
+    "_kolomdefinities": {
+      "GEMEENTENUMMER": "CBS-gemeentecode als tekst. Meestal 4 cijfers met voorloopnullen (0106); sommige oudere bestanden publiceren zonder voorloopnullen.",
+      "GEMEENTENAAM": "Naam van de gemeente conform CBS-gemeentelijke indeling."
+    },
     "_kolomtypes": {
       "Adressen van besturen in het hoger onderwijs": {
         "SOORT HO": "tekst (2 waarden)",
@@ -2170,11 +2192,33 @@
         "RMC-REGIO NAAM": "tekst (21 waarden)"
       }
     },
-    "_kolomdefinities": {
-      "GEMEENTENUMMER": "CBS-gemeentecode als tekst. Meestal 4 cijfers met voorloopnullen (0106); sommige oudere bestanden publiceren zonder voorloopnullen.",
-      "GEMEENTENAAM": "Naam van de gemeente conform CBS-gemeentelijke indeling."
-    },
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "BEVOEGD GEZAG NUMMER",
+        "sleutel": "bestuur"
+      },
+      {
+        "kolom": "GEMEENTENUMMER",
+        "sleutel": "gemeente"
+      },
+      {
+        "kolom": "GEMEENTENAAM",
+        "sleutel": "gemeentenaam"
+      },
+      {
+        "kolom": "PROVINCIE",
+        "sleutel": "provincie"
+      },
+      {
+        "kolom": "INSTELLINGSCODE",
+        "sleutel": "brin"
+      },
+      {
+        "kolom": "INSTELLINGSNAAM",
+        "sleutel": "instellingsnaam"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -3285,6 +3329,22 @@
         "bron": "duo_resource_schemas.json"
       }
     },
+    "_kolomdefinities": {
+      "STUDIEJAAR": "Startjaar van het studiejaar als geheel getal (2023 = studiejaar 2023/2024). Peildatum 1 oktober.",
+      "PROVINCIENAAM": "Naam van de provincie.",
+      "GEMEENTENUMMER": "CBS-gemeentecode als tekst. Meestal 4 cijfers met voorloopnullen (0106); sommige oudere bestanden publiceren zonder voorloopnullen.",
+      "GEMEENTENAAM": "Naam van de gemeente conform CBS-gemeentelijke indeling.",
+      "SOORT_INSTELLING": "Soort instelling zoals gepubliceerd: 'reguliere inst.' of 'WO kleine univ.'.",
+      "TYPE_HOGER_ONDERWIJS": "Opleidingstype; in deze dataset (eerstejaars) alleen bachelor.",
+      "INSTELLINGSCODE_ACTUEEL": "Actuele BRIN-code van de instelling (kan afwijken van historische code bij fusie of naamswijziging).",
+      "INSTELLINGSNAAM_ACTUEEL": "Actuele naam van de onderwijsinstelling zoals geregistreerd in de Basisregistratie Instellingen.",
+      "ONDERDEEL": "Studierichting op hoofdniveau (bijv. TECHNIEK, ECONOMIE, GEZONDHEIDSZORG).",
+      "SUBONDERDEEL": "Verfijning van ONDERDEEL op een gedetailleerder niveau.",
+      "GESLACHT": "Geslacht: MAN, VROUW of ONBEKEND.",
+      "OPLEIDINGSCODE_ACTUEEL": "Actuele opleidingscode: CREBO-code voor mbo, CROHO-code voor ho.",
+      "OPLEIDINGSNAAM_ACTUEEL": "Actuele naam van de opleiding zoals geregistreerd in CROHO (ho) of CREBO (mbo).",
+      "OPLEIDINGSVORM": "Opleidingsvorm hoger onderwijs: VT = voltijd, DT = deeltijd, DU = duaal (bron: DUO-datasetbeschrijving)."
+    },
     "_kolomtypes": {
       "Eerstejaarsingeschrevenen hoger beroepsonderwijs inclusief geslacht in het domein hoger onderwijs": {
         "STUDIEJAAR": "numeriek (5 waarden)",
@@ -3373,23 +3433,37 @@
         "AANTAL_EERSTEJAARS_INGESCHREVENEN": "numeriek (417 waarden)"
       }
     },
-    "_kolomdefinities": {
-      "STUDIEJAAR": "Startjaar van het studiejaar als geheel getal (2023 = studiejaar 2023/2024). Peildatum 1 oktober.",
-      "PROVINCIENAAM": "Naam van de provincie.",
-      "GEMEENTENUMMER": "CBS-gemeentecode als tekst. Meestal 4 cijfers met voorloopnullen (0106); sommige oudere bestanden publiceren zonder voorloopnullen.",
-      "GEMEENTENAAM": "Naam van de gemeente conform CBS-gemeentelijke indeling.",
-      "SOORT_INSTELLING": "Soort instelling zoals gepubliceerd: 'reguliere inst.' of 'WO kleine univ.'.",
-      "TYPE_HOGER_ONDERWIJS": "Opleidingstype; in deze dataset (eerstejaars) alleen bachelor.",
-      "INSTELLINGSCODE_ACTUEEL": "Actuele BRIN-code van de instelling (kan afwijken van historische code bij fusie of naamswijziging).",
-      "INSTELLINGSNAAM_ACTUEEL": "Actuele naam van de onderwijsinstelling zoals geregistreerd in de Basisregistratie Instellingen.",
-      "ONDERDEEL": "Studierichting op hoofdniveau (bijv. TECHNIEK, ECONOMIE, GEZONDHEIDSZORG).",
-      "SUBONDERDEEL": "Verfijning van ONDERDEEL op een gedetailleerder niveau.",
-      "GESLACHT": "Geslacht: MAN, VROUW of ONBEKEND.",
-      "OPLEIDINGSCODE_ACTUEEL": "Actuele opleidingscode: CREBO-code voor mbo, CROHO-code voor ho.",
-      "OPLEIDINGSNAAM_ACTUEEL": "Actuele naam van de opleiding zoals geregistreerd in CROHO (ho) of CREBO (mbo).",
-      "OPLEIDINGSVORM": "Opleidingsvorm hoger onderwijs: VT = voltijd, DT = deeltijd, DU = duaal (bron: DUO-datasetbeschrijving)."
-    },
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "STUDIEJAAR",
+        "sleutel": "schooljaar"
+      },
+      {
+        "kolom": "PROVINCIENAAM",
+        "sleutel": "provincie"
+      },
+      {
+        "kolom": "GEMEENTENUMMER",
+        "sleutel": "gemeente"
+      },
+      {
+        "kolom": "GEMEENTENAAM",
+        "sleutel": "gemeentenaam"
+      },
+      {
+        "kolom": "INSTELLINGSCODE_ACTUEEL",
+        "sleutel": "brin"
+      },
+      {
+        "kolom": "INSTELLINGSNAAM_ACTUEEL",
+        "sleutel": "instellingsnaam"
+      },
+      {
+        "kolom": "OPLEIDINGSCODE_ACTUEEL",
+        "sleutel": "croho"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -4553,6 +4627,22 @@
         "bron": "duo_resource_schemas.json"
       }
     },
+    "_kolomdefinities": {
+      "DIPLOMAJAAR": "Jaar van het behaalde ho-diploma zoals gepubliceerd (2020-2024: de laatste vijf diplomajaren). Of dit een kalender- of studiejaar is, staat niet in de bron.",
+      "PROVINCIENAAM": "Naam van de provincie.",
+      "GEMEENTENUMMER": "CBS-gemeentecode als tekst. Meestal 4 cijfers met voorloopnullen (0106); sommige oudere bestanden publiceren zonder voorloopnullen.",
+      "GEMEENTENAAM": "Naam van de gemeente conform CBS-gemeentelijke indeling.",
+      "SOORT_INSTELLING": "Soort instelling zoals gepubliceerd: 'reguliere inst.' of 'WO kleine univ.'.",
+      "INSTELLINGSCODE_ACTUEEL": "Actuele BRIN-code van de instelling (kan afwijken van historische code bij fusie of naamswijziging).",
+      "INSTELLINGSNAAM_ACTUEEL": "Actuele naam van de onderwijsinstelling zoals geregistreerd in de Basisregistratie Instellingen.",
+      "ONDERDEEL": "Studierichting op hoofdniveau (bijv. TECHNIEK, ECONOMIE, GEZONDHEIDSZORG).",
+      "SUBONDERDEEL": "Verfijning van ONDERDEEL op een gedetailleerder niveau.",
+      "SOORT_DIPLOMA": "Soort behaald ho-diploma, bijv. 'wo bachelor', 'wo master', 'wo postmaster'. Geen vooropleidingsdiploma.",
+      "GESLACHT": "Geslacht: MAN, VROUW of ONBEKEND.",
+      "OPLEIDINGSCODE_ACTUEEL": "Actuele opleidingscode: CREBO-code voor mbo, CROHO-code voor ho.",
+      "OPLEIDINGSNAAM_ACTUEEL": "Actuele naam van de opleiding zoals geregistreerd in CROHO (ho) of CREBO (mbo).",
+      "OPLEIDINGSVORM": "Opleidingsvorm hoger onderwijs: VT = voltijd, DT = deeltijd, DU = duaal (bron: DUO-datasetbeschrijving)."
+    },
     "_kolomtypes": {
       "Gediplomeerden hoger beroepsonderwijs inclusief geslacht": {
         "DIPLOMAJAAR": "numeriek (5 waarden)",
@@ -4641,23 +4731,33 @@
         "AANTAL_GEDIPLOMEERDEN": "numeriek (497 waarden)"
       }
     },
-    "_kolomdefinities": {
-      "DIPLOMAJAAR": "Jaar van het behaalde ho-diploma zoals gepubliceerd (2020-2024: de laatste vijf diplomajaren). Of dit een kalender- of studiejaar is, staat niet in de bron.",
-      "PROVINCIENAAM": "Naam van de provincie.",
-      "GEMEENTENUMMER": "CBS-gemeentecode als tekst. Meestal 4 cijfers met voorloopnullen (0106); sommige oudere bestanden publiceren zonder voorloopnullen.",
-      "GEMEENTENAAM": "Naam van de gemeente conform CBS-gemeentelijke indeling.",
-      "SOORT_INSTELLING": "Soort instelling zoals gepubliceerd: 'reguliere inst.' of 'WO kleine univ.'.",
-      "INSTELLINGSCODE_ACTUEEL": "Actuele BRIN-code van de instelling (kan afwijken van historische code bij fusie of naamswijziging).",
-      "INSTELLINGSNAAM_ACTUEEL": "Actuele naam van de onderwijsinstelling zoals geregistreerd in de Basisregistratie Instellingen.",
-      "ONDERDEEL": "Studierichting op hoofdniveau (bijv. TECHNIEK, ECONOMIE, GEZONDHEIDSZORG).",
-      "SUBONDERDEEL": "Verfijning van ONDERDEEL op een gedetailleerder niveau.",
-      "SOORT_DIPLOMA": "Soort behaald ho-diploma, bijv. 'wo bachelor', 'wo master', 'wo postmaster'. Geen vooropleidingsdiploma.",
-      "GESLACHT": "Geslacht: MAN, VROUW of ONBEKEND.",
-      "OPLEIDINGSCODE_ACTUEEL": "Actuele opleidingscode: CREBO-code voor mbo, CROHO-code voor ho.",
-      "OPLEIDINGSNAAM_ACTUEEL": "Actuele naam van de opleiding zoals geregistreerd in CROHO (ho) of CREBO (mbo).",
-      "OPLEIDINGSVORM": "Opleidingsvorm hoger onderwijs: VT = voltijd, DT = deeltijd, DU = duaal (bron: DUO-datasetbeschrijving)."
-    },
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "PROVINCIENAAM",
+        "sleutel": "provincie"
+      },
+      {
+        "kolom": "GEMEENTENUMMER",
+        "sleutel": "gemeente"
+      },
+      {
+        "kolom": "GEMEENTENAAM",
+        "sleutel": "gemeentenaam"
+      },
+      {
+        "kolom": "INSTELLINGSCODE_ACTUEEL",
+        "sleutel": "brin"
+      },
+      {
+        "kolom": "INSTELLINGSNAAM_ACTUEEL",
+        "sleutel": "instellingsnaam"
+      },
+      {
+        "kolom": "OPLEIDINGSCODE_ACTUEEL",
+        "sleutel": "croho"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -5028,6 +5128,9 @@
       "parse_status": "ok",
       "parse_fouten": []
     },
+    "_kolomdefinities": {
+      "NIVEAU": "Opleidingsniveau zoals gepubliceerd; de codes verschillen per dataset (mbo: 1 t/m 4; ho: bijv. HBO-BA, WO-MA)."
+    },
     "_kolomtypes": {
       "ho_opleidingsoverzicht": {
         "ONDERWIJSBESTUURID": "tekst (54 waarden)",
@@ -5082,10 +5185,21 @@
         "volledig": "tekst; steekproef"
       }
     },
-    "_kolomdefinities": {
-      "NIVEAU": "Opleidingsniveau zoals gepubliceerd; de codes verschillen per dataset (mbo: 1 t/m 4; ho: bijv. HBO-BA, WO-MA)."
-    },
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "OPLEIDINGSEENHEIDCODE",
+        "sleutel": "opleidingseenheid"
+      },
+      {
+        "kolom": "ERKENDEOPLEIDINGSCODE",
+        "sleutel": "croho"
+      },
+      {
+        "kolom": "AANGEBODEN_OPLEIDINGCODE",
+        "sleutel": "aangeboden_opleiding"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -6252,6 +6366,23 @@
         "bron": "duo_resource_schemas.json"
       }
     },
+    "_kolomdefinities": {
+      "STUDIEJAAR": "Startjaar van het studiejaar als geheel getal (2023 = studiejaar 2023/2024). Peildatum 1 oktober.",
+      "PROVINCIENAAM": "Naam van de provincie.",
+      "GEMEENTENUMMER": "CBS-gemeentecode als tekst. Meestal 4 cijfers met voorloopnullen (0106); sommige oudere bestanden publiceren zonder voorloopnullen.",
+      "GEMEENTENAAM": "Naam van de gemeente conform CBS-gemeentelijke indeling.",
+      "SOORT_INSTELLING": "Soort instelling zoals gepubliceerd: 'reguliere inst.' of 'WO kleine univ.'.",
+      "TYPE_HOGER_ONDERWIJS": "Opleidingstype: bachelor, master of postmaster.",
+      "INSTELLINGSCODE_ACTUEEL": "Actuele BRIN-code van de instelling (kan afwijken van historische code bij fusie of naamswijziging).",
+      "INSTELLINGSNAAM_ACTUEEL": "Actuele naam van de onderwijsinstelling zoals geregistreerd in de Basisregistratie Instellingen.",
+      "ONDERDEEL": "Studierichting op hoofdniveau (bijv. TECHNIEK, ECONOMIE, GEZONDHEIDSZORG).",
+      "SUBONDERDEEL": "Verfijning van ONDERDEEL op een gedetailleerder niveau.",
+      "GESLACHT": "Geslacht: MAN, VROUW of ONBEKEND.",
+      "AANTAL_INGESCHREVENEN": "Aantal ingeschrevenen (natuurlijke personen, hoofdinschrijvingen) op peildatum 1 oktober van het studiejaar.",
+      "OPLEIDINGSCODE_ACTUEEL": "Actuele opleidingscode: CREBO-code voor mbo, CROHO-code voor ho.",
+      "OPLEIDINGSNAAM_ACTUEEL": "Actuele naam van de opleiding zoals geregistreerd in CROHO (ho) of CREBO (mbo).",
+      "OPLEIDINGSVORM": "Opleidingsvorm hoger onderwijs: VT = voltijd, DT = deeltijd, DU = duaal (bron: DUO-datasetbeschrijving)."
+    },
     "_kolomtypes": {
       "Ingeschrevenen hoger beroepsonderwijs inclusief geslacht in het domein hoger onderwijs": {
         "STUDIEJAAR": "numeriek (5 waarden)",
@@ -6340,24 +6471,37 @@
         "AANTAL_INGESCHREVENEN": "numeriek (1113 waarden)"
       }
     },
-    "_kolomdefinities": {
-      "STUDIEJAAR": "Startjaar van het studiejaar als geheel getal (2023 = studiejaar 2023/2024). Peildatum 1 oktober.",
-      "PROVINCIENAAM": "Naam van de provincie.",
-      "GEMEENTENUMMER": "CBS-gemeentecode als tekst. Meestal 4 cijfers met voorloopnullen (0106); sommige oudere bestanden publiceren zonder voorloopnullen.",
-      "GEMEENTENAAM": "Naam van de gemeente conform CBS-gemeentelijke indeling.",
-      "SOORT_INSTELLING": "Soort instelling zoals gepubliceerd: 'reguliere inst.' of 'WO kleine univ.'.",
-      "TYPE_HOGER_ONDERWIJS": "Opleidingstype: bachelor, master of postmaster.",
-      "INSTELLINGSCODE_ACTUEEL": "Actuele BRIN-code van de instelling (kan afwijken van historische code bij fusie of naamswijziging).",
-      "INSTELLINGSNAAM_ACTUEEL": "Actuele naam van de onderwijsinstelling zoals geregistreerd in de Basisregistratie Instellingen.",
-      "ONDERDEEL": "Studierichting op hoofdniveau (bijv. TECHNIEK, ECONOMIE, GEZONDHEIDSZORG).",
-      "SUBONDERDEEL": "Verfijning van ONDERDEEL op een gedetailleerder niveau.",
-      "GESLACHT": "Geslacht: MAN, VROUW of ONBEKEND.",
-      "AANTAL_INGESCHREVENEN": "Aantal ingeschrevenen (natuurlijke personen, hoofdinschrijvingen) op peildatum 1 oktober van het studiejaar.",
-      "OPLEIDINGSCODE_ACTUEEL": "Actuele opleidingscode: CREBO-code voor mbo, CROHO-code voor ho.",
-      "OPLEIDINGSNAAM_ACTUEEL": "Actuele naam van de opleiding zoals geregistreerd in CROHO (ho) of CREBO (mbo).",
-      "OPLEIDINGSVORM": "Opleidingsvorm hoger onderwijs: VT = voltijd, DT = deeltijd, DU = duaal (bron: DUO-datasetbeschrijving)."
-    },
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "STUDIEJAAR",
+        "sleutel": "schooljaar"
+      },
+      {
+        "kolom": "PROVINCIENAAM",
+        "sleutel": "provincie"
+      },
+      {
+        "kolom": "GEMEENTENUMMER",
+        "sleutel": "gemeente"
+      },
+      {
+        "kolom": "GEMEENTENAAM",
+        "sleutel": "gemeentenaam"
+      },
+      {
+        "kolom": "INSTELLINGSCODE_ACTUEEL",
+        "sleutel": "brin"
+      },
+      {
+        "kolom": "INSTELLINGSNAAM_ACTUEEL",
+        "sleutel": "instellingsnaam"
+      },
+      {
+        "kolom": "OPLEIDINGSCODE_ACTUEEL",
+        "sleutel": "croho"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -7521,6 +7665,22 @@
         "bron": "duo_resource_schemas.json"
       }
     },
+    "_kolomdefinities": {
+      "STUDIEJAAR": "Startjaar van het studiejaar als geheel getal (2023 = studiejaar 2023/2024). Peildatum 1 oktober.",
+      "PROVINCIENAAM": "Naam van de provincie.",
+      "GEMEENTENUMMER": "CBS-gemeentecode als tekst. Meestal 4 cijfers met voorloopnullen (0106); sommige oudere bestanden publiceren zonder voorloopnullen.",
+      "GEMEENTENAAM": "Naam van de gemeente conform CBS-gemeentelijke indeling.",
+      "SOORT_INSTELLING": "Soort instelling zoals gepubliceerd: 'reguliere inst.' of 'WO kleine univ.'.",
+      "TYPE_HOGER_ONDERWIJS": "Opleidingstype: bachelor, master of postmaster.",
+      "INSTELLINGSCODE_ACTUEEL": "Actuele BRIN-code van de instelling (kan afwijken van historische code bij fusie of naamswijziging).",
+      "INSTELLINGSNAAM_ACTUEEL": "Actuele naam van de onderwijsinstelling zoals geregistreerd in de Basisregistratie Instellingen.",
+      "ONDERDEEL": "Studierichting op hoofdniveau (bijv. TECHNIEK, ECONOMIE, GEZONDHEIDSZORG).",
+      "SUBONDERDEEL": "Verfijning van ONDERDEEL op een gedetailleerder niveau.",
+      "GESLACHT": "Geslacht: MAN, VROUW of ONBEKEND.",
+      "OPLEIDINGSCODE_ACTUEEL": "Actuele opleidingscode: CREBO-code voor mbo, CROHO-code voor ho.",
+      "OPLEIDINGSNAAM_ACTUEEL": "Actuele naam van de opleiding zoals geregistreerd in CROHO (ho) of CREBO (mbo).",
+      "OPLEIDINGSVORM": "Opleidingsvorm hoger onderwijs: VT = voltijd, DT = deeltijd, DU = duaal (bron: DUO-datasetbeschrijving)."
+    },
     "_kolomtypes": {
       "Inschrijvingen hoger beroepsonderwijs inclusief geslacht": {
         "STUDIEJAAR": "numeriek (5 waarden)",
@@ -7609,23 +7769,37 @@
         "AANTAL_INSCHRIJVINGEN": "numeriek (1148 waarden)"
       }
     },
-    "_kolomdefinities": {
-      "STUDIEJAAR": "Startjaar van het studiejaar als geheel getal (2023 = studiejaar 2023/2024). Peildatum 1 oktober.",
-      "PROVINCIENAAM": "Naam van de provincie.",
-      "GEMEENTENUMMER": "CBS-gemeentecode als tekst. Meestal 4 cijfers met voorloopnullen (0106); sommige oudere bestanden publiceren zonder voorloopnullen.",
-      "GEMEENTENAAM": "Naam van de gemeente conform CBS-gemeentelijke indeling.",
-      "SOORT_INSTELLING": "Soort instelling zoals gepubliceerd: 'reguliere inst.' of 'WO kleine univ.'.",
-      "TYPE_HOGER_ONDERWIJS": "Opleidingstype: bachelor, master of postmaster.",
-      "INSTELLINGSCODE_ACTUEEL": "Actuele BRIN-code van de instelling (kan afwijken van historische code bij fusie of naamswijziging).",
-      "INSTELLINGSNAAM_ACTUEEL": "Actuele naam van de onderwijsinstelling zoals geregistreerd in de Basisregistratie Instellingen.",
-      "ONDERDEEL": "Studierichting op hoofdniveau (bijv. TECHNIEK, ECONOMIE, GEZONDHEIDSZORG).",
-      "SUBONDERDEEL": "Verfijning van ONDERDEEL op een gedetailleerder niveau.",
-      "GESLACHT": "Geslacht: MAN, VROUW of ONBEKEND.",
-      "OPLEIDINGSCODE_ACTUEEL": "Actuele opleidingscode: CREBO-code voor mbo, CROHO-code voor ho.",
-      "OPLEIDINGSNAAM_ACTUEEL": "Actuele naam van de opleiding zoals geregistreerd in CROHO (ho) of CREBO (mbo).",
-      "OPLEIDINGSVORM": "Opleidingsvorm hoger onderwijs: VT = voltijd, DT = deeltijd, DU = duaal (bron: DUO-datasetbeschrijving)."
-    },
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "STUDIEJAAR",
+        "sleutel": "schooljaar"
+      },
+      {
+        "kolom": "PROVINCIENAAM",
+        "sleutel": "provincie"
+      },
+      {
+        "kolom": "GEMEENTENUMMER",
+        "sleutel": "gemeente"
+      },
+      {
+        "kolom": "GEMEENTENAAM",
+        "sleutel": "gemeentenaam"
+      },
+      {
+        "kolom": "INSTELLINGSCODE_ACTUEEL",
+        "sleutel": "brin"
+      },
+      {
+        "kolom": "INSTELLINGSNAAM_ACTUEEL",
+        "sleutel": "instellingsnaam"
+      },
+      {
+        "kolom": "OPLEIDINGSCODE_ACTUEEL",
+        "sleutel": "croho"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -8013,6 +8187,12 @@
       "parse_status": "ok",
       "parse_fouten": []
     },
+    "_kolomdefinities": {
+      "GEMEENTENAAM": "Naam van de gemeente conform CBS-gemeentelijke indeling.",
+      "NIVEAU": "Opleidingsniveau zoals gepubliceerd; de codes verschillen per dataset (mbo: 1 t/m 4; ho: bijv. HBO-BA, WO-MA).",
+      "ONDERDEEL": "Studierichting op hoofdniveau (bijv. TECHNIEK, ECONOMIE, GEZONDHEIDSZORG).",
+      "SUBONDERDEEL": "Verfijning van ONDERDEEL op een gedetailleerder niveau."
+    },
     "_kolomtypes": {
       "HO_Erkenningen_RIO": {
         "BEVOEGD_GEZAG_CODE": "tekst; steekproef",
@@ -8074,13 +8254,37 @@
         "volledig": "tekst; steekproef"
       }
     },
-    "_kolomdefinities": {
-      "GEMEENTENAAM": "Naam van de gemeente conform CBS-gemeentelijke indeling.",
-      "NIVEAU": "Opleidingsniveau zoals gepubliceerd; de codes verschillen per dataset (mbo: 1 t/m 4; ho: bijv. HBO-BA, WO-MA).",
-      "ONDERDEEL": "Studierichting op hoofdniveau (bijv. TECHNIEK, ECONOMIE, GEZONDHEIDSZORG).",
-      "SUBONDERDEEL": "Verfijning van ONDERDEEL op een gedetailleerder niveau."
-    },
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "BEVOEGD_GEZAG_CODE",
+        "sleutel": "bestuur"
+      },
+      {
+        "kolom": "INSTELLINGSCODE",
+        "sleutel": "brin"
+      },
+      {
+        "kolom": "INSTELLINGSNAAM",
+        "sleutel": "instellingsnaam"
+      },
+      {
+        "kolom": "VESTIGINGSCODE",
+        "sleutel": "vestiging"
+      },
+      {
+        "kolom": "GEMEENTENAAM",
+        "sleutel": "gemeentenaam"
+      },
+      {
+        "kolom": "ERKENDEOPLEIDINGSCODE",
+        "sleutel": "croho"
+      },
+      {
+        "kolom": "OPLEIDINGSEENHEIDCODE",
+        "sleutel": "opleidingseenheid"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -8239,6 +8443,7 @@
       "parse_status": "ok",
       "parse_fouten": []
     },
+    "_kolomdefinities": {},
     "_kolomtypes": {
       "DUO_SCI_OPENDATA_WI2021.csv": {
         "WET": "tekst (1 waarden)",
@@ -8261,8 +8466,13 @@
         "volledig": "tekst; steekproef"
       }
     },
-    "_kolomdefinities": {},
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "GEMEENTE_CODE",
+        "sleutel": "gemeente"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -9530,6 +9740,10 @@
       "reviewstatus": "bronverificatie 2026-10-05",
       "data_dekking": null
     },
+    "_kolomdefinities": {
+      "GEMEENTENUMMER": "CBS-gemeentecode als tekst. Meestal 4 cijfers met voorloopnullen (0106); sommige oudere bestanden publiceren zonder voorloopnullen.",
+      "GEMEENTENAAM": "Naam van de gemeente conform CBS-gemeentelijke indeling."
+    },
     "_kolomtypes": {
       "Adressen bevoegde gezagen mbo": {
         "BEVOEGD GEZAG NUMMER": "numeriek (51 waarden)",
@@ -9584,11 +9798,33 @@
         "RMC-REGIO NAAM": "tekst (28 waarden)"
       }
     },
-    "_kolomdefinities": {
-      "GEMEENTENUMMER": "CBS-gemeentecode als tekst. Meestal 4 cijfers met voorloopnullen (0106); sommige oudere bestanden publiceren zonder voorloopnullen.",
-      "GEMEENTENAAM": "Naam van de gemeente conform CBS-gemeentelijke indeling."
-    },
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "BEVOEGD GEZAG NUMMER",
+        "sleutel": "bestuur"
+      },
+      {
+        "kolom": "GEMEENTENUMMER",
+        "sleutel": "gemeente"
+      },
+      {
+        "kolom": "GEMEENTENAAM",
+        "sleutel": "gemeentenaam"
+      },
+      {
+        "kolom": "PROVINCIE",
+        "sleutel": "provincie"
+      },
+      {
+        "kolom": "INSTELLINGSCODE",
+        "sleutel": "brin"
+      },
+      {
+        "kolom": "INSTELLINGSNAAM",
+        "sleutel": "instellingsnaam"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -9886,6 +10122,9 @@
       "reviewstatus": "bronverificatie 2026-10-05",
       "data_dekking": null
     },
+    "_kolomdefinities": {
+      "OPLEIDINGSVORM": "Vorm waarin het cohort wordt gegeven, zoals gepubliceerd: KLASSIKAAL, KLASSIKAAL_EN_ONLINE, ONLINE, COACHING, LEZING of ZELFSTUDIE; kan leeg zijn. Geen VT/DT/DU-codes."
+    },
     "_kolomtypes": {
       "mbo_opleidingsaanbod": {
         "OPLEIDINGSEENHEIDCODE": "tekst (731 waarden)",
@@ -9941,10 +10180,21 @@
         "volledig": "tekst; steekproef"
       }
     },
-    "_kolomdefinities": {
-      "OPLEIDINGSVORM": "Vorm waarin het cohort wordt gegeven, zoals gepubliceerd: KLASSIKAAL, KLASSIKAAL_EN_ONLINE, ONLINE, COACHING, LEZING of ZELFSTUDIE; kan leeg zijn. Geen VT/DT/DU-codes."
-    },
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "OPLEIDINGSEENHEIDCODE",
+        "sleutel": "opleidingseenheid"
+      },
+      {
+        "kolom": "ERKENDEOPLEIDINGSCODE",
+        "sleutel": "crebo"
+      },
+      {
+        "kolom": "AANGEBODEN_OPLEIDINGCODE",
+        "sleutel": "aangeboden_opleiding"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -11992,6 +12242,12 @@
         "bron": "duo_resource_schemas.json"
       }
     },
+    "_kolomdefinities": {
+      "Jaar": "Kalenderjaar van de historie of prognose (2021-2040); zie kolom Type.",
+      "Type": "Historie (gerealiseerd, 2021-2025) of Prognose (2026-2040). Niet optellen over beide.",
+      "Versie": "Publicatieversie: 1 = februari/maart, 2 = april/mei. In het huidige bestand alleen 2.",
+      "Leerweg": "Leerweg in kleine letters: bbl of bol."
+    },
     "_kolomtypes": {
       "mbo-studentenprognose_gemeente_leeftijdscategorie": {
         "Gemeentenaam": "tekst (343 waarden)",
@@ -12288,13 +12544,29 @@
         "Versie": "numeriek (1 waarden)"
       }
     },
-    "_kolomdefinities": {
-      "Jaar": "Kalenderjaar van de historie of prognose (2021-2040); zie kolom Type.",
-      "Type": "Historie (gerealiseerd, 2021-2025) of Prognose (2026-2040). Niet optellen over beide.",
-      "Versie": "Publicatieversie: 1 = februari/maart, 2 = april/mei. In het huidige bestand alleen 2.",
-      "Leerweg": "Leerweg in kleine letters: bbl of bol."
-    },
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "Gemeentenaam",
+        "sleutel": "gemeentenaam"
+      },
+      {
+        "kolom": "Jaar",
+        "sleutel": "schooljaar"
+      },
+      {
+        "kolom": "Instellingsnaam",
+        "sleutel": "instellingsnaam"
+      },
+      {
+        "kolom": "Instellingscode",
+        "sleutel": "brin"
+      },
+      {
+        "kolom": "Arbeidsmarktregio",
+        "sleutel": "arbeidsmarktregio"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -12364,7 +12636,9 @@
       "parse_status": "ongestructureerd",
       "parse_fouten": []
     },
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [],
+    "_sleutels_reden": "Geen kolommen bekend in de schemasnapshot of de catalogus."
   },
   {
     "leverancier": "DUO",
@@ -12434,7 +12708,9 @@
       "parse_status": "ongestructureerd",
       "parse_fouten": []
     },
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [],
+    "_sleutels_reden": "Geen kolommen bekend in de schemasnapshot of de catalogus."
   },
   {
     "leverancier": "DUO",
@@ -12503,7 +12779,9 @@
       "parse_status": "ongestructureerd",
       "parse_fouten": []
     },
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [],
+    "_sleutels_reden": "Geen kolommen bekend in de schemasnapshot of de catalogus."
   },
   {
     "leverancier": "DUO",
@@ -12633,7 +12911,9 @@
       "parse_status": "ongestructureerd",
       "parse_fouten": []
     },
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [],
+    "_sleutels_reden": "Geen kolommen bekend in de schemasnapshot of de catalogus."
   },
   {
     "leverancier": "DUO",
@@ -12703,7 +12983,9 @@
       "parse_status": "ongestructureerd",
       "parse_fouten": []
     },
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [],
+    "_sleutels_reden": "Geen kolommen bekend in de schemasnapshot of de catalogus."
   },
   {
     "leverancier": "DUO",
@@ -12972,6 +13254,10 @@
         "bron": "duo_resource_schemas.json"
       }
     },
+    "_kolomdefinities": {
+      "LEERWEG": "Leerwegcode zoals gepubliceerd, o.a. BBL (beroepsbegeleidende leerweg), BOL, BOLVT en BOLDT (beroepsopleidende leerweg; VT/DT = voltijd/deeltijd, afgeleid uit de code), EX (examendeelnemers, niet-bekostigd; de notes noemen die groep, de code is afgeleid) en in gediplomeerde-mbo-studenten ook OVO (betekenis niet in de bron). Niet VOLTIJD/DEELTIJD/DUAAL.",
+      "NIVEAU": "Opleidingsniveau zoals gepubliceerd; de codes verschillen per dataset (mbo: 1 t/m 4; ho: bijv. HBO-BA, WO-MA)."
+    },
     "_kolomtypes": {
       "INSTELLINGSCODE": "tekst (55 waarden)",
       "INSTELLINGSNAAM": "tekst (54 waarden)",
@@ -12993,11 +13279,21 @@
       "DIPMAN2025": "numeriek (115 waarden)",
       "DIPVROUW2025": "numeriek (156 waarden)"
     },
-    "_kolomdefinities": {
-      "LEERWEG": "Leerwegcode zoals gepubliceerd, o.a. BBL (beroepsbegeleidende leerweg), BOL, BOLVT en BOLDT (beroepsopleidende leerweg; VT/DT = voltijd/deeltijd, afgeleid uit de code), EX (examendeelnemers, niet-bekostigd; de notes noemen die groep, de code is afgeleid) en in gediplomeerde-mbo-studenten ook OVO (betekenis niet in de bron). Niet VOLTIJD/DEELTIJD/DUAAL.",
-      "NIVEAU": "Opleidingsniveau zoals gepubliceerd; de codes verschillen per dataset (mbo: 1 t/m 4; ho: bijv. HBO-BA, WO-MA)."
-    },
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "INSTELLINGSCODE",
+        "sleutel": "brin"
+      },
+      {
+        "kolom": "INSTELLINGSNAAM",
+        "sleutel": "instellingsnaam"
+      },
+      {
+        "kolom": "ERKENDE OPLEIDING CODE",
+        "sleutel": "crebo"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -13122,6 +13418,7 @@
       "parse_status": "ok",
       "parse_fouten": []
     },
+    "_kolomdefinities": {},
     "_kolomtypes": {
       "LICENTIECODE": "tekst; steekproef",
       "OIE_CODE": "tekst; steekproef",
@@ -13133,8 +13430,21 @@
       "HERKOMST": "tekst; steekproef",
       "STADIUM": "tekst; steekproef"
     },
-    "_kolomdefinities": {},
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "VESTIGINGSCODE",
+        "sleutel": "vestiging"
+      },
+      {
+        "kolom": "ERKENDEOPLEIDINGSCODE",
+        "sleutel": "croho"
+      },
+      {
+        "kolom": "ERKENDEOPLEIDINGSCODE",
+        "sleutel": "crebo"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -14453,6 +14763,11 @@
         "bron": "duo_resource_schemas.json"
       }
     },
+    "_kolomdefinities": {
+      "NIVEAU": "Opleidingsniveau zoals gepubliceerd; de codes verschillen per dataset (mbo: 1 t/m 4; ho: bijv. HBO-BA, WO-MA).",
+      "LEERWEG": "Leerwegcode zoals gepubliceerd, o.a. BBL (beroepsbegeleidende leerweg), BOL, BOLVT en BOLDT (beroepsopleidende leerweg; VT/DT = voltijd/deeltijd, afgeleid uit de code), EX (examendeelnemers, niet-bekostigd; de notes noemen die groep, de code is afgeleid) en in gediplomeerde-mbo-studenten ook OVO (betekenis niet in de bron). Niet VOLTIJD/DEELTIJD/DUAAL.",
+      "JAAR": "Jaar van de peildatum 1 oktober (2025 = 1 oktober 2025, studiejaar 2025/2026). Cijfers over 2025 zijn voorlopig."
+    },
     "_kolomtypes": {
       "2021 nieuw-instromende-studenten-per-instelling-hoofdgroep-leerweg-beroepsopleiding-niveau-vooropleiding": {
         "VOOROPLEIDING VO": "tekst (9 waarden)",
@@ -14620,12 +14935,21 @@
         "AANTAL": "numeriek (267 waarden)"
       }
     },
-    "_kolomdefinities": {
-      "NIVEAU": "Opleidingsniveau zoals gepubliceerd; de codes verschillen per dataset (mbo: 1 t/m 4; ho: bijv. HBO-BA, WO-MA).",
-      "LEERWEG": "Leerwegcode zoals gepubliceerd, o.a. BBL (beroepsbegeleidende leerweg), BOL, BOLVT en BOLDT (beroepsopleidende leerweg; VT/DT = voltijd/deeltijd, afgeleid uit de code), EX (examendeelnemers, niet-bekostigd; de notes noemen die groep, de code is afgeleid) en in gediplomeerde-mbo-studenten ook OVO (betekenis niet in de bron). Niet VOLTIJD/DEELTIJD/DUAAL.",
-      "JAAR": "Jaar van de peildatum 1 oktober (2025 = 1 oktober 2025, studiejaar 2025/2026). Cijfers over 2025 zijn voorlopig."
-    },
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "INSTELLINGSCODE",
+        "sleutel": "brin"
+      },
+      {
+        "kolom": "INSTELLINGSNAAM",
+        "sleutel": "instellingsnaam"
+      },
+      {
+        "kolom": "JAAR",
+        "sleutel": "schooljaar"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -15712,6 +16036,11 @@
         "bron": "duo_resource_schemas.json"
       }
     },
+    "_kolomdefinities": {
+      "JAAR": "Jaar van de peildatum 1 oktober (2025 = 1 oktober 2025, studiejaar 2025/2026). Cijfers over 2025 zijn voorlopig.",
+      "LEERWEG": "Leerwegcode zoals gepubliceerd, o.a. BBL (beroepsbegeleidende leerweg), BOL, BOLVT en BOLDT (beroepsopleidende leerweg; VT/DT = voltijd/deeltijd, afgeleid uit de code), EX (examendeelnemers, niet-bekostigd; de notes noemen die groep, de code is afgeleid) en in gediplomeerde-mbo-studenten ook OVO (betekenis niet in de bron). Niet VOLTIJD/DEELTIJD/DUAAL.",
+      "NIVEAU": "Opleidingsniveau zoals gepubliceerd; de codes verschillen per dataset (mbo: 1 t/m 4; ho: bijv. HBO-BA, WO-MA)."
+    },
     "_kolomtypes": {
       "Studenten per instelling bevoegd gezag plaats gemeente provincie van de instelling en leerweg": {
         "JAAR": "numeriek (5 waarden)",
@@ -15821,12 +16150,45 @@
         "JAAR_2025": "numeriek (500 waarden)"
       }
     },
-    "_kolomdefinities": {
-      "JAAR": "Jaar van de peildatum 1 oktober (2025 = 1 oktober 2025, studiejaar 2025/2026). Cijfers over 2025 zijn voorlopig.",
-      "LEERWEG": "Leerwegcode zoals gepubliceerd, o.a. BBL (beroepsbegeleidende leerweg), BOL, BOLVT en BOLDT (beroepsopleidende leerweg; VT/DT = voltijd/deeltijd, afgeleid uit de code), EX (examendeelnemers, niet-bekostigd; de notes noemen die groep, de code is afgeleid) en in gediplomeerde-mbo-studenten ook OVO (betekenis niet in de bron). Niet VOLTIJD/DEELTIJD/DUAAL.",
-      "NIVEAU": "Opleidingsniveau zoals gepubliceerd; de codes verschillen per dataset (mbo: 1 t/m 4; ho: bijv. HBO-BA, WO-MA)."
-    },
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "JAAR",
+        "sleutel": "schooljaar"
+      },
+      {
+        "kolom": "PROVINCIE INSTELLING",
+        "sleutel": "provincie"
+      },
+      {
+        "kolom": "BEVOEGD GEZAG NUMMER",
+        "sleutel": "bestuur"
+      },
+      {
+        "kolom": "INSTELLINGSCODE",
+        "sleutel": "brin"
+      },
+      {
+        "kolom": "INSTELLINGSNAAM",
+        "sleutel": "instellingsnaam"
+      },
+      {
+        "kolom": "GEMEENTENUMMER INSTELLING",
+        "sleutel": "gemeente"
+      },
+      {
+        "kolom": "GEMEENTE INSTELLING",
+        "sleutel": "gemeentenaam"
+      },
+      {
+        "kolom": "ERKENDE OPLEIDING CODE",
+        "sleutel": "crebo"
+      },
+      {
+        "kolom": "WOONPROVINCIE",
+        "sleutel": "provincie"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -16282,6 +16644,10 @@
         "bron": "duo_resource_schemas.json"
       }
     },
+    "_kolomdefinities": {
+      "LEERWEG": "Leerwegcode zoals gepubliceerd, o.a. BBL (beroepsbegeleidende leerweg), BOL, BOLVT en BOLDT (beroepsopleidende leerweg; VT/DT = voltijd/deeltijd, afgeleid uit de code), EX (examendeelnemers, niet-bekostigd; de notes noemen die groep, de code is afgeleid) en in gediplomeerde-mbo-studenten ook OVO (betekenis niet in de bron). Niet VOLTIJD/DEELTIJD/DUAAL.",
+      "NIVEAU": "Opleidingsniveau zoals gepubliceerd; de codes verschillen per dataset (mbo: 1 t/m 4; ho: bijv. HBO-BA, WO-MA)."
+    },
     "_kolomtypes": {
       "Studenten per sectorkamer leerweg niveau woonprovincie": {
         "SECTORKAMER NAAM": "tekst (11 waarden)",
@@ -16345,11 +16711,17 @@
         "JAAR_2025": "numeriek (567 waarden)"
       }
     },
-    "_kolomdefinities": {
-      "LEERWEG": "Leerwegcode zoals gepubliceerd, o.a. BBL (beroepsbegeleidende leerweg), BOL, BOLVT en BOLDT (beroepsopleidende leerweg; VT/DT = voltijd/deeltijd, afgeleid uit de code), EX (examendeelnemers, niet-bekostigd; de notes noemen die groep, de code is afgeleid) en in gediplomeerde-mbo-studenten ook OVO (betekenis niet in de bron). Niet VOLTIJD/DEELTIJD/DUAAL.",
-      "NIVEAU": "Opleidingsniveau zoals gepubliceerd; de codes verschillen per dataset (mbo: 1 t/m 4; ho: bijv. HBO-BA, WO-MA)."
-    },
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "WOONPROVINCIE",
+        "sleutel": "provincie"
+      },
+      {
+        "kolom": "ERKENDE OPLEIDING CODE",
+        "sleutel": "crebo"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -23622,6 +23994,12 @@
       "parse_status": "ok",
       "parse_fouten": []
     },
+    "_kolomdefinities": {
+      "NIVEAU": "Opleidingsniveau zoals gepubliceerd; de codes verschillen per dataset (mbo: 1 t/m 4; ho: bijv. HBO-BA, WO-MA).",
+      "GEMEENTENAAM": "Naam van de gemeente conform CBS-gemeentelijke indeling.",
+      "ONDERDEEL": "Studierichting op hoofdniveau (bijv. TECHNIEK, ECONOMIE, GEZONDHEIDSZORG).",
+      "SUBONDERDEEL": "Verfijning van ONDERDEEL op een gedetailleerder niveau."
+    },
     "_kolomtypes": {
       "aangeboden_bo_opleidingen": {
         "AANGEBODEN_OPLEIDINGCODE": "tekst (8559 waarden)",
@@ -25074,13 +25452,33 @@
         "volledig": "tekst; steekproef"
       }
     },
-    "_kolomdefinities": {
-      "NIVEAU": "Opleidingsniveau zoals gepubliceerd; de codes verschillen per dataset (mbo: 1 t/m 4; ho: bijv. HBO-BA, WO-MA).",
-      "GEMEENTENAAM": "Naam van de gemeente conform CBS-gemeentelijke indeling.",
-      "ONDERDEEL": "Studierichting op hoofdniveau (bijv. TECHNIEK, ECONOMIE, GEZONDHEIDSZORG).",
-      "SUBONDERDEEL": "Verfijning van ONDERDEEL op een gedetailleerder niveau."
-    },
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "AANGEBODEN_OPLEIDINGCODE",
+        "sleutel": "aangeboden_opleiding"
+      },
+      {
+        "kolom": "OPLEIDINGSEENHEIDCODE",
+        "sleutel": "opleidingseenheid"
+      },
+      {
+        "kolom": "ERKENDEOPLEIDINGSCODE",
+        "sleutel": "croho"
+      },
+      {
+        "kolom": "ERKENDEOPLEIDINGSCODE",
+        "sleutel": "crebo"
+      },
+      {
+        "kolom": "VESTIGINGSCODE",
+        "sleutel": "vestiging"
+      },
+      {
+        "kolom": "GEMEENTENAAM",
+        "sleutel": "gemeentenaam"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -25249,6 +25647,7 @@
       "parse_status": "ok",
       "parse_fouten": []
     },
+    "_kolomdefinities": {},
     "_kolomtypes": {
       "sectorale_ontwikkelpaden": {
         "INGANGSDATUM_ONTWIKKELPAD": "timestamp (1 waarden)",
@@ -25273,8 +25672,21 @@
         "volledig": "tekst; steekproef"
       }
     },
-    "_kolomdefinities": {},
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "ERKENDEOPLEIDINGSCODE",
+        "sleutel": "croho"
+      },
+      {
+        "kolom": "ERKENDEOPLEIDINGSCODE",
+        "sleutel": "crebo"
+      },
+      {
+        "kolom": "OPLEIDINGSEENHEIDCODE",
+        "sleutel": "opleidingseenheid"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -26101,6 +26513,10 @@
       "parse_status": "ok",
       "parse_fouten": []
     },
+    "_kolomdefinities": {
+      "GEMEENTENUMMER": "CBS-gemeentecode als tekst. Meestal 4 cijfers met voorloopnullen (0106); sommige oudere bestanden publiceren zonder voorloopnullen.",
+      "GEMEENTENAAM": "Naam van de gemeente conform CBS-gemeentelijke indeling."
+    },
     "_kolomtypes": {
       "Adressen bevoegde gezagen basisonderwijs": {
         "BEVOEGD GEZAG NUMMER": "numeriek (742 waarden)",
@@ -26186,11 +26602,37 @@
         "VAKANTIEREGIO": "tekst (3 waarden)"
       }
     },
-    "_kolomdefinities": {
-      "GEMEENTENUMMER": "CBS-gemeentecode als tekst. Meestal 4 cijfers met voorloopnullen (0106); sommige oudere bestanden publiceren zonder voorloopnullen.",
-      "GEMEENTENAAM": "Naam van de gemeente conform CBS-gemeentelijke indeling."
-    },
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "BEVOEGD GEZAG NUMMER",
+        "sleutel": "bestuur"
+      },
+      {
+        "kolom": "GEMEENTENUMMER",
+        "sleutel": "gemeente"
+      },
+      {
+        "kolom": "GEMEENTENAAM",
+        "sleutel": "gemeentenaam"
+      },
+      {
+        "kolom": "PROVINCIE",
+        "sleutel": "provincie"
+      },
+      {
+        "kolom": "INSTELLINGSCODE",
+        "sleutel": "brin"
+      },
+      {
+        "kolom": "INSTELLINGSNAAM",
+        "sleutel": "instellingsnaam"
+      },
+      {
+        "kolom": "VESTIGINGSCODE",
+        "sleutel": "vestiging"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -26280,6 +26722,7 @@
       "parse_status": "ok",
       "parse_fouten": []
     },
+    "_kolomdefinities": {},
     "_kolomtypes": {
       "BRINNUMMER": "tekst (6935 waarden)",
       "VESTIGINGSNUMMER": "numeriek (6 waarden)",
@@ -26288,8 +26731,13 @@
       "GEWICHT": "numeriek (3 waarden)",
       "AANTAL_LEERLINGEN": "numeriek (902 waarden)"
     },
-    "_kolomdefinities": {},
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "BRINNUMMER",
+        "sleutel": "brin"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -26463,6 +26911,10 @@
       "parse_status": "ok",
       "parse_fouten": []
     },
+    "_kolomdefinities": {
+      "GESLACHT": "Geslacht zoals gepubliceerd; de codes verschillen per dataset (bijv. MAN/VROUW/ONBEKEND of M/V/O).",
+      "LEEFTIJD": "Leeftijd in jaren; het peilmoment staat in de dataset (zie _tijd), niet hier."
+    },
     "_kolomtypes": {
       "Leerlingen po per bevoegd gezag naar geslacht": {
         "BEVOEGD_GEZAGNUMMER": "numeriek (1365 waarden)",
@@ -26492,11 +26944,9 @@
         "AANTAL_LEERLINGEN": "numeriek (4538 waarden)"
       }
     },
-    "_kolomdefinities": {
-      "GESLACHT": "Geslacht zoals gepubliceerd; de codes verschillen per dataset (bijv. MAN/VROUW/ONBEKEND of M/V/O).",
-      "LEEFTIJD": "Leeftijd in jaren; het peilmoment staat in de dataset (zie _tijd), niet hier."
-    },
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [],
+    "_sleutels_reden": "Geen kolom met een sleutel die een andere bron deelt (instelling, opleiding, gemeente, provincie, schooljaar)."
   },
   {
     "leverancier": "DUO",
@@ -26615,6 +27065,7 @@
       "parse_status": "ok",
       "parse_fouten": []
     },
+    "_kolomdefinities": {},
     "_kolomtypes": {
       "INSTELLINGSCODE": "tekst (7724 waarden)",
       "VESTIGINGSCODE": "tekst (56 waarden)",
@@ -26622,8 +27073,17 @@
       "PEILJAAR": "numeriek (16 waarden)",
       "AANTAL_LEERLINGEN": "numeriek (995 waarden)"
     },
-    "_kolomdefinities": {},
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "INSTELLINGSCODE",
+        "sleutel": "brin"
+      },
+      {
+        "kolom": "VESTIGINGSCODE",
+        "sleutel": "vestiging"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -26747,6 +27207,9 @@
       "parse_status": "ok",
       "parse_fouten": []
     },
+    "_kolomdefinities": {
+      "GESLACHT": "Geslacht zoals gepubliceerd; de codes verschillen per dataset (bijv. MAN/VROUW/ONBEKEND of M/V/O)."
+    },
     "_kolomtypes": {
       "INSTELLINGSCODE": "tekst (7724 waarden)",
       "VESTIGINGSCODE": "tekst (56 waarden)",
@@ -26755,10 +27218,17 @@
       "GESLACHT": "tekst (3 waarden)",
       "AANTAL_LEERLINGEN": "numeriek (603 waarden)"
     },
-    "_kolomdefinities": {
-      "GESLACHT": "Geslacht zoals gepubliceerd; de codes verschillen per dataset (bijv. MAN/VROUW/ONBEKEND of M/V/O)."
-    },
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "INSTELLINGSCODE",
+        "sleutel": "brin"
+      },
+      {
+        "kolom": "VESTIGINGSCODE",
+        "sleutel": "vestiging"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -26851,6 +27321,7 @@
       "parse_status": "ok",
       "parse_fouten": []
     },
+    "_kolomdefinities": {},
     "_kolomtypes": {
       "BRINNUMMER": "tekst (7610 waarden)",
       "VESTIGINGSNUMMER": "numeriek (56 waarden)",
@@ -26859,8 +27330,13 @@
       "IMPULSGEBIED": "numeriek (2 waarden)",
       "AANTAL_LEERLINGEN": "numeriek (964 waarden)"
     },
-    "_kolomdefinities": {},
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "BRINNUMMER",
+        "sleutel": "brin"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -26981,6 +27457,9 @@
       "parse_status": "ok",
       "parse_fouten": []
     },
+    "_kolomdefinities": {
+      "LEEFTIJD": "Leeftijd in jaren; het peilmoment staat in de dataset (zie _tijd), niet hier."
+    },
     "_kolomtypes": {
       "INSTELLINGSCODE": "tekst; steekproef",
       "VESTIGINGSCODE": "tekst; steekproef",
@@ -26989,10 +27468,17 @@
       "LEEFTIJD": "numeriek; steekproef",
       "AANTAL_LEERLINGEN": "numeriek; steekproef"
     },
-    "_kolomdefinities": {
-      "LEEFTIJD": "Leeftijd in jaren; het peilmoment staat in de dataset (zie _tijd), niet hier."
-    },
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "INSTELLINGSCODE",
+        "sleutel": "brin"
+      },
+      {
+        "kolom": "VESTIGINGSCODE",
+        "sleutel": "vestiging"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -27111,6 +27597,7 @@
       "parse_status": "ok",
       "parse_fouten": []
     },
+    "_kolomdefinities": {},
     "_kolomtypes": {
       "INSTELLINGSCODE": "tekst; steekproef",
       "VESTIGINGSCODE": "tekst; steekproef",
@@ -27119,8 +27606,17 @@
       "POSTCODE4_DEELNEMER": "numeriek; steekproef",
       "AANTAL_LEERLINGEN": "numeriek; steekproef"
     },
-    "_kolomdefinities": {},
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "INSTELLINGSCODE",
+        "sleutel": "brin"
+      },
+      {
+        "kolom": "VESTIGINGSCODE",
+        "sleutel": "vestiging"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -27248,6 +27744,7 @@
         "publicatieregel genoemd in notes maar niet geparseerd"
       ]
     },
+    "_kolomdefinities": {},
     "_kolomtypes": {
       "INSTELLINGSCODE": "tekst; steekproef",
       "VESTIGINGSCODE": "tekst; steekproef",
@@ -27257,8 +27754,17 @@
       "REFERENTIENIVEAU": "tekst; steekproef",
       "AANTAL_LEERLINGEN": "numeriek; steekproef"
     },
-    "_kolomdefinities": {},
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "INSTELLINGSCODE",
+        "sleutel": "brin"
+      },
+      {
+        "kolom": "VESTIGINGSCODE",
+        "sleutel": "vestiging"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -27347,6 +27853,7 @@
       "parse_status": "ok",
       "parse_fouten": []
     },
+    "_kolomdefinities": {},
     "_kolomtypes": {
       "BRINNUMMER": "tekst (6935 waarden)",
       "VESTIGINGSNUMMER": "numeriek (6 waarden)",
@@ -27354,8 +27861,13 @@
       "PEILJAAR": "numeriek (9 waarden)",
       "SCHOOLGEWICHT": "numeriek (296 waarden)"
     },
-    "_kolomdefinities": {},
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "BRINNUMMER",
+        "sleutel": "brin"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -28214,6 +28726,10 @@
       "parse_status": "ok",
       "parse_fouten": []
     },
+    "_kolomdefinities": {
+      "GEMEENTENUMMER": "CBS-gemeentecode als tekst. Meestal 4 cijfers met voorloopnullen (0106); sommige oudere bestanden publiceren zonder voorloopnullen.",
+      "GEMEENTENAAM": "Naam van de gemeente conform CBS-gemeentelijke indeling."
+    },
     "_kolomtypes": {
       "Adressen van besturen in het speciaal onderwijs": {
         "SOORT PRIMAIR ONDERWIJS": "tekst (4 waarden)",
@@ -28306,11 +28822,37 @@
         "VAKANTIEREGIO": "tekst (3 waarden)"
       }
     },
-    "_kolomdefinities": {
-      "GEMEENTENUMMER": "CBS-gemeentecode als tekst. Meestal 4 cijfers met voorloopnullen (0106); sommige oudere bestanden publiceren zonder voorloopnullen.",
-      "GEMEENTENAAM": "Naam van de gemeente conform CBS-gemeentelijke indeling."
-    },
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "BEVOEGD GEZAG NUMMER",
+        "sleutel": "bestuur"
+      },
+      {
+        "kolom": "GEMEENTENUMMER",
+        "sleutel": "gemeente"
+      },
+      {
+        "kolom": "GEMEENTENAAM",
+        "sleutel": "gemeentenaam"
+      },
+      {
+        "kolom": "PROVINCIE",
+        "sleutel": "provincie"
+      },
+      {
+        "kolom": "INSTELLINGSCODE",
+        "sleutel": "brin"
+      },
+      {
+        "kolom": "INSTELLINGSNAAM",
+        "sleutel": "instellingsnaam"
+      },
+      {
+        "kolom": "VESTIGINGSCODE",
+        "sleutel": "vestiging"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -28446,6 +28988,7 @@
         "publicatieregel genoemd in notes maar niet geparseerd"
       ]
     },
+    "_kolomdefinities": {},
     "_kolomtypes": {
       "INSTELLINGSCODE": "tekst (7356 waarden)",
       "VESTIGINGSCODE": "tekst (14 waarden)",
@@ -28457,8 +29000,17 @@
       "AANTAL_LEERLINGEN": "numeriek (147 waarden)",
       "AANTAL_ONTHEFFINGEN": "numeriek (29 waarden)"
     },
-    "_kolomdefinities": {},
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "INSTELLINGSCODE",
+        "sleutel": "brin"
+      },
+      {
+        "kolom": "VESTIGINGSCODE",
+        "sleutel": "vestiging"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -28573,6 +29125,7 @@
         "publicatieregel genoemd in notes maar niet geparseerd"
       ]
     },
+    "_kolomdefinities": {},
     "_kolomtypes": {
       "INSTELLINGSCODE": "tekst (6992 waarden)",
       "VESTIGINGSCODE": "tekst (14 waarden)",
@@ -28581,8 +29134,17 @@
       "TOETSEN_EN_ADVIEZEN": "tekst (4 waarden)",
       "AANTAL_LEERLINGEN": "numeriek (148 waarden)"
     },
-    "_kolomdefinities": {},
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "INSTELLINGSCODE",
+        "sleutel": "brin"
+      },
+      {
+        "kolom": "VESTIGINGSCODE",
+        "sleutel": "vestiging"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -28742,6 +29304,7 @@
       "parse_status": "ok",
       "parse_fouten": []
     },
+    "_kolomdefinities": {},
     "_kolomtypes": {
       "Historische leerlingentellingen PO vestigingen per jaar": {
         "INSTELLINGSCODE": "tekst (8806 waarden)",
@@ -28763,8 +29326,21 @@
         "AANTAL_LEERLINGEN": "numeriek (6208 waarden)"
       }
     },
-    "_kolomdefinities": {},
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "INSTELLINGSCODE",
+        "sleutel": "brin"
+      },
+      {
+        "kolom": "VESTIGINGSCODE",
+        "sleutel": "vestiging"
+      },
+      {
+        "kolom": "BEVOEGD_GEZAG_NUMMER",
+        "sleutel": "bestuur"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -28875,6 +29451,7 @@
         "publicatieregel genoemd in notes maar niet geparseerd"
       ]
     },
+    "_kolomdefinities": {},
     "_kolomtypes": {
       "INSTELLINGSCODE": "tekst (7401 waarden)",
       "VESTIGINGSCODE": "tekst (14 waarden)",
@@ -28883,8 +29460,17 @@
       "ADVIES": "numeriek (12 waarden)",
       "AANTAL_LEERLINGEN": "numeriek (76 waarden)"
     },
-    "_kolomdefinities": {},
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "INSTELLINGSCODE",
+        "sleutel": "brin"
+      },
+      {
+        "kolom": "VESTIGINGSCODE",
+        "sleutel": "vestiging"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -29004,6 +29590,7 @@
       "parse_status": "ok",
       "parse_fouten": []
     },
+    "_kolomdefinities": {},
     "_kolomtypes": {
       "INSTELLINGSCODE": "tekst; steekproef",
       "VESTIGINGSCODE": "tekst; steekproef",
@@ -29012,8 +29599,17 @@
       "LEERJAAR": "numeriek; steekproef",
       "AANTAL_LEERLINGEN": "numeriek; steekproef"
     },
-    "_kolomdefinities": {},
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "INSTELLINGSCODE",
+        "sleutel": "brin"
+      },
+      {
+        "kolom": "VESTIGINGSCODE",
+        "sleutel": "vestiging"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -29161,6 +29757,7 @@
       "parse_status": "ok",
       "parse_fouten": []
     },
+    "_kolomdefinities": {},
     "_kolomtypes": {
       "Leerlingen sbo, so en vso per vestiging naar cumi": {
         "INSTELLINGSCODE": "tekst (632 waarden)",
@@ -29179,8 +29776,17 @@
         "AANTAL_LEERLINGEN": "numeriek (890 waarden)"
       }
     },
-    "_kolomdefinities": {},
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "INSTELLINGSCODE",
+        "sleutel": "brin"
+      },
+      {
+        "kolom": "VESTIGINGSCODE",
+        "sleutel": "vestiging"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -29353,6 +29959,7 @@
       "parse_status": "ok",
       "parse_fouten": []
     },
+    "_kolomdefinities": {},
     "_kolomtypes": {
       "Materi�le instandhouding bo schoolkenmerken per instelling": {
         "PEILJAAR": "numeriek (12 waarden)",
@@ -29391,8 +29998,13 @@
         "BEDRAG": "numeriek (8819 waarden)"
       }
     },
-    "_kolomdefinities": {},
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "BRINNUMMER",
+        "sleutel": "brin"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -29588,6 +30200,7 @@
       "parse_status": "ok",
       "parse_fouten": []
     },
+    "_kolomdefinities": {},
     "_kolomtypes": {
       "Personele Bekostiging bo schoolkenmerken per instelling": {
         "PEILJAAR": "numeriek (11 waarden)",
@@ -29626,8 +30239,13 @@
         "BEDRAG": "numeriek (15668 waarden)"
       }
     },
-    "_kolomdefinities": {},
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "BRINNUMMER",
+        "sleutel": "brin"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -29725,6 +30343,7 @@
       "parse_status": "ok",
       "parse_fouten": []
     },
+    "_kolomdefinities": {},
     "_kolomtypes": {
       "INSTELLINGSCODE": "tekst (6242 waarden)",
       "VESTIGINGSCODE": "tekst (5 waarden)",
@@ -29732,8 +30351,21 @@
       "JAAR": "numeriek (20 waarden)",
       "PROGNOSEAANTALLEN": "numeriek (45313 waarden)"
     },
-    "_kolomdefinities": {},
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "INSTELLINGSCODE",
+        "sleutel": "brin"
+      },
+      {
+        "kolom": "VESTIGINGSCODE",
+        "sleutel": "vestiging"
+      },
+      {
+        "kolom": "JAAR",
+        "sleutel": "schooljaar"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -29833,6 +30465,7 @@
       "parse_status": "ok",
       "parse_fouten": []
     },
+    "_kolomdefinities": {},
     "_kolomtypes": {
       "INSTELLINGSCODE": "tekst (7312 waarden)",
       "VESTIGINGSCODE": "tekst (6 waarden)",
@@ -29840,8 +30473,17 @@
       "PEILJAAR": "numeriek (16 waarden)",
       "AANTAL_LEERLINGEN": "numeriek (80 waarden)"
     },
-    "_kolomdefinities": {},
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "INSTELLINGSCODE",
+        "sleutel": "brin"
+      },
+      {
+        "kolom": "VESTIGINGSCODE",
+        "sleutel": "vestiging"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -30100,6 +30742,7 @@
       "parse_status": "ongestructureerd",
       "parse_fouten": []
     },
+    "_kolomdefinities": {},
     "_kolomtypes": {
       "Kwaliteitsoordelen po, so en vso": {
         "Peildatum": "timestamp (1 waarden)",
@@ -30133,8 +30776,21 @@
         "<!doctype html>": "tekst (14 waarden)"
       }
     },
-    "_kolomdefinities": {},
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "Bestuursnummer",
+        "sleutel": "bestuur"
+      },
+      {
+        "kolom": "BRIN",
+        "sleutel": "brin"
+      },
+      {
+        "kolom": "Provincie",
+        "sleutel": "provincie"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -30296,6 +30952,11 @@
       "parse_status": "ok",
       "parse_fouten": []
     },
+    "_kolomdefinities": {
+      "GEMEENTENUMMER": "CBS-gemeentecode als tekst. Meestal 4 cijfers met voorloopnullen (0106); sommige oudere bestanden publiceren zonder voorloopnullen.",
+      "GESLACHT": "Geslacht zoals gepubliceerd; de codes verschillen per dataset (bijv. MAN/VROUW/ONBEKEND of M/V/O).",
+      "LEEFTIJD": "Leeftijd in jaren; het peilmoment staat in de dataset (zie _tijd), niet hier."
+    },
     "_kolomtypes": {
       "Leerlingen po per gemeente naar geslacht": {
         "GEMEENTENUMMER": "tekst (467 waarden)",
@@ -30325,12 +30986,13 @@
         "AANTAL_LEERLINGEN": "numeriek (4290 waarden)"
       }
     },
-    "_kolomdefinities": {
-      "GEMEENTENUMMER": "CBS-gemeentecode als tekst. Meestal 4 cijfers met voorloopnullen (0106); sommige oudere bestanden publiceren zonder voorloopnullen.",
-      "GESLACHT": "Geslacht zoals gepubliceerd; de codes verschillen per dataset (bijv. MAN/VROUW/ONBEKEND of M/V/O).",
-      "LEEFTIJD": "Leeftijd in jaren; het peilmoment staat in de dataset (zie _tijd), niet hier."
-    },
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "GEMEENTENUMMER",
+        "sleutel": "gemeente"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -30492,6 +31154,9 @@
       "parse_status": "ok",
       "parse_fouten": []
     },
+    "_kolomdefinities": {
+      "GESLACHT": "Geslacht zoals gepubliceerd; de codes verschillen per dataset (bijv. MAN/VROUW/ONBEKEND of M/V/O)."
+    },
     "_kolomtypes": {
       "Leerlingen po per Samenwerkingsverband naar geslacht": {
         "SAMENWERKINGSVERBANDNUMMER": "tekst (153 waarden)",
@@ -30521,10 +31186,9 @@
         "AANTAL_LEERLINGEN": "numeriek (1819 waarden)"
       }
     },
-    "_kolomdefinities": {
-      "GESLACHT": "Geslacht zoals gepubliceerd; de codes verschillen per dataset (bijv. MAN/VROUW/ONBEKEND of M/V/O)."
-    },
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [],
+    "_sleutels_reden": "Geen kolom met een sleutel die een andere bron deelt (instelling, opleiding, gemeente, provincie, schooljaar)."
   },
   {
     "leverancier": "DUO",
@@ -30643,6 +31307,7 @@
       "parse_status": "ok",
       "parse_fouten": []
     },
+    "_kolomdefinities": {},
     "_kolomtypes": {
       "INSTELLINGSCODE": "tekst (324 waarden)",
       "VESTIGINGSCODE": "tekst (56 waarden)",
@@ -30651,8 +31316,17 @@
       "CLUSTER": "numeriek (5 waarden)",
       "AANTAL_LEERLINGEN": "numeriek (452 waarden)"
     },
-    "_kolomdefinities": {},
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "INSTELLINGSCODE",
+        "sleutel": "brin"
+      },
+      {
+        "kolom": "VESTIGINGSCODE",
+        "sleutel": "vestiging"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -30797,6 +31471,7 @@
       "parse_status": "ok",
       "parse_fouten": []
     },
+    "_kolomdefinities": {},
     "_kolomtypes": {
       "Leerlingen so en vso per samenwerkingsverband naar bekostigingscategorie": {
         "<!doctype html>": "onbekend (14 waarden)"
@@ -30816,8 +31491,9 @@
         "AANTAL_LEERLINGEN": "numeriek (544 waarden)"
       }
     },
-    "_kolomdefinities": {},
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [],
+    "_sleutels_reden": "Geen kolom met een sleutel die een andere bron deelt (instelling, opleiding, gemeente, provincie, schooljaar)."
   },
   {
     "leverancier": "DUO",
@@ -31009,6 +31685,9 @@
       "parse_status": "ok",
       "parse_fouten": []
     },
+    "_kolomdefinities": {
+      "GEMEENTENAAM": "Naam van de gemeente conform CBS-gemeentelijke indeling."
+    },
     "_kolomtypes": {
       "SCHOOLJAAR": "numeriek; steekproef",
       "BRIN NUMMER": "tekst; steekproef",
@@ -31028,10 +31707,21 @@
       "AANTAL": "numeriek; steekproef",
       "GEMIDDELD CIJFER": "numeriek; steekproef"
     },
-    "_kolomdefinities": {
-      "GEMEENTENAAM": "Naam van de gemeente conform CBS-gemeentelijke indeling."
-    },
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "GEMEENTECODE",
+        "sleutel": "gemeente"
+      },
+      {
+        "kolom": "GEMEENTENAAM",
+        "sleutel": "gemeentenaam"
+      },
+      {
+        "kolom": "PROVINCIE",
+        "sleutel": "provincie"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -31848,6 +32538,10 @@
       "parse_status": "ok",
       "parse_fouten": []
     },
+    "_kolomdefinities": {
+      "GEMEENTENUMMER": "CBS-gemeentecode als tekst. Meestal 4 cijfers met voorloopnullen (0106); sommige oudere bestanden publiceren zonder voorloopnullen.",
+      "GEMEENTENAAM": "Naam van de gemeente conform CBS-gemeentelijke indeling."
+    },
     "_kolomtypes": {
       "Adressen van besturen in het voortgezet onderwijs": {
         "BEVOEGD GEZAG NUMMER": "numeriek (275 waarden)",
@@ -31935,11 +32629,37 @@
         "VAKANTIEREGIO": "tekst (3 waarden)"
       }
     },
-    "_kolomdefinities": {
-      "GEMEENTENUMMER": "CBS-gemeentecode als tekst. Meestal 4 cijfers met voorloopnullen (0106); sommige oudere bestanden publiceren zonder voorloopnullen.",
-      "GEMEENTENAAM": "Naam van de gemeente conform CBS-gemeentelijke indeling."
-    },
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "BEVOEGD GEZAG NUMMER",
+        "sleutel": "bestuur"
+      },
+      {
+        "kolom": "GEMEENTENUMMER",
+        "sleutel": "gemeente"
+      },
+      {
+        "kolom": "GEMEENTENAAM",
+        "sleutel": "gemeentenaam"
+      },
+      {
+        "kolom": "PROVINCIE",
+        "sleutel": "provincie"
+      },
+      {
+        "kolom": "INSTELLINGSCODE",
+        "sleutel": "brin"
+      },
+      {
+        "kolom": "INSTELLINGSNAAM",
+        "sleutel": "instellingsnaam"
+      },
+      {
+        "kolom": "VESTIGINGSCODE",
+        "sleutel": "vestiging"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -32031,14 +32751,24 @@
       "parse_status": "ok",
       "parse_fouten": []
     },
+    "_kolomdefinities": {},
     "_kolomtypes": {
       "INSTELLINGSCODE": "tekst (640 waarden)",
       "ONDERWIJSNIVEAU": "tekst (6 waarden)",
       "JAAR": "numeriek (20 waarden)",
       "PROGNOSEAANTALLEN": "numeriek (41065 waarden)"
     },
-    "_kolomdefinities": {},
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "INSTELLINGSCODE",
+        "sleutel": "brin"
+      },
+      {
+        "kolom": "JAAR",
+        "sleutel": "schooljaar"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -32145,6 +32875,7 @@
       "parse_status": "ongestructureerd",
       "parse_fouten": []
     },
+    "_kolomdefinities": {},
     "_kolomtypes": {
       "SCHOOLJAAR": "numeriek (5 waarden)",
       "BRIN NUMMER": "tekst (546 waarden)",
@@ -32161,8 +32892,9 @@
       "GEMIDDELD CIJFER CENTRAAL EXAMEN": "numeriek (25 waarden)",
       "GEMIDDELD CIJFER CIJFERLIJST": "numeriek (22 waarden)"
     },
-    "_kolomdefinities": {},
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [],
+    "_sleutels_reden": "Geen kolom met een sleutel die een andere bron deelt (instelling, opleiding, gemeente, provincie, schooljaar)."
   },
   {
     "leverancier": "DUO",
@@ -32342,6 +33074,10 @@
       "parse_status": "ok",
       "parse_fouten": []
     },
+    "_kolomdefinities": {
+      "GEMEENTENUMMER": "CBS-gemeentecode als tekst. Meestal 4 cijfers met voorloopnullen (0106); sommige oudere bestanden publiceren zonder voorloopnullen.",
+      "GEMEENTENAAM": "Naam van de gemeente conform CBS-gemeentelijke indeling."
+    },
     "_kolomtypes": {
       "JAAR": "numeriek; steekproef",
       "BRIN NUMMER": "tekst; steekproef",
@@ -32356,11 +33092,21 @@
       "LEER- OF VERBLIJFSJAAR": "numeriek; steekproef",
       "AANTAL LEERLINGEN": "numeriek; steekproef"
     },
-    "_kolomdefinities": {
-      "GEMEENTENUMMER": "CBS-gemeentecode als tekst. Meestal 4 cijfers met voorloopnullen (0106); sommige oudere bestanden publiceren zonder voorloopnullen.",
-      "GEMEENTENAAM": "Naam van de gemeente conform CBS-gemeentelijke indeling."
-    },
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "JAAR",
+        "sleutel": "schooljaar"
+      },
+      {
+        "kolom": "GEMEENTENUMMER",
+        "sleutel": "gemeente"
+      },
+      {
+        "kolom": "GEMEENTENAAM",
+        "sleutel": "gemeentenaam"
+      }
+    ]
   },
   {
     "leverancier": "DUO",
@@ -32569,6 +33315,7 @@
       "parse_status": "ok",
       "parse_fouten": []
     },
+    "_kolomdefinities": {},
     "_kolomtypes": {
       "SCHOOLJAAR": "numeriek; steekproef",
       "BEVOEGD GEZAG": "numeriek; steekproef",
@@ -32588,7 +33335,442 @@
       "LEERJAAR": "numeriek; steekproef",
       "AANTAL LEERLINGEN": "numeriek; steekproef"
     },
-    "_kolomdefinities": {},
-    "_verrijking_status": "ongecontroleerd"
+    "_verrijking_status": "ongecontroleerd",
+    "_sleutels": [
+      {
+        "kolom": "BEVOEGD GEZAG",
+        "sleutel": "bestuur"
+      }
+    ]
+  },
+  {
+    "leverancier": "DUO",
+    "bron": "Financiële verantwoording uit XBRL: kengetallen en rijksbijdragen per bestuur",
+    "beschrijving": "Financiële kengetallen (solvabiliteit I en II, liquiditeit, rentabiliteit) en het totaal van de rijksbijdragen per bestuur (bevoegd gezag) in het mbo, hbo en wo, per verslagjaar, uit de jaarrekeningen die de besturen in XBRL aanleveren. Variant standaard: geconsolideerd waar aangeleverd, anders enkelvoudig.",
+    "periode": "De laatste vijf verslagjaren; de lader leest de nieuwste editie (november 2026: 2021-2025)",
+    "onderwijstype": [
+      "MBO",
+      "HBO",
+      "WO"
+    ],
+    "doel": "De financiële positie van een bestuur naast het gewogen sectorcijfer en de signaleringswaarden van de Inspectie. Het cijfer geldt voor het hele bestuur en zegt niets over de kwaliteit van het onderwijs.",
+    "frequentie": "Jaarlijks (september/oktober)",
+    "categorie": "Financiën",
+    "sectie": "DUO Open Onderwijsdata (financiële overzichten)",
+    "documentatie": {
+      "tekst": "Financiële verantwoording uit XBRL",
+      "url": "https://duo.nl/open_onderwijsdata/onderwijs-algemeen/financiele-overzichten/financiele-verantwoording-uit-xbrl.jsp"
+    },
+    "filters": [],
+    "sub_resources": [],
+    "voorbeeldvragen": [
+      "Hoe staat ROC Midden Nederland er financieel voor?",
+      "Hoe verhoudt de solvabiliteit van ROC Midden Nederland zich tot de mbo-sector?",
+      "Zit de liquiditeit van een bestuur onder de signaleringswaarde van de Inspectie?"
+    ],
+    "tags": [
+      "financien",
+      "jaarrekening",
+      "xbrl",
+      "kengetallen",
+      "solvabiliteit",
+      "liquiditeit",
+      "rentabiliteit",
+      "rijksbijdragen",
+      "bestuur",
+      "bevoegd gezag",
+      "duo"
+    ],
+    "combineerbaar_met": [
+      "DUO adressen van instellingen (via BEVOEGD GEZAG NUMMER)",
+      "RIO erkenningen van besturen (via bestuursnummer)"
+    ],
+    "niet_geschikt_voor": [
+      "Financiën per instelling, vestiging, opleiding of sector-deel van een bestuur",
+      "Bedragen per student (XBRL rekent niet om bij een fusie; DUO-studentaantallen wel)",
+      "Weerstandsvermogen, kapitalisatiefactor en netto werkkapitaal (leeg voor mbo, hbo en wo)"
+    ],
+    "_rio_resource": null,
+    "_ckan_id": "financien",
+    "_buiten_ckan": true,
+    "_resources": [],
+    "_teldefinitie": {
+      "peildatum": "31 december van het verslagjaar (boekjaar)"
+    },
+    "_thema": "Financiën",
+    "_sleutels": [
+      {
+        "kolom": "Bevoegd Gezag",
+        "sleutel": "bestuur"
+      }
+    ]
+  },
+  {
+    "leverancier": "DUO",
+    "bron": "Kwaliteitsafspraken mbo 2024-2027 (indicatoren voor de kwaliteitsagenda)",
+    "beschrijving": "Indicatoren voor de kwaliteitsafspraken mbo 2024-2027 per mbo-instelling, uit het bestand van DUO (levering 2026, peildatum 1 oktober 2025, gepubliceerd 4 juni 2026): voortijdig schoolverlaten per leerweg en niveau (definitie van DUO, niet die van CBS), studiesucces in het hbo van mbo-4-doorstromers, werk verwant aan de opleiding en arbeidsmarktrendement (CBS/OCW), startersresultaat en practoraten. Onderdrukte cellen (<5, verborgen) blijven onderdrukt.",
+    "periode": "Vijf studiejaren per indicator (vsv 2020/'21-2024/'25, hbo-studiesucces diplomajaar 2019/'20-2023/'24, startersresultaat 2020/'21-2024/'25), werk verwant meetjaar 2021-2024, practoraten februari 2026; de lader leest de nieuwste levering",
+    "onderwijstype": [
+      "MBO"
+    ],
+    "doel": "De indicatoren van één mbo-instelling voor haar kwaliteitsagenda, met definitie, peildatum en onderdrukking. Geen vergelijking met het vsv-cijfer van CBS zonder de kanttekening dat de definitie afwijkt.",
+    "frequentie": "Jaarlijks (een levering per jaar)",
+    "categorie": "MBO",
+    "sectie": "DUO Open Onderwijsdata (middelbaar beroepsonderwijs, kwaliteitsafspraken)",
+    "documentatie": {
+      "tekst": "Kwaliteitsafspraken 2024-2027 / levering 2026",
+      "url": "https://duo.nl/open_onderwijsdata/middelbaar-beroepsonderwijs/kwaliteitsafspraken/kwaliteitsafspraken-2024-2027-l2026.jsp"
+    },
+    "filters": [],
+    "sub_resources": [],
+    "voorbeeldvragen": [
+      "Wat is het startersresultaat van ROC Midden Nederland in de kwaliteitsafspraken?",
+      "Hoeveel vsv'ers heeft ROC Midden Nederland per leerweg volgens de kwaliteitsafspraken?",
+      "Hoeveel practoraten heeft ROC Midden Nederland?"
+    ],
+    "tags": [
+      "kwaliteitsafspraken",
+      "kwaliteitsagenda",
+      "vsv",
+      "voortijdig schoolverlaten",
+      "hbo-studiesucces",
+      "startersresultaat",
+      "arbeidsmarktrendement",
+      "werk verwant",
+      "practoraten"
+    ],
+    "combineerbaar_met": [
+      "DUO adressen van mbo-instellingen (via instellingscode)",
+      "RIO erkenningen (via instellingscode)"
+    ],
+    "niet_geschikt_voor": [
+      "Vergelijking met het vsv-cijfer van CBS (85368NED, 71291ned-71294ned): andere definitie en populatie",
+      "Hbo, wo, po of vo als eigen scope: het hbo-studiesucces gaat over mbo-doorstromers",
+      "Herleiden of schatten van onderdrukte aantallen (<5, verborgen)",
+      "JOB-monitor (enquêtecijfers van JOB): niet gelezen"
+    ],
+    "_rio_resource": null,
+    "_ckan_id": "kwaliteitsafspraken",
+    "_buiten_ckan": true,
+    "_resources": [],
+    "_teldefinitie": {
+      "peildatum": "1 oktober 2025 (01-10-2025), levering 2026 van 4 juni 2026 (04-06-2026); practoraten februari 2026"
+    },
+    "_thema": "MBO",
+    "_sleutels": [
+      {
+        "kolom": "instellingscode",
+        "sleutel": "brin"
+      }
+    ]
+  },
+  {
+    "leverancier": "DUO",
+    "bron": "Omvang van elke onderwijslocatie en onderwijsaanbieder in het beroepsonderwijs (DUO, peildatum 1 oktober)",
+    "beschrijving": "Per onderwijslocatie en per onderwijsaanbieder op een locatie het aantal hoofdinschrijvingen in het middelbaar beroepsonderwijs, met de plaats van de locatie, uit de CSV's van DUO (Register Onderwijsdeelnemers): 2021-2025, peildatum 1 oktober, het laatste jaar gepubliceerd 21 januari 2026 en voorlopig. Geen uitsplitsing naar opleiding. Aantallen van 1 tot en met 4 zijn onderdrukt en blijven onderdrukt.",
+    "periode": "Peildatum 1 oktober 2021 tot en met 1 oktober 2025; de lader leest alle jaren op de pagina",
+    "onderwijstype": [
+      "MBO"
+    ],
+    "doel": "De omvang van een onderwijslocatie, of van alle locaties in een plaats, gemeente of arbeidsmarktregio, ook met de hoofdvestiging elders. Niet optellen bij of mengen met de aantallen per BRIN.",
+    "frequentie": "Jaarlijks (peildatum 1 oktober, gepubliceerd in januari)",
+    "categorie": "MBO",
+    "sectie": "DUO Open Onderwijsdata (beroepsonderwijs)",
+    "documentatie": {
+      "tekst": "Mbo-studenten per onderwijslocatie en onderwijsaanbieder",
+      "url": "https://duo.nl/open_onderwijsdata/middelbaar-beroepsonderwijs/aantal-studenten/studenten-mbo-rio.jsp"
+    },
+    "filters": [],
+    "sub_resources": [],
+    "voorbeeldvragen": [
+      "Hoe groot zijn de mbo-locaties in Doetinchem, ook die van Zone.college?",
+      "Hoe groot is elke onderwijslocatie van het Graafschap College?",
+      "Welke onderwijslocatie in de arbeidsmarktregio Achterhoek is het grootst?"
+    ],
+    "tags": [
+      "onderwijslocatie",
+      "nevenlocatie",
+      "onderwijsaanbieder",
+      "hoofdinschrijvingen"
+    ],
+    "combineerbaar_met": [
+      "RIO onderwijslocaties (via onderwijslocatiecode)"
+    ],
+    "niet_geschikt_voor": [
+      "Aantallen per opleiding, niveau, leerweg of sector: die staan niet in deze bestanden",
+      "Optellen bij de aantallen per instelling (mbo-studenten-per-instelling): andere telling",
+      "Herleiden of schatten van onderdrukte aantallen (<5)"
+    ],
+    "_rio_resource": null,
+    "_ckan_id": "mbo-studenten-locatie",
+    "_buiten_ckan": true,
+    "_resources": [],
+    "_teldefinitie": {
+      "peildatum": "1 oktober van elk jaar (2021-2025), het laatste jaar gepubliceerd 21 januari 2026 (21-01-2026)",
+      "teleenheid": "hoofdinschrijvingen",
+      "inschrijvingstype": "hoofdinschrijving: per instelling per student één inschrijving, geen unieke personen en geen uitsplitsing naar opleiding",
+      "ontdubbelingsdomein": "instelling"
+    },
+    "_thema": "MBO",
+    "_sleutels": [
+      {
+        "kolom": "instellingscode",
+        "sleutel": "brin"
+      }
+    ]
+  },
+  {
+    "leverancier": "DUO",
+    "bron": "Herkomst en vooropleiding bij aanvang (DUO-herkomstbestanden, peildatum 1 oktober)",
+    "beschrijving": "Bij een bestemming in het beroeps- of hoger onderwijs (school, gemeente van de locatie en opleiding) de herkomst van wie daar voor het eerst ingeschreven staat: de vooropleiding een jaar eerder en, waar DUO dat toelaat, de school van herkomst met haar gemeente. Bestanden 2021-2025, 2025 voorlopig (gepubliceerd 26 maart 2026). Beveiligd volgens de regel van DUO voor herkomstbestanden: een te kleine groep heeft geen school van herkomst ('niet onderscheiden'). Vo-scholen staan er niet bij naam in: een herkomst uit het vo telt alleen als soort.",
+    "periode": "Peildatum 1 oktober 2021 tot en met 1 oktober 2025, 2025 voorlopig; de lader leest één jaar tegelijk",
+    "onderwijstype": [
+      "MBO",
+      "HO"
+    ],
+    "doel": "Herkomstvragen: uit welke vooropleiding en van welke school van herkomst de beginners van een opleiding komen, met de beveiliging van DUO.",
+    "frequentie": "Elk jaar (peildatum 1 oktober; het laatste jaar voorlopig)",
+    "categorie": "Herkomst",
+    "sectie": "DUO Open Onderwijsdata (onderwijs algemeen)",
+    "documentatie": {
+      "tekst": "Herkomstbestanden van DUO",
+      "url": "https://duo.nl/open_onderwijsdata/onderwijs-algemeen/leerlingen-en-studentenstromen/leerlingen-en-studentenstromen.jsp"
+    },
+    "filters": [],
+    "sub_resources": [],
+    "voorbeeldvragen": [
+      "Uit welke vooropleiding komen de beginners van Verpleegkunde bij Windesheim?",
+      "Van welke roc's komen de beginners van Verpleegkunde bij Windesheim?",
+      "Uit welke vooropleiding komen de beginners van Mbo-Verpleegkundige bij het Graafschap College?"
+    ],
+    "tags": [
+      "herkomst",
+      "vooropleiding",
+      "toeleverende scholen"
+    ],
+    "combineerbaar_met": [
+      "RIO opleidingen (via opleidingscode)"
+    ],
+    "niet_geschikt_voor": [
+      "Vo-scholen bij naam: een herkomst uit het vo staat alleen per onderwijssoort",
+      "De bestemming van vo-gediplomeerden (een ander bestand, vo-cohort)",
+      "Herleiden van een niet-onderscheiden instelling ('XXXX')",
+      "Alle studenten van een opleiding: alleen eerstejaars (eerste hoofdinschrijving in het mbo of ho)"
+    ],
+    "_rio_resource": null,
+    "_ckan_id": "herkomst-studenten",
+    "_buiten_ckan": true,
+    "_resources": [],
+    "_teldefinitie": {
+      "peildatum": "1 oktober van elk jaar (2021-2025), 2025 voorlopig, gepubliceerd 26 maart 2026 (26-03-2026)",
+      "teleenheid": "eerstejaars (personen) per combinatie van bestemming en herkomst",
+      "inschrijvingstype": "eerste hoofdinschrijving in het mbo, of in het ho in een bachelor of associate degree",
+      "ontdubbelingsdomein": "sector (mbo of ho)"
+    },
+    "_thema": "Doorstroom",
+    "_sleutels": [
+      {
+        "kolom": "instellingscode",
+        "sleutel": "brin"
+      }
+    ]
+  },
+  {
+    "leverancier": "DUO",
+    "bron": "Studentenprognoses hoger onderwijs per instelling (hbo en wo)",
+    "beschrijving": "Per hbo- en wo-instelling en jaar het aantal studenten: tellingen 2018-2025 uit het 1-cijferbestand ho (peildatum 1 oktober 2025) en de instellingsprognose van DUO voor 2026-2039, een verdeling van de Referentieramingen van OCW (RR2026) over de instellingen. Ingeschrevenen, instroom, tweedejaars en hogerejaars. Elke rij zegt of het een telling of een prognose is; een prognose is geen telling. Gepubliceerd 29 april 2026.",
+    "periode": "Tellingen 2018-2025 (peildatum 1 oktober), prognoses 2026-2039 (editie 2026)",
+    "onderwijstype": [
+      "HO"
+    ],
+    "doel": "Verwachtingsvragen over het hoger onderwijs: hoeveel studenten DUO verwacht bij een hbo- of wo-instelling in een toekomstig jaar, naast de tellingen van de afgelopen jaren.",
+    "frequentie": "Jaarlijks (een nieuwe editie per jaar, gepubliceerd in het voorjaar)",
+    "categorie": "Prognoses",
+    "sectie": "DUO Open Onderwijsdata (hoger onderwijs)",
+    "documentatie": {
+      "tekst": "Aantallen en prognoses ho (DUO)",
+      "url": "https://duo.nl/open_onderwijsdata/hoger-onderwijs/aantal-studenten/prognose-studenten-ho.jsp"
+    },
+    "filters": [],
+    "sub_resources": [],
+    "voorbeeldvragen": [
+      "Hoeveel studenten verwacht DUO in 2030 bij de Universiteit Utrecht?",
+      "Hoe ontwikkelt de verwachte instroom bij Hogeschool Utrecht zich tot 2035?",
+      "Welke hogescholen krimpen volgens de prognose het sterkst?"
+    ],
+    "tags": [
+      "prognose",
+      "prognoses",
+      "studentenprognose",
+      "instellingsprognose",
+      "verwachting",
+      "raming",
+      "referentieraming",
+      "hbo",
+      "wo"
+    ],
+    "combineerbaar_met": [
+      "DUO p01hoinges en p03hoinschr (tellingen hoger onderwijs, via instellingscode)",
+      "RIO organisatorische-eenheden (via BRIN-code)"
+    ],
+    "niet_geschikt_voor": [
+      "Mbo of vo: alleen hbo en wo (de mbo-prognoses staan in studentprognoses-mbo-per-instelling)",
+      "Getelde aantallen na 2025: dat zijn prognoses, geen telling",
+      "Prognoses per opleiding: alleen per instelling"
+    ],
+    "_rio_resource": null,
+    "_ckan_id": "studentenprognoses-ho",
+    "_buiten_ckan": true,
+    "_resources": [
+      {
+        "naam": "studentenprognoses-2026.xlsx, tabblad i (per instelling)",
+        "url": "https://duo.nl/open_onderwijsdata/images/studentenprognoses-2026.xlsx",
+        "format": "XLSX",
+        "id": "i"
+      }
+    ],
+    "_kolommen": {
+      "INSTELLINGSCODE": [
+        "21PD",
+        "25DW",
+        "00DV"
+      ],
+      "INSTELLINGSNAAM": [
+        "Universiteit Utrecht",
+        "Hogeschool Utrecht",
+        "Protestantse Theologische Universiteit"
+      ],
+      "JAAR": [
+        2018,
+        2025,
+        2026,
+        2039
+      ],
+      "TELLING_OF_PROGNOSE": [
+        "Telling",
+        "Prognose"
+      ],
+      "INGESCHREVENEN_HO": [
+        37099,
+        34666.231
+      ],
+      "INSTROOM_RR": [
+        13026,
+        12605.03
+      ],
+      "INSTROOM_HO": [
+        6020,
+        6099.39
+      ],
+      "TWEEDEJAARS_HO": [
+        6153,
+        5802.42
+      ],
+      "HOGEREJAARS_HO": [
+        24926,
+        22764.42
+      ],
+      "INSTROOM_THO_NW": [
+        12413,
+        11973.91
+      ],
+      "TWEEDEJAARS_THO_NW": [
+        9613,
+        8996.54
+      ],
+      "HOGEREJAARS_THO_NW": [
+        15073,
+        13695.77
+      ]
+    },
+    "_kolomdefinities": {
+      "INSTELLINGSCODE": "Instellingscode (BRIN) van de hbo- of wo-instelling; bij een fusie omgerekend naar de actuele instelling.",
+      "INSTELLINGSNAAM": "Huidige naam van de instelling, zoals bekend bij RIO.",
+      "JAAR": "Jaar van de peildatum 1 oktober (2025 = 1 oktober 2025, studiejaar 2025/2026). Tellingen 2018-2025, prognoses 2026-2039 (editie 2026).",
+      "TELLING_OF_PROGNOSE": "Telling (realisatie volgens het 1-cijferbestand ho) of Prognose (instellingsprognose van DUO op basis van de Referentieraming OCW). Niet optellen over beide; een prognose is geen telling.",
+      "INGESCHREVENEN_HO": "Aantal hoofdinschrijvingen in het domein ho: ieder natuurlijk persoon telt één keer. In een prognosejaar het geprognosticeerde aantal (een raming met decimalen).",
+      "INSTROOM_RR": "Instromers volgens de telling van de Referentieraming: studenten die van onderwijscategorie wisselen (onder meer opleidingsvorm of type ho); ieder natuurlijk persoon één keer. Niet de gewone eerstejaars. In een prognosejaar het geprognosticeerde aantal (een raming met decimalen).",
+      "INSTROOM_HO": "Instromers in het domein ho: studenten die voor het eerst een inschrijving in het hoger onderwijs hebben; ieder natuurlijk persoon één keer. In een prognosejaar het geprognosticeerde aantal (een raming met decimalen).",
+      "TWEEDEJAARS_HO": "Tweedejaars in het domein ho; ieder natuurlijk persoon één keer. In een prognosejaar het geprognosticeerde aantal (een raming met decimalen).",
+      "HOGEREJAARS_HO": "Hogerejaars in het domein ho; ieder natuurlijk persoon één keer. In een prognosejaar het geprognosticeerde aantal (een raming met decimalen).",
+      "INSTROOM_THO_NW": "Instromers in het domein type-binnen-soort: voor het eerst ingeschreven in deze combinatie van type ho (ad, ba, ma) en soort ho (hbo, wo); ieder natuurlijk persoon één keer. In een prognosejaar het geprognosticeerde aantal (een raming met decimalen).",
+      "TWEEDEJAARS_THO_NW": "Tweedejaars in het domein type-binnen-soort: het tweede jaar ingeschreven in deze combinatie van type ho en soort ho. In een prognosejaar het geprognosticeerde aantal (een raming met decimalen).",
+      "HOGEREJAARS_THO_NW": "Hogerejaars in het domein type-binnen-soort: het derde jaar of later ingeschreven in deze combinatie van type ho en soort ho. In een prognosejaar het geprognosticeerde aantal (een raming met decimalen)."
+    },
+    "_beperking": "Een prognose is geen telling: de cijfers vanaf het eerste prognosejaar zijn de instellingsprognose van DUO, een verdeling van de Referentieramingen van OCW over de instellingen (beleidsarm: zonder toekomstig beleid dat nog niet vaststaat). Alleen de jaren met Telling zijn geteld (1-cijferbestand ho, peildatum 1 oktober).",
+    "_onderdrukking": "Een telling van 1 tot en met 4 studenten staat er als '<5' (de toelichting in het bestand noemt kleine aantallen van 1 tot en met 5 gemaskeerd); 0 staat er als 0. Op het tabblad per instelling gaat het om een handvol cellen van kleine instellingen. Prognosecijfers zijn niet gemaskeerd: het zijn ramingen met decimalen. Een som over een gemaskeerde cel is een ondergrens.",
+    "_licentie": "CC0 1.0 (DUO, hergebruik open onderwijsdata)",
+    "_teldefinitie": {
+      "peildatum": "1 oktober 2025 (laatste telling); prognoses 2026-2039, gepubliceerd 29 april 2026 (29-04-2026)",
+      "teleenheid": "studenten (natuurlijke personen) met een hoofdinschrijving in het hoger onderwijs, per instelling",
+      "inschrijvingstype": "hoofdinschrijving in het domein ho",
+      "ontdubbelingsdomein": "hoger onderwijs (ho)",
+      "selectie": "Hoofdinschrijvingen in het hoger onderwijs (hbo en wo) per instelling: tellingen 2018-2025 uit het 1-cijferbestand ho en prognoses 2026-2039 op basis van de Referentieraming OCW 2026; tellingen van 1 tot en met 4 als '<5'."
+    },
+    "_zoekkaart": {
+      "teleenheid": "studenten (natuurlijke personen) met een hoofdinschrijving in het hoger onderwijs, per instelling",
+      "inschrijvingstype": "hoofdinschrijving in het domein ho",
+      "peildatum": "1 oktober 2025 (laatste telling); prognoses gepubliceerd 29-04-2026",
+      "uitsluitingen": [
+        "mbo en vo"
+      ],
+      "tijd": {
+        "periode": "2018-2039",
+        "soort": "telling en prognose",
+        "peildatum": "1 oktober 2025",
+        "verversing": "jaarlijks",
+        "voorlopig": [],
+        "conflicten": [],
+        "historie_prognose": "kolom TELLING_OF_PROGNOSE: historie 2018-2025, prognose 2026-2039"
+      }
+    },
+    "_tijd": {
+      "bron": {
+        "url": "https://duo.nl/open_onderwijsdata/hoger-onderwijs/aantal-studenten/prognose-studenten-ho.jsp",
+        "metadata_modified": "2026-04-29",
+        "opgehaald_op": "2026-12-14"
+      },
+      "periode": {
+        "waarde": "2018-2039",
+        "soort": "telling en prognose",
+        "bronzin": "In het bestand vindt u het aantal wo en hbo studenten van 2018 t/m 2025 en prognoses voor 2026 t/m 2039."
+      },
+      "historie_prognose": {
+        "kolom": "TELLING_OF_PROGNOSE",
+        "historie": "2018-2025",
+        "prognose": "2026-2039",
+        "bron": "data: tabblad i van studentenprognoses-2026.xlsx volledig gelezen op 2026-12-14 (kolom status: realisatie of prognose)",
+        "let_op": "Filter op TELLING_OF_PROGNOSE om tellingen en prognoses niet op te tellen."
+      },
+      "editie": {
+        "jaar": 2026,
+        "publicatiedatum": "2026-04-29",
+        "prognoseversie": "2026.1",
+        "referentieraming": "RR2026",
+        "voorlopig": false,
+        "bronzin": "Studentenprognoses 2026 (xlsx), peildatum 1 oktober 2025, publicatiedatum 29 april 2026"
+      },
+      "peildatum": {
+        "waarde": "1 oktober 2025",
+        "bronzin": "Peildatum 1 oktober 2025 (de laatste telling uit het 1-cijferbestand ho 2025)"
+      },
+      "verversing": {
+        "waarde": "jaarlijks",
+        "bronzin": "Update: Elk jaar"
+      },
+      "claims_in_conflict": [],
+      "reviewstatus": "bronverificatie 2026-12-14"
+    },
+    "_thema": "Prognoses",
+    "_sleutels": [
+      {
+        "kolom": "INSTELLINGSCODE",
+        "sleutel": "brin"
+      },
+      {
+        "kolom": "JAAR",
+        "sleutel": "schooljaar"
+      }
+    ]
   }
 ]
