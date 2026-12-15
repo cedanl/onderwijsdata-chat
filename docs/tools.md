@@ -8,6 +8,9 @@ icon: lucide/wrench
 
 Het model roept de volgende tools zelf aan; de gebruiker kiest er geen.
 
+Welke van deze tools ook via MCP te gebruiken zijn, en hoe dat gemeten is, staat in
+[Generieke chat via MCP](generieke-chat-mcp.md).
+
 Voor de laad- en bewerkingsstappen maakt de app een reproduceerbaar Python-snippet, zodat je de analyse lokaal kunt herhalen;
 met de instelling "Geavanceerd" staat het in de chat bij de stap. Niet elke stap heeft een snippet, bijvoorbeeld
 het doorzoeken van de catalogus; de export zegt dat dan.

@@ -85,6 +85,7 @@ nav:
       - Architecture Decisions: architecture-decisions.md
       - Reproduceerbare analyses: reproducibility.md
       - Isolatie van run_analysis: sandbox-isolatie.md
+      - Generieke chat via MCP: generieke-chat-mcp.md
     - Hosting: hosting.md
 extra:
   generator: false
