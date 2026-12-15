@@ -84,6 +84,7 @@ nav:
       - Anti-hallucinatie: anti-hallucination-architecture.md
       - Architecture Decisions: architecture-decisions.md
       - Reproduceerbare analyses: reproducibility.md
+      - Isolatie van run_analysis: sandbox-isolatie.md
     - Hosting: hosting.md
 extra:
   generator: false

@@ -1,0 +1,56 @@
+# Schets: run_analysis in een aparte runner-container naast de app. Alleen een voorbeeld; CI, Helm en de
+# productie-image lezen dit bestand niet. Ontwerp, aanroepprotocol en foutafhandeling: docs/sandbox-isolatie.md.
+#
+# De app praat met de runner over een Unix-socket op een gedeeld volume; de runner heeft geen netwerk, geen geheimen,
+# een alleen-lezen bestandssysteem, geen capabilities en vaste grenzen voor geheugen, CPU en processen.
+name: odc-runner-schets
+
+services:
+  app:
+    # De bestaande app-image; de geheimen (database, modelsleutels, CHAT_SECRET) blijven hier.
+    image: onderwijsdata-chat:lokaal
+    environment:
+      # Bestaat nog niet in core/config.py: de plek waar de app de runner zou vinden.
+      RUN_ANALYSIS_RUNNER_SOCKET: /run/runner/runner.sock
+    volumes:
+      - runner-socket:/run/runner
+    depends_on:
+      runner:
+        condition: service_started
+
+  runner:
+    build:
+      context: ../../..
+      dockerfile: docs/schetsen/runner/Dockerfile
+    # Geen netwerk: geen route naar buiten, geen DNS, ook niet naar de app of de database.
+    network_mode: none
+    # Geen geheimen: alleen wat de interpreter nodig heeft.
+    environment:
+      LANG: C.UTF-8
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+    user: "10001:10001"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # De enige beschrijfbare plekken: werkmappen op /tmp (in het geheugen, niet uitvoerbaar) en de socket.
+    tmpfs:
+      - /tmp:size=256m,mode=1777,noexec,nosuid,nodev
+    volumes:
+      - runner-socket:/run/runner
+    # Grenzen voor de hele container, bovenop de rlimits per script in sandbox_kind.py (1 GiB geheugen, 15 s CPU).
+    mem_limit: 2g
+    memswap_limit: 2g
+    cpus: 1.0
+    pids_limit: 64
+    ulimits:
+      nofile:
+        soft: 256
+        hard: 256
+    restart: unless-stopped
+
+volumes:
+  runner-socket: {}

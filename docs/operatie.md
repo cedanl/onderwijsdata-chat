@@ -67,6 +67,9 @@ voor de app, zodat de opschoonpod (100m) er nog bij past.
   komt vanzelf terug." en blijft de frontend tot 12 minuten herverbinden (`HERSTART_MS` in
   `frontend/src/socketHealth.js`); daarna "Geen verbinding." met een knop.
 - **Bestandssysteem**: read-only, behalve een `emptyDir` op `/tmp` (werkmappen van `run_analysis`).
+- **`run_analysis` uit**: `RUN_ANALYSIS_ENABLED=false` in `env` van `manifests/<omgeving>/values.yaml` haalt de tool uit
+  toolset en prompt; verplicht zodra instellingsdata meedoet, tenzij een aparte runner de scripts draait
+  (`docs/sandbox-isolatie.md`).
 - **Gelijktijdigheid per pod**: wat er tegelijk mag, telt elke pod zelf, in het
   geheugen (`core/gelijktijdig.py`). Dat blijft zo met twee pods, want de grenzen beschermen de pod (geheugen, CPU), niet
   het account:

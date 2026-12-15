@@ -5,6 +5,13 @@
   ],
   "packageRules": [
     {
+      "description": "docs/schetsen bevat voorbeelden (de runner-schets van docs/sandbox-isolatie.md) die nergens draaien: geen updates.",
+      "matchFileNames": [
+        "docs/schetsen/**"
+      ],
+      "enabled": false
+    },
+    {
       "description": "Frontend build stack (vite, vitest, @vitejs/plugin-react): must upgrade together due to interdependencies. See #28.",
       "groupName": "frontend-buildstack",
       "matchPackageNames": [

@@ -435,7 +435,9 @@ Transparantie over wat nog niet getest is:
 
 - Multi-turn gesprekken buiten het rapport: alleen de rapporteval (`rapport-bijsturing.spec.js`) speelt een gesprek
   van meer beurten, als opmaat naar een rapport
-- De sandbox van `run_analysis` is geen kernelgrens: een ontsnapping uit Python draait als dezelfde gebruiker als de server
+- De sandbox van `run_analysis` is geen kernelgrens: een ontsnapping uit Python draait als dezelfde gebruiker als de server.
+  Met `RUN_ANALYSIS_ENABLED=false` staat de tool uit (verplicht zodra instellingsdata meedoet, tenzij een aparte runner
+  de scripts draait); wat het kindproces wel en niet bereikt, staat in [Isolatie van run_analysis](sandbox-isolatie.md)
 - Reference values kunnen verouderen na dataverversing; voor de ijkwaarden maakt `scripts/ijkwaarden.py` dat zichtbaar
 
 ---
@@ -490,7 +492,7 @@ Het eindpunt is niet openbaar en staat niet in het OpenAPI-schema.
 | `edudata_model_tokens_total` | counter | `model`, `direction` (`input`, `output`) | Tokens per run, zoals `TOKENS` |
 | `edudata_beurt_eerste_tekst_seconden` | histogram | `model` | Per chatbeurt de tijd tot de eerste antwoordtekst naar de client (`eerste_tekst` in `BEURT`); een beurt zonder tekst telt niet |
 | `edudata_beurt_modelrondes` | histogram | `model` | Per chatbeurt het aantal modelrondes met tools (`rondes` in `BEURT`) |
-| `edudata_sandbox_runs_total` | counter | `outcome` (`ok`, `fout`, `timeout`, `gestopt`, `bezet`) | Scripts van `run_analysis` |
+| `edudata_sandbox_runs_total` | counter | `outcome` (`ok`, `fout`, `timeout`, `gestopt`, `bezet`, `weigering`) | Scripts van `run_analysis`; `weigering` is een aanroep met `RUN_ANALYSIS_ENABLED` uit |
 | `edudata_sandbox_timeouts_total` | counter | | Scripts die na de tijdslimiet (10 s) zijn afgebroken |
 | `edudata_limiter_refusals_total` | counter | `limiter` | Geweigerd door een limiet: de rate limits (`login`, `bericht`, `feedback`, `feedback_algemeen`, `rapport_docx`, `mcp_ip`, `mcp_sleutel`) en de volle plaatsen (`runplaatsen_chat`, `runplaatsen_dashboard`, `mcp_plaatsen`, `sandbox`, `verbindingen`) |
 | `edudata_limiter_db_fallback_total` | counter | `limiter` | Pogingen die een limiet in het geheugen van de pod telde omdat de database niet bereikbaar was (fail-open, `core/rate_limit.py`) |
