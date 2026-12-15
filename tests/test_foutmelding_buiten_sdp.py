@@ -86,8 +86,7 @@ def _vang(functie) -> Exception:
 def _fout_met_alles() -> None:
     """Een fout waarvan de tekst en de lokale variabelen alle kanaries dragen."""
     vraag, sql, rij = KANARIE_VRAAG, KANARIE_SQL, {"naam": KANARIE_CEL, "email": KANARIE_EMAIL}
-    assert vraag and sql and rij
-    raise ValueError(f"{KANARIE_VRAAG} {KANARIE_SQL} {KANARIE_CEL} {KANARIE_EMAIL} {KANARIE_IP} {KANARIE_PAD}")
+    raise ValueError(f"{vraag} {sql} {rij['naam']} {rij['email']} {KANARIE_IP} {KANARIE_PAD}")
 
 
 def _fout_uit_een_thuismap() -> Exception:
