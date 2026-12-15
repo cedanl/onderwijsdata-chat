@@ -17,7 +17,14 @@
   de AST-controle privé-attributen (`_naam`), functies die een module laden en teksten die een module buiten de lijst
   noemen; het kindproces laadt C-code alleen uit het eigen bestand van de module, toetst de tekens die echt geopend
   worden, en kent `type` niet meer. Een script dat `df._append` of `type(x)` gebruikt, krijgt nu een weigering of een
-  `NameError`. De afscherming blijft geen grens: een script dat de eerste controle omzeilt, kan de tweede uitzetten,
-  en numpy geeft zo'n script toegang tot het eigen geheugen; een aparte runner is de oplossing.
+  `NameError`.
+- Daarna kwamen er nog twee wegen door de hele tool: `pd.read_pickle` gaf via een pickle de functies om de regels van
+  de controle in het kindproces te vervangen, en `operator.attrgetter` haalde interne delen op met een tekst, waarmee
+  Tcl uit de stdlib laadde onder de naam van een module zonder submodules. Nu leest de controle in het kindproces geen
+  naam meer die een script kan vervangen (alles ligt vast bij de start), weigert ze ontpickelen, tracers en het
+  vervangen van de code van een functie, gaat geen pad door `/proc`, en laadt C-code alleen uit het bestand op de plek
+  van de modulenaam in pandas of numpy. De AST-controle weigert ook `read_pickle`, `np.load`, `attrgetter`,
+  `methodcaller` en `as_strided`. De afscherming blijft geen grens: numpy geeft een script dat de eerste controle
+  omzeilt toegang tot het eigen geheugen, en de eerste controle is een patroonwacht; een aparte runner is de oplossing.
 - Nieuw ontwerpdocument "Isolatie van run_analysis": bedreigingsmodel, de uitkomst van de tests, een aparte
   runner-container (schets in `docs/schetsen/runner/`, niet in gebruik) en een beoordeling van gVisor.

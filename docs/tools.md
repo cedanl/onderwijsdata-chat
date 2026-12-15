@@ -1532,10 +1532,11 @@ Een eigen figuur weet niet per punt welke waarde een onderdrukte cel bevat: rust
 zegt de noot "ondergrens niet per punt bekend".
 
 Een AST-controle weigert vooraf onder meer imports, namen met `__`, privé-attributen (`_naam`), functies die een
-module laden (`import_optional_dependency`), `exec`, `eval` en `open`, en een `merge`, `join`
+module laden (`import_optional_dependency`), functies die een attribuut op naam ophalen (`attrgetter`), objecten uit
+bytes (`pd.read_pickle`, `np.load`), `as_strided`, `exec`, `eval` en `open`, en een `merge`, `join`
 of `concat` die tabellen van twee of meer keys samenvoegt (`df` plus `store_get`, of twee keer `store_get`, ook via
 tussenliggende namen). Die melding noemt de keys, `relatie` en `koppel_data`. Het is een patroonwacht: `map`,
-`isin` of een opzoeking in een dict over twee keys ziet ze niet. Het script draait daarna in een eigen proces zonder geheimen, netwerk of schrijfrechten, met limieten op CPU-tijd en geheugen en een time-out van 10 seconden; daar is alleen een vaste lijst te importeren (pandas, numpy, plotly, hun afhankelijkheden en een paar rekenmodules uit de stdlib); andere bibliotheken, ook uit de stdlib (zoals lxml, cffi en Tcl via `tkinter`), C-code uit een ander bestand dan dat van de module zelf, subinterpreters en functies die een ander proces aanwijzen zijn er niet te gebruiken. Beschikbare namen: `pd`, `np`, `math`, `px`, `go`, `df` en `store_get`, en een handvol builtins (zonder `type`). De afscherming is geen beveiligingsgrens: het model kan willekeurige Python laten uitvoeren binnen de sandbox.
+`isin` of een opzoeking in een dict over twee keys ziet ze niet. Het script draait daarna in een eigen proces zonder geheimen, netwerk of schrijfrechten, met limieten op CPU-tijd en geheugen en een time-out van 10 seconden; daar is alleen een vaste lijst te importeren (pandas, numpy, plotly, hun afhankelijkheden en een paar rekenmodules uit de stdlib); andere bibliotheken, ook uit de stdlib (zoals lxml, cffi en Tcl via `tkinter`), C-code uit een ander bestand dan dat op de plek van de modulenaam in pandas of numpy, subinterpreters, functies die een ander proces aanwijzen, ontpickelen en tracers zijn er niet te gebruiken. Beschikbare namen: `pd`, `np`, `math`, `px`, `go`, `df` en `store_get`, en een handvol builtins (zonder `type`). De afscherming is geen beveiligingsgrens: het model kan willekeurige Python laten uitvoeren binnen de sandbox.
 
 Leest het script een tabel van de Studiekeuzedatabase (een `skdb:`-key of een selectie daarop) en maakt het een
 rangorde, top-lijst of gemiddelde (`rank`, `mean`, `median`, `np.average`, `describe`, `nlargest`, `nsmallest`,
