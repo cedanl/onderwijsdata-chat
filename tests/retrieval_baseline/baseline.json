@@ -1,5 +1,5 @@
 {
-  "catalogus_digest": "f68d970792dd",
+  "catalogus_digest": "89a563237454",
   "catalogusversie": [
     {
       "pakket": "onderwijsbronnen",
@@ -23,7 +23,7 @@
   ],
   "dataset_counts": {
     "CBS": 171,
-    "DUO": 15,
+    "DUO": 16,
     "RIO": 8
   },
   "doorzoekbaar": [
@@ -226,6 +226,7 @@
     "p02ho1ejrs",
     "p03hoinschr",
     "p04hogdipl",
+    "studentenprognoses-ho",
     "studentprognoses-mbo-per-instelling",
     "uwv-open-match-data",
     "voprognoses"
@@ -366,7 +367,7 @@
         1.0
       ],
       "recall_at_5_vraag": 0.6667,
-      "mrr_vraag": 0.6185,
+      "mrr_vraag": 0.6111,
       "onbeantwoordbaar_geslaagd": [
         1,
         1
@@ -414,7 +415,7 @@
         0.8822
       ],
       "recall_at_5_vraag": 0.6786,
-      "mrr_vraag": 0.5391,
+      "mrr_vraag": 0.5367,
       "onbeantwoordbaar_geslaagd": [
         1,
         3

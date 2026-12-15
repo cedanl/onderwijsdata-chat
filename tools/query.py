@@ -593,8 +593,7 @@ def _bewaar(data_key: str, sel: _Selectie, filters, columns, group_by, aggregate
 def _rijen(sel: _Selectie, known, maximum: int, gegroepeerd: bool, bron: str) -> list[dict]:
     """De rijen voor het model, met de grenzen per groep ernaast; de noten erbij in `sel`."""
     afronden = duo.is_prognose(known)
-    if afronden:
-        sel.notes.append(duo.PROGNOSE_NOOT)
+    sel.notes += duo.prognose_noten(known)
     getoond = sel.df.head(maximum)
     rows = [{k: duo.json_waarde(v, afronden) for k, v in row.items()} for row in getoond.to_dict(orient="records")]
     if sel.vier is not None and sel.vier_totaal and gegroepeerd:

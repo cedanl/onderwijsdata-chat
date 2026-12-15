@@ -34,6 +34,10 @@ Gebruik:
     # Herkomst van de eerstejaars mbo en ho (stromen; één CSV per jaar en bestemming, geen CKAN; vo-scholen niet bij naam)
     from onderwijsbronnen.duo import herkomst
     herkomst.laad(herkomst.HO).rijen_van(instellingscodes=["01VU"], opleidingscodes=["34560"])
+
+    # Studentenprognoses hbo en wo per instelling: tellingen 2018-2025 en prognoses 2026-2039 (één xlsx, geen CKAN)
+    from onderwijsbronnen.duo import studentenprognoses_ho
+    studentenprognoses_ho.laad().dataframe()   # kolom TELLING_OF_PROGNOSE: Telling of Prognose
 """
 from __future__ import annotations
 import hashlib
@@ -44,7 +48,7 @@ from functools import lru_cache
 import httpx
 
 from .._kern import broncontract, sleutels, verrijking
-from . import financien, herkomst, kwaliteitsafspraken, mbo_locaties
+from . import financien, herkomst, kwaliteitsafspraken, mbo_locaties, studentenprognoses_ho
 from .notes import details_from_pkg, zoekkaart_tijd
 
 # Algemene definities: alleen wat in elke dataset met deze kolom klopt. Controle tegen de
@@ -231,8 +235,9 @@ def catalogusrecords(live: bool = False) -> list[dict]:
     """De DUO-datasets als catalogusrecords: de gepinde snapshot met verrijking, of met `live` van CKAN.
 
     Beide met de records van de financiële verantwoording uit XBRL (`financien`, #935), de kwaliteitsafspraken mbo
-    (`kwaliteitsafspraken`), de mbo-studenten per onderwijslocatie (`mbo-studenten-locatie`) en de herkomst van de
-    eerstejaars mbo en ho (`herkomst-studenten`): die staan niet in CKAN.
+    (`kwaliteitsafspraken`), de mbo-studenten per onderwijslocatie (`mbo-studenten-locatie`), de herkomst van de
+    eerstejaars mbo en ho (`herkomst-studenten`) en de studentenprognoses ho (`studentenprognoses-ho`): die staan niet
+    in CKAN.
     """
     if live:
         return [_met_sleutels(r) for r in catalog()] + _buiten_ckan()
@@ -247,20 +252,32 @@ def catalogusrecords(live: bool = False) -> list[dict]:
 # De DUO-bronnen met een eigen lader buiten CKAN, met hun vaste sleutelkolom: `financien` per bestuur (#935, zie
 # financien._SLEUTELKOLOMMEN), `kwaliteitsafspraken` per instelling (de BRIN in de kolom instellingscode),
 # `mbo-studenten-locatie` per instelling en onderwijslocatie (de BRIN in de kolom instellingscode) en
-# `herkomst-studenten` per bestemmingsinstelling (de BRIN in de kolom instellingscode).
+# `herkomst-studenten` per bestemmingsinstelling (de BRIN in de kolom instellingscode) en `studentenprognoses-ho` per
+# instelling en jaar (de BRIN in INSTELLINGSCODE, het jaar van 1 oktober in JAAR).
 _BUITEN_CKAN = (
     ("duo_financien.json", [{"kolom": "Bevoegd Gezag", "sleutel": "bestuur"}]),
     ("duo_kwaliteitsafspraken.json", [{"kolom": "instellingscode", "sleutel": "brin"}]),
     ("duo_mbo_locaties.json", [{"kolom": "instellingscode", "sleutel": "brin"}]),
     ("duo_herkomst.json", [{"kolom": "instellingscode", "sleutel": "brin"}]),
+    ("duo_studentenprognoses_ho.json", [{"kolom": "INSTELLINGSCODE", "sleutel": "brin"},
+                                        {"kolom": "JAAR", "sleutel": "schooljaar"}]),
 )
 
 
 def _buiten_ckan() -> list[dict]:
-    """De DUO-bronnen met een eigen lader buiten CKAN (`_BUITEN_CKAN`), in die volgorde."""
+    """De DUO-bronnen met een eigen lader buiten CKAN (`_BUITEN_CKAN`), in die volgorde; met `_tijd` ook de tijdclaims
+    op de zoekkaart, zoals bij de CKAN-records."""
     return [
-        sleutels.in_record(r, vast, "") for bestand, vast in _BUITEN_CKAN for r in verrijking.lees_json(_DATA, bestand)
+        sleutels.in_record(_met_zoekkaarttijd(r), vast, "")
+        for bestand, vast in _BUITEN_CKAN
+        for r in verrijking.lees_json(_DATA, bestand)
     ]
+
+
+def _met_zoekkaarttijd(record: dict) -> dict:
+    if not record.get("_tijd"):
+        return record
+    return {**record, "_zoekkaart": {**(record.get("_zoekkaart") or {}), "tijd": zoekkaart_tijd(record["_tijd"])}}
 
 
 def _kolomnamen(record: dict) -> list[str]:

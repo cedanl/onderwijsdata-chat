@@ -9,8 +9,9 @@ tests/test_importgrens.py. Dit bestand gaat over RIO en DUO (tot november 2026 h
 2. **DUO Open Data** — 56 datasets via onderwijsdata.duo.nl (CKAN API), plus de financiële verantwoording uit XBRL
    per bestuur (`duo.financien`, geen CKAN; #935), de kwaliteitsafspraken mbo 2024-2027 per instelling
    (`duo.kwaliteitsafspraken`, één xlsx per levering, geen CKAN), de mbo-hoofdinschrijvingen per onderwijslocatie
-   en onderwijsaanbieder (`duo.mbo_locaties`, twee CSV's per jaar, geen CKAN) en de herkomst van eerstejaars mbo en
-   ho (`duo.herkomst`, één CSV per jaar en bestemming, geen CKAN; vo-scholen niet bij naam)
+   en onderwijsaanbieder (`duo.mbo_locaties`, twee CSV's per jaar, geen CKAN), de herkomst van eerstejaars mbo en
+   ho (`duo.herkomst`, één CSV per jaar en bestemming, geen CKAN; vo-scholen niet bij naam) en de studentenprognoses
+   hbo en wo per instelling (`duo.studentenprognoses_ho`, één xlsx per editie, geen CKAN; telling en prognose)
 
 Hieronder staat hoe je als AI-assistent een nieuwe analyse maakt van A tot Z.
 
@@ -49,8 +50,8 @@ import onderwijsbronnen
 # RIO: 14 live API-resources
 rio = onderwijsbronnen.catalog(source="rio")
 
-# DUO: 60 datasets (offline, lokale JSON): 56 uit CKAN, financien (#935), kwaliteitsafspraken, mbo-studenten-locatie
-# en herkomst-studenten
+# DUO: 61 datasets (offline, lokale JSON): 56 uit CKAN, financien (#935), kwaliteitsafspraken, mbo-studenten-locatie,
+# herkomst-studenten en studentenprognoses-ho
 duo = onderwijsbronnen.catalog(source="duo")
 
 # Alles gecombineerd
@@ -97,6 +98,18 @@ duo.resource_schemas("p01hoinges")                                # officiële k
 
 DUO-datasets bestaan uit meerdere CSV-bestanden per dimensie-combinatie
 (bijv. `_instelling`, `_gemeente`, `_sectorkamer`). Bekijk `duo.resources()` eerst.
+
+De studentenprognoses hbo en wo staan niet in CKAN (`duo.load` kent ze niet); ze hebben een eigen lader:
+
+```python
+from onderwijsbronnen.duo import studentenprognoses_ho as sp
+
+df = sp.laad().dataframe()   # per instelling en jaar; TELLING_OF_PROGNOSE: Telling (2018-2025) of Prognose (2026-2039)
+df[df.TELLING_OF_PROGNOSE == sp.TELLING]   # alleen tellingen; tel nooit over telling en prognose samen
+```
+
+Een prognose is een raming op basis van de Referentieramingen van OCW, geen telling (`sp.NOOT`); een telling `<5` is
+-1 in `dataframe()`.
 
 ### Stap 3 — Schrijf het analysescript
 
@@ -277,8 +290,8 @@ contract.catalog_records(sector="mbo"); contract.get_dataset("duo:p01hoinges")
 import onderwijsbronnen
 
 onderwijsbronnen.catalog(source="rio")              # 14 RIO-resources
-onderwijsbronnen.catalog(source="duo")              # 60 DUO-datasets (lokale snapshot, met financien, kwaliteitsafspraken, mbo-studenten-locatie en herkomst-studenten)
-onderwijsbronnen.catalog(source="all")              # 81 gecombineerd
+onderwijsbronnen.catalog(source="duo")              # 61 DUO-datasets (lokale snapshot, met financien, kwaliteitsafspraken, mbo-studenten-locatie, herkomst-studenten en studentenprognoses-ho)
+onderwijsbronnen.catalog(source="all")              # 82 gecombineerd
 onderwijsbronnen.catalog(source="duo", live=True)   # live van CKAN
 onderwijsbronnen.catalog(source="rio", ai=False)    # zonder AI-verrijking
 ```

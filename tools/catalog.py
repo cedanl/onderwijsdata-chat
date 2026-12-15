@@ -22,6 +22,7 @@ from . import (
     beschikbaarheid,
     cbs_meta,
     duo_bestandskeuze,
+    duo_buiten_ckan,
     duo_correcties,
     duo_meta,
     ho_markers,
@@ -862,6 +863,20 @@ def _beperking(entry: dict) -> dict:
     return {"beperking": dataderden.ETIKET} if dataderden.is_dataderden(entry.get("_cbs_id")) else {}
 
 
+def _prognose_reserve(entry: dict, prognosevraag: bool) -> bool:
+    """Een DUO-prognosebestand achter de prognosepoort (de studentenprognoses ho, #1678) is reserve, na het archief,
+    als de vraag niet naar een prognose of verwachting vraagt (`ho_markers.prognosepoort`)."""
+    return not prognosevraag and duo_buiten_ckan.achter_prognosepoort(scopeprofiel.dataset_id(entry))
+
+
+def _duo_beperking(entry: dict) -> dict:
+    """Het etiket van een DUO-bestand buiten CKAN dat get_duo_data laadt, voor een treffer: bij de studentenprognoses
+    ho dat een prognose geen telling is (#1678). Zoals `_context` op de uitvoer."""
+    if entry.get("leverancier") != "DUO" or not (etiket := duo_buiten_ckan.etiket(str(entry.get("_ckan_id") or ""))):
+        return {}
+    return {"beperking": etiket}
+
+
 def _azw_details(entry: dict) -> dict:
     """Voor dataset_details van een AZW-tabel: de beperking voluit, de onderdrukkingsregel en de licentie."""
     if not dataderden.is_dataderden(entry.get("_cbs_id")):
@@ -903,13 +918,16 @@ def _verzamel(
     *,
     vervolgvraag: bool,
     zorgvraag: bool = False,
+    mbovraag: bool = False,
+    prognosevraag: bool = True,
 ) -> tuple[list, list, list]:
     """De scorende treffers uit `source`: actief, archief, en te zwak voor de drempel (#351).
 
     `source` betekent wat de naam zegt (#356): `cbs`, `rio` (alleen leverancier RIO), `duo` (alleen DUO),
     `riodata` (alles uit de riodata-package: RIO, DUO, ROA, UWV) of `both` (alles). Zonder `vervolgvraag`
     blijven de vo-contextrecords weg (#557, #877); zonder `zorgvraag` zijn de AZW-tabellen van CBS DataDerden reserve,
-    na het archief (#1675).
+    na het archief (#1675). Met `mbovraag` (de vraag noemt alleen het mbo) blijft een DUO-bestand weg dat alleen hbo
+    en wo dekt, zoals de studentenprognoses ho; zonder `prognosevraag` is dat bestand reserve, zoals het archief (#1678).
     """
     treffers: list = []
 
@@ -941,8 +959,16 @@ def _verzamel(
                 continue
             if not _zoekbaar(entry, vervolgvraag):
                 continue
+            if mbovraag and duo_buiten_ckan.alleen_ho(scopeprofiel.dataset_id(entry)):
+                continue
             if s := _score(entry, words):
-                hit = {"status": status(entry), **entry, **(_niet_opvraagbaar(entry) or {}), **_context(entry)}
+                hit = {
+                    "status": status(entry),
+                    **entry,
+                    **(_niet_opvraagbaar(entry) or {}),
+                    **_context(entry),
+                    **_duo_beperking(entry),
+                }
                 treffers.append((s, entry, hit))
 
     active: list = []
@@ -950,7 +976,7 @@ def _verzamel(
     zwak: list = []
     for s, entry, hit in treffers:
         te_zwak = len(_geraakte_termen(entry, termen)) < nodig
-        reserve = entry.get("_archief") or _azw_reserve(entry, zorgvraag)
+        reserve = entry.get("_archief") or _azw_reserve(entry, zorgvraag) or _prognose_reserve(entry, prognosevraag)
         (zwak if te_zwak else archive if reserve else active).append((s, hit))
     return active, archive, zwak
 
@@ -1110,6 +1136,8 @@ def kandidaten(query: str, n: int = _MAX_SUGGESTIES) -> list[dict]:
         len(termen),
         vervolgvraag=ho_markers.opent_vo_context(query),
         zorgvraag=ho_markers.noemt_zorg(query),
+        mbovraag=ho_markers.noemt_alleen_mbo(query),
+        prognosevraag=ho_markers.noemt_prognose(query),
     )
     hits, _onbekend = _gerangschikt(active or archive, None)
     return [
@@ -1192,6 +1220,10 @@ def _zoek(query: str, source: str, top_n: int, geo_niveau: str | None) -> str:
     vervolgvraag = ho_markers.vo_context_poort(query)
     # De zoekpoort voor de AZW-tabellen van CBS DataDerden: alleen bij een vraag over zorg en welzijn (#1675).
     zorgvraag = ho_markers.azw_poort(query)
+    # Een vraag die alleen het mbo noemt, krijgt geen DUO-bestand dat alleen hbo en wo dekt (#1678).
+    mbovraag = ho_markers.mbo_poort(query)
+    # De zoekpoort voor de studentenprognoses ho: alleen bij een vraag naar een prognose of verwachting (#1678).
+    prognosevraag = ho_markers.prognosepoort(query)
 
     # De bron kiest de code, niet het model (#334): een instellingsvraag zoekt eerst in DUO en RIO,
     # waar instellingsdata staat, en valt pas daarna terug op CBS-benchmarkdata.
@@ -1203,9 +1235,20 @@ def _zoek(query: str, source: str, top_n: int, geo_niveau: str | None) -> str:
         nodig,
         vervolgvraag=vervolgvraag,
         zorgvraag=zorgvraag,
+        mbovraag=mbovraag,
+        prognosevraag=prognosevraag,
     )
     if instellingsvraag and not (active or archive):
-        active, archive, zwak = _verzamel(words, source, termen, nodig, vervolgvraag=vervolgvraag, zorgvraag=zorgvraag)
+        active, archive, zwak = _verzamel(
+            words,
+            source,
+            termen,
+            nodig,
+            vervolgvraag=vervolgvraag,
+            zorgvraag=zorgvraag,
+            mbovraag=mbovraag,
+            prognosevraag=prognosevraag,
+        )
     historisch = bool(_HISTORISCH & set(query_words))
 
     elapsed_ms = int((time.perf_counter() - t0) * 1000)
@@ -1554,7 +1597,7 @@ def bronetiketten(dataset_id: str, *, vo_context: bool = False) -> str | None:
     """Wat een bronregel achter de titel zet: het geladen deel of 'vo-context voor vervolgonderwijs'
     (scopeprofiel.bronetiket), bij een gearchiveerde CBS-tabel het archief met de laatste periode (#865) en bij een
     AZW-tabel van CBS DataDerden dat de cijfers alleen zorg en welzijn dekken en AZW-regio's geen arbeidsmarktregio's
-    zijn; None als er niets bij hoort.
+    zijn, en bij de studentenprognoses ho dat een prognose geen telling is (#1678); None als er niets bij hoort.
     `vo_context` is die van de lading (`KeyMeta.vo_context`, #879, #880)."""
     kaal = bron_id(dataset_id)
     entry = _cbs_record(kaal)
@@ -1564,6 +1607,7 @@ def bronetiketten(dataset_id: str, *, vo_context: bool = False) -> str | None:
             scopeprofiel.bronetiket(kaal, vo_context),
             _archiefetiket(entry) if entry else None,
             dataderden.ETIKET if entry and dataderden.is_dataderden(kaal) else None,
+            duo_buiten_ckan.etiket(kaal),
         )
         if e
     ]
@@ -1827,6 +1871,8 @@ def dataset_details(dataset_id: str) -> str:
                     **duo_meta.metadata(entry, dataset_id=dataset_id),
                     **duo_meta.kolomdekking(entry),
                     "kolomprofiel": duo.geladen_profielen(dataset_id),
+                    # Een DUO-bestand buiten CKAN (de studentenprognoses ho, #1678): beperking, onderdrukking, licentie.
+                    **duo_buiten_ckan.details(dataset_id),
                 }
                 return _duo_details(entry, dataset_id)
             return _build_details(entry, dataset_id)

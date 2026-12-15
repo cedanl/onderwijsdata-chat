@@ -221,3 +221,34 @@ def azw_poort(zoekterm: str) -> bool:
     over zorg en welzijn gaat. Een direct dataset-ID laadt zonder poort."""
     vraag = _beurtvraag.get()
     return noemt_zorg(zoekterm) or (vraag is not None and noemt_zorg(vraag))
+
+
+# Woorden waarmee een vraag naar een verwachting vraagt (#1678): de zoekpoort van de studentenprognoses ho. Zonder zo'n
+# woord stond dat bestand boven de tellingen bij "studenten hoger onderwijs per woongemeente" of "inschrijvingen in het
+# hbo": het noemt studenten, hoger onderwijs, hbo en wo net zo vaak.
+_PROGNOSE = re.compile(r"\b(?:\w*prognos\w*|verwacht\w*|\w*raming\w*|toekomst\w*|voorspel\w*)", re.IGNORECASE)
+
+
+def noemt_prognose(tekst: str) -> bool:
+    """Vraagt de tekst naar een prognose, verwachting, raming of de toekomst?"""
+    return bool(_PROGNOSE.search(tekst or ""))
+
+
+def prognosepoort(zoekterm: str) -> bool:
+    """Gaat de zoekpoort voor de studentenprognoses ho open (#1678)? Als de zoekterm of, in een beurt, de vraag van de
+    gebruiker naar een prognose of verwachting vraagt. Een direct dataset-ID laadt zonder poort."""
+    vraag = _beurtvraag.get()
+    return noemt_prognose(zoekterm) or (vraag is not None and noemt_prognose(vraag))
+
+
+def noemt_alleen_mbo(tekst: str) -> bool:
+    """Noemt de tekst het mbo of een roc, en het hoger onderwijs niet (#1678)?"""
+    return bool(_MBO.search(tekst or "")) and not noemt_ho(tekst or "")
+
+
+def mbo_poort(zoekterm: str) -> bool:
+    """Gaat de zoekvraag alleen over het mbo (#1678)? Dan blijft een bestand dat alleen hbo en wo dekt (de
+    studentenprognoses ho) uit de treffers: "prognose mbo" kreeg het anders als tweede, na de mbo-prognoses. Op de
+    zoekterm, en in een beurt ook op de vraag van de gebruiker."""
+    vraag = _beurtvraag.get()
+    return noemt_alleen_mbo(zoekterm) or (vraag is not None and noemt_alleen_mbo(vraag))
