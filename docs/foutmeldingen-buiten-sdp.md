@@ -99,7 +99,7 @@ installatie buiten SDP krijgt dus geen andere instelling.
 
 | Veld | Waarde | Waar het vandaan komt |
 | --- | --- | --- |
-| `release` | `app_versie(APP_VERSION)`, gelijk aan `/version` | `APP_VERSION` als die gezet is; anders `<versie uit pyproject.toml>+dev.<korte commit>`, of `+dev` zonder git |
+| `release` | `onderwijsdata-chat@` plus `app_versie(APP_VERSION)`; de versie na de `@` is gelijk aan `/version` | `APP_VERSION` als die gezet is; anders `<versie uit pyproject.toml>+dev.<korte commit>`, of `+dev` zonder git |
 | `environment` | `APP_ENV` | een van `Config.OMGEVINGEN`: `development`, `test`, `playground`, `production`, `staging-otc`, `production-otc` (`local` meldt niet) |
 | tag `installatie` | `kubernetes`, `docker`, `podman` of `geen-container` | bepaald uit de omgeving (`KUBERNETES_SERVICE_HOST`, `/.dockerenv`, `/run/.containerenv`); alleen of ze bestaan, nooit hun waarde |
 | tag `commit` | de volledige commit | `GIT_COMMIT` uit de image-build, alleen als het een commit-hash is |
@@ -107,8 +107,13 @@ installatie buiten SDP krijgt dus geen andere instelling.
 **Een installatie buiten SDP zet:** `APP_VERSION` op de versie die ze draait (de tag van de release, zoals het
 Helm-chart doet), `APP_ENV` op een waarde uit de lijst die haar soort aangeeft (de OTC-omgevingen gebruiken
 `staging-otc` en `production-otc`), en `GIT_COMMIT` als het image die meegeeft. Ontbreekt `APP_VERSION`, dan meldt ze
-het ontwikkellabel (`2.8.0+dev.5e29298b`): dat is nooit gelijk aan een release, dus zo'n melding valt in GlitchTip
-direct op als "geen release".
+het ontwikkellabel (`onderwijsdata-chat@2.8.0+dev.5e29298b`): dat is nooit gelijk aan een release, dus zo'n melding
+valt in GlitchTip direct op als "geen release".
+
+**Naamgeving van releases: `<product>@<versie>`.** GlitchTip toont op de pagina Releases alleen de tekst van de
+release. Daarom begint die met de naam van het product (`onderwijsdata-chat@3.1.0`), zodat versies van verschillende
+producten in dezelfde GlitchTip niet door elkaar lopen. Andere producten van CEDA die aan GlitchTip melden volgen
+dezelfde vorm. Oudere meldingen zonder productnaam (`3.0.0+dev.a35dd86f`) blijven als losse releases staan.
 
 **Een installatie-naam.** Met één project per installatie is er geen naam nodig: het project is de installatie. Bij
 een gedeeld project houden `environment` en `release` twee installaties met dezelfde omgeving en versie niet uit

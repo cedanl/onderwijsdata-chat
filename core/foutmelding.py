@@ -5,9 +5,9 @@ Standaard staat het uit: zonder `GLITCHTIP_DSN`, of met `APP_ENV=local`, start e
 
 Wat wel weggaat, bepaalt een allowlist (`_alleen_toegestaan`, de `before_send` van de SDK): elke melding wordt
 opnieuw opgebouwd uit vaste velden. Uit de melding zelf: het type van de uitzondering, de plaatsen in de code (module,
-functie, regel, een pad vanaf de map van de app of het pakket), het niveau, de versie (`app_versie`, zoals `/version`)
-en de omgeving. Daarbij tags en contexts die de app zelf maakt (#1701), alleen met de sleutels van `_TAGS` en
-`_CONTEXTS` en met waarden van een vaste vorm (`_VORM`, of een vaste lijst):
+functie, regel, een pad vanaf de map van de app of het pakket), het niveau, de release (`onderwijsdata-chat@` plus
+`app_versie`, de versie zoals `/version`) en de omgeving. Daarbij tags en contexts die de app zelf maakt (#1701), alleen
+met de sleutels van `_TAGS` en `_CONTEXTS` en met waarden van een vaste vorm (`_VORM`, of een vaste lijst):
 
 - waar: het route-sjabloon (`/api/conversations/{conversation_id}`, nooit het pad met waarden), de HTTP-methode en
   -status, de naam van de data-tool, het `waar`-label van `log_interne_fout` (alleen uit `_WAAR`), de keten van
@@ -62,6 +62,8 @@ logger = logging.getLogger(__name__)
 
 _APP_MAP = Path(__file__).resolve().parent.parent
 _STOPTIJD = 1.0
+# GlitchTip toont op de pagina Releases alleen de tekst: `<product>@<versie>` houdt de producten uit elkaar.
+_PRODUCT = "onderwijsdata-chat"
 
 # Velden van de melding die als ze zijn meegaan: vaste waarden of waarden die de app zelf zet.
 _TOPVELDEN = ("event_id", "timestamp", "level", "platform", "release", "environment", "logger")
@@ -222,7 +224,7 @@ def start_foutmelding(
 
         from core.appversie import app_versie
 
-        release = app_versie(Config.APP_VERSION)
+        release = f"{_PRODUCT}@{app_versie(Config.APP_VERSION)}"
         sentry_sdk.init(
             dsn=dsn.strip(),
             release=release,
