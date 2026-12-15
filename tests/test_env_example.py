@@ -134,10 +134,11 @@ def _env_variabelen() -> dict[str, set[str | None]]:
                 continue
             paren = _via_hulpfunctie(boom, functie, naam_expr, default_expr)
             if paren is None or any(naam is None for naam, _ in paren):
-                onbekend.append(f"{rel}:{knoop.lineno}")
+                onbekend.append(f"{rel}:{getattr(knoop, 'lineno', '?')}")
                 continue
             for naam, standaard in paren:
-                gevonden.setdefault(naam, set()).add(standaard)
+                if naam is not None:
+                    gevonden.setdefault(naam, set()).add(standaard)
     assert not onbekend, f"getenv met een naam die deze test niet kan bepalen; zet hem in DYNAMISCH: {onbekend}"
     return gevonden
 
