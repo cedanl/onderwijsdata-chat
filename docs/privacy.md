@@ -138,7 +138,7 @@ uit een vaste lijst van toegestane velden (allowlist), met waarden van een vaste
 | --- | --- |
 | De fout | het type van de uitzondering en de keten van typen (gevolg en oorzaak), de plaatsen in de code (module, functie, regelnummer, een pad vanaf de map van de app), het niveau, een korte foutcode en een `fingerprint` op type plus codeplaats (module, functie), en van een logregel het vaste sjabloon zonder ingevulde waarden |
 | Waar | het route-sjabloon (`/api/conversations/{conversation_id}`, nooit het pad met de waarden), de HTTP-methode (een vaste lijst, anders `overig`) en -status, de naam van de data-tool, en het label van de plek in de app uit een vaste lijst (`citaties`, `verwerking`, `route`, anders `overig`) |
-| Omgeving | Python- en OS-versie, architectuur, de versies van een vaste lijst bibliotheken, de installatiewijze (Kubernetes, Docker of geen container), het aantal CPU's en het geheugen in klassen (`2-4`, `8-16` GiB), de versie (`release`), de commit (`GIT_COMMIT`) en de omgeving (`test`) |
+| Omgeving | Python- en OS-versie, architectuur, de versies van een vaste lijst bibliotheken, de installatiewijze (Kubernetes, Docker, Podman of geen container), het aantal CPU's en het geheugen in klassen (`2-4`, `8-16` GiB), de versie (`release`), de commit (`GIT_COMMIT`) en de omgeving (`test`) |
 | Verloop | het model (uit de configuratie), en in klassen van een macht van tien (`10^3-10^4`): de duur van de beurt of de tool, de latentie en het aantal tokens van de laatste modelaanroep |
 | Run | een toevallig run-id per proces, niet afgeleid van een sessie, account of IP-adres |
 
