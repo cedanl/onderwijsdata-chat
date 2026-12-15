@@ -82,12 +82,15 @@ def _functie_van(knoop: ast.AST, ouders: dict) -> ast.FunctionDef | ast.AsyncFun
 def _via_hulpfunctie(boom: ast.Module, functie, naam_expr, default_expr) -> list[tuple[str | None, str | None]] | None:
     """Een hulpfunctie met de naam als parameter (`_uren_uit_env(naam, standaard)`): de namen staan bij de aanroepen in
     hetzelfde bestand. Een lijst (naam, default), met naam None voor een aanroep zonder letterlijke naam; None als de
-    knoop zo niet te volgen is."""
+    knoop zo niet te volgen is. Leest de hulpfunctie met een lege default (`getenv(naam, "")`) en heeft ze één
+    parameter naast de naam, dan is dat argument de default (`_uren_uit_env("SESSION_TTL_HOURS", 8)` → 8)."""
     params = [a.arg for a in functie.args.args] if functie else []
     if not (isinstance(naam_expr, ast.Name) and naam_expr.id in params):
         return None
     i = params.index(naam_expr.id)
     j = params.index(default_expr.id) if isinstance(default_expr, ast.Name) and default_expr.id in params else None
+    if j is None and not _als_tekst(default_expr) and len(params) == 2:
+        j = 1 - i
     aanroepen = [
         c
         for c in ast.walk(boom)
@@ -168,6 +171,8 @@ def test_de_extractie_vindt_bekende_variabelen():
     assert "ANTHROPIC_API_KEY" in namen and "WILLMA_API_KEY" in namen
     assert "ONDERWIJSBRONNEN_CACHE" in namen
     assert namen["CBS_ROW_LIMIT"] == {"5000"}
+    # De default van een hulpfunctie staat bij de aanroep, niet bij getenv: `_uren_uit_env("SESSION_TTL_HOURS", 8)`.
+    assert namen["SESSION_TTL_HOURS"] == {"8"} and namen["SESSION_MAX_HOURS"] == {"24"}
 
 
 def test_env_example_noemt_elke_variabele_met_uitleg():
