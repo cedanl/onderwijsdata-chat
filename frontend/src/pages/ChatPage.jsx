@@ -3,7 +3,7 @@ import { useChat } from '../hooks/useChat'
 import { useEscape } from '../hooks/useEscape'
 import { useDocumentTitle, pageTitle } from '../hooks/useDocumentTitle'
 import { useMediaQuery, NARROW_SCREEN, STARTKAARTEN } from '../hooks/useMediaQuery'
-import { MAX_CHAT_TURNS, MAX_HISTORY, MAX_MESSAGE_CHARS } from '../constants'
+import { AI_MELDING, MAX_CHAT_TURNS, MAX_HISTORY, MAX_MESSAGE_CHARS } from '../constants'
 import { warnChatTurns } from '../contextLimits'
 import { saveWorkbookWithSync, syncWorkbook } from '../workbooks'
 import { pickModel, loadModelChoice, saveModelChoice, conversationModel } from '../modelChoice'
@@ -1177,6 +1177,8 @@ function WelcomeScreen({ instelling, functie, children }) {
       </div>
       <h2>{greeting}</h2>
       <p>{welkomstSub(functie, bronnenLijst)}</p>
+      {/* AI Act art. 50 lid 1: vóór de eerste vraag, ook op een telefoon (daar staat .chat-disclaimer niet). */}
+      <p className="ai-melding" role="note"><span className="ai-melding-teken" aria-hidden="true">AI</span>{AI_MELDING}</p>
       {children}
     </div>
   )

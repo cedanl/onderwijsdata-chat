@@ -363,6 +363,11 @@ function afwijkingHtml(afwijkingen) {
   return `<div class="afwijking" role="note"><h2 class="section-label">Afwijking van je vraag</h2><ul>${bullets(regels)}</ul></div>`
 }
 
+// AI Act art. 50 (docs/compliance/ai-act-art-50.md): de tekst van het rapport schrijft een AI-model. Machine-leesbaar
+// in de kop van het document (`ai-generated`: de schrijfwijze van een meta-naam; de chat-API heet het `ai_generated`);
+// zichtbaar in de auteursregel hieronder.
+export const AI_META = `<meta name="generator" content="${PRODUCTNAAM} (AI-assistent)"><meta name="ai-generated" content="true">`
+
 // Wie het rapport opstelde, en waarmee (#748): de gebruiker blijft eigenaar, het gebruik van de tool staat erbij. De
 // naam is PRODUCTNAAM (#1122), dezelfde als in de kop en de voet; de Word- en Markdown-export lezen deze regel uit het
 // rapport, dus ook daar.
@@ -478,6 +483,7 @@ export function buildReportHtml(spec, { instelling = '' } = {}) {
 
   return `<!DOCTYPE html><html lang="nl"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+${AI_META}
 <title>${escapeHtml(s.title || 'Rapport')}</title>
 ${(s.visualisaties || []).length ? plotlyScript() : ''}
 <style>

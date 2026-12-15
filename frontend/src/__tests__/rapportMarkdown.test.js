@@ -5,7 +5,7 @@
 import { describe, it, expect } from 'vitest'
 import { buildReportHtml } from '../reportHtml'
 import { kanMarkdown, rapportUitHtml } from '../rapportUitHtml'
-import { rapportMarkdown, GRAFIEK_REGEL } from '../rapportMarkdown'
+import { rapportMarkdown, AI_COMMENTAAR, GRAFIEK_REGEL } from '../rapportMarkdown'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -88,7 +88,13 @@ describe('een rapport als Markdown', () => {
 
   it('laat lege secties weg', () => {
     const kaal = markdownVan({ title: 'Kort', datum: '30 oktober 2026', onderzoeksvraag: 'Hoe?', conclusie: 'Zo.' })
-    expect(kaal).toBe('# Kort\n\nGegenereerd op 30 oktober 2026 · Opgesteld met openEDUdata+ (AI-assistent)\n\n## Onderzoeksvraag\n\nHoe?\n\n## Conclusie\n\nZo.\n')
+    expect(kaal).toBe(`${AI_COMMENTAAR}\n\n# Kort\n\nGegenereerd op 30 oktober 2026 · Opgesteld met openEDUdata+ (AI-assistent)\n\n## Onderzoeksvraag\n\nHoe?\n\n## Conclusie\n\nZo.\n`)
+  })
+
+  // AI Act art. 50 (docs/compliance/ai-act-art-50.md): machine-leesbaar op de eerste regel, zichtbaar in de auteursregel.
+  it('markeert de tekst op de eerste regel als door AI geschreven', () => {
+    expect(md.split('\n')[0]).toBe('<!-- ai_generated: true; generator: openEDUdata+ (AI-assistent) -->')
+    expect(md).toContain('Opgesteld door jansen met openEDUdata+ (AI-assistent)')
   })
 
   it('is deterministisch', () => {

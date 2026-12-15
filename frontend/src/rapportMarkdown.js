@@ -1,3 +1,4 @@
+import { AI_VELD, PRODUCTNAAM } from './constants'
 import { VOLGORDE, vormVan } from './rapportvorm'
 
 // Het rapport als Markdown (#746): de tekst om in een eigen document aan te vullen, naast "Download als HTML" en
@@ -39,6 +40,11 @@ function chattabelMarkdown(t, i) {
   return [`### ${t.titel || `Tabel ${i + 1}`}`, tabel, t.bron, t.toelichting].filter(Boolean).join('\n\n')
 }
 
+// AI Act art. 50 (docs/compliance/ai-act-art-50.md): de eerste regel markeert de tekst machine-leesbaar als door AI
+// geschreven, net als `<meta name="ai-generated">` in de HTML. Een commentaar: een Markdown-lezer toont het niet, de
+// auteursregel onder de titel zegt het zichtbaar.
+export const AI_COMMENTAAR = `<!-- ${AI_VELD}: true; generator: ${PRODUCTNAAM} (AI-assistent) -->`
+
 export function rapportMarkdown(rapport) {
   const r = rapport
   const secties = {
@@ -50,6 +56,7 @@ export function rapportMarkdown(rapport) {
     bronnen: () => sectie('Bronnen', r.bronnen.map((b, i) => `${i + 1}. ${b}`).join('\n')),
   }
   const blokken = [
+    AI_COMMENTAAR,
     `# ${r.title || 'Rapport'}`,
     [...r.meta, r.instelling && `Instelling: ${r.instelling}`].filter(Boolean).join(' · '),
     ...sectie('Afwijking van je vraag', opsomming(r.afwijkingen)),
