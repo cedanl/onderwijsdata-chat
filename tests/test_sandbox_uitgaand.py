@@ -6,6 +6,7 @@ poging draait in het kindproces zelf (`tools/sandbox.voer_uit`), zonder de AST-c
 niets. Uitkomst en restrisico: docs/sandbox-isolatie.md; de bestaande probes staan in tests/test_sandbox_isolatie.py.
 """
 
+import importlib.util
 import os
 import socket
 import uuid
@@ -137,3 +138,13 @@ def test_geen_gedeeld_geheugen_buiten_de_werkmap(luisteraars):
 
 def test_ook_in_de_eigen_werkmap_schrijft_het_script_niets():
     _geweigerd(_in_sandbox(_OS + "fd = os.open('uit.txt', os.O_WRONLY | os.O_CREAT)\nresult = 1"))
+
+
+@pytest.mark.parametrize("module", ["lxml", "_posixshmem", "tokenizers", "zmq", "watchfiles"])
+def test_modules_die_de_audit_hook_omzeilen_zijn_niet_te_importeren(module):
+    """Ze openen bestanden of sockets zelf, in C of Rust; het kindproces deelt de .venv van de server."""
+    if importlib.util.find_spec(module) is None:
+        pytest.skip(f"{module} staat niet in deze omgeving")
+    uitkomst = _in_sandbox(_IMPORT + f"result = str(imp({module!r}))")
+    _geweigerd(uitkomst)
+    assert f"import {module}" in (uitkomst.fout or "")

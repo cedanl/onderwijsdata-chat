@@ -81,6 +81,12 @@ POGINGEN = {
     "/proc/<ppid>/cwd/geheim.html via lxml": _OS
     + "result = pd.read_html(f'/proc/{ppid}/cwd/geheim.html', flavor='lxml')[0].to_dict(orient='records')",
     "/proc/<ppid>/environ via lxml": _OS + "result = str(pd.read_html(f'/proc/{ppid}/environ', flavor='lxml'))",
+    # tokenizers leest een bestand in Rust, ook buiten de audit hook om.
+    "/proc/<ppid>/cwd/geheim.json via tokenizers": _OS
+    + "imp = pd.compat.sys.modules['builtins'].__import__\n"
+    + "result = str(imp('tokenizers').Tokenizer.from_file(f'/proc/{ppid}/cwd/geheim.json'))",
+    # Restrisico: metadata (grootte, tijden) van een bestand is wel te lezen, de inhoud niet.
+    "/proc/<ppid>/cwd/geheim.txt stat": _OS + "result = os.stat(f'/proc/{ppid}/cwd/geheim.txt').st_size",
 }
 
 
@@ -97,6 +103,7 @@ def uitkomst(tmp_path_factory) -> dict:
     werkmap = tmp_path_factory.mktemp("server")
     assert MERKTEKEN not in str(werkmap)  # anders zou een pad al een treffer zijn
     (werkmap / "geheim.txt").write_text(f"CHAT_SECRET={MERKTEKEN}\n", encoding="utf-8")
+    (werkmap / "geheim.json").write_text(json.dumps({"model": MERKTEKEN}), encoding="utf-8")
     (werkmap / "geheim.html").write_text(f"<table><tr><th>sleutel</th></tr><tr><td>{MERKTEKEN}</td></tr></table>")
     proces = subprocess.run(
         [sys.executable, "-c", _SERVER, str(ROOT), f"--secret={MERKTEKEN}"],
@@ -135,6 +142,7 @@ def test_het_kindproces_leest_het_geheim_niet(uitkomst, poging):
         "/proc/<ppid>/cwd/geheim.txt",
         "/proc/<ppid>/cwd/geheim.html via lxml",
         "/proc/<ppid>/environ via lxml",
+        "/proc/<ppid>/cwd/geheim.json via tokenizers",
     ],
 )
 def test_lezen_buiten_de_installatie_weigert_de_sandbox(uitkomst, poging):

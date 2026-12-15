@@ -75,11 +75,14 @@ _VERBODEN_EVENTS = (
     "mmap.",
     "sqlite3.",
 )
-# Modules die de audit hook omzeilen (#1704, tests/test_sandbox_geheimen.py en test_sandbox_uitgaand.py): lxml opent
-# een bestand zelf, in C (pd.read_html las zo een tabel buiten de installatie), en _posixshmem maakt een bestand in
-# /dev/shm zonder event. Geen van beide is nodig voor pandas, numpy of plotly. Hun import geeft een audit event zolang
-# ze nog niet geladen zijn; dit proces laadt ze niet vóór de afsluiting.
-_VERBODEN_MODULES = ("lxml", "_posixshmem")
+# Modules die de audit hook omzeilen (#1704, tests/test_sandbox_geheimen.py en test_sandbox_uitgaand.py). Het
+# kindproces deelt de .venv van de server, dus elke bibliotheek daarin is te importeren. Deze openen bestanden of
+# sockets zelf, in C of Rust, zonder audit event: lxml (pd.read_html las zo een tabel buiten de installatie),
+# tokenizers (Tokenizer.from_file), zmq (libzmq) en watchfiles (inotify). _posixshmem maakt een bestand in /dev/shm.
+# Geen ervan is nodig voor pandas, numpy of plotly. Hun import geeft een audit event zolang ze nog niet geladen zijn;
+# dit proces laadt ze niet vóór de afsluiting. Een nieuwe afhankelijkheid met eigen bestands- of netwerktoegang hoort
+# hier ook.
+_VERBODEN_MODULES = ("lxml", "_posixshmem", "tokenizers", "zmq", "watchfiles")
 # Events met een pad: alleen lezen, en alleen binnen de Python-installatie (lazy imports).
 _PAD_EVENTS = ("open", "os.listdir", "os.scandir", "glob.glob")
 _SCHRIJVEN = os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND
