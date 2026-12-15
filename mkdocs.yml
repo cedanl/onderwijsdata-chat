@@ -78,6 +78,7 @@ nav:
       - Providers & modellen: configuratie/providers.md
     - Domeinregels: domeinregels.md
     - API: api.md
+    - AI Act art. 50: compliance/ai-act-art-50.md
     - Routing: routing.md
     - Architectuur & ontwerp:
       - Anti-hallucinatie: anti-hallucination-architecture.md
