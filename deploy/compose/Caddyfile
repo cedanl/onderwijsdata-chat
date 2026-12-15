@@ -1,0 +1,15 @@
+# Reverse proxy voor docker-compose.yml (#1707). Caddy stuurt alles door naar de app, ook de WebSocket van de chat
+# (/ws): een Upgrade-verzoek gaat zonder extra instelling door. Caddy zet X-Forwarded-For, -Proto en -Host zelf en
+# negeert die van de bezoeker, en houdt de Host van de bezoeker (de app vergelijkt de Origin van de chat daarmee).
+#
+# SITE_ADDRESS komt uit .env: `:80` (standaard) is elk adres over http. Een hostnaam (chat.instelling.nl) laat Caddy zelf
+# een certificaat halen en https serveren; publiceer dan poort 80 en 443 (docs/hosting.md, docker-compose.override.yml).
+
+{$SITE_ADDRESS::80} {
+	reverse_proxy app:8000
+
+	header {
+		# Caddy noemt zichzelf niet; de app zet haar eigen beveiligingsheaders.
+		-Server
+	}
+}

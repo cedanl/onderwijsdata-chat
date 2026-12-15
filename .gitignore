@@ -1,6 +1,8 @@
 __pycache__/
 *.pyc
 .env
+# Eigen aanpassingen op docker-compose.yml (#1707); docker-compose.override.example.yml is het voorbeeld
+docker-compose.override.yml
 .venv/
 *.egg-info/
 dist/

@@ -99,8 +99,43 @@ def test_promote_meldt_lcsk_bij_de_eerste_release_met_skdb(tmp_path, monkeypatch
     env.mkdir()
     (env / "helmrelease.yaml").write_text('spec:\n  chart:\n    spec:\n      chart: x\n      version: "2.8.0"\n')
     monkeypatch.setattr(promotie, "MANIFESTS", tmp_path)
+    (tmp_path / ".env.example").write_text("IMAGE_TAG=2.8.0\n")
+    monkeypatch.setattr(promotie, "ENV_EXAMPLE", tmp_path / ".env.example")
     monkeypatch.setattr(promotie, "remote_tags", lambda: ["2.8.0", "2.9.0"])
 
     assert promotie.promote("2.9.0") == 0
 
     assert "info@lcsk.nl" in capsys.readouterr().out
+
+
+def test_promote_zet_ook_de_imagetag_van_docker_compose(tmp_path, monkeypatch):
+    # .env.example draait docker-compose.yml op de release van playground (#1707); tests/test_env_example.py eist dat ze
+    # gelijk zijn, dus de promotie zet ze samen. Alleen de regel IMAGE_TAG verandert.
+    env = tmp_path / "playground"
+    env.mkdir()
+    (env / "helmrelease.yaml").write_text('spec:\n  chart:\n    spec:\n      chart: x\n      version: "2.9.0"\n')
+    voorbeeld = tmp_path / ".env.example"
+    voorbeeld.write_text("# uitleg\n# IMAGE_TAG wordt gezet\nIMAGE_TAG=2.9.0\nMODEL=x\n")
+    monkeypatch.setattr(promotie, "MANIFESTS", tmp_path)
+    monkeypatch.setattr(promotie, "ENV_EXAMPLE", voorbeeld)
+    monkeypatch.setattr(promotie, "remote_tags", lambda: ["2.9.0", "2.10.0"])
+
+    assert promotie.promote("2.10.0") == 0
+
+    assert voorbeeld.read_text() == "# uitleg\n# IMAGE_TAG wordt gezet\nIMAGE_TAG=2.10.0\nMODEL=x\n"
+    assert promotie.lees_pin("playground") == "2.10.0"
+
+
+def test_promote_weigert_zonder_imagetag_en_laat_de_pin_staan(tmp_path, monkeypatch):
+    env = tmp_path / "playground"
+    env.mkdir()
+    origineel = 'spec:\n  chart:\n    spec:\n      chart: x\n      version: "2.9.0"\n'
+    (env / "helmrelease.yaml").write_text(origineel)
+    (tmp_path / ".env.example").write_text("MODEL=x\n")
+    monkeypatch.setattr(promotie, "MANIFESTS", tmp_path)
+    monkeypatch.setattr(promotie, "ENV_EXAMPLE", tmp_path / ".env.example")
+    monkeypatch.setattr(promotie, "remote_tags", lambda: ["2.9.0", "2.10.0"])
+
+    with pytest.raises(SystemExit, match="IMAGE_TAG"):
+        promotie.promote("2.10.0")
+    assert (env / "helmrelease.yaml").read_text() == origineel
