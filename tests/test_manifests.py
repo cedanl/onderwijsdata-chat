@@ -54,6 +54,18 @@ def test_app_url_van_test_is_de_testapp():
     assert env["APP_URL"] == f"https://{host}"
 
 
+def test_playground_zet_mcp_aan_en_app_url_op_de_playgroundapp():
+    """/mcp op playground (#1709): de sleutels komen optioneel uit het eigen secret `onderwijsdata-chat-mcp`, en
+    `vervolg` wijst naar de playground-app zelf."""
+    values = _values(_ROOT / "manifests" / "playground")
+    env = {e["name"]: e for e in values["env"]}
+    host = values["ingress"]["web"]["hosts"][0]["host"]
+    assert env["APP_URL"]["value"] == f"https://{host}"
+    assert env["CORS_ORIGINS"]["value"] == f"https://{host}"
+    ref = env["MCP_API_KEYS"]["valueFrom"]["secretKeyRef"]
+    assert ref == {"name": "onderwijsdata-chat-mcp", "key": "MCP_API_KEYS", "optional": True}
+
+
 # De verwijzing naar de Prompt Library staat aan op test en playground; de andere omgevingen laten haar leeg, zoals
 # het chart.
 _PROMPT_LIBRARY = {
