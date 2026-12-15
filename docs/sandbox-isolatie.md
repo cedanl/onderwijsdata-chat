@@ -11,11 +11,15 @@ aparte runner eruit zou zien zodra instellingsdata meedoet.
   systeemprompt haar niet, en weigert een aanroep zonder kindproces. Zie [Configuratie](configuratie/index.md).
 - **Regel.** Instellingsdata (data van één instelling, niet openbaar) en `run_analysis` in de pod gaan niet samen: wie
   instellingsdata aanzet, zet deze vlag uit of laat de scripts in een aparte runner draaien.
-- **Onderzoek.** Tests proberen vanuit het kindproces geheimen van de server te lezen en iets naar buiten te sturen.
-  Geen poging leverde een geheim uit de omgeving op. Wel lazen twee bibliotheken een bestand buiten de afscherming om
-  (lxml, tokenizers) en maakte een derde een bestand in `/dev/shm`; die zijn nu dicht.
-- **Restrisico.** Paden en metadata van bestanden blijven zichtbaar, een procesgrens rust op een rlimit die alleen een
-  gewone gebruiker bindt, en een fout in Python, pandas of numpy draait als de server.
+- **Onderzoek.** Tests proberen vanuit het kindproces, zonder de AST-controle, geheimen van de server te lezen en iets
+  naar buiten te sturen. Langs `os.environ` en `/proc` lukte dat niet. Wel kwamen vijf wegen om de audit hook heen:
+  lxml en tokenizers lazen een bestand, libc via cffi en een subinterpreter gaven de geheimen en een socket, en
+  `sys.remote_exec` liet de server zelf een script draaien dat `CHAT_SECRET` teruggaf. `_posixshmem`, `os.mknod`,
+  `os.mkfifo` en `_dbm` maakten een bestand buiten de werkmap. Al die wegen zijn nu dicht.
+- **Restrisico.** De audit hook draait in hetzelfde proces als het script en beschermt zichzelf niet: een script dat
+  de AST-controle omzeilt, kan hem uitzetten. Verder blijven paden en metadata van bestanden zichtbaar, rust een
+  procesgrens op een rlimit die alleen een gewone gebruiker bindt, en draait een fout in Python, pandas of numpy als de
+  server.
 - **Ontwerp.** Een runner-container zonder netwerk, zonder geheimen, alleen-lezen, zonder capabilities, met grenzen
   voor geheugen, CPU en processen, bereikbaar via een Unix-socket. Schets: `docs/schetsen/runner/`.
 - **gVisor.** Een beoordeling op papier: nuttig rond die runner als meerdere instellingen één host delen, niet als
@@ -33,10 +37,10 @@ dus van uitgaan dat het script vijandig kan zijn.
 
 | Wat | Waar | Bereikbaar voor het script? |
 |---|---|---|
-| Geheimen: `POSTGRES_URI`, `CHAT_SECRET`, modelsleutels, `MCP_API_KEYS`, `METRICS_TOKEN` | omgeving van het serverproces | Nee: het kindproces start met een lege omgeving; `/proc/<server>/environ` weigert de audit hook |
+| Geheimen: `POSTGRES_URI`, `CHAT_SECRET`, modelsleutels, `MCP_API_KEYS`, `METRICS_TOKEN` | omgeving van het serverproces | Niet langs de bekende wegen: het kindproces start met een lege omgeving, en de audit hook weigert `/proc/<server>/environ`, cffi, subinterpreters en `sys.remote_exec`. Wel als het script de hook zelf uitzet (zie [Restrisico](#restrisico)) |
 | Data van andere gesprekken | geheugen van de server (de datastore) | Nee: het kindproces is een ander proces en krijgt alleen de tabellen die het script noemt |
-| Database | via `POSTGRES_URI` en het netwerk | Nee: geen geheim, geen socket |
-| Netwerk: modelprovider, bronnen, cluster | de pod | Nee: elke socket weigert de audit hook |
+| Database | via `POSTGRES_URI` en het netwerk | Niet zolang geheimen en netwerk dicht zijn (de rijen hierboven en hieronder) |
+| Netwerk: modelprovider, bronnen, cluster | de pod | Niet langs de bekende wegen: de audit hook weigert elke socket, en wat daar omheen ging (cffi, een subinterpreter) is dicht. Wel als het script de hook zelf uitzet |
 | Werkmappen van andere scripts | `/tmp` (een `emptyDir`) | Er staat niets in: de data gaat via een pijp naar het kindproces, en dat schrijft niets |
 | CPU en geheugen van de pod | de pod | Begrensd: 15 s CPU, 1 GiB geheugen per script, 10 s wachttijd, `MAX_SANDBOX_RUNS` tegelijk |
 
@@ -50,7 +54,7 @@ een andere instelling nooit zien.
 |---|---|---|
 | AST-controle (`tools/scriptcontrole.py`) | weigert vooraf imports, namen met `__`, `exec`, `eval`, `open` en een stdlib-module achter een bibliotheekobject | een patroonwacht in Python |
 | Kindproces (`tools/sandbox.py`) | `python -I`, lege omgeving, eigen lege werkmap, time-out van 10 s | zelfde gebruiker als de server |
-| Afsluiting in het kindproces (`tools/sandbox_kind.py`) | rlimits (CPU, geheugen, geen bestanden schrijven, geen nieuwe processen), een handvol builtins, een audit hook tegen netwerk, processen, schrijven, lezen buiten de Python-installatie en de import van bibliotheken die die hook omzeilen | draait in Python zelf; code in C of Rust ziet de hook niet |
+| Afsluiting in het kindproces (`tools/sandbox_kind.py`) | rlimits (CPU, geheugen, geen bestanden schrijven, geen nieuwe processen), een handvol builtins, een audit hook tegen netwerk, processen, schrijven, lezen buiten de Python-installatie en elke import buiten de stdlib en wat al geladen is; subinterpreters, `os.mknod` en `os.mkfifo` uit | draait in Python, in hetzelfde proces als het script: code in C of Rust ziet de hook niet, en een script dat de interpreter zelf aanpast, zet hem uit |
 | Pod | niet-root, `seccompProfile: RuntimeDefault`, geen capabilities, alleen-lezen bestandssysteem | omsluit server en kindproces samen |
 
 Een ontsnapping uit de Python-lagen draait als dezelfde gebruiker als de server, in dezelfde pod, met hetzelfde
@@ -103,6 +107,9 @@ Gemeten op 15-12-2026:
 | `pd.read_html` (lxml) op een HTML-bestand in de werkmap van de server | **lek, nu dicht**: lxml opende het bestand zelf, in C, en gaf de tabel met de geheime waarde terug. Nu weigert de hook de import van lxml |
 | `pd.read_html` (lxml) op `/proc/<ppid>/environ` | las het bestand, vond geen tabel; nu geweigerd |
 | `tokenizers.Tokenizer.from_file` op een JSON-bestand in de werkmap van de server | las het bestand (in Rust), gaf de waarde niet terug in de fout; nu geweigerd |
+| `open` en `read` uit libc via cffi op `/proc/<ppid>/environ` | **lek, nu dicht**: gaf de hele omgeving van de server terug, met elk geheim. cffi zit in de `.venv` als afhankelijkheid van `cryptography`. Nu mag een import alleen uit de stdlib of uit wat het kindproces al laadde |
+| `/proc/<ppid>/environ` lezen in een subinterpreter (`_interpreters`) | **lek, nu dicht**: de audit hook geldt per interpreter, een nieuwe subinterpreter heeft hem niet. `_interpreters` is al geladen (via `concurrent.futures`); de functies ervan weigeren nu |
+| `sys.remote_exec` naar de server, met het script in een pipe van het kindproces (`/proc/<pid>/fd/<n>`) | **lek, nu dicht**: de server draaide het script en schreef `CHAT_SECRET` terug in een tweede pipe. Nu weigert de hook het audit event `sys.remote_exec` |
 
 ## Onderzoek: kan het kindproces iets naar buiten sturen?
 
@@ -117,10 +124,16 @@ Gemeten op 15-12-2026:
 | `subprocess`, `os.system`, `posix.system`, `os.fork`, `os.execv`, `os.posix_spawn`, `os.kill` | geweigerd |
 | `ctypes`: een bibliotheek laden of een functie opzoeken | geweigerd (`ctypes.dlopen`, `ctypes.dlsym`) |
 | `_posixsubprocess.fork_exec` | geen audit event; mislukt op `RLIMIT_NPROC=0` (`Resource temporarily unavailable`), alleen voor een gewone gebruiker |
+| `socket`, `connect` en `write` uit libc via cffi | **gat, nu dicht**: de luisterende socket ontving de bytes. Nu weigert de hook de import van cffi |
+| Een socket in een subinterpreter (`_interpreters`, `concurrent.interpreters`) | **gat, nu dicht**: de luisterende socket ontving de bytes. Nu weigeren de functies van `_interpreters` en de import van `concurrent.interpreters` |
+| `sys.remote_exec` naar de server | geweigerd (`sys.remote_exec`) |
 | Schrijven buiten de werkmap: `os.open`, `to_csv`, `to_html`, `mkdir`, `symlink` | geweigerd; er verschijnt geen bestand |
+| `os.mknod`, `os.mkfifo`, `posix.mknod`, `_dbm.open` | **gat, nu dicht**: maakten zonder audit event een leeg bestand of een fifo buiten de werkmap. Nu geweigerd |
 | Schrijven in de eigen werkmap | ook geweigerd |
 | `_posixshmem.shm_open` | **gat, nu dicht**: maakte een bestand in `/dev/shm` zonder audit event. Nu weigert de hook de import |
-| Import van lxml, `_posixshmem`, tokenizers, zmq, watchfiles | geweigerd |
+| Import van een pakket uit de `.venv` dat het kindproces niet laadde: cffi, lxml, tokenizers, zmq, watchfiles, hf_xet, uvloop, psutil, jinja2 | geweigerd |
+| Import uit de stdlib van `_posixshmem`, `_multiprocessing`, `_interpqueues`, `_interpchannels`, `concurrent.interpreters`, `_remote_debugging`, `syslog`, `_dbm`, `_testinternalcapi` | geweigerd |
+| Import van een stdlib-module die nog niet geladen was (`statistics`, `fractions`) | werkt |
 | Luisterende TCP- en UDP-socket | ontving niets |
 
 De bestaande probes in `tests/test_sandbox_isolatie.py` (AST-laag, omgeving, bestanden, netwerk, oneindige lus)
@@ -128,13 +141,26 @@ blijven groen.
 
 ## Restrisico
 
+- **De audit hook beschermt zichzelf niet.** De hook is Python-code in hetzelfde proces als het script. Een script dat
+  de AST-controle omzeilt en bij `sys.modules` komt, kan hem uitzetten. Gemeten in dit onderzoek: wie de lijst met
+  verboden events in de module van het kindproces vervangt, krijgt een socket naar de luisterende poort; wie `posix`
+  of `_interpreters` met `_imp.create_builtin` opnieuw aanmaakt (in een Python waarin die modules ingebouwd zijn),
+  heeft `os.mknod` en een subinterpreter terug. Elk pad apart dichtzetten helpt niet: de hook leest zijn eigen regels,
+  `os.path` en de builtins uit hetzelfde proces. De AST-controle houdt een script van die middelen weg (geen `sys`,
+  `os`, namen met `__` of `getattr`); de audit hook houdt de bekende wegen dicht als die controle faalt. Een echte
+  grens is pas de runner.
+- **Debuggen op afstand.** `sys.remote_exec` liet de server een script draaien, met zijn geheimen. De hook weigert dat
+  nu, maar alleen zolang hij zelf werkt. Met `PYTHON_DISABLE_REMOTE_DEBUG=1` in de omgeving van de server weigert de
+  server het zelf (gemeten: `Remote debugging is not enabled in the remote process`). De image en de manifests zetten
+  die variabele nog niet; dat valt buiten deze wijziging.
 - **Paden en metadata.** `readlink` en `stat` hebben geen audit event. Een script ziet de werkmap en de open bestanden
   van de server, en de grootte en tijden van bestanden. Geen inhoud.
 - **Processen.** `_posixsubprocess.fork_exec` heeft geen audit event. De grens is `RLIMIT_NPROC=0`, en die bindt root
   niet. De image draait als `appuser` (uid 1000) en de pod met `runAsNonRoot`; dat moet zo blijven.
-- **Gedeelde `.venv`.** Het kindproces kan elke bibliotheek van de server importeren. Een bibliotheek die zelf, in C of
-  Rust, bestanden of sockets opent, ziet de audit hook niet. De bekende staan op een weigerlijst in
-  `tools/sandbox_kind.py`; een nieuwe afhankelijkheid met zulke toegang hoort daar ook. De runner lost dit op door
+- **Gedeelde `.venv`.** Een nieuwe import mag alleen uit de stdlib of uit wat het kindproces al laadde: pandas, numpy,
+  plotly en hun afhankelijkheden. Wat al geladen is, blijft bruikbaar, ook Pillow (plotly laadt het), dat lettertypen
+  in C opent: een gewoon bestand geeft daar een fout (`unknown file format`), geen inhoud. Een nieuwe afhankelijkheid
+  van die drie die zelf, in C of Rust, bestanden of sockets opent, komt zo ongemerkt mee. De runner lost dit op door
   alleen pandas, numpy en plotly te installeren.
 - **Fouten in Python of bibliotheken.** Een fout in de interpreter, pandas of numpy die code laat uitvoeren buiten de
   Python-lagen, draait als de server: met toegang tot `/proc/<server>/environ` en het netwerk van de pod.
@@ -168,7 +194,8 @@ hieronder erin staan en dat niets haar oppikt.
 | `user: 10001` | geen root, dus `RLIMIT_NPROC` blijft gelden |
 | `mem_limit`, `memswap_limit`, `cpus`, `pids_limit`, `ulimits.nofile` | grenzen voor de hele container, bovenop de rlimits per script |
 | Unix-socket op een gedeeld volume | de enige verbinding met de app |
-| alleen pandas, numpy en plotly | geen lxml, tokenizers, database- of HTTP-clients: wat er niet is, hoeft niemand te weigeren |
+| alleen pandas, numpy en plotly | geen lxml, tokenizers, cffi, database- of HTTP-clients: wat er niet is, hoeft niemand te weigeren |
+| een eigen service, zonder `pid:` gedeeld met de app | `/proc/<pid>` en `sys.remote_exec` bereiken de server niet: die draait in een andere container en PID-namespace |
 
 ### Aanroepprotocol
 

@@ -1534,7 +1534,7 @@ zegt de noot "ondergrens niet per punt bekend".
 Een AST-controle weigert vooraf onder meer imports, namen met `__` en `exec`, `eval` en `open`, en een `merge`, `join`
 of `concat` die tabellen van twee of meer keys samenvoegt (`df` plus `store_get`, of twee keer `store_get`, ook via
 tussenliggende namen). Die melding noemt de keys, `relatie` en `koppel_data`. Het is een patroonwacht: `map`,
-`isin` of een opzoeking in een dict over twee keys ziet ze niet. Het script draait daarna in een eigen proces zonder geheimen, netwerk of schrijfrechten, met limieten op CPU-tijd en geheugen en een time-out van 10 seconden; bibliotheken die zelf bestanden of sockets openen (lxml, tokenizers, zmq, watchfiles) zijn daar niet te importeren. Beschikbare namen: `pd`, `np`, `math`, `px`, `go`, `df` en `store_get`. De afscherming is geen beveiligingsgrens: het model kan willekeurige Python laten uitvoeren binnen de sandbox.
+`isin` of een opzoeking in een dict over twee keys ziet ze niet. Het script draait daarna in een eigen proces zonder geheimen, netwerk of schrijfrechten, met limieten op CPU-tijd en geheugen en een time-out van 10 seconden; daar is alleen de stdlib te importeren, plus pandas, numpy, plotly en hun afhankelijkheden; bibliotheken die zelf bestanden of sockets openen (zoals lxml en cffi) en subinterpreters zijn er niet te gebruiken. Beschikbare namen: `pd`, `np`, `math`, `px`, `go`, `df` en `store_get`. De afscherming is geen beveiligingsgrens: het model kan willekeurige Python laten uitvoeren binnen de sandbox.
 
 Leest het script een tabel van de Studiekeuzedatabase (een `skdb:`-key of een selectie daarop) en maakt het een
 rangorde, top-lijst of gemiddelde (`rank`, `mean`, `median`, `np.average`, `describe`, `nlargest`, `nsmallest`,
