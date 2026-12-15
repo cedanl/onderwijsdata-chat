@@ -779,6 +779,7 @@ KANARIE_ATTRIBUUT = "MERKATTRIBUUT-invoer"
 KANARIE_ARGV = "/home/merkgebruikerargv/start.py"
 TRACE_KANARIES = (
     *KANARIES,
+    GEBRUIKER,
     KANARIE_QUERY,
     KANARIE_PROMPT,
     KANARIE_SQL,
@@ -924,6 +925,7 @@ def test_een_api_verzoek_is_een_transactie_met_route_methode_status_en_duur(trac
         assert _attr(segment, "sentry.release") == app_versie(Config.APP_VERSION)
         assert segment["status"] == "ok"
         assert segment["end_timestamp"] >= segment["start_timestamp"]
+        assert set(segment["attributes"]) <= set(foutmelding._SPANVELDEN)
         (tool,) = [s for s in spans if s.get("parent_span_id") == segment["span_id"]]
         assert tool["trace_id"] == segment["trace_id"]
         assert tool["name"] == "query_data"
