@@ -820,9 +820,9 @@ def _nep_tool(monkeypatch) -> None:
     import tools
 
     def query_data(data_key: str, sql: str = "") -> str:
-        lokaal = KANARIE_LOKAAL
-        assert lokaal and data_key is not None and sql is not None
-        return "ok"
+        # Een lokale variabele met de invoer: die mag nergens heen.
+        lokaal = f"{KANARIE_LOKAAL} {data_key} {sql}"
+        return f"ok ({len(lokaal)} tekens)"
 
     monkeypatch.setitem(tools._HANDLERS, "query_data", query_data)
 
