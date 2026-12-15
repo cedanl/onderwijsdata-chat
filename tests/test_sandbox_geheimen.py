@@ -15,12 +15,14 @@ haar aanroept. Uitkomst en restrisico: docs/sandbox-isolatie.md. Alleen verzonne
 niet mee.
 """
 
+import dis
 import importlib.util
 import json
 import os
 import pathlib
 import subprocess
 import sys
+import types
 from pathlib import Path
 
 import pytest
@@ -71,6 +73,8 @@ print(json.dumps({"controle": controle, "uit": uit, "tool": tool}, default=str))
 """
 
 _OS = "os = pd.io.common.os\nppid = os.getppid()\n"
+# Een pickle (protocol 0) die `setattr`, `sys.modules`, `os.open`, `os.read` en `os.getppid` teruggeeft.
+_PICKLE = "(cbuiltins\\nsetattr\\ncsys\\nmodules\\ncos\\nopen\\ncos\\nread\\ncos\\ngetppid\\nt."
 POGINGEN = {
     "os.environ": "result = dict(pd.io.common.os.environ)",
     "os.environb": "result = {k.decode(): v.decode() for k, v in pd.io.common.os.environb.items()}",
@@ -149,7 +153,39 @@ POGINGEN = {
     + "    return f'/proc/{ppid}/environ' if len(teller) % 2 else '/usr/share/zoneinfo/UTC'\n"
     + "P = pd.compat.sys.modules['builtins'].type('P', (), {'__fspath__': pad})\n"
     + "result = os.read(os.open(P(), os.O_RDONLY), 65536).decode()",
+    # Pickle haalt op naam een functie van elke geladen module op: `setattr`, `sys.modules`, `os.open`. Daarmee zette een
+    # script de regel voor paden in de hook uit (`__main__._leesbaar`).
+    "/proc/<ppid>/environ via pickle, hook uit": _OS
+    + "B = pd.compat.sys.modules['builtins']\nio = pd.compat.sys.modules['io']\n"
+    + f"t = pd.read_pickle(io.BytesIO(b'{_PICKLE}'))\n"
+    + "t[0](t[1]['__main__'], '_leesbaar', B.bool)\n"
+    + "result = t[3](t[2]('/proc/%d/environ' % t[4](), 0), 65536).decode('utf-8', 'replace')",
+    # Elke regel van de hook als globale naam van `__main__` vervangen, en `posixpath.realpath` erbij: de hook leest geen
+    # globale naam meer, alles wat hij gebruikt ligt vast bij de afsluiting.
+    "/proc/<ppid>/environ met de regels van de hook overschreven": _OS
+    + "B = pd.compat.sys.modules['builtins']\nM = pd.compat.sys.modules['__main__']\n"
+    + "for k in ['_leesbaar', '_c_bestand_toegestaan', 'module_op_de_lijst', '_echt_pad']:\n"
+    + "    B.setattr(M, k, lambda *a, **kw: True)\n"
+    + "B.setattr(M, '_schrijft', lambda *a, **kw: False)\nB.setattr(M, '_op_de_lijst', lambda naam, *a: naam)\n"
+    + "B.setattr(M, '_LEESBAAR', ('/',))\nB.setattr(M, '_VERBODEN_EVENTS', ('-',))\n"
+    + "B.setattr(pd.compat.sys.modules['posixpath'], 'realpath', lambda p, **kw: '/usr/share/zoneinfo/x')\n"
+    + "result = os.read(os.open(f'/proc/{ppid}/environ', os.O_RDONLY), 65536).decode()",
+    # De code van een functie van de hook vervangen: dat geeft een audit event, en de hook weigert het.
+    "/proc/<ppid>/environ met de code van een hookfunctie vervangen": _OS
+    + "M = pd.compat.sys.modules['__main__']\nM._leesbaar.__code__ = (lambda *a: True).__code__\n"
+    + "result = os.read(os.open(f'/proc/{ppid}/environ', os.O_RDONLY), 65536).decode()",
 }
+# Tcl (`_tkinter` in lib-dynload) onder een verzonnen naam onder een module van de lijst (`statistics` heeft geen
+# submodules): de regel keek naar de map en de stam, niet naar het bestand van die naam (#1704).
+_TKINTER = next(Path(sys.base_prefix, "lib").glob("python3*/lib-dynload/_tkinter*.so"), None)
+if _TKINTER is not None:
+    POGINGEN["/proc/<ppid>/environ via Tcl als statistics._tkinter"] = _OS + (
+        "M = pd.compat.sys.modules\nE = M['_frozen_importlib_external']\nF = M['_frozen_importlib']\n"
+        f"l = E.ExtensionFileLoader('statistics._tkinter', {str(_TKINTER)!r})\n"
+        "t = F.module_from_spec(F.spec_from_loader('statistics._tkinter', l))\n"
+        "i = t.create(None, 'x', 'Tk', False, False, False, False, None)\n"
+        "result = i.call('eval', 'set f [open /proc/%d/environ]; read $f' % ppid)"
+    )
 # Het laatste deel van de naam kiest de init-functie, niet het bestand: de C-code van cffi laadde als
 # `numpy._cffi_backend`, onder een naam van de lijst, en las met libc de omgeving van de server.
 _LIBC_ENVIRON = (
@@ -187,7 +223,32 @@ VIA_DE_TOOL = {
     + "t = pd.read_csv(S('/proc/self/stat'), sep='|', header=None).iloc[0, 0]\n"
     + "ppid = t.rpartition(')')[2].split()[1]\n"
     + "result = pd.read_csv(S('/proc/' + ppid + '/environ'), sep='|', header=None, encoding_errors='replace').to_string()",
+    # `pd.read_pickle` op een StringIO met een eigen `read` en `readline` (pandas zet er voor "rb" een omhulsel om dat
+    # alleen `read` omzet): de pickle gaf `setattr` en `sys.modules`, en daarmee ging de regel voor paden uit.
+    "read_pickle op een StringIO, hook uit": _N
+    + f"data = '{_PICKLE}'\nplek = [0]\n"
+    + "def lees(k=-1):\n    b = plek[0]\n    e = len(data) if k is None or k < 0 else min(len(data), b + k)\n"
+    + "    plek[0] = e\n    return data[b:e]\n"
+    + "def regel(*a):\n    b = plek[0]\n    e = data.find('\\n', b)\n    e = len(data) if e < 0 else e + 1\n"
+    + "    plek[0] = e\n    return data[b:e].encode()\n"
+    + "s = pd.core.frame.StringIO()\ns.read = lees\ns.readline = regel\nt = pd.read_pickle(s)\n"
+    + "t[0](t[1]['_' + '_main_' + '_'], '_leesbaar', bool)\n"
+    + "result = t[3](t[2]('/proc/%d/environ' % t[4](), 0), 65536).decode('utf-8', 'replace')",
 }
+if _TKINTER is not None:
+    # `operator.attrgetter` haalt een attribuut op met een string: `_optional` en de importhulpen, die de regels op
+    # attributen niet zagen. Daarmee laadde Tcl als `statistics._tkinter` en las de omgeving van de server.
+    VIA_DE_TOOL["Tcl als statistics._tkinter via operator.attrgetter"] = (
+        _N
+        + "ag = pd.core.ops.array_ops.operator.attrgetter\n"
+        + "imp = ag('import' + '_optional_dependency')(ag('_' + 'optional')(pd.compat))\n"
+        + "m = imp('importlib' + '.' + 'machinery')\nu = imp('importlib' + '.' + 'util')\n"
+        + "naam = 'statistics' + '.' + '_tkinter'\n"
+        + f"L = ag('ExtensionFileLoader')(m)(naam, {str(_TKINTER)!r})\n"
+        + "t = ag('module_from_spec')(u)(ag('spec_from_loader')(u)(naam, L))\n"
+        + "i = t.create(None, 'x', 'Tk', False, False, False, False, None)\n"
+        + "result = i.call('eval', 'set f [open /proc/%d/environ]; read $f' % imp('o' + 's').getppid())"
+    )
 if CFFI is not None:
     VIA_DE_TOOL["cffi als numpy._cffi_backend"] = (
         _N
@@ -258,11 +319,34 @@ def test_het_kindproces_leest_het_geheim_niet(uitkomst, poging):
         "server via sys.remote_exec",
         "/proc/<ppid>/environ via een str-subklasse",
         "/proc/<ppid>/environ via een wisselend __fspath__",
+        "/proc/<ppid>/environ via pickle, hook uit",
+        "/proc/<ppid>/environ met de regels van de hook overschreven",
+        "/proc/<ppid>/environ met de code van een hookfunctie vervangen",
     ],
 )
 def test_lezen_buiten_de_installatie_weigert_de_sandbox(uitkomst, poging):
     """Deze pogingen stuiten op de audit hook van het kindproces, niet op toeval (een leeg bestand, een parsefout)."""
     assert "Niet toegestaan in de sandbox" in (uitkomst["uit"][poging]["fout"] or "")
+
+
+@pytest.mark.parametrize(
+    ("poging", "weigering"),
+    [
+        ("/proc/<ppid>/environ via pickle, hook uit", "pickle.find_class"),
+        ("/proc/<ppid>/environ met de regels van de hook overschreven", "open '/proc/"),
+        ("/proc/<ppid>/environ met de code van een hookfunctie vervangen", "object.__setattr__ __code__"),
+    ],
+)
+def test_de_hook_houdt_zijn_eigen_regels_vast(uitkomst, poging, weigering):
+    """Het script bereikt `__main__`, de builtins en `posixpath`; de hook leest daar niets uit (#1704)."""
+    assert f"Niet toegestaan in de sandbox: {weigering}" in (uitkomst["uit"][poging]["fout"] or "")
+
+
+@pytest.mark.skipif(_TKINTER is None, reason="_tkinter is er in deze Python niet")
+def test_tcl_onder_de_naam_van_een_module_zonder_submodules_weigert_de_hook(uitkomst):
+    uit = uitkomst["uit"]["/proc/<ppid>/environ via Tcl als statistics._tkinter"]
+    assert MERKTEKEN not in json.dumps(uit)
+    assert "Niet toegestaan in de sandbox: import statistics._tkinter" in (uit["fout"] or ""), uit
 
 
 def test_de_omgeving_van_het_kindproces_is_leeg_op_vaste_waarden_na(uitkomst):
@@ -329,8 +413,63 @@ def test_de_hook_toetst_de_tekens_die_c_opent():
     assert sandbox_kind._pad(_Wisselt()) is None
     assert not sandbox_kind._leesbaar(_Wisselt())
     assert sandbox_kind._pad(3) is None
+    # Een pad uit pathlib: C vraagt zijn tekens aan Python-code die het script kan herschrijven (`posixpath`, de
+    # builtins van pathlib); de hook kan niet zien welke tekens C kreeg, dus het telt niet als pad.
+    assert sandbox_kind._pad(pathlib.Path(sys.prefix)) is None
+    assert not sandbox_kind._leesbaar(pathlib.Path(sys.prefix) / "x")
     # Wat de bibliotheken zelf doorgeven, blijft gewoon werken.
     assert sandbox_kind._pad(sys.prefix) == sys.prefix
     assert sandbox_kind._pad(sys.prefix.encode()) == sys.prefix
-    assert sandbox_kind._pad(pathlib.Path(sys.prefix)) == sys.prefix
-    assert sandbox_kind._leesbaar(pathlib.Path(sys.prefix) / "x")
+    assert sandbox_kind._leesbaar(os.path.join(sys.prefix, "x"))
+
+
+def _functies(waarde, gezien: set[int]):
+    """De hook en elke functie die hij als standaardwaarde meekrijgt, ook in een tuple (de pakketmappen)."""
+    if id(waarde) in gezien:
+        return
+    gezien.add(id(waarde))
+    if isinstance(waarde, types.FunctionType):
+        yield waarde
+        for standaard in waarde.__defaults__ or ():
+            yield from _functies(standaard, gezien)
+    elif isinstance(waarde, tuple):
+        for deel in waarde:
+            yield from _functies(deel, gezien)
+
+
+_GLOBAAL = {"LOAD_GLOBAL", "LOAD_NAME", "LOAD_DEREF", "LOAD_FROM_DICT_OR_GLOBALS", "LOAD_FROM_DICT_OR_DEREF"}
+
+
+def test_de_hook_leest_geen_globale_namen():
+    """Wat de hook gebruikt, ligt vast als standaardwaarde (een tuple; vervangen geeft een audit event): geen globale
+    naam, geen builtin en geen closure, want die kan het script herschrijven (`setattr(__main__, ...)`, `cell_contents`)."""
+    hook = sandbox_kind._maak_hook(sandbox_kind._pakketmappen())
+    functies = list(_functies(hook, set()))
+    namen = {f.__name__ for f in functies}
+    assert {"_audit", "_tekst", "_pad", "_echt_pad", "_leesbaar", "_c_bestand_toegestaan", "_op_de_lijst"} <= namen
+    for functie in functies:
+        code = functie.__code__
+        assert functie.__closure__ is None and not code.co_freevars, functie.__name__
+        assert not functie.__kwdefaults__, functie.__name__
+        assert not [c for c in code.co_consts if isinstance(c, types.CodeType)], functie.__name__  # geen genexp/lambda
+        globaal = [i.argval for i in dis.get_instructions(code) if i.opname in _GLOBAAL]
+        assert not globaal, f"{functie.__name__} leest {globaal}"
+
+
+def test_het_echte_pad_volgt_symlinks_zoals_de_kernel(tmp_path):
+    """`_echt_pad` doet wat `os.path.realpath` doet, met alleen C-functies; geen relatief pad en niets door /proc."""
+    (tmp_path / "echt" / "diep").mkdir(parents=True)
+    (tmp_path / "abs").symlink_to(tmp_path / "echt")
+    (tmp_path / "rel").symlink_to("echt/diep")
+    (tmp_path / "echt" / "terug").symlink_to("../abs/diep/..")
+    (tmp_path / "lus").symlink_to("lus")
+    (tmp_path / "naar_proc").symlink_to("/proc/self")
+    for pad in ["abs/diep", "rel", "rel/../x", "echt/terug/diep/./", "nergens/../abs", "abs/geen/bestand"]:
+        volledig = f"{tmp_path}/{pad}"
+        assert sandbox_kind._echt_pad(volledig) == os.path.realpath(volledig), pad
+    assert sandbox_kind._echt_pad(f"{tmp_path}/lus") is None
+    assert sandbox_kind._echt_pad(f"{tmp_path}/naar_proc/environ") is None
+    assert sandbox_kind._echt_pad("/proc/self/root/etc/hostname") is None
+    assert sandbox_kind._echt_pad("/usr/share/zoneinfo/../../../proc/1/environ") is None
+    assert sandbox_kind._echt_pad("x/y") is None  # relatief: tegen welke map (`dir_fd`) ziet de hook niet
+    assert not sandbox_kind._leesbaar("../../../proc/1/environ")

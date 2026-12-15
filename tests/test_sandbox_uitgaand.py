@@ -350,6 +350,23 @@ VIA_DE_TOOL = {
     "options.plotting.backend": "pd.options.plotting.backend = 'tkinter'\nresult = 1",
     "importhulp in een pandas-expressie": "result = str(df.eval('@np.core._ufunc_reconstruct'))",
     "lader van importlib": "result = str(pd.compat.ExtensionFileLoader)",
+    # Een attribuut op naam ophalen, zetten of aanroepen is `getattr`/`setattr` met een string (#1704).
+    "operator.attrgetter": "ag = pd.core.ops.array_ops.operator.attrgetter\nresult = str(ag('_optional')(pd.compat))",
+    "attrgetter onder een andere module": "result = str(pd.core.common.attrgetter('x'))",
+    "methodcaller": "result = str(df.methodcaller('x'))",
+    "getattr als attribuut": "result = str(pd.core.common.getattr(pd, 'compat'))",
+    "setattr als attribuut": "pd.core.common.setattr(pd, 'x', 1)\nresult = 1",
+    "functools": "result = str(pd.core.common.functools)",
+    "inspect": "result = str(pd.core.common.inspect.getattr_static)",
+    "gc": "result = str(pd.core.common.gc)",
+    # Objecten uit bytes: pickle haalt elke functie van elke geladen module op naam op (#1704).
+    "read_pickle": "result = str(pd.read_pickle(pd.core.frame.StringIO()))",
+    "np.load": "result = str(np.load('x.npy'))",
+    "allow_pickle als keyword": "result = str(df.apply(len, allow_pickle=True))",
+    "pickle_compat": "result = str(pd.compat.pickle_compat)",
+    "read_array": "result = str(np.lib.format.read_array(1))",
+    # Een view zonder grenscontrole leest en schrijft het geheugen van het kindproces (#1704).
+    "as_strided": "result = np.lib.stride_tricks.as_strided(df['N'].to_numpy(), shape=(9,), strides=(8,)).tolist()",
 }
 
 
@@ -371,14 +388,21 @@ def test_de_ast_controle_weigert_importhulpen_en_interne_delen(poging):
         "result = {'tekst': 'Bron: CBS. Import en export. Importeren', 'n': len(df)}",
         "result = df.rename(columns={'N': 'os.path'})",
         "result = px.line(df, x='N', y='N', title='numpy.linalg').to_dict()",
+        "result = df.copy().eval('N * 2').tolist()",
+        "result = df.query('N > 0').shape[0]",
+        "result = bool(pd.api.types.is_numeric_dtype(df['N']))",
+        "result = df['N'].map(str).tolist()",
+        "result = {'tekst': 'downloaden en uploaden', 'n': len(df)}",
     ],
 )
 def test_de_ast_controle_laat_gewone_strings_en_publieke_namen_door(code):
-    """Een kolom 'time', tekst met 'Import', een module van de lijst: geen importhulp."""
+    """Een kolom 'time', tekst met 'Import', een module van de lijst, `df.copy`, `pd.api.types`: geen importhulp."""
     scriptcontrole.ontleed(code, "test:lijst")
 
 
 _TKINTER = next(Path(sys.base_prefix, "lib").glob("python3*/lib-dynload/_tkinter*.so"), None)
+_LINALG_SPEC = importlib.util.find_spec("numpy.linalg._umath_linalg")
+_LINALG = _LINALG_SPEC.origin if _LINALG_SPEC is not None else None
 _LADER = (
     "M = pd.compat.sys.modules\nE = M['_frozen_importlib_external']\nF = M['_frozen_importlib']\n"
     "result = str(F.module_from_spec(F.spec_from_loader({naam!r}, E.ExtensionFileLoader({naam!r}, {bestand!r}))))"
@@ -392,11 +416,18 @@ _LADER = (
         pytest.param("_statistics", _TKINTER and str(_TKINTER), id="Tcl als _statistics"),
         pytest.param("numpy._tkinter", _TKINTER and str(_TKINTER), id="Tcl als numpy._tkinter"),
         pytest.param("numpy.linalg._umath_linalg", CFFI and CFFI.origin, id="cffi als numpy-module"),
+        # `statistics` is een module op de lijst zonder submodules: de oude regel keek alleen naar de map (lib-dynload)
+        # en de stam, en liet Tcl zo laden (#1704).
+        pytest.param("statistics._tkinter", _TKINTER and str(_TKINTER), id="Tcl als statistics._tkinter"),
+        pytest.param("fractions._tkinter", _TKINTER and str(_TKINTER), id="Tcl als fractions._tkinter"),
+        # Een bestand van numpy zelf, maar onder de naam van een andere plek in numpy.
+        pytest.param("numpy.random._umath_linalg", _LINALG, id="numpy-bestand onder een andere numpy-naam"),
     ],
 )
 def test_c_code_laadt_alleen_uit_het_eigen_bestand(naam, bestand):
     """CPython zoekt de init-functie op het laatste deel van de naam: cffi laadde als `numpy._cffi_backend`, met libc
-    buiten de hook om. Het bestand moet in de map van de naam op de lijst staan en zo heten als de module."""
+    buiten de hook om. Een naam in een pakket van de lijst laadt alleen het bestand op de plek van die naam; C-code op het
+    hoogste niveau (lib-dynload) laadt na de afsluiting niet meer."""
     if not bestand:
         pytest.skip("dit bestand is er in deze Python niet")
     uitkomst = _in_sandbox(_LADER.format(naam=naam, bestand=bestand))
@@ -404,33 +435,145 @@ def test_c_code_laadt_alleen_uit_het_eigen_bestand(naam, bestand):
     assert uitkomst.fout is not None and f"Niet toegestaan in de sandbox: import {naam}" in uitkomst.fout, uitkomst.fout
 
 
-def test_c_code_van_de_lijst_staat_in_haar_eigen_map(tmp_path, monkeypatch):
-    """De regel zelf, ook voor `lib-dynload` (in deze Python is de C-code van de lijst ingebouwd, in de image niet)."""
-    dynload, buiten = tmp_path / "lib-dynload", tmp_path / "buiten"
+def test_c_code_hoort_bij_de_plek_van_haar_naam(tmp_path):
+    """De regel zelf: naam → het ene bestand op die plek in het pakket, na symlinks; anders niets (#1704)."""
     so = ".cpython-314-x86_64-linux-gnu.so"
-    for map_ in (dynload, buiten):
-        map_.mkdir()
-        for module in ("_statistics", "_codecs_cn"):
-            (map_ / f"{module}{so}").write_bytes(b"")
-    (dynload / f"_codecs_cn{so}").unlink()
-    (dynload / f"_codecs_cn{so}").symlink_to(buiten / f"_codecs_cn{so}")
-    monkeypatch.setattr(
-        sandbox_kind, "_C_MAPPEN", {"_statistics": (f"{dynload}/",), "_codecs_cn": (f"{dynload}/",), "numpy": ()}
-    )
-    assert sandbox_kind._c_bestand_toegestaan("_statistics", str(dynload / f"_statistics{so}"))
-    assert sandbox_kind._c_bestand_toegestaan("_statistics", str(dynload / f"_statistics{so}").encode())
-    assert not sandbox_kind._c_bestand_toegestaan("_statistics", str(buiten / f"_statistics{so}"))  # buiten de map
-    assert not sandbox_kind._c_bestand_toegestaan("_codecs_cn", str(dynload / f"_statistics{so}"))  # ander bestand
-    assert not sandbox_kind._c_bestand_toegestaan("_codecs_cn", str(dynload / f"_codecs_cn{so}"))  # symlink naar buiten
-    assert not sandbox_kind._c_bestand_toegestaan("numpy._statistics", str(dynload / f"_statistics{so}"))  # numpy
-    assert not sandbox_kind._c_bestand_toegestaan("_socket", str(dynload / f"_statistics{so}"))  # niet op de lijst
+    pakket, buiten, dynload = tmp_path / "pkg", tmp_path / "buiten", tmp_path / "lib-dynload"
+    for map_ in (pakket / "sub", buiten, dynload):
+        map_.mkdir(parents=True)
+    (pakket / "sub" / f"_echt{so}").write_bytes(b"")
+    (pakket / f"_ander{so}").write_bytes(b"")
+    (buiten / f"_echt{so}").write_bytes(b"")
+    (dynload / f"_tkinter{so}").write_bytes(b"")
+    (pakket / "sub" / f"_naar_buiten{so}").symlink_to(buiten / f"_echt{so}")
+    (pakket / "sub" / f"_link{so}").symlink_to(f"_echt{so}")
+    pakketten = (("pkg", (str(pakket),)), ("leeg", ()))
+    toegestaan = sandbox_kind._c_bestand_toegestaan
+    assert toegestaan("pkg.sub._echt", str(pakket / "sub" / f"_echt{so}"), pakketten)
+    assert toegestaan("pkg.sub._echt", str(pakket / "sub" / f"_echt{so}").encode(), pakketten)
+    assert toegestaan("pkg.sub._echt", str(pakket / "sub" / f"_link{so}"), pakketten)  # hetzelfde bestand
+    assert toegestaan("pkg.sub._link", str(pakket / "sub" / f"_echt{so}"), pakketten)  # de link wijst daarheen
+    assert not toegestaan("pkg.sub._ander", str(pakket / f"_ander{so}"), pakketten)  # een andere plek
+    assert not toegestaan("pkg._echt", str(pakket / "sub" / f"_echt{so}"), pakketten)  # zelfde stam, andere plek
+    assert not toegestaan("pkg.sub._echt", str(buiten / f"_echt{so}"), pakketten)  # buiten het pakket
+    assert not toegestaan("pkg.sub._naar_buiten", str(pakket / "sub" / f"_naar_buiten{so}"), pakketten)  # symlink
+    assert not toegestaan("pkg.sub.._echt", str(pakket / "sub" / f"_echt{so}"), pakketten)  # geen naam
+    assert not toegestaan("pkg.sub/../sub._echt", str(pakket / "sub" / f"_echt{so}"), pakketten)
+    assert not toegestaan("leeg._tkinter", str(dynload / f"_tkinter{so}"), pakketten)  # een module zonder map
+    assert not toegestaan("_tkinter", str(dynload / f"_tkinter{so}"), pakketten)  # hoogste niveau: nooit
+    assert not toegestaan("pkg.sub._echt", pakket / "sub" / f"_echt{so}", pakketten)  # pathlib: geen pad
 
 
 def test_de_mappen_voor_c_code_komen_uit_de_geladen_pakketten():
-    mappen = sandbox_kind._c_mappen()
-    assert mappen["numpy"] == (os.path.join(os.path.realpath(Path(np.__file__).parent), ""),)
-    assert mappen["_statistics"]
-    assert all(map_.endswith("/lib-dynload/") for map_ in mappen["_statistics"])
+    """Alleen pakketten (met `__path__`) hebben C-code na de afsluiting; een module als `statistics` niet."""
+    mappen = dict(sandbox_kind._pakketmappen())
+    assert mappen["numpy"] == (os.path.realpath(Path(np.__file__).parent),)
+    assert "statistics" not in mappen
+    assert "_statistics" not in mappen
+    assert set(mappen) <= sandbox_kind._TOEGESTANE_IMPORTS
+
+
+def test_de_c_code_van_de_stdlib_op_de_lijst_is_vooraf_geladen():
+    """Na de afsluiting laadt de hook geen C-code op het hoogste niveau meer: wat de lijst uit de stdlib in C nodig heeft,
+    laadt het kindproces vooraf (ingebouwd of uit lib-dynload)."""
+    assert set(sandbox_kind._STDLIB_C) <= sandbox_kind._TOEGESTANE_IMPORTS
+    code = _IMPORT + f"result = [m for m in {sandbox_kind._STDLIB_C!r} if m not in imp('sys').modules]"
+    uitkomst = _in_sandbox(code)
+    assert uitkomst.fout is None, uitkomst.fout
+    assert uitkomst.result == []
+
+
+# De hook zelf: een tracer of profiler draait ook in de hook, gc geeft elk object en wie ernaar verwijst, en de code of
+# standaardwaarden van een functie van de hook vervangen verandert zijn regels (#1704).
+DE_HOOK = {
+    "sys.settrace": ("result = imp('sys').settrace(lambda *a: None)", "sys.settrace"),
+    "sys.setprofile": ("result = imp('sys').setprofile(lambda *a: None)", "sys.setprofile"),
+    "sys.monitoring": (
+        "result = imp('sys').monitoring.register_callback(1, 1, lambda *a: None)",
+        "sys.monitoring.register_callback",
+    ),
+    "gc.get_objects": ("result = len(imp('gc').get_objects())", "gc.get_objects"),
+    "gc.get_referrers": ("result = len(imp('gc').get_referrers(imp('sys').modules['__main__']._leesbaar))", "gc.get_"),
+    # Code van het script die draait terwijl de hook draait, zet via `f_locals` zijn variabelen: een finalizer uit de
+    # cyclische gc (die staat uit), een signaalhandler, een tweede draad of de frames van een andere draad.
+    "gc weer aan": ("result = imp('gc').enable()", "gc.enable"),
+    "signal.signal": ("result = str(imp('signal').signal(14, lambda *a: None))", "_signal.signal"),
+    "_thread.start_new_thread": ("result = imp('_thread').start_new_thread(len, ((),))", "_thread.start_new_thread"),
+    "sys._current_frames": ("result = len(imp('sys')._current_frames())", "sys._current_frames"),
+    "__code__ van een hookfunctie": (
+        "M = imp('sys').modules['__main__']\nM._leesbaar.__code__ = (lambda *a: True).__code__\nresult = 1",
+        "object.__setattr__ __code__",
+    ),
+    "__defaults__ van een hookfunctie": (
+        "M = imp('sys').modules['__main__']\nM._leesbaar.__defaults__ = (None,)\nresult = 1",
+        "object.__setattr__ __defaults__",
+    ),
+    "pickle": ("result = str(imp('pickle').loads(b'cos\\ngetppid\\n.'))", "pickle.find_class"),
+}
+
+
+@pytest.mark.parametrize("poging", list(DE_HOOK))
+def test_de_hook_is_niet_te_veranderen(poging):
+    code, weigering = DE_HOOK[poging]
+    uitkomst = _in_sandbox(_IMPORT + code)
+    _geweigerd(uitkomst)
+    assert f"Niet toegestaan in de sandbox: {weigering}" in (uitkomst.fout or ""), uitkomst.fout
+
+
+def test_de_cyclische_gc_staat_uit_in_het_kindproces():
+    """Een finalizer (`__del__`) uit de cyclische gc draait bij een allocatie, ook midden in de audit hook, en kan dan via
+    het frame de lokale variabelen van de hook zetten. In het kindproces staat die gc uit; een expliciete `gc.collect()`
+    draait in het script zelf, niet in de hook."""
+    uitkomst = _in_sandbox(_IMPORT + "result = imp('gc').isenabled()")
+    assert uitkomst.fout is None, uitkomst.fout
+    assert uitkomst.result is False
+
+
+@pytest.mark.parametrize(
+    ("event", "args"),
+    [
+        ("gc.get_objects", (None,)),
+        ("gc.get_referrers", ((),)),
+        ("gc.get_referents", ((),)),
+        ("sys.settrace", ()),
+        ("sys.setprofile", ()),
+        ("sys.monitoring.register_callback", (None,)),
+        ("sys._current_frames", ()),
+        ("_thread.start_new_thread", (len, (), None)),
+        ("pickle.find_class", ("os", "getppid")),
+        ("object.__setattr__", (len, "__code__", None)),
+        ("object.__setattr__", (len, "__defaults__", None)),
+        ("object.__delattr__", (len, "__kwdefaults__")),
+        ("open", ("/proc/self/environ", "r", os.O_RDONLY)),
+        ("open", ("../../proc/self/environ", None, os.O_RDONLY)),
+        ("open", (Path(sys.prefix), "r", os.O_RDONLY)),
+        ("open", (os.path.join(sys.prefix, "x"), "w", os.O_WRONLY)),
+        ("import", ("statistics._tkinter", str(_TKINTER or "/x/_tkinter.so"), None, None, None)),
+        ("import", ("_statistics", "/x/_statistics.so", None, None, None)),
+    ],
+)
+def test_de_regels_van_de_hook(event, args):
+    """De hook zelf, in dit proces aangeroepen (zonder hem te installeren): elk van deze events weigert hij."""
+    hook = sandbox_kind._maak_hook(sandbox_kind._pakketmappen())
+    with pytest.raises((sandbox_kind.Geweigerd, sandbox_kind.GeweigerdeImport)):
+        hook(event, args)
+
+
+@pytest.mark.parametrize(
+    ("event", "args"),
+    [
+        ("open", (os.path.join(sys.prefix, "x"), "rb", os.O_RDONLY)),
+        ("open", (os.path.join(sys.prefix, "x").encode(), None, os.O_RDONLY)),
+        ("os.listdir", (None,)),
+        ("import", ("numpy.linalg", None, [], [], [])),
+        ("import", ("numpy.linalg._umath_linalg", _LINALG, None, None, None)),
+        ("object.__setattr__", (len, "__doc__", "x")),
+        ("compile", (b"x", "<analysis>")),
+    ],
+)
+def test_de_hook_laat_het_gewone_werk_door(event, args):
+    hook = sandbox_kind._maak_hook(sandbox_kind._pakketmappen())
+    assert hook(event, args) is None
 
 
 _DATA = pd.DataFrame(
