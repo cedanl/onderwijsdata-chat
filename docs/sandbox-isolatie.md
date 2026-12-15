@@ -19,9 +19,9 @@ aparte runner eruit zou zien zodra instellingsdata meedoet.
   verzwakten een proces van dezelfde gebruiker, dus ook de server. `_posixshmem`, `os.mknod`, `os.mkfifo` en `_dbm`
   maakten een bestand buiten de werkmap.
 - **Wat nu dicht is, per soort.** Een nieuwe import mag alleen van een vaste lijst (pandas, numpy, plotly, hun
-  afhankelijkheden en een paar rekenmodules uit de stdlib): geen enkele andere bibliotheek, ook geen andere
-  stdlib-module. Elke geladen functie die een ander proces aanwijst (een parameter `pid`, `pidfd`, procesgroep of
-  `who`) weigert. Zo zijn de bekende wegen dicht, en ook de rest van hun soort.
+  afhankelijkheden en een paar rekenmodules uit de stdlib): geen andere bibliotheek, en geen C-code buiten de lijst,
+  ook niet uit de stdlib. Elke geladen functie die een ander proces aanwijst (een parameter `pid`, `pidfd`,
+  procesgroep of `who`) weigert. Zo zijn de bekende wegen dicht, en ook de rest van hun soort.
 - **Geen grens.** Dat blijft Python in hetzelfde proces als het script. Elke ronde van dit onderzoek vond een nieuwe
   weg; er is geen reden om aan te nemen dat dit de laatste was. De audit hook beschermt zichzelf niet: een script dat
   de AST-controle omzeilt, kan hem uitzetten. Verder blijven paden en metadata van bestanden zichtbaar, en draait een
@@ -59,7 +59,7 @@ een andere instelling nooit zien.
 
 | Laag | Wat ze doet | Grens van de laag |
 |---|---|---|
-| AST-controle (`tools/scriptcontrole.py`) | weigert vooraf imports, namen met `__`, `exec`, `eval`, `open` en een stdlib-module achter een bibliotheekobject | een patroonwacht in Python |
+| AST-controle (`tools/scriptcontrole.py`) | weigert vooraf imports, namen met `__`, `exec`, `eval`, `open` en een stdlib-module achter een bibliotheekobject | een patroonwacht in Python; laat bijvoorbeeld de importfunctie van pandas door (`pd.compat._optional`) |
 | Kindproces (`tools/sandbox.py`) | `python -I`, lege omgeving, eigen lege werkmap, time-out van 10 s | zelfde gebruiker als de server |
 | Afsluiting in het kindproces (`tools/sandbox_kind.py`) | rlimits (CPU, geheugen, geen bestanden schrijven, geen nieuwe processen), een handvol builtins, een audit hook tegen netwerk, processen, schrijven, lezen buiten de Python-installatie en elke import die niet op een vaste lijst staat; wat al geladen is en buiten de hook om gaat, is uit: elke functie die een ander proces aanwijst, `fork_exec`, `unshare`, `setns`, `os.mknod`, `os.mkfifo` en subinterpreters | draait in Python, in hetzelfde proces als het script: code in C of Rust ziet de hook niet, en een script dat de interpreter zelf aanpast, zet hem uit |
 | Pod | niet-root, `seccompProfile: RuntimeDefault`, geen capabilities, alleen-lezen bestandssysteem | omsluit server en kindproces samen |
