@@ -10,6 +10,7 @@ from core.sentinels import BETEKENIS, CBS_BETEKENIS, EMPTY_CELLS
 from . import (
     bestandsversie,
     duo_bestandskeuze,
+    duo_buiten_ckan,
     duo_correcties,
     duo_laden,
     duo_meta,
@@ -307,8 +308,17 @@ PROGNOSE_NOOT = (
 
 
 def is_prognose(known: store.KeyMeta | None) -> bool:
-    """DUO-prognosebestanden (voprognoses, wpoprognoses, studentprognoses-*) tellen in fracties (#247)."""
+    """DUO-prognosebestanden (voprognoses, wpoprognoses, studentprognoses-*, studentenprognoses-ho) tellen in fracties
+    (#247)."""
     return known is not None and "prognose" in known.dataset.lower()
+
+
+def prognose_noten(known: store.KeyMeta | None) -> list[str]:
+    """De noten bij een selectie of export uit een prognosebestand: afgerond op hele personen (#247), en bij de
+    studentenprognoses ho dat een prognose geen telling is maar een raming op basis van de Referentieramingen (#1678)."""
+    if not is_prognose(known):
+        return []
+    return [PROGNOSE_NOOT, *duo_buiten_ckan.noten(known.dataset if known else "")]
 
 
 def json_waarde(v, afronden: bool = False):
@@ -388,6 +398,8 @@ def _resource_index(dataset_id: str, resource: int | str) -> int | str:
     en geeft nu MeerdereResources. Onbekende namen blijven zoals gegeven, zodat de bron
     zelf de fout meldt.
     """
+    if duo_buiten_ckan.kent(dataset_id):
+        return duo_buiten_ckan.index(resource)  # één bestand buiten CKAN (#1678): geen CKAN-aanroep
     if isinstance(resource := cijferresource(resource), int):
         return resource
     try:
@@ -523,6 +535,10 @@ def get_duo_data(dataset_id: str, resource: int | str | None = None) -> str:
         result["beschikbare_schooljaren"] = periode.labels(known.schooljaren)
     if keuze := duo_bestandskeuze.melding(dataset_id, resource):
         result["bestandskeuze"] = keuze
+    if prognose := duo_buiten_ckan.lading(
+        dataset_id, df, known.peilmoment if known else None, known.bronhash if known else None
+    ):
+        result["prognose"] = prognose
     notes = resource_sentinel_notes(min1)
     if notes:
         result["databewerking"] = notes

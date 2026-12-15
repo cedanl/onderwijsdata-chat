@@ -577,6 +577,17 @@
       }
     },
     {
+      "label": "studentenprognose-uu-2030",
+      "message": "Hoeveel studenten verwacht DUO in 2030 bij de Universiteit Utrecht?",
+      "description": "Studentenprognoses ho van DUO (#1678): de prognose 2030 voor de Universiteit Utrecht (34.666 ingeschrevenen), als prognose op basis van de Referentieramingen van OCW en niet als telling, met de bron (get_duo_data duo:studentenprognoses-ho, query_data)",
+      "expected": {
+        "datasets": ["duo:studentenprognoses-ho"],
+        "must_contain_tools": ["get_duo_data"],
+        "max_search_catalog": 2,
+        "must_mention": ["Universiteit Utrecht", "DUO", "34.666|34666|34 666", "prognose|Prognose", "Referentieraming|referentieraming"]
+      }
+    },
+    {
       "label": "studiekeuze-nse-hbo",
       "message": "Hoe tevreden zijn studenten over ICT bij de Hogeschool Utrecht, vergeleken met landelijk?",
       "description": "#957: het NSE-oordeel per opleiding en vorm naast het landelijke oordeel van LCSK over dezelfde studie, met respondenten, NSE-jaar en de verplichte bronvermelding van LCSK (get_studiekeuze); alleen waar STUDIEKEUZEDATABASE_API_KEY staat (test, playground)",

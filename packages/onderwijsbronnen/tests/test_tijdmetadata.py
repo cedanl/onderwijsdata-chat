@@ -43,6 +43,8 @@ GECONTROLEERD = {
     "p01hoinges", "p02ho1ejrs", "p03hoinschr", "p04hogdipl",
     "mbo-studenten-per-instelling", "mbo-studenten-per-sectorkamer-en-leerweg",
     "instromende-mbo-studenten", "gediplomeerde-mbo-studenten", "adressen_mbo", "adressen_ho",
+    # Buiten CKAN: de pagina en het bestand nagelezen op 14-12-2026 (#1678, duo_studentenprognoses_ho.json).
+    "studentenprognoses-ho",
 }
 
 

@@ -109,6 +109,13 @@ def herkomst_bestand(naam: str) -> str:
     return f"duo-herkomst-{naam}.gz"
 
 
+# De studentenprognoses ho (#1678): het tabblad per instelling met de Universiteit Utrecht (de evalvraag), Hogeschool
+# Utrecht en de Protestantse Theologische Universiteit (00DV: tellingen '<5'), en het tabblad met de toelichting
+# (prognoseversie, referentieraming); de andere tabbladen leest de lader niet.
+STUDENTENPROGNOSES_HO = "duo-studentenprognoses-ho-2026.xlsx"
+STUDENTENPROGNOSES_HO_INSTELLINGEN = (UU, "25DW", "00DV")
+
+
 def duo_bestand(dataset_id: str, resource: int | str) -> str:
     return f"duo-{dataset_id}_{resource}.csv.gz"
 
@@ -370,6 +377,45 @@ def _herkomst(bronnen: dict) -> None:
                          "rijen": len(houden) - 1}  # fmt: skip
 
 
+def studentenprognoses_ho_fragment(inhoud: bytes) -> tuple[bytes, int]:
+    """Een klein xlsx-bestand uit het bestand van DUO: de toelichting en van tabblad `i` de kop en de rijen van
+    `STUDENTENPROGNOSES_HO_INSTELLINGEN`, met de celwaarden zoals DUO ze schrijft (tekst, ook de getallen)."""
+    import openpyxl
+    from onderwijsbronnen.duo import studentenprognoses_ho as sp
+
+    bron = openpyxl.load_workbook(io.BytesIO(inhoud), read_only=True, data_only=True)
+    uit = openpyxl.Workbook()
+    toelichting = uit.active
+    toelichting.title = sp.TOELICHTING
+    for rij in bron[sp.TOELICHTING].iter_rows(values_only=True):
+        toelichting.append(list(rij))
+    blad = uit.create_sheet(sp.TABBLAD)
+    bronblad = bron[sp.TABBLAD]
+    bronblad.reset_dimensions()
+    rijen = list(bronblad.iter_rows(values_only=True))
+    bron.close()
+    houden = [r for r in rijen[1:] if r[0] in STUDENTENPROGNOSES_HO_INSTELLINGEN]
+    for rij in [rijen[0], *houden]:
+        blad.append(list(rij))
+    buffer = io.BytesIO()
+    uit.save(buffer)
+    return buffer.getvalue(), len(houden)
+
+
+def _studentenprognoses_ho(bronnen: dict) -> None:
+    from onderwijsbronnen.duo import studentenprognoses_ho as sp
+
+    bestand = sp.index()
+    fragment, rijen = studentenprognoses_ho_fragment(sp.xlsx(*sp.haal(bestand.url), bestand.url))
+    sp.lees(fragment, bestand)  # leest het fragment niet, dan geen fixture
+    (MAP / STUDENTENPROGNOSES_HO).write_bytes(fragment)
+    bronnen[STUDENTENPROGNOSES_HO] = {"url": bestand.url, "pagina": sp.INDEX, "editie": bestand.editie,
+                                      "peildatum": bestand.peildatum, "publicatiedatum": bestand.publicatiedatum,
+                                      "filter": f"tabblad {sp.TABBLAD}, instellingscode in "
+                                                f"{list(STUDENTENPROGNOSES_HO_INSTELLINGEN)}; plus de toelichting",
+                                      "rijen": rijen}  # fmt: skip
+
+
 def main() -> None:
     MAP.mkdir(parents=True, exist_ok=True)
     bronnen: dict = {}
@@ -383,6 +429,7 @@ def main() -> None:
     _roa(bronnen)
     _mbo_locaties(bronnen)
     _herkomst(bronnen)
+    _studentenprognoses_ho(bronnen)
     for info in bronnen.values():
         info["opgehaald"] = date.today().isoformat()
     BRONNEN.write_text(json.dumps(bronnen, indent=1, ensure_ascii=False, sort_keys=True) + "\n")

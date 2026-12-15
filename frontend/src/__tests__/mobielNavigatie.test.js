@@ -87,7 +87,8 @@ describe('menu in de navbar (vervangt de tabbalk)', () => {
     await klik(knop('Menu'))
     const menu = container.querySelector('#navbar-menu')
     expect(knop('Menu').getAttribute('aria-expanded')).toBe('true')
-    expect([...menu.querySelectorAll('a')].map(a => a.textContent)).toEqual(['Home', 'Chat', 'Rapporten', 'Dashboards'])
+    // De bestemmingen in de app; daarna, na de scheiding, de Hulp-link naar de docs-site (#1697).
+    expect([...menu.querySelectorAll('a')].map(a => a.textContent)).toEqual(['Home', 'Chat', 'Rapporten', 'Dashboards', 'Hulp'])
     expect(menu.querySelector('a[aria-current="page"]').textContent).toBe('Chat')
   })
 
@@ -98,6 +99,7 @@ describe('menu in de navbar (vervangt de tabbalk)', () => {
     expect(items.some(t => t.startsWith('Instellingen') && t.includes('HU · tester'))).toBe(true)
     expect(items).toContain('Gebaseerd op open onderwijsdata')
     expect(items).toContain('Privacy-informatie')
+    expect(items).toContain('Hulp')
     expect(items).toContain('Uitloggen')
   })
 
@@ -175,7 +177,7 @@ describe('de chat op een telefoon', () => {
     expect(menu.textContent).not.toContain('Exporteer gesprek')
     expect(menu.querySelector('.navbar-menu-scheiding')).toBeNull()
     const items = [...menu.querySelectorAll('.navbar-menu-item')].map(k => k.textContent)
-    expect(items).toEqual(['Privacy-informatie', 'Geef feedback'])
+    expect(items).toEqual(['Privacy-informatie', 'Hulp', 'Geef feedback'])
   })
 
   it('sluit het ⋯-menu zonder gesprek met Escape (focus terug op de knop) en met een tik ernaast', async () => {
@@ -278,7 +280,7 @@ describe('de chat op een telefoon', () => {
     expect(menu.querySelector('.navbar-meer-noot').textContent).toBe(EXTERNE_AI_MELDING)
     expect(EXTERNE_AI_MELDING).toContain('externe AI-dienst')
     const items = [...menu.querySelectorAll('.navbar-menu-item')].map(k => k.textContent)
-    expect(items).toEqual(['Privacy-informatie', 'Geef feedback'])
+    expect(items).toEqual(['Privacy-informatie', 'Hulp', 'Geef feedback'])
     // Tik twee (na het menu): het feedbackformulier.
     await klik([...menu.querySelectorAll('.navbar-menu-item')].find(k => k.textContent === 'Geef feedback'))
     expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Feedback over openEDUdata+')
@@ -293,7 +295,7 @@ describe('de chat op een telefoon', () => {
     await render(createElement(Pagina))
     await klik(knop('Meer acties'))
     const items = [...container.querySelectorAll('#navbar-meer-menu .navbar-menu-item')].map(k => k.textContent)
-    expect(items).toEqual(['Privacy-informatie'])
+    expect(items).toEqual(['Privacy-informatie', 'Hulp'])
   })
 
   it('toont geen disclaimer onder het invoerveld, en de privacyzin staat in de placeholder', async () => {

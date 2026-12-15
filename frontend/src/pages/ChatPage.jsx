@@ -62,6 +62,7 @@ import { Message } from '../components/Message'
 import { useBewaak, useLopendeRun } from '../runBewaking'
 import { bijVertrek, eindigtWeggegaan, markeerWeggegaan } from '../weggegaan'
 import { NIEUW_TABBLAD, promptLibrarySjablonen } from '../promptLibrary'
+import HulpLink, { HulpTip } from '../components/HulpLink'
 
 // De berichtweergave staat in components/ (#696); bestaande imports van Message uit deze pagina blijven werken.
 export { Message } from '../components/Message'
@@ -927,8 +928,9 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
             <h2 className="sidebar-section-title" style={{ marginBottom: 10 }}>Voorbeeldvragen</h2>
             {/* Wat als kaart in het midden staat, niet nog eens hier: geen vraag twee keer in beeld (#1583). */}
             <SuggestedQuestions onSend={verstuur} busy={busy} instelling={settings.instelling} sector={sector} bronnen={bronnen} zonder={startkaarten.map(k => k.vraag)} />
-            {/* Alleen in de lege chat, en op een telefoon niet hier maar in het welkomstblok: nooit twee keer (#1324). */}
-            {!narrowScreen && !hasMessages && <PromptLibraryTip baseUrl={promptLibraryBaseUrl} />}
+            {/* Alleen in de lege chat, en op een telefoon niet hier maar in het welkomstblok: nooit twee keer (#1324). De
+                regel naar de veelgestelde vragen (#1697) staat er steeds direct onder, ook zonder Prompt Library-adres. */}
+            {!narrowScreen && !hasMessages && <><PromptLibraryTip baseUrl={promptLibraryBaseUrl} /><HulpTip /></>}
           </div>
           <ConversationHistory
             history={conversationHistory}
@@ -979,7 +981,7 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
                   <>
                     <Startkaarten kaarten={startkaarten} onSend={verstuur} busy={busy} instelling={settings.instelling} />
                     {/* Op 1024 px is de zijbalk een lade: de verwijzing staat dan hier, zoals op een telefoon (#1324). */}
-                    {narrowScreen && <PromptLibraryTip baseUrl={promptLibraryBaseUrl} />}
+                    {narrowScreen && <><PromptLibraryTip baseUrl={promptLibraryBaseUrl} /><HulpTip /></>}
                   </>
                 )}
                 {/* On phones and tablets the sidebar is a drawer; without this, nobody finds the suggestions. */}
@@ -987,6 +989,7 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
                   <div className="chat-welcome-suggestions">
                     <SuggestedQuestions onSend={verstuur} busy={busy} instelling={settings.instelling} sector={sector} bronnen={bronnen} />
                     <PromptLibraryTip baseUrl={promptLibraryBaseUrl} />
+                    <HulpTip />
                   </div>
                 )}
               </WelcomeScreen>
@@ -1142,7 +1145,7 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
               sector={sector}
               instelling={settings.instelling}
             />
-            {!narrowScreen && <p className="chat-disclaimer">openEDUdata+ gebruikt <button type="button" className="disclaimer-link" onClick={() => setShowSources(true)}>{onderwijsdata(bronnenLijst)}</button>. Controleer altijd de bronnen bij beleidsbeslissingen. {PERSOONSGEGEVENS_WAARSCHUWING} <PrivacyLink className="disclaimer-link" />{feedbackEnabled && <> · <FeedbackLink className="disclaimer-link" /></>}</p>}
+            {!narrowScreen && <p className="chat-disclaimer">openEDUdata+ gebruikt <button type="button" className="disclaimer-link" onClick={() => setShowSources(true)}>{onderwijsdata(bronnenLijst)}</button>. Controleer altijd de bronnen bij beleidsbeslissingen. {PERSOONSGEGEVENS_WAARSCHUWING} <PrivacyLink className="disclaimer-link" /> · <HulpLink />{feedbackEnabled && <> · <FeedbackLink className="disclaimer-link" /></>}</p>}
           </div>
         </div>
       </div>

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { fetchCatalogCounts, fetchVersion } from '../api'
 import { useDialog } from '../hooks/useDialog'
 import { useBronnenLijst } from '../bronnenLijst'
+import { DOCS_SITE_URL } from '../hulp'
 
 // Counts come from the catalog the app searches, so they cannot drift from it.
 const withCount = (n, text) => (n ? `${n} ${text}` : text)
@@ -16,9 +17,9 @@ const roaInhoud = ({ editie, sis } = {}) =>
 // the homepage, so a source behind a key or flag (LCSK, WOPI) shows here exactly where it shows there. The counts only
 // fill in numbers; they no longer decide which rows show. The link text says what the link does (#1150).
 const RIJEN = {
-  cbs: counts => [withCount(counts.CBS, 'datasets met onderwijsstatistieken'), 'Bekijk de CBS-catalogus', 'https://cedanl.github.io/onderwijsdata-chat/catalogus/cbs/'],
+  cbs: counts => [withCount(counts.CBS, 'datasets met onderwijsstatistieken'), 'Bekijk de CBS-catalogus', `${DOCS_SITE_URL}catalogus/cbs/`],
   duo: counts => [withCount(counts.DUO, 'open datasets: prognoses, diplomering, instroom, adressen'), 'Bekijk de DUO-catalogus', 'https://onderwijsdata.duo.nl'],
-  rio: counts => [`Register van onderwijsinstellingen en opleidingen${counts.RIO ? ` (${counts.RIO} bestanden)` : ''}`, 'Bekijk de RIO-catalogus', 'https://cedanl.github.io/onderwijsdata-chat/catalogus/rio/'],
+  rio: counts => [`Register van onderwijsinstellingen en opleidingen${counts.RIO ? ` (${counts.RIO} bestanden)` : ''}`, 'Bekijk de RIO-catalogus', `${DOCS_SITE_URL}catalogus/rio/`],
   uwv: () => ['Vacatures per provincie of gemeente (momentopname mei 2023)', 'Bekijk de UWV-data', 'https://data.overheid.nl/dataset/uwv-open-match-data'],
   roa: (_, roa) => [roaInhoud(roa), 'Bekijk de ROA-data', 'https://doi.org/10.34894/DVQTOG'],
   inspectie: () => ['Oordelen van de Inspectie per mbo-instelling, en als context per vo-school', 'Bekijk de site van de Inspectie', 'https://www.onderwijsinspectie.nl'],

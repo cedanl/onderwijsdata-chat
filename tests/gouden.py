@@ -159,6 +159,16 @@ def herkomst(bestemming: str, jaar: int | None = None):
     return hk.lees_csv(gzip.decompress((g.MAP / naam).read_bytes()), bestand)
 
 
+def studentenprognoses_ho():
+    """De studentenprognoses ho uit het bevroren fragment (`duo-studentenprognoses-ho-2026.xlsx`): de Universiteit
+    Utrecht, Hogeschool Utrecht en de PThU op tabblad `i`, met de toelichting; gelezen door het pakket (#1678)."""
+    from onderwijsbronnen.duo import studentenprognoses_ho as sp
+
+    info = bronnen()[g.STUDENTENPROGNOSES_HO]
+    bestand = sp.Bestand(info["editie"], info["url"], info["peildatum"], info["publicatiedatum"])
+    return sp.lees((g.MAP / g.STUDENTENPROGNOSES_HO).read_bytes(), bestand)
+
+
 def wis_caches() -> None:
     import tools.cbs
     from tools import inspectie_vo

@@ -131,7 +131,7 @@ zie de tabel hierboven), zodat een gemeld fout-ID ook na een herstart van de app
 plaats in de code en de versie, zonder fouttekst en niet gekoppeld aan een account.
 
 De app kan fouten ook melden aan GlitchTip, de foutenverzamelaar van CEDA (`core/foutmelding.py`, met
-`GLITCHTIP_DSN`). Dat staat nu op geen enkele omgeving aan. Staat het aan, dan bouwt de app elke melding opnieuw op
+`GLITCHTIP_DSN`). Dat staat alleen op playground aan, met de DSN uit een eigen secret dat de beheerder aanmaakt; op de andere omgevingen niet. Staat het aan, dan bouwt de app elke melding opnieuw op
 uit een vaste lijst van toegestane velden (allowlist), met waarden van een vaste vorm. Dit is de volledige lijst:
 
 | Soort | Wat meegaat |

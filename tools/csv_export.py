@@ -138,13 +138,11 @@ def _cel(v, afronden: bool) -> str:
     return _veilig(str(v))
 
 
-def _noten(key: str, afronden: bool, username: str | None) -> list[str]:
-    """De herkomstregels (dezelfde als bij de grafiek, #809), met de herlaadnotitie en de prognosenoot erbij."""
+def _noten(key: str, username: str | None) -> list[str]:
+    """De herkomstregels (dezelfde als bij de grafiek, #809), met de herlaadnotitie en de prognosenoten erbij (#1678)."""
     noten = [f"let op: {tekst}"] if (tekst := herlaad.notitie(username, key)) else []
     noten += herkomstregels(key)
-    if afronden:
-        noten.append(duo.PROGNOSE_NOOT)
-    return noten
+    return noten + duo.prognose_noten(store.meta(key))
 
 
 # Bestandsnaam van een export (#533): <titel>_<dataset-id>.csv, zonder titel alleen het id. Elk deel veilig
@@ -186,7 +184,7 @@ def naar_csv(key: str, username: str | None = None) -> str | None:
     # Per rij ja/nee: valt er een onderdrukte cel in, dan is die rij een ondergrens (#1257). Alleen als de bron zulke
     # cellen per rij heeft; een tabel zonder krijgt geen extra kolom.
     met_vlag = ondergrens.met_kolom(df, key)
-    noten = _noten(key, afronden, username)
+    noten = _noten(key, username)
     if met_vlag is not df:
         noten.append(ondergrens.KOLOMREGEL)
         df = met_vlag
