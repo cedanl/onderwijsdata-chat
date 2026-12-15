@@ -39,3 +39,31 @@ describe('NotFoundPage (#223)', () => {
     expect(container.querySelector('a').getAttribute('href')).toBe('/')
   })
 })
+
+// #1697: een gebroken link loopt niet dood; naast de startpagina biedt de pagina de chat en de dashboards aan.
+describe('NotFoundPage: meer bestemmingen (#1697)', () => {
+  const links = () => [...container.querySelectorAll('a')].map(a => [a.textContent, a.getAttribute('href')])
+
+  it('biedt naast de startpagina de chat en, als ze aan staan, de dashboards aan', async () => {
+    await renderPage({ dashboardsEnabled: true })
+    expect(links()).toEqual([
+      ['Terug naar de startpagina', '/'],
+      ['Naar de chat', '/chat'],
+      ['Naar de dashboards', '/dashboards'],
+    ])
+  })
+
+  it('laat de dashboardlink weg als de dashboards uit staan', async () => {
+    await renderPage({ dashboardsEnabled: false })
+    expect(links()).toEqual([['Terug naar de startpagina', '/'], ['Naar de chat', '/chat']])
+    await act(async () => root.unmount())
+    container.remove()
+    await renderPage({})
+    expect(container.textContent).not.toContain('dashboards')
+  })
+
+  it('heeft in de variant unavailable (uitgezette dashboards) geen dashboardlink', async () => {
+    await renderPage({ unavailable: true, dashboardsEnabled: false })
+    expect(links()).toEqual([['Terug naar de startpagina', '/'], ['Naar de chat', '/chat']])
+  })
+})

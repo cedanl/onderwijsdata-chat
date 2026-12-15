@@ -51,3 +51,5 @@ Geavanceerd zet alleen iets erbij. De controles, waarschuwingen en bronnen staan
 - [Wat kun je ermee](mogelijkheden.md)
 - [Voorbeeldvragen](voorbeelden.md)
 - [Veelgestelde vragen](faq.md) en [Problemen oplossen](problemen-oplossen.md)
+
+In de app zelf staat een link **Hulp** naar de veelgestelde vragen: onderaan de startpagina, onder het invoerveld van de chat en, op een telefoon, in het menu en in het ⋯-menu van de chat. In een lege chat staat ook de regel "Hoe werkt het? Veelgestelde vragen". De links openen in een nieuw tabblad.

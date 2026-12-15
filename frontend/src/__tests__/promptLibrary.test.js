@@ -59,7 +59,8 @@ async function toon(element) {
 }
 
 const chatPagina = props => createElement(ChatPage, { settings: {}, user: 'gast', ...props })
-const tips = () => [...container.querySelectorAll('.prompt-library-tip')]
+// De regel naar de veelgestelde vragen (#1697) deelt de opmaak, maar is geen Prompt Library-tip.
+const tips = () => [...container.querySelectorAll('.prompt-library-tip:not(.hulp-tip)')]
 const tipLinks = () => [...container.querySelectorAll('a')].filter(a => a.getAttribute('href') === SJABLONEN)
 const blok = () => container.querySelector('.home-meer-npuls')
 

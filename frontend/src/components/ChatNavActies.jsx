@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import ConversationExport from './ConversationExport'
 import FeedbackLink from './FeedbackLink'
 import PrivacyLink from './PrivacyLink'
+import HulpLink from './HulpLink'
 import { NavSlot } from '../navSlot'
 import { useEscape } from '../hooks/useEscape'
 import VerbruikBalk from './VerbruikBalk'
@@ -87,6 +88,7 @@ export default function ChatNavActies({
               <p className="navbar-meer-noot">{EXTERNE_AI_MELDING}</p>
               {aanbieder && <p className="navbar-meer-noot">{`Via ${aanbieder}`}</p>}
               <PrivacyLink className="navbar-menu-item">Privacy-informatie</PrivacyLink>
+              <HulpLink className="navbar-menu-item" onClick={() => setOpen(false)} />
               {feedback && <FeedbackLink className="navbar-menu-item">Geef feedback</FeedbackLink>}
             </div>
           </>
