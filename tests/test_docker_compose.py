@@ -76,7 +76,9 @@ def test_app_gehard_zoals_de_chart():
     # seccomp: Docker legt zelf zijn standaardprofiel op (zoals RuntimeDefault in de chart); niemand zet het uit.
     assert chart["seccompProfile"]["type"] == "RuntimeDefault"
     assert not any(o.startswith("seccomp") for o in opties), opties
-    assert app.get("user") == f"{chart['runAsUser']}:{chart['runAsGroup']}", "niet-root, dezelfde gebruiker als de chart"
+    assert app.get("user") == f"{chart['runAsUser']}:{chart['runAsGroup']}", (
+        "niet-root, dezelfde gebruiker als de chart"
+    )
 
     # Schrijven kan de app alleen waar de chart een emptyDir koppelt (/tmp, de werkmappen van run_analysis), even groot.
     deployment = (ROOT / "charts/onderwijsdata-chat/templates/deployment.yaml").read_text(encoding="utf-8")
