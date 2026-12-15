@@ -1511,6 +1511,11 @@ Berekent één KPI-waarde deterministisch in code over data die al in de store s
 
 Voert pandas/numpy-code uit op eerder opgehaalde data, in een apart, afgeschermd proces.
 
+**Uit te zetten.** Met `RUN_ANALYSIS_ENABLED=false` staat de tool niet in de toolset en noemt de systeemprompt haar niet;
+een aanroep (ook een rapportfiguur die uit een script kwam) krijgt een vaste weigering, zonder kindproces. Zet haar uit
+zodra instellingsdata meedoet, of laat de scripts in een aparte runner draaien: zie
+[Isolatie van run_analysis](sandbox-isolatie.md).
+
 | Parameter | Type | Beschrijving |
 |-----------|------|-------------|
 | `code` | string | Python-code (pandas, numpy, plotly express beschikbaar) |
@@ -1529,7 +1534,7 @@ zegt de noot "ondergrens niet per punt bekend".
 Een AST-controle weigert vooraf onder meer imports, namen met `__` en `exec`, `eval` en `open`, en een `merge`, `join`
 of `concat` die tabellen van twee of meer keys samenvoegt (`df` plus `store_get`, of twee keer `store_get`, ook via
 tussenliggende namen). Die melding noemt de keys, `relatie` en `koppel_data`. Het is een patroonwacht: `map`,
-`isin` of een opzoeking in een dict over twee keys ziet ze niet. Het script draait daarna in een eigen proces zonder geheimen, netwerk of schrijfrechten, met limieten op CPU-tijd en geheugen en een time-out van 10 seconden. Beschikbare namen: `pd`, `np`, `math`, `px`, `go`, `df` en `store_get`. De afscherming is geen beveiligingsgrens: het model kan willekeurige Python laten uitvoeren binnen de sandbox.
+`isin` of een opzoeking in een dict over twee keys ziet ze niet. Het script draait daarna in een eigen proces zonder geheimen, netwerk of schrijfrechten, met limieten op CPU-tijd en geheugen en een time-out van 10 seconden; bibliotheken die zelf bestanden of sockets openen (lxml, tokenizers, zmq, watchfiles) zijn daar niet te importeren. Beschikbare namen: `pd`, `np`, `math`, `px`, `go`, `df` en `store_get`. De afscherming is geen beveiligingsgrens: het model kan willekeurige Python laten uitvoeren binnen de sandbox.
 
 Leest het script een tabel van de Studiekeuzedatabase (een `skdb:`-key of een selectie daarop) en maakt het een
 rangorde, top-lijst of gemiddelde (`rank`, `mean`, `median`, `np.average`, `describe`, `nlargest`, `nsmallest`,
