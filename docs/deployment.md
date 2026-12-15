@@ -55,8 +55,9 @@ op test en playground ook `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` en `STUDIEKEUZE
 de Studiekeuzedatabase, `optional`). Op test noemen de values ook `LOG_HASH_SECRET`, als `optional`: die sleutel staat
 nu niet in de secret van test (06-11-2026). Zonder dat geheim is de hash in logregels een kale, afgekapte SHA-256 in
 plaats van een HMAC, en staat er geen gebruikerspseudoniem in het log (`gebruiker=-`; `docs/configuratie/index.md`,
-`core/logging_util.py`). Op test ook `MCP_API_KEYS`, `optional`, uit het eigen secret `onderwijsdata-chat-mcp` (niet uit git en niet van Flux:
-zonder die sleutel bestaat `/mcp` niet; het aanmaken staat bij de env in `manifests/test/values.yaml`).
+`core/logging_util.py`). Op test en playground ook `MCP_API_KEYS`, `optional`, uit het eigen secret `onderwijsdata-chat-mcp` (niet uit git en niet van Flux:
+zonder die sleutel bestaat `/mcp` niet; het aanmaken staat bij de env in `manifests/test/values.yaml` en
+`manifests/playground/values.yaml`).
 Op test ook `GLITCHTIP_DSN`, `optional`: zonder die sleutel staat het melden van fouten aan GlitchTip uit, en zo staat
 het daar nu. Playground leest `GLITCHTIP_DSN`, `optional`, uit het eigen secret `onderwijsdata-chat-glitchtip` (niet
 uit git en niet van Flux, zoals `onderwijsdata-chat-mcp`): daar staat het aan zodra de beheerder dat secret

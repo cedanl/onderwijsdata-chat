@@ -141,6 +141,23 @@ env:
     value: "120"
   - name: SANDBOX_QUEUE_TIMEOUT_S
     value: "45"
+  # API-sleutels voor /mcp (#939, #1709), kommagescheiden, zodat SURF AI Chat de MCP-server kan koppelen. optional:
+  # zonder deze sleutel bestaat /mcp niet (404) en start de pod zoals nu. Eigen secret, niet onderwijsdata-chat-secrets:
+  # dat beheert Flux uit git en zet een met kubectl toegevoegde sleutel terug. Dit secret staat niet in git en is dus
+  # niet van Flux; de beheerder maakt het buiten een LLM-sessie aan (#941):
+  #   kubectl --context <playground> -n services-onderwijsdata-chat create secret generic onderwijsdata-chat-mcp \
+  #     --from-literal=MCP_API_KEYS="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
+  # Daarna een rollout restart: de app leest de sleutel bij de start.
+  - name: MCP_API_KEYS
+    valueFrom:
+      secretKeyRef:
+        name: onderwijsdata-chat-mcp
+        key: MCP_API_KEYS
+        optional: true
+  # De app waar `vervolg` in een /mcp-resultaat heen wijst (#941): playground is ook de default, maar staat hier
+  # expliciet zodat tests/test_manifests.py het vastlegt.
+  - name: APP_URL
+    value: "https://onderwijsdata-chat.playground.sdp.surf.nl"
   - name: CORS_ORIGINS
     value: "https://onderwijsdata-chat.playground.sdp.surf.nl"
   # Dashboards staan op playground weer aan (vlag uit 47e7727f), net als op test; production houdt ze uit.
