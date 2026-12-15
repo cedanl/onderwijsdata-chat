@@ -215,6 +215,24 @@ Aanzetten op een omgeving:
 
 Uitzetten: haal de sleutel uit het secret (of maak hem leeg) en herstart de pod.
 
+### Tracing (Performance)
+
+Met `GLITCHTIP_TRACES_SAMPLE_RATE` meet de app ook hoe lang verzoeken duren: het tabblad Performance in GlitchTip. Het
+werkt alleen als het melden aanstaat (een `GLITCHTIP_DSN`, niet lokaal). De waarde is het deel van de verzoeken met een
+transactie, een getal van 0 tot en met 1 met een punt (`0.1`); de standaard is 0, uit. Een ongeldige waarde (`0,1`,
+`abc`, `2`) zet tracing ook uit, met een waarschuwing in het log. Test en playground zetten 0.1 als gewone variabele in
+`manifests/<omgeving>/values.yaml`, geen geheim; de andere omgevingen zetten niets.
+
+Een transactie krijgen: elk verzoek onder `/api/` en aan `/mcp`, met het route-sjabloon als naam, en elke chatbeurt,
+met de naam `/api/chat`. Daaronder staat een span per data-tool (de naam van de tool) en per modelaanroep (het model en
+de tokens in klassen). Geen transactie: `/health`, `/ready`, `/metrics`, `/version`, `/info` en de frontend (statische
+bestanden en de app-shell). De MCP-server via stdio (`mcp_server.py`) maakt geen transacties. Wat een transactie
+meeneemt en wat nooit: zie [Privacy](privacy.md#het-logboek).
+
+Aanzetten op een omgeving met een DSN: zet `GLITCHTIP_TRACES_SAMPLE_RATE` in `values.yaml`, laat Flux uitrollen en
+herstart de pod; de app leest de waarde alleen bij de start. Uitzetten: zet hem op 0 (of haal hem weg) en herstart de
+pod.
+
 ## Back-ups
 
 De database is de Postgres van het platform (secret `onderwijsdata-chat-app`, key `uri`). Back-ups regelt SDP; met de

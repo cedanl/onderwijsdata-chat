@@ -149,6 +149,28 @@ komen. Groottes, duur, tokens, CPU en geheugen staan er nooit exact in, alleen a
 (bestandsnaam, pad met gebruikersnaam, e-mail, celwaarde, vraagtekst, IP-adres, omgevingsvariabele, lokale variabele)
 bewaken dat (`tests/test_foutmelding.py`).
 
+Daarnaast kan de app meten hoe lang verzoeken duren (tracing, het tabblad Performance in GlitchTip), met
+`GLITCHTIP_TRACES_SAMPLE_RATE`. Dat werkt alleen als het melden van fouten aanstaat, en de standaard is 0: uit. Test en
+playground zetten een steekproef van 0,1 (een op de tien); zolang daar geen `GLITCHTIP_DSN` staat, gaat er niets weg.
+Staat het aan, dan krijgt een steekproef van de verzoeken aan de API (`/api/...`, `/mcp`) en van de chatbeurten
+een transactie, met daaronder een span per data-tool en per modelaanroep. `/health`, `/ready`, `/metrics`, `/version`,
+`/info` en de frontend (statische bestanden en de app-shell) krijgen nooit een transactie. Ook hier bouwt de app elke
+span opnieuw op uit een vaste lijst:
+
+| Soort | Wat meegaat |
+| --- | --- |
+| Transactie | de naam is het route-sjabloon (`/api/conversations/{conv_id}`, voor een chatbeurt `/api/chat`), nooit het pad met de waarden; de HTTP-methode (een vaste lijst) en -status, en het model van de beurt |
+| Span | de soort (`http.server`, `chat.beurt`, `tool`, `model`), de naam van de data-tool of van het model (uit de configuratie), en het aantal tokens van een modelaanroep in klassen van een macht van tien (`10^3-10^4`) |
+| Tijd | begin en einde van elke transactie en span, dus de duur |
+| Vast | de versie, de omgeving, de SDK en de Python-versie, de status (`ok` of `error`) en toevallige ids van de trace en de span |
+
+Nooit in een transactie of span: de URL met waarden of query, de body, cookies of headers, SQL, de vraag, de prompt of
+het antwoord, toolargumenten of -resultaten, de accountnaam of andere gegevens van de gebruiker, een IP-adres, de
+opdrachtregel, de naam van een thread, en attributen die niet uit deze lijst komen. Gaat er in de filter iets mis, dan
+gaat de span zonder attributen en met de naam `onbekend`. Tests met kanaries (vraagtekst, prompt, gebruikersnaam,
+e-mail, queryparameter, SQL-waarde, bestandsnaam, IP-adres) bewaken dat (`tests/test_foutmelding.py`). Uitzetten: zet
+`GLITCHTIP_TRACES_SAMPLE_RATE` op 0 (of haal hem weg) en herstart de app; zonder `GLITCHTIP_DSN` staat ook tracing uit.
+
 ## Wat je zelf kunt doen
 
 - Een gesprek verwijderen in de gesprekslijst; een rapport verwijderen onder Rapporten, een dashboard uit de
