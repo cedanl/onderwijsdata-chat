@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { login } from '../auth'
 import PrivacyLink from '../components/PrivacyLink'
 import { GEGEVENS_VERWIJDERD } from '../components/MijnGegevensVerwijderen'
@@ -20,24 +20,44 @@ export default function LoginPage({ onLogin, oidcEnabled, sessionExpired = false
       : ''
   )
   const [busy, setBusy] = useState(false)
+  // #1656: een fout van het formulier zelf (lege velden, afgewezen login) markeert de velden; een
+  // SRAM-fout uit de URL niet. Na een afgewezen login gaat de focus naar het wachtwoordveld, pas als
+  // busy weer uit is: de knop was disabled en had de focus al verloren.
+  const [veldFout, setVeldFout] = useState(false)
+  const wachtwoordRef = useRef(null)
+  const focusNaFout = useRef(false)
+  const meldingId = useId()
+
+  useEffect(() => {
+    if (!busy && focusNaFout.current) {
+      focusNaFout.current = false
+      wachtwoordRef.current?.focus()
+    }
+  }, [busy, error])
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     if (!username.trim() || !password) {
       setError('Vul je gebruikersnaam en wachtwoord in.')
+      setVeldFout(true)
       return
     }
     setBusy(true)
     setError('')
+    setVeldFout(false)
     try {
       const data = await login(username, password)
       onLogin(data.user)
     } catch (err) {
       setError(err.message)
+      setVeldFout(true)
+      focusNaFout.current = true
     } finally {
       setBusy(false)
     }
   }
+
+  const foutAttrs = error && veldFout ? { 'aria-invalid': true, 'aria-describedby': meldingId } : {}
 
   return (
     <main className="login-page" style={{
@@ -120,6 +140,7 @@ export default function LoginPage({ onLogin, oidcEnabled, sessionExpired = false
               // would skip the SRAM button above it in the tab order.
               autoFocus={!oidcEnabled} // eslint-disable-line jsx-a11y/no-autofocus -- login page
               className="login-input"
+              {...foutAttrs}
             />
           </div>
           <div>
@@ -134,12 +155,14 @@ export default function LoginPage({ onLogin, oidcEnabled, sessionExpired = false
               value={password}
               onChange={e => setPassword(e.target.value)}
               required
+              ref={wachtwoordRef}
               className="login-input"
+              {...foutAttrs}
             />
           </div>
 
           {error && (
-            <div role="alert" style={{
+            <div role="alert" id={meldingId} style={{
               background: '#FEE2E2', color: '#991B1B', borderRadius: 'var(--radius-sm)',
               padding: '10px 14px', fontSize: '.85rem', fontWeight: 500,
             }}>

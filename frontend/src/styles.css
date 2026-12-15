@@ -2246,7 +2246,14 @@ html.dark .suggested-btn:hover {
     position: absolute; z-index: 151; background: var(--white);
     border: 1px solid var(--gray-200); border-radius: var(--radius); box-shadow: var(--shadow-lg);
     padding: 6px; display: flex; flex-direction: column; min-width: 220px;
+    /* #1650: op een liggende telefoon (360-390 px hoog) past het menu niet onder de balk. Hooguit het
+       zichtbare deel onder de navbar, dan scrolt het menu zelf en niet de pagina eronder. */
+    max-height: calc(100vh - var(--navbar-h) - 8px);
+    max-height: calc(100dvh - var(--navbar-h) - 8px);
+    overflow-y: auto; overscroll-behavior: contain;
   }
+  /* Een flexkolom met max-height laat zijn regels anders krimpen (de scheidingslijn verdwijnt) in plaats van te scrollen. */
+  .navbar-menu > *, .navbar-meer-menu > * { flex-shrink: 0; }
   .navbar-menu { top: calc(var(--navbar-h) - 4px); left: 8px; right: 8px; max-width: 360px; }
   .navbar-meer-menu { top: 100%; right: 0; }
   .navbar-menu-item, .navbar-meer-menu .export-conversation-btn {
