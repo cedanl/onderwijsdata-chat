@@ -71,7 +71,7 @@ def test_zoeken_geeft_hetzelfde_resultaat_als_de_chat():
     envelop = json.loads(tekst)
     assert envelop["status"] == "candidates"
     assert envelop["kandidaten"] and all("status" in hit and "dataset_id" in hit for hit in envelop["kandidaten"])
-    zonder_herkomst = {k: v for k, v in envelop.items() if k not in ("bewijs", "vervolg")}
+    zonder_herkomst = {k: v for k, v in envelop.items() if k not in ("bewijs", "vervolg", "ai_generated")}
     assert zonder_herkomst == mcp_server.ontsmet(json.loads(tools.dispatch("search_catalog", argumenten)[0]))
 
 

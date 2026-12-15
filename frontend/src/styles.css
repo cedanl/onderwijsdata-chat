@@ -654,6 +654,18 @@ html.dark .feature-icon.purple { background: #2A1B47; color: #C4B5FD; }
 .chat-welcome h2 { font-size: 1.5rem; font-weight: 700; margin-bottom: 10px; }
 .chat-welcome p { font-size: .95rem; color: var(--gray-500); max-width: 380px; line-height: 1.6; }
 .chat-welcome-suggestions { width: 100%; max-width: 380px; margin-top: 24px; text-align: left; }
+/* AI Act art. 50 lid 1: de melding dat je met een AI-assistent praat, in de lege chat op elk scherm. Rustig als de
+   welkomsttekst, maar met eigen rand en het AI-teken: het is een feit over de app, geen suggestie. `p.` wint van
+   `.chat-welcome p`. */
+.chat-welcome p.ai-melding {
+  display: flex; align-items: flex-start; gap: 10px; max-width: 440px; margin-top: 14px; padding: 8px 12px;
+  border: 1px solid var(--gray-200); border-radius: var(--radius-sm); background: var(--gray-50);
+  color: var(--gray-700); font-size: .85rem; line-height: 1.5; text-align: left;
+}
+.ai-melding-teken {
+  flex-shrink: 0; padding: 1px 6px; border-radius: 4px; background: var(--blue-600); color: var(--on-color);
+  font-size: .72rem; font-weight: 700; line-height: 1.5;
+}
 /* Voorbeeldvragen als kaarten in een lege chat op desktop (#1583, #1690): twee kolommen onder het welkom, per kaart de
    categorie als klein label boven de vraag. Rustig als de knoppen in de zijbalk; alleen het label draagt de accentkleur. */
 .startkaarten {

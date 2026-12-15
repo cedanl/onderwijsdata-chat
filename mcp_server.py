@@ -17,8 +17,9 @@ een aanroep verschilt.
 Bij MCP schrijft het model van de client het antwoord en draaien de controles van de chat niet (#707). Elk
 resultaat draagt daarom zelf een `bewijs`-blok, met de datakwaliteit (#1248), en een `vervolg` met een link naar de
 volledige app (#709), en tekst van de bronnen komt ontsmet mee: geen link, afbeelding of tag die in de client actief
-wordt. De gebruiksregels voor die resultaten staan in de prompt en resource `bronregels` (#1249), opgebouwd uit
-data/domeinregels.toml; een client kan ze negeren.
+wordt. `ai_generated: false` zegt dat deze server geen modeltekst teruggeeft (AI Act art. 50). De gebruiksregels voor
+die resultaten staan in de prompt en resource `bronregels` (#1249), opgebouwd uit data/domeinregels.toml; een client
+kan ze negeren.
 
 Starten:  uv sync && uv run python mcp_server.py
 """
@@ -33,6 +34,7 @@ from typing import Any
 
 import tools
 from core import domeinregels
+from core.ai_markering import markering
 from core.appversie import app_versie
 from core.foutmelding import start_foutmelding
 from core.productnaam import PRODUCTNAAM
@@ -202,11 +204,16 @@ def _link(vraag: Any) -> dict[str, str]:
     return {"tekst": VERVOLG_TEKST, "url": url}
 
 
+# AI Act art. 50 (core/ai_markering.py): de server roept hier geen model aan, elke uitvoer komt uit de catalogus of uit
+# code die rekent op de bron. Het model van de client schrijft het antwoord; die client markeert zijn eigen tekst.
+_GEEN_MODELTEKST = markering(False)
+
+
 def _data_envelop(uitkomst: kernvragen.Uitkomst) -> str:
     """Het resultaat van een datatool (#708) in dezelfde envelope: `bewijs` met de vaste sleutels, `vervolg` met de
     vraag in de link, alle tekst ontsmet."""
     bewijs = {sleutel: uitkomst.bewijs.get(sleutel) for sleutel in BEWIJS_SLEUTELS}
-    resultaat = uitkomst.resultaat | {"bewijs": bewijs, "vervolg": _link(uitkomst.vraag)}
+    resultaat = uitkomst.resultaat | {"bewijs": bewijs, "vervolg": _link(uitkomst.vraag), **_GEEN_MODELTEKST}
     return json.dumps(ontsmet(resultaat), ensure_ascii=False)
 
 
@@ -222,7 +229,7 @@ def _envelop(naam: str, argumenten: dict[str, Any], tekst: str) -> str:
         geladen = None
     resultaat: dict[str, Any] = geladen if isinstance(geladen, dict) else {"melding": tekst}
     bewijs = _bewijs(naam, argumenten, resultaat)
-    resultaat |= {"bewijs": bewijs, "vervolg": _vervolg(naam, argumenten, bewijs)}
+    resultaat |= {"bewijs": bewijs, "vervolg": _vervolg(naam, argumenten, bewijs), **_GEEN_MODELTEKST}
     return json.dumps(ontsmet(resultaat), ensure_ascii=False)
 
 

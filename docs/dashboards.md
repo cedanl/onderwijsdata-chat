@@ -58,7 +58,8 @@ laden, lege en mislukte lading, cijfers, toegankelijkheid) en voor de backend in
 **Samenvatting.** Elk dashboard begint, onder de badges, met een blok "Samenvatting" van 2-3 zinnen
 (`DashboardSamenvatting` in `shared/shell.jsx`, een `<section aria-label="Samenvatting">` met gewone alinea's). Code
 maakt de zinnen, één pure functie per dashboard in `shared/samenvatting.js`, op dezelfde payload en met dezelfde
-rekenregels als de tegels en grafieken; er komt geen taalmodel en geen verzoek aan te pas. Een zin noemt alleen
+rekenregels als de tegels en grafieken; er komt geen taalmodel en geen verzoek aan te pas. Daarom hebben de dashboards geen
+AI-markering ([AI Act art. 50](compliance/ai-act-art-50.md#dashboards)). Een zin noemt alleen
 getallen die het dashboard ook toont, met "ten minste" waar de tegel dat zegt, en alleen het eerste en het laatste jaar
 van een reeks. De richting staat er in woorden (meer, minder of gelijk), zonder oordeel en zonder oorzaak; percentages
 hebben één decimaal en een komma. Ontbreekt een reeks, dan valt haar zin weg; zonder zinnen staat er geen blok. Mijn

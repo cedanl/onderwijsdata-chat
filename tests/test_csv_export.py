@@ -79,7 +79,9 @@ def test_csv_begint_met_de_herkomst():
     assert regels[1].startswith("# selectie: ")
     # Geen onderdrukte cel in de selectie: dat staat er expliciet (#1279).
     assert regels[2] == "# geen ondergrens (0 onderdrukte cellen in de selectie)"
-    assert regels[3] == "STUDIEJAAR;INSTELLINGSNAAM;AANDEEL"
+    # Als laatste '#'-regel de AI-markering (AI Act art. 50, core/ai_markering.py): een tabel uit de bron.
+    assert regels[3].startswith("# ai_generated: false")
+    assert regels[4] == "STUDIEJAAR;INSTELLINGSNAAM;AANDEEL"
 
 
 def test_hele_tellingen_zonder_punt_nul():

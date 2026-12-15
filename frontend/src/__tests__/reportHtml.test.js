@@ -124,6 +124,15 @@ describe('buildReportHtml', () => {
     expect(html).toContain('DUO — Instroom in het mbo (p01hoinges)')
   })
 
+  // AI Act art. 50 (docs/compliance/ai-act-art-50.md): machine-leesbaar in de head, zichtbaar in de auteursregel.
+  it('markeert het rapport machine-leesbaar en zichtbaar als door AI geschreven', () => {
+    const doc = new JSDOM(buildReportHtml(fullSpec)).window.document
+    expect(doc.querySelector('head meta[name="ai-generated"]').getAttribute('content')).toBe('true')
+    expect(doc.querySelector('head meta[name="generator"]').getAttribute('content')).toBe('openEDUdata+ (AI-assistent)')
+    const chips = [...doc.querySelectorAll('.meta-chip')].map(el => el.textContent)
+    expect(chips).toContain('Opgesteld door jansen met openEDUdata+ (AI-assistent)')
+  })
+
   it('shows generation date and author', () => {
     const html = buildReportHtml(fullSpec)
     expect(html).toContain('1 september 2026')

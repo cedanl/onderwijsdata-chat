@@ -3,6 +3,12 @@
 // en aan core/productnaam.py (tests/test_productnaam.py, productnaam.test.js).
 export const PRODUCTNAAM = 'openEDUdata+'
 
+// AI Act art. 50 (docs/compliance/ai-act-art-50.md). De melding staat in de lege chat, vóór de eerste vraag, ook op
+// een telefoon. `AI_VELD` is de naam van de machine-leesbare markering, gelijk aan core/ai_markering.py: de chat-API
+// zet hem op modeltekst, de HTML- en Markdown-export van het rapport zetten hem hier.
+export const AI_MELDING = 'Je praat met een AI-assistent. Een AI-model schrijft de antwoorden: controleer ze aan de bronnen.'
+export const AI_VELD = 'ai_generated'
+
 // Het vaste openbare adres van de code (#1544), voor laag 2 van de citeertekst (citeerregel.js): met `/tree/<commit>`
 // wijst het naar de code die het antwoord maakte. Gelijk aan `repository-code` in CITATION.cff (citeerregel.test.js).
 // Geen adres van de omgeving: test en playground wisselen van URL, en een gesprek is niet openbaar.

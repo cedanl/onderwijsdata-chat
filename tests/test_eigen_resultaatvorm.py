@@ -24,6 +24,7 @@ from agent.datasetcontext import build_recipe, sources_from_recipe
 from agent.meetwaarden import meetwaarden, schrijft
 from agent.telling import telling_blok
 from core import config
+from core.ai_markering import CSV_REGEL
 from data import instellingen
 from tests.test_financien import _BESTUUR, _DATA, _PROFIELEN
 from tests.test_wo_personeel import _profiel
@@ -249,7 +250,9 @@ def test_financien_export_is_een_csv_met_editie_en_inhoudshash():
         "15 september 2026"
     )
     assert f"# inhoudshash van de brontabel: {inhoudshash.inhoudshash(store.get(key))} " in csv
-    assert regels[2].startswith("eenheid;naam;sector;groepering;verslagjaar;variant;solvabiliteit_1")
+    # De laatste '#'-regel is de AI-markering (AI Act art. 50): een tabel uit de bron, geen modeltekst.
+    assert regels[2] == f"# {CSV_REGEL}"
+    assert regels[3].startswith("eenheid;naam;sector;groepering;verslagjaar;variant;solvabiliteit_1")
 
 
 def test_wopi_export_is_een_csv_met_peildatum_variant_en_inhoudshash(register_wo):
@@ -266,6 +269,7 @@ def test_wopi_export_is_een_csv_met_peildatum_variant_en_inhoudshash(register_wo
     assert regels[0] == "# bron: UNL, dataset unl:wopi, peildatum 31-12-2025, excl. sector Gezondheid"
     assert regels[1].startswith("# inhoudshash van de brontabel: ")
     assert regels[2:] == [
+        f"# {CSV_REGEL}",
         "instelling;eenheid;gezo;jaar;totaal;obp;wetenschappelijk_personeel",
         "21PD;fte;excl;2025;6184,36;2600,31;3584,05",
     ]

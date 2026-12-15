@@ -213,6 +213,10 @@ Besluit van de product owner (14 oktober 2026): het antwoord is in de taal van d
 
 Buiten de je-vorm vallen de dashboards en de redeneerkaart (wat het model onderweg herzag). Vaste teksten uit de app zijn Nederlands, ook bij een Engelse vraag; vertalen is een vervolgstap.
 
+### Transparantie: de AI-melding en de markering
+
+Vóór de eerste vraag staat in de lege chat, ook op een telefoon, dat je met een AI-assistent praat en dat een AI-model de antwoorden schrijft. Tekst van het model is machine-leesbaar gemarkeerd met `ai_generated`: in de chat-API, het HTML-, Markdown- en Word-rapport; de CSV en de MCP-server zeggen met `false` dat er geen modeltekst in staat. De dashboards hebben geen modeltekst en geen markering. Besluit en reikwijdte: [AI Act art. 50](compliance/ai-act-art-50.md).
+
 ---
 
 ## Eval framework
