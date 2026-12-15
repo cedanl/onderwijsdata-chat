@@ -420,3 +420,22 @@ def test_geen_glitchtip_dsn_in_de_repo():
                 f"{pad.relative_to(_ROOT)}: {m.group()}" for m in _DSN.finditer(tekst) if ".invalid" not in m.group()
             ]
     assert gevonden == []
+
+
+# ── GlitchTip-tracing: alleen op test en playground, als gewone waarde (#1702) ──
+
+_TRACING_AAN = {"test", "playground"}
+
+
+@pytest.mark.parametrize("omgeving", _OMGEVINGEN, ids=lambda p: p.name)
+def test_tracing_sample_alleen_op_test_en_playground(omgeving):
+    variabelen = [v for v in _values(omgeving).get("env") or [] if v["name"] == "GLITCHTIP_TRACES_SAMPLE_RATE"]
+    if omgeving.name in _TRACING_AAN:
+        # Een gewone waarde, geen geheim: een op de tien verzoeken en beurten.
+        assert variabelen == [{"name": "GLITCHTIP_TRACES_SAMPLE_RATE", "value": "0.1"}]
+    else:
+        assert variabelen == []
+
+
+def test_de_chart_zet_tracing_niet_aan():
+    assert "GLITCHTIP_TRACES_SAMPLE_RATE" not in yaml.safe_dump(_CHART)

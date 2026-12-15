@@ -287,6 +287,7 @@ class _Loop:
         """One model call; None when a stop landed before or during the stream."""
         start = time.monotonic()
         meting = _Aanroepmeting(start)
+        tokens_voor = self.result.tokens.invoer + self.result.tokens.uitvoer
         try:
             sr = await self._ask_gemeten(meting, **extra)
             meting.uitkomst = "gestopt" if sr is None else "ok"
@@ -297,8 +298,10 @@ class _Loop:
             raise
         finally:
             duur = _log_aanroep(self.model, meting)
-            # Voor een melding later in de beurt (#1701): alleen bij een actieve GlitchTip, en daar in klassen.
-            foutmelding.modelaanroep(self.model, duur, self.result.tokens.invoer + self.result.tokens.uitvoer)
+            # Voor een melding later in de beurt (#1701) en met tracing een span (#1702): alleen bij een actieve
+            # GlitchTip, met de tokens van deze aanroep, en daar in klassen.
+            tokens = self.result.tokens.invoer + self.result.tokens.uitvoer - tokens_voor
+            foutmelding.modelaanroep(self.model, duur, tokens, fout=meting.uitkomst not in ("ok", "gestopt"))
 
     async def _ask_gemeten(self, meting: _Aanroepmeting, **extra: Any) -> StreamResult | None:
         gestopt, stream = await tenzij_gestopt(

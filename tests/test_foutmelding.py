@@ -49,6 +49,11 @@ class Opname(Transport):
         """Alles wat het transport zou versturen, zoals het over de lijn gaat."""
         return b"".join(e.serialize() for e in self.enveloppen).decode("utf-8", errors="replace")
 
+    @property
+    def spans(self) -> list[dict]:
+        """De spans van tracing (#1702): een item `span` draagt er een lijst van."""
+        return [s for e in self.enveloppen for i in e.items if i.type == "span" for s in i.payload.json["items"]]
+
 
 @pytest.fixture(autouse=True)
 def melden_daarna_uit():
@@ -761,3 +766,374 @@ def test_elk_waar_label_in_de_code_staat_in_de_lijst():
 )
 def test_waar_label(waar, label):
     assert foutmelding.waar_label(waar) == label
+
+
+# ── #1702: tracing (Performance), zonder gegevens ──
+
+KANARIE_QUERY = "MERKQUERY-zoekterm"
+KANARIE_PROMPT = "MERKPROMPT-je-bent-een-assistent"
+KANARIE_SQL = "MERKSQL-waarde"
+KANARIE_HEADER = "MERKHEADER-waarde"
+KANARIE_COOKIE = "MERKCOOKIE-sessie"
+KANARIE_ATTRIBUUT = "MERKATTRIBUUT-invoer"
+KANARIE_ARGV = "/home/merkgebruikerargv/start.py"
+TRACE_KANARIES = (
+    *KANARIES,
+    KANARIE_QUERY,
+    KANARIE_PROMPT,
+    KANARIE_SQL,
+    KANARIE_HEADER,
+    KANARIE_COOKIE,
+    KANARIE_ATTRIBUUT,
+    "merkgebruikerargv",
+)
+TOOL_ROUTE = "/api/test-tracing/{naam}"
+LOOPMODEL = "azure_ai/claude-sonnet-5-5"
+
+
+@pytest.fixture
+def tracing(monkeypatch) -> Opname:
+    monkeypatch.setattr(Config, "GIT_COMMIT", COMMIT)
+    transport = Opname()
+    assert foutmelding.start_foutmelding(dsn=NEP_DSN, omgeving="test", transport=transport, sample=1.0) is True
+    return transport
+
+
+def _spans_uit(opname: Opname, segmenten: int = 1, tijd: float = 5.0) -> list[dict]:
+    """De spans die het transport kreeg, zodra er `segmenten` transacties binnen zijn: de SDK verstuurt spans vanuit
+    een eigen thread, dus wachten op die toestand (met een grens), niet op de klok."""
+    einde = time.monotonic() + tijd
+    while True:
+        sentry_sdk.get_client().flush(timeout=1)
+        spans = opname.spans
+        if sum(1 for s in spans if s["is_segment"]) >= segmenten or time.monotonic() > einde:
+            return spans
+        time.sleep(0.01)
+
+
+def _attr(span: dict, sleutel: str) -> Any:
+    return span["attributes"][sleutel]["value"]
+
+
+def _nep_tool(monkeypatch) -> None:
+    """Een data-tool in de registry die de argumenten van het model krijgt en ze niet teruggeeft."""
+    import tools
+
+    def query_data(data_key: str, sql: str = "") -> str:
+        lokaal = KANARIE_LOKAAL
+        assert lokaal and data_key is not None and sql is not None
+        return "ok"
+
+    monkeypatch.setitem(tools._HANDLERS, "query_data", query_data)
+
+
+def _tracing_app():
+    """De app met een eigen route die een data-tool aanroept, zoals een echte route in de threadpool."""
+    import server
+    import tools
+
+    app = server.create_app()
+
+    def met_tool(naam: str, q: str = "") -> dict:
+        tools.dispatch("query_data", {"data_key": f"{KANARIE_BESTAND}:{naam}", "sql": f"SELECT {KANARIE_SQL} {q}"})
+        return {"ok": True}
+
+    app.add_api_route(TOOL_ROUTE, met_tool, methods=["GET", "POST"])
+    return app
+
+
+def _chatbeurt(monkeypatch, vraag: str = KANARIE_VRAAG) -> list[dict]:
+    """Een chatbeurt door routes.chat met een nep-agent die een data-tool aanroept (in een thread, zoals de toolloop)
+    en een modelaanroep noteert; de beurt eindigt met een fout, zoals in de test van #1701."""
+    import tools
+    from core import config
+    from routes import chat
+    from tools import afbreken
+
+    async def run(messages, session, emit, stop_event, model=None):
+        await afbreken.in_thread(tools.dispatch, "query_data", {"data_key": KANARIE_CEL, "sql": vraag})
+        foutmelding.modelaanroep("mock/default", 1.5, 1234)
+        raise RuntimeError(f"{KANARIE_PROMPT} {vraag}")
+
+    monkeypatch.setattr(config, "_AVAILABLE_MODELS_RAW", None)
+    monkeypatch.setattr(chat, "agent_run", run)
+    events: list[dict] = []
+
+    async def emit(event):
+        events.append(event)
+
+    sessie = chat._new_session(username=GEBRUIKER)
+    asyncio.run(chat._process_message(vraag, sessie, emit, "mock/default"))
+    return events
+
+
+@pytest.mark.parametrize(
+    ("dsn", "omgeving", "sample"),
+    [
+        (None, "test", "1.0"),
+        ("", "test", "1.0"),
+        (NEP_DSN, "local", "1.0"),
+        (NEP_DSN, "test", "0"),
+        (NEP_DSN, "test", ""),
+        (NEP_DSN, "test", "abc"),
+        (NEP_DSN, "test", "1.5"),
+        (NEP_DSN, "test", "-0.1"),
+        (NEP_DSN, "test", "nan"),
+    ],
+)
+def test_zonder_dsn_lokaal_of_met_sample_0_geen_tracing(monkeypatch, dsn, omgeving, sample):
+    monkeypatch.setattr(Config, "GLITCHTIP_DSN", dsn)
+    monkeypatch.setattr(Config, "APP_ENV", omgeving)
+    monkeypatch.setattr(Config, "GLITCHTIP_TRACES_SAMPLE_RATE", sample)
+    for naam in ("start_span", "new_trace", "isolation_scope"):
+        monkeypatch.setattr(sentry_sdk, naam, lambda *a, _n=naam, **k: pytest.fail(f"sentry_sdk.{_n} aangeroepen"))
+    transport = Opname()
+    gestart = foutmelding.start_foutmelding(transport=transport)
+    assert gestart is (dsn == NEP_DSN and omgeving != "local")
+    assert foutmelding._traceren is False
+    _nep_tool(monkeypatch)
+
+    assert LokaleTestClient(_tracing_app()).get("/api/test-tracing/x").status_code == 200
+    _chatbeurt(monkeypatch)
+
+    if gestart:
+        # De SDK zelf staat ook helemaal uit voor tracing: None, niet 0 (dan zou een binnenkomende trace doorlopen).
+        assert sentry_sdk.get_client().options["traces_sample_rate"] is None
+        sentry_sdk.get_client().flush(timeout=1)
+    assert transport.spans == []
+
+
+def test_een_api_verzoek_is_een_transactie_met_route_methode_status_en_duur(tracing, monkeypatch):
+    _nep_tool(monkeypatch)
+    client = LokaleTestClient(_tracing_app())
+    for waarde in ("a", KANARIE_CEL):
+        assert client.get(f"/api/test-tracing/{waarde}").status_code == 200
+
+    spans = _spans_uit(tracing, segmenten=2)
+    segmenten = [s for s in spans if s["is_segment"]]
+    assert len(segmenten) == 2
+    # Per verzoek een eigen trace.
+    assert segmenten[0]["trace_id"] != segmenten[1]["trace_id"]
+    for segment in segmenten:
+        assert segment["name"] == TOOL_ROUTE
+        assert _attr(segment, "sentry.op") == "http.server"
+        assert _attr(segment, "http.route") == TOOL_ROUTE
+        assert _attr(segment, "http.request.method") == "GET"
+        assert _attr(segment, "http.response.status_code") == 200
+        assert _attr(segment, "sentry.environment") == "test"
+        assert _attr(segment, "sentry.release") == app_versie(Config.APP_VERSION)
+        assert segment["status"] == "ok"
+        assert segment["end_timestamp"] >= segment["start_timestamp"]
+        (tool,) = [s for s in spans if s.get("parent_span_id") == segment["span_id"]]
+        assert tool["trace_id"] == segment["trace_id"]
+        assert tool["name"] == "query_data"
+        assert (_attr(tool, "sentry.op"), _attr(tool, "gen_ai.tool.name")) == ("tool", "query_data")
+    assert KANARIE_CEL not in tracing.ruw()
+
+
+def test_een_fout_in_de_route_geeft_status_500_en_een_fout(tracing):
+    assert LokaleTestClient(_route_app()).get("/api/test-foutmelding/x").status_code == 500
+    (segment,) = [s for s in _spans_uit(tracing) if s["is_segment"]]
+    assert segment["name"] == "/api/test-foutmelding/{naam}"
+    assert _attr(segment, "http.response.status_code") == 500
+    assert segment["status"] == "error"
+
+
+def test_een_chatbeurt_is_een_transactie_met_tool_en_model(tracing, monkeypatch):
+    _nep_tool(monkeypatch)
+    _chatbeurt(monkeypatch)
+
+    spans = _spans_uit(tracing)
+    (segment,) = [s for s in spans if s["is_segment"]]
+    assert segment["name"] == "/api/chat"
+    assert _attr(segment, "sentry.op") == "chat.beurt"
+    assert _attr(segment, "gen_ai.request.model") == "mock/default"
+    kinderen = {_attr(s, "sentry.op"): s for s in spans if not s["is_segment"]}
+    assert set(kinderen) == {"tool", "model"}
+    tool, model = kinderen["tool"], kinderen["model"]
+    assert tool["name"] == "query_data" and _attr(tool, "gen_ai.tool.name") == "query_data"
+    assert model["name"] == "mock/default" and _attr(model, "gen_ai.request.model") == "mock/default"
+    assert _attr(model, "tokens") == "10^3-10^4"
+    # De duur van de modelaanroep: begin en einde van de span, rond de 1,5 s die de loop mat.
+    assert 1.4 <= model["end_timestamp"] - model["start_timestamp"] < 3
+    for kind in (tool, model):
+        assert kind["parent_span_id"] == segment["span_id"]
+        assert kind["trace_id"] == segment["trace_id"]
+    assert "1234" not in json.dumps(model["attributes"])
+    # Buiten de beurt hangt er geen transactie meer.
+    assert foutmelding._SEGMENT.get() is None
+
+
+def test_elke_modelaanroep_is_een_span_met_zijn_eigen_tokens(tracing, monkeypatch):
+    """De echte toolloop met een herkansing: twee modelaanroepen, elk met de tokens van die aanroep (900 + 42), niet
+    het totaal van de beurt tot dan."""
+    from types import SimpleNamespace
+
+    from agent import loop as loop_module
+
+    usage = SimpleNamespace(prompt_tokens=900, completion_tokens=42)
+
+    async def stroom():
+        delta = SimpleNamespace(content="Antwoord.", tool_calls=None)
+        chunk = SimpleNamespace(choices=[SimpleNamespace(delta=delta, finish_reason="stop")])
+        chunk._hidden_params = {"usage": usage}
+        yield chunk
+
+    async def completion(emit, **kwargs):
+        return stroom()
+
+    monkeypatch.setattr(loop_module, "acompletion_with_backoff", completion)
+
+    async def emit(event):
+        pass
+
+    async def beurt():
+        with foutmelding.beurt(LOOPMODEL, route="/api/chat"):
+            await loop_module.tool_loop(
+                [{"role": "user", "content": KANARIE_VRAAG}],
+                model=LOOPMODEL,
+                tools=[],
+                emit=emit,
+                max_iterations=3,
+                max_result_chars=1000,
+                check=lambda tekst, resultaten: ["nog eens"],
+                correction=lambda problemen: "Probeer het opnieuw.",
+            )
+
+    asyncio.run(beurt())
+
+    spans = _spans_uit(tracing)
+    modellen = [s for s in spans if not s["is_segment"] and _attr(s, "sentry.op") == "model"]
+    assert len(modellen) == 2
+    assert [_attr(s, "tokens") for s in modellen] == ["10^2-10^3", "10^2-10^3"]
+    assert {s["name"] for s in modellen} == {LOOPMODEL}
+
+
+def test_geen_transactie_voor_health_probes_en_statische_bestanden(tracing, tmp_path):
+    import server
+
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "assets" / "app.js").write_text("console.log(1)")
+    (tmp_path / "icons").mkdir()
+    (tmp_path / "icons" / "icoon.svg").write_text("<svg/>")
+    (tmp_path / "index.html").write_text("<html></html>")
+    (tmp_path / "manifest.webmanifest").write_text("{}")
+    client = LokaleTestClient(server.create_app(frontend_dist=tmp_path))
+    for pad in (
+        "/health",
+        "/ready",
+        "/metrics",
+        "/info",
+        "/assets/app.js",
+        "/icons/icoon.svg",
+        "/manifest.webmanifest",
+        "/",
+        "/chat",
+        "/dashboards/mijn-instelling",
+    ):
+        client.get(pad)
+    # Ter controle dat tracing aanstaat: een API-verzoek geeft wel een transactie.
+    assert client.get("/api/config").status_code == 200
+
+    spans = _spans_uit(tracing)
+    assert [s["name"] for s in spans if s["is_segment"]] == ["/api/config"]
+    assert len(spans) == 1
+
+
+def test_geen_kanarie_in_een_transactie(tracing, monkeypatch):
+    _nep_tool(monkeypatch)
+    monkeypatch.setattr(sys, "argv", [KANARIE_ARGV, f"--vraag={KANARIE_VRAAG}"])
+    monkeypatch.setenv("MERK_VARIABELE", KANARIE_OMGEVING)
+    # Wat een integratie of andere code op de scope zou zetten: geldt voor elke span die daarna eindigt.
+    globaal = sentry_sdk.get_global_scope()
+    globaal.set_attribute("vraag", KANARIE_ATTRIBUUT)
+    globaal.set_attribute("user.email", KANARIE_EMAIL)
+    globaal.set_user({"id": GEBRUIKER, "email": KANARIE_EMAIL, "ip_address": KANARIE_IP})
+    try:
+        client = LokaleTestClient(_tracing_app())
+        client.cookies.set("sessie", KANARIE_COOKIE)
+        antwoord = client.post(
+            f"/api/test-tracing/{KANARIE_CEL}?q={KANARIE_QUERY}",
+            json={"vraag": KANARIE_VRAAG, "email": KANARIE_EMAIL},
+            headers={"X-Vraag": KANARIE_HEADER, "User-Agent": KANARIE_HEADER, "X-Forwarded-For": KANARIE_IP},
+        )
+        assert antwoord.status_code == 200
+        _chatbeurt(monkeypatch, f"{KANARIE_VRAAG} {KANARIE_EMAIL} {KANARIE_PAD}/{KANARIE_BESTAND}")
+        spans = _spans_uit(tracing, segmenten=2)
+    finally:
+        for sleutel in ("vraag", "user.email"):
+            globaal.remove_attribute(sleutel)
+        globaal.set_user(None)
+
+    assert len([s for s in spans if s["is_segment"]]) == 2
+    ruw = tracing.ruw()
+    gelekt = [k for k in TRACE_KANARIES if k in ruw]
+    assert gelekt == [], f"gelekt: {gelekt}"
+    for span in spans:
+        assert set(span["attributes"]) <= set(foutmelding._SPANVELDEN), sorted(span["attributes"])
+
+
+def test_een_veld_buiten_de_lijst_laat_de_spanfilter_weg(tracing):
+    span = {
+        "trace_id": "a" * 32,
+        "span_id": "b" * 16,
+        "name": f"/api/conversations/{KANARIE_CEL} {KANARIE_VRAAG}",
+        "status": "ok",
+        "is_segment": True,
+        "start_timestamp": 1.0,
+        "end_timestamp": 2.0,
+        "attributes": {
+            "sentry.op": "db.query",
+            "db.query.text": f"SELECT * WHERE naam = '{KANARIE_SQL}'",
+            "url.full": f"https://x/api?q={KANARIE_QUERY}",
+            "user.email": KANARIE_EMAIL,
+            "client.address": KANARIE_IP,
+            "process.command_args": [KANARIE_ARGV],
+            "thread.name": KANARIE_LOKAAL,
+            "http.request.method": KANARIE_CEL,
+            "http.response.status_code": KANARIE_IP,
+            "http.route": f"{KANARIE_PAD} x",
+            "gen_ai.request.model": KANARIE_PROMPT + " x",
+            "tokens": EXACT_TOKENS,
+            "sentry.release": KANARIE_CEL,
+            "sentry.environment": KANARIE_OMGEVING,
+            "sentry.segment.name": f"/x {KANARIE_VRAAG}",
+            "sentry.segment.id": KANARIE_CEL,
+            "gen_ai.prompt": KANARIE_PROMPT,
+        },
+    }
+
+    nieuw = foutmelding._alleen_toegestane_span(span, {})
+
+    assert nieuw["name"] == "onbekend"
+    assert nieuw["attributes"] == {}
+    tekst = json.dumps(nieuw)
+    assert [k for k in TRACE_KANARIES if k in tekst] == []
+    assert str(EXACT_TOKENS) not in tekst
+
+
+def test_een_fout_in_de_spanfilter_stuurt_geen_gegevens(tracing, monkeypatch):
+    def stuk(span):
+        raise RuntimeError("filter stuk")
+
+    monkeypatch.setattr(foutmelding, "_nieuwe_span", stuk)
+    globaal = sentry_sdk.get_global_scope()
+    globaal.set_attribute("vraag", KANARIE_ATTRIBUUT)
+    try:
+        assert LokaleTestClient(_tracing_app()).get(f"/api/test-tracing/{KANARIE_CEL}").status_code == 200
+        spans = _spans_uit(tracing)
+    finally:
+        globaal.remove_attribute("vraag")
+    assert spans, "zonder span test dit niets"
+    for span in spans:
+        assert span["name"] == "onbekend"
+        assert "attributes" not in span
+    assert KANARIE_ATTRIBUUT not in tracing.ruw() and KANARIE_CEL not in tracing.ruw()
+
+
+@pytest.mark.parametrize(
+    ("waarde", "verwacht"),
+    [("0.1", 0.1), ("1", 1.0), (0.5, 0.5), ("0", 0.0), ("", 0.0), (None, 0.0), ("abc", 0.0), ("1.5", 0.0), ("-1", 0.0)],
+)
+def test_steekproef_is_een_deel_van_0_tot_en_met_1(waarde, verwacht):
+    assert foutmelding.steekproef(waarde) == verwacht
