@@ -3,7 +3,8 @@
 // scherm niet (`!narrowScreen`); de melding in de lege chat hangt daar niet van af.
 //
 // Draait zonder LLM: de chat-socket is nagebootst en antwoordt alleen op de heartbeat. Niet in CI. Draaien:
-// `npx playwright test ai-melding` (playwright.config.js), of tegen een app op een eigen poort met
+// `npx playwright test tests/e2e/ai-melding.spec.js` (playwright.config.js; met het pad, want een los woord past ook op
+// de map van een worktree), of tegen een app op een eigen poort met
 // E2E_BASE_URL=http://127.0.0.1:<poort>.
 import { test, expect, devices } from 'playwright/test'
 import { handleLoginIfNeeded } from './helpers.js'

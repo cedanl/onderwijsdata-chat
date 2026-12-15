@@ -185,6 +185,10 @@ bestaande, dus geen breaking change.
 | MCP (`/mcp` en stdio): elke envelope | `ai_generated`, naast `bewijs` en `vervolg` | `false`: de server roept geen model aan |
 | `POST /api/workbooks/{id}/docx` | documenteigenschappen `keywords` (`ai-generated`) en `comments` | altijd |
 
+`message_start` gaat vóór het antwoord uit van modeltekst (`true`), behalve als code de vraag al vóór het model
+beantwoordt. Blijkt het antwoord daarna toch een vast, ingehouden, leeg of geweigerd antwoord, dan zegt `message_end`
+`false`: bij een verschil geldt `message_end`.
+
 `GET /api/conversations/{id}` en `GET /api/workbooks/{id}` hebben het veld niet: ze geven terug wat de client bewaarde,
 en de server kan per bericht niet instaan voor wie die tekst schreef. `role: "assistant"` zegt welke berichten van de
 assistent komen; een bewaard rapport draagt zijn markering in zijn eigen HTML (`<meta name="ai-generated" content="true">`).
