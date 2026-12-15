@@ -187,13 +187,14 @@ def test_release_en_environment_per_installatie(monkeypatch, app_version, omgevi
     foutmelding.meld_uitzondering(_vang(_fout_met_alles))
 
     (melding,) = transport.meldingen
-    assert melding["release"] == app_versie(app_version)
+    # Naamgeving `<product>@<versie>`; de versie na de `@` is gelijk aan /version.
+    assert melding["release"] == "onderwijsdata-chat@" + app_versie(app_version)
     assert melding["environment"] == omgeving
     if app_version is None:
         # Zonder APP_VERSION: het ontwikkellabel, nooit gelijk aan een release.
         assert "+dev" in melding["release"]
     else:
-        assert melding["release"] == app_version
+        assert melding["release"] == f"onderwijsdata-chat@{app_version}"
     assert melding["tags"]["installatie"] in {"kubernetes", "docker", "podman", "geen-container"}
 
 
