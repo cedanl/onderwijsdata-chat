@@ -7,7 +7,8 @@ uitkomst als JSON naar stdout; de server ontpickelt nooit iets van dit proces.
 Vóór het script draait, sluit het proces zichzelf af:
 - resourcelimieten: CPU-tijd, geheugen, geen bestanden schrijven, geen nieuwe processen;
 - een audit hook (niet te verwijderen) weigert netwerk, processen, schrijven en elk
-  bestand buiten de Python-installatie, en de import van modules die de hook omzeilen;
+  bestand buiten de Python-installatie, en elke import buiten de stdlib en wat al geladen is;
+- subinterpreters, os.mknod en os.mkfifo, die buiten de hook om gaan, zijn uitgeschakeld;
 - het script krijgt alleen een handvol builtins en pd, np, math, px, go, df en store_get.
 
 Dit bestand importeert niets uit het project: het draait buiten het projectpad.
@@ -74,15 +75,32 @@ _VERBODEN_EVENTS = (
     "pty.",
     "mmap.",
     "sqlite3.",
+    # PEP 768: laat een ander Python-proces (de server, met zijn geheimen) een script draaien (#1704).
+    "sys.remote_exec",
 )
-# Modules die de audit hook omzeilen (#1704, tests/test_sandbox_geheimen.py en test_sandbox_uitgaand.py). Het
-# kindproces deelt de .venv van de server, dus elke bibliotheek daarin is te importeren. Deze openen bestanden of
-# sockets zelf, in C of Rust, zonder audit event: lxml (pd.read_html las zo een tabel buiten de installatie),
-# tokenizers (Tokenizer.from_file), zmq (libzmq) en watchfiles (inotify). _posixshmem maakt een bestand in /dev/shm.
-# Geen ervan is nodig voor pandas, numpy of plotly. Hun import geeft een audit event zolang ze nog niet geladen zijn;
-# dit proces laadt ze niet vóór de afsluiting. Een nieuwe afhankelijkheid met eigen bestands- of netwerktoegang hoort
-# hier ook.
-_VERBODEN_MODULES = ("lxml", "_posixshmem", "tokenizers", "zmq", "watchfiles")
+# Een nieuwe import mag alleen uit de stdlib, of uit een pakket dat dit proces vóór de afsluiting al laadde: pandas,
+# numpy, plotly en hun afhankelijkheden (#1704, tests/test_sandbox_geheimen.py en test_sandbox_uitgaand.py). Het
+# kindproces deelt de .venv van de server; zonder deze regel is elke bibliotheek daarin te importeren, ook een die
+# zelf, in C of Rust, bestanden of sockets opent zonder audit event: cffi (libc rechtstreeks), lxml (pd.read_html las
+# zo een tabel buiten de installatie), tokenizers, zmq, watchfiles, hf_xet, uvloop. De import geeft een audit event,
+# ook via `_imp.create_dynamic`, zolang de module nog niet geladen is.
+# Uit de stdlib niet: gedeeld geheugen en semaforen (een bestand in /dev/shm), subinterpreters (daar geldt de hook
+# niet), het geheugen van een ander proces, dbm-bestanden in C en de syslog van de host.
+_VERBODEN_STDLIB = frozenset(
+    {
+        "_posixshmem",
+        "_multiprocessing",
+        "_interpreters",
+        "_interpqueues",
+        "_interpchannels",
+        "concurrent.interpreters",
+        "_remote_debugging",
+        "_dbm",
+        "_gdbm",
+        "syslog",
+    }
+)
+_GELADEN: frozenset[str] = frozenset()  # de pakketten die dit proces vóór de afsluiting laadde (_sluit_af)
 # Events met een pad: alleen lezen, en alleen binnen de Python-installatie (lazy imports).
 _PAD_EVENTS = ("open", "os.listdir", "os.scandir", "glob.glob")
 _SCHRIJVEN = os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND
@@ -138,10 +156,20 @@ def _leesbaar(pad) -> bool:
     return os.path.join(os.path.realpath(os.fsdecode(pad)), "").startswith(_LEESBAAR)
 
 
+def _import_toegestaan(naam: str) -> bool:
+    deel = naam
+    while deel:  # `concurrent.interpreters._queues` valt onder `concurrent.interpreters`
+        if deel in _VERBODEN_STDLIB:
+            return False
+        deel = deel.rpartition(".")[0]
+    pakket = naam.partition(".")[0]
+    return pakket in _GELADEN or pakket in sys.stdlib_module_names
+
+
 def _audit(event: str, args: tuple) -> None:
     if event.startswith(_VERBODEN_EVENTS):
         raise Geweigerd(f"Niet toegestaan in de sandbox: {event}")
-    if event == "import" and args and str(args[0]).partition(".")[0] in _VERBODEN_MODULES:
+    if event == "import" and args and not _import_toegestaan(str(args[0])):
         raise Geweigerd(f"Niet toegestaan in de sandbox: import {args[0]}")
     if event in _PAD_EVENTS:
         pad = args[0] if args else None
@@ -149,12 +177,39 @@ def _audit(event: str, args: tuple) -> None:
             raise Geweigerd(f"Niet toegestaan in de sandbox: {event} {pad!r}")
 
 
+def _weigering(wat: str):
+    def weiger(*args, **kwargs):
+        raise Geweigerd(f"Niet toegestaan in de sandbox: {wat}")
+
+    return weiger
+
+
+def _schakel_uit() -> None:
+    """Wat al geladen is en zonder audit event buiten de hook om gaat (#1704).
+
+    concurrent.futures laadt _interpreters: een subinterpreter heeft de hook van dit proces niet (die geldt per
+    interpreter) en had netwerk en bestanden. os.mknod en os.mkfifo maken een bestand zonder audit event.
+    """
+    subinterpreters = sys.modules.get("_interpreters")
+    if subinterpreters is not None:
+        for naam, waarde in list(vars(subinterpreters).items()):
+            if isinstance(waarde, type(len)):  # de functies, niet de foutklassen
+                setattr(subinterpreters, naam, _weigering(f"_interpreters.{naam}"))
+    for module in (os, sys.modules.get("posix")):
+        for naam in ("mknod", "mkfifo"):
+            if hasattr(module, naam):
+                setattr(module, naam, _weigering(f"os.{naam}"))
+
+
 def _sluit_af() -> None:
+    global _GELADEN
     resource.setrlimit(resource.RLIMIT_CPU, (_CPU_SECONDS, _CPU_SECONDS))
     resource.setrlimit(resource.RLIMIT_AS, (_GEHEUGEN_BYTES, _GEHEUGEN_BYTES))
     resource.setrlimit(resource.RLIMIT_FSIZE, (0, 0))
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     resource.setrlimit(resource.RLIMIT_NPROC, (0, 0))
+    _GELADEN = frozenset(naam.partition(".")[0] for naam in sys.modules)
+    _schakel_uit()
     sys.addaudithook(_audit)
 
 

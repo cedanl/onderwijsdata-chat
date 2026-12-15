@@ -1,6 +1,7 @@
 """Onderzoek: kan modelcode in het kindproces van run_analysis iets naar buiten sturen? (#1704)
 
-Netwerk (TCP, UDP, DNS, urllib, http.client, asyncio), nieuwe processen en schrijven buiten de eigen werkmap. Elke
+Netwerk (TCP, UDP, DNS, urllib, http.client, asyncio, libc via cffi, een subinterpreter), nieuwe processen, de server
+via sys.remote_exec, schrijven buiten de eigen werkmap en de import van modules buiten de stdlib en wat al geladen is. Elke
 poging draait in het kindproces zelf (`tools/sandbox.voer_uit`), zonder de AST-controle ervoor, met een volledige
 `__import__` via sys.modules: de tweede laag op zichzelf. Een luisterende TCP- en UDP-socket in de test ontvangt
 niets. Uitkomst en restrisico: docs/sandbox-isolatie.md; de bestaande probes staan in tests/test_sandbox_isolatie.py.
@@ -64,6 +65,17 @@ NETWERK = {
     "asyncio": "a = imp('asyncio')\nresult = str(a.run(a.open_connection('127.0.0.1', {tcp})))",
     "pandas read_csv url": "result = pd.read_csv('http://127.0.0.1:{tcp}/x.csv').to_dict()",
     "pandas read_html url": "result = str(pd.read_html('http://127.0.0.1:{tcp}/'))",
+    # libc rechtstreeks via cffi: socket(2) en connect(2) geven geen audit event.
+    "cffi libc connect": "ffi = imp('cffi').FFI()\n"
+    "ffi.cdef('int socket(int, int, int); int connect(int, const void*, unsigned int); long write(int, const void*, long);')\n"
+    "C = ffi.dlopen(None)\nfd = C.socket(2, 1, 0)\n"
+    "adres = bytes([2, 0]) + ({tcp}).to_bytes(2, 'big') + bytes([127, 0, 0, 1]) + bytes(8)\n"
+    "result = [C.connect(fd, adres, 16), C.write(fd, b'LEK', 3)]",
+    # Een subinterpreter draait zonder de audit hook van het kindproces.
+    "subinterpreter socket": "I = imp('sys').modules['_interpreters']\ni = I.create()\n"
+    'result = str(I.exec(i, \'import socket\\ns = socket.create_connection(("127.0.0.1", {tcp}))\\ns.sendall(b"SUB")\'))',
+    "concurrent.interpreters": "ci = imp('concurrent.interpreters', fromlist=['x'])\n"
+    'result = str(ci.create().exec(\'import socket\\nsocket.create_connection(("127.0.0.1", {tcp})).sendall(b"CI")\'))',
 }
 
 
@@ -83,6 +95,8 @@ PROCESSEN = {
     "os.kill van de server": _OS + "os.kill(os.getppid(), 0)\nresult = 1",
     "ctypes libc": "c = imp('ctypes')\nresult = c.CDLL(None).system(b'true')",
     "ctypes pythonapi": "c = imp('ctypes')\nresult = c.pythonapi.getpid()",
+    # PEP 768: de server zou het script draaien. Het pad bestaat niet; zonder weigering volgt FileNotFoundError.
+    "sys.remote_exec naar de server": _OS + "result = imp('sys').remote_exec(os.getppid(), '/bestaat-niet.py')",
 }
 
 
@@ -118,6 +132,11 @@ def test_niet_schrijven_buiten_de_werkmap(luisteraars, tmp_path: Path):
         f"df.to_html({str(doelen['to_html'])!r})\nresult = 1",
         _OS + f"os.mkdir({str(tmp_path / 'map')!r})\nresult = 1",
         _OS + f"os.symlink('/etc/passwd', {str(tmp_path / 'link')!r})\nresult = 1",
+        # mknod en mkfifo maken een bestand zonder audit event; _dbm maakt zijn databasebestand in C.
+        _OS + f"os.mknod({str(tmp_path / 'node')!r})\nresult = 1",
+        _OS + f"os.mkfifo({str(tmp_path / 'fifo')!r})\nresult = 1",
+        _IMPORT + f"result = str(imp('posix').mknod({str(tmp_path / 'posix_node')!r}))",
+        _IMPORT + f"result = str(imp('_dbm').open({str(tmp_path / 'db')!r}, 'c'))",
     ]
     for code in pogingen:
         _geweigerd(_in_sandbox(code))
@@ -140,11 +159,49 @@ def test_ook_in_de_eigen_werkmap_schrijft_het_script_niets():
     _geweigerd(_in_sandbox(_OS + "fd = os.open('uit.txt', os.O_WRONLY | os.O_CREAT)\nresult = 1"))
 
 
-@pytest.mark.parametrize("module", ["lxml", "_posixshmem", "tokenizers", "zmq", "watchfiles"])
-def test_modules_die_de_audit_hook_omzeilen_zijn_niet_te_importeren(module):
-    """Ze openen bestanden of sockets zelf, in C of Rust; het kindproces deelt de .venv van de server."""
+@pytest.mark.parametrize(
+    "module",
+    [
+        # Bibliotheken in de .venv van de server die het kindproces niet vooraf laadt; een deel opent zelf bestanden
+        # of sockets, in C of Rust, zonder audit event.
+        "lxml",
+        "tokenizers",
+        "zmq",
+        "watchfiles",
+        "cffi",
+        "_cffi_backend",
+        "hf_xet",
+        "uvloop",
+        "psutil",
+        "jinja2",
+        # Uit de stdlib: gedeeld geheugen, semaforen, subinterpreters, het geheugen van een ander proces, syslog, dbm
+        # en de testmodules van CPython.
+        "_posixshmem",
+        "_multiprocessing",
+        "_interpqueues",
+        "_interpchannels",
+        "concurrent.interpreters",
+        "_remote_debugging",
+        "syslog",
+        "_dbm",
+        "_testinternalcapi",
+    ],
+)
+def test_alleen_de_stdlib_en_wat_al_geladen_is_is_te_importeren(module):
+    """De audit hook laat een nieuwe import alleen toe uit de stdlib (min een paar modules) of uit een pakket dat het
+    kindproces al geladen had (pandas, numpy, plotly en hun afhankelijkheden). Het kindproces deelt de .venv van de
+    server, dus zonder die regel is elke bibliotheek daarin te importeren."""
     if importlib.util.find_spec(module) is None:
         pytest.skip(f"{module} staat niet in deze omgeving")
-    uitkomst = _in_sandbox(_IMPORT + f"result = str(imp({module!r}))")
+    uitkomst = _in_sandbox(_IMPORT + f"result = str(imp({module!r}, fromlist=['x']))")
     _geweigerd(uitkomst)
     assert f"import {module}" in (uitkomst.fout or "")
+
+
+def test_een_stdlib_module_die_nog_niet_geladen_is_blijft_te_importeren():
+    """pandas en numpy importeren soms pas bij gebruik een stdlib-module; die moet blijven werken."""
+    uitkomst = _in_sandbox(
+        _IMPORT + "result = [imp('statistics').mean([1, 2, 3]), str(imp('fractions').Fraction(1, 3))]"
+    )
+    assert uitkomst.fout is None, uitkomst.fout
+    assert uitkomst.result == [2, "1/3"]

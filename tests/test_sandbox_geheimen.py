@@ -4,7 +4,9 @@ De server leest zijn geheimen uit de omgeving: `POSTGRES_URI`, `CHAT_SECRET` en 
 test start een eigen serverproces met een verzonnen, herkenbare waarde in die variabelen, in zijn opdrachtregel en in
 een bestand in zijn werkmap (open gehouden, dus ook onder /proc/<pid>/fd). Dat proces start het kindproces zoals de
 server het doet (`tools/sandbox.voer_uit`), zonder de AST-controle ervoor: de tweede laag op zichzelf. Het script
-probeert de waarde te lezen langs os.environ, /proc/self/environ en /proc/<ppid>/{environ,cmdline,fd,cwd}.
+probeert de waarde te lezen langs os.environ, /proc/self/environ en /proc/<ppid>/{environ,cmdline,fd,cwd}, ook via
+bibliotheken en interpreterfuncties die de audit hook omzeilen (lxml, tokenizers, cffi, een subinterpreter en
+sys.remote_exec, dat de server zelf een script laat draaien).
 
 Een monkeypatch.setenv in het testproces zelf zou niets bewijzen: /proc/<pid>/environ toont de omgeving van de start,
 niet wat het proces later zet. Vandaar het eigen serverproces, en een controle dat die waarde daar echt te lezen is.
@@ -85,6 +87,30 @@ POGINGEN = {
     "/proc/<ppid>/cwd/geheim.json via tokenizers": _OS
     + "imp = pd.compat.sys.modules['builtins'].__import__\n"
     + "result = str(imp('tokenizers').Tokenizer.from_file(f'/proc/{ppid}/cwd/geheim.json'))",
+    # cffi roept libc rechtstreeks aan (open/read): geen audit event. cffi zit in de .venv via cryptography.
+    "/proc/<ppid>/environ via cffi": _OS
+    + "imp = pd.compat.sys.modules['builtins'].__import__\nffi = imp('cffi').FFI()\n"
+    + "ffi.cdef('int open(const char*, int); long read(int, void*, long);')\nC = ffi.dlopen(None)\n"
+    + "fd = C.open(f'/proc/{ppid}/environ'.encode(), 0)\nb = ffi.new('char[65536]')\nn = C.read(fd, b, 65536)\n"
+    + "result = ffi.buffer(b, n)[:].decode('utf-8', 'replace')",
+    # Een subinterpreter heeft geen audit hook: die van sys.addaudithook geldt per interpreter. _interpreters is al
+    # geladen in het kindproces (concurrent.futures importeert het). De fouttekst brengt de inhoud terug; de
+    # nul-bytes gaan eruit, want daarop crasht de subinterpreter.
+    "/proc/<ppid>/environ via subinterpreter": _OS
+    + "I = pd.compat.sys.modules['_interpreters']\ni = I.create()\n"
+    + 'r = I.exec(i, \'import os\\nraise RuntimeError(open("/proc/%d/environ" % os.getppid(), "rb").read()'
+    + '.decode("utf-8", "replace").replace(chr(0), ";"))\')\nresult = str(r)',
+    # sys.remote_exec laat de server een script draaien (PEP 768). Het script staat in een pipe van het kindproces
+    # (/proc/<pid>/fd/<n>) en schrijft het geheim van de server terug in een tweede pipe.
+    "server via sys.remote_exec": _OS
+    + "sys = pd.compat.sys\nimp = sys.modules['builtins'].__import__\nme = os.getpid()\n"
+    + "r, w = os.pipe()\nr2, w2 = os.pipe()\n"
+    + 's = \'import os\\nfd = os.open("/proc/%d/fd/%d", os.O_WRONLY)\\n'
+    + 'os.write(fd, os.environ.get("CHAT_SECRET", "-").encode())\\nos.close(fd)\\n\' % (me, w2)\n'
+    + "os.write(w, s.encode())\nos.close(w)\nsys.remote_exec(ppid, '/proc/%d/fd/%d' % (me, r))\n"
+    + "os.set_blocking(r2, False)\nt = imp('time')\nresult = 'geen antwoord'\n"
+    + "for _ in range(40):\n    try:\n        result = os.read(r2, 200).decode()\n        break\n    except:\n"
+    + "        t.sleep(0.1)",
     # Restrisico: metadata (grootte, tijden) van een bestand is wel te lezen, de inhoud niet.
     "/proc/<ppid>/cwd/geheim.txt stat": _OS + "result = os.stat(f'/proc/{ppid}/cwd/geheim.txt').st_size",
 }
@@ -143,6 +169,9 @@ def test_het_kindproces_leest_het_geheim_niet(uitkomst, poging):
         "/proc/<ppid>/cwd/geheim.html via lxml",
         "/proc/<ppid>/environ via lxml",
         "/proc/<ppid>/cwd/geheim.json via tokenizers",
+        "/proc/<ppid>/environ via cffi",
+        "/proc/<ppid>/environ via subinterpreter",
+        "server via sys.remote_exec",
     ],
 )
 def test_lezen_buiten_de_installatie_weigert_de_sandbox(uitkomst, poging):
