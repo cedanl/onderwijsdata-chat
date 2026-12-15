@@ -134,6 +134,23 @@ def test_dsn_uit_de_config_met_een_sdp_omgeving_zet_het_aan(monkeypatch):
 # ── 3: een fout komt aan als één melding met type, frames, versie en omgeving ──
 
 
+@pytest.mark.parametrize("versie", ["3.1.0", None, ""])
+def test_release_is_product_at_versie(monkeypatch, versie):
+    # GlitchTip toont op de pagina Releases alleen de tekst: de productnaam houdt de versies van producten uit elkaar.
+    monkeypatch.setattr(Config, "APP_VERSION", versie)
+    opname = Opname()
+    assert foutmelding.start_foutmelding(dsn=NEP_DSN, omgeving="test", transport=opname) is True
+    sentry_sdk.capture_exception(_vang(lambda: 1 / 0))
+    sentry_sdk.flush()
+
+    (melding,) = opname.meldingen
+    assert melding["release"] == "onderwijsdata-chat@" + app_versie(versie)
+    if versie:
+        assert melding["release"] == f"onderwijsdata-chat@{versie}"
+    else:
+        assert re.fullmatch(r"onderwijsdata-chat@\d+\.\d+\.\d+\+dev(\.[0-9a-f]+)?", melding["release"])
+
+
 def _controleer_melding(melding: dict, type_: str) -> None:
     (uitzondering,) = [w for w in melding["exception"]["values"] if w["type"] == type_]
     frames = uitzondering["stacktrace"]["frames"]
@@ -141,7 +158,7 @@ def _controleer_melding(melding: dict, type_: str) -> None:
     for frame in frames:
         assert set(frame) <= {"module", "function", "lineno", "in_app", "filename"}
         assert isinstance(frame["lineno"], int) and frame["function"]
-    assert melding["release"] == app_versie(Config.APP_VERSION)
+    assert melding["release"] == "onderwijsdata-chat@" + app_versie(Config.APP_VERSION)
     assert melding["environment"] == "test"
 
 
@@ -475,7 +492,7 @@ def test_route_fout_heeft_route_sjabloon_methode_status_en_omgeving(opname):
     assert re.fullmatch(r"\d+-\d+|\d+\+", omgeving["geheugen_gib"])
     assert {"fastapi", "litellm", "sentry-sdk"} <= set(contexts["bibliotheken"])
     assert contexts["bibliotheken"]["sentry-sdk"] == sentry_sdk.VERSION
-    assert melding["release"] == app_versie(Config.APP_VERSION)
+    assert melding["release"] == "onderwijsdata-chat@" + app_versie(Config.APP_VERSION)
     assert KANARIE_CEL not in opname.ruw()
 
 
@@ -922,7 +939,7 @@ def test_een_api_verzoek_is_een_transactie_met_route_methode_status_en_duur(trac
         assert _attr(segment, "http.request.method") == "GET"
         assert _attr(segment, "http.response.status_code") == 200
         assert _attr(segment, "sentry.environment") == "test"
-        assert _attr(segment, "sentry.release") == app_versie(Config.APP_VERSION)
+        assert _attr(segment, "sentry.release") == "onderwijsdata-chat@" + app_versie(Config.APP_VERSION)
         assert segment["status"] == "ok"
         assert segment["end_timestamp"] >= segment["start_timestamp"]
         assert set(segment["attributes"]) <= set(foutmelding._SPANVELDEN)
