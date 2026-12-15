@@ -11,6 +11,7 @@ import pandas as pd
 import plotly.io as pio
 import pytest
 
+from core.ai_markering import CSV_REGEL
 from tools import store
 from tools.csv_export import naar_csv
 from tools.exportnoten import herkomstregels
@@ -130,7 +131,9 @@ def test_een_grafiek_op_een_duo_selectie_draagt_de_md5_van_het_bestand():
     md5 = [r for r in _csvkop("duo:p01hoinges:0") if r.startswith("md5 van het DUO-bestand: 0123abcd")]
     assert len(md5) == 1
     assert md5[0] in herkomstregels("duo:p01hoinges:0")
-    assert _grafiek("duo:p01hoinges:0") == _csvkop("duo:p01hoinges:0") == herkomstregels("duo:p01hoinges:0")
+    assert _grafiek("duo:p01hoinges:0") == herkomstregels("duo:p01hoinges:0")
+    # De tabel-CSV zegt dezelfde herkomst, met als laatste '#'-regel de AI-markering (AI Act art. 50).
+    assert _csvkop("duo:p01hoinges:0") == [*herkomstregels("duo:p01hoinges:0"), CSV_REGEL]
     assert _grafiek(key) == herkomstregels(key)
 
 
