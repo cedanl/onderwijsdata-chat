@@ -233,6 +233,9 @@ Aanzetten op een andere omgeving (via SOPS):
 
 Uitzetten: haal de sleutel uit het secret (of maak hem leeg) en herstart de pod.
 
+Een installatie buiten SDP die naar dezelfde GlitchTip meldt (netwerk, DSN, tags per installatie, wat meegaat):
+zie [Foutmeldingen buiten SDP](foutmeldingen-buiten-sdp.md).
+
 ### Tracing (Performance)
 
 Met `GLITCHTIP_TRACES_SAMPLE_RATE` meet de app ook hoe lang verzoeken duren: het tabblad Performance in GlitchTip. Het
