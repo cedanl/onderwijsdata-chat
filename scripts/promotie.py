@@ -7,7 +7,8 @@
 
 De pin in `manifests/playground/helmrelease.yaml` ís de deploy: Flux installeert
 precies die chartversie. `test` houdt de open range en toont daarmee elke
-main-build als eerste.
+main-build als eerste. `promote` zet `IMAGE_TAG` in `.env.example` (de release van
+`docker-compose.yml`, #1707) op dezelfde versie.
 """
 
 from __future__ import annotations
@@ -21,6 +22,9 @@ from pathlib import Path
 import yaml
 
 MANIFESTS = Path(__file__).resolve().parent.parent / "manifests"
+# docker-compose.yml draait de release uit IMAGE_TAG van dit bestand; tests/test_env_example.py eist de playground-pin.
+ENV_EXAMPLE = Path(__file__).resolve().parent.parent / ".env.example"
+IMAGE_TAG_RE = re.compile(r"^IMAGE_TAG=.*$", re.MULTILINE)
 REMOTE = "origin"
 
 RELEASE_RE = re.compile(r"^\d+\.\d+\.\d+$")
@@ -56,6 +60,15 @@ def schrijf_pin(env: str, versie: str) -> None:
         raise SystemExit(f"{pad}: spec.chart.spec.version niet gevonden")
     nieuw = tekst[: blok.start("line")] + f'      version: "{versie}"' + tekst[blok.end("line") :]
     pad.write_text(nieuw)
+
+
+def schrijf_image_tag(versie: str, *, alleen_controleren: bool = False) -> None:
+    """Herschrijf alleen de regel `IMAGE_TAG=` van .env.example; zonder precies één zo'n regel stopt het script."""
+    tekst = ENV_EXAMPLE.read_text()
+    if len(IMAGE_TAG_RE.findall(tekst)) != 1:
+        raise SystemExit(f"{ENV_EXAMPLE}: precies één regel IMAGE_TAG= verwacht")
+    if not alleen_controleren:
+        ENV_EXAMPLE.write_text(IMAGE_TAG_RE.sub(f"IMAGE_TAG={versie}", tekst))
 
 
 def _volgorde(release: str) -> tuple[int, ...]:
@@ -114,8 +127,10 @@ def promote(versie: str | None) -> int:
     if huidig == versie:
         print(f"playground pint al {versie}")
         return 0
+    schrijf_image_tag(versie, alleen_controleren=True)
     schrijf_pin("playground", versie)
-    print(f"playground: {huidig} -> {versie}")
+    schrijf_image_tag(versie)
+    print(f"playground: {huidig} -> {versie} (ook IMAGE_TAG in .env.example)")
     if melding := lcsk_melding(huidig, versie):
         print(melding)
     print("Volgende stap: branch chore/promote-playground, commit, MR; na merge `mark`.")

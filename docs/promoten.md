@@ -76,7 +76,8 @@ git push -u origin chore/promote-playground
 glab mr create --fill
 ```
 
-Het diff is één regel. Na de merge pakt Flux de pin binnen ~1 minuut op.
+Het diff is twee regels: de pin en `IMAGE_TAG` in `.env.example`, de release die `docker-compose.yml` draait
+(`tests/test_env_example.py` eist dat ze gelijk zijn). Na de merge pakt Flux de pin binnen ~1 minuut op.
 
 Brengt de promotie een bron voor het eerst naar playground, dan kan de licentie een melding vragen:
 
