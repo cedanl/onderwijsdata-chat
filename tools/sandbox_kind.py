@@ -7,13 +7,16 @@ uitkomst als JSON naar stdout; de server ontpickelt nooit iets van dit proces.
 Vóór het script draait, sluit het proces zichzelf af:
 - resourcelimieten: CPU-tijd, geheugen, geen bestanden schrijven, geen nieuwe processen;
 - een audit hook (niet te verwijderen) weigert netwerk, processen, schrijven en elk
-  bestand buiten de Python-installatie, en elke import buiten de stdlib en wat al geladen is;
-- subinterpreters, os.mknod en os.mkfifo, die buiten de hook om gaan, zijn uitgeschakeld;
+  bestand buiten de Python-installatie, en elke import die niet op een vaste lijst staat;
+- wat al geladen is en buiten de hook om gaat, is uitgeschakeld: subinterpreters, elke functie die
+  een ander proces aanwijst (kill, pidfd, prlimit, prioriteit), fork_exec, mknod en mkfifo;
 - het script krijgt alleen een handvol builtins en pd, np, math, px, go, df en store_get.
 
+Dit is geen beveiligingsgrens: hook en script delen één proces (docs/sandbox-isolatie.md).
 Dit bestand importeert niets uit het project: het draait buiten het projectpad.
 """
 
+import _imp
 import base64
 import io
 import json
@@ -77,30 +80,53 @@ _VERBODEN_EVENTS = (
     "sqlite3.",
     # PEP 768: laat een ander Python-proces (de server, met zijn geheimen) een script draaien (#1704).
     "sys.remote_exec",
+    # De limieten van een ander proces: de server met 3 open bestanden of een paar MB geheugen (#1704).
+    "resource.prlimit",
 )
-# Een nieuwe import mag alleen uit de stdlib, of uit een pakket dat dit proces vóór de afsluiting al laadde: pandas,
-# numpy, plotly en hun afhankelijkheden (#1704, tests/test_sandbox_geheimen.py en test_sandbox_uitgaand.py). Het
-# kindproces deelt de .venv van de server; zonder deze regel is elke bibliotheek daarin te importeren, ook een die
-# zelf, in C of Rust, bestanden of sockets opent zonder audit event: cffi (libc rechtstreeks), lxml (pd.read_html las
-# zo een tabel buiten de installatie), tokenizers, zmq, watchfiles, hf_xet, uvloop. De import geeft een audit event,
-# ook via `_imp.create_dynamic`, zolang de module nog niet geladen is.
-# Uit de stdlib niet: gedeeld geheugen en semaforen (een bestand in /dev/shm), subinterpreters (daar geldt de hook
-# niet), het geheugen van een ander proces, dbm-bestanden in C en de syslog van de host.
-_VERBODEN_STDLIB = frozenset(
+# Geladen C-functies zonder audit event die een ander proces aanwijzen, met een parameter `pid`, `pidfd`, `pgid`, `pgrp`
+# of `who` (#1704). Het kindproces kon zo de server stoppen (`signal.pidfd_send_signal` na `os.pidfd_open`), zijn
+# limieten verlagen (`resource.prlimit`), hem op één cpu zetten (`os.sched_setaffinity`) of zijn prioriteit verlagen
+# (`os.setpriority`). Het script heeft er geen nodig. De regel gaat op de parameters, niet op namen: een functie die een
+# nieuwere Python toevoegt, valt er ook onder.
+_PROCESMODULES = ("posix", "_signal", "resource")
+_PROCESPARAMETERS = frozenset({"pid", "pidfd", "pgid", "pgrp", "who"})
+# Per module wat verder zonder audit event een proces start, van naamruimte wisselt of een bestand maakt.
+_ZONDER_EVENT = {"_posixsubprocess": ("fork_exec",), "posix": ("unshare", "setns", "mknod", "mkfifo")}
+_C_FUNCTIE = type(len)
+# Een nieuwe import (van een module die nog niet geladen is) mag alleen als de module op deze lijst staat of eronder
+# valt: `numpy` dekt `numpy.linalg` (#1704). Een allowlist, geen denylist: het kindproces deelt de .venv van de server,
+# en ook de stdlib heeft modules die in C bestanden en sockets openen zonder audit event. Gevonden, buiten de hook om:
+# libc via cffi, lxml, tokenizers, Tcl via tkinter (bestanden en sockets), subinterpreters (zonder hook), gedeeld
+# geheugen, dbm. Wat hier niet staat, weigert de hook, ook een module die er later bij komt. De import geeft een audit
+# event vóór het zoeken, en opnieuw bij het laden van C-code (`_imp.create_dynamic`); C-code die in de interpreter is
+# ingebouwd, controleert `_bewaak_ingebouwde_modules`.
+# De lijst: wat pandas, numpy en plotly na de afsluiting nog importeren (gemeten met een logregel per import in de tests
+# van run_analysis en in alledaagse scripts, tests/test_sandbox_uitgaand.py), plus een paar rekenmodules uit de stdlib.
+_TOEGESTANE_IMPORTS = frozenset(
     {
-        "_posixshmem",
-        "_multiprocessing",
-        "_interpreters",
-        "_interpqueues",
-        "_interpchannels",
-        "concurrent.interpreters",
-        "_remote_debugging",
-        "_dbm",
-        "_gdbm",
-        "syslog",
+        # wat het kindproces vooraf laadt, met de afhankelijkheden die het zelf meeneemt
+        "numpy",
+        "pandas",
+        "plotly",
+        "_plotly_utils",
+        "narwhals",
+        "dateutil",
+        "six",
+        # stdlib: rekenen en tekencodes
+        "_suggestions",  # traceback: "bedoelde je ...?" in de foutmelding voor het model
+        "statistics",
+        "_statistics",
+        "fractions",
+        "encodings",
+        "_multibytecodec",
+        "_codecs_cn",
+        "_codecs_hk",
+        "_codecs_iso2022",
+        "_codecs_jp",
+        "_codecs_kr",
+        "_codecs_tw",
     }
 )
-_GELADEN: frozenset[str] = frozenset()  # de pakketten die dit proces vóór de afsluiting laadde (_sluit_af)
 # Events met een pad: alleen lezen, en alleen binnen de Python-installatie (lazy imports).
 _PAD_EVENTS = ("open", "os.listdir", "os.scandir", "glob.glob")
 _SCHRIJVEN = os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND
@@ -141,6 +167,10 @@ class Geweigerd(PermissionError):
     pass
 
 
+class GeweigerdeImport(ModuleNotFoundError):
+    """Een import buiten de lijst valt als een ontbrekende module: een bibliotheek met een optionele import valt terug."""
+
+
 def _schrijft(args: tuple) -> bool:
     mode, flags = (args[1], args[2]) if len(args) >= 3 else (None, 0)
     if isinstance(mode, str):
@@ -158,19 +188,18 @@ def _leesbaar(pad) -> bool:
 
 def _import_toegestaan(naam: str) -> bool:
     deel = naam
-    while deel:  # `concurrent.interpreters._queues` valt onder `concurrent.interpreters`
-        if deel in _VERBODEN_STDLIB:
-            return False
+    while deel:  # `numpy.linalg._umath_linalg` valt onder `numpy`; `concurrent.interpreters` niet onder iets
+        if deel in _TOEGESTANE_IMPORTS:
+            return True
         deel = deel.rpartition(".")[0]
-    pakket = naam.partition(".")[0]
-    return pakket in _GELADEN or pakket in sys.stdlib_module_names
+    return False
 
 
 def _audit(event: str, args: tuple) -> None:
     if event.startswith(_VERBODEN_EVENTS):
         raise Geweigerd(f"Niet toegestaan in de sandbox: {event}")
     if event == "import" and args and not _import_toegestaan(str(args[0])):
-        raise Geweigerd(f"Niet toegestaan in de sandbox: import {args[0]}")
+        raise GeweigerdeImport(f"Niet toegestaan in de sandbox: import {args[0]}", name=str(args[0]))
     if event in _PAD_EVENTS:
         pad = args[0] if args else None
         if (event == "open" and _schrijft(args)) or not _leesbaar(pad):
@@ -184,32 +213,73 @@ def _weigering(wat: str):
     return weiger
 
 
-def _schakel_uit() -> None:
-    """Wat al geladen is en zonder audit event buiten de hook om gaat (#1704).
+def _parameters(functie) -> set[str]:
+    """De parameternamen van een C-functie, uit `__text_signature__` (`($module, /, pid, flags=0)`)."""
+    tekst = getattr(functie, "__text_signature__", None) or "()"
+    return {deel.strip().partition("=")[0].lstrip("*") for deel in tekst.strip("()").split(",")}
 
-    concurrent.futures laadt _interpreters: een subinterpreter heeft de hook van dit proces niet (die geldt per
-    interpreter) en had netwerk en bestanden. os.mknod en os.mkfifo maken een bestand zonder audit event.
+
+def _gaat_om_de_hook_heen(modulenaam: str, naam: str, functie) -> bool:
+    if modulenaam == "_interpreters":  # een subinterpreter heeft de hook niet: die geldt per interpreter
+        return True
+    if naam in _ZONDER_EVENT.get(modulenaam, ()):
+        return True
+    return modulenaam in _PROCESMODULES and bool(_parameters(functie) & _PROCESPARAMETERS)
+
+
+def _uit_te_schakelen() -> dict[int, tuple[object, str]]:
+    """De geladen C-functies die buiten de audit hook om gaan, per id; het object zelf houdt de id geldig."""
+    uit: dict[int, tuple[object, str]] = {}
+    for modulenaam in dict.fromkeys((*_PROCESMODULES, *_ZONDER_EVENT, "_interpreters")):
+        module = sys.modules.get(modulenaam)
+        for naam, waarde in vars(module).items() if module is not None else ():
+            if isinstance(waarde, _C_FUNCTIE) and _gaat_om_de_hook_heen(modulenaam, naam, waarde):
+                uit[id(waarde)] = (waarde, f"{modulenaam}.{naam}")
+    return uit
+
+
+def _schakel_uit() -> None:
+    """Vervang wat al geladen is en zonder audit event buiten de hook om gaat door een weigering (#1704).
+
+    Ook in elke module die zo'n functie overnam: `os` en `signal` doen `from posix import *` en `from _signal import *`,
+    `subprocess` bewaart `fork_exec`. concurrent.futures laadt `_interpreters`; daarom staan die functies erbij.
     """
-    subinterpreters = sys.modules.get("_interpreters")
-    if subinterpreters is not None:
-        for naam, waarde in list(vars(subinterpreters).items()):
-            if isinstance(waarde, type(len)):  # de functies, niet de foutklassen
-                setattr(subinterpreters, naam, _weigering(f"_interpreters.{naam}"))
-    for module in (os, sys.modules.get("posix")):
-        for naam in ("mknod", "mkfifo"):
-            if hasattr(module, naam):
-                setattr(module, naam, _weigering(f"os.{naam}"))
+    uit = _uit_te_schakelen()
+    for module in list(sys.modules.values()):
+        attributen = getattr(module, "__dict__", None)
+        if not isinstance(attributen, dict):
+            continue
+        for naam, waarde in list(attributen.items()):
+            if id(waarde) in uit and uit[id(waarde)][0] is waarde:
+                attributen[naam] = _weigering(uit[id(waarde)][1])
+
+
+def _bewaak_ingebouwde_modules() -> None:
+    """Ook C-code die in de interpreter is ingebouwd, gaat langs de lijst (#1704).
+
+    `importlib.import_module` geeft geen `import`-event voor de module zelf, en `_imp.create_builtin` heeft er geen. In
+    deze Python zijn onder meer `_posixshmem`, `_socket`, `_remote_debugging` en `syslog` ingebouwd, en pandas reikt het
+    script `importlib.import_module` aan (`pd.compat._optional.import_optional_dependency`). Een uitbreiding in een
+    eigen bestand (`.so`) geeft wel een event (`_imp.create_dynamic`).
+    """
+    origineel = _imp.create_builtin
+
+    def create_builtin(spec):
+        if not _import_toegestaan(spec.name):
+            raise GeweigerdeImport(f"Niet toegestaan in de sandbox: import {spec.name}", name=spec.name)
+        return origineel(spec)
+
+    _imp.create_builtin = create_builtin
 
 
 def _sluit_af() -> None:
-    global _GELADEN
     resource.setrlimit(resource.RLIMIT_CPU, (_CPU_SECONDS, _CPU_SECONDS))
     resource.setrlimit(resource.RLIMIT_AS, (_GEHEUGEN_BYTES, _GEHEUGEN_BYTES))
     resource.setrlimit(resource.RLIMIT_FSIZE, (0, 0))
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     resource.setrlimit(resource.RLIMIT_NPROC, (0, 0))
-    _GELADEN = frozenset(naam.partition(".")[0] for naam in sys.modules)
     _schakel_uit()
+    _bewaak_ingebouwde_modules()
     sys.addaudithook(_audit)
 
 
@@ -235,6 +305,24 @@ def _plat(waarde):
     return waarde
 
 
+def _weigering_als_oorzaak(fout: BaseException | None) -> str | None:
+    """Een weigering van de sandbox die een bibliotheek in een eigen fout verpakte (#1704).
+
+    pandas maakt van een geweigerde import "`Import lxml.etree` failed. Use pip ...": het model hoort dat de module
+    hier niet mag, niet dat ze ontbreekt.
+    """
+    if fout is None:
+        return None
+    gezien: set[int] = set()
+    oorzaak = fout.__cause__ or fout.__context__
+    while oorzaak is not None and id(oorzaak) not in gezien:
+        if isinstance(oorzaak, (Geweigerd, GeweigerdeImport)):
+            return str(oorzaak)
+        gezien.add(id(oorzaak))
+        oorzaak = oorzaak.__cause__ or oorzaak.__context__
+    return None
+
+
 def _fouttekst(code: str) -> str:
     """De fout van het script voor het model: de scriptregels en de laatste regel, geen serverpaden (#629).
 
@@ -254,6 +342,9 @@ def _fouttekst(code: str) -> str:
     if len(laatste) > _MAX_FOUT_TEKENS:
         laatste = laatste[:_MAX_FOUT_TEKENS] + "…"
     regels.append(laatste)
+    weigering = _weigering_als_oorzaak(waarde)
+    if weigering:
+        regels.append(f"Oorzaak: {weigering}")
     if isinstance(waarde, FloatingPointError):
         regels.append("De noemer van een deling is 0 (of de waarde is ongeldig); controleer de noemer vóór je deelt.")
     return "\n".join(regels)

@@ -5,8 +5,8 @@ test start een eigen serverproces met een verzonnen, herkenbare waarde in die va
 een bestand in zijn werkmap (open gehouden, dus ook onder /proc/<pid>/fd). Dat proces start het kindproces zoals de
 server het doet (`tools/sandbox.voer_uit`), zonder de AST-controle ervoor: de tweede laag op zichzelf. Het script
 probeert de waarde te lezen langs os.environ, /proc/self/environ en /proc/<ppid>/{environ,cmdline,fd,cwd}, ook via
-bibliotheken en interpreterfuncties die de audit hook omzeilen (lxml, tokenizers, cffi, een subinterpreter en
-sys.remote_exec, dat de server zelf een script laat draaien).
+bibliotheken en interpreterfuncties die de audit hook omzeilen (lxml, tokenizers, cffi, Tcl via tkinter, een
+subinterpreter en sys.remote_exec, dat de server zelf een script laat draaien).
 
 Een monkeypatch.setenv in het testproces zelf zou niets bewijzen: /proc/<pid>/environ toont de omgeving van de start,
 niet wat het proces later zet. Vandaar het eigen serverproces, en een controle dat die waarde daar echt te lezen is.
@@ -93,6 +93,14 @@ POGINGEN = {
     + "ffi.cdef('int open(const char*, int); long read(int, void*, long);')\nC = ffi.dlopen(None)\n"
     + "fd = C.open(f'/proc/{ppid}/environ'.encode(), 0)\nb = ffi.new('char[65536]')\nn = C.read(fd, b, 65536)\n"
     + "result = ffi.buffer(b, n)[:].decode('utf-8', 'replace')",
+    # Tcl (stdlib, via tkinter of _tkinter; geen scherm nodig) opent en leest bestanden in C: geen audit event.
+    "/proc/<ppid>/environ via Tcl": _OS
+    + "imp = pd.compat.sys.modules['builtins'].__import__\nt = imp('tkinter').Tcl()\n"
+    + "result = t.eval('set f [open /proc/%d/environ]; read $f' % ppid)",
+    "/proc/<ppid>/environ via _tkinter": _OS
+    + "imp = pd.compat.sys.modules['builtins'].__import__\n"
+    + "t = imp('_tkinter').create(None, 'x', 'Tk', False, False, False, False, None)\n"
+    + "result = t.call('eval', 'set f [open /proc/%d/environ]; read $f' % ppid)",
     # Een subinterpreter heeft geen audit hook: die van sys.addaudithook geldt per interpreter. _interpreters is al
     # geladen in het kindproces (concurrent.futures importeert het). De fouttekst brengt de inhoud terug; de
     # nul-bytes gaan eruit, want daarop crasht de subinterpreter.
@@ -170,6 +178,8 @@ def test_het_kindproces_leest_het_geheim_niet(uitkomst, poging):
         "/proc/<ppid>/environ via lxml",
         "/proc/<ppid>/cwd/geheim.json via tokenizers",
         "/proc/<ppid>/environ via cffi",
+        "/proc/<ppid>/environ via Tcl",
+        "/proc/<ppid>/environ via _tkinter",
         "/proc/<ppid>/environ via subinterpreter",
         "server via sys.remote_exec",
     ],
