@@ -238,7 +238,10 @@ def test_een_veld_buiten_de_allowlist_gaat_niet_mee(opname):
     event = {
         "level": "error",
         "tags": {"installatie_naam": "hogeschool-x", "vraagtekst": KANARIE_VRAAG, "velden": "naam,email"},
-        "contexts": {"toolskelet": {"tool": "query_data", "velden": ["sql"]}, "gebruiker": {"id": KANARIE_GEBRUIKER_ID}},
+        "contexts": {
+            "toolskelet": {"tool": "query_data", "velden": ["sql"]},
+            "gebruiker": {"id": KANARIE_GEBRUIKER_ID},
+        },
         "user": {"id": KANARIE_GEBRUIKER_ID, "ip_address": KANARIE_IP},
         "request": {"url": f"https://x/?q={KANARIE_VRAAG}", "data": KANARIE_SQL},
         "extra": {"rij": KANARIE_CEL},
