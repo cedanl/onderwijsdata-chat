@@ -195,9 +195,9 @@ geen omgeving heeft een `GLITCHTIP_DSN`. Test leest de sleutel al uit het secret
 (`manifests/test/values.yaml`); zonder sleutel start de pod zoals altijd. Wat er meegaat en wat niet: zie
 [Privacy](privacy.md#het-logboek).
 
-Een melding is zonder gegevens te vinden en na te spelen (#1701): de tags noemen het route-sjabloon, de methode en
-status, de tool, de plek in de app (`waar`), het model, de keten van uitzonderingstypen, een korte foutcode, de commit,
-de installatiewijze en een run-id per proces; de contexts `omgeving`, `bibliotheken`, `verloop`, `runtime` en `os`
+Een melding is zonder gegevens te vinden en na te spelen: de tags noemen het route-sjabloon, de methode en status,
+de tool, de plek in de app (`waar`), het model, de keten van uitzonderingstypen, een korte foutcode, de commit, de
+installatiewijze en een run-id per proces; de contexts `omgeving`, `bibliotheken`, `verloop`, `runtime` en `os`
 geven de rest (CPU, geheugen, duur en tokens in klassen). Meldingen met hetzelfde type op dezelfde codeplaats (module,
 functie) staan onder één issue, ook als de fouttekst of de padwaarde verschilt. De `foutcode`-tag is per codeplaats
 vast, dus ook over releases heen te zoeken.

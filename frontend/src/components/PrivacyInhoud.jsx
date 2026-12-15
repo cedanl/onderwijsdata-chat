@@ -176,9 +176,9 @@ export default function PrivacyInhoud() {
         </li>
         <li>
           De app kan fouten ook melden aan GlitchTip, de foutenverzamelaar van CEDA. Dat staat nu niet aan. Staat het
-          aan, dan gaan alleen de soort fout, de plek in de code, de versie en technische gegevens van de server mee
-          (zoals de softwareversies, het model en hoe lang een stap duurde, afgerond). Nooit tekst van je gesprek, wat
-          je invult, je account of je IP-adres.
+          aan, dan gaan alleen technische gegevens mee. Dat zijn de soort fout, de plek in de code en de versie. Ook
+          gegevens van de server, zoals de softwareversies, het model en hoe lang een stap ongeveer duurde. Nooit tekst
+          van je gesprek, wat je invult, je account of je IP-adres.
         </li>
       </ul>
 
