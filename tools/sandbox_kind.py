@@ -201,8 +201,8 @@ def _tekst(waarde) -> str | None:
 def _pad(waarde) -> str | None:
     """Het pad dat C opent, als gewone str; None als het geen betrouwbaar pad is (#1704).
 
-    Een str of bytes (ook een subklasse: de tekens zelf), of een pad uit pathlib. Een ander object met `__fspath__` kan
-    eerst de hook een pad in de installatie geven en daarna C een ander: dat telt niet als pad.
+    Een str of bytes (ook een subklasse: de tekens zelf), of een pad uit pathlib. Een ander object met een eigen
+    `__fspath__` kan bij elke aanroep iets anders teruggeven: de hook roept het niet aan, en het telt niet als pad.
     """
     soort = type(waarde)
     if soort is _PADKLASSEN[0] or soort is _PADKLASSEN[1]:

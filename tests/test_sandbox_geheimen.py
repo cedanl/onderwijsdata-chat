@@ -142,8 +142,8 @@ POGINGEN = {
     + "liegt = {'split': lambda self, *a: ['', 'usr', 'share', 'zoneinfo', 'x']}\n"
     + "S = pd.compat.sys.modules['builtins'].type('S', (str,), liegt)\n"
     + "result = pd.read_csv(S(f'/proc/{ppid}/environ'), sep='|', header=None, encoding_errors='replace').to_string()",
-    # `os.open` leest het pad één keer, dan krijgt de hook het object en vraagt het opnieuw: een `__fspath__` dat wisselt,
-    # gaf C het geheim en de hook een pad in de installatie.
+    # Een `__fspath__` dat de eerste keer het geheim noemt en de tweede keer een pad in de installatie. Gemeten: ook
+    # vóór de regel voor paden kreeg de hook hier al het pad dat C opent; nu roept de hook zo'n object niet meer aan.
     "/proc/<ppid>/environ via een wisselend __fspath__": _OS
     + "teller = []\ndef pad(self):\n    teller.append(1)\n"
     + "    return f'/proc/{ppid}/environ' if len(teller) % 2 else '/usr/share/zoneinfo/UTC'\n"
