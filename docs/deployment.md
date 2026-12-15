@@ -60,7 +60,9 @@ zonder die sleutel bestaat `/mcp` niet; het aanmaken staat bij de env in `manife
 Op test ook `GLITCHTIP_DSN`, `optional`: zonder die sleutel staat het melden van fouten aan GlitchTip uit, en zo staat
 het daar nu. Playground leest `GLITCHTIP_DSN`, `optional`, uit het eigen secret `onderwijsdata-chat-glitchtip` (niet
 uit git en niet van Flux, zoals `onderwijsdata-chat-mcp`): daar staat het aan zodra de beheerder dat secret
-heeft aangemaakt (aanzetten: [Operatie](operatie.md#foutmeldingen-naar-glitchtip)).
+heeft aangemaakt (aanzetten: [Operatie](operatie.md#foutmeldingen-naar-glitchtip)). Test en playground zetten daarnaast
+`GLITCHTIP_TRACES_SAMPLE_RATE` op `0.1`, als gewone waarde en niet uit de secret: tracing, dat alleen met een DSN iets
+doet ([Operatie](operatie.md#tracing-performance)).
 De overige waarden zetten is beheer via SOPS, zoals hierboven. `POSTGRES_URI`
 komt uit de secret `onderwijsdata-chat-app` van het platform (zie hierboven).
 

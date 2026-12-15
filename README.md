@@ -118,10 +118,21 @@ Optionele instellingen:
 Met `GLITCHTIP_DSN` meldt de server (en de MCP-server) fouten aan GlitchTip, de foutenverzamelaar van CEDA
 (`core/foutmelding.py`). Het staat standaard uit, en met `APP_ENV=local` altijd. Wat meegaat: het type van de fout,
 de plaatsen in de code (module, functie, regel, het pad vanaf de map van de app), het niveau, de versie (zoals
-`/version`) en de omgeving. Van een logregel uit de eigen code alleen het vaste sjabloon (`Tool %s faalde: %s`), niet
-de ingevulde waarden. Wat niet meegaat: de fouttekst, vraag- of antwoordtekst, gesprekken, lokale variabelen,
-broncode, het verzoek (body, query, cookies, headers), de gebruiker, de servernaam en volledige paden. Uitzetten:
+`/version`), de commit en de omgeving. Van een logregel uit de eigen code alleen het vaste sjabloon (`Tool %s faalde:
+%s`), niet de ingevulde waarden. Daarbij tags en contexts uit een vaste lijst: route-sjabloon, methode en
+status, toolnaam, de plek in de app, model, keten van typen, foutcode, Python, OS, bibliotheekversies,
+installatiewijze, en CPU, geheugen, duur en tokens in klassen; de volledige lijst staat in
+[Privacy](docs/privacy.md#het-logboek). Wat niet meegaat: de fouttekst, vraag- of antwoordtekst, gesprekken,
+toolargumenten, lokale variabelen, broncode, het verzoek (body, query, cookies, headers), de gebruiker, de servernaam
+en volledige paden. Uitzetten:
 haal `GLITCHTIP_DSN` weg (of maak hem leeg) en herstart de app.
+
+Met `GLITCHTIP_TRACES_SAMPLE_RATE` (van 0 tot en met 1, standaard 0 = uit; test en playground `0.1`) meet de server
+daarnaast hoe lang een steekproef van de API-verzoeken en chatbeurten duurt (tracing, het tabblad Performance), alleen
+als het melden aanstaat. Een transactie heet naar het route-sjabloon en heeft spans per data-tool en modelaanroep. Ook
+hier een vaste lijst: methode en status, route-sjabloon, toolnaam, model, tokens in klassen en de duur; nooit een URL
+met waarden, query, SQL, vraag, prompt of gebruiker. `/health`, probes en statische bestanden krijgen geen transactie.
+Zie [Operatie](docs/operatie.md#tracing-performance).
 
 ## Starten
 

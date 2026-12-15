@@ -27,7 +27,7 @@ from agent.report import generate as generate_report_spec
 from agent.session_data import vergeet_hoofdgetal
 from agent.timebox import harde_grens
 from config import Config
-from core import geavanceerd, tokenbudget
+from core import foutmelding, geavanceerd, tokenbudget
 from core.auth import AUTH_ENABLED, FALLBACK_USER, WS_SUBPROTOCOL, token_uit_protocol, verify_token
 from core.config import (
     CHAT_RATE_LIMIT,
@@ -60,6 +60,8 @@ from .instellingen import TAG_STARTERS, tag_voorbeeldvragen
 logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["chat"])
+# Het pad van de chat-WebSocket; ook de naam van de transactie van een beurt in GlitchTip (#1702).
+PAD = "/api/chat"
 
 
 # Per gebruiker, niet per IP: achter de ingress delen alle bezoekers één adres (zie routes/feedback.py).
@@ -212,17 +214,20 @@ async def _process_message(content: str, session: dict, emit, model: str | None,
     vergeet_hoofdgetal(session)
 
     session["_clarified"] = False
-    try:
-        response_text = await agent_run(messages, session, emit, stop_event, model=model)
-    except Exception as e:
-        verduidelijkstaat.vergeet_bevestigd_plan(session)
-        # Zonder Geavanceerd kiest de gebruiker geen model (#1269), dus stelt de melding dat ook niet voor.
-        ander_model = bool(session.get("modelkeuze")) and ander_model_te_kiezen(session.get("username"))
-        await emit(error_event(e, ander_model=ander_model, actie=_actie.get()))
-        # De vraag blijft staan, met een afbreekmarkering als antwoord: het gesprek blijft in beurten,
-        # een herhaling bouwt op de afgeronde stappen (#431) en een andere vraag gaat niet op deze door (#548).
-        messages.append(afgebroken_beurt())
-        return
+    # Een fout in de beurt gaat naar GlitchTip met het model en de duur in klassen (#1701), en met tracing is de beurt
+    # een transactie met het sjabloon van de WebSocket als naam (#1702); zonder melden niets.
+    with foutmelding.beurt(model, route=PAD):
+        try:
+            response_text = await agent_run(messages, session, emit, stop_event, model=model)
+        except Exception as e:
+            verduidelijkstaat.vergeet_bevestigd_plan(session)
+            # Zonder Geavanceerd kiest de gebruiker geen model (#1269), dus stelt de melding dat ook niet voor.
+            ander_model = bool(session.get("modelkeuze")) and ander_model_te_kiezen(session.get("username"))
+            await emit(error_event(e, ander_model=ander_model, actie=_actie.get()))
+            # De vraag blijft staan, met een afbreekmarkering als antwoord: het gesprek blijft in beurten,
+            # een herhaling bouwt op de afgeronde stappen (#431) en een andere vraag gaat niet op deze door (#548).
+            messages.append(afgebroken_beurt())
+            return
 
     # Een bevestigd plan geldt voor de beurt die het uitvoert, niet voor een volgende kaart of vraag (#1268).
     verduidelijkstaat.vergeet_bevestigd_plan(session)
@@ -889,7 +894,7 @@ async def _dispatch(msg: dict, session: dict, emit, current_task: asyncio.Task |
     return await handler(msg, session, emit, current_task)
 
 
-@router.websocket("/api/chat")
+@router.websocket(PAD)
 async def chat_websocket(ws: WebSocket) -> None:
     # Vóór het token: een andere site die de gebruiker open heeft, krijgt geen verbinding, ook zonder login (#682).
     origin = ws.headers.get("origin")

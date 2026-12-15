@@ -83,8 +83,9 @@ def _noemt_jargon(tekst: str) -> bool:
 # - logregels: de argumenten van logger.debug/info/warning/error/exception/critical en van log_interne_fout (de plek
 #   die onder een fout-ID in het log komt);
 # - routes/mcp_http.py: meldingen aan ontwikkelaars die de MCP-endpoint aanroepen, geen chatgebruikers;
-# - core/metrics.py: de beschrijvingen van de Prometheus-metrics, voor beheerders.
-_UITGEZONDERDE_BESTANDEN = {"routes/mcp_http.py", "core/metrics.py"}
+# - core/metrics.py: de beschrijvingen van de Prometheus-metrics, voor beheerders;
+# - core/foutmelding.py: de `waar`-labels van log_interne_fout ("model/API") als tag in GlitchTip, voor beheerders.
+_UITGEZONDERDE_BESTANDEN = {"routes/mcp_http.py", "core/metrics.py", "core/foutmelding.py"}
 _LOGAANROEPEN = {"debug", "info", "warning", "error", "exception", "critical", "log", "log_interne_fout"}
 
 

@@ -21,7 +21,7 @@ from core import bronstatus, config, foutmeldingen, openapi_schema
 from core.appversie import app_versie
 from core.catalogusversie import arbeidsmarktversie, catalogusdigest, catalogusversie
 from core.config import MAX_REQUEST_BYTES
-from core.foutmelding import start_foutmelding, stop_foutmelding
+from core.foutmelding import Transacties, start_foutmelding, stop_foutmelding
 from core.herkomst import LokaleHostControle
 from core.logging_util import foutkenmerk
 from core.metrics import HttpMeting
@@ -305,6 +305,9 @@ def create_app(*, api_docs: bool | None = None, frontend_dist: Path | None = Non
     # Na security_headers, dus daarbuiten: telt elk verzoek met zijn uiteindelijke status, ook een 500 van
     # security_headers (GET /metrics, #678).
     app.add_middleware(HttpMeting)
+    # Daarbuiten een transactie per API-verzoek voor GlitchTip, alleen als tracing aanstaat (#1702, core/foutmelding.py):
+    # de route staat dan al in de scope, net als voor HttpMeting.
+    app.add_middleware(Transacties)
     # Lokaal (geen login) als allerbuitenste: een vreemde Host (DNS-rebinding) krijgt 400 voordat er code van de app
     # draait. Toegestaan zijn localhost, IP-adressen en de hosts van SERVER_URL en CORS_ORIGINS.
     if Config.APP_ENV == "local":

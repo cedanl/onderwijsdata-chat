@@ -165,3 +165,8 @@ env:
   # Model-picker toont de Foundry-modellen.
   - name: AVAILABLE_MODELS
     value: "azure_ai/claude-sonnet-5-5"
+  # Tracing (Performance) naar GlitchTip (#1702, core/foutmelding.py): een op de tien API-verzoeken en chatbeurten krijgt
+  # een transactie, zonder gegevens (docs/privacy.md). Een gewone waarde, geen geheim; doet alleen iets met een
+  # GLITCHTIP_DSN (op playground uit het eigen secret hierboven, zodra dat bestaat). Productie zet dit niet.
+  - name: GLITCHTIP_TRACES_SAMPLE_RATE
+    value: "0.1"

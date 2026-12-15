@@ -157,6 +157,11 @@ env:
         name: onderwijsdata-chat-secrets
         key: GLITCHTIP_DSN
         optional: true
+  # Tracing (Performance) naar GlitchTip (#1702, core/foutmelding.py): een op de tien API-verzoeken en chatbeurten krijgt
+  # een transactie, zonder gegevens (docs/privacy.md). Een gewone waarde, geen geheim; doet alleen iets met de
+  # GLITCHTIP_DSN hierboven. Productie zet dit niet.
+  - name: GLITCHTIP_TRACES_SAMPLE_RATE
+    value: "0.1"
   # API-sleutels voor /mcp (#939), kommagescheiden. optional: zonder deze sleutel bestaat /mcp niet (404) en start de
   # pod zoals nu. Eigen secret, niet onderwijsdata-chat-secrets: dat beheert Flux (onderwijsdata-chat-sync) uit git en
   # zet een met kubectl toegevoegde sleutel binnen een minuut terug. Dit secret staat niet in git en is dus niet van

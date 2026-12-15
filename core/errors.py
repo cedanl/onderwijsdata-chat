@@ -14,6 +14,7 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 from pathlib import Path
+from typing import Any
 
 import litellm
 import openai
@@ -82,16 +83,20 @@ def ander_model_te_kiezen(username: str | None) -> bool:
     return len(get_available_models_for_user(username) or []) >= 2
 
 
-def log_interne_fout(exc: Exception, waar: str) -> str:
-    """Log de uitzondering onder een kort fout-ID en geef dat ID terug."""
+def log_interne_fout(exc: Exception, waar: str, **context: Any) -> str:
+    """Log de uitzondering onder een kort fout-ID en geef dat ID terug.
+
+    `context` gaat alleen naar GlitchTip (`meld_uitzondering`, #1701): wat de aanroeper van de fout weet, zoals het
+    route-sjabloon, de methode en de status; de filter daar laat alleen de toegestane sleutels en vormen door."""
     fout_id = uuid.uuid4().hex[:8]
     # Fouttekst en traceback kunnen vraag, antwoord of toolargumenten citeren (#502): op ERROR het type en
     # een kenmerk, de traceback onder hetzelfde ID op DEBUG. Eerst DEBUG, zodat de ERROR-regel de laatste is.
     logger.debug("Interne fout %s in %s", fout_id, waar, exc_info=exc)
     kenmerk = foutkenmerk(exc)
     logger.error("Interne fout %s in %s: %s", fout_id, waar, kenmerk)
-    # Naar GlitchTip als dat aanstaat (#1699): type en stacktrace, zonder fouttekst of waarden (core/foutmelding.py).
-    meld_uitzondering(exc)
+    # Naar GlitchTip als dat aanstaat (#1699): type en stacktrace, zonder fouttekst of waarden (core/foutmelding.py);
+    # van `waar` alleen een label uit een vaste lijst (#1701).
+    meld_uitzondering(exc, waar=waar, **context)
     if BEWAREN:
         _BEWAARDER.submit(_bewaar, fout_id, int(time.time()), waar, kenmerk, plek(exc))
     return fout_id

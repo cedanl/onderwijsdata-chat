@@ -1,4 +1,7 @@
+import time
 from typing import Any
+
+from core import foutmelding
 
 from . import argumenten, beschikbaarheid, fouten, store
 from .accreditatie import get_accreditatie
@@ -158,10 +161,13 @@ def dispatch(name: str, tool_input: dict) -> tuple[str, Any]:
         tool_input = {**tool_input, "data_key": store.canoniek(key)}
     if melding := argumenten.onbekende_argumenten(name, handler, tool_input):
         return melding, None
+    begin = time.monotonic()
     try:
-        result = handler(**tool_input)
+        # Met tracing een span in de transactie van de beurt of het verzoek (#1702): de naam en de duur, geen argumenten.
+        with foutmelding.toolaanroep(name):
+            result = handler(**tool_input)
         if isinstance(result, tuple):
             return result
         return result, None
     except Exception as e:
-        return fouten.toolfout(name, e), None
+        return fouten.toolfout(name, e, duur=time.monotonic() - begin), None

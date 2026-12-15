@@ -131,11 +131,45 @@ zie de tabel hierboven), zodat een gemeld fout-ID ook na een herstart van de app
 plaats in de code en de versie, zonder fouttekst en niet gekoppeld aan een account.
 
 De app kan fouten ook melden aan GlitchTip, de foutenverzamelaar van CEDA (`core/foutmelding.py`, met
-`GLITCHTIP_DSN`). Dat staat alleen op playground aan, met de DSN uit een eigen secret dat de beheerder aanmaakt;
-op de andere omgevingen niet. Staat het aan, dan gaan per fout alleen het type, de plaatsen in de code
-(module, functie, regelnummer, een pad vanaf de map van de app), het niveau, de versie en de omgeving mee, en van een logregel het vaste sjabloon zonder ingevulde waarden. Nooit de fouttekst, vraag- of
-antwoordtekst, een gesprek, toolargumenten, variabelen, het verzoek (body, query, cookies, headers), de accountnaam,
-de servernaam of een volledig pad: de app bouwt elke melding opnieuw op uit een vaste lijst van toegestane velden.
+`GLITCHTIP_DSN`). Dat staat alleen op playground aan, met de DSN uit een eigen secret dat de beheerder aanmaakt; op de andere omgevingen niet. Staat het aan, dan bouwt de app elke melding opnieuw op
+uit een vaste lijst van toegestane velden (allowlist), met waarden van een vaste vorm. Dit is de volledige lijst:
+
+| Soort | Wat meegaat |
+| --- | --- |
+| De fout | het type van de uitzondering en de keten van typen (gevolg en oorzaak), de plaatsen in de code (module, functie, regelnummer, een pad vanaf de map van de app), het niveau, een korte foutcode en een `fingerprint` op type plus codeplaats (module, functie), en van een logregel het vaste sjabloon zonder ingevulde waarden |
+| Waar | het route-sjabloon (`/api/conversations/{conversation_id}`, nooit het pad met de waarden), de HTTP-methode (een vaste lijst, anders `overig`) en -status, de naam van de data-tool, en het label van de plek in de app uit een vaste lijst (`citaties`, `verwerking`, `route`, anders `overig`) |
+| Omgeving | Python- en OS-versie, architectuur, de versies van een vaste lijst bibliotheken, de installatiewijze (Kubernetes, Docker, Podman of geen container), het aantal CPU's en het geheugen in klassen (`2-4`, `8-16` GiB), de versie (`release`), de commit (`GIT_COMMIT`) en de omgeving (`test`) |
+| Verloop | het model (uit de configuratie), en in klassen van een macht van tien (`10^3-10^4`): de duur van de beurt of de tool, de latentie en het aantal tokens van de laatste modelaanroep |
+| Run | een toevallig run-id per proces, niet afgeleid van een sessie, account of IP-adres |
+
+Nooit: de fouttekst, vraag- of antwoordtekst, een gesprek, toolargumenten, lokale variabelen, broncode, het verzoek
+(URL met waarden, body, query, cookies, headers), de accountnaam of andere gegevens van de gebruiker, een IP-adres,
+omgevingsvariabelen, de servernaam, een volledig pad, breadcrumbs, en tags, contexts of extra's die niet uit deze lijst
+komen. Groottes, duur, tokens, CPU en geheugen staan er nooit exact in, alleen als klasse. Tests met kanaries
+(bestandsnaam, pad met gebruikersnaam, e-mail, celwaarde, vraagtekst, IP-adres, omgevingsvariabele, lokale variabele)
+bewaken dat (`tests/test_foutmelding.py`).
+
+Daarnaast kan de app meten hoe lang verzoeken duren (tracing, het tabblad Performance in GlitchTip), met
+`GLITCHTIP_TRACES_SAMPLE_RATE`. Dat werkt alleen als het melden van fouten aanstaat, en de standaard is 0: uit. Test en
+playground zetten een steekproef van 0,1 (een op de tien); zolang daar geen `GLITCHTIP_DSN` staat, gaat er niets weg.
+Staat het aan, dan krijgt een steekproef van de verzoeken aan de API (`/api/...`, `/mcp`) en van de chatbeurten
+een transactie, met daaronder een span per data-tool en per modelaanroep. `/health`, `/ready`, `/metrics`, `/version`,
+`/info` en de frontend (statische bestanden en de app-shell) krijgen nooit een transactie. Ook hier bouwt de app elke
+span opnieuw op uit een vaste lijst:
+
+| Soort | Wat meegaat |
+| --- | --- |
+| Transactie | de naam is het route-sjabloon (`/api/conversations/{conv_id}`, voor een chatbeurt `/api/chat`), nooit het pad met de waarden; de HTTP-methode (een vaste lijst) en -status, en het model van de beurt |
+| Span | de soort (`http.server`, `chat.beurt`, `tool`, `model`), de naam van de data-tool of van het model (uit de configuratie), en het aantal tokens van een modelaanroep in klassen van een macht van tien (`10^3-10^4`) |
+| Tijd | begin en einde van elke transactie en span, dus de duur |
+| Vast | de versie, de omgeving, de SDK en de Python-versie, de status (`ok` of `error`) en toevallige ids van de trace en de span |
+
+Nooit in een transactie of span: de URL met waarden of query, de body, cookies of headers, SQL, de vraag, de prompt of
+het antwoord, toolargumenten of -resultaten, de accountnaam of andere gegevens van de gebruiker, een IP-adres, de
+opdrachtregel, de naam van een thread, en attributen die niet uit deze lijst komen. Gaat er in de filter iets mis, dan
+gaat de span zonder attributen en met de naam `onbekend`. Tests met kanaries (vraagtekst, prompt, gebruikersnaam,
+e-mail, queryparameter, SQL-waarde, bestandsnaam, IP-adres) bewaken dat (`tests/test_foutmelding.py`). Uitzetten: zet
+`GLITCHTIP_TRACES_SAMPLE_RATE` op 0 (of haal hem weg) en herstart de app; zonder `GLITCHTIP_DSN` staat ook tracing uit.
 
 ## Wat je zelf kunt doen
 
