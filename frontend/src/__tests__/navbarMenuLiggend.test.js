@@ -12,8 +12,7 @@ const css = readFileSync(join(__dirname, '..', 'styles.css'), 'utf8').replace(/\
 function smalDeclaraties(selector) {
   const uit = []
   const mediaRe = /@media \(max-width: 1024px\)\s*\{/g
-  let m
-  while ((m = mediaRe.exec(css))) {
+  while (mediaRe.exec(css)) {
     let diepte = 1
     let i = mediaRe.lastIndex
     const start = i
