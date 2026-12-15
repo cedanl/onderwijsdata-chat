@@ -112,6 +112,13 @@ door en zet `X-Forwarded-For`; de app vertrouwt die header (`FORWARDED_ALLOW_IPS
 Alle diensten hebben `restart: unless-stopped` en een healthcheck; de app start pas als de database gezond is, de proxy
 pas als de app gezond is. Compose 2.24 of nieuwer (`docker compose version`).
 
+De container `app` is afgeschermd zoals de pod in de Helm-chart (de laag "Pod" in
+[Isolatie van `run_analysis`](sandbox-isolatie.md)): niet-root (`user: "1000:1000"`), een alleen-lezen bestandssysteem
+(`read_only`), geen capabilities (`cap_drop: [ALL]`), `no-new-privileges` en het standaard-seccompprofiel van Docker.
+Schrijven kan de app alleen in `/tmp`, een tmpfs van 1 GiB (`noexec`), zoals de emptyDir van de chart; dat geheugen telt
+mee in het geheugen van de container. `tests/test_docker_compose.py` vergelijkt deze instellingen met de chart. Haal ze
+in een override niet weg: een script dat uit `run_analysis` ontsnapt, kan dan de servercode herschrijven.
+
 1. Kopieer het voorbeeld: `cp .env.example .env`. Het noemt alle variabelen met hun standaardwaarde.
 2. Vul in `.env` minimaal in:
     - `MODEL` en de sleutel van die provider (`ANTHROPIC_API_KEY`, `AZURE_AI_API_KEY`, …);
@@ -123,6 +130,11 @@ pas als de app gezond is. Compose 2.24 of nieuwer (`docker compose version`).
 3. Start: `docker compose up -d`. `docker compose ps` toont per dienst `healthy` zodra de healthcheck slaagt.
 4. Controleer: `curl http://localhost:8080/health` geeft `{"status":"ok", …}` en `curl http://localhost:8080/version`
    noemt de release uit `IMAGE_TAG`. De chat staat op `http://localhost:8080`.
+
+De standaard is http op elke netwerkkaart van de machine (`0.0.0.0:8080`): alleen voor een test. Over http gaan de
+wachtwoorden van `CHAT_USERS` onversleuteld over het netwerk, en de HSTS-header van de app negeert een browser dan.
+Voor echt gebruik: https via `SITE_ADDRESS` (zie **Https** hieronder), of `PROXY_PORT=127.0.0.1:8080` achter een eigen
+proxy met https (zie **Eigen proxy**).
 
 Het image op `cr.surf.nl` staat in de Harbor van SDP en vraagt een login (`docker login cr.surf.nl`). Zonder toegang
 bouw je het zelf: `git checkout <IMAGE_TAG>`, zet `IMAGE=onderwijsdata-chat` in `.env` en bouw met
@@ -166,7 +178,23 @@ services:
   proxy om open.
 - **Eigen proxy:** heb je al een reverse proxy (nginx, Traefik, een load balancer), zet dan in `.env`
   `PROXY_PORT=127.0.0.1:8080`, zodat Caddy alleen op de machine zelf luistert, en laat jouw proxy naar
-  `http://127.0.0.1:8080` doorsturen, met WebSocket-ondersteuning voor `/ws`.
+  `http://127.0.0.1:8080` doorsturen, met WebSocket-ondersteuning voor `/ws`. Caddy vertrouwt standaard geen
+  `X-Forwarded-For` van wie hem aanroept en zet daar zijn eigen afzender in. Achter jouw proxy ziet de app dan voor
+  elke bezoeker het adres van die proxy, en de inlogbegrenzing telt alleen nog per gebruikersnaam. Koppel daarom in de
+  override een eigen kopie van de Caddyfile (`proxy:` → `volumes:` → `./Caddyfile.eigen:/etc/caddy/Caddyfile:ro`;
+  compose vervangt de koppeling op hetzelfde pad) met bovenaan dit globale blok:
+
+  ```text
+  {
+  	servers {
+  		trusted_proxies static private_ranges
+  	}
+  }
+  ```
+
+  Laat jouw proxy `X-Forwarded-For` dan vervangen door het adres van de bezoeker (nginx:
+  `proxy_set_header X-Forwarded-For $remote_addr;`), niet aanvullen: de app neemt het eerste adres uit die header
+  (`FORWARDED_ALLOW_IPS: "*"`), en een aangevulde header laat de bezoeker dat adres zelf kiezen.
 - **Externe PostgreSQL:** de regels hierboven: `POSTGRES_URI` met TLS (`sslmode=require`), de dienst `db` op een
   profiel zodat hij niet start. `POSTGRES_PASSWORD` moet in `.env` gevuld blijven, want `docker-compose.yml` vraagt
   hem.

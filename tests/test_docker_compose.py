@@ -44,6 +44,50 @@ def test_alleen_de_proxy_publiceert_een_poort():
     assert diensten["proxy"]["ports"]
 
 
+def _bytes(maat: str) -> int:
+    """`1Gi` (Kubernetes) en `1g` (tmpfs) in bytes; beide rekenen in machten van 1024."""
+    m = re.fullmatch(r"(\d+)([kKmMgG]?)i?", maat)
+    assert m, maat
+    getal, eenheid = m.groups()
+    return int(getal) * 1024 ** ("kmg".index(eenheid.lower()) + 1) if eenheid else int(getal)
+
+
+def _tmpfs(dienst: dict) -> dict[str, list[str]]:
+    """`/tmp:size=1g,noexec` → {"/tmp": ["size=1g", "noexec"]}."""
+    regels = dienst.get("tmpfs", [])
+    regels = [regels] if isinstance(regels, str) else regels
+    return {pad: opties.split(",") if opties else [] for pad, _, opties in (r.partition(":") for r in regels)}
+
+
+def test_app_gehard_zoals_de_chart():
+    """De Pod-laag rond run_analysis (docs/sandbox-isolatie.md) geldt ook in compose: een script dat uit de Python-lagen
+    ontsnapt, kan de servercode niet herschrijven, geen capability gebruiken en geen setuid-programma.
+
+    De waarden komen uit de securityContext van de chart, zodat compose en chart niet uit elkaar lopen."""
+    app = _compose()["services"]["app"]
+    waarden = yaml.safe_load((ROOT / "charts/onderwijsdata-chat/values.yaml").read_text(encoding="utf-8"))
+    chart = waarden["securityContext"]
+
+    assert chart["readOnlyRootFilesystem"] is True and app.get("read_only") is True
+    assert chart["capabilities"]["drop"] == ["ALL"] and app.get("cap_drop") == ["ALL"]
+    assert "cap_add" not in app and not app.get("privileged"), "geen capabilities terug, geen privileged"
+    opties = app.get("security_opt", [])
+    assert chart["allowPrivilegeEscalation"] is False and "no-new-privileges:true" in opties
+    # seccomp: Docker legt zelf zijn standaardprofiel op (zoals RuntimeDefault in de chart); niemand zet het uit.
+    assert chart["seccompProfile"]["type"] == "RuntimeDefault"
+    assert not any(o.startswith("seccomp") for o in opties), opties
+    assert app.get("user") == f"{chart['runAsUser']}:{chart['runAsGroup']}", "niet-root, dezelfde gebruiker als de chart"
+
+    # Schrijven kan de app alleen waar de chart een emptyDir koppelt (/tmp, de werkmappen van run_analysis), even groot.
+    deployment = (ROOT / "charts/onderwijsdata-chat/templates/deployment.yaml").read_text(encoding="utf-8")
+    tmpfs = _tmpfs(app)
+    assert set(tmpfs) == set(re.findall(r"mountPath:\s*(\S+)", deployment)) == {"/tmp"}
+    grootte = [o.removeprefix("size=") for o in tmpfs["/tmp"] if o.startswith("size=")]
+    assert grootte and _bytes(grootte[0]) == _bytes(waarden["tmp"]["sizeLimit"]), tmpfs
+    assert {"noexec", "nosuid", "nodev"} <= set(tmpfs["/tmp"]), "in /tmp staan bestanden, geen programma's"
+    assert "volumes" not in app, "een schrijfbaar volume op de app maakt read_only ongedaan"
+
+
 def test_netwerken_db_alleen_intern_proxy_op_beide():
     compose = _compose()
     diensten, netten = compose["services"], compose["networks"]

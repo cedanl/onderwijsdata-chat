@@ -6,6 +6,7 @@
 #
 # Alleen de proxy publiceert een poort. De app en de database zitten op het netwerk `intern` (internal: true), dat
 # niet naar buiten kan; de app heeft daarnaast `uitgaand` om CBS, DUO, RIO en het taalmodel te bereiken, zonder poort.
+# De app draait afgeschermd zoals de pod van de Helm-chart (alleen-lezen, alleen /tmp schrijfbaar, geen capabilities).
 # Eigen aanpassingen (een extra poort, een eigen proxy, een externe database) horen in docker-compose.override.yml,
 # dat compose vanzelf leest en dat niet in git staat: zie docker-compose.override.example.yml en docs/hosting.md.
 # tests/test_docker_compose.py bewaakt deze opzet.
@@ -38,6 +39,19 @@ services:
       timeout: 10s
       retries: 3
       start_period: 60s
+    # Dezelfde afscherming als de securityContext van de chart (de laag "Pod" in docs/sandbox-isolatie.md): een script
+    # dat uit run_analysis ontsnapt, kan de servercode niet herschrijven en krijgt geen capability of setuid-programma.
+    # Docker legt zelf zijn standaard-seccompprofiel op, zoals RuntimeDefault in de chart.
+    user: "1000:1000"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # De app schrijft alleen in /tmp (de werkmappen van run_analysis), zoals de emptyDir van de chart, even groot.
+    # noexec: run_analysis draait zijn script met de python uit /app; in /tmp staan alleen bestanden.
+    tmpfs:
+      - /tmp:size=1g,noexec,nosuid,nodev
     networks:
       - intern
       - uitgaand
