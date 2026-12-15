@@ -15,61 +15,18 @@ import pytest
 
 import mcp_server
 import tools
+from tests.toolevaluatie.bronnen import ROC, UU, zet_niveaubestand
 from tools import kernvragen, store
 from tools.schemas import TOOL_SCHEMAS
 
-UU, ROC = "Universiteit Utrecht", "ROC Mondriaan"
 MBO = ["Albeda", "Zadkine", ROC]
-_KOLOMMEN = [
-    "STUDIEJAAR", "PROVINCIENAAM", "GEMEENTENUMMER", "GEMEENTENAAM", "SOORT_INSTELLING", "TYPE_HOGER_ONDERWIJS",
-    "INSTELLINGSCODE_ACTUEEL", "INSTELLINGSNAAM_ACTUEEL", "ONDERDEEL", "SUBONDERDEEL", "OPLEIDINGSCODE_ACTUEEL",
-    "OPLEIDINGSNAAM_ACTUEEL", "AANTAL_INGESCHREVENEN",
-]  # fmt: skip
-_B_RECHT, _M_RECHT, _GENEESKUNDE = (
-    ("50400", "B Rechtsgeleerdheid"),
-    ("60400", "M Rechtsgeleerdheid"),
-    ("56551", "B Geneeskunde"),
-)
-
-
-def _rij(jaar, opleiding, aantal, onderdeel="RECHT", instelling=("21PD", UU)):
-    return (jaar, "Utrecht", "0344", "Utrecht", "reguliere inst.", "bachelor", *instelling, onderdeel, "n.v.t.",
-            *opleiding, aantal)  # fmt: skip
-
-
-# B Rechtsgeleerdheid van de UU: 2021 één rij; 2022 twee rijen (1250 + 30); 2023 een onderdrukte cel naast 1300.
-# Dezelfde opleiding bij een andere instelling telt niet mee.
-_NIVEAU_WO = pd.DataFrame(
-    [
-        _rij(2021, _B_RECHT, 1200),
-        _rij(2021, _M_RECHT, 400),
-        _rij(2021, _GENEESKUNDE, 1800, onderdeel="GEZONDHEIDSZORG"),
-        _rij(2022, _B_RECHT, 1250),
-        _rij(2022, _B_RECHT, 30, onderdeel="TAAL_EN_CULTUUR"),
-        _rij(2023, _B_RECHT, 1300),
-        _rij(2023, _B_RECHT, -1, onderdeel="TAAL_EN_CULTUUR"),
-        _rij(2023, _B_RECHT, 999, instelling=("21PK", "Universiteit van Amsterdam")),
-    ],
-    columns=_KOLOMMEN,
-)
 
 
 @pytest.fixture(autouse=True)
 def _niveaubestand(gouden, monkeypatch):
-    """Het niveaubestand wo van p01hoinges naast de gouden bestanden; de rest laadt zoals de fixture `gouden`."""
-    from onderwijsbronnen import duo
-
-    gouden = duo.load
-
-    def load(dataset_id: str, resource: int = 0, **kwargs) -> pd.DataFrame:
-        if (dataset_id, resource) == ("p01hoinges", 5):
-            df = _NIVEAU_WO.copy()
-            # Zoals riodata: de herkomst van het bestand, waar de versie in het bewijs uit komt (#717).
-            df.attrs["bron"] = {"dataset_id": dataset_id, "last_modified": "2026-04-08T12:55:00"}
-            return df
-        return gouden(dataset_id, resource, **kwargs)
-
-    monkeypatch.setattr(duo, "load", load)
+    """Het niveaubestand wo van p01hoinges naast de gouden bestanden (tests/toolevaluatie/bronnen.py); de rest laadt
+    zoals de fixture `gouden`."""
+    zet_niveaubestand(monkeypatch)
     store.clear()
     yield
     store.clear()

@@ -1,0 +1,179 @@
+{
+  "toelichting": "De toolevaluatie (tests/toolevaluatie/README.md): per vraag de verwachte tool met argumenten, de dimensies van het resultaat (pad -> sleutels die elk element heeft) en de verwachte uitkomst. soort: waarde, no_match, buiten_scope, niet_gevonden of fout (met foutklasse). waarden: pad met punten -> waarde. per_jaar: schooljaar -> aantal uit `reeks`. chat: dezelfde vraag via het toolpad van de chat (tools.dispatch). Bronnen: de bevroren bestanden van de fixture `gouden` met het niveaubestand uit bronnen.py.",
+  "vragen": [
+    {
+      "id": "zoek-ingeschrevenen-hbo",
+      "vraag": "Welke dataset heeft het aantal ingeschrevenen in het hbo?",
+      "tool": "search_catalog",
+      "argumenten": {"query": "ingeschrevenen hbo", "top_n": 3},
+      "dimensies": {"kandidaten": ["dataset_id", "status", "leverancier", "periode"]},
+      "verwacht": {
+        "soort": "waarde",
+        "bron": "catalogus",
+        "waarden": {"status": "candidates", "kandidaten.0.dataset_id": "85423NED", "kandidaten.0.status": "opvraagbaar"}
+      }
+    },
+    {
+      "id": "zoek-zonder-treffer",
+      "vraag": "Zoek data over xyzzy qwerty plof.",
+      "tool": "search_catalog",
+      "argumenten": {"query": "xyzzy qwerty plof"},
+      "verwacht": {"soort": "no_match", "bron": "catalogus", "waarden": {"kandidaten": []}}
+    },
+    {
+      "id": "zoek-buiten-scope-po",
+      "vraag": "Hoeveel leerlingen zitten er in het basisonderwijs?",
+      "tool": "search_catalog",
+      "argumenten": {"query": "leerlingen basisonderwijs"},
+      "verwacht": {"soort": "buiten_scope", "bron": "catalogus", "waarden": {"kandidaten": []}}
+    },
+    {
+      "id": "details-p01hoinges",
+      "vraag": "Welke kolommen en bestanden heeft de DUO-dataset ingeschrevenen ho?",
+      "tool": "dataset_details",
+      "argumenten": {"dataset_id": "duo:p01hoinges"},
+      "dimensies": {"": ["bron", "status", "koppelbaar_via"]},
+      "verwacht": {"soort": "waarde", "bron": "DUO", "waarden": {"status": "opvraagbaar", "bewijs.dataset_id": "p01hoinges"}}
+    },
+    {
+      "id": "details-buiten-scope-vo",
+      "vraag": "Wat staat er in de CBS-tabel over vo-leerlingen per leerjaar?",
+      "tool": "dataset_details",
+      "argumenten": {"dataset_id": "cbs:80040ned"},
+      "verwacht": {"soort": "buiten_scope", "bron": "catalogus", "waarden": {"opvraagbaar": false}}
+    },
+    {
+      "id": "details-onbekende-dataset",
+      "vraag": "Wat staat er in DUO-dataset bestaatniet?",
+      "tool": "dataset_details",
+      "argumenten": {"dataset_id": "duo:bestaatniet"},
+      "verwacht": {"soort": "niet_gevonden", "bron": "catalogus"}
+    },
+    {
+      "id": "catalogus-tellen",
+      "vraag": "Hoeveel datasets kent de catalogus per bron?",
+      "tool": "dataset_counts",
+      "argumenten": {},
+      "dimensies": {"datasets_per_bron": ["CBS", "DUO", "RIO"]},
+      "verwacht": {"soort": "waarde", "bron": "catalogus"}
+    },
+    {
+      "id": "maat-instelling-wo",
+      "vraag": "Hoeveel voltijdstudenten had de Universiteit Utrecht per studiejaar?",
+      "tool": "aantallen_per_jaar",
+      "argumenten": {"instelling": "Universiteit Utrecht", "vorm": "voltijd"},
+      "dimensies": {"reeks": ["schooljaar", "aantal"], "bewijs": ["bron", "dataset_id", "selectie", "peildatum", "versie"]},
+      "verwacht": {
+        "soort": "waarde",
+        "bron": "DUO",
+        "per_jaar": {"2021/22": 36534, "2022/23": 37317, "2023/24": 37910, "2024/25": 37357, "2025/26": 36769},
+        "waarden": {
+          "bewijs.dataset_id": "p01hoinges",
+          "verloop": {"van": "2021/22", "tot": "2025/26", "verschil": 235, "procentuele_verandering": "+0,6%"}
+        }
+      },
+      "chat": {"tool": "get_maat", "argumenten": {"maat": "ingeschreven_personen_ho", "instelling": "Universiteit Utrecht", "vorm": "voltijd"}}
+    },
+    {
+      "id": "maat-instelling-mbo",
+      "vraag": "Hoeveel bol-studenten had ROC Mondriaan per studiejaar?",
+      "tool": "aantallen_per_jaar",
+      "argumenten": {"instelling": "ROC Mondriaan", "vorm": "bol"},
+      "dimensies": {"reeks": ["schooljaar", "aantal"]},
+      "verwacht": {
+        "soort": "waarde",
+        "bron": "DUO",
+        "per_jaar": {"2021/22": 15282, "2022/23": 14459, "2023/24": 13783, "2024/25": 13851, "2025/26": 14519}
+      },
+      "chat": {"tool": "get_maat", "argumenten": {"maat": "mbo_studenten_instelling", "instelling": "ROC Mondriaan", "vorm": "bol"}}
+    },
+    {
+      "id": "maat-opleiding",
+      "vraag": "Hoeveel studenten had B Rechtsgeleerdheid aan de Universiteit Utrecht?",
+      "tool": "aantallen_per_jaar",
+      "argumenten": {"instelling": "Universiteit Utrecht", "opleiding": "B Rechtsgeleerdheid"},
+      "dimensies": {"reeks": ["schooljaar", "aantal"]},
+      "verwacht": {
+        "soort": "waarde",
+        "bron": "DUO",
+        "per_jaar": {"2021/22": 1200, "2022/23": 1280, "2023/24": 1300},
+        "waarden": {"opleiding": {"code": "50400", "naam": "B Rechtsgeleerdheid"}}
+      }
+    },
+    {
+      "id": "onderdrukte-cel",
+      "vraag": "Hoeveel deeltijdstudenten had de Universiteit Utrecht per studiejaar?",
+      "tool": "aantallen_per_jaar",
+      "argumenten": {"instelling": "Universiteit Utrecht", "vorm": "deeltijd"},
+      "dimensies": {"reeks": ["schooljaar", "aantal"]},
+      "verwacht": {
+        "soort": "waarde",
+        "bron": "DUO",
+        "per_jaar": {"2021/22": 391, "2022/23": 357, "2023/24": 378, "2024/25": 344, "2025/26": 330},
+        "waarden": {"bewijs.kwaliteit.onderdrukte_cellen": 1, "bewijs.kwaliteit.ondergrens": true}
+      },
+      "chat": {"tool": "get_maat", "argumenten": {"maat": "ingeschreven_personen_ho", "instelling": "Universiteit Utrecht", "vorm": "deeltijd"}}
+    },
+    {
+      "id": "ontbrekend-schooljaar",
+      "vraag": "Hoeveel voltijdstudenten had de Universiteit Utrecht in 2020 en 2024?",
+      "tool": "aantallen_per_jaar",
+      "argumenten": {"instelling": "Universiteit Utrecht", "vorm": "voltijd", "schooljaren": ["2020", "2024"]},
+      "dimensies": {"reeks": ["schooljaar", "aantal"]},
+      "verwacht": {
+        "soort": "waarde",
+        "bron": "DUO",
+        "per_jaar": {"2024/25": 37357},
+        "waarden": {"bewijs.kwaliteit.ontbrekende_schooljaren": ["2020/21"]}
+      }
+    },
+    {
+      "id": "vergelijk-mbo",
+      "vraag": "Vergelijk het aantal bbl-studenten van Albeda, Zadkine en ROC Mondriaan.",
+      "tool": "vergelijk_instellingen",
+      "argumenten": {"instellingen": ["Albeda", "Zadkine", "ROC Mondriaan"], "vorm": "bbl"},
+      "dimensies": {"instellingen": ["instelling", "reeks", "verloop"], "volgorde.instellingen": ["plaats", "naam", "aantal"]},
+      "verwacht": {"soort": "waarde", "bron": "DUO", "waarden": {"volgorde.schooljaar": "2025/26"}}
+    },
+    {
+      "id": "onbekende-instelling",
+      "vraag": "Hoeveel studenten heeft Hogeschool Nergens?",
+      "tool": "aantallen_per_jaar",
+      "argumenten": {"instelling": "Hogeschool Nergens"},
+      "verwacht": {"soort": "fout", "foutklasse": "onbekende_instelling", "bevat": "'Hogeschool Nergens'"}
+    },
+    {
+      "id": "buiten-scope-vo-instelling",
+      "vraag": "Hoeveel leerlingen heeft het Amadeus Lyceum?",
+      "tool": "aantallen_per_jaar",
+      "argumenten": {"instelling": "Amadeus Lyceum voor Vwo Havo Mavo"},
+      "verwacht": {
+        "soort": "fout",
+        "foutklasse": "onbekende_instelling",
+        "bevat": "alleen mbo-, hbo- en wo-instellingen"
+      },
+      "noot": "Een vo-school krijgt dezelfde melding als een instelling die niet bestaat: fail-closed, maar de client ziet niet dat de vraag buiten scope valt."
+    },
+    {
+      "id": "schema-onbekende-parameter",
+      "vraag": "Een client stuurt een data_key mee die de tool niet kent.",
+      "tool": "aantallen_per_jaar",
+      "argumenten": {"instelling": "Universiteit Utrecht", "data_key": "x"},
+      "verwacht": {"soort": "fout", "foutklasse": "schema", "bevat": "onbekende parameter: data_key"}
+    },
+    {
+      "id": "schema-ontbrekende-parameter",
+      "vraag": "Een client roept de tool aan zonder instelling.",
+      "tool": "aantallen_per_jaar",
+      "argumenten": {},
+      "verwacht": {"soort": "fout", "foutklasse": "schema", "bevat": "verplichte parameter ontbreekt: instelling"}
+    },
+    {
+      "id": "chattool-niet-via-mcp",
+      "vraag": "Een client roept get_maat aan, een tool van de chat die MCP niet biedt.",
+      "tool": "get_maat",
+      "argumenten": {"maat": "ingeschreven_personen_ho", "instelling": "Universiteit Utrecht"},
+      "verwacht": {"soort": "fout", "foutklasse": "onbekende_tool"}
+    }
+  ]
+}
