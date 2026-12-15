@@ -1,0 +1,96 @@
+# openEDUdata+ buiten SDP (#1707): de chat, PostgreSQL en een reverse proxy (Caddy).
+#
+#   cp .env.example .env     # vul MODEL, de providersleutel, CHAT_SECRET, POSTGRES_PASSWORD en een login in
+#   docker compose up -d
+#   curl http://localhost:8080/health
+#
+# Alleen de proxy publiceert een poort. De app en de database zitten op het netwerk `intern` (internal: true), dat
+# niet naar buiten kan; de app heeft daarnaast `uitgaand` om CBS, DUO, RIO en het taalmodel te bereiken, zonder poort.
+# Eigen aanpassingen (een extra poort, een eigen proxy, een externe database) horen in docker-compose.override.yml,
+# dat compose vanzelf leest en dat niet in git staat: zie docker-compose.override.example.yml en docs/hosting.md.
+# tests/test_docker_compose.py bewaakt deze opzet.
+
+name: onderwijsdata-chat
+
+services:
+  app:
+    image: ${IMAGE:-cr.surf.nl/ceda-onderwijsdata-chat/onderwijsdata-chat}:${IMAGE_TAG:?zet IMAGE_TAG in .env op een release X.Y.Z (zie .env.example)}
+    restart: unless-stopped
+    # Alle instellingen uit .env (zie .env.example); de regels onder environment gaan voor.
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      APP_VERSION: ${IMAGE_TAG}
+      CHAT_SECRET: ${CHAT_SECRET:?zet CHAT_SECRET in .env (zie .env.example)}
+      POSTGRES_URI: postgresql://onderwijsdata:${POSTGRES_PASSWORD:?zet POSTGRES_PASSWORD in .env}@db:5432/onderwijsdata
+      # De app is alleen via de proxy bereikbaar; Caddy zet X-Forwarded-For zelf en negeert die van de bezoeker. Zo
+      # ziet de app (en de login-limiter) het adres van de bezoeker, niet dat van de proxy.
+      FORWARDED_ALLOW_IPS: "*"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      # Het image heeft geen curl; python is er altijd.
+      test: ["CMD", "/app/.venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    networks:
+      - intern
+      - uitgaand
+
+  db:
+    image: postgres:17.12-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: onderwijsdata
+      POSTGRES_DB: onderwijsdata
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?zet POSTGRES_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "onderwijsdata", "-d", "onderwijsdata"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - intern
+
+  proxy:
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports:
+      - "${PROXY_PORT:-8080}:80"
+    volumes:
+      - ./deploy/compose/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      # De admin-API van Caddy op de container zelf: werkt ook als SITE_ADDRESS een hostnaam met https is.
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2019/config/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks:
+      - extern
+      - intern
+
+networks:
+  intern:
+    internal: true
+  uitgaand: {}
+  extern: {}
+
+volumes:
+  db-data:
+  caddy-data:
+  caddy-config:

@@ -42,6 +42,10 @@ uv sync
 (cd frontend && npm ci)
 ```
 
+Wil je de app niet ontwikkelen maar draaien, op een server buiten SDP: dan heb je alleen Docker nodig. Kopieer
+`.env.example` naar `.env`, vul het aan en start app, PostgreSQL en reverse proxy met `docker compose up -d`; zie
+[Professioneel hosten](hosting.md#docker-compose).
+
 ---
 
 ## Starten

@@ -4,7 +4,7 @@ icon: lucide/settings
 
 # Configuratie
 
-De app leest zijn instellingen uit omgevingsvariabelen. Lokaal kan een `.env` ze leveren (kopieer `.env.example` naar `.env` en pas de waarden aan); in containers en op Kubernetes komen ze uit het platform en de secrets.
+De app leest zijn instellingen uit omgevingsvariabelen. Lokaal kan een `.env` ze leveren (kopieer `.env.example` naar `.env` en pas de waarden aan); in containers en op Kubernetes komen ze uit het platform en de secrets. `.env.example` bevat alle variabelen die de app leest, met hun standaardwaarde en een korte uitleg; een test (`tests/test_env_example.py`) houdt dat gelijk met de code. Met `docker compose up` (zie [Docker Compose](../hosting.md#docker-compose)) gaat `.env` ook naar de container.
 
 ## Verplichte instellingen
 

@@ -82,6 +82,9 @@ cp .env.example .env
 uv sync
 ```
 
+Draaien met Docker, met PostgreSQL en een reverse proxy erbij: vul `.env` aan (zie de kop van `.env.example`) en start
+met `docker compose up -d`; zie [Professioneel hosten](docs/hosting.md#docker-compose).
+
 ## Configuratie
 
 Kopieer `.env.example` naar `.env` en stel minimaal `MODEL` en de bijbehorende API key in:

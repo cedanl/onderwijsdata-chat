@@ -94,6 +94,83 @@ docker run -p 8000:8000 \
   onderwijsdata-chat
 ```
 
+Met database en reverse proxy erbij in één keer: zie [Docker Compose](#docker-compose) hieronder.
+
+### Docker Compose
+
+Voor een installatie buiten SDP staat in de repo `docker-compose.yml` met drie diensten:
+
+| Dienst | Image | Poort | Netwerk |
+|--------|-------|-------|---------|
+| `app` | `${IMAGE}:${IMAGE_TAG}` (standaard `cr.surf.nl/ceda-onderwijsdata-chat/onderwijsdata-chat`) | geen | `intern`, `uitgaand` |
+| `db` | `postgres:17.12-alpine`, op digest | geen | `intern` |
+| `proxy` | `caddy:2.11.9-alpine`, op digest (`deploy/compose/Caddyfile`) | `PROXY_PORT` (standaard 8080) | `extern`, `intern` |
+
+Alleen de proxy is van buiten bereikbaar. `intern` heeft `internal: true` en kan niet naar buiten; de app zit daarnaast
+op `uitgaand`, zonder poort, om CBS, DUO, RIO en het taalmodel te bereiken. Caddy stuurt ook de WebSocket van de chat
+door en zet `X-Forwarded-For`; de app vertrouwt die header (`FORWARDED_ALLOW_IPS`), omdat alleen de proxy haar bereikt.
+Alle diensten hebben `restart: unless-stopped` en een healthcheck; de app start pas als de database gezond is, de proxy
+pas als de app gezond is. Compose 2.24 of nieuwer (`docker compose version`).
+
+1. Kopieer het voorbeeld: `cp .env.example .env`. Het noemt alle variabelen met hun standaardwaarde.
+2. Vul in `.env` minimaal in:
+    - `MODEL` en de sleutel van die provider (`ANTHROPIC_API_KEY`, `AZURE_AI_API_KEY`, …);
+    - `CHAT_SECRET` en `POSTGRES_PASSWORD`, elk met `python -c "import secrets; print(secrets.token_hex(32))"`;
+      zonder een van beide weigert `docker compose` te starten;
+    - een login: `CHAT_USERS` of SRAM (`OIDC_PROVIDER` en de rest, zie [Authenticatie](#2-authenticatie)).
+      Compose zet `APP_ENV=production`, en dan start de app niet zonder login. Alleen voor een bewust openbare demo
+      `ALLOW_ANONYMOUS=true`: elke bezoeker heet dan `gast` en ziet alle gesprekken en rapporten.
+3. Start: `docker compose up -d`. `docker compose ps` toont per dienst `healthy` zodra de healthcheck slaagt.
+4. Controleer: `curl http://localhost:8080/health` geeft `{"status":"ok", …}` en `curl http://localhost:8080/version`
+   noemt de release uit `IMAGE_TAG`. De chat staat op `http://localhost:8080`.
+
+Het image op `cr.surf.nl` staat in de Harbor van SDP en vraagt een login (`docker login cr.surf.nl`). Zonder toegang
+bouw je het zelf: `git checkout <IMAGE_TAG>`, zet `IMAGE=onderwijsdata-chat` in `.env` en bouw met
+`docker build -t onderwijsdata-chat:<IMAGE_TAG> .` (of via `build:` in de override hieronder).
+
+**Updaten.** `IMAGE_TAG` is verplicht en altijd een release `X.Y.Z`, nooit `latest`. Het voorbeeld staat op de release
+die playground draait (`manifests/playground/helmrelease.yaml`); `scripts/promotie.py promote` zet beide tegelijk en
+`tests/test_env_example.py` faalt als ze uit elkaar lopen. Een nieuwe release: zet `IMAGE_TAG` in `.env` op die versie
+en draai `docker compose pull app && docker compose up -d`. De database blijft in het volume `db-data`; de app maakt
+nieuwe tabellen en kolommen bij de start zelf aan. Maak vóór een update een back-up
+(`docker compose exec db pg_dump -U onderwijsdata onderwijsdata > backup.sql`).
+
+**Https.** Met `SITE_ADDRESS=chat.instelling.nl` en `PROXY_PORT=80` in `.env`, plus poort 443 in de override, haalt
+Caddy zelf een certificaat bij Let's Encrypt. Poort 80 en 443 moeten dan van buiten bereikbaar zijn en de DNS-naam
+moet naar de machine wijzen. Zet `SERVER_URL` op `https://chat.instelling.nl` als je SRAM gebruikt.
+
+#### Eigen aanpassingen: `docker-compose.override.yml`
+
+`docker compose` leest naast `docker-compose.yml` vanzelf `docker-compose.override.yml`, als dat bestand bestaat. Zet
+daar wat voor jouw installatie anders is; het staat in `.gitignore`, dus een `git pull` raakt het niet. Een lijst (zoals
+`ports`) voegt compose samen, een enkele waarde (zoals `image`) vervangt hij. `docker-compose.override.example.yml` is
+een voorbeeld om te kopiëren:
+
+```yaml
+services:
+  proxy:
+    ports:
+      - "443:443"            # https naast PROXY_PORT; zie Https hierboven
+  app:
+    build:
+      context: .             # het image zelf bouwen: IMAGE=onderwijsdata-chat in .env
+    # Een externe PostgreSQL (Compose 2.24+ voor !reset):
+    # depends_on: !reset {}
+    # environment:
+    #   POSTGRES_URI: postgresql://gebruiker:wachtwoord@db.instelling.nl:5432/onderwijsdata?sslmode=require
+  # db:
+  #   profiles: ["extern"]     # de dienst db start dan niet
+```
+
+- **Extra poort:** een `ports:`-regel bij `proxy`. Geef de app of de database geen eigen poort: dan staan ze buiten de
+  proxy om open.
+- **Eigen proxy:** heb je al een reverse proxy (nginx, Traefik, een load balancer), zet dan in `.env`
+  `PROXY_PORT=127.0.0.1:8080`, zodat Caddy alleen op de machine zelf luistert, en laat jouw proxy naar
+  `http://127.0.0.1:8080` doorsturen, met WebSocket-ondersteuning voor `/ws`.
+- **Externe PostgreSQL:** de regels hierboven: `POSTGRES_URI` met TLS (`sslmode=require`), de dienst `db` op een
+  profiel zodat hij niet start. `POSTGRES_PASSWORD` moet in `.env` gevuld blijven, want `docker-compose.yml` vraagt
+  hem.
+
 ### SURF Research Cloud
 
 1. Maak een component aan met het Docker-image dat je hierboven bouwt (de pipeline pusht alleen naar de eigen
