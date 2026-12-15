@@ -111,7 +111,7 @@ MODEL_TOKENS = Counter(
 
 SANDBOX_RUNS = Counter(
     f"{PREFIX}_sandbox_runs",
-    "Scripts van run_analysis per uitkomst: ok, fout, timeout, gestopt, bezet (geen plaats vrij).",
+    "Scripts van run_analysis per uitkomst: ok, fout, timeout, gestopt, bezet (geen plaats vrij), weigering (tool uit).",
     ("outcome",),
 )
 SANDBOX_TIMEOUTS = Counter(
@@ -159,7 +159,7 @@ TOOL_WEIGERREDENEN = ("op_slot", "limiet", "afgekapt")
 # Een naam of woord buiten de vaste lijsten: één reeks, nooit de tekst zelf.
 OVERIG = "overig"
 
-_SANDBOX_UITKOMSTEN = frozenset({"ok", "fout", "timeout", "gestopt", "bezet"})
+_SANDBOX_UITKOMSTEN = frozenset({"ok", "fout", "timeout", "gestopt", "bezet", "weigering"})
 _MODEL_UITKOMSTEN = frozenset({"ok", "gestopt", "geannuleerd", "afgebroken_runlimiet"})
 # Een limiet zonder naam (alleen in tests) of een onverwachte naam krijgt geen eigen reeks.
 _ONBENOEMD = "onbenoemd"

@@ -98,6 +98,22 @@ RUN_QUEUE_TIMEOUT_S = float(os.getenv("RUN_QUEUE_TIMEOUT_S", "60"))
 # Gelijktijdige sandboxprocessen van run_analysis: elk laadt pandas en de data, dus het geheugen bepaalt dit.
 MAX_SANDBOX_RUNS = int(os.getenv("MAX_SANDBOX_RUNS", "2"))
 SANDBOX_QUEUE_TIMEOUT_S = float(os.getenv("SANDBOX_QUEUE_TIMEOUT_S", "20"))
+# run_analysis zelf (#1704): het kindproces draait in de pod en is geen beveiligingsgrens (SECURITY.md S11,
+# docs/sandbox-isolatie.md). Standaard aan, want er is nog geen instellingsdata; `false` (of `0`, `no`, `off`) haalt de
+# tool uit de toolset en de systeemprompt, en een aanroep krijgt een weigering zonder kindproces.
+RUN_ANALYSIS_ENABLED = os.getenv("RUN_ANALYSIS_ENABLED", "true").strip().lower() not in ("false", "0", "no", "off")
+
+
+def run_analysis_toegestaan() -> bool:
+    """Mag run_analysis hier een script draaien? De ene plek voor die vraag (toolset, prompt, de tool zelf).
+
+    Nu alleen de vlag RUN_ANALYSIS_ENABLED. Komt er een vlag voor instellingsdata, dan hoort die hier: met
+    instellingsdata draait run_analysis niet in de pod (vlag uit), alleen in een aparte runner (docs/sandbox-isolatie.md).
+    Gelezen bij elke aanroep; de toolset en de prompt leggen de uitkomst vast bij het starten.
+    """
+    return RUN_ANALYSIS_ENABLED
+
+
 # Grootste HTTP-verzoek en WebSocket-bericht (#682, core/verzoeklimiet.py en --ws-max-size in de Dockerfile). Gemeten
 # op 23-10: het grootste gesprek 163 kB, het grootste werkboek 85 kB; het herstel van een gesprek gaat als één bericht.
 MAX_REQUEST_BYTES = 4 * 1024 * 1024

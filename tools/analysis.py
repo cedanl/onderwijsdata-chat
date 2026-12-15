@@ -20,7 +20,9 @@ from typing import Any
 import pandas as pd
 import plotly.graph_objects as go
 
+from core import config
 from core.config import DUO_ROW_LIMIT
+from core.metrics import meet_sandbox
 
 from . import (
     afhankelijkheid,
@@ -43,6 +45,13 @@ logger = logging.getLogger(__name__)
 _MAX_WAARDEN = 2000
 
 SCRIPTCONSTANTEN = afhankelijkheid.SCRIPTCONSTANTEN
+
+# Met RUN_ANALYSIS_ENABLED uit (#1704) draait er geen script: de tool weigert vooraf, zonder kindproces. Ook een
+# rapportfiguur of een stap uit een eerder gesprek die het script opnieuw draait, krijgt deze melding.
+UITGESCHAKELD = (
+    "run_analysis staat in deze omgeving uit: er draait geen eigen script. Gebruik query_data met group_by en "
+    "aggregate, compute_kpi, koppel_data of create_plot, of zeg dat deze berekening hier niet kan."
+)
 
 # #1486: een eigen rangorde, top-lijst of gemiddelde op cijfers van de Studiekeuzedatabase. Art. 5 van de
 # leveringsvoorwaarden van LCSK vraagt een publieke verantwoording van elke rangorde, en die bestaat alleen voor wat
@@ -406,6 +415,10 @@ def _tekst(run: _Run, result_key: str | None, controle: afhankelijkheid.Toets | 
 
 
 def run_analysis(code: str, data_key: str | None = None) -> str | tuple[str, go.Figure]:
+    if not config.run_analysis_toegestaan():
+        logger.info("RUN_ANALYSIS uit  geweigerd zonder sandbox")
+        meet_sandbox("weigering")
+        return UITGESCHAKELD
     try:
         run = _draai(code, _gecontroleerd(code, data_key), data_key)
     except _Afgebroken as melding:

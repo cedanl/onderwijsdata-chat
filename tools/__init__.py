@@ -1,7 +1,7 @@
 import time
 from typing import Any
 
-from core import foutmelding
+from core import config, foutmelding
 
 from . import argumenten, beschikbaarheid, fouten, store
 from .accreditatie import get_accreditatie
@@ -63,14 +63,43 @@ from .schemas import (
     TOOL_QUERY_DATA,
     TOOL_RELATIE,
     TOOL_RUN_ANALYSIS,
+    TOOL_SCHEMAS,
     TOOL_SEARCH_CATALOG,
     TOOL_VERGELIJKINGSGROEP,
 )
-from .schemas import TOOL_SCHEMAS as SCHEMAS  # noqa: F401
 from .studiekeuze import get_studiekeuze
 from .vacatures import get_ontstane_vacatures, get_vacatures
 from .vergelijkingsgroep import vergelijkingsgroep
 from .wo_personeel import get_wo_personeel
+
+# Wat elders in de toolset naar run_analysis verwijst, en wat er zonder die tool staat (#1704).
+_VERWIJZINGEN_RUN_ANALYSIS = (
+    (' Koppel nooit met een eigen merge of how="left" in run_analysis.', ""),
+    ("(query_data, run_analysis, create_plot werken erop)", "(query_data, create_plot werken erop)"),
+    (
+        "Schrijf geen eigen merge in run_analysis en filter vóór de koppeling niet op een lege waarde.",
+        "Filter vóór de koppeling niet op een lege waarde.",
+    ),
+)
+
+
+def zonder_run_analysis(schemas: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """De toolset zonder run_analysis en zonder de verwijzingen ernaar in andere toolbeschrijvingen (#1704)."""
+    uit = []
+    for schema in schemas:
+        functie = schema["function"]
+        if functie["name"] == TOOL_RUN_ANALYSIS:
+            continue
+        omschrijving = functie.get("description", "")
+        for oud, nieuw in _VERWIJZINGEN_RUN_ANALYSIS:
+            omschrijving = omschrijving.replace(oud, nieuw)
+        uit.append({**schema, "function": {**functie, "description": omschrijving}})
+    return uit
+
+
+# De toolset voor het model (agent/run.py). Met RUN_ANALYSIS_ENABLED uit zonder run_analysis; vastgelegd bij het
+# starten, zoals WOPI en de Studiekeuzedatabase. `TOOL_SCHEMAS` blijft de volledige lijst (argumenten, metatekst).
+SCHEMAS = TOOL_SCHEMAS if config.run_analysis_toegestaan() else zonder_run_analysis(TOOL_SCHEMAS)
 
 LABELS = {
     TOOL_SEARCH_CATALOG: "Catalogus doorzocht",
