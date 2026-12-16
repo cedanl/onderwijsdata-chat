@@ -38,6 +38,7 @@ const bron = (sleutel, naam, velden = {}) => ({
 const OVERZICHT = {
   bronnen: [
     bron('cbs', 'CBS', {
+      aantal_getoond: 2, aantal_gearchiveerd: 86, aantal_via_eigen_tool: 0, aantal_totaal: 88,
       datasets: [
         dataset({
           verwachte_volgende_editie: PLANNING,
@@ -51,8 +52,8 @@ const OVERZICHT = {
         }),
       ],
     }),
-    bron('duo', 'DUO', { bereikbaar: 'niet bereikbaar', melding: 'DUO is op dit moment niet bereikbaar. Wat hier staat is de laatst bekende stand uit de catalogus.' }),
-    bron('rio', 'RIO', { status: 'onbekend', laatste_wijziging: 'onbekend', datasets: [dataset({ id: 'rio-1', gecontroleerd_op: undefined })] }),
+    bron('duo', 'DUO', { aantal_getoond: 1, aantal_gearchiveerd: 0, aantal_via_eigen_tool: 1, aantal_totaal: 2, bereikbaar: 'niet bereikbaar', melding: 'DUO is op dit moment niet bereikbaar. Wat hier staat is de laatst bekende stand uit de catalogus.' }),
+    bron('rio', 'RIO', { aantal_getoond: 1, aantal_gearchiveerd: 0, aantal_via_eigen_tool: 0, aantal_totaal: 1, status: 'onbekend', laatste_wijziging: 'onbekend', datasets: [dataset({ id: 'rio-1', gecontroleerd_op: undefined })] }),
     bron('uwv', 'UWV', { laatste_periode: '2023-05-16', ouderdom: { tekst: 'ruim 3 jaar', maanden: 42, verouderd: true } }),
     bron('roa', 'ROA', { bereikbaar: 'onbekend' }),
     // Zoals de server haar noemt: dezelfde naam als in bronnenLijst.js, de volledige titel eronder.
@@ -146,6 +147,29 @@ describe('de pagina Actualiteit van de bronnen (#1266)', () => {
     expect(kern('RIO', 'Gecontroleerd op')).toBe('onbekend')
   })
 
+  // #1635: de lijst en de telling op de startpagina (/api/catalog/counts) sluiten; wat er buiten valt, staat erbij.
+  it('zegt bij CBS hoeveel gearchiveerde tabellen buiten de lijst vallen en waarom', async () => {
+    await renderPagina()
+    const zin = sectie('CBS').querySelector('.bronact-buiten').textContent
+    expect(zin).toContain('86 gearchiveerde tabellen zijn niet opgenomen')
+    expect(zin).toContain('de chat kan ze nog wel laden')
+    expect(zin).toContain('Samen 88 datasets')
+    expect(sectie('CBS').querySelector('summary').textContent).toBe('Per dataset (2)')
+  })
+
+  it('zegt bij DUO dat een dataset via een eigen tool loopt', async () => {
+    await renderPagina()
+    const zin = sectie('DUO').querySelector('.bronact-buiten').textContent
+    expect(zin).toContain('1 dataset loopt via een eigen tool')
+    expect(zin).not.toContain('gearchiveerd')
+  })
+
+  it('heeft geen zin bij een bron waar niets buiten de lijst valt, of zonder aantallen', async () => {
+    await renderPagina()
+    expect(sectie('RIO').querySelector('.bronact-buiten')).toBeNull()
+    expect(sectie('UWV').querySelector('.bronact-buiten')).toBeNull()
+  })
+
   it('toont de uitleg van de server, en een vaste terugvaltekst zonder', async () => {
     await renderPagina()
     expect(container.querySelector('.bronact-uitleg').textContent).toBe('Uit de catalogus.')
@@ -155,6 +179,7 @@ describe('de pagina Actualiteit van de bronnen (#1266)', () => {
     const uitleg = container.querySelector('.bronact-uitleg').textContent
     expect(uitleg).toContain('catalogus')
     expect(uitleg).toContain('niet live')
+    expect(uitleg).toContain('Gearchiveerde CBS-tabellen')
   })
 
   it('belooft in de intro geen live wijzigingsdatum van de bron', async () => {

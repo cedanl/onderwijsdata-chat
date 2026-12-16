@@ -132,6 +132,84 @@ def test_de_route_geeft_elke_bron_met_elk_veld_en_nooit_null_of_leeg():
         assert waarde != ""
 
 
+# --- de aantallen: sluitend met /api/catalog/counts (#1635) ---
+
+AANTALLEN = ("aantal_getoond", "aantal_gearchiveerd", "aantal_via_eigen_tool", "aantal_totaal")
+
+
+def test_elke_bron_sluit_met_de_telling_van_de_startpagina():
+    """Met de echte catalogus, zonder de aantallen te vervangen: getoond + gearchiveerd + via eigen tool is per bron
+    wat /api/catalog/counts noemt."""
+    client = LokaleTestClient(server.app)
+    telling = client.get("/api/catalog/counts").json()
+    bronnen = client.get("/api/bronactualiteit").json()["bronnen"]
+    assert {"CBS", "DUO"} <= set(telling)
+
+    gezien = set()
+    for bron in bronnen:
+        assert all(isinstance(bron[v], int) and bron[v] >= 0 for v in AANTALLEN), bron["bron"]
+        assert bron["aantal_getoond"] == len(bron["datasets"]), bron["bron"]
+        som = bron["aantal_getoond"] + bron["aantal_gearchiveerd"] + bron["aantal_via_eigen_tool"]
+        assert som == bron["aantal_totaal"], bron["bron"]
+        sleutel = bao._TELSLEUTEL[bron["bron"]]
+        if sleutel in telling:
+            gezien.add(sleutel)
+            assert bron["aantal_totaal"] == telling[sleutel], bron["bron"]
+    # Elke bron van de telling die op de pagina een eigen blok heeft, is hierboven langsgekomen.
+    assert set(telling) & set(bao._TELSLEUTEL.values()) == gezien
+
+
+def test_cbs_telt_de_gearchiveerde_tabellen_en_duo_de_datasets_met_een_eigen_tool():
+    from onderwijsbronnen.cbs import catalog_records
+
+    from tools.catalog import opvraagbare_ids, via_tool_aantallen
+
+    opvraagbaar = set(opvraagbare_ids("CBS"))
+    gearchiveerd = [
+        r
+        for r in catalog_records()
+        if r["dataset_id"].split(":", 1)[-1] in opvraagbaar and (r.get("archief") or {}).get("gearchiveerd")
+    ]
+    overzicht = bao.overzicht()
+    cbs, duo = _bron(overzicht, "cbs"), _bron(overzicht, "duo")
+
+    assert gearchiveerd and cbs["aantal_gearchiveerd"] == len(gearchiveerd)
+    assert cbs["aantal_via_eigen_tool"] == 0
+    assert duo["aantal_gearchiveerd"] == 0
+    assert duo["aantal_via_eigen_tool"] == via_tool_aantallen()["DUO"] > 0
+
+
+def test_met_de_fixture_telt_de_gearchiveerde_tabel_buiten_de_lijst(cbs_fixture):
+    cbs = _bron(bao.overzicht(), "cbs")
+    assert (cbs["aantal_getoond"], cbs["aantal_gearchiveerd"]) == (2, 1)
+
+
+def test_een_bron_zonder_regel_in_de_telling_toont_alles_wat_er_is(monkeypatch):
+    from tools import catalog
+
+    echt = catalog.catalogus_aantallen
+    monkeypatch.setattr(catalog, "catalogus_aantallen", lambda: {k: v for k, v in echt().items() if k != "RIO"})
+    rio = _bron(bao.overzicht(), "rio")
+
+    assert rio["aantal_getoond"] == len(rio["datasets"]) > 0
+    assert (rio["aantal_gearchiveerd"], rio["aantal_via_eigen_tool"]) == (0, 0)
+    assert rio["aantal_totaal"] == rio["aantal_getoond"]
+
+
+def test_uwv_en_roa_tellen_hun_eigen_tool_niet_dubbel():
+    """UWV en ROA staan zelf in de lijst; de oudere ROA-editie zonder tool (ais2028) telt de chat niet en staat er niet."""
+    overzicht = bao.overzicht()
+    for sleutel in ("uwv", "roa"):
+        bron = _bron(overzicht, sleutel)
+        assert bron["aantal_via_eigen_tool"] == 0, sleutel
+    assert [d["id"] for d in _bron(overzicht, "roa")["datasets"]] == ["ais2030"]
+
+
+def test_de_uitleg_noemt_wat_buiten_de_lijst_valt():
+    uitleg = bao.overzicht()["uitleg"]
+    assert "Gearchiveerde CBS-tabellen" in uitleg and "eigen tool" in uitleg
+
+
 @pytest.fixture
 def zonder_sleutel(monkeypatch):
     """Een omgeving zonder sleutel voor de Studiekeuzedatabase (development, productie)."""

@@ -575,16 +575,20 @@ def dataset_counts() -> dict[str, int]:
     return {bron: len(opvraagbare_ids(bron)) for bron in CHAT_BRONNEN}
 
 
-def via_tool_aantallen() -> dict[str, int]:
-    """Datasets per bron die de chat alleen via een eigen tool opvraagt, als die tool hier antwoord geeft (#956): wat
+def via_tool_ids() -> dict[str, list[str]]:
+    """De ID's per bron die de chat alleen via een eigen tool opvraagt, als die tool hier antwoord geeft (#956): wat
     search_catalog als `via_tool` vindt. UWV, ROA, de DUO-financiën waar de licentie het toelaat en WOPI met de vlag."""
-    aantallen: dict[str, int] = {}
+    ids: dict[str, list[str]] = {}
     for entry in _rio_duo():
         if status(entry) == STATUS_VIA_TOOL:
             bron = str(entry.get("leverancier", ""))
-            bron = _KORTE_NAAM.get(bron, bron)
-            aantallen[bron] = aantallen.get(bron, 0) + 1
-    return aantallen
+            ids.setdefault(_KORTE_NAAM.get(bron, bron), []).append(_dataset_id(entry))
+    return ids
+
+
+def via_tool_aantallen() -> dict[str, int]:
+    """Het aantal datasets per bron uit `via_tool_ids`."""
+    return {bron: len(ids) for bron, ids in via_tool_ids().items()}
 
 
 def catalogus_aantallen() -> dict[str, int]:

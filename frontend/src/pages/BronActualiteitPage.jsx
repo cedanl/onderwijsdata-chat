@@ -9,11 +9,14 @@ import TabelScroll from '../components/TabelScroll'
 // verwachte volgende editie staat er alleen met de bron die haar noemt; zonder die bron is ze "onbekend".
 // De datums zijn de stand van de catalogus bij de laatste controle, niet live bij de bron opgevraagd (#1420): de pagina
 // toont daarom per dataset de controledatum (gecontroleerd_op) en per bron de oudste daarvan.
+// Onder de lijst staat per bron hoeveel datasets er buiten vallen en waarom (#1635), zodat de lijst en de telling op
+// de startpagina (/api/catalog/counts) sluiten: gearchiveerde CBS-tabellen en datasets met een eigen tool.
 export const TITEL = 'Actualiteit van de bronnen'
 export const ONBEKEND = 'onbekend'
 const PER_DATASET = 'verschilt per dataset'
 // Als de server geen uitleg stuurt: dezelfde strekking als de uitleg van /api/bronactualiteit.
-export const UITLEG_TERUGVAL = 'Uit de catalogus van de app, niet live bij de bron opgevraagd: de stand bij de laatste controle.'
+export const UITLEG_TERUGVAL = 'Uit de catalogus van de app, niet live bij de bron opgevraagd: de stand bij de laatste controle. '
+  + 'Gearchiveerde CBS-tabellen en datasets die de chat via een eigen tool opvraagt, staan niet in de lijst.'
 
 const tekst = waarde => (typeof waarde === 'string' && waarde.trim() ? waarde : ONBEKEND)
 const isDag = waarde => typeof waarde === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(waarde)
@@ -125,6 +128,29 @@ function Datasets({ bron }) {
   )
 }
 
+const aantal = waarde => (Number.isInteger(waarde) && waarde > 0 ? waarde : 0)
+
+// Wat buiten de lijst valt en waarom; niets als er niets buiten valt.
+function BuitenDeLijst({ bron }) {
+  const gearchiveerd = aantal(bron.aantal_gearchiveerd)
+  const viaTool = aantal(bron.aantal_via_eigen_tool)
+  if (!gearchiveerd && !viaTool) return null
+  const zinnen = []
+  if (gearchiveerd) {
+    zinnen.push(gearchiveerd === 1
+      ? '1 gearchiveerde tabel is niet opgenomen: die krijgt geen nieuwe cijfers meer, de chat kan haar nog wel laden.'
+      : `${gearchiveerd} gearchiveerde tabellen zijn niet opgenomen: ze krijgen geen nieuwe cijfers meer, de chat kan ze nog wel laden.`)
+  }
+  if (viaTool) {
+    zinnen.push(viaTool === 1
+      ? '1 dataset loopt via een eigen tool en staat niet in deze lijst.'
+      : `${viaTool} datasets lopen via een eigen tool en staan niet in deze lijst.`)
+  }
+  const totaal = aantal(bron.aantal_totaal)
+  if (totaal) zinnen.push(`Samen ${totaal} ${totaal === 1 ? 'dataset' : 'datasets'} die de chat kan opvragen.`)
+  return <p className="bronact-buiten">{zinnen.join(' ')}</p>
+}
+
 function Bron({ bron }) {
   const kop = `bronact-${bron.bron}`
   return (
@@ -133,6 +159,7 @@ function Bron({ bron }) {
       {bron.melding && <p className="bronact-melding">{bron.melding}</p>}
       <Kern bron={bron} />
       <Datasets bron={bron} />
+      <BuitenDeLijst bron={bron} />
     </section>
   )
 }
