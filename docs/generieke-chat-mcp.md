@@ -135,7 +135,7 @@ melding voor buiten scope is een kleine vervolgstap.
 
 ## Welke tools van de chat via MCP
 
-Besluit van 16-12-2026 (#1713). Een tool van de chat komt alleen in de MCP-server als ze alleen leest, alles in één
+Besluit van 16-12-2026. Een tool van de chat komt alleen in de MCP-server als ze alleen leest, alles in één
 aanroep doet (geen `data_key` naar buiten) en dezelfde grenzen krijgt als de andere tools: het schema van de chat
 vooraf getoetst (`_controleer`), een `bewijs` met de vaste sleutels en een `versie`, `vervolg`, ontsmette tekst, en
 op `/mcp` dezelfde sleutel, rate limit (`MCP_RATE_LIMIT`, `MCP_RATE_LIMIT_IP`), plaatsen (`MCP_MAX_GELIJKTIJDIG`),
@@ -156,18 +156,18 @@ een nieuwe tool kan er niet langs.
 | `run_analysis` | nee | Zie hieronder. |
 
 **`run_analysis` niet via MCP zonder aparte runner.** De tool voert Python uit die het model schrijft, in een
-kindproces van de server in dezelfde pod. Dat is geen beveiligingsgrens: het onderzoek van #1704 vond steeds nieuwe
+kindproces van de server in dezelfde pod. Dat is geen beveiligingsgrens: het isolatie-onderzoek vond steeds nieuwe
 wegen om de audit hook heen, tot geheimen van de server toe ([Isolatie van `run_analysis`](sandbox-isolatie.md),
 `SECURITY.md` S11). Via MCP schrijft een extern model de code, met alleen een API-sleutel ervoor. Daarom biedt de
 MCP-server `run_analysis` niet aan, ook niet met `RUN_ANALYSIS_ENABLED` aan, tot de scripts in een aparte runner
 draaien zoals [de schets](sandbox-isolatie.md) beschrijft.
 
-**De Studiekeuzedatabase en de leveringsvoorwaarden van LCSK.** De voorwaarden (v25.1, [Databronnen](databronnen.md))
-vragen de bronvermelding met versie bij elke uiting (art. 4.1 en 4.2), en verbieden doorlevering. Het resultaat van
-`get_studiekeuze` draagt de bronregel en de versie, en geeft per aanroep hooguit 15 rijen, geen export. Of hergebruik
-via een externe MCP-client (zoals SURF AI Chat) onder de voorwaarden valt, heeft LCSK niet schriftelijk bevestigd.
-Daarom staat de tool alleen aan waar de sleutel staat (test en playground, niet productie), en hoort de koppeling bij
-de melding aan LCSK bij publicatie (art. 4.6).
+**De Studiekeuzedatabase en de leveringsvoorwaarden van LCSK.** De voorwaarden (v25.1, beschreven in
+`docs/databronnen.md` in de repository) vragen de bronvermelding met versie bij elke uiting (art. 4.1 en 4.2), en
+verbieden doorlevering. Het resultaat van `get_studiekeuze` draagt de bronregel en de versie, en geeft per aanroep
+hooguit 15 rijen, geen export. Of hergebruik via een externe MCP-client (zoals SURF AI Chat) onder de voorwaarden
+valt, heeft LCSK niet schriftelijk bevestigd. Daarom staat de tool alleen aan waar de sleutel staat (test en
+playground, niet productie), en hoort de koppeling bij de melding aan LCSK bij publicatie (art. 4.6).
 
 ## Wat een echte tweede-modelrun nog nodig heeft
 
