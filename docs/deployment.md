@@ -57,7 +57,9 @@ nu niet in de secret van test (06-11-2026). Zonder dat geheim is de hash in logr
 plaats van een HMAC, en staat er geen gebruikerspseudoniem in het log (`gebruiker=-`; `docs/configuratie/index.md`,
 `core/logging_util.py`). Op test en playground ook `MCP_API_KEYS`, `optional`, uit het eigen secret `onderwijsdata-chat-mcp` (niet uit git en niet van Flux:
 zonder die sleutel bestaat `/mcp` niet; het aanmaken staat bij de env in `manifests/test/values.yaml` en
-`manifests/playground/values.yaml`).
+`manifests/playground/values.yaml`). De MCP-extensie die die sleutel gebruikt, beheert de beheerder in SURF AI Chat
+(aichat.surf.nl/extensions, met SURF-VPN en de SURF-login), buiten een LLM-sessie; zie
+[Operatie](operatie.md#secrets). De waarde staat nergens in de repo.
 Op test ook `GLITCHTIP_DSN`, `optional`: zonder die sleutel staat het melden van fouten aan GlitchTip uit, en zo staat
 het daar nu. Playground leest `GLITCHTIP_DSN`, `optional`, uit het eigen secret `onderwijsdata-chat-glitchtip` (niet
 uit git en niet van Flux, zoals `onderwijsdata-chat-mcp`): daar staat het aan zodra de beheerder dat secret

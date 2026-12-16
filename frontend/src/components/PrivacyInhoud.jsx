@@ -167,6 +167,12 @@ export default function PrivacyInhoud() {
           in het logboek. Uit die code is de tekst niet terug te halen. Daarnaast staan er tijdstippen, de namen van
           de gebruikte stappen en het model in.
         </li>
+        <li>
+          Per chatverbinding kan er een vast pseudoniem van je accountnaam in het logboek staan. Dat is een controlecode
+          die de server maakt met een eigen geheim. Uit die code is je accountnaam niet terug te halen. Zo kan de
+          beheerder het verbruik per account zien en een storing of misbruik opsporen. &ldquo;Verwijder al mijn
+          gegevens&rdquo; verwijdert het logboek niet.
+        </li>
         <li>Alleen in de foutzoekstand (debug) staat er wel tekst in het logboek. Die staat niet standaard aan.</li>
         <li>De app schrijft geen toegangslog: je IP-adres en de adressen die je opent staan er niet in.</li>
         <li>
@@ -175,8 +181,8 @@ export default function PrivacyInhoud() {
           account.
         </li>
         <li>
-          De app kan fouten ook melden aan GlitchTip, de foutenverzamelaar van CEDA. Dat staat nu niet aan. Staat het
-          aan, dan gaan alleen technische gegevens mee. Dat zijn de soort fout, de plek in de code en de versie. Ook
+          De app kan fouten ook melden aan GlitchTip, de foutenverzamelaar van CEDA. Dat staat alleen aan op de playground,
+          de omgeving om de app uit te proberen. Op de andere omgevingen staat het niet aan. Staat het aan, dan gaan alleen technische gegevens mee. Dat zijn de soort fout, de plek in de code en de versie. Ook
           gegevens van de server, zoals de softwareversies, het model en hoe lang een stap ongeveer duurde. De app kan
           daar ook meten hoe lang een deel van de vragen en verzoeken duurt. Dan gaan alleen de stap, het model en de
           duur mee. Nooit tekst van je gesprek, wat je invult, je account of je IP-adres.

@@ -544,3 +544,50 @@ describe('before login', () => {
     }
   })
 })
+
+// Het logboek draagt per chatverbinding een pseudoniem van de accountnaam (`VERBINDING open … gebruiker=` in
+// routes/chat.py, een HMAC met LOG_HASH_SECRET). App en docs/privacy.md moeten dat zeggen, met waarvoor het dient en
+// dat "Verwijder al mijn gegevens" het logboek niet raakt (#1664).
+describe('het pseudoniem in het logboek (#1664)', () => {
+  it('noemt het pseudoniem per chatverbinding, het doel en het verwijderen, in de app en in docs/privacy.md', async () => {
+    await render(createElement(PrivacyPage))
+    for (const tekst of [oneLine(sectionText('Het logboek')), oneLine(docsSection('Het logboek'))]) {
+      expect(tekst).toMatch(/pseudoniem/)
+      expect(tekst).toMatch(/per chatverbinding/)
+      expect(tekst).toMatch(/verbruik per account/)
+      expect(tekst).toMatch(/storing of misbruik/)
+      expect(tekst).toMatch(/[“"]Verwijder al mijn gegevens[”"] verwijdert (?:het logboek|die regels) niet/)
+    }
+  })
+
+  // Bron-assert: de tekst belooft alleen wat de code doet. Verliest de regel `VERBINDING open` zijn `gebruiker=`, dan
+  // klopt de zin over het pseudoniem niet meer en moet de tekst mee (of omgekeerd: de tekst noemt het niet meer).
+  it('klopt met de regel VERBINDING open in routes/chat.py', async () => {
+    await render(createElement(PrivacyPage))
+    const bron = readFileSync(join(__dirname, '..', '..', '..', 'routes', 'chat.py'), 'utf8')
+    const regel = bron.split('\n').find(r => r.includes('"VERBINDING open'))
+    expect(regel).toBeDefined()
+    const logtGebruiker = /gebruiker=%s/.test(regel) && /gebruiker_kenmerk\(/.test(regel)
+    expect(/pseudoniem/.test(sectionText('Het logboek'))).toBe(logtGebruiker)
+    expect(/pseudoniem/.test(docsSection('Het logboek'))).toBe(logtGebruiker)
+  })
+})
+
+// GlitchTip staat alleen op playground aan (manifests/playground/values.yaml leest de DSN uit een eigen secret), op de
+// andere omgevingen niet. App en docs/privacy.md zeggen hetzelfde (#1714).
+describe('waar GlitchTip aan staat (#1714)', () => {
+  it('zegt dat GlitchTip alleen op playground aan staat, met wat wel en nooit meegaat', async () => {
+    await render(createElement(PrivacyPage))
+    const app = oneLine(sectionText('Het logboek'))
+    expect(app).not.toMatch(/Dat staat nu niet aan/)
+    expect(app).toMatch(/GlitchTip[^.]*\. Dat staat alleen aan op de playground/)
+    expect(app).toMatch(/Op de andere omgevingen staat het niet aan/)
+    for (const gaatMee of ['de soort fout', 'de plek in de code', 'de versie', 'gegevens van de server', 'hoe lang']) {
+      expect(app).toContain(gaatMee)
+    }
+    expect(app).toMatch(/Nooit tekst van je gesprek, wat je invult, je account of je IP-adres/)
+    const docs = oneLine(docsSection('Het logboek'))
+    expect(docs).toMatch(/Dat staat alleen op playground aan[^.]*; op de andere omgevingen niet/)
+    expect(docs).not.toMatch(/zolang daar geen `GLITCHTIP_DSN` staat/)
+  })
+})
