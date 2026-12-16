@@ -121,7 +121,9 @@ of productie aan te passen. Elk model in `TEST_MODELS` moet in `AVAILABLE_MODELS
 de run vóór de eerste vraag.
 
 1. Start de instantie (terminal 1). De sleutel wordt zonder echo ingelezen, dus niet in de shellgeschiedenis;
-   `CHAT_USERS` is een lokaal wegwerpaccount voor de evals, geen geheim van een omgeving. Voor Sonnet zijn ook
+   `CHAT_USERS` is een lokaal wegwerpaccount voor de evals, geen geheim van een omgeving. Met `CHAT_USERS` weigert de
+   app te starten zonder `CHAT_SECRET`; de regel hieronder maakt daarvoor een willekeurige wegwerpwaarde die alleen in
+   deze shell bestaat, geen sleutel van een omgeving. Voor Sonnet zijn ook
    `AZURE_AI_API_KEY` en `AZURE_AI_API_BASE` nodig, op dezelfde manier ingelezen; zonder die twee laat je Sonnet weg uit
    `AVAILABLE_MODELS` en `TEST_MODELS`.
 
@@ -131,6 +133,7 @@ de run vóór de eerste vraag.
     export MODEL=openai/nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4
     export AVAILABLE_MODELS=openai/nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4,openai/openai/gpt-oss-120b,azure_ai/claude-sonnet-5-5
     export CHAT_USERS=eval:lokaal-eval CHAT_RATE_LIMIT=1000
+    export CHAT_SECRET="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
     export APP_ENV=local DATABASE_PATH=/tmp/willma-eval.db
     uv run --frozen uvicorn server:app --host 127.0.0.1 --port 8000 2>&1 | tee /tmp/willma-eval.log
     ```
@@ -161,12 +164,14 @@ de run vóór de eerste vraag.
     een modelaanroep; drie modellen keer drie herhalingen is een veelvoud van een gewone run.
 
 4. Zet de uitslag in een tabel, naar een eigen bestand zodat `docs/betrouwbaarheid.md` (de pagina van de releases)
-   niet verandert:
+   niet verandert. Het script wil een versie `X.Y.Z` en de volledige commit van 40 tekens. Een lokale instantie meldt in
+   `/version` een ontwikkellabel (`X.Y.Z+dev…`) en een korte commit, of `onbekend`; neem daarom de versie uit
+   `pyproject.toml` zonder `+dev` en de commit van de werkboom waaruit de instantie draait:
 
     ```bash
     uv run --frozen --no-sync python scripts/betrouwbaarheid.py \
       --slagingspercentage eval_results/slagingspercentage-<datum>.json \
-      --versie <versie uit /version> --commit <commit uit /version> \
+      --versie <X.Y.Z uit pyproject.toml> --commit "$(git rev-parse HEAD)" \
       --pagina /tmp/willma-betrouwbaarheid.md
     ```
 
