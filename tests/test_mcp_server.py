@@ -53,6 +53,26 @@ def test_toolbeschrijvingen_zijn_goed_nederlands_en_zonder_chat():
         assert "deze chat" not in tekst, naam
 
 
+@pytest.mark.parametrize("naam", DATATOOLS)
+def test_datatools_noemen_de_telwoorden_en_dat_webzoeken_niet_nodig_is(naam):
+    """#1712: SURF AI Chat zocht op het web bij "hoeveel eerstejaars had de HvA": de beschrijving moet de woorden van
+    zo'n vraag dragen en zeggen dat webzoeken niet nodig is."""
+    tekst = {d["name"]: d["description"] for d in mcp_server.tooldefinities()}[naam]
+
+    for woord in ("eerstejaars", "studenten", "inschrijvingen"):
+        assert woord in tekst, woord
+    assert "geen webzoeken nodig" in tekst
+
+
+def test_instructies_beginnen_met_de_regel_voor_telvragen():
+    """#1712: de eerste zin van de instructies, die een client het eerst leest, stuurt een telvraag naar de datatools."""
+    eerste_zin = mcp_server.INSTRUCTIES.split(". ")[0]
+
+    for woord in ("studenten", "eerstejaars", "inschrijvingen", "instelling", "studiejaar", *DATATOOLS):
+        assert woord in eerste_zin, woord
+    assert "geen webzoeken" in eerste_zin
+
+
 def test_telling_verwijst_niet_naar_een_chat():
     tekst, _ = mcp_server.voer_uit("dataset_counts", None)
 

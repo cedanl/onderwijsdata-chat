@@ -11,7 +11,8 @@ tools als losse, toetsbare modules? En als dat kan, voor welk deel?
 Twee dingen bestaan al. De chat geeft het model geen vrije filtertaal maar een gesloten selectieschema
 ([ADR-006](architecture-decisions.md)): het model kiest codes, de server bouwt de filter. En de MCP-server
 (`mcp_server.py`, in de app op `/mcp`) biedt drie catalogustools met de schema's van de chat en twee sessieloze
-datatools die in één aanroep ophalen en rekenen. De tools zelf staan in [Tools](tools.md).
+datatools die in één aanroep ophalen en rekenen; waar de sleutel van de Studiekeuzedatabase staat, ook `get_studiekeuze`
+(zie [Welke tools van de chat via MCP](#welke-tools-van-de-chat-via-mcp)). De tools zelf staan in [Tools](tools.md).
 
 Deze verkenning meet of die MCP-route dezelfde uitkomst geeft als de directe route, en wat er ontbreekt voor een
 generieke chat.
@@ -112,7 +113,7 @@ in vier stappen (`get_duo_data`, `query_data`, `compute_kpi`); die vergelijking 
 
 | Onderdeel | Uitkomst |
 |---|---|
-| invoerschema | gelijk voor alle vijf MCP-tools: `search_catalog`, `dataset_details` en `dataset_counts` tegen `TOOL_SCHEMAS`, `aantallen_per_jaar` en `vergelijk_instellingen` tegen `kernvragen.SCHEMAS` |
+| invoerschema | gelijk voor alle MCP-tools van die meting (zonder sleutel van de Studiekeuzedatabase): `search_catalog`, `dataset_details` en `dataset_counts` tegen `TOOL_SCHEMAS`, `aantallen_per_jaar` en `vergelijk_instellingen` tegen `kernvragen.SCHEMAS` |
 | beschrijving | bij elke tool de beschrijving van de chat met `REGEL_GETALLEN` erachter ("Noem geen getal dat niet in een toolresultaat staat.") |
 | alleen via MCP | `aantallen_per_jaar`, `vergelijk_instellingen` |
 | alleen in de chat | 29 tools, waaronder `get_maat`, `get_cbs_data`, `get_duo_data`, `get_rio_data`, `query_data`, `compute_kpi`, `koppel_data`, `relatie`, `run_analysis`, `create_plot` en `vergelijkingsgroep` |
@@ -131,6 +132,42 @@ die niet bestaat: "Onbekende instelling ... deze tools kennen alleen mbo-, hbo- 
 fail-closed, er komt geen getal. Maar de client ziet niet dat de vraag buiten scope valt, terwijl `search_catalog` en
 `dataset_details` dat wel als `out_of_scope` of `buiten_scope` melden. De set legt het huidige gedrag vast; een eigen
 melding voor buiten scope is een kleine vervolgstap.
+
+## Welke tools van de chat via MCP
+
+Besluit van 16-12-2026. Een tool van de chat komt alleen in de MCP-server als ze alleen leest, alles in één
+aanroep doet (geen `data_key` naar buiten) en dezelfde grenzen krijgt als de andere tools: het schema van de chat
+vooraf getoetst (`_controleer`), een `bewijs` met de vaste sleutels en een `versie`, `vervolg`, ontsmette tekst, en
+op `/mcp` dezelfde sleutel, rate limit (`MCP_RATE_LIMIT`, `MCP_RATE_LIMIT_IP`), plaatsen (`MCP_MAX_GELIJKTIJDIG`),
+tijdslimiet en begrenzing van het resultaat. Die limieten staan per verzoek vóór de tool (`routes/mcp_http.py`), dus
+een nieuwe tool kan er niet langs.
+
+| Tool | Via MCP | Reden |
+|---|---|---|
+| `get_studiekeuze` | ja, alleen met `STUDIEKEUZEDATABASE_API_KEY` | Per hbo- of wo-opleiding het NSE-oordeel, de numerus fixus, de toelating en de doorstroom: vragen die `aantallen_per_jaar` niet dekt. Eén aanroep, alleen lezen. De MCP-server haalt `data_key`, de koppeltip en de CSV-knop uit het resultaat en vervangt zinnen die een tool van de chat noemen; `bewijs.versie` noemt versie en exportdatum van de export, `bron.regel` de verplichte vermelding van LCSK. Zonder sleutel staat de tool niet in de lijst en is een aanroep een onbekende tool. |
+| `get_maat`, `get_cbs_data`, `get_duo_data`, `get_rio_data` | nee | Laadtools: ze zetten de data in de store van het gesprek en geven een `data_key` voor een volgende tool. Voor de telvraag zijn er `aantallen_per_jaar` en `vergelijk_instellingen`. |
+| `get_cbs_dimension`, `get_rio_instelling` | nog niet | Kandidaten: ze lezen alleen. Elk vraagt een eigen tak in `bewijs` (bron, versie) en vragen in de set van deze meting; dat gebeurt pas als gebruikers erom vragen. |
+| `get_mbo_indicatoren`, `get_rendement_mbo`, `get_kwaliteitsafspraken_mbo`, `get_mbo_studenten_locatie`, `get_studenten_herkomst`, `get_collegegeld`, `get_accreditatie` | nog niet | DUO-bronnen (CC0) en het wettelijk collegegeld (een vaste tabel uit de regeling), elk met een eigen vorm en eigen voorbehouden. Dezelfde voorwaarden als de vorige rij: een eigen `bewijs`-tak, vragen in de set en een tweede-modelrun. |
+| `get_bestuursfinancien` | nog niet | Als de vorige rij, en de tool geeft alleen antwoord zolang `LICENTIE_BEVESTIGD` aan staat (`tools/beschikbaarheid.py`). |
+| `get_roa_benchmark`, `get_vacatures`, `get_ontstane_vacatures`, `get_uwv_vacatures` | nog niet | Arbeidsmarkt (ROA, CBS, UWV). De UWV-data is een archief van mei 2023: een extern model zonder de controles van de chat presenteert die makkelijk als actueel. Eerst een eigen voorbehoud in het resultaat en vragen in de set. |
+| `get_inspectieoordeel`, `get_inspectieoordeel_vo` | nog niet | Oordelen van de Inspectie met eigen voorbehouden; de vo-tool valt buiten de scope mbo/hbo/wo die de MCP-server aanhoudt. |
+| `get_wo_personeel` | nee | WOPI van UNL staat alleen aan met `ENABLE_WO_PERSONEEL`, en UNL heeft hergebruik niet schriftelijk bevestigd: niet naar een externe client. |
+| `query_data`, `compute_kpi`, `koppel_data`, `relatie`, `dataset_profiel`, `create_plot`, `create_choropleth_map`, `vergelijkingsgroep` | nee | Ze werken op een `data_key` uit de sessie; `/mcp` is stateless. |
+| `run_analysis` | nee | Zie hieronder. |
+
+**`run_analysis` niet via MCP zonder aparte runner.** De tool voert Python uit die het model schrijft, in een
+kindproces van de server in dezelfde pod. Dat is geen beveiligingsgrens: het isolatie-onderzoek vond steeds nieuwe
+wegen om de audit hook heen, tot geheimen van de server toe ([Isolatie van `run_analysis`](sandbox-isolatie.md),
+`SECURITY.md` S11). Via MCP schrijft een extern model de code, met alleen een API-sleutel ervoor. Daarom biedt de
+MCP-server `run_analysis` niet aan, ook niet met `RUN_ANALYSIS_ENABLED` aan, tot de scripts in een aparte runner
+draaien zoals [de schets](sandbox-isolatie.md) beschrijft.
+
+**De Studiekeuzedatabase en de leveringsvoorwaarden van LCSK.** De voorwaarden (v25.1, beschreven in
+`docs/databronnen.md` in de repository) vragen de bronvermelding met versie bij elke uiting (art. 4.1 en 4.2), en
+verbieden doorlevering. Het resultaat van `get_studiekeuze` draagt de bronregel en de versie, en geeft per aanroep
+hooguit 15 rijen, geen export. Of hergebruik via een externe MCP-client (zoals SURF AI Chat) onder de voorwaarden
+valt, heeft LCSK niet schriftelijk bevestigd. Daarom staat de tool alleen aan waar de sleutel staat (test en
+playground, niet productie), en hoort de koppeling bij de melding aan LCSK bij publicatie (art. 4.6).
 
 ## Wat een echte tweede-modelrun nog nodig heeft
 
