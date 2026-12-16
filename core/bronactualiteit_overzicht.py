@@ -11,6 +11,10 @@ zin onder "Wanneer komen er nieuwe cijfers?" in de TableInfos van die tabel. Noo
 geraden; zonder bronzin is het veld "onbekend" en zegt de samenvatting alleen de frequentie en de laatste update.
 Een datum staat er zoals de bron hem schrijft, niet omgerekend (tests/test_bronactualiteit_overzicht.py).
 
+Per bron staat ook hoeveel datasets buiten de lijst vallen en waarom (#1635): gearchiveerde CBS-tabellen en datasets
+die de chat alleen via een eigen tool opvraagt. Getoond, gearchiveerd en via eigen tool samen zijn het aantal van
+`/api/catalog/counts` (`tools.catalog.catalogus_aantallen`).
+
 Elk veld dat ontbreekt is de tekst "onbekend", nooit null of leeg. Lukt het lezen van één bron niet, dan staat die bron
 er met "onbekend" en een melding; de andere bronnen blijven staan.
 """
@@ -56,6 +60,9 @@ BRONNEN = (
         "https://lcsk.nl/over-ons/studiekeuzedata-raadplegen/",
     ),
 )
+
+# Per bron de sleutel in /api/catalog/counts (`tools.catalog.catalogus_aantallen`).
+_TELSLEUTEL = {"cbs": "CBS", "duo": "DUO", "rio": "RIO", "uwv": "UWV", "roa": "ROA", "skdb": "LCSK"}
 
 # Bronnen die van de omgeving afhangen staan er alleen waar ze aanstaan, met dezelfde regel als /api/config `bronnen`
 # (tools/beschikbaarheid.py). Een bron zonder regel staat er altijd.
@@ -170,6 +177,14 @@ def _opvraagbaar(bron: str) -> set[str]:
     return set(opvraagbare_ids(bron))
 
 
+def _met_eigen_tool(dataset_id: str) -> bool:
+    """Heeft de chat een eigen tool voor deze dataset? Een oudere ROA-editie (ais2028) niet: die telt /api/catalog/counts
+    niet mee, dus staat ze hier ook niet (#1635)."""
+    from tools.catalog import eigen_tool
+
+    return eigen_tool(dataset_id) is not None
+
+
 # ── per bron ─────────────────────────────────────────────────────────────────
 
 
@@ -219,16 +234,27 @@ def _cbs_dataset(record: dict) -> dict:
     )
 
 
-def _cbs() -> list[dict]:
-    """De CBS-tabellen die de chat kan laden, zonder de gearchiveerde: die krijgen geen nieuwe cijfers meer."""
+def _cbs_records(gearchiveerd: bool) -> list[dict]:
+    """De CBS-records die de chat kan laden, de gearchiveerde of juist de andere."""
     from onderwijsbronnen.cbs import catalog_records
 
     opvraagbaar = _opvraagbaar("CBS")
     return [
-        _cbs_dataset(r)
+        r
         for r in catalog_records()
-        if r["dataset_id"].split(":", 1)[-1] in opvraagbaar and not (r.get("archief") or {}).get("gearchiveerd")
+        if r["dataset_id"].split(":", 1)[-1] in opvraagbaar
+        and bool((r.get("archief") or {}).get("gearchiveerd")) is gearchiveerd
     ]
+
+
+def _cbs() -> list[dict]:
+    """De CBS-tabellen die de chat kan laden, zonder de gearchiveerde: die krijgen geen nieuwe cijfers meer."""
+    return [_cbs_dataset(r) for r in _cbs_records(gearchiveerd=False)]
+
+
+def _cbs_gearchiveerd() -> int:
+    """Hoeveel gearchiveerde CBS-tabellen de chat nog kan laden; ze staan niet in de lijst, wel in de telling."""
+    return len(_cbs_records(gearchiveerd=True))
 
 
 def _duo() -> list[dict]:
@@ -305,6 +331,8 @@ def _roa() -> list[dict]:
     datasets = []
     for record in roa.catalogusrecords():
         meta = roa.metadata(record)
+        if not _met_eigen_tool(meta["id"]):
+            continue
         editie = meta["peildatum_of_editie"]
         schemas = [r.get("schema") or {} for r in record.get("_resources") or []]
         # De DataverseNL-release van de bestanden van die editie: de dag waarop ROA ze publiceerde.
@@ -360,9 +388,13 @@ LEZERS = {
 }
 
 
+# Per bron hoeveel datasets de chat kan laden maar gearchiveerd zijn; een bron zonder lezer hier heeft er geen.
+GEARCHIVEERD = {"cbs": functools.cache(_cbs_gearchiveerd)}
+
+
 def vergeet() -> None:
     """Leeg de bewaarde datasets, voor een test die de catalogus vervangt."""
-    for lezer in LEZERS.values():
+    for lezer in (*LEZERS.values(), *GEARCHIVEERD.values()):
         lezer.cache_clear()
 
 
@@ -404,7 +436,49 @@ def _ouderdom(peildatum: str) -> dict:
     return {"tekst": ouderdom_tekst(maanden), "maanden": maanden, "verouderd": stand["verouderd"]}
 
 
-def _bron(sleutel: str, naam: str, titel: str, url: str, niet_live: set[str]) -> dict:
+def _aantallen(sleutel: str, datasets: list[dict], totalen: dict[str, int], via_tool: dict[str, list[str]]) -> dict:
+    """Hoeveel datasets de lijst toont en hoeveel er buiten vallen en waarom, sluitend met /api/catalog/counts (#1635).
+
+    Via eigen tool telt alleen wat niet al in de lijst staat (UWV en ROA staan er zelf in). Een bron zonder regel in de
+    telling: het totaal is wat de lijst toont."""
+    getoond = len(datasets)
+    telsleutel = _TELSLEUTEL.get(sleutel, sleutel.upper())
+    if telsleutel not in totalen:
+        return {
+            "aantal_getoond": getoond,
+            "aantal_gearchiveerd": 0,
+            "aantal_via_eigen_tool": 0,
+            "aantal_totaal": getoond,
+        }
+    lezer = GEARCHIVEERD.get(sleutel)
+    ids = {d["id"] for d in datasets}
+    return {
+        "aantal_getoond": getoond,
+        "aantal_gearchiveerd": lezer() if lezer else 0,
+        "aantal_via_eigen_tool": sum(1 for i in via_tool.get(telsleutel, []) if i not in ids),
+        "aantal_totaal": totalen[telsleutel],
+    }
+
+
+def _telling() -> tuple[dict[str, int], dict[str, list[str]]]:
+    """De aantallen van /api/catalog/counts en de ID's via een eigen tool; leeg als de catalogus niet leest."""
+    from tools.catalog import catalogus_aantallen, via_tool_ids
+
+    try:
+        return catalogus_aantallen(), via_tool_ids()
+    except Exception as e:  # de telling mag de pagina niet ophouden
+        logger.warning("BRONACTUALITEIT telling niet gelezen: %s", foutkenmerk(e))
+        return {}, {}
+
+
+def _bron(
+    sleutel: str,
+    naam: str,
+    titel: str,
+    url: str,
+    niet_live: set[str],
+    telling: tuple[dict[str, int], dict[str, list[str]]] = ({}, {}),
+) -> dict:
     bron: dict = {
         "bron": sleutel,
         "naam": naam,
@@ -436,6 +510,11 @@ def _bron(sleutel: str, naam: str, titel: str, url: str, niet_live: set[str]) ->
         ),
         "datasets": datasets,
     }
+    try:
+        bron |= _aantallen(sleutel, datasets, *telling)
+    except Exception as e:  # zonder gearchiveerde telling: dan alleen wat de lijst toont
+        logger.warning("BRONACTUALITEIT %s aantallen niet gelezen: %s", sleutel, foutkenmerk(e))
+        bron |= _aantallen(sleutel, datasets, {}, {})
     if bron["bereikbaar"] == NIET_BEREIKBAAR:
         bron["melding"] = (
             f"{naam} is op dit moment niet bereikbaar. Wat hier staat is de laatst bekende stand uit de catalogus."
@@ -450,15 +529,17 @@ def _bron(sleutel: str, naam: str, titel: str, url: str, niet_live: set[str]) ->
 def overzicht() -> dict:
     """Per bron de actualiteit en haar datasets, voor /api/bronactualiteit en de MCP-resource."""
     niet_live = {b["bron"] for b in bronstatus.niet_live()}
+    telling = _telling()
     return {
         "bronnen": [
-            _bron(sleutel, naam, titel, url, niet_live)
+            _bron(sleutel, naam, titel, url, niet_live, telling)
             for sleutel, naam, titel, url in BRONNEN
             if _OMGEVINGSREGEL.get(sleutel, lambda: True)()
         ],
         "uitleg": (
             "Uit de catalogus van de app, niet live opgevraagd. Een verwachte editie staat er alleen als de bron haar "
-            "zelf noemt; anders 'onbekend'. Elke datum staat er zoals de bron hem geeft."
+            "zelf noemt; anders 'onbekend'. Elke datum staat er zoals de bron hem geeft. Gearchiveerde CBS-tabellen en "
+            "datasets die de chat alleen via een eigen tool opvraagt staan niet in de lijst; per bron staat hoeveel."
         ),
     }
 

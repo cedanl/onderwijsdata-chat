@@ -54,5 +54,6 @@ De leveringsvoorwaarden van het Landelijk Centrum Studiekeuze (LCSK, versie 25.1
 
 - Onder elk antwoord staat het blok **Bronnen**. Een CBS-regel noemt de dag waarop CBS de tabel het laatst bijwerkte en de dag waarop de assistent hem ophaalde.
 - De pagina **Actualiteit van de bronnen** (`/bronnen`, link onderaan de startpagina) toont per bron en dataset de laatste periode of editie, de laatste wijziging en of het cijfer voorlopig of definitief is. Die datums zijn de stand van de catalogus van de app, niet live bij de bron opgevraagd: per dataset staat erbij wanneer de catalogus hem het laatst controleerde ("Gecontroleerd op"), per bron de oudste controle. De assistent rekent zelf geen verwachte datum uit: noemt de bron er geen, dan staat er "onbekend". Bronnen die in deze omgeving uit staan, staan er niet.
+- Gearchiveerde CBS-tabellen staan niet in die lijst: ze krijgen geen nieuwe cijfers meer, maar de assistent kan ze nog wel laden. Datasets die de assistent alleen via een eigen tool opvraagt (zoals de DUO-financiën) staan er ook niet in. Onder de lijst staat per bron hoeveel het er zijn; samen met de lijst is dat het aantal datasets op de startpagina.
 - Een opgehaalde tabel en de CBS-metadata gelden 24 uur.
 

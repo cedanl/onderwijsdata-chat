@@ -1217,7 +1217,10 @@ definitief), de frequentie en een verwachte volgende editie. Dezelfde inhoud gee
 [`GET /api/bronactualiteit`](api.md#infrastructuur) en de MCP-resource
 `onderwijscatalogus://bronactualiteit`. Code:
 `core/bronactualiteit_overzicht.py`. Een bron die in deze omgeving uit staat, staat er niet: de Studiekeuzedatabase
-alleen waar haar sleutel staat, met dezelfde regel als de chat (`tools/beschikbaarheid.py`).
+alleen waar haar sleutel staat, met dezelfde regel als de chat (`tools/beschikbaarheid.py`). Gearchiveerde CBS-tabellen
+en datasets die de chat alleen via een eigen tool opvraagt staan niet in de lijst; per bron staat hoeveel, zodat de
+lijst sluit met `/api/catalog/counts` (`aantal_getoond`, `aantal_gearchiveerd`, `aantal_via_eigen_tool`,
+`aantal_totaal`).
 
 Drie regels gelden voor elke bron:
 

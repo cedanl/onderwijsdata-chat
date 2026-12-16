@@ -2619,6 +2619,7 @@ html.dark .settings-keuze[aria-pressed="true"] { color: var(--accent-text); }
 .bronact-datasets { margin-top: 16px; min-width: 0; max-width: 100%; }
 .bronact-datasets summary { cursor: pointer; font-weight: 600; color: var(--accent-text); min-height: var(--tap-min-aa); }
 .bronact-datasets[open] summary { margin-bottom: 8px; }
+.bronact-buiten { color: var(--muted-text); font-size: .9rem; line-height: 1.5; max-width: 70ch; margin: 8px 0 0; }
 .bronact-tabel { border-collapse: collapse; width: 100%; min-width: 44rem; font-size: .85rem; }
 .bronact-tabel th, .bronact-tabel td { text-align: left; vertical-align: top; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--gray-100); }
 .bronact-tabel thead th { font-size: var(--font-label); color: var(--muted-text); font-weight: 600; }
