@@ -73,7 +73,7 @@ Die vergelijking is niet gemeten; zet de prijs uit het contract naast het gemete
 
 ## Privacy en AI Act
 
-**Uit de repo.** [Privacy](privacy.md) noemt bij de open punten: een verwerkersovereenkomst met de AI-aanbieder, de
+**Uit de repo.** `docs/privacy.md` (in de repository) noemt bij de open punten: een verwerkersovereenkomst met de AI-aanbieder, de
 regio van het eindpunt, de afspraak dat invoer niet wordt bewaard of gebruikt voor training, en of er een DPIA nodig
 is. Die punten gelden voor elke AI-aanbieder, dus ook voor Willma. [AI Act art. 50](compliance/ai-act-art-50.md)
 legt de melding en de markering bij de app, niet bij de aanbieder van het model: onder elk antwoord staat welk model
