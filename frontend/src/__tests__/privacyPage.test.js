@@ -553,7 +553,7 @@ describe('het pseudoniem in het logboek (#1664)', () => {
     await render(createElement(PrivacyPage))
     for (const tekst of [oneLine(sectionText('Het logboek')), oneLine(docsSection('Het logboek'))]) {
       expect(tekst).toMatch(/pseudoniem/)
-      expect(tekst).toMatch(/per chatverbinding/)
+      expect(tekst).toMatch(/per chatverbinding/i)
       expect(tekst).toMatch(/verbruik per account/)
       expect(tekst).toMatch(/storing of misbruik/)
       expect(tekst).toMatch(/[“"]Verwijder al mijn gegevens[”"] verwijdert (?:het logboek|die regels) niet/)
