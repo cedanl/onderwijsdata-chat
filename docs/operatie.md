@@ -191,6 +191,11 @@ SOPS-versleuteld in `manifests/<omgeving>/secret.yaml`; Flux ontsleutelt met de 
 uitrollen: `Agents.md` (Secrets & Security) en de skill `sdp-secrets-management`. De platte versie
 (`secret_orig.yaml`) staat in `.gitignore` en komt nooit in een commit of een LLM-sessie.
 
+**MCP-extensie in SURF AI Chat.** De koppeling van SURF AI Chat met `/mcp` wordt beheerd in SURF AI Chat zelf
+(aichat.surf.nl/extensions, met SURF-VPN en de SURF-login). De sleutel staat op playground in het eigen secret
+`onderwijsdata-chat-mcp` (sleutel `MCP_API_KEYS`), niet in git en niet van Flux. De beheerder maakt of wijzigt de
+extensie en het secret buiten een LLM-sessie; de waarde van de sleutel staat nergens in de repo.
+
 ## Foutmeldingen naar GlitchTip
 
 De app kan fouten melden aan GlitchTip, de foutenverzamelaar van CEDA (`core/foutmelding.py`). Op **playground** staat

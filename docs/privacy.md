@@ -123,8 +123,13 @@ log (`core.logging_util.tekst_kenmerk`), naast tijdstippen, toolnamen en het mod
 dat niet standaard aanstaat, staat tekst in het log (SECURITY.md S19). De app schrijft geen toegangslog van uvicorn
 (`logging_config.py`): dat zette per verzoek het client-adres en het volledige pad, met gespreks- en rapport-ID's,
 in het log. De regel die uvicorn per chatverbinding schrijft (`WebSocket /api/chat` met `[accepted]` of `403`) blijft,
-zonder client-adres en zonder query: een logfilter haalt beide eruit. Een regel kan een pseudoniem van de accountnaam dragen (een HMAC met een geheim van de server, alleen met `LOG_HASH_SECRET`), zodat de beheerder bij een storing of misbruik de regels van één gebruiker kan volgen. "Verwijder al mijn gegevens" verwijdert die regels niet: het log valt onder de bewaartermijn van het logplatform. De bewaartermijn van het logplatform van SDP is
-een open punt.
+zonder client-adres en zonder query: een logfilter haalt beide eruit. Per chatverbinding kan het log een vast pseudoniem van de accountnaam dragen: `routes/chat.py` schrijft bij het openen
+van de verbinding `VERBINDING open verbinding=<id> gebruiker=<pseudoniem>`, en de andere regels van die verbinding
+dragen het verbindings-ID. Het pseudoniem is een controlecode met een geheim van de server (een HMAC,
+`core.logging_util.gebruiker_kenmerk`), niet terug te rekenen naar de accountnaam. Het staat er alleen met
+`LOG_HASH_SECRET`; zonder dat geheim staat er `gebruiker=-`. Zo kan de beheerder het verbruik per account zien en bij een
+storing of misbruik de regels van één gebruiker volgen. "Verwijder al mijn gegevens" verwijdert het logboek niet: het
+log valt onder de bewaartermijn van het logplatform. De bewaartermijn van het logplatform van SDP is een open punt.
 
 Een interne fout ("Er ging intern iets mis" met een fout-ID) staat daarnaast 30 dagen in de database (`interne_fouten`,
 zie de tabel hierboven), zodat een gemeld fout-ID ook na een herstart van de app na te gaan is: tijdstip, type, de
@@ -151,7 +156,8 @@ bewaken dat (`tests/test_foutmelding.py`).
 
 Daarnaast kan de app meten hoe lang verzoeken duren (tracing, het tabblad Performance in GlitchTip), met
 `GLITCHTIP_TRACES_SAMPLE_RATE`. Dat werkt alleen als het melden van fouten aanstaat, en de standaard is 0: uit. Test en
-playground zetten een steekproef van 0,1 (een op de tien); zolang daar geen `GLITCHTIP_DSN` staat, gaat er niets weg.
+playground zetten een steekproef van 0,1 (een op de tien). Op test staat geen `GLITCHTIP_DSN`, dus daar gaat niets weg;
+op playground wel, net als de foutmeldingen.
 Staat het aan, dan krijgt een steekproef van de verzoeken aan de API (`/api/...`, `/mcp`) en van de chatbeurten
 een transactie, met daaronder een span per data-tool en per modelaanroep. `/health`, `/ready`, `/metrics`, `/version`,
 `/info` en de frontend (statische bestanden en de app-shell) krijgen nooit een transactie. Ook hier bouwt de app elke
