@@ -86,6 +86,7 @@ nav:
       - Reproduceerbare analyses: reproducibility.md
       - Isolatie van run_analysis: sandbox-isolatie.md
       - Generieke chat via MCP: generieke-chat-mcp.md
+      - Nemotron via Willma: willma-nemotron-verkenning.md
     - Hosting: hosting.md
     - Foutmeldingen buiten SDP: foutmeldingen-buiten-sdp.md
 extra:

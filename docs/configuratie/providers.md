@@ -125,6 +125,8 @@ WILLMA_BASE_URL=https://willma.surf.nl/api/v0
 
 Zie [Configuratie](index.md#surf-willma-ai-hub) voor meer details.
 
+Een verkenning van een on-demandmodel van Willma, met kosten, privacypunten en een meetplan: [Nemotron via Willma](../willma-nemotron-verkenning.md).
+
 ---
 
 ## Hoe LiteLLM providers koppelt
