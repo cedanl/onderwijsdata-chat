@@ -20,6 +20,7 @@ import { uitgesteldeVerwijdering, terugInLijst } from '../verwijderenMetUitstel'
 import { haalUitWachtrij, verstuurWachtrij, verwijderGesprek, zetInWachtrij, zonderTeVerwijderen } from '../verwijderWachtrij'
 import { buurVan, focusEerste, idsInDocument, kiezerMetId, neemFocusNaWissel } from '../focusNa'
 import { useFocusNaRender } from '../hooks/useFocusNaRender'
+import { useVoortgangsmelding } from '../hooks/useVoortgangsmelding'
 import ToastStack from '../components/ToastStack'
 import { isVerwijderd, markeerVerwijderd } from '../verwijderdGesprek'
 import { heeftConcept, leesConcept, verplaatsConcept, wisConcept } from '../conceptOpslag'
@@ -111,6 +112,8 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
   // Weggaan tijdens een antwoord of rapport (#772): eerst een bevestiging, dan stopt de run netjes (runBewaking.jsx).
   const bewaak = useBewaak()
   const runSoort = reportBusy ? 'rapport' : busy ? 'antwoord' : null
+  // Wat de live-regio zegt terwijl een antwoord loopt (#1654): een korte zin, geen stapnamen.
+  const voortgangsmelding = useVoortgangsmelding(busy)
   useLopendeRun(runSoort, verlaat)
   const runSoortRef = useRef(runSoort)
   useEffect(() => { runSoortRef.current = runSoort })
@@ -964,9 +967,10 @@ export default function ChatPage({ openRapport, settings = {}, sector = null, br
           />
 
           {/* Alleen antwoorden uit deze sessie (`messages`): een geopend of bij het laden teruggezet gesprek las anders zijn
-              laatste antwoord voor alsof het net binnenkwam (#1530). Daarvoor één korte zin, tot er een vraag bij komt. */}
+              laatste antwoord voor alsof het net binnenkwam (#1530). Daarvoor één korte zin, tot er een vraag bij komt.
+              Tijdens een antwoord een korte voortgangszin, rustig herhaald (#1654). */}
           <div className="sr-only" aria-live="polite">
-            {busy ? '' : lastAnswerText(messages) || (geopendGesprek && !messages.length ? `Gesprek geopend: ${geopendGesprek}` : '')}
+            {busy ? voortgangsmelding : lastAnswerText(messages) || (geopendGesprek && !messages.length ? `Gesprek geopend: ${geopendGesprek}` : '')}
           </div>
           <div className="chat-messages" id={GESPREK_ID} ref={messagesContainerRef} role="region" aria-label="Gesprek" tabIndex={-1}>
             {!hasMessages && (
