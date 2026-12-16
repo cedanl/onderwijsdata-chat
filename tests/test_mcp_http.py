@@ -581,3 +581,94 @@ def test_een_trage_datatool_stopt_op_de_tijdslimiet(maak_app, grenzen, monkeypat
     finally:
         los.set()
     assert resultaat.is_error and "aantallen_per_jaar" in resultaat.content[0].text
+
+
+# ── get_studiekeuze (#1713): dezelfde limieten als de andere tools ─────────────────────────────────────────────────
+
+HU_ICT = {"instelling": "Hogeschool Utrecht", "opleiding": "ICT", "vorm": "voltijd"}
+
+
+def _roep_studiekeuze(nummer: int) -> dict:
+    """Een losse tools/call voor get_studiekeuze: /mcp is stateless, een aanroep heeft geen initialize ervoor nodig."""
+    return {
+        "jsonrpc": "2.0",
+        "id": nummer,
+        "method": "tools/call",
+        "params": {"name": "get_studiekeuze", "arguments": HU_ICT},
+    }
+
+
+@pytest.mark.usefixtures("studiekeuze_aan")
+def test_get_studiekeuze_over_http_in_de_lijst_en_met_dezelfde_envelop(maak_app):
+    _, lijst = via_mcp(maak_app(SLEUTEL), lambda sessie: sessie.list_tools())
+    assert [t.name for t in lijst.tools] == list(mcp_server.MCP_TOOLS)
+    assert lijst.tools[-1].name == "get_studiekeuze"
+
+    _, resultaat = via_mcp(maak_app(SLEUTEL), lambda sessie: sessie.call_tool("get_studiekeuze", HU_ICT))
+    assert not resultaat.is_error
+    envelop = json.loads(resultaat.content[0].text)
+    assert envelop == json.loads(mcp_server.voer_uit("get_studiekeuze", HU_ICT)[0])
+    assert envelop["rijen"][0]["nse_oordeel"] == 3.61 and envelop["bewijs"]["versie"]
+
+
+@pytest.mark.usefixtures("studiekeuze_aan")
+def test_rate_limit_geldt_voor_get_studiekeuze(maak_app, grenzen):
+    grenzen(MCP_RATE_LIMIT=2, MCP_RATE_LIMIT_IP=100, MCP_RATE_WINDOW_S=60)
+    with LokaleTestClient(maak_app(SLEUTEL)) as client:
+        antwoorden = [
+            client.post("/mcp", json=_roep_studiekeuze(n), headers=ACCEPT | _bearer(SLEUTEL)) for n in range(3)
+        ]
+    assert [a.status_code for a in antwoorden] == [200, 200, 429]
+    assert int(antwoorden[2].headers["retry-after"]) >= 1
+    resultaat = antwoorden[0].json()["result"]
+    assert not resultaat["isError"], "de eerste twee aanroepen voeren de tool echt uit"
+    assert json.loads(resultaat["content"][0]["text"])["rijen"][0]["nse_oordeel"] == 3.61
+
+
+@pytest.mark.usefixtures("studiekeuze_aan")
+def test_gelijktijdigheidsgrens_geldt_voor_get_studiekeuze(maak_app, grenzen, monkeypatch):
+    """Een lopende get_studiekeuze houdt de enige plaats bezet: een tweede aanroep krijgt snel een 503."""
+    import threading
+
+    from tools import studiekeuze
+
+    grenzen(MCP_MAX_GELIJKTIJDIG=1, MCP_WACHT_S=0.1)
+    gestart, los = threading.Event(), threading.Event()
+    echt = studiekeuze.get_studiekeuze
+
+    def traag(**argumenten):
+        gestart.set()
+        los.wait(10)
+        return echt(**argumenten)
+
+    monkeypatch.setattr(studiekeuze, "get_studiekeuze", traag)
+    app = maak_app(SLEUTEL)
+
+    async def draai():
+        async with (
+            app.router.lifespan_context(app),
+            httpx2.AsyncClient(transport=httpx2.ASGITransport(app=app), headers=_bearer(SLEUTEL)) as http,
+            streamable_http_client("http://localhost/mcp", http_client=http) as (lezen, schrijven),
+            ClientSession(lezen, schrijven) as sessie,
+            anyio.create_task_group() as groep,
+        ):
+            await sessie.initialize()
+            uitkomst = {}
+
+            async def eerste():
+                uitkomst["eerste"] = await sessie.call_tool("get_studiekeuze", HU_ICT)
+
+            groep.start_soon(eerste)
+            try:
+                await anyio.to_thread.run_sync(gestart.wait, 5)
+                with anyio.fail_after(5):
+                    tweede = await http.post("http://localhost/mcp", json=_roep_studiekeuze(9), headers=ACCEPT)
+            finally:
+                los.set()
+        return tweede, uitkomst["eerste"]
+
+    tweede, eerste = anyio.run(draai)
+    assert tweede.status_code == 503
+    assert int(tweede.headers["retry-after"]) >= 1
+    assert not eerste.is_error, "de lopende aanroep gaat gewoon door"
+    assert json.loads(eerste.content[0].text)["bewijs"]["bron"] == "Landelijk Centrum Studiekeuze"

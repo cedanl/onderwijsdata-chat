@@ -43,6 +43,9 @@ _MATEN: dict[str, dict[str, str]] = {"hbo": _HO, "wo": _HO, "mbo": {STUDENTEN: m
 VORMEN = (maten.ALLE, "voltijd", "deeltijd", "duaal", "bol", "bbl")
 # Genoeg voor een vergelijking in één antwoord; elke instelling is één selectie en hooguit één RIO-vraag naar fusies.
 MAX_INSTELLINGEN = 8
+# Achter beide beschrijvingen (#1712): SURF AI Chat zocht bij "hoeveel eerstejaars had de HvA" op het web, terwijl deze
+# tools de officiële telling geven. mcp_server.INSTRUCTIES begint met dezelfde regel.
+GEEN_WEBZOEKEN = "Hiervoor is geen webzoeken nodig: de tool haalt de officiële telling van DUO zelf op."
 # De DUO-bestanden die deze tools laden: per opleiding het niveaubestand van dezelfde dataset (mcp_server.bronregels).
 DATASETS = tuple(dict.fromkeys(maten.MATEN[maat].dataset for per in _MATEN.values() for maat in per.values()))
 
@@ -103,7 +106,7 @@ SCHEMAS: list[dict[str, Any]] = [
                 "Aantal studenten, eerstejaars of inschrijvingen van één mbo-, hbo- of wo-instelling per studiejaar "
                 "(DUO, 1 oktober), of van één opleiding daar (hbo/wo), met het verloop tussen het eerste en het laatste "
                 "jaar. De code kiest bestand, codes en rekenwijze, dezelfde als in de volledige app. Neem `reeks` en "
-                "`verloop` letterlijk over en reken niet zelf; noem `teldefinitie` en de noten."
+                f"`verloop` letterlijk over en reken niet zelf; noem `teldefinitie` en de noten. {GEEN_WEBZOEKEN}"
             ),
             "parameters": {
                 "type": "object",
@@ -129,7 +132,7 @@ SCHEMAS: list[dict[str, Any]] = [
                 f"Vergelijk 2 tot {MAX_INSTELLINGEN} instellingen: per instelling het aantal studenten, eerstejaars "
                 "of inschrijvingen per studiejaar (DUO, 1 oktober) met het verloop, en de volgorde in het laatste "
                 "jaar dat ze allemaal hebben. Mbo met mbo, of hbo en wo onderling; met `opleiding` dezelfde opleiding "
-                "bij elke instelling. Neem de getallen letterlijk over en reken niet zelf."
+                f"bij elke instelling. Neem de getallen letterlijk over en reken niet zelf. {GEEN_WEBZOEKEN}"
             ),
             "parameters": {
                 "type": "object",

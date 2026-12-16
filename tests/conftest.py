@@ -348,6 +348,30 @@ def dashboards_aan(monkeypatch):
 
 
 @pytest.fixture
+def studiekeuze_aan(monkeypatch):
+    """De sleutel van de Studiekeuzedatabase staat (#957, #1713), met de proefexport (verzonnen getallen, geen netwerk)
+    als export van vandaag en de Hogeschool Utrecht in het register."""
+    from onderwijsbronnen import skdb
+    from onderwijsbronnen.skdb import proefbestand
+
+    from core import config
+    from data import instellingen
+    from tools import studiekeuze
+
+    def profiel(naam: str) -> dict | None:
+        if " ".join(naam.split()).lower() in ("hogeschool utrecht", "hu"):
+            return {"naam": "Hogeschool Utrecht", "sector": "hbo", "instellingscode": "25DW"}
+        return None
+
+    monkeypatch.setattr(config, "STUDIEKEUZEDATABASE_API_KEY", "proefsleutel")
+    monkeypatch.setattr(skdb, "haal_op", lambda *a, **k: proefbestand.standaard())
+    monkeypatch.setattr(instellingen, "instellingsprofiel", profiel)
+    studiekeuze._export.cache_clear()
+    yield
+    studiekeuze._export.cache_clear()
+
+
+@pytest.fixture
 def zonder_scopegrens():
     """Voor tests van de laad- en metadatamechaniek met test-ID's of vo-bestanden.
 
