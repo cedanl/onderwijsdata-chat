@@ -73,7 +73,15 @@
     "_rio_resource": "organisatorische-eenheden",
     "_thema": "Instellingen",
     "_geo_niveau": [],
-    "samenvatting": "Register van alle onderwijsbesturen, -instellingen en -aanbieders in het Nederlandse onderwijs, dagelijks bijgewerkt via de RIO LOD API. Bevat per organisatorische eenheid de BRIN-code, naam, type (bestuur/instelling/aanbieder) en inbedrijfdatum, met HATEOAS-links naar opleidingen, locaties, erkenningen en contactgegevens. De resource telt ruim 20.000 records en vormt het fundament voor het koppelen van onderwijsdata aan specifieke instellingen.",
+    "waardenbereik": {
+      "periode": "Actueel register, dagelijks bijgewerkt om 05:30 UTC; historische snapshots beschikbaar via datumGeldigOp-parameter",
+      "meetwaarden": [
+        "ONDERWIJSBESTUUR",
+        "ONDERWIJSINSTELLING",
+        "ONDERWIJSAANBIEDER"
+      ],
+      "geografisch_niveau": "Landelijk, filterbaar per instelling via BRIN-code; locatiegegevens beschikbaar via sub-resource onderwijslocatiegebruiken"
+    },
     "niet_geschikt_voor": [
       "Studentenaantallen of inschrijfgegevens — daarvoor is de resource 'aangeboden-opleidingen' of DUO-studentdata nodig",
       "Financiële gegevens of bekostigingsbedragen — deze resource bevat geen budgetten of subsidies",
@@ -200,15 +208,7 @@
         "SVO"
       ]
     },
-    "waardenbereik": {
-      "periode": "Actueel register, dagelijks bijgewerkt om 05:30 UTC; historische snapshots beschikbaar via datumGeldigOp-parameter",
-      "meetwaarden": [
-        "ONDERWIJSBESTUUR",
-        "ONDERWIJSINSTELLING",
-        "ONDERWIJSAANBIEDER"
-      ],
-      "geografisch_niveau": "Landelijk, filterbaar per instelling via BRIN-code; locatiegegevens beschikbaar via sub-resource onderwijslocatiegebruiken"
-    },
+    "samenvatting": "Register van alle onderwijsbesturen, -instellingen en -aanbieders in het Nederlandse onderwijs, dagelijks bijgewerkt via de RIO LOD API. Bevat per organisatorische eenheid de BRIN-code, naam, type (bestuur/instelling/aanbieder) en inbedrijfdatum, met HATEOAS-links naar opleidingen, locaties, erkenningen en contactgegevens. De resource telt ruim 20.000 records en vormt het fundament voor het koppelen van onderwijsdata aan specifieke instellingen.",
     "kolomtoelichting": {
       "id": "Unieke identificator van de organisatorische eenheid (BRIN-code), gebruikt als sleutel voor koppeling met andere RIO-resources",
       "code": "BRIN-code van de eenheid, gelijk aan id; dit is het landelijke standaardnummer voor onderwijsorganisaties",
@@ -309,7 +309,22 @@
     "_rio_resource": "erkenningen",
     "_thema": "Instellingen",
     "_geo_niveau": [],
-    "samenvatting": "Register van formele erkenningen van onderwijsorganisaties op bestuursniveau in Nederland, dagelijks bijgewerkt via de RIO LOD API. Bevat per erkenning de volledige naam, het type erkenning, bekostigingscode, de toepasselijke wet (WVO, WPO, WHW, WEB, WNLQF), de erkennende instantie en het soort organisatie. De resource biedt HATEOAS-links naar onderliggende sub-resources zoals licenties, locatiegebruiken en financieringsbesluiten, en vormt de schakel tussen institutionele registratie en bekostigings-/toezichtregelingen.",
+    "waardenbereik": {
+      "periode": "Actueel register, dagelijks bijgewerkt om 05:30 UTC; historische snapshots beschikbaar via datumGeldigOp-parameter",
+      "meetwaarden": [
+        "ERKENDE_ONDERWIJSINSTELLING",
+        "NIET_BEKOSTIGD",
+        "BEKOSTIGD",
+        "WVO",
+        "WPO",
+        "WHW",
+        "WEB",
+        "WNLQF",
+        "NLQF",
+        "PTCL"
+      ],
+      "geografisch_niveau": "Landelijk, filterbaar per instelling of gemeente via volledigeNaam en plaatsnaam; gedetailleerde adresgegevens via _embedded.formeelInstellingsadres"
+    },
     "niet_geschikt_voor": [
       "Studentenaantallen, inschrijfgegevens of leerlingenprognoses — daarvoor zijn DUO-studentdata of de resource aangeboden-opleidingen nodig",
       "Financiële gegevens, begrotingen of bekostigingsbedragen — deze resource bevat alleen de bekostigingscode, niet de bedragen",
@@ -446,22 +461,7 @@
         "PTCL"
       ]
     },
-    "waardenbereik": {
-      "periode": "Actueel register, dagelijks bijgewerkt om 05:30 UTC; historische snapshots beschikbaar via datumGeldigOp-parameter",
-      "meetwaarden": [
-        "ERKENDE_ONDERWIJSINSTELLING",
-        "NIET_BEKOSTIGD",
-        "BEKOSTIGD",
-        "WVO",
-        "WPO",
-        "WHW",
-        "WEB",
-        "WNLQF",
-        "NLQF",
-        "PTCL"
-      ],
-      "geografisch_niveau": "Landelijk, filterbaar per instelling of gemeente via volledigeNaam en plaatsnaam; gedetailleerde adresgegevens via _embedded.formeelInstellingsadres"
-    },
+    "samenvatting": "Register van formele erkenningen van onderwijsorganisaties op bestuursniveau in Nederland, dagelijks bijgewerkt via de RIO LOD API. Bevat per erkenning de volledige naam, het type erkenning, bekostigingscode, de toepasselijke wet (WVO, WPO, WHW, WEB, WNLQF), de erkennende instantie en het soort organisatie. De resource biedt HATEOAS-links naar onderliggende sub-resources zoals licenties, locatiegebruiken en financieringsbesluiten, en vormt de schakel tussen institutionele registratie en bekostigings-/toezichtregelingen.",
     "kolomtoelichting": {
       "id": "Unieke identificator van de erkenning (bijv. NLQF0001), wordt gebruikt als sleutel voor koppeling met sub-resources",
       "type": "Soort erkenning: ERKENDE_ONDERWIJSINSTELLING of andere erkenningsvormen",
@@ -562,7 +562,20 @@
     "_rio_resource": "contactadressen",
     "_thema": "Instellingen",
     "_geo_niveau": [],
-    "samenvatting": "Contactgegevens van organisatorische eenheden in het Nederlandse onderwijs: e-mailadres, telefoonnummer, webadres, fax, contactnaam en fysiek adres (straat, postcode, plaats). Per instelling meerdere contactadressen mogelijk (ALGEMEEN, POSTNL, BEZOEKNL). Geschikt voor het vinden van contactpersonen, het valideren van adresgegevens en het koppelen van instellingen aan hun locatiegegevens.",
+    "waardenbereik": {
+      "periode": "Actueel (dagelijks bijgewerkt om 05:30, geen historische data via dit endpoint)",
+      "meetwaarden": [
+        "E-mailadressen (eMailadres)",
+        "Telefoonnummers (telefoonnummer)",
+        "Webadressen (webadres)",
+        "Faxnummers (faxnummer)",
+        "Contactnamen (contactnaam)",
+        "Contacttypen: WEB, EMAIL, TELEFOON, FAX, CONTACTPUNT",
+        "Adres types: POSTNL, BEZOEKNL",
+        "Contextwaarden: ALGEMEEN en overige"
+      ],
+      "geografisch_niveau": "Instelling (BRIN-code), adresniveau met postcode en plaatsnaam"
+    },
     "niet_geschikt_voor": [
       "Studentenaantallen of prognoses — geen leerling- of studentgegevens",
       "Opleidingsinformatie — geen koppeling naar opleidingen of diploma's",
@@ -713,20 +726,7 @@
       ],
       "types": []
     },
-    "waardenbereik": {
-      "periode": "Actueel (dagelijks bijgewerkt om 05:30, geen historische data via dit endpoint)",
-      "meetwaarden": [
-        "E-mailadressen (eMailadres)",
-        "Telefoonnummers (telefoonnummer)",
-        "Webadressen (webadres)",
-        "Faxnummers (faxnummer)",
-        "Contactnamen (contactnaam)",
-        "Contacttypen: WEB, EMAIL, TELEFOON, FAX, CONTACTPUNT",
-        "Adres types: POSTNL, BEZOEKNL",
-        "Contextwaarden: ALGEMEEN en overige"
-      ],
-      "geografisch_niveau": "Instelling (BRIN-code), adresniveau met postcode en plaatsnaam"
-    },
+    "samenvatting": "Contactgegevens van organisatorische eenheden in het Nederlandse onderwijs: e-mailadres, telefoonnummer, webadres, fax, contactnaam en fysiek adres (straat, postcode, plaats). Per instelling meerdere contactadressen mogelijk (ALGEMEEN, POSTNL, BEZOEKNL). Geschikt voor het vinden van contactpersonen, het valideren van adresgegevens en het koppelen van instellingen aan hun locatiegegevens.",
     "kolomtoelichting": {
       "id": "Unieke identifier voor het contactadres, opgebouwd uit BRIN-code + context + nummer (bijv. 100A001_ALGEMEEN_0)",
       "context": "Type contactadres, bijv. ALGEMEEN voor algemeen contact",
@@ -822,7 +822,15 @@
     "_rio_resource": "onderwijslocaties",
     "_thema": "Locaties",
     "_geo_niveau": [],
-    "samenvatting": "Register van ruim 13.500 fysieke onderwijslocaties in Nederland met adres en GPS-coördinaten. Elk record bevat een unieke onderwijslocatiecode (formaat 999X999), BAG-adresgegevens en GPS-posities. Ideaal voor geografische analyses, kaartvisualisaties en het in kaart brengen van de spreiding van onderwijsaanbod over het land.",
+    "waardenbereik": {
+      "periode": "Actueel (dagelijks bijgewerkt om 05:30). Historische snapshots beschikbaar via datumGeldigOp-filter",
+      "meetwaarden": [
+        "~13.500 locaties",
+        "GPS-coördinaten: geheel Nederland (50.75°–53.47° NB, 3.37°–7.21° OL)",
+        "Postcodes: 1000AA–9999ZZ"
+      ],
+      "geografisch_niveau": "Locatieniveau (individuele vestigingsadressen)"
+    },
     "niet_geschikt_voor": [
       "Informatie over welke opleidingen op een locatie worden aangeboden (gebruik aangeboden-opleidingen via sub-resource)",
       "Aantallen leerlingen of studenten per locatie",
@@ -1081,15 +1089,7 @@
         "Zevenaar"
       ]
     },
-    "waardenbereik": {
-      "periode": "Actueel (dagelijks bijgewerkt om 05:30). Historische snapshots beschikbaar via datumGeldigOp-filter",
-      "meetwaarden": [
-        "~13.500 locaties",
-        "GPS-coördinaten: geheel Nederland (50.75°–53.47° NB, 3.37°–7.21° OL)",
-        "Postcodes: 1000AA–9999ZZ"
-      ],
-      "geografisch_niveau": "Locatieniveau (individuele vestigingsadressen)"
-    },
+    "samenvatting": "Register van ruim 13.500 fysieke onderwijslocaties in Nederland met adres en GPS-coördinaten. Elk record bevat een unieke onderwijslocatiecode (formaat 999X999), BAG-adresgegevens en GPS-posities. Ideaal voor geografische analyses, kaartvisualisaties en het in kaart brengen van de spreiding van onderwijsaanbod over het land.",
     "kolomtoelichting": {
       "id": "Unieke identifier van de onderwijslocatie (gelijk aan onderwijslocatiecode)",
       "onderwijslocatiecode": "Unieke code van de locatie in formaat 999X999, gebruikt als koppeling met andere RIO-resources",
@@ -1179,7 +1179,11 @@
     "_geo_niveau": [
       "gemeente"
     ],
-    "samenvatting": "Deze resource bevat de koppeling tussen onderwijslocaties en de organisaties die ze gebruiken, waarmee inzichtelijk wordt welke instellingen op welke fysieke locaties onderwijs aanbieden. De gegevens zijn actueel en dagelijks bijgewerkt, en bieden granulariteit op het niveau van individuele locatie-gebruiksrelaties. Doelgroep zijn beleidsmedewerkers, data-analisten en onderzoekers die de geografische spreiding van onderwijsaanbod willen analyseren.",
+    "waardenbereik": {
+      "periode": "Actueel (dagelijks bijgewerkt), met historische data via datumGeldigOp filter.",
+      "meetwaarden": "Unieke koppelingen tussen locaties en organisaties, met inBedrijfdatum en uitBedrijfdatum.",
+      "geografisch_niveau": "Locatieniveau (individuele locaties), aggregatie naar gemeente of regio mogelijk via locatiegegevens."
+    },
     "niet_geschikt_voor": [
       "Het bevat geen informatie over de grootte of capaciteit van locaties.",
       "Het geeft geen inzicht in de onderwijskwaliteit of prestaties op locatieniveau.",
@@ -1222,11 +1226,7 @@
       "uitBedrijfdatum": [],
       "eigenOnderwijslocatiegebruikSleutel": []
     },
-    "waardenbereik": {
-      "periode": "Actueel (dagelijks bijgewerkt), met historische data via datumGeldigOp filter.",
-      "meetwaarden": "Unieke koppelingen tussen locaties en organisaties, met inBedrijfdatum en uitBedrijfdatum.",
-      "geografisch_niveau": "Locatieniveau (individuele locaties), aggregatie naar gemeente of regio mogelijk via locatiegegevens."
-    },
+    "samenvatting": "Deze resource bevat de koppeling tussen onderwijslocaties en de organisaties die ze gebruiken, waarmee inzichtelijk wordt welke instellingen op welke fysieke locaties onderwijs aanbieden. De gegevens zijn actueel en dagelijks bijgewerkt, en bieden granulariteit op het niveau van individuele locatie-gebruiksrelaties. Doelgroep zijn beleidsmedewerkers, data-analisten en onderzoekers die de geografische spreiding van onderwijsaanbod willen analyseren.",
     "kolomtoelichting": {
       "id": "Unieke identificator voor de koppeling tussen een locatie en een organisatie, samengesteld uit locatiecode en organisatiecode.",
       "inBedrijfdatum": "Datum waarop de locatie in gebruik is genomen door de organisatie.",
@@ -1327,7 +1327,22 @@
     "_rio_resource": "aangeboden-opleidingen",
     "_thema": "Aanbod",
     "_geo_niveau": [],
-    "samenvatting": "De resource 'aangeboden-opleidingen' bevat het concrete opleidingsaanbod van alle onderwijsinstellingen in Nederland, gekoppeld aan specifieke locaties en organisatorische eenheden. Elke record vertegenwoordigt één aanbieding van een opleiding met metadata zoals startdatum, type (BO, MBO, HBO, WO), eigennaam en opleidingscode. De granulariteit is op het niveau van individuele opleidingsaanbiedingen per locatie, waarmee gedetailleerde analyses van aanbodpatronen per instelling, regio of opleidingstype mogelijk zijn.",
+    "waardenbereik": {
+      "periode": "Actueel (dagelijks bijgewerkt om 05:30). Historische snapshots beschikbaar via datumGeldigOp filter.",
+      "meetwaarden": [
+        "AANGEBODENBOOPLEIDING",
+        "AANGEBODENMBOOPLEIDING",
+        "AANGEBODENHBOOPLEIDING",
+        "AANGEBODENWOOPLEIDING",
+        "BBL",
+        "BOL",
+        "MBO-1",
+        "MBO-2",
+        "MBO-3",
+        "MBO-4"
+      ],
+      "geografisch_niveau": "Locatieniveau (individuele onderwijslocaties), aggregerbaar naar gemeente, regio of instelling via onderwijslocatieId of organisatorischeEenheidcode"
+    },
     "niet_geschikt_voor": [
       "Studentenaantallen of inschrijfgegevens — deze resource bevat alleen het aangebodene, niet de daadwerkelijke inschrijvingen",
       "Cijfers, kwaliteitsoordelen of prestatiegegevens van opleidingen",
@@ -1563,22 +1578,7 @@
       "eigennaamDuits": [],
       "doelgroeponderwijs": []
     },
-    "waardenbereik": {
-      "periode": "Actueel (dagelijks bijgewerkt om 05:30). Historische snapshots beschikbaar via datumGeldigOp filter.",
-      "meetwaarden": [
-        "AANGEBODENBOOPLEIDING",
-        "AANGEBODENMBOOPLEIDING",
-        "AANGEBODENHBOOPLEIDING",
-        "AANGEBODENWOOPLEIDING",
-        "BBL",
-        "BOL",
-        "MBO-1",
-        "MBO-2",
-        "MBO-3",
-        "MBO-4"
-      ],
-      "geografisch_niveau": "Locatieniveau (individuele onderwijslocaties), aggregerbaar naar gemeente, regio of instelling via onderwijslocatieId of organisatorischeEenheidcode"
-    },
+    "samenvatting": "De resource 'aangeboden-opleidingen' bevat het concrete opleidingsaanbod van alle onderwijsinstellingen in Nederland, gekoppeld aan specifieke locaties en organisatorische eenheden. Elke record vertegenwoordigt één aanbieding van een opleiding met metadata zoals startdatum, type (BO, MBO, HBO, WO), eigennaam en opleidingscode. De granulariteit is op het niveau van individuele opleidingsaanbiedingen per locatie, waarmee gedetailleerde analyses van aanbodpatronen per instelling, regio of opleidingstype mogelijk zijn.",
     "kolomtoelichting": {
       "id": "Unieke identificator (UUID) van het aangeboden opleidingsaanbod in RIO",
       "aangebodenOpleidingcode": "Unieke code van het aangeboden opleidingsaanbod, gelijk aan het id",
@@ -1704,7 +1704,17 @@
     "_rio_resource": "aangeboden-opleiding-cohorten",
     "_thema": "Aanbod",
     "_geo_niveau": [],
-    "samenvatting": "Deze resource bevat instroomcohorten per aangeboden MBO-opleiding, met aanmeldperiodes, instroommomenten, opleidingsvorm en of er toestemming vereist is voor aanmelding. Ideaal voor analyse van instroomplanning, cohortaanbod en toelatingscondities per opleiding. Granulariteit: individueel cohort per aangeboden opleiding.",
+    "waardenbereik": {
+      "periode": "Actueel (dagelijks bijgewerkt om 05:30); voorbeeldrecords tonen cohorten van 2022–2024",
+      "meetwaarden": [
+        "deelnemersplaatsen (int)",
+        "beginAanmeldperiode (datum)",
+        "eindeAanmeldperiode (datum)",
+        "instroommoment (datum)",
+        "opleidingseinddatum (datum)"
+      ],
+      "geografisch_niveau": "Landelijk, herleidbaar tot instelling en individuele opleiding"
+    },
     "niet_geschikt_voor": [
       "Aantal daadwerkelijk ingeschreven studenten per cohort (geen inschrijfdata)",
       "Uitstroom- of diplomagegevens",
@@ -1871,17 +1881,7 @@
       ],
       "toegangscodeCohort": []
     },
-    "waardenbereik": {
-      "periode": "Actueel (dagelijks bijgewerkt om 05:30); voorbeeldrecords tonen cohorten van 2022–2024",
-      "meetwaarden": [
-        "deelnemersplaatsen (int)",
-        "beginAanmeldperiode (datum)",
-        "eindeAanmeldperiode (datum)",
-        "instroommoment (datum)",
-        "opleidingseinddatum (datum)"
-      ],
-      "geografisch_niveau": "Landelijk, herleidbaar tot instelling en individuele opleiding"
-    },
+    "samenvatting": "Deze resource bevat instroomcohorten per aangeboden MBO-opleiding, met aanmeldperiodes, instroommomenten, opleidingsvorm en of er toestemming vereist is voor aanmelding. Ideaal voor analyse van instroomplanning, cohortaanbod en toelatingscondities per opleiding. Granulariteit: individueel cohort per aangeboden opleiding.",
     "kolomtoelichting": {
       "code": "Door de instelling zelf toegekende code voor dit cohort",
       "status": "Status van het cohort: G = Geldig",
@@ -1987,7 +1987,17 @@
     "_rio_resource": "opleidingen",
     "_thema": "Opleidingsstructuur",
     "_geo_niveau": [],
-    "samenvatting": "Officieel register van alle opleidingen in het Nederlandse onderwijsstelsel, van basisonderwijs tot en met universitair onderwijs. Bevat unieke opleidingseenheidcodes (CREBO voor VMBO/MBO, CROHO voor HBO/WO) met namen, niveaus en diplomeringsoorten. Ideaal voor het in kaart brengen van het opleidingslandschap en het koppelen van opleidingen aan aangeboden varianten en erkenningen.",
+    "waardenbereik": {
+      "periode": "Actueel register, dagelijks bijgewerkt; historische snapshots via datumGeldigOp",
+      "meetwaarden": [
+        "Opleidingseenheidcodes: 1000O0001 t/m hogere codes",
+        "Typen: BOOPLEIDING, SOOPLEIDING, HOOPLEIDING",
+        "Niveaus: PO-BAO, PO-SO, VO, MBO, HBO, WO",
+        "Waardedocumentsoorten: SCHOOLADVIES, GEEN_OFFICIEEL_DOCUMENT",
+        "Herkomsten: OCW en andere registratiehouders"
+      ],
+      "geografisch_niveau": "Landelijk register van alle opleidingen in Nederland"
+    },
     "niet_geschikt_voor": [
       "Studentenaantallen of instroomcijfers — hiervoor zijn andere resources nodig",
       "Instellingspecifieke informatie — dit is een centraal opleidingsregister",
@@ -2268,17 +2278,7 @@
         "ECTS_PUNT"
       ]
     },
-    "waardenbereik": {
-      "periode": "Actueel register, dagelijks bijgewerkt; historische snapshots via datumGeldigOp",
-      "meetwaarden": [
-        "Opleidingseenheidcodes: 1000O0001 t/m hogere codes",
-        "Typen: BOOPLEIDING, SOOPLEIDING, HOOPLEIDING",
-        "Niveaus: PO-BAO, PO-SO, VO, MBO, HBO, WO",
-        "Waardedocumentsoorten: SCHOOLADVIES, GEEN_OFFICIEEL_DOCUMENT",
-        "Herkomsten: OCW en andere registratiehouders"
-      ],
-      "geografisch_niveau": "Landelijk register van alle opleidingen in Nederland"
-    },
+    "samenvatting": "Officieel register van alle opleidingen in het Nederlandse onderwijsstelsel, van basisonderwijs tot en met universitair onderwijs. Bevat unieke opleidingseenheidcodes (CREBO voor VMBO/MBO, CROHO voor HBO/WO) met namen, niveaus en diplomeringsoorten. Ideaal voor het in kaart brengen van het opleidingslandschap en het koppelen van opleidingen aan aangeboden varianten en erkenningen.",
     "kolomtoelichting": {
       "id": "Unieke identificator van de opleiding, samengesteld uit code en herkomst (bijv. 1000O0001-OCW)",
       "opleidingseenheidcode": "Officiële code van de opleiding (CREBO voor VMBO/MBO, CROHO voor HBO/WO)",
@@ -2397,7 +2397,19 @@
     "_rio_resource": "opleidingsfasen",
     "_thema": "Opleidingsstructuur",
     "_geo_niveau": [],
-    "samenvatting": "Deze resource bevat het register van opleidingsfasen in het Nederlandse onderwijs, zoals propedeuse, bachelor, master, maar ook onderbouw- en bovenbouwfases in het VO en BAO. Elke fase heeft een unieke code, naam, afkorting en is gekoppeld aan specifieke onderwijsniveaus (niveaus). De resource wordt dagelijks bijgewerkt en biedt via sub-resources verbinding met aangeboden opleidingen, erkenningen en relaties tussen fases.",
+    "waardenbereik": {
+      "periode": "Actueel register, dagelijks bijgewerkt om 05:30; historische snapshots via datumGeldigOp",
+      "meetwaarden": [
+        "BOOPLEIDINGSFASE",
+        "VOOPLEIDINGSFASE",
+        "PO-BAO",
+        "VO-HAVO",
+        "VO-VMBO-GL",
+        "VO-VMBO-TL",
+        "VO-VWO"
+      ],
+      "geografisch_niveau": "Landelijk register van alle erkende opleidingsfasen in Nederland"
+    },
     "niet_geschikt_voor": [
       "Het aantal studenten per opleidingsfase (daarvoor: studentaantallen of prognoses)",
       "Kwantitatieve prestatiecijfers of slaagpercentages",
@@ -2586,19 +2598,7 @@
       "eigenOpleidingseenheidsleutel": [],
       "omschrijving": []
     },
-    "waardenbereik": {
-      "periode": "Actueel register, dagelijks bijgewerkt om 05:30; historische snapshots via datumGeldigOp",
-      "meetwaarden": [
-        "BOOPLEIDINGSFASE",
-        "VOOPLEIDINGSFASE",
-        "PO-BAO",
-        "VO-HAVO",
-        "VO-VMBO-GL",
-        "VO-VMBO-TL",
-        "VO-VWO"
-      ],
-      "geografisch_niveau": "Landelijk register van alle erkende opleidingsfasen in Nederland"
-    },
+    "samenvatting": "Deze resource bevat het register van opleidingsfasen in het Nederlandse onderwijs, zoals propedeuse, bachelor, master, maar ook onderbouw- en bovenbouwfases in het VO en BAO. Elke fase heeft een unieke code, naam, afkorting en is gekoppeld aan specifieke onderwijsniveaus (niveaus). De resource wordt dagelijks bijgewerkt en biedt via sub-resources verbinding met aangeboden opleidingen, erkenningen en relaties tussen fases.",
     "kolomtoelichting": {
       "id": "Unieke identifier van de opleidingsfase in het RIO-register",
       "opleidingseenheidcode": "Officiële code van de opleidingsfase, gebruikt in registraties en koppelingen",
@@ -2704,7 +2704,16 @@
     "_rio_resource": "opleidingsgroepen",
     "_thema": "Opleidingsstructuur",
     "_geo_niveau": [],
-    "samenvatting": "Deze resource bevat opleidingsgroepen: clusters van verwante opleidingen binnen een onderwijsinstelling of sector. Elke groep heeft een unieke code, afkorting en naam, met metadata over geldigheidsperiode en herkomst. De resource wordt dagelijks bijgewerkt en biedt via sub-resources toegang tot onderliggende opleidingen, erkenningen en fasen. Geschikt voor analyse van onderwijsstructuur en sectorindeling op instellingsniveau.",
+    "waardenbereik": {
+      "periode": "Actueel (dagelijks bijgewerkt) + historisch via datumGeldigOp-filter",
+      "meetwaarden": [
+        "SOGROEP (speciaal onderwijs)",
+        "VSOGROEP (voortgezet speciaal onderwijs)",
+        "VSOA (arbeidsmarkt VSO)",
+        "OCW (herkomst)"
+      ],
+      "geografisch_niveau": "Landelijk (alle opleidingsgroepen in Nederland)"
+    },
     "niet_geschikt_voor": [
       "Studentaantallen of inschrijfgegevens (geen leerlingdata)",
       "Financiële gegevens of subsidies per opleiding",
@@ -2878,16 +2887,7 @@
       "eigenOpleidingseenheidsleutel": [],
       "omschrijving": []
     },
-    "waardenbereik": {
-      "periode": "Actueel (dagelijks bijgewerkt) + historisch via datumGeldigOp-filter",
-      "meetwaarden": [
-        "SOGROEP (speciaal onderwijs)",
-        "VSOGROEP (voortgezet speciaal onderwijs)",
-        "VSOA (arbeidsmarkt VSO)",
-        "OCW (herkomst)"
-      ],
-      "geografisch_niveau": "Landelijk (alle opleidingsgroepen in Nederland)"
-    },
+    "samenvatting": "Deze resource bevat opleidingsgroepen: clusters van verwante opleidingen binnen een onderwijsinstelling of sector. Elke groep heeft een unieke code, afkorting en naam, met metadata over geldigheidsperiode en herkomst. De resource wordt dagelijks bijgewerkt en biedt via sub-resources toegang tot onderliggende opleidingen, erkenningen en fasen. Geschikt voor analyse van onderwijsstructuur en sectorindeling op instellingsniveau.",
     "kolomtoelichting": {
       "id": "Unieke identificatie van de opleidingsgroep (UUID-formaat)",
       "type": "Type groep: SOGROEP (speciaal onderwijs), VSOGROEP (voortgezet speciaal onderwijs)",
@@ -2984,7 +2984,14 @@
     "_rio_resource": "opleidingsonderdelen",
     "_thema": "Opleidingsstructuur",
     "_geo_niveau": [],
-    "samenvatting": "Deze resource bevat afzonderlijke onderdelen en modules binnen een opleiding in het Nederlandse onderwijs. Het register biedt gedetailleerde informatie over opleidingscomponenten zoals taalvaardigheden (lezen, luisteren, spreken) op specifieke niveaus. De data wordt dagelijks bijgewerkt en is relevant voor onderwijsinstellingen die hun opleidingsaanbod op componentniveau willen analyseren. De resource is ideaal voor het inzichtelijk maken van de samenstelling van opleidingen en het vergelijken van opleidingscomponenten tussen instellingen.",
+    "waardenbereik": {
+      "periode": "Actueel (dagelijks bijgewerkt om 05:30), historisch beschikbaar via datumGeldigOp",
+      "meetwaarden": [
+        "EDUCATIEOPLEIDINGSONDERDEEL",
+        "OCW"
+      ],
+      "geografisch_niveau": "Landelijk (Nederlandse onderwijsregistratie)"
+    },
     "niet_geschikt_voor": [
       "Het vinden van specifieke instellingen of locaties (gebruik organisatorische-eenheden of onderwijslocaties)",
       "Het ophalen van studentenaantallen of prognoses (gebruik DUO-data)",
@@ -3153,14 +3160,7 @@
         "VO-VWO"
       ]
     },
-    "waardenbereik": {
-      "periode": "Actueel (dagelijks bijgewerkt om 05:30), historisch beschikbaar via datumGeldigOp",
-      "meetwaarden": [
-        "EDUCATIEOPLEIDINGSONDERDEEL",
-        "OCW"
-      ],
-      "geografisch_niveau": "Landelijk (Nederlandse onderwijsregistratie)"
-    },
+    "samenvatting": "Deze resource bevat afzonderlijke onderdelen en modules binnen een opleiding in het Nederlandse onderwijs. Het register biedt gedetailleerde informatie over opleidingscomponenten zoals taalvaardigheden (lezen, luisteren, spreken) op specifieke niveaus. De data wordt dagelijks bijgewerkt en is relevant voor onderwijsinstellingen die hun opleidingsaanbod op componentniveau willen analyseren. De resource is ideaal voor het inzichtelijk maken van de samenstelling van opleidingen en het vergelijken van opleidingscomponenten tussen instellingen.",
     "kolomtoelichting": {
       "type": "Soort opleidingseenheid (bijv. EDUCATIEOPLEIDINGSONDERDEEL)",
       "id": "Unieke identificatie van het opleidingsonderdeel",
@@ -3280,7 +3280,17 @@
     "_rio_resource": "opleidingserkenningen",
     "_thema": "Licenties en erkenningen",
     "_geo_niveau": [],
-    "samenvatting": "Formele erkenningen van opleidingen door erkennende instanties (in de regel OCW). De resource bevat metadata over welke opleidingscode erkend is, op basis van welke wet, in welk stelsel (BO, BOCN, CREBO) en met welke licentieerwijze. Geschikt voor beleidsmedewerkers die willen nagaan of een opleiding erkend is, onder welk wettelijk kader en sinds wanneer, inclusief koppeling naar gerelateerde financieringsbesluiten en opleidingsonderdelen.",
+    "waardenbereik": {
+      "periode": "Actueel; wordt dagelijks bijgewerkt. Historische snapshots mogelijk via datumGeldigOp-parameter.",
+      "meetwaarden": [
+        "BOOPLEIDINGSERKENNING",
+        "MBOOPLEIDINGSERKENNING",
+        "WOOPLEIDINGSERKENNING",
+        "EXPLICIET_TOEGEKEND",
+        "IMPLICIET_TOEGEKEND"
+      ],
+      "geografisch_niveau": "Landelijk (inclusief Caribisch Nederland via BOCN)"
+    },
     "niet_geschikt_voor": [
       "Het ophalen van concrete opleidingsinformatie zoals leerwegen, studielast of certificering — gebruik daarvoor de sub-resource opleiding of opleidingsonderdeel",
       "Het opzoeken van specifieke instellingen of BRIN-codes — koppel via organisatorische-eenheden",
@@ -3381,17 +3391,7 @@
       ],
       "toegestaneLeerweg": []
     },
-    "waardenbereik": {
-      "periode": "Actueel; wordt dagelijks bijgewerkt. Historische snapshots mogelijk via datumGeldigOp-parameter.",
-      "meetwaarden": [
-        "BOOPLEIDINGSERKENNING",
-        "MBOOPLEIDINGSERKENNING",
-        "WOOPLEIDINGSERKENNING",
-        "EXPLICIET_TOEGEKEND",
-        "IMPLICIET_TOEGEKEND"
-      ],
-      "geografisch_niveau": "Landelijk (inclusief Caribisch Nederland via BOCN)"
-    },
+    "samenvatting": "Formele erkenningen van opleidingen door erkennende instanties (in de regel OCW). De resource bevat metadata over welke opleidingscode erkend is, op basis van welke wet, in welk stelsel (BO, BOCN, CREBO) en met welke licentieerwijze. Geschikt voor beleidsmedewerkers die willen nagaan of een opleiding erkend is, onder welk wettelijk kader en sinds wanneer, inclusief koppeling naar gerelateerde financieringsbesluiten en opleidingsonderdelen.",
     "kolomtoelichting": {
       "id": "Unieke identificatie van de opleidingserkenning, opgebouwd uit stelselcode, erkenningscode en opleidingscode",
       "erkendeopleidingscode": "Code van de erkende opleiding in het betreffende stelsel (bijv. BO, C0001)",
@@ -3485,7 +3485,16 @@
     "_rio_resource": "onderwijslicenties",
     "_thema": "Licenties en erkenningen",
     "_geo_niveau": [],
-    "samenvatting": "Deze resource bevat informatie over onderwijslicenties die instellingen het recht geven om onderwijs aan te bieden. De licenties bevatten gegevens over het type licentie, bekostiging, herkomst (bijv. NVAO, VZP_MTGO), stadium en looptijden. De data wordt dagelijks bijgewerkt en is beschikbaar op instellings-/licentieniveau.",
+    "waardenbereik": {
+      "periode": "actueel, dagelijks bijgewerkt",
+      "meetwaarden": [
+        "VOONDERWIJSLICENTIE",
+        "HOONDERWIJSLICENTIE",
+        "VOLTIJD",
+        "STANDAARD"
+      ],
+      "geografisch_niveau": "instelling"
+    },
     "niet_geschikt_voor": [
       "Kwantitatieve analyses van studentenaantallen",
       "Vergelijkingen van kwaliteitsindicatoren tussen instellingen",
@@ -3598,16 +3607,7 @@
       ],
       "erkendOpleidingskenmerk": []
     },
-    "waardenbereik": {
-      "periode": "actueel, dagelijks bijgewerkt",
-      "meetwaarden": [
-        "VOONDERWIJSLICENTIE",
-        "HOONDERWIJSLICENTIE",
-        "VOLTIJD",
-        "STANDAARD"
-      ],
-      "geografisch_niveau": "instelling"
-    },
+    "samenvatting": "Deze resource bevat informatie over onderwijslicenties die instellingen het recht geven om onderwijs aan te bieden. De licenties bevatten gegevens over het type licentie, bekostiging, herkomst (bijv. NVAO, VZP_MTGO), stadium en looptijden. De data wordt dagelijks bijgewerkt en is beschikbaar op instellings-/licentieniveau.",
     "kolomtoelichting": {
       "type": "Type onderwijslicentie (bijv. VOONDERWIJSLICENTIE, HOONDERWIJSLICENTIE)",
       "bekostigd": "Geeft aan of de licentie in aanmerking komt voor overheidsbekostiging",
@@ -3696,7 +3696,15 @@
     "_rio_resource": "examenlicenties",
     "_thema": "Licenties en erkenningen",
     "_geo_niveau": [],
-    "samenvatting": "Register van examenlicenties die instellingen het recht geven om examens af te nemen voor erkende opleidingen. Bevat per licentie de herkomst, het stadium, een begindatum en optionele einddatum, met een koppeling naar de bijbehorende opleidingserkenning. Data is actueel en dagelijks bijgewerkt. Geschikt voor het inzichtelijk maken van welke instellingen over welke examenbevoegdheden beschikken en hoe die zich in de tijd ontwikkelen.",
+    "waardenbereik": {
+      "periode": "Actueel; dagelijks bijgewerkt om 05:30. Historische snapshots via datumGeldigOp",
+      "meetwaarden": [
+        "herkomst: VZP en overige herkomstbronnen",
+        "stadium: STANDAARD en overige waarden",
+        "einddatum: datum of null (onbepaalde looptijd)"
+      ],
+      "geografisch_niveau": "Landelijk; geen directe geografische dimensie in deze resource"
+    },
     "niet_geschikt_voor": [
       "Het achterhalen van specifieke examenvragen, toetsmateriaal of slaagpercentages",
       "Inzicht in het aantal studenten dat een examen heeft afgelegd",
@@ -3802,15 +3810,7 @@
         "2031-08-01"
       ]
     },
-    "waardenbereik": {
-      "periode": "Actueel; dagelijks bijgewerkt om 05:30. Historische snapshots via datumGeldigOp",
-      "meetwaarden": [
-        "herkomst: VZP en overige herkomstbronnen",
-        "stadium: STANDAARD en overige waarden",
-        "einddatum: datum of null (onbepaalde looptijd)"
-      ],
-      "geografisch_niveau": "Landelijk; geen directe geografische dimensie in deze resource"
-    },
+    "samenvatting": "Register van examenlicenties die instellingen het recht geven om examens af te nemen voor erkende opleidingen. Bevat per licentie de herkomst, het stadium, een begindatum en optionele einddatum, met een koppeling naar de bijbehorende opleidingserkenning. Data is actueel en dagelijks bijgewerkt. Geschikt voor het inzichtelijk maken van welke instellingen over welke examenbevoegdheden beschikken en hoe die zich in de tijd ontwikkelen.",
     "kolomtoelichting": {
       "id": "Unieke identificator van de examenlicentie (UUID)",
       "licentiecode": "Officiële code van de licentie; in de huidige data gelijk aan het id",
