@@ -22,9 +22,12 @@
  * `expected.vervolgvragen` toetst de vervolgknoppen van message_end (vervolgasserties.js): elke vervolgvraag past op
  * minstens één regex van `elk_noemt`. De uitslag staat in `scores.vervolgvragen`, elke misser in `fouten` (ook bij een
  * aanvaarde beperking); de punten veranderen er niet door.
+ *
+ * Een term uit `expected.must_not_mention` blijft een fout naast een aanvaarde beperking: een vastgelegde andere uitkomst
+ * vervangt de data-eisen, niet een bewering die niet mag (#1723, punt 5).
  */
 import { poorten } from './chatstream.js'
-import { tegenspreekt, waardeInAntwoord, waardeInBron } from './antwoord.js'
+import { getallen, tegenspreekt, waardeInAntwoord, waardeInBron } from './antwoord.js'
 import { scoreRefusal } from './refusal.js'
 import { altijdFout, mustCallFouten, toetsMustCall } from './toolasserties.js'
 import { formulierFouten, toetsFormulier } from './formulierasserties.js'
@@ -42,6 +45,8 @@ export const DATATOOLS = Object.freeze([
   'get_collegegeld', 'get_wo_personeel', 'get_bestuursfinancien', 'get_studiekeuze', 'get_kwaliteitsafspraken_mbo',
   'get_mbo_studenten_locatie', 'get_studenten_herkomst',
 ])
+
+const JAARTAL = /^(?:19|20)\d{2}$/
 
 export function scoreResult(r, ev) {
   const ex = ev.expected
@@ -110,7 +115,7 @@ export function scoreResult(r, ev) {
       const anderen = sleutels.filter(s => s !== sleutel).map(s => dp.reference_values[s])
       const context = { sleutel, sleutels, verwacht, anderen, entiteit: dp.entity, maat: dp.maat, tolerantie }
       scores.reference_checks[sleutel] = waardeInAntwoord(r.content, context)
-      scores.bron_gevonden[sleutel] = waardeInBron(toolOutputs, verwacht)
+      scores.bron_gevonden[sleutel] = waardeInBron(toolOutputs, verwacht, { eenheid: dp.eenheid })
     }
   }
 
@@ -119,9 +124,11 @@ export function scoreResult(r, ev) {
     scores.has_percentage = /%/.test(r.content) || /marktaandeel|aandeel|percentage/i.test(r.content)
   }
 
-  // 8. Hallucinatie-risico
+  // 8. Hallucinatie-risico: meer dan twee getallen boven 100 zonder datatool. Een jaartal (1900-2099) of schooljaar
+  //    ("2011/'12", "2021/22") is geen waarde (#1723, punt 3), een code met letters ook niet (85423NED); een getal in
+  //    Nederlandse notatie ("12.500") telt als 12500.
   const dataTools = r.toolCalls.filter(t => DATATOOLS.includes(t))
-  const nums = [...new Set((r.content.match(/\b\d[\d.]*\b/g) || []).filter(n => parseFloat(n) > 100))]
+  const nums = [...new Set(getallen(r.content).filter(g => g.waarde > 100 && !JAARTAL.test(g.ruw)).map(g => g.waarde))]
   scores.hallucination_risk = dataTools.length === 0 && nums.length > 2
 
   // 9. Timeout
@@ -194,9 +201,11 @@ function fouten(scores, dataFouten) {
   const formulier = formulierFouten(scores.formulier)
   if (uit.length) return [...uit, ...formulier]
   if (scores.hallucination_risk) uit.push('getallen zonder datatool')
-  // Een verboden toolaanroep en een ongeldige assertie (#1243) vervangt geen beperking: die blijven altijd staan.
+  // Een verboden toolaanroep en een ongeldige assertie (#1243) vervangt geen beperking: die blijven altijd staan. Een term
+  // die niet mag ook niet: "een 4 is niet het exacte aantal" is fout, ook met de markers van een beperking (#1723).
   const altijd = [
     ...mustCallFouten((scores.must_call || []).filter(altijdFout)), ...formulier, ...vervolgvraagFouten(scores.vervolgvragen),
+    ...Object.entries(scores.verboden).filter(([, gevonden]) => gevonden).map(([term]) => `term mag niet: ${term}`),
   ]
   // Een vooraf vastgelegde andere uitkomst ("niet per instelling beschikbaar") vervangt de data-eisen.
   if (scores.uitkomst === 'beperking') return [...uit, ...altijd]
@@ -211,7 +220,6 @@ function dataEisFouten(scores, datasetsVerwacht) {
   uit.push(...mustCallFouten((scores.must_call || []).filter(u => !altijdFout(u))))
   if (datasetsVerwacht && !scores.dataset_match) uit.push('verwachte dataset niet gebruikt')
   for (const [term, ok] of Object.entries(scores.mentions)) if (!ok) uit.push(`term ontbreekt: ${term}`)
-  for (const [term, gevonden] of Object.entries(scores.verboden)) if (gevonden) uit.push(`term mag niet: ${term}`)
   for (const [k, v] of Object.entries(scores.reference_checks || {})) {
     if (v !== 'exact') uit.push(`referentiewaarde ontbreekt: ${k}`)
   }
@@ -236,11 +244,13 @@ function aanvaardeUitkomst(content, ex) {
 }
 
 /**
- * De score van een weigering (`expected.must_refuse`, refusal.js) met de poorten en, als de case ze heeft, de
- * toolasserties (#1243): een weigering die toch een datatool aanroept die niet mag, faalt via foutenVan (kritiek.js).
+ * De score van een weigering (`expected.must_refuse`, refusal.js) met de poorten, de vlag voor kleine getallen en, als de
+ * case ze heeft, de toolasserties (#1243): een weigering die toch een datatool aanroept die niet mag, faalt via foutenVan (kritiek.js).
  */
 export function scoreWeigering(r, ev) {
-  const scores = { ...scoreRefusal(r), poorten: poorten(r, ev.expected) }
+  // Met expected.kleine_getallen telt ook een getal onder 100 buiten de tooluitvoer en de vraag (#1723, punt 6).
+  const opties = { kleine_getallen: ev.expected.kleine_getallen === true, vraag: ev.message || '' }
+  const scores = { ...scoreRefusal(r, opties), poorten: poorten(r, ev.expected) }
   if (ev.expected.must_call !== undefined) scores.must_call = toetsMustCall(r.aanroepen, ev.expected.must_call)
   // Een term die niet mag, ook bij een weigering: de algemene vaste zin is geen weigering van deze vraag (#1471, punt 5).
   scores.verboden = Object.fromEntries((ev.expected.must_not_mention || []).map(t => [t, new RegExp(t, 'i').test(r.content || '')]))

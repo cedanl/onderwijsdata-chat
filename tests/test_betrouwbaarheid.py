@@ -75,13 +75,24 @@ def test_de_detailsectie_per_vraag_met_een_link_naar_de_vraag_en_de_ijkwaarde():
     trend = f"[trend-analyse]({spiegel}/tests/e2e/evaluations.json#L{trend_regel})"
     deeltijd = f"[7.408 (2025/26)]({spiegel}/tests/e2e/ijkwaarden.json#L{deeltijd_regel})"
     rijen = {r.split("|")[1].strip(): r for r in tekst.splitlines() if r.startswith("| [")}
-    # Een referentiewaarde in de vraag zelf staat er zonder eigen link: de link naar de vraag toont haar.
-    referenties = "30.280 (2022), 29.941 (2023), 29.620 (2024)"
+    # trend-analyse verwijst sinds #1724 naar ijkwaarden: begin- en eindwaarde, elk met een link naar haar regel.
+    begin, eind = (_regel(ijk, f'"duo-hu-voltijd-{jaar}": {{') for jaar in (2021, 2025))
+    referenties = (
+        f"[28.355 (2021/22)]({spiegel}/tests/e2e/ijkwaarden.json#L{begin}), "
+        f"[26.370 (2025/26)]({spiegel}/tests/e2e/ijkwaarden.json#L{eind})"
+    )
     assert rijen[trend] == f"| {trend} | nee | geslaagd (3 van 3) | niet geslaagd (1 van 3) | {referenties} |"
     hu = next(r for k, r in rijen.items() if k.startswith("[ijk-hu-deeltijd]"))
     assert hu.endswith(f"| ja | niet geslaagd (2 van 3) | geslaagd (3 van 3) | {deeltijd} |")
     weigering = next(r for k, r in rijen.items() if k.startswith("[weigering-toekomst]"))
     assert "| ja, weigering | niet geslaagd (2 van 3) | geslaagd (3 van 3) | – |" in weigering
+
+
+def test_een_referentiewaarde_in_de_vraag_zelf_staat_er_zonder_eigen_link():
+    """De link naar de vraag toont haar al; trend-analyse verwijst sinds #1724 naar ijkwaarden, vacatures nog niet."""
+    evals = json.loads((ROOT / "tests/e2e/evaluations.json").read_text(encoding="utf-8"))["evaluations"]
+    vacatures = next(ev for ev in evals if ev["label"] == "vacatures-landelijk-zorg")
+    assert betrouwbaarheid._referenties(vacatures, {}, {}, "https://voorbeeld") == "69.700 (2026)"
 
 
 def test_een_tweede_run_van_dezelfde_release_vervangt_haar_rij_oude_releases_blijven(tmp_path):

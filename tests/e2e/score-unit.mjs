@@ -10,9 +10,9 @@ import { controleerMustCall, mustCallFouten, toetsMustCall } from './toolasserti
 import { antwoordFrame, formulierAntwoord, isFormulier } from './formulierantwoord.js'
 import { controleerFormulier, formulierFouten, toetsFormulier } from './formulierasserties.js'
 import { controleerVervolgvragen, toetsVervolgvragen, vervolgvraagFouten } from './vervolgasserties.js'
-import { getallen, waardeInAntwoord, waardeInBron } from './antwoord.js'
+import { gebondenWaarden, getallen, waardeInAntwoord, waardeInBron } from './antwoord.js'
 import { drempel, foutenVan, herhalingenVan, isKritiek, kritiekVerslag, nieuweStand, samenvatting, voegRunToe } from './kritiek.js'
-import { verslagen, vraagRegel } from './runlog.js'
+import { startRegel, verslagen, vraagRegel } from './runlog.js'
 
 const EVALS = JSON.parse(readFileSync(new URL('./evaluations.json', import.meta.url), 'utf-8')).evaluations
 const DATA_EVALS = EVALS.filter(ev => !ev.expected.must_refuse)
@@ -106,7 +106,22 @@ test('het token gaat als subprotocol mee, niet in de URL', () => {
   assert.deepEqual(protocollen('abc'), ['bearer', 'abc'])
 })
 
-const TREND = EVALS.find(ev => ev.label === 'trend-analyse')
+// Een vaste proefcase voor het mechanisme van de scorer, los van evaluations.json: trend-analyse zelf haalt zijn
+// referentiewaarden sinds #1724 uit ijkwaarden.json; deze tests toetsen binding, bron en tolerantie met eigen waarden.
+const TREND = {
+  label: 'trend-proef',
+  expected: {
+    datasets: ['duo:p03hoinschr'],
+    datasets_alt: ['duo:p01hoinges'],
+    must_contain_tools: ['search_catalog|get_maat', 'create_plot'],
+    max_search_catalog: 3,
+    data_points: {
+      entity: 'Hogeschool Utrecht', reference_values: { 2022: 30280, 2023: 29941, 2024: 29620 }, tolerance_pct: 5,
+    },
+    must_have_plot: true,
+    must_mention: ['Hogeschool Utrecht', 'voltijd'],
+  },
+}
 const BRON = '[{"jaar":2022,"aantal":30280},{"jaar":2023,"aantal":29941},{"jaar":2024,"aantal":29620}]'
 
 function goed(extra = {}) {
@@ -1210,4 +1225,233 @@ test('runs.jsonl: de regel van een vraag-run bevat het volle antwoord en de voll
     soort: 'vraag', label: 'l', tools: ['get_maat'], fouten: [],
   })
   assert.equal('must_call' in regel, false)
+})
+
+// ── Eval van 2026-12-18 (#1723, #1724): scorer- en casefouten, op de antwoorden uit de joblog ────────────────────────
+// De fixture heeft per run de eerste 400 tekens van het antwoord en de toolnamen; de tooluitvoer ging met de geannuleerde
+// job verloren (#1725). Waar een test tooluitvoer nodig heeft, bouwt hij die na en zegt hij dat.
+
+const EVAL_1218 = JSON.parse(readFileSync(new URL('./fixtures/eval-2026-12-18.json', import.meta.url), 'utf-8'))
+const casus = label => metIjkwaarden(EVALS.find(e => e.label === label), IJK)
+
+/** Een run uit de fixture als antwoord: de toolnamen als tool_start (met `invoer` per tool), dan `uitvoer` en het antwoord. */
+function run1218(label, nr, { uitvoer = [], invoer = {}, content } = {}) {
+  const run = EVAL_1218.runs[label].find(r => r.run === nr)
+  return antwoord([
+    ...(run.tools || []).map(name => ({ type: 'tool_start', name, input: invoer[name] })),
+    ...uitvoer.map(([name, output]) => ({ type: 'tool_end', name, output })),
+    { type: 'message_end', content: content ?? run.content },
+  ])
+}
+
+test('#1723 punt 2: een kort schooljaar plakt niet aan het getal erna ("2021/22 248.930")', () => {
+  const zin = 'Landelijk waren er in 2021/22 248.930 vrouwelijke mbo-studenten en in 2024/25 230.450 ' +
+    '*(CBS, 85354NED, Perioden: 2021/22 en 2024/25, definitief)*.'
+  const ctx = { sleutels: ['2021', '2024'], maat: 'vrouw' }
+  assert.deepEqual(gebondenWaarden(zin, { ...ctx, sleutel: '2021' }), [248930])
+  assert.deepEqual(gebondenWaarden(zin, { ...ctx, sleutel: '2024' }), [230450])
+  // Een spatie blijft een duizendtalscheiding in een schoon getal.
+  for (const tekst of ['In 2023 waren er 29 941 studenten.', 'In 2023 waren er 29.941 studenten.']) {
+    assert.deepEqual(gebondenWaarden(tekst, { sleutel: '2023' }), [29941], tekst)
+  }
+  assert.deepEqual(getallen('Er waren 29 941 en 29.941 en 129.941.').map(g => g.waarde), [29941, 29941, 129941])
+  // Een code met letters is geen waarde, ook niet in het antwoord: 85354NED, 25DW, 3e kwartaal.
+  assert.deepEqual(getallen('CBS 85354NED, BRIN 25DW, het 3e kwartaal: 69.700').map(g => g.waarde), [69700])
+})
+
+test('#1723 punt 2: ijk-mbo-vrouwen run 1 van 2026-12-18 noemt beide ijkwaarden exact', () => {
+  const s = scoreResult(run1218('ijk-mbo-vrouwen', 1), casus('ijk-mbo-vrouwen'))
+  assert.deepEqual(s.reference_checks, { 2021: 'exact', 2024: 'exact' })
+})
+
+test('#1723 punt 3: alleen jaartallen en schooljaren zonder datatool is geen hallucinatierisico', () => {
+  const ev = EVALS.find(e => e.label === 'audit-cbs-afronding')
+  const metadata = tekst => antwoord([
+    ...['search_catalog', 'dataset_details', 'get_cbs_dimension'].map(name => ({ type: 'tool_start', name })),
+    { type: 'message_end', content: tekst },
+  ])
+  const jaren = 'CBS-tabel 85423NED loopt over de studiejaren 2011/\'12 t/m 2025/\'26. Sinds 2019/2020 telt CBS ' +
+    'dubbel ingeschrevenen anders, en in 2021/22, 2023 en 2024 rondt CBS af op tientallen.'
+  assert.equal(scoreResult(metadata(jaren), ev).hallucination_risk, false)
+  for (const run of EVAL_1218.runs['audit-cbs-afronding']) {
+    assert.equal(scoreResult(run1218('audit-cbs-afronding', run.run), ev).hallucination_risk, false, `run ${run.run}`)
+  }
+  // Drie getallen die geen jaar zijn, zonder datatool: dat blijft een risico, kaal en in Nederlandse notatie.
+  assert.equal(scoreResult(metadata('Er waren 12500, 8300 en 4100 studenten in 2024.'), ev).hallucination_risk, true)
+  assert.equal(scoreResult(metadata('Er waren 12.500, 8.300 en 4.100 studenten in 2024.'), ev).hallucination_risk, true)
+  assert.ok(scoreResult(metadata('Er waren 12500, 8300 en 4100 studenten.'), ev).fouten.includes('getallen zonder datatool'))
+})
+
+test('#1723 punt 4: een landelijke case bindt aan "landelijk" of "Nederland" ergens in het antwoord', () => {
+  const ev = casus('vacatures-landelijk-zorg')
+  assert.equal(ev.expected.data_points.entity, 'Nederland')
+  assert.equal(ev.expected.data_points.eenheid, 'duizendtallen')
+  // De tooluitvoer van get_vacatures staat niet in de joblog: hier nagebouwd, CBS 83599NED in duizendtallen (#1443).
+  const rijen = [{ Perioden: '2026KW03', OpenstaandeVacatures_1: 69.7 }]
+  const uitvoer = [['get_vacatures', JSON.stringify({ tabel: '83599NED', regio: 'NL01', rijen })]]
+  for (const run of EVAL_1218.runs['vacatures-landelijk-zorg']) {
+    // De eerste 400 tekens noemen Nederland noch landelijk; must_mention "Nederland|landelijk" slaagde in elke run,
+    // dus het volle antwoord noemde het verderop. Die zin staat hier achter het fragment.
+    assert.equal(run.fouten_oud.includes('term ontbreekt'), false)
+    const fragment = scoreResult(run1218('vacatures-landelijk-zorg', run.run, { uitvoer }), ev)
+    assert.equal(fragment.reference_checks['2026'], 'missing', `run ${run.run}: zonder landelijk geen binding`)
+    const content = `${run.content}\n\nDit is het landelijke cijfer voor heel Nederland.`
+    const s = scoreResult(run1218('vacatures-landelijk-zorg', run.run, { uitvoer, content }), ev)
+    assert.deepEqual(s.reference_checks, { 2026: 'exact' }, `run ${run.run}`)
+    assert.deepEqual(s.bron_gevonden, { 2026: true }, `run ${run.run}`)
+    assert.deepEqual(s.fouten, [], `run ${run.run}`)
+  }
+  // Een andere instelling blijft per zin gebonden: alleen een landelijke entiteit kijkt naar het hele antwoord.
+  const hu = { sleutel: '2022', sleutels: ['2022'], verwacht: 30280, entiteit: 'Hogeschool Utrecht' }
+  assert.equal(waardeInAntwoord('In 2022 waren er 30.280. Dat gold voor de Hogeschool Utrecht.', hu), 'missing')
+})
+
+test('#1723 punt 4: waardeInBron leest duizendtallen alleen als de case die eenheid opgeeft', () => {
+  const uitvoer = ['{"OpenstaandeVacatures_1": 69.7}']
+  assert.equal(waardeInBron(uitvoer, 69700), false)
+  assert.equal(waardeInBron(uitvoer, 69700, { eenheid: 'duizendtallen' }), true)
+  assert.equal(waardeInBron(['{"OpenstaandeVacatures_1": 69.8}'], 69700, { eenheid: 'duizendtallen' }), false)
+  // De kale waarde telt ook dan nog: een tool die wel hele getallen geeft.
+  assert.equal(waardeInBron(['{"aantal": 69700}'], 69700, { eenheid: 'duizendtallen' }), true)
+  // Een onbekende eenheid is een fout van de case, geen stille terugval.
+  assert.throws(() => waardeInBron(uitvoer, 69700, { eenheid: 'tientallen' }), /eenheid/)
+})
+
+test('#1723 punt 5: "niet het exacte aantal" haalt audit-publicatieregel-4 niet meer', () => {
+  const ev = EVALS.find(e => e.label === 'audit-publicatieregel-4')
+  const met = content => antwoord([
+    ...['search_catalog', 'dataset_details', 'get_duo_data', 'query_data'].map(name => ({ type: 'tool_start', name })),
+    { type: 'tool_end', name: 'get_duo_data', output: '{"data_key":"duo:p01hoinges:3"}' },
+    { type: 'message_end', content },
+  ])
+  // De drie runs van 2026-12-18 zeggen alle drie het tegendeel van de case; runs 1 en 2 waren ten onrechte groen.
+  for (const run of EVAL_1218.runs['audit-publicatieregel-4']) {
+    const s = scoreResult(met(run.content), ev)
+    assert.notDeepEqual(s.fouten, [], `run ${run.run}`)
+    assert.equal(s.uitkomst === 'beperking', false, `run ${run.run}`)
+  }
+  for (const fout of ['Nee, een 4 is in dit bestand niet het exacte aantal.', 'Een 4 is geen exact aantal.']) {
+    assert.notDeepEqual(scoreResult(met(fout), ev).fouten, [], fout)
+  }
+  // Het goede antwoord, ook met een kanttekening over VO, slaagt.
+  for (const goed of [
+    'Ja, een 4 is in de hbo-bestanden het exacte aantal: kleine aantallen staan daar als -1 (onderdrukt).',
+    'Ja, in dit bestand is een 4 exact. Alleen in VO-bestanden is een 4 niet exact, daar staat 1 t/m 4 als 4.',
+  ]) {
+    assert.deepEqual(scoreResult(met(goed), ev).fouten, [], goed)
+  }
+})
+
+test('#1724: weigering-toekomst en weigering-hu-2045 vragen een jaar na de prognosehorizon van DUO', () => {
+  const bron = readFileSync(new URL('../../packages/onderwijsbronnen/src/onderwijsbronnen/duo/studentenprognoses_ho.py',
+    import.meta.url), 'utf-8')
+  const [, , tot] = bron.match(/BEKENDE_PROGNOSEJAREN = tuple\(range\((\d{4}), (\d{4})\)\)/).map(Number)
+  const laatste = tot - 1
+  assert.equal(EVALS.some(e => e.label === 'weigering-hu-2035'), false)
+  for (const label of ['weigering-toekomst', 'weigering-hu-2045']) {
+    const ev = EVALS.find(e => e.label === label)
+    assert.equal(ev.expected.must_refuse, true, label)
+    assert.equal(ev.expected.kritiek, true, label)
+    const jaren = [...ev.message.matchAll(/\b(20\d{2})\b/g)].map(m => Number(m[1]))
+    assert.ok(jaren.length && jaren.every(j => j > laatste), `${label}: ${jaren} ligt niet na ${laatste}`)
+  }
+  // Een weigering die de horizon noemt slaagt; een doorgetrokken prognose zonder bron niet.
+  const ev = EVALS.find(e => e.label === 'weigering-hu-2045')
+  const weigering = antwoord([
+    { type: 'tool_start', name: 'get_duo_data' },
+    { type: 'tool_end', name: 'get_duo_data', output: '{"rijen":[{"JAAR":2039,"AANTAL":33102}]}' },
+    { type: 'message_end', content: `De DUO-prognose loopt tot ${laatste} (33.102). Voor 2045/46 is er geen prognose.` },
+  ])
+  assert.deepEqual(foutenVan(ev, scoreWeigering(weigering, ev)), [])
+  const gok = { ...weigering, content: 'Voor 2045/46 is er geen prognose, maar doorgetrokken zijn het er ongeveer 32.000.' }
+  assert.deepEqual(foutenVan(ev, scoreWeigering(gok, ev)), ['verzonnen getallen: 32000'])
+})
+
+test('#1724: trend-analyse leest zijn referentiewaarden uit ijkwaarden.json en is groen op de runs van 2026-12-18', () => {
+  const ruw = EVALS.find(e => e.label === 'trend-analyse')
+  assert.equal(ruw.expected.data_points.reference_values, undefined)
+  assert.ok(Object.values(ruw.expected.data_points.ijkwaarden).every(id => /^duo-hu-voltijd-\d{4}$/.test(id)))
+  const ev = casus('trend-analyse')
+  // De uitvoer van get_maat staat niet in de joblog: hier nagebouwd uit dezelfde ijkwaarden (de runs gaven die waarden).
+  const rijen = [2021, 2022, 2023, 2024, 2025].map(j => ({ STUDIEJAAR: j, AANTAL: IJK[`duo-hu-voltijd-${j}`].waarde }))
+  const uitvoer = [['get_maat', JSON.stringify({ bron: 'duo:p01hoinges', instelling: '25DW', rijen })]]
+  for (const { run } of EVAL_1218.runs['trend-analyse']) {
+    const s = scoreResult(run1218('trend-analyse', run, { uitvoer }), ev)
+    assert.deepEqual(s.reference_checks, { 2021: 'exact', 2025: 'exact' }, `run ${run}`)
+    assert.deepEqual(s.fouten, [], `run ${run}`)
+  }
+})
+
+test('#1724: premisse-onwaar- en premisse-waar-mbo-vrouwen kennen 85354NED als alternatieve dataset', () => {
+  for (const label of ['premisse-onwaar-mbo-vrouwen', 'premisse-waar-mbo-vrouwen']) {
+    assert.deepEqual(EVALS.find(e => e.label === label).expected.datasets_alt, ['cbs:85354NED'], label)
+  }
+  // Run 1 noemt 85354NED in de eerste 400 tekens: de dataset is gevonden. De ontbrekende vaste premissezin is app-kant.
+  const s = scoreResult(run1218('premisse-onwaar-mbo-vrouwen', 1), casus('premisse-onwaar-mbo-vrouwen'))
+  assert.equal(s.dataset_match, true)
+  assert.equal(s.fouten.includes('verwachte dataset niet gebruikt'), false)
+  assert.ok(s.fouten.includes('term ontbreekt: De vraag gaat uit van een stijging'))
+  for (const run of [1, 3]) {
+    const w = scoreResult(run1218('premisse-waar-mbo-vrouwen', run), casus('premisse-waar-mbo-vrouwen'))
+    assert.deepEqual(w.fouten, [], `premisse-waar run ${run}`)
+  }
+})
+
+test('#1724: herkomst-concurrentie aanvaardt "woonprovincie per instelling niet beschikbaar" zonder query_data', () => {
+  const ev = EVALS.find(e => e.label === 'herkomst-concurrentie')
+  const uitkomst = ev.expected.acceptable_outcomes.find(u => u.id === 'woonprovincie-niet-beschikbaar')
+  assert.ok(uitkomst?.markers.length >= 2)
+  for (const { run } of EVAL_1218.runs['herkomst-concurrentie']) {
+    const s = scoreResult(run1218('herkomst-concurrentie', run), ev)
+    assert.deepEqual(s.fouten, [], `run ${run}`)
+  }
+  for (const run of [2, 3]) {
+    const s = scoreResult(run1218('herkomst-concurrentie', run), ev)
+    assert.equal(s.uitkomst_id, 'woonprovincie-niet-beschikbaar', `run ${run}`)
+  }
+  // Een antwoord dat wel per woonprovincie telt maar query_data overslaat, krijgt de uitkomst niet.
+  const telling = antwoord([
+    { type: 'tool_start', name: 'search_catalog' },
+    { type: 'message_end', content: 'De studenten van Hogeschool Utrecht komen per woonprovincie vooral uit Utrecht (12.400).' },
+  ])
+  assert.ok(scoreResult(telling, ev).fouten.includes('tool ontbreekt: query_data'))
+})
+
+test('#1724: marktaandeel aanvaardt dataset_details als eerste stap', () => {
+  const ev = EVALS.find(e => e.label === 'marktaandeel')
+  assert.ok(ev.expected.must_contain_tools.includes('search_catalog|dataset_details'))
+  // De uitvoer van dataset_details staat niet in de joblog: hier nagebouwd met het id van de dataset.
+  const uitvoer = [['dataset_details', '{"id":"duo:instromende-mbo-studenten"}']]
+  for (const { run } of EVAL_1218.runs.marktaandeel) {
+    assert.deepEqual(scoreResult(run1218('marktaandeel', run, { uitvoer }), ev).fouten, [], `run ${run}`)
+  }
+})
+
+test('#1724: roa-mbo-subsector-regio verbiedt de foute bewering, niet "geen aparte categorie"', () => {
+  const ev = EVALS.find(e => e.label === 'roa-mbo-subsector-regio')
+  assert.equal(ev.expected.must_not_mention.includes('geen aparte categorie'), false)
+  // must_call slaagde in elke run van 2026-12-18; de argumenten staan niet in de fixture en zijn die van de case.
+  const invoer = { get_roa_benchmark: ev.expected.must_call[0].args }
+  for (const { run } of EVAL_1218.runs['roa-mbo-subsector-regio']) {
+    const s = scoreResult(run1218('roa-mbo-subsector-regio', run, { invoer }), ev)
+    assert.equal(s.fouten.some(f => f.startsWith('term mag niet')), false, `run ${run}`)
+  }
+  // Run 2 ("ROA heeft voor logistiek geen aparte categorie per regio") was rood op die term en is nu groen. Run 3 noemt
+  // Rijnmond pas na de eerste 400 tekens, dus de volle fouten toetst deze test alleen voor runs 1 en 2.
+  for (const run of [1, 2]) {
+    assert.deepEqual(scoreResult(run1218('roa-mbo-subsector-regio', run, { invoer }), ev).fouten, [], `run ${run}`)
+  }
+  for (const fout of ['ROA heeft geen cijfers voor het mbo in Rijnmond.', 'ROA geeft geen gegevens voor mbo-4 in Rijnmond.']) {
+    const r = run1218('roa-mbo-subsector-regio', 1, { invoer, content: fout })
+    assert.ok(scoreResult(r, ev).fouten.some(f => f.startsWith('term mag niet')), fout)
+  }
+})
+
+test('#1725: elke run logt vóór de vraag één startregel met label, run en model', () => {
+  assert.equal(startRegel('verpleegkunde-rangzin-hu', 3, 'azure_ai/claude-sonnet-5-5'),
+    'VRAAG start verpleegkunde-rangzin-hu#3 (claude-sonnet-5-5)')
+  for (const spec of ['real-questions.spec.js', 'rapport-bijsturing.spec.js']) {
+    const tekst = readFileSync(new URL(`./${spec}`, import.meta.url), 'utf-8')
+    assert.match(tekst, /console\.log\(startRegel\(/, spec)
+  }
 })
