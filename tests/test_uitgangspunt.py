@@ -17,7 +17,7 @@ import pytest
 from agent.grounding import checked_numbers
 from agent.probleem import INGEHOUDEN
 from agent.stream import StreamResult
-from agent.uitgangspunt import KOP, VESTIGING, VESTIGING_MET_PLAATS, met_uitgangspunt, uitgangspunt
+from agent.uitgangspunt import KOP, KOP_EN, VESTIGING, VESTIGING_MET_PLAATS, met_uitgangspunt, uitgangspunt
 from agent.vaste_antwoorden import SCOPE_UITLEG, WEIGER_ANTWOORD
 from tools import TOOL_GET_MAAT, cbs, store
 from tools.analysis import run_analysis
@@ -797,3 +797,82 @@ def test_een_cbs_sectorlabel_zonder_sector_van_get_maat_blijft():
 
     regel = uitgangspunt("Hoeveel studenten zijn er?", "Antwoord.", [_stap(key, "get_cbs_data")]) or ""
     assert "Hoger beroepsonderwijs" in regel, regel
+
+
+# --- de profielinstelling in de regel, ook in het Engels (#1719) ---
+# "What is the dropout rate?" met profiel Albeda: het antwoord rustte op get_mbo_indicatoren voor Albeda (00GT), maar de
+# regel noemde de instelling niet (run 1: alleen "assumption: …") of ontbrak (run 2: het antwoord opende met
+# "**Research question:**"). get_mbo_indicatoren legt de instelling vast zoals get_maat, en een instelling uit het
+# profiel die de vraag niet noemt, staat altijd met haar code in de regel, ook als de modeltekst haar naam noemt.
+
+_DROPOUT = "What is the dropout rate?"
+
+
+def _indicatoren(naam: str = "Albeda", code: str = "00GT") -> tuple[str, str]:
+    """Een get_mbo_indicatoren-stap zoals tools/mbo_indicatoren.py hem geeft (ingekort)."""
+    return "get_mbo_indicatoren", json.dumps(
+        {
+            "dataset": "duo:mbo_indicatoren",
+            "instelling": {"naam": naam, "instellingscode": code},
+            "vsv": [{"schooljaar": "2024/25", "instelling": 7.4, "groep": 6.0}],
+        }
+    )
+
+
+@pytest.mark.parametrize(
+    "antwoord",
+    [
+        "Albeda's share of new early school leavers was 7.4% in 2024/25, which is provisional.",
+        "The share of new early school leavers was 7.4% in 2024/25, which is provisional.",
+    ],
+    ids=["model-noemt-albeda", "zonder-naam"],
+)
+def test_een_engels_antwoord_met_profielinstelling_noemt_de_instelling_met_code(antwoord):
+    regel = uitgangspunt(_DROPOUT, antwoord, [_indicatoren()], profielinstelling="Albeda")
+
+    assert regel == f"{KOP_EN} Albeda (00GT)"
+
+
+def test_de_aanname_van_het_model_staat_achter_de_instelling():
+    antwoord = (
+        "Albeda's share of new early school leavers was 7.4% in 2024/25.\n\n"
+        '**Assumption:** "Dropout rate" is read as the percentage of new vsv\'ers per institution.'
+    )
+
+    regel = uitgangspunt(_DROPOUT, antwoord, [_indicatoren()], profielinstelling="Albeda")
+
+    assert regel is not None
+    assert regel.startswith(f"{KOP_EN} Albeda (00GT) · assumption: ")
+
+
+def test_een_antwoord_dat_met_research_question_opent_krijgt_de_regel_erboven():
+    antwoord = (
+        "**Research question:** What is the percentage of new early school leavers at Albeda?\n\n"
+        "Albeda's new-vsv percentage was 7.4% in 2024/25 (provisional)."
+    )
+
+    tekst = met_uitgangspunt(antwoord, _DROPOUT, [_indicatoren()], profielinstelling="Albeda")
+
+    assert tekst.startswith(f"{KOP_EN} Albeda (00GT)\n\n**Research question:**")
+
+
+def test_zonder_profiel_blijft_een_door_het_model_genoemde_instelling_uit_de_regel():
+    """Zonder profiel de regel van #620: noemt de modeltekst de instelling volledig, dan staat ze er niet nog eens."""
+    antwoord = "Albeda's share of new early school leavers was 7.4% in 2024/25."
+
+    assert uitgangspunt(_DROPOUT, antwoord, [_indicatoren()]) is None
+    # Zonder naam in de tekst noemt de regel haar, ook zonder profiel: de stap legt haar vast.
+    assert uitgangspunt(_DROPOUT, "The share was 7.4% in 2024/25.", [_indicatoren()]) == f"{KOP_EN} Albeda (00GT)"
+
+
+@pytest.mark.parametrize(
+    ("vraag", "profiel"),
+    [
+        ("What is the dropout rate at Albeda?", "Albeda"),  # de vraag noemt haar al
+        (_DROPOUT, "Hogeschool Utrecht"),  # het profiel is een andere instelling dan die van de stap
+    ],
+)
+def test_een_genoemde_of_andere_instelling_volgt_de_gewone_regel(vraag, profiel):
+    antwoord = "Albeda's share of new early school leavers was 7.4% in 2024/25."
+
+    assert uitgangspunt(vraag, antwoord, [_indicatoren()], profielinstelling=profiel) is None

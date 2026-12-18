@@ -414,6 +414,12 @@ async def _vast_vooraf(bv: Beurtvraag) -> str | None:
     return Eindtekst(vast, Antwoordsoort.SCOPE) if vast else None
 
 
+def _profielinstelling(session: dict) -> str | None:
+    """De instelling uit het profiel van de gebruiker zoals die haar opgaf (naam of afkorting); None zonder."""
+    opgave = (session.get("chat_settings") or {}).get("instelling")
+    return opgave if isinstance(opgave, str) and opgave.strip() else None
+
+
 def _met_kopregels(
     tekst: str,
     messages: list[dict],
@@ -444,7 +450,9 @@ def _met_kopregels(
     vraag = bv.laatste
     lezing = interpretatie_bij(tekst, vraag, steps, session, vervolg=is_vervolgvraag(messages))
     niet_meegeteld = niet_meegeteld_regel([result for _, result in steps]) if tekst.strip() else None
-    uitgangspunt, tekst = uitgangspunt_en_rest(tekst, bv.met_keuzes, steps, bv.formulierkeuzes)
+    uitgangspunt, tekst = uitgangspunt_en_rest(
+        tekst, bv.met_keuzes, steps, bv.formulierkeuzes, _profielinstelling(session)
+    )
     try:
         premisse = premisse_bij(vraag, steps)
     except Exception as exc:

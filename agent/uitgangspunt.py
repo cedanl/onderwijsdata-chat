@@ -47,6 +47,7 @@ import re
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field, replace
 
+from data.instellingen import ALIASSEN
 from tools import instelling, periode, store, wo_personeel
 from tools.canoniek import parse_filter_key
 from tools.catalog import bron_naam
@@ -55,6 +56,7 @@ from tools.maten import ALLE
 from tools.query import stapfilters
 from tools.schemas import (
     TOOL_GET_MAAT,
+    TOOL_GET_MBO_INDICATOREN,
     TOOL_GET_RENDEMENT_MBO,
     TOOL_GET_RIO_DATA,
     TOOL_GET_RIO_INSTELLING,
@@ -137,8 +139,15 @@ def _maatdataset(parsed: dict) -> str:
 
 
 def _uit_maten(steps: list[tuple[str, str]], per: dict[str, _Afbakening]) -> None:
-    """De afbakening die get_maat koos: de instelling uit het register, anders de sector; de vorm tenzij alle."""
+    """De afbakening die get_maat koos: de instelling uit het register, anders de sector; de vorm tenzij alle. Ook de
+    instelling van get_mbo_indicatoren (#1719): die tool geeft de cijfers van één instelling, met naam en code."""
     for tool, result in steps:
+        if tool == TOOL_GET_MBO_INDICATOREN and (parsed := _json(result)):
+            inst = parsed.get("instelling")
+            if isinstance(inst, dict) and inst.get("instellingscode"):
+                afbakening = per.setdefault(str(parsed.get("dataset") or ""), _Afbakening())
+                afbakening.instellingen.setdefault(str(inst["instellingscode"]), str(inst.get("naam") or ""))
+            continue
         if tool != TOOL_GET_MAAT or not (parsed := _json(result)):
             continue
         afbakening = per.setdefault(_maatdataset(parsed), _Afbakening())
@@ -328,10 +337,29 @@ def _periode_genoemd(vraag: str, known: KeyMeta) -> bool:
     return any(int(jaar) in jaren for jaar in _JAARTAL.findall(vraag))
 
 
-def _delen(afbakening: _Afbakening, vraag: str, tekst: str, met_instellingen: bool) -> list[_Deel]:
+def _is_profiel(code: str, naam: str, profiel: str | None) -> bool:
+    """Is dit de instelling uit het profiel van de gebruiker (haar naam, code of een alias uit het register)?"""
+    if not profiel or not profiel.strip():
+        return False
+    opgave = " ".join(profiel.split()).casefold()
+    return opgave in {code.casefold(), naam.casefold(), *(a.casefold() for a in ALIASSEN.get(naam, []))}
+
+
+def _instelling_genoemd(code: str, naam: str, vraag: str, tekst: str, profiel: str | None) -> bool:
+    """Noemt het antwoord de instelling al volledig (naam of code), zodat ze niet in de regel hoeft?
+
+    De instelling uit het profiel telt alleen als de vraag haar noemt (#1719): de gebruiker koos haar niet in deze
+    vraag, en "Albeda's share …" zegt niet op welke instelling met welke code het antwoord rust."""
+    bron = vraag if _is_profiel(code, naam, profiel) else tekst
+    return _woord_in(bron, naam) or _woord_in(bron, code)
+
+
+def _delen(
+    afbakening: _Afbakening, vraag: str, tekst: str, met_instellingen: bool, profiel: str | None = None
+) -> list[_Deel]:
     """De onderdelen van één dataset, zonder dubbele en zonder gecontroleerd getal (dat kreeg een citatie)."""
     delen = [
-        _Deel(f"{naam} ({code})" if naam else code, _woord_in(tekst, naam) or _woord_in(tekst, code))
+        _Deel(f"{naam} ({code})" if naam else code, _instelling_genoemd(code, naam, vraag, tekst, profiel))
         for code, naam in (afbakening.instellingen.items() if met_instellingen else ())
     ]
     # Een CBS-label dat een sector van get_maat voluit herhaalt, valt weg: "hbo · wo", niet ook "Hoger
@@ -509,13 +537,13 @@ def rendement_delen(vraag: str, steps: list[tuple[str, str]], keuzes: Keuzes | N
     return uit
 
 
-def _code_delen(vraag: str, tekst: str, steps: list[tuple[str, str]]) -> list[str]:
+def _code_delen(vraag: str, tekst: str, steps: list[tuple[str, str]], profiel: str | None = None) -> list[str]:
     """De onderdelen uit de toolstappen, of [] als de selectie niets vastlegt of de gebruiker alles al noemde. De
     GEZO-variant van personeel staat er altijd bij (#1356)."""
-    return [*_selectiedelen(vraag, tekst, steps), *_gezo_delen(steps)]
+    return [*_selectiedelen(vraag, tekst, steps, profiel), *_gezo_delen(steps)]
 
 
-def _selectiedelen(vraag: str, tekst: str, steps: list[tuple[str, str]]) -> list[str]:
+def _selectiedelen(vraag: str, tekst: str, steps: list[tuple[str, str]], profiel: str | None = None) -> list[str]:
     """De onderdelen uit de selecties van de toolstappen, of [] als ze niets vastleggen of de gebruiker alles noemde."""
     dragend = _dragende_stappen(tekst, steps)
     afbakeningen = _afbakeningen(dragend)
@@ -528,7 +556,7 @@ def _selectiedelen(vraag: str, tekst: str, steps: list[tuple[str, str]]) -> list
     groepen = {
         dataset: delen
         for dataset, afbakening in afbakeningen.items()
-        if (delen := _delen(afbakening, vraag, tekst, met_instellingen))
+        if (delen := _delen(afbakening, vraag, tekst, met_instellingen, profiel))
     }
     if all(deel.genoemd for delen in groepen.values() for deel in delen):
         return []
@@ -583,7 +611,13 @@ def _modeltekst(tekst: str) -> str:
     return zonder_onder_antwoord(zonder_telling(zonder_niet_meegeteld(tekst)))
 
 
-def uitgangspunt(vraag: str, tekst: str, steps: list[tuple[str, str]], keuzes: Keuzes | None = None) -> str | None:
+def uitgangspunt(
+    vraag: str,
+    tekst: str,
+    steps: list[tuple[str, str]],
+    keuzes: Keuzes | None = None,
+    profielinstelling: str | None = None,
+) -> str | None:
     """De Uitgangspunt-regel, of None als de selectie niets vastlegt, de gebruiker alles al noemde en het model geen
     aanname schreef.
 
@@ -593,13 +627,16 @@ def uitgangspunt(vraag: str, tekst: str, steps: list[tuple[str, str]], keuzes: K
     toolstappen. Alleen de alinea's "**Aanname:** …" van een antwoord met data gaan de regel in, als aanname (#1330),
     en bij een antwoord met data wat een gekozen rendement is (#1333), en dat het per instelling telt als de vraag
     naar vestigingen vraagt (#1353). Een Engels antwoord krijgt de Engelse kop en marker (#1376).
+
+    `profielinstelling` is de instelling uit het profiel van de gebruiker (naam of alias). Rust het antwoord op haar en
+    noemt de vraag haar niet, dan staat ze met haar code in de regel, ook als de modeltekst haar naam noemt (#1719).
     """
     engels = (taal(_modeltekst(tekst)) or taal(vraag)) == "en"
     tekst, aannames = _zonder_aannames(tekst) if steps else (tekst, [])
     marker = AANNAME_EN if engels else AANNAME
     vestiging = _vestigingsdeel(vraag, tekst, steps) if steps else None
     delen = [
-        *_code_delen(vraag, tekst, steps),
+        *_code_delen(vraag, tekst, steps, profielinstelling),
         *rendement_delen(vraag, steps, keuzes),
         *([vestiging] if vestiging else []),
         *(f"{marker} {zin}" for zin in aannames),
@@ -617,7 +654,13 @@ def zonder_uitgangspunt(tekst: str) -> str:
     return uit.rstrip() if aantal else tekst
 
 
-def met_uitgangspunt(tekst: str, vraag: str, steps: list[tuple[str, str]], keuzes: Keuzes | None = None) -> str:
+def met_uitgangspunt(
+    tekst: str,
+    vraag: str,
+    steps: list[tuple[str, str]],
+    keuzes: Keuzes | None = None,
+    profielinstelling: str | None = None,
+) -> str:
     """Het antwoord met de Uitgangspunt-regel ervoor, als de selectie iets vastlegt dat de gebruiker niet noemde of
     het model een aanname schreef.
 
@@ -626,20 +669,24 @@ def met_uitgangspunt(tekst: str, vraag: str, steps: list[tuple[str, str]], keuze
     tweede bij, en is er niets om te vervangen. Een alinea "**Aanname:** …" die de regel inging, staat er niet nog
     een keer onder (#1330).
     """
-    regel, rest = uitgangspunt_en_rest(tekst, vraag, steps, keuzes)
+    regel, rest = uitgangspunt_en_rest(tekst, vraag, steps, keuzes, profielinstelling)
     if not regel:
         return tekst
     return f"{regel}\n\n{rest}" if rest.strip() else regel
 
 
 def uitgangspunt_en_rest(
-    tekst: str, vraag: str, steps: list[tuple[str, str]], keuzes: Keuzes | None = None
+    tekst: str,
+    vraag: str,
+    steps: list[tuple[str, str]],
+    keuzes: Keuzes | None = None,
+    profielinstelling: str | None = None,
 ) -> tuple[str | None, str]:
     """(de Uitgangspunt-regel uit code, de tekst zonder eigen Uitgangspunt-regel en zonder de aannames die de regel
     inging), of (None, de tekst ongewijzigd) als de code geen regel geeft. Waar de regel komt, beslist de aanroeper
     (`_met_kopregels` in agent/run.py, #1536)."""
     eigen = zonder_uitgangspunt(tekst)
-    regel = uitgangspunt(vraag, eigen, steps, keuzes) if eigen.strip() else None
+    regel = uitgangspunt(vraag, eigen, steps, keuzes, profielinstelling) if eigen.strip() else None
     if not regel:
         return None, tekst
     rest, _ = _zonder_aannames(eigen) if steps else (eigen, [])
