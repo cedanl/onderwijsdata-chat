@@ -451,7 +451,7 @@ def _met_kopregels(
     lezing = interpretatie_bij(tekst, vraag, steps, session, vervolg=is_vervolgvraag(messages))
     niet_meegeteld = niet_meegeteld_regel([result for _, result in steps]) if tekst.strip() else None
     uitgangspunt, tekst = uitgangspunt_en_rest(
-        tekst, bv.met_keuzes, steps, bv.formulierkeuzes, _profielinstelling(session)
+        tekst, bv.met_keuzes, steps, bv.formulierkeuzes, profielinstelling=_profielinstelling(session)
     )
     try:
         premisse = premisse_bij(vraag, steps)

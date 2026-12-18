@@ -183,7 +183,9 @@ def _vaste_regels(monkeypatch):
     monkeypatch.setattr(run, "interpretatie_bij", lambda *a, **k: "LEZING.")
     monkeypatch.setattr(run, "niet_meegeteld_regel", lambda results: "**Niet meegeteld:** NIET.")
     monkeypatch.setattr(
-        run, "uitgangspunt_en_rest", lambda tekst, vraag, steps, keuzes=None: ("**Uitgangspunt:** U", tekst)
+        run,
+        "uitgangspunt_en_rest",
+        lambda tekst, vraag, steps, keuzes=None, profielinstelling=None: ("**Uitgangspunt:** U", tekst),
     )
     monkeypatch.setattr(run, "premisse_bij", lambda vraag, steps: "PREMISSE.")
     monkeypatch.setattr(run, "voorbehoud_bij", lambda tekst, model, vraag, steps: (["VOORBEHOUD."], tekst))

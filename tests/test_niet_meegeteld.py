@@ -84,7 +84,9 @@ def test_elke_uitsluiting_staat_in_de_teldefinitie_van_duo(dataset):
 
 def test_de_regel_staat_onder_het_uitgangspunt_en_boven_het_antwoord(monkeypatch):
     monkeypatch.setattr(
-        run, "uitgangspunt_en_rest", lambda tekst, vraag, steps, keuzes=None: ("**Uitgangspunt:** HvA", tekst)
+        run,
+        "uitgangspunt_en_rest",
+        lambda tekst, vraag, steps, keuzes=None, profielinstelling=None: ("**Uitgangspunt:** HvA", tekst),
     )
     monkeypatch.setattr(run, "interpretatie_bij", lambda *a, **k: None)
     stap = ("get_maat", _stap("duo:p02ho1ejrs:5:d", "p02ho1ejrs"))
