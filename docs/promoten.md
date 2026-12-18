@@ -42,6 +42,12 @@ playground. Een tag deployt zelf niets: de pin is de deploy. Renovate werkt de p
      De details per vraag, met de reden van elke mislukte run, staan in `eval_results/kritiek-<datum>.json`. Is er een
      kritieke vraag rood, dan wacht de promotie. Of de MR zegt waarom ze toch doorgaat.
 
+     De job stopt zelf: een waakhond (`EVAL_WATCHDOG_S`, standaard 9000 s) laat een run die vastloopt falen, met zijn
+     artifacts, en de job heeft een `timeout:` van 3 h. Met `EVAL_GREP=<patroon>` draait een pipeline alleen de tests
+     waarvan de titel op het patroon past, bijvoorbeeld de tests die een afgebroken run niet haalde. Zo'n deelrun toont
+     in `kritiek-<datum>.json` elke kritieke vraag die hij niet draaide als "niet gedraaid" (rood): het kritieke
+     oordeel voor de promotie komt uit een volledige run (`tests/ijkwaarden/README.md`).
+
      Zet de uitslag daarna op de docs-site: draai met de versie en de volledige commit van de gemeten build
      (`curl https://<test-url>/version`)
 

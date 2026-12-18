@@ -27,7 +27,7 @@ import { scoreResult, scoreWeigering } from './score.js'
 import { mustCallFouten } from './toolasserties.js'
 import { laadIjkwaarden, metIjkwaarden } from './ijkwaarden.js'
 import { foutenVan, herhalingenVan } from './kritiek.js'
-import { legVast, vraagRegel } from './runlog.js'
+import { legVast, startRegel, vraagRegel } from './runlog.js'
 import { controleerAanbod, haalToken } from './chatstream.js'
 import { losseVraag } from './gesprek.js'
 
@@ -55,6 +55,8 @@ test.describe('Productie-vragen (evaluatie)', () => {
 
       for (const model of MODELS) for (let beurt = 1; beurt <= herhalingen; beurt++) {
         const short = herhalingen > 1 ? `${model.split('/').pop()}#${beurt}` : model.split('/').pop()
+        // Eén regel vóór elke vraag: de log toont zo waar een run stilstaat (#1725).
+        console.log(startRegel(ev.label, beurt, model))
         // Een eval met een profielinstelling (#1267) stuurt die mee, zoals de instellingen van de app.
         const r = await losseVraag(token, ev.message, model, undefined, ev.instelling ? { instelling: ev.instelling } : {})
         const scores = ev.expected.must_refuse ? scoreWeigering(r, ev) : scoreResult(r, ev)

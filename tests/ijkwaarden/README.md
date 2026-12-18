@@ -61,6 +61,25 @@ nooit uit de repo. De CI-job `eval:bronwaarheid` (`.gitlab-ci.yml`) doet hetzelf
 met `EVAL_BASE_URL`, `EVAL_USERNAME` en `EVAL_PASSWORD` als (masked) CI-variabelen, en bewaart
 `eval_results/` 90 dagen als artifact. Elke beurt kost een modelaanroep op die omgeving.
 
+De job heeft harde grenzen (#1725), zodat een run die vastloopt faalt in plaats van met de hand geannuleerd te worden:
+een geannuleerde job uploadt geen artifacts, een gefaalde wel.
+
+| Grens | Waar | Standaard |
+|---|---|---|
+| één vraag | `VRAAG_TIMEOUT_MS` in `tests/e2e/gesprek.js` | 300 s |
+| hele run | `globalTimeout` in `playwright.eval.config.js` | 8400 s (2 h 20 min) |
+| waakhond | `timeout -s INT -k 60` om `npx playwright test`, CI-variabele `EVAL_WATCHDOG_S` | 9000 s (2 h 30 min); na nog 60 s SIGKILL |
+| job | `timeout:` van `eval:bronwaarheid` | 3 h |
+
+Elke vraag en elk rapportscenario logt bij de start één regel, zoals `VRAAG start verpleegkunde-rangzin-hu#3
+(claude-sonnet-5-5)`: de log toont zo waar een run stilstaat.
+
+Een deelrun gaat met de CI-variabele `EVAL_GREP` (een pipeline met de hand, "Run pipeline"): de job geeft hem als `-g`
+aan Playwright, dus alleen de tests waarvan de titel op dat patroon past, lopen. Bijvoorbeeld de tests die een
+afgebroken run niet haalde: `EVAL_GREP=(verpleegkunde-rangzin-hu|trend-grafiek-geen-plaats):`. Het verslag van zo'n
+deelrun telt alleen zijn eigen runs: `kritiek-<datum>.json` toont elke kritieke vraag die de deelrun niet draaide als
+"niet gedraaid", en die telt als rood. Het kritieke oordeel over een release komt dus uit een volledige run.
+
 De kritieke set (besluit #693, #753) heeft het veld `expected.kritiek` in `evaluations.json`: de ijk-cases, de
 weigeringen en het #742-paar.
 - **Drempel:** een weigering moet in elke herhaling slagen. Een andere kritieke vraag in een meerderheid (`kritiek.js`).

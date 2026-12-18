@@ -249,8 +249,15 @@ frontend:
 # Vereist de CI-variabelen EVAL_BASE_URL (bijv. https://onderwijsdata-chat.test.sdp.surf.nl),
 # EVAL_USERNAME en EVAL_PASSWORD (masked); TEST_MODELS en TEST_REPEATS zijn optioneel.
 # Informatief (allow_failure): een rode eval blokkeert geen deploy, het rapport is het signaal.
+# Grenzen (#1725): de run van 2026-12-18 hing na test 90 zonder uitvoer en werd met de hand geannuleerd; een geannuleerde
+# job uploadt geen artifacts, ook niet met `when: always`. Nu stopt een waakhond buiten Node (busybox `timeout`) Playwright
+# na EVAL_WATCHDOG_S seconden (standaard 9000) met SIGINT, en na nog 60 s met SIGKILL: de job faalt en eval_results/ komt
+# mee. De volgorde: globalTimeout in playwright.eval.config.js (8400 s) < waakhond (9000 s) < job-timeout (3 h).
+# EVAL_GREP (optioneel) draait alleen de tests waarvan de titel op dat patroon past (`-g`), bijvoorbeeld de tests die
+# een afgebroken run niet haalde; kritiek-<datum>.json toont de kritieke vragen buiten de deelrun als "niet gedraaid".
 eval:bronwaarheid:
   stage: test
+  timeout: 3h
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule" && $EVAL_BASE_URL
     - if: $CI_PIPELINE_SOURCE == "web" && $EVAL_BASE_URL
@@ -273,7 +280,7 @@ eval:bronwaarheid:
     # Geen browser nodig: de runner praat via WebSocket met /api/chat; de webServer uit
     # playwright.config.js blijft uit omdat de omgeving al draait. De rapporteval (#752) speelt per
     # scenario een gesprek en vraagt daarna een rapport op: per run twee of drie beurten plus een rapport.
-    - npx playwright test real-questions rapport-bijsturing --config=playwright.eval.config.js
+    - timeout -s INT -k 60 "${EVAL_WATCHDOG_S:-9000}" npx playwright test real-questions rapport-bijsturing --config=playwright.eval.config.js ${EVAL_GREP:+-g "$EVAL_GREP"}
   artifacts:
     when: always
     expire_in: 90 days
