@@ -671,7 +671,8 @@ def _antwoordtekst(result: LoopResult, antwoord: str, earlier: list[str], bronne
 
 def _vast_antwoord(result: LoopResult, antwoord: str, vraag: str, earlier: list[str], session: dict) -> str | None:
     """Een vast antwoord uit code in plaats van de modeltekst: de weigering of de scope-uitleg (BEV-12)."""
-    return weigering(antwoord, result.tool_calls, eerder_gesprek=bool(earlier or session.get("data_keys"))) or (
+    eerder_gesprek = bool(earlier or session.get("data_keys"))
+    return weigering(antwoord, result.tool_calls, eerder_gesprek=eerder_gesprek, vraag=vraag) or (
         scope_uitleg(antwoord, result.tool_results, vraag)
     )
 

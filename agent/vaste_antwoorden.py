@@ -245,7 +245,22 @@ def sentinelvraag(vraag: str) -> str | None:
     return None
 
 
-def weigering(tekst: str, tool_calls: list[dict], eerder_gesprek: bool = False) -> str | None:
+# Een onderwijsterm die de vraag binnen het domein zet (#1718): "Wat is de uitval?" is vaag, maar geen vraag buiten het
+# domein. Een weigering van het model of een jaartal zonder data werd daar de vaste buiten-domeintekst. Smal gehouden:
+# alleen de maten waar de app over gaat, niet elk onderwijswoord ("school", "les").
+_DOMEINTERM = re.compile(
+    r"\b(?:studie)?(?:uitval\w*|uitvaller\w*|instroom\w*|instromer\w*|doorstroom\w*|doorstromer\w*|uitstroom\w*|"
+    r"rendement\w*|studiesucces\w*|diplomarendement\w*|drop-?outs?)\b",
+    re.IGNORECASE,
+)
+
+
+def binnen_domein(vraag: str) -> bool:
+    """Noemt de vraag een onderwijsmaat uit het domein (uitval, instroom, doorstroom, rendement, studiesucces)?"""
+    return bool(vraag) and _DOMEINTERM.search(vraag) is not None
+
+
+def weigering(tekst: str, tool_calls: list[dict], eerder_gesprek: bool = False, vraag: str = "") -> str | None:
     """Het vaste weigerantwoord als het model zonder tools weigert of iets beweert.
 
     Een vervolgvraag op een eerder antwoord of eerder opgehaalde data (`eerder_gesprek`)
@@ -259,6 +274,9 @@ def weigering(tekst: str, tool_calls: list[dict], eerder_gesprek: bool = False) 
     Een weigering om gegevens van één persoon op te zoeken wordt het `PERSOON_ANTWOORD` in plaats van de vaste weigering
     (#1495): de vraag valt niet buiten het domein, maar de bronnen zijn geaggregeerd. In een vervolgbeurt zonder weigerzin
     blijft de modeltekst, net als elk ander antwoord daar.
+
+    Noemt de `vraag` een maat uit het domein (`binnen_domein`: uitval, instroom, rendement, studiesucces), dan nooit
+    `WEIGER_ANTWOORD` (#1718): de modeltekst blijft, en een getal zonder bron houdt de getalcontrole tegen.
     """
     if tool_calls:
         return None
@@ -267,7 +285,9 @@ def weigering(tekst: str, tool_calls: list[dict], eerder_gesprek: bool = False) 
     if _ONDERDRUKT.search(tekst) and _REKEN_WEIGERING.search(tekst):
         return TERUGREKEN_ANTWOORD
     if _WEIGERING.search(tekst) or (not eerder_gesprek and _bewering_zonder_bron(tekst)):
-        return PERSOON_ANTWOORD if _privacyweigering(tekst) else WEIGER_ANTWOORD
+        if _privacyweigering(tekst):
+            return PERSOON_ANTWOORD
+        return None if binnen_domein(vraag) else WEIGER_ANTWOORD
     return None
 
 

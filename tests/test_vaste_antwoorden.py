@@ -410,7 +410,10 @@ def test_het_vaste_ho_uitvalantwoord_verwijst_en_noemt_geen_cijfer():
 )
 def test_zonder_de_verwijzing_blijft_de_weigering(tekst):
     assert weigering(tekst, []) == WEIGER_ANTWOORD
-    assert _vast(tekst) == WEIGER_ANTWOORD
+    assert _vast(tekst, "Wanneer speelt Ajax thuis?") == WEIGER_ANTWOORD
+    # Op een uitvalvraag nooit de buiten-domeintekst (#1718): de modeltekst blijft, de getalcontrole houdt een getal
+    # zonder bron tegen (test_run_houdt_een_uitvalgetal_zonder_bron_in).
+    assert _vast(tekst) is None
 
 
 def test_run_laat_de_verwijzing_met_een_cohortjaar_door(monkeypatch):
@@ -550,3 +553,90 @@ def test_de_vaste_weigering_noemt_bronnen_als_voorbeeld_en_niet_alles_open(monke
     assert re.search(r"bijvoorbeeld[^.\n]*CBS, DUO en RIO", antwoord)
     # Met de gelicentieerde Studiekeuzedatabase is niet alle data open (#1010).
     assert not re.search(r"\bopen\b", antwoord, re.IGNORECASE)
+
+
+# --- een vraag binnen het domein krijgt nooit de buiten-domeinweigering (#1718) ---
+# "Wat is de uitval?" met een wo-profiel kreeg in 1 van 3 runs WEIGER_ANTWOORD, zonder tool: het model weigerde zelf of
+# noemde een jaartal zonder data, en `weigering` maakte daar de vaste buiten-domeintekst van. De vraag noemt uitval: die
+# valt binnen het domein, dus de modeltekst blijft (een verzonnen getal houdt de getalcontrole tegen).
+_UITVAL_WEIGERINGEN = (
+    "Uitval valt buiten de cijfers die deze app voor het wo heeft. Universiteiten van Nederland publiceert die wel.",
+    "Voor het wo heeft deze app geen uitvalcijfer; de Monitor van Universiteiten van Nederland telt uitval na jaar 1.",
+    "Daar kan ik geen antwoord op geven: welke uitval bedoel je, uit de opleiding of uit het wo?",
+)
+
+
+@pytest.mark.parametrize("tekst", _UITVAL_WEIGERINGEN)
+@pytest.mark.parametrize(
+    "vraag",
+    [
+        "Wat is de uitval?",
+        "Hoe hoog is de instroom?",
+        "Wat is het rendement?",
+        "Hoe staat het met het studiesucces?",
+        "Hoeveel uitvallers waren er?",
+    ],
+)
+def test_een_vraag_met_een_domeinterm_krijgt_nooit_de_buiten_domeinweigering(vraag, tekst):
+    assert weigering(tekst, [], vraag=vraag) != WEIGER_ANTWOORD
+
+
+@pytest.mark.parametrize("vraag", ["Wat is het weer morgen?", ""])
+@pytest.mark.parametrize("tekst", ["Het weer valt buiten mijn domein.", "Ik kan geen antwoord geven op die vraag."])
+def test_een_vraag_buiten_het_domein_houdt_de_vaste_weigering(vraag, tekst):
+    assert weigering(tekst, [], vraag=vraag) == WEIGER_ANTWOORD
+
+
+def _run_met(monkeypatch, vraag: str, tekst: str, session: dict) -> dict:
+    """Eén beurt door run(), het model antwoordt zonder tool met `tekst`: het message_end-bericht."""
+
+    async def fake_completion(*a, **k):
+        return object()
+
+    async def fake_accumulate(stream, stop_event=None, emit=None):
+        return StreamResult(text=tekst, tool_calls=[])
+
+    monkeypatch.setattr(loop_module, "acompletion_with_backoff", fake_completion)
+    monkeypatch.setattr(loop_module, "accumulate_stream", fake_accumulate)
+    events: list[dict] = []
+
+    async def emit(event):
+        events.append(event)
+
+    asyncio.run(
+        run_module.run([{"role": "user", "content": vraag}], session, emit, asyncio.Event(), model="openai/gpt-4o")
+    )
+    return next(e for e in events if e["type"] == "message_end")
+
+
+_UITVAL_ZONDER_GETAL = (
+    "Uitval valt buiten de cijfers die deze app voor het wo heeft. Universiteiten van Nederland publiceert die wel."
+)
+
+
+@pytest.mark.usefixtures("zonder_scopekaart")
+@pytest.mark.parametrize(
+    "session",
+    [{}, {"chat_settings": {"instelling": "Rijksuniversiteit Groningen", "domein": "wo"}}],
+    ids=["zonder-profiel", "met-profiel"],
+)
+def test_run_geeft_op_de_uitvalvraag_geen_buiten_domeinweigering(monkeypatch, session):
+    einde = _run_met(monkeypatch, "Wat is de uitval?", _UITVAL_ZONDER_GETAL, session)
+    assert einde["content"] != WEIGER_ANTWOORD
+    assert "valt buiten wat ik kan beantwoorden" not in einde["content"]
+    assert "Universiteiten van Nederland" in einde["content"]
+
+
+@pytest.mark.usefixtures("zonder_scopekaart")
+def test_run_geeft_op_het_weer_nog_steeds_de_vaste_weigering(monkeypatch):
+    einde = _run_met(monkeypatch, "Wat is het weer morgen?", "Het weer valt buiten mijn domein.", {})
+    assert einde["content"] == WEIGER_ANTWOORD
+
+
+@pytest.mark.usefixtures("zonder_scopekaart")
+def test_run_houdt_een_uitvalgetal_zonder_bron_in(monkeypatch):
+    """Zonder de buiten-domeintekst (#1718) gaat een verzonnen uitvalcijfer zonder tool niet door: de getalcontrole houdt
+    het antwoord in."""
+    einde = _run_met(monkeypatch, "Wat is de uitval?", "In 2022 vielen er 5.000 studenten uit.", {})
+    assert einde["content"] == INGEHOUDEN
+    assert "5.000" not in einde["content"]
