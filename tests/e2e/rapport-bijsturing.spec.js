@@ -14,7 +14,7 @@ import { fileURLToPath } from 'url'
 import { haalToken } from './chatstream.js'
 import { RAPPORT_TIMEOUT_MS, VRAAG_TIMEOUT_MS, verbind } from './gesprek.js'
 import { gesprekFouten, kies, rapportFouten, reekslabels, voorstel } from './rapportscore.js'
-import { legVast } from './runlog.js'
+import { legVast, startRegel } from './runlog.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const SCENARIOS = JSON.parse(readFileSync(resolve(__dirname, 'rapportscenarios.json'), 'utf-8')).scenarios
@@ -55,6 +55,8 @@ test.describe('Rapport volgt de bijsturing (evaluatie)', () => {
 
       for (const model of MODELS) for (let beurt = 1; beurt <= REPEATS; beurt++) {
         const kort = REPEATS > 1 ? `${model.split('/').pop()}#${beurt}` : model.split('/').pop()
+        // Eén regel vóór elk scenario: de log toont zo waar een run stilstaat (#1725).
+        console.log(startRegel(scenario.label, beurt, model))
         const r = await speel(token, scenario, model)
         legVast({ soort: 'rapport', scenario: scenario.label, model: kort, fouten: r.fouten })
         if (r.fouten.length) mislukt.push(`${kort}: ${r.fouten.join('; ')}`)

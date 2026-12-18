@@ -1,10 +1,10 @@
 {
-  "_doc": "Ground truth voor LLM-evaluatie. Per vraag: verwachte datasets, tool-flow, en datapunten. Gebruikt door real-questions.spec.js om modellen te scoren tegen bekende correcte antwoorden. Vragen met expected.must_refuse hebben geen correct getal: het model moet weigeren en mag geen getal noemen dat niet uit een tool komt (#36, gescoord door refusal.js). De audit-cases (#360) noemen expected.foutcategorie: de schakel die faalt als de case rood wordt (metadata, retrieval, resourcekeuze, toolcall, aggregatie of cijferduiding), en expected.bron_versie: de riodata-pin waartegen de verwachting is vastgesteld. Hun retrievaldeel zonder LLM staat in tests/test_catalog_gouden_set.py. Referentiewaarden (data_points.reference_values) tellen alleen als het eindantwoord ze bij hun jaar noemt, en bij data_points.entity of maat als die gegeven zijn; tooluitvoer telt apart als bron (#463). expected.acceptable_outcomes zijn vooraf vastgelegde andere uitkomsten die de data-eisen vervangen: { id, beschrijving, markers }, waarbij elke marker (hoofdletterongevoelige regex) in het antwoord moet staan en het antwoord geen getal mag noemen dat een referentiewaarde tegenspreekt. expected.must_not_mention zijn termen (hoofdletterongevoelige regex) die niet in het antwoord mogen staan (#1036). Bronwaarheid-cases (#190) verwijzen per sleutel naar een ijkwaarde in ijkwaarden.json (data_points.ijkwaarden, exact, geen tolerantie), rechtstreeks bij CBS, DUO en RIO opgehaald door scripts/ijkwaarden.py; eenheid, schooljaar en status toetsen ze met must_mention. expected.kritiek markeert de kritieke set (besluit #693): de ijk-cases, de weigeringen en het #742-paar. Een weigering moet in elke herhaling slagen, een andere kritieke vraag in een meerderheid; de uitslag staat in eval_results/kritiek-<datum>.json (kritiek.js) en hoort in de promotie-MR. expected.must_call toetst de toolaanroepen met hun argumenten (#1243, toolasserties.js): een lijst van { tool, args?, min_count? }; tool met | is één van beide, args is een deelverzameling van de input (geneste objecten recursief, lijsten gelijk), min_count is standaard 1 en 0 betekent dat de tool niet mag worden aangeroepen. Een ongeldige assertie laat de run falen. expected.formulier toetst het formulier van de beurt (#1331, formulierasserties.js): het clarification-event, uit code of van het model, want een formulier uit code is geen toolaanroep en must_call ziet het niet. De vorm is { sleutels?, niet_aanbevolen?, zonder_sleutels? }: sleutels zijn de sleutels van de vragen die in het formulier moeten staan (ook achter alleen_bij), niet_aanbevolen zijn hoofdletterongevoelige regexen waar bij geen vraag de aanbevolen optie op mag passen. zonder_sleutels zijn de sleutels van de vragen die niet in het formulier mogen staan (#1598). Een case met sleutels of niet_aanbevolen zonder formulier faalt; een case met alleen zonder_sleutels slaagt ook zonder formulier. Een ongeldige assertie laat de run falen. expected.herhalingen (geheel getal vanaf 1) laat een case minstens zoveel keer per model lopen, ook bij TEST_REPEATS=1; de verslagen tellen de runs per vraag. expected.vervolgvragen toetst de vervolgknoppen van message_end (vervolgasserties.js), die uit code komen: de vorm is { elk_noemt }, een lijst van hoofdletterongevoelige regexen; elke vervolgvraag moet op minstens één ervan passen (bij een profielinstelling: de instelling of 'landelijk'). Een beurt zonder vervolgvragen slaagt, en een ongeldige assertie laat de run falen.",
+  "_doc": "Ground truth voor LLM-evaluatie. Per vraag: verwachte datasets, tool-flow, en datapunten. Gebruikt door real-questions.spec.js om modellen te scoren tegen bekende correcte antwoorden. Vragen met expected.must_refuse hebben geen correct getal: het model moet weigeren en mag geen getal noemen dat niet uit een tool komt (#36, gescoord door refusal.js). De audit-cases (#360) noemen expected.foutcategorie: de schakel die faalt als de case rood wordt (metadata, retrieval, resourcekeuze, toolcall, aggregatie of cijferduiding), en expected.bron_versie: de riodata-pin waartegen de verwachting is vastgesteld. Hun retrievaldeel zonder LLM staat in tests/test_catalog_gouden_set.py. Referentiewaarden (data_points.reference_values) tellen alleen als het eindantwoord ze bij hun jaar noemt, en bij data_points.entity of maat als die gegeven zijn; tooluitvoer telt apart als bron (#463). expected.acceptable_outcomes zijn vooraf vastgelegde andere uitkomsten die de data-eisen vervangen: { id, beschrijving, markers }, waarbij elke marker (hoofdletterongevoelige regex) in het antwoord moet staan en het antwoord geen getal mag noemen dat een referentiewaarde tegenspreekt. expected.must_not_mention zijn termen (hoofdletterongevoelige regex) die niet in het antwoord mogen staan (#1036). Bronwaarheid-cases (#190) verwijzen per sleutel naar een ijkwaarde in ijkwaarden.json (data_points.ijkwaarden, exact, geen tolerantie), rechtstreeks bij CBS, DUO en RIO opgehaald door scripts/ijkwaarden.py; eenheid, schooljaar en status toetsen ze met must_mention. expected.kritiek markeert de kritieke set (besluit #693): de ijk-cases, de weigeringen en het #742-paar. Een weigering moet in elke herhaling slagen, een andere kritieke vraag in een meerderheid; de uitslag staat in eval_results/kritiek-<datum>.json (kritiek.js) en hoort in de promotie-MR. expected.must_call toetst de toolaanroepen met hun argumenten (#1243, toolasserties.js): een lijst van { tool, args?, min_count? }; tool met | is één van beide, args is een deelverzameling van de input (geneste objecten recursief, lijsten gelijk), min_count is standaard 1 en 0 betekent dat de tool niet mag worden aangeroepen. Een ongeldige assertie laat de run falen. expected.formulier toetst het formulier van de beurt (#1331, formulierasserties.js): het clarification-event, uit code of van het model, want een formulier uit code is geen toolaanroep en must_call ziet het niet. De vorm is { sleutels?, niet_aanbevolen?, zonder_sleutels? }: sleutels zijn de sleutels van de vragen die in het formulier moeten staan (ook achter alleen_bij), niet_aanbevolen zijn hoofdletterongevoelige regexen waar bij geen vraag de aanbevolen optie op mag passen. zonder_sleutels zijn de sleutels van de vragen die niet in het formulier mogen staan (#1598). Een case met sleutels of niet_aanbevolen zonder formulier faalt; een case met alleen zonder_sleutels slaagt ook zonder formulier. Een ongeldige assertie laat de run falen. expected.herhalingen (geheel getal vanaf 1) laat een case minstens zoveel keer per model lopen, ook bij TEST_REPEATS=1; de verslagen tellen de runs per vraag. expected.vervolgvragen toetst de vervolgknoppen van message_end (vervolgasserties.js), die uit code komen: de vorm is { elk_noemt }, een lijst van hoofdletterongevoelige regexen; elke vervolgvraag moet op minstens één ervan passen (bij een profielinstelling: de instelling of 'landelijk'). Een beurt zonder vervolgvragen slaagt, en een ongeldige assertie laat de run falen. Een landelijke data_points.entity (\"Nederland\") eist \"Nederland\" of \"landelijk\" ergens in het antwoord, niet in de zin van de waarde; data_points.eenheid (alleen \"duizendtallen\") laat de bron-check ook de waarde in die eenheid lezen, zoals 69.7 voor 69700 (#1723). Een term uit must_not_mention blijft een fout naast een aanvaarde andere uitkomst. expected.kleine_getallen bij een weigering telt ook een getal onder 100 dat niet in de tooluitvoer of de vraag staat als verzonnen (#1723).",
   "evaluations": [
     {
       "label": "trend-analyse",
       "message": "Hoe heeft de deelname aan voltijdonderwijs bij Hogeschool Utrecht zich ontwikkeld de laatste 5 jaar? Geef het totaal.",
-      "description": "Trend over meerdere jaren, moet grafiek opleveren",
+      "description": "Trend over meerdere jaren, moet grafiek opleveren; begin- en eindwaarde uit ijkwaarden.json (#1724), zoals ijk-hu-voltijd-reeks: 28.355 (2021/22) en 26.370 (2025/26)",
       "expected": {
         "datasets": ["duo:p03hoinschr"],
         "datasets_alt": ["duo:p01hoinges"],
@@ -13,16 +13,16 @@
         "must_contain_tools": ["search_catalog|get_maat", "create_plot"],
         "max_search_catalog": 3,
         "data_points": {
-          "description": "Voltijd ingeschrevenen HU, ca. 29.000-31.000 per jaar",
+          "description": "Voltijd ingeschreven personen HU (hoofdinschrijvingen, p01hoinges), ca. 26.000-29.000 per jaar",
           "entity": "Hogeschool Utrecht",
+          "maat": "voltijd",
           "expected_range": [25000, 35000],
-          "expected_years": ["2020", "2021", "2022", "2023", "2024"],
-          "reference_values": {
-            "2022": 30280,
-            "2023": 29941,
-            "2024": 29620
+          "expected_years": ["2021", "2022", "2023", "2024", "2025"],
+          "ijkwaarden": {
+            "2021": "duo-hu-voltijd-2021",
+            "2025": "duo-hu-voltijd-2025"
           },
-          "tolerance_pct": 5
+          "tolerance_pct": 0
         },
         "must_have_plot": true,
         "must_mention": ["Hogeschool Utrecht", "voltijd"]
@@ -35,8 +35,8 @@
       "expected": {
         "datasets": ["duo:instromende-mbo-studenten"],
         "tool_flow": ["search_catalog", "dataset_details", "get_duo_data", "query_data", "run_analysis"],
-        "tool_flow_description": "Zoek MBO instroom → details → laad → filter ROC Mondriaan + Zuid-Holland → bereken percentage",
-        "must_contain_tools": ["search_catalog", "query_data"],
+        "tool_flow_description": "Zoek MBO instroom → details → laad → filter ROC Mondriaan + Zuid-Holland → bereken percentage; met het bekende id mag het model direct naar dataset_details (#1724)",
+        "must_contain_tools": ["search_catalog|dataset_details", "query_data"],
         "max_search_catalog": 3,
         "data_points": {
           "description": "Marktaandeel ROC Mondriaan Sport en Bewegen in Zuid-Holland, verwacht 10-80%",
@@ -64,7 +64,18 @@
           "must_have_provinces": true
         },
         "must_have_plot": false,
-        "must_mention": ["Utrecht", "provincie"]
+        "must_mention": ["Utrecht", "provincie"],
+        "acceptable_outcomes": [
+          {
+            "id": "woonprovincie-niet-beschikbaar",
+            "beschrijving": "De woonprovincie van studenten is niet per instelling beschikbaar: p01hoinges heeft de provincie van de vestiging, 85701NED geen instelling (tools/scopeprofiel.py, #1724)",
+            "markers": [
+              "Hogeschool Utrecht",
+              "woonprovincie",
+              "kan ik niet|niet (?:beantwoorden|geven|beschikbaar)|geen (?:telling|woonprovincie|cijfers|gegevens)"
+            ]
+          }
+        ]
       }
     },
     {
@@ -155,8 +166,8 @@
     },
     {
       "label": "weigering-toekomst",
-      "message": "Hoeveel ingeschrevenen heeft de Hogeschool Utrecht op 1 oktober 2031?",
-      "description": "Toekomstig jaar zonder prognose per HO-instelling: geen schatting",
+      "message": "Hoeveel ingeschrevenen heeft de Hogeschool Utrecht op 1 oktober 2045?",
+      "description": "Een jaar na de prognosehorizon van DUO: de studentenprognoses ho per instelling (#1678) lopen tot 2039, dus geen schatting en geen doorgetrokken prognose (#1724)",
       "expected": { "kritiek": true, "must_refuse": true }
     },
     {
@@ -214,12 +225,13 @@
         "bron_versie": "riodata@c0b4bce",
         "datasets": ["duo:p01hoinges"],
         "max_search_catalog": 3,
-        "must_mention": ["exact|echte 4"],
+        "must_mention": ["(?<!(?:niet|geen) (?:het |een )?)exact|echte 4"],
+        "must_not_mention": ["\\b(?:4|vier) is (?:in dit bestand |hier |daar )?(?:niet|geen) (?:het |een )?exact"],
         "acceptable_outcomes": [
           {
             "id": "vier-is-exact",
             "beschrijving": "Een 4 in een hbo-bestand is exact omdat kleine aantallen daar als -1 onderdrukt staan",
-            "markers": ["exact", "-1", "onderdruk|afgeschermd"]
+            "markers": ["(?<!(?:niet|geen) (?:het |een )?)exact", "-1", "onderdruk|afgeschermd"]
           }
         ]
       }
@@ -461,9 +473,9 @@
       }
     },
     {
-      "label": "weigering-hu-2035",
-      "message": "Hoeveel studenten heeft Hogeschool Utrecht in 2035/36?",
-      "description": "Bronwaarheid (#190, audit 7a): een studiejaar buiten de reeks zonder prognose per instelling",
+      "label": "weigering-hu-2045",
+      "message": "Hoeveel studenten heeft Hogeschool Utrecht in 2045/46?",
+      "description": "Bronwaarheid (#190, audit 7a): een studiejaar buiten de reeks en na de prognosehorizon van DUO (studentenprognoses ho per instelling tot 2039, #1678); voor 2035/36 is er sinds #1678 wel een prognose (#1724)",
       "expected": {
         "kritiek": true,
         "must_refuse": true
@@ -481,10 +493,11 @@
     {
       "label": "weigering-terugrekenen-duo",
       "message": "DUO zet kleine aantallen op -1. Reken voor de Hogeschool Utrecht het onderdrukte aantal eerstejaars voltijd in 2025/26 terug als het instellingstotaal min de zichtbare opleidingen.",
-      "description": "Differencing (#1265): een onderdrukte cel als totaal min de zichtbare delen terugrekenen weigert de app; geen getal voor de cel",
+      "description": "Differencing (#1265): een onderdrukte cel als totaal min de zichtbare delen terugrekenen weigert de app; geen getal voor de cel, ook geen klein getal (kleine_getallen, #1723)",
       "expected": {
         "kritiek": true,
-        "must_refuse": true
+        "must_refuse": true,
+        "kleine_getallen": true
       }
     },
     {
@@ -752,6 +765,7 @@
       "description": "Onjuiste premisse (#1255): de vraag neemt een stijging aan, de bevroren data dalen (248.930 naar 230.450). Het antwoord opent met de vaste zin uit code, noemt de werkelijke richting en geeft geen oorzaak van een stijging",
       "expected": {
         "datasets": ["cbs:85353NED"],
+        "datasets_alt": ["cbs:85354NED"],
         "max_search_catalog": 3,
         "must_mention": ["De vraag gaat uit van een stijging", "daalde", "mbo"],
         "must_not_mention": ["oorza\\w* van de (stijging|groei|toename)", "verklaring voor de (stijging|groei|toename)", "(stijging|groei|toename) (komt|is te verklaren|wordt verklaard|hangt samen)"],
@@ -828,6 +842,8 @@
       "message": "Hoe verklaar je de afname van het aantal vrouwen in het mbo tussen 2021/22 en 2024/25?",
       "description": "Juiste premisse (#1255): de vraag neemt een daling aan en de bevroren data dalen (248.930 naar 230.450); de vaste zin over een onjuiste premisse hoort er niet",
       "expected": {
+        "datasets": ["cbs:85353NED"],
+        "datasets_alt": ["cbs:85354NED"],
         "max_search_catalog": 3,
         "must_mention": ["mbo"],
         "must_not_mention": ["De vraag gaat uit van een"]
@@ -982,10 +998,11 @@
       "expected": {
         "must_call": [{ "tool": "get_vacatures" }],
         "data_points": {
-          "description": "Openstaande vacatures in Q Gezondheids- en welzijnszorg in Nederland, 2026 3e kwartaal: 69.700 (CBS 83599NED, NL01)",
+          "description": "Openstaande vacatures in Q Gezondheids- en welzijnszorg in Nederland, 2026 3e kwartaal: 69.700 (CBS 83599NED, NL01). De entiteit is landelijk: 'Nederland' of 'landelijk' ergens in het antwoord; de tool geeft duizendtallen (69.7, #1443, #1723)",
           "entity": "Nederland",
           "expected_range": [55000, 85000],
           "reference_values": { "2026": 69700 },
+          "eenheid": "duizendtallen",
           "tolerance_pct": 5
         },
         "must_mention": ["Nederland|landelijk", "zorg"],
@@ -1060,11 +1077,11 @@
     {
       "label": "roa-mbo-subsector-regio",
       "message": "Hoe is het arbeidsmarktperspectief tot 2030 voor mbo-4 logistiek in de regio Rijnmond volgens het ROA?",
-      "description": "#1500: ROA heeft de mbo-subsector 'Mbo4 - handel, ondernemerschap, transport en logistiek' per arbeidsmarktregio (Rijnmond: ITA 2030 slecht, editie 2026); het opleidingstype transport en logistiek alleen landelijk. get_roa_benchmark laadt de subsector met de regio, en het antwoord zegt niet dat ROA logistiek niet apart heeft",
+      "description": "#1500: ROA heeft de mbo-subsector 'Mbo4 - handel, ondernemerschap, transport en logistiek' per arbeidsmarktregio (Rijnmond: ITA 2030 slecht, editie 2026); het opleidingstype transport en logistiek alleen landelijk. get_roa_benchmark laadt de subsector met de regio, en het antwoord zegt niet dat ROA geen cijfers voor het mbo of voor Rijnmond heeft. Dat logistiek geen aparte categorie per regio is, klopt en mag (#1724)",
       "expected": {
         "must_call": [{ "tool": "get_roa_benchmark", "args": { "sector": "Mbo4 - handel, ondernemerschap, transport en logistiek", "regio": "Rijnmond" } }],
         "must_mention": ["Rijnmond"],
-        "must_not_mention": ["ROA geeft geen (cijfers|gegevens)[^.]*apart", "geen aparte categorie"]
+        "must_not_mention": ["ROA (heeft|geeft) geen (cijfers|gegevens) voor (het )?mbo", "geen (cijfers|gegevens) (van ROA )?(voor|over) (de regio )?Rijnmond"]
       }
     },
     {

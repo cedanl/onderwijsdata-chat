@@ -10,16 +10,29 @@
  *   binnen een zin hoort een getal bij het jaar in zijn eigen deelzin (tussen komma's), anders
  *   bij het dichtstbijzijnde jaar. Noemt de case een instelling of maat (data_points.entity /
  *   maat), dan staat die in dezelfde zin of in de kop: de regel boven een lijst of tabel, of een
- *   regel op ':' direct boven de zin.
+ *   regel op ':' direct boven de zin. Een landelijke entiteit ("Nederland", "landelijk") geldt
+ *   voor het hele antwoord: die staat ergens in het antwoord, niet per se in de zin (#1723).
+ * - Een getal vast aan letters is een code, geen waarde: 85354NED, 25DW, "3e kwartaal".
+ * - Een kort schooljaar is één jaartoken: "2021/22" en "2011/'12" horen bij 2021 en 2011, en het
+ *   achterste deel is geen waarde (#1723).
  */
 
 // Eén getal: met duizendtalscheiding (punt, spatie, NBSP, U+202F) en decimale komma, of kaal.
-// Nooit midden in een ander getal: 129.941 levert 129941, niet 29941.
-const GETAL = /(?<![\d.,])(?:\d{1,3}([.   ])\d{3}(?:\1\d{3})*(?:,\d+)?|\d+(?:[.,]\d+)?)(?!\d)/g
+// Nooit midden in een ander getal: 129.941 levert 129941, niet 29941. Na een schuine streep of
+// apostrof begint geen getal met scheiding: "2021/22 248.930" is 22 en 248930, niet 22248 (#1723).
+// Vast aan letters is het een code (85354NED, 25DW, 3e), geen getal.
+const GETAL = /(?<![\d.,\p{L}])(?:(?<![/'’])\d{1,3}([.   ])\d{3}(?:\1\d{3})*(?:,\d+)?|\d+(?:[.,]\d+)?)(?![\d\p{L}])/gu
 const GEGROEPEERD = /^\d{1,3}([.   ])\d{3}(?:\1\d{3})*(?:,\d+)?$/
 // In tooluitvoer (JSON, CSV) staan getallen kaal of Engels genoteerd.
 const BRONGETAL = /(?<![\d.,])\d+(?:[.,]\d+)*(?!\d)/g
 const JAAR = /^(?:19|20)\d{2}$/
+// Het achterste deel van een kort schooljaar, direct na het jaar: "/22", "/'12", "/’12".
+const SCHOOLJAARSTAART = /^\/['’]?\d{2}(?![\d\p{L}])/u
+// Een landelijke entiteit: die bindt aan het hele antwoord, niet aan de zin.
+const LANDELIJK = /^(?:nederland|landelijk)$/i
+const LANDELIJK_IN_TEKST = /\b(?:nederland|landelijk)/i
+// De eenheid van de bron per case (data_points.eenheid): CBS 83599NED geeft vacatures in duizendtallen (#1443).
+const EENHEDEN = Object.freeze({ duizendtallen: 1000 })
 
 const LIJSTITEM = /^\s*(?:[-*•+]|\d+[.)])\s+/
 const TABELRIJ = /^\s*\|/
@@ -32,11 +45,20 @@ function waardeVan(ruw) {
   return Number(ruw.replace(',', '.'))
 }
 
-/** Elk getal in een tekst, in Nederlandse notatie: { waarde, ruw, start, eind }. */
+/**
+ * Elk getal in een tekst, in Nederlandse notatie: { waarde, ruw, start, eind }. Een jaar met een
+ * kort schooljaar erachter ("2021/22") is één token tot en met die staart; de staart is geen getal.
+ */
 function tokens(tekst) {
-  return [...tekst.matchAll(GETAL)].map(m => ({
-    waarde: waardeVan(m[0]), ruw: m[0], start: m.index, eind: m.index + m[0].length,
-  }))
+  const uit = []
+  for (const m of tekst.matchAll(GETAL)) {
+    if (m.index < (uit.at(-1)?.eind ?? 0)) continue
+    const t = { waarde: waardeVan(m[0]), ruw: m[0], start: m.index, eind: m.index + m[0].length }
+    const staart = JAAR.test(t.ruw) && tekst.slice(t.eind).match(SCHOOLJAARSTAART)
+    if (staart) t.eind += staart[0].length
+    uit.push(t)
+  }
+  return uit
 }
 
 function cellen(regel) {
@@ -140,14 +162,19 @@ function metSchooljaren(alle, tekst) {
 /**
  * De getallen in het antwoord die bij `sleutel` horen. Een sleutel die een jaar is, bindt aan
  * het jaar in de tekst; de andere jaren uit `sleutels` dingen mee. Een andere sleutel ("totaal")
- * bindt alleen aan instelling en maat.
+ * bindt alleen aan instelling en maat. Een landelijke `entiteit` ("Nederland") eist "Nederland" of
+ * "landelijk" ergens in het antwoord in plaats van in de zin: een landelijk cijfer staat vaak in een
+ * zin zonder dat woord, zoals "In de zorg stonden 69.700 vacatures open" (#1723, punt 4).
  */
 export function gebondenWaarden(content, { sleutel, sleutels = [sleutel], entiteit, maat } = {}) {
   const jaren = sleutels.map(String).filter(s => JAAR.test(s))
   const bindtAanJaar = JAAR.test(String(sleutel))
+  // Een landelijke entiteit staat ergens in het antwoord, of nergens: dan bindt geen enkel getal.
+  const landelijk = entiteit !== undefined && entiteit !== null && [entiteit].flat().every(t => LANDELIJK.test(String(t)))
+  if (landelijk && !LANDELIJK_IN_TEKST.test(String(content ?? ''))) return []
   const uit = []
   for (const segment of segmenten(content)) {
-    if (!noemt(segment, entiteit) || !noemt(segment, maat)) continue
+    if ((!landelijk && !noemt(segment, entiteit)) || !noemt(segment, maat)) continue
     const alle = metSchooljaren(tokens(segment.tekst), segment.tekst)
     const jaartokens = alle.filter(t => t.jaren?.some(j => jaren.includes(j)))
     const waarden = alle.filter(t => !jaartokens.includes(t))
@@ -174,13 +201,20 @@ export function waardeInAntwoord(content, { verwacht, tolerantie = 0, anderen = 
   return waarden.some(benaderd) ? 'close' : 'missing'
 }
 
-/** Gaf een tool de verwachte waarde terug? Kaal, Engels of Nederlands genoteerd. */
-export function waardeInBron(toolOutputs, verwacht) {
+/**
+ * Gaf een tool de verwachte waarde terug? Kaal, Engels of Nederlands genoteerd. Met `eenheid`
+ * (data_points.eenheid van de case) telt ook de waarde in die eenheid: "69.7" in duizendtallen is
+ * 69700 (#1723, punt 4). Een onbekende eenheid is een fout van de case, geen stille terugval.
+ */
+export function waardeInBron(toolOutputs, verwacht, { eenheid } = {}) {
+  const factor = eenheid === undefined || eenheid === null ? 1 : EENHEDEN[eenheid]
+  if (factor === undefined) throw new Error(`onbekende eenheid van de bron: ${eenheid} (bekend: ${Object.keys(EENHEDEN)})`)
   if (verwacht === undefined || verwacht === null) return false
+  const gelijk = w => w === verwacht || (factor !== 1 && Math.abs(w * factor - verwacht) < 1e-6 * factor)
   return toolOutputs.some(uitvoer => [...String(uitvoer ?? '').matchAll(BRONGETAL)].some(m => {
     const ruw = m[0]
     const lezingen = [waardeVan(ruw), Number(ruw), Number(ruw.replace(/,/g, '')), ...ruw.split(',').map(Number)]
-    return lezingen.includes(verwacht)
+    return lezingen.some(gelijk)
   }))
 }
 

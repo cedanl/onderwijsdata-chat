@@ -19,6 +19,14 @@ export const RESULTATEN = resolve(__dirname, '..', '..', 'eval_results')
 const RUNS = resolve(RESULTATEN, 'runs.jsonl')
 
 /**
+ * De startregel van één run in de joblog (#1725): "VRAAG start <label>#<run> (<model>)". De log toont zo waar een run
+ * stilstaat, ook als de vraag nooit een uitslag geeft. Elke vraag en elk rapportscenario logt hem vóór de eerste beurt.
+ */
+export function startRegel(label, beurt, model) {
+  return `VRAAG start ${label}#${beurt} (${String(model).split('/').pop()})`
+}
+
+/**
  * De regel van één vraag-run: naast de uitslag het volle antwoord (`content`) en de volle tooluitvoer (`toolResults`, per
  * tool `name` en `output`, zoals de server haar stuurde), zonder inkorting (#1471). Puur, zodat score-unit.mjs hem toetst.
  */
