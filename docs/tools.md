@@ -1783,6 +1783,11 @@ de app zet haar erin ("Wat is de meest voorkomende vooropleiding bij mbo-instrom
 afvallen als ze een andere instelling noemt. De naam telt ook zonder lidwoord of rechtsvorm en bij een bekende afkorting
 ("TU Delft"). De verklarende stap hieronder noemt de instelling al en blijft zoals ze is.
 
+Heeft het profiel een instelling en rust het antwoord op landelijke data (geen instelling in de afbakening), dan noemt
+elke vervolgvraag de profielinstelling of zegt ze dat ze landelijk is. Een kandidaat zonder een van beide krijgt
+", landelijk" voor het vraagteken ("Wat is de meest voorkomende vooropleiding bij mbo-instromers, landelijk?"), ook de
+verklarende stap; noemt ze een andere instelling, dan valt ze af.
+
 Een vervolgvraag die zelf een jaar of een reeks noemt ("… in 2024/25", "… van 2019/20 tot en met 2024/25"), blijft.
 Op een waarom-vraag zet de app vooraan een verklarende stap, in code uit de afbakening: bij één instelling het
 landelijke verloop in haar onderwijs over dezelfde jaren, landelijk een uitsplitsing naar vooropleiding (als het

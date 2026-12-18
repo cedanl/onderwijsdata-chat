@@ -893,7 +893,13 @@ async def _vervolgvragen(
             session[gespreksafbakening.SESSIE] = afbakening
         # Een dataset die nog niet getoetst is, kost een paar zoekacties in de catalogus: niet op de event loop.
         gekozen = await asyncio.to_thread(
-            vervolgvragen.kies, result.steps, vraag, getoond, tekst=text_content, afbakening=afbakening
+            vervolgvragen.kies,
+            result.steps,
+            vraag,
+            getoond,
+            tekst=text_content,
+            afbakening=afbakening,
+            profielinstelling=_profielinstelling(session),
         )
     except Exception as exc:
         # Vervolgvragen zijn een extra: lukt het niet, dan gaat het antwoord zonder (zoals bij citaties).
