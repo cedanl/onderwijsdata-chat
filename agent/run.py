@@ -414,6 +414,12 @@ async def _vast_vooraf(bv: Beurtvraag) -> str | None:
     return Eindtekst(vast, Antwoordsoort.SCOPE) if vast else None
 
 
+def _profielinstelling(session: dict) -> str | None:
+    """De instelling uit het profiel van de gebruiker zoals die haar opgaf (naam of afkorting); None zonder."""
+    opgave = (session.get("chat_settings") or {}).get("instelling")
+    return opgave if isinstance(opgave, str) and opgave.strip() else None
+
+
 def _met_kopregels(
     tekst: str,
     messages: list[dict],
@@ -444,7 +450,9 @@ def _met_kopregels(
     vraag = bv.laatste
     lezing = interpretatie_bij(tekst, vraag, steps, session, vervolg=is_vervolgvraag(messages))
     niet_meegeteld = niet_meegeteld_regel([result for _, result in steps]) if tekst.strip() else None
-    uitgangspunt, tekst = uitgangspunt_en_rest(tekst, bv.met_keuzes, steps, bv.formulierkeuzes)
+    uitgangspunt, tekst = uitgangspunt_en_rest(
+        tekst, bv.met_keuzes, steps, bv.formulierkeuzes, profielinstelling=_profielinstelling(session)
+    )
     try:
         premisse = premisse_bij(vraag, steps)
     except Exception as exc:
@@ -671,7 +679,8 @@ def _antwoordtekst(result: LoopResult, antwoord: str, earlier: list[str], bronne
 
 def _vast_antwoord(result: LoopResult, antwoord: str, vraag: str, earlier: list[str], session: dict) -> str | None:
     """Een vast antwoord uit code in plaats van de modeltekst: de weigering of de scope-uitleg (BEV-12)."""
-    return weigering(antwoord, result.tool_calls, eerder_gesprek=bool(earlier or session.get("data_keys"))) or (
+    eerder_gesprek = bool(earlier or session.get("data_keys"))
+    return weigering(antwoord, result.tool_calls, eerder_gesprek=eerder_gesprek, vraag=vraag) or (
         scope_uitleg(antwoord, result.tool_results, vraag)
     )
 
@@ -884,7 +893,13 @@ async def _vervolgvragen(
             session[gespreksafbakening.SESSIE] = afbakening
         # Een dataset die nog niet getoetst is, kost een paar zoekacties in de catalogus: niet op de event loop.
         gekozen = await asyncio.to_thread(
-            vervolgvragen.kies, result.steps, vraag, getoond, tekst=text_content, afbakening=afbakening
+            vervolgvragen.kies,
+            result.steps,
+            vraag,
+            getoond,
+            tekst=text_content,
+            afbakening=afbakening,
+            profielinstelling=_profielinstelling(session),
         )
     except Exception as exc:
         # Vervolgvragen zijn een extra: lukt het niet, dan gaat het antwoord zonder (zoals bij citaties).

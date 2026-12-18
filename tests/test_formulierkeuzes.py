@@ -310,9 +310,9 @@ def test_de_sessie_draagt_de_keuzes_per_vraag_naar_de_uitgangspuntregel(monkeypa
     gezien: list = []
     echt = run_module.uitgangspunt_en_rest
 
-    def onthoud(tekst, vraag, steps, keuzes=None):
+    def onthoud(tekst, vraag, steps, keuzes=None, profielinstelling=None):
         gezien.append(keuzes)
-        return echt(tekst, vraag, steps, keuzes)
+        return echt(tekst, vraag, steps, keuzes, profielinstelling=profielinstelling)
 
     monkeypatch.setattr(run_module, "uitgangspunt_en_rest", onthoud)
     tekst = run_module._met_kopregels("Het cijfer is 61%.", berichten, sessie, [_cohort(), _RENDEMENT_MBO_STAP], bv=bv)

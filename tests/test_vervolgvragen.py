@@ -1520,3 +1520,60 @@ def test_de_herschreven_vragen_staan_in_de_catalogus():
 def test_een_vraag_naar_significantie_is_geen_vervolgknop(vraag):
     """Een vangnet als een regeneratie van de catalogus zo'n vraag terugbrengt: de chat toetst niet."""
     assert not vervolgvragen._leesbaar(vraag)
+
+
+# --- de profielinstelling bij een landelijk antwoord (#1720) ---
+# Run 1 van de eval vervolgvragen-houden-instelling-vast (profiel Albeda): het antwoord rustte op landelijke data, dus
+# de afbakening had geen instelling en `houd_instelling_vast` liet de knoppen zoals ze waren. Beide knoppen noemden
+# Albeda noch landelijk. Met een profielinstelling zegt zo'n knop nu dat hij landelijk is.
+
+_RUN_1 = (
+    "Hoe verschilt het aantal eerstejaars in de techniek in het mbo naar vooropleiding?",
+    "Wat is de meest voorkomende vooropleiding bij mbo-instromers?",
+)
+_MBO_LANDELIJK = Gespreksafbakening(vraag=_WAAROM, sectoren=frozenset({"mbo"}))
+
+
+@pytest.mark.parametrize("knop", _RUN_1)
+def test_een_knop_zonder_instelling_of_landelijk_wordt_landelijk_bij_een_profielinstelling(knop):
+    uit = vervolgvragen.houd_profiel_vast(knop, _MBO_LANDELIJK, "Albeda")
+
+    assert uit == f"{knop[:-1]}, landelijk?"
+
+
+@pytest.mark.parametrize(
+    ("knop", "verwacht"),
+    [
+        ("Hoeveel eerstejaars had Albeda in 2023/24?", "Hoeveel eerstejaars had Albeda in 2023/24?"),
+        ("Hoe ontwikkelde de instroom zich landelijk?", "Hoe ontwikkelde de instroom zich landelijk?"),
+        ("Hoeveel eerstejaars had het Grafisch Lyceum Rotterdam?", None),  # een andere instelling: valt af
+    ],
+)
+def test_een_knop_die_de_instelling_of_landelijk_al_noemt_blijft(monkeypatch, knop, verwacht):
+    monkeypatch.setattr(
+        vervolgvragen.instelling,
+        "genoemde_namen",
+        lambda vraag: {"Grafisch Lyceum Rotterdam"} if "Grafisch Lyceum" in vraag else set(),
+    )
+    assert vervolgvragen.houd_profiel_vast(knop, _MBO_LANDELIJK, "Albeda") == verwacht
+
+
+def test_zonder_profiel_of_met_een_instelling_in_de_afbakening_verandert_er_niets():
+    knop = _RUN_1[1]
+    assert vervolgvragen.houd_profiel_vast(knop, _MBO_LANDELIJK, None) == knop
+    assert vervolgvragen.houd_profiel_vast(knop, _MBO_LANDELIJK, "") == knop
+    # Eén instelling in de afbakening: daar zorgt `houd_instelling_vast` voor (#1351).
+    assert vervolgvragen.houd_profiel_vast(knop, _ALBEDA, "Albeda") == knop
+
+
+def test_kies_met_profielinstelling_geeft_alleen_knoppen_met_de_instelling_of_landelijk(monkeypatch):
+    """De twee knoppen van run 1 als uitvoer van kies: de verklarende stap en een voorbeeldvraag uit de catalogus."""
+    monkeypatch.setattr(vervolgvragen, "_beantwoordbaar", lambda dataset_id: (_RUN_1[1],))
+    steps = [("get_duo_data", _laad("duo:duo-a:0", "duo-a"))]
+
+    zonder = vervolgvragen.kies(steps, _WAAROM, [], afbakening=_MBO_LANDELIJK)
+    met = vervolgvragen.kies(steps, _WAAROM, [], afbakening=_MBO_LANDELIJK, profielinstelling="Albeda")
+
+    assert zonder == list(_RUN_1)
+    assert met == [f"{knop[:-1]}, landelijk?" for knop in _RUN_1]
+    assert all("Albeda" in knop or "landelijk" in knop for knop in met)

@@ -357,12 +357,50 @@ def houd_instelling_vast(vraag: str, afbakening: Gespreksafbakening | None) -> s
     naam = afbakening.instellingen[0]
     if _noemt(vraag, naam) or _VERBREEDT.search(vraag):
         return vraag
-    eigen = {v.casefold() for v in _namen_van(naam)}
-    if any(n.casefold() not in eigen for n in instelling.genoemde_namen(vraag)):
+    if _noemt_een_andere(vraag, naam):
         return None
+    return _voor_het_slot(vraag, f" bij {naam}")
+
+
+def _noemt_een_andere(vraag: str, naam: str) -> bool:
+    """Noemt de vraag een andere instelling dan `naam`?"""
+    eigen = {v.casefold() for v in _namen_van(naam)}
+    return any(n.casefold() not in eigen for n in instelling.genoemde_namen(vraag))
+
+
+def _voor_het_slot(vraag: str, toevoeging: str) -> str:
+    """De vraag met `toevoeging` vóór het vraagteken (of de punt): "… mbo-instromers" + ", landelijk" + "?"."""
     kern = vraag.rstrip()
     slot = kern[-1] if kern and kern[-1] in "?.!" else ""
-    return f"{kern[: len(kern) - len(slot)].rstrip()} bij {naam}{slot}"
+    return f"{kern[: len(kern) - len(slot)].rstrip()}{toevoeging}{slot}"
+
+
+def _profielnaam(opgave: str) -> str:
+    """De naam van de profielinstelling zoals het register haar noemt, als de opgave een alias is ("HU"); anders de
+    opgave zelf. Zonder register: alleen de vaste aliassen (`data.instellingen.ALIASSEN`)."""
+    gezocht = " ".join(opgave.split()).casefold()
+    for naam, aliassen in ALIASSEN.items():
+        if gezocht in {naam.casefold(), *(a.casefold() for a in aliassen)}:
+            return naam
+    return " ".join(opgave.split())
+
+
+def houd_profiel_vast(vraag: str, afbakening: Gespreksafbakening | None, profiel: str | None) -> str | None:
+    """Bij een profielinstelling en een antwoord zonder instelling: de vervolgvraag zoals ze getoond wordt (#1720).
+
+    Het antwoord rustte op landelijke data, dus `houd_instelling_vast` had geen instelling om vast te houden, en een knop
+    als "Wat is de meest voorkomende vooropleiding bij mbo-instromers?" liet in het midden of hij over de eigen instelling
+    ging. Noemt de vraag de profielinstelling of zegt ze dat ze verbreedt, dan blijft ze zoals ze is; noemt ze een andere
+    instelling, dan valt ze af (None); anders zegt ze dat ze landelijk is (", landelijk?"), zoals het antwoord waar ze
+    onder staat. Zonder profiel, of met een instelling in de afbakening (dan geldt `houd_instelling_vast`): ongewijzigd."""
+    if not profiel or not profiel.strip() or (afbakening is not None and afbakening.instellingen):
+        return vraag
+    naam = _profielnaam(profiel)
+    if _noemt(vraag, naam) or _VERBREEDT.search(vraag):
+        return vraag
+    if _noemt_een_andere(vraag, naam):
+        return None
+    return _voor_het_slot(vraag, ", landelijk")
 
 
 # Het onderwerp van een waarom-vraag: een telling ("het aantal eerstejaars") of een maat ("het rendement").
@@ -455,6 +493,7 @@ def kies(
     n: int = MAX_VERVOLGVRAGEN,
     tekst: str = "",
     afbakening: Gespreksafbakening | None = None,
+    profielinstelling: str | None = None,
 ) -> list[str]:
     """Tot `n` vervolgvragen: eerst (tot twee) uit de vraagcontext van `tekst` (#615), dan uit de
     voorbeeldvragen van de datasets van de beurt, om en om per dataset.
@@ -463,7 +502,8 @@ def kies(
     hoofdletters en spaties tellen daarbij niet. Zonder geladen dataset: geen vragen. Met de `afbakening` van het
     antwoord (#1351) valt een kandidaat die haar verlaat af (`buiten_afbakening`), noemt bij één instelling elke
     gewone kandidaat die instelling of zegt ze dat ze verbreedt (`houd_instelling_vast`), en krijgt een waarom-vraag
-    eerst een verklarende stap (`verklarende_vraag`).
+    eerst een verklarende stap (`verklarende_vraag`). Met een `profielinstelling` en een antwoord zonder instelling zegt
+    elke knop die de profielinstelling niet noemt, dat hij landelijk is (`houd_profiel_vast`, #1720).
     """
     bekend = {_vorm(gevraagd), *map(_vorm, getoond)}
     per_dataset = [_beantwoordbaar(dataset_id) for dataset_id in datasets_van(steps)]
@@ -481,9 +521,11 @@ def kies(
         if v and not buiten_afbakening(v, afbakening) and _vorm(v) not in bekend
     )
     gekozen: list[str] = []
-    for vraag in chain(verklarend, binnen):
+    for kandidaat in chain(verklarend, binnen):
         if len(gekozen) == n:
             break
+        # Ook de verklarende stap: bij een landelijk antwoord noemt ze de profielinstelling niet (#1720).
+        vraag = houd_profiel_vast(kandidaat, afbakening, profielinstelling) if kandidaat else None
         if vraag and _vorm(vraag) not in bekend:
             gekozen.append(vraag)
             bekend.add(_vorm(vraag))

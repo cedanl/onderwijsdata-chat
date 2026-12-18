@@ -24,6 +24,7 @@ from typing import Any, Literal
 
 from tools import periode, store
 from tools.getal import nl_getal
+from tools.kolomlabel import kolomlabel
 
 from .beweringtelling import _OMHOOG, _OMLAAG
 
@@ -86,6 +87,22 @@ def _woorden(woorden: Iterable[str]) -> re.Pattern[str]:
 
 _DALING = _woorden(_DALEN)
 _STIJGING = _woorden(_STIJGEN)
+# "Waarom nam het aantal eerstejaars bij de HU toe?": het werkwoord staat los van zijn partikel (#1715). Hooguit
+# `_MAX_TUSSEN` woorden ertussen, alleen spaties (een komma of punt sluit de zin af) en geen woord dat een nieuwe zin of
+# een ander scheidbaar werkwoord begint ("namen deel … en vielen af", "nam … op en voegde toe"): dan hoort het partikel
+# niet bij "nam". Een ontkenning vóór het werkwoord of in de tussenruimte maakt de richting ontkend, zoals bij `_woorden`.
+_MAX_TUSSEN = 10
+_GEEN_TUSSENWOORD = (
+    r"en|of|maar|want|dus|omdat|doordat|toen|terwijl|nadat|voordat|zodat|als|dat|die|wat|waarom|hoe|wie|welke|waar|"
+    r"deel|plaats|toe|af"
+)
+_GESCHEIDEN = re.compile(
+    rf"(?<![\w-])(?P<ontkend>(?:niet|geen)\s+)?(?:nam|namen)"
+    rf"(?P<tussen>(?:\s+(?!(?:{_GEEN_TUSSENWOORD})(?![\w'’/-]))[\w'’/-]+){{0,{_MAX_TUSSEN}}}?)"
+    r"\s+(?P<partikel>toe|af)(?![\w-])",
+    re.IGNORECASE,
+)
+_ONTKENNING = re.compile(r"\b(?:niet|geen)\b", re.IGNORECASE)
 # Een relatieve maat: een daling van een aandeel zegt niets over het aantal, en omgekeerd.
 _RELATIEF = re.compile(
     r"\b(?:aandeel|aandelen|percentage|procent|verhouding|ratio|relatief|per\s+\d+)\b|%", re.IGNORECASE
@@ -93,7 +110,7 @@ _RELATIEF = re.compile(
 # Een ja/nee-vraag begint met een werkwoord: "Is het aantal gedaald?" neemt niets aan.
 _JA_NEE = re.compile(
     r"^\s*(?:is|zijn|was|waren|wordt|worden|heeft|hebben|had|hadden|daalt|dalen|daalde|stijgt|stijgen|steeg|"
-    r"groeit|groeide|krimpt|kromp|neemt|nam|loopt|liep|klopt|kloppen)\b",
+    r"groeit|groeide|krimpt|kromp|neemt|nemen|nam|namen|loopt|liep|klopt|kloppen)\b",
     re.IGNORECASE,
 )
 _KAAL_JAAR = re.compile(r"(?<![\d/'’])((?:19|20)\d{2})(?![\d/])")
@@ -122,6 +139,10 @@ def aangenomen_richting(vraag: str) -> Richting | None:
         return None
     dalen = list(_DALING.finditer(vraag))
     stijgen = list(_STIJGING.finditer(vraag))
+    for m in _GESCHEIDEN.finditer(vraag):
+        if _ONTKENNING.search(m["tussen"]):
+            return None
+        (dalen if m["partikel"].lower() == "af" else stijgen).append(m)
     if any(m["ontkend"] for m in (*dalen, *stijgen)) or bool(dalen) == bool(stijgen):
         return None
     return "daling" if dalen else "stijging"
@@ -252,10 +273,21 @@ def premisse_instructie(vraag: str) -> str:
 # --- de reeks van de beurt, uit de toolstappen ---
 
 
+# Een kolomnaam in hoofdletters (DUO): AANTAL_INGESCHREVENEN, GEMIDDELDE_LEEFTIJD. Zo'n naam is leesbaar te maken; een
+# CBS-code als TotaalIngeschrevenen_1 niet (#1715).
+_DUO_KOLOM = re.compile(r"[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+|[A-Z]{4,}")
+
+
 def _maatnaam(kolom: str, titels: Mapping[str, str] | None = None) -> str:
-    """AANTAL_INGESCHREVENEN → het aantal ingeschrevenen; anders de titel van de bron of de kolom tussen aanhalingstekens."""
-    naam = (titels or {}).get(kolom) or kolom
-    woorden = re.sub(r"[_\s]+", " ", str(naam)).strip()
+    """Hoe de vaste zin de maat noemt, nooit als ruwe kolomcode (#1715).
+
+    De titel uit de bron (de CBS-metadata) gaat voor, anders een DUO-kolomnaam in zinsnotatie; "aantal …" wordt "het
+    aantal …", de rest "de waarde '…'". Een kolom zonder titel die geen DUO-naam is (TotaalIngeschrevenen_1): "het
+    aantal"."""
+    titel = (titels or {}).get(kolom)
+    if not titel and not _DUO_KOLOM.fullmatch(kolom):
+        return "het aantal"
+    woorden = re.sub(r"[_\s]+", " ", str(titel or kolomlabel(kolom))).strip()
     if woorden.lower().startswith("aantal "):
         return f"het aantal {woorden[7:].lower()}"
     return f"de waarde '{woorden}'"
@@ -270,7 +302,9 @@ def _uit_maat(uit: dict) -> Reeks | None:
     if len({p for p, _ in paren}) != len(paren):
         return None
     punten = _punten(paren)
-    return Reeks(_maatnaam(waardekolom), tuple(punten)) if len(punten) >= 2 else None
+    known = store.meta(key) if isinstance(key := uit.get("data_key"), str) else None
+    titels = known.kolomtitels if known else None
+    return Reeks(_maatnaam(waardekolom, titels), tuple(punten)) if len(punten) >= 2 else None
 
 
 def _uit_rijen(uit: dict) -> Reeks | None:

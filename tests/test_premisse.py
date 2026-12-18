@@ -14,8 +14,11 @@ from agent.premisse import (
     BEVESTIGD,
     NIET_TE_TOETSEN,
     TEGENGESPROKEN,
+    _maatnaam,
+    aangenomen_richting,
     met_premissezin,
     premisse,
+    premisse_bij,
     premisse_instructie,
     premissezin,
     reeks_uit_stappen,
@@ -230,3 +233,104 @@ def test_een_query_data_tabel_met_een_reeks(maat):
     tabel["rijen"][1]["INSTELLINGSNAAM"] = "Fontys"
     tabel["rijen"][0]["INSTELLINGSNAAM"] = "HU"
     assert reeks_uit_stappen([("query_data", json.dumps(tabel))]) is None
+
+
+# --- "nam … toe" en "nam … af": het werkwoord gescheiden van zijn partikel (#1715) ---
+
+
+@pytest.mark.parametrize(
+    ("vraag", "richting"),
+    [
+        (
+            "Waarom nam het aantal voltijd eerstejaars bij de Hogeschool Utrecht toe tussen 2021/22 en 2025/26?",
+            "stijging",
+        ),
+        ("Waarom namen de inschrijvingen bij de HU toe?", "stijging"),
+        ("Waarom nam het aantal toe?", "stijging"),
+        ("Waarom nam het aantal eerstejaars in het mbo af sinds 2020?", "daling"),
+        ("Hoe komt het dat de inschrijvingen bij Albeda namen af?", "daling"),
+        ("Waarom namen de inschrijvingen in de techniek af?", "daling"),
+    ],
+)
+def test_een_gescheiden_nam_toe_of_af_neemt_een_richting_aan(vraag, richting):
+    assert aangenomen_richting(vraag) == richting
+
+
+@pytest.mark.parametrize(
+    "vraag",
+    [
+        "Waarom nam het aantal niet toe?",  # ontkend
+        "Waarom nam het aantal studenten geen enkel jaar af?",  # ontkend
+        "Nam het aantal toe?",  # ja/nee-vraag
+        "Namen de inschrijvingen bij de HU af?",  # ja/nee-vraag
+        # Te ver uit elkaar: geen werkwoord met partikel meer.
+        "Waarom nam het aantal voltijd eerstejaars bij de grote hogescholen in de Randstad buiten Utrecht toe?",
+    ],
+)
+def test_een_ontkende_of_ja_nee_vraag_of_een_te_ruime_afstand_neemt_geen_richting_aan(vraag):
+    assert aangenomen_richting(vraag) is None
+
+
+@pytest.mark.parametrize(
+    "vraag",
+    [
+        "Welke opleidingen nam de HU op in haar aanbod en voegde ze toe?",
+        "Hoeveel studenten namen deel aan de toets tot en met 2023, en hoeveel vielen af?",
+        "Welke instellingen nam DUO mee in de telling, en welke viel er af?",
+        "Hoeveel studenten namen een tussenjaar tot en met 2023?",
+    ],
+)
+def test_toe_of_af_in_een_andere_betekenis_geeft_geen_richting(vraag):
+    assert aangenomen_richting(vraag) is None
+
+
+def test_de_vaste_zin_bij_een_gescheiden_nam_toe(maat):
+    reeks = reeks_uit_stappen([("get_maat", maat)])
+    assert reeks is not None
+    zin = premissezin("Waarom nam het aantal studenten bij de Hogeschool Utrecht af?", reeks)
+    assert zin == ZIN
+
+
+@pytest.mark.parametrize(
+    ("kolom", "titels", "maat"),
+    [
+        ("TotaalIngeschrevenen_1", None, "het aantal"),
+        ("TotaalIngeschrevenen_1", {}, "het aantal"),
+        (
+            "TotaalIngeschrevenen_1",
+            {"TotaalIngeschrevenen_1": "Totaal ingeschrevenen"},
+            "de waarde 'Totaal ingeschrevenen'",
+        ),
+        ("Eerstejaars_1", {"Eerstejaars_1": "Aantal eerstejaars"}, "het aantal eerstejaars"),
+        ("AANTAL_INGESCHREVENEN", None, "het aantal ingeschrevenen"),
+        ("GEMIDDELDE_LEEFTIJD", None, "de waarde 'Gemiddelde leeftijd'"),
+    ],
+)
+def test_de_maat_in_de_zin_is_nooit_een_ruwe_kolomcode(kolom, titels, maat):
+    assert _maatnaam(kolom, titels) == maat
+
+
+def test_get_maat_leest_de_titel_van_de_waardekolom_uit_de_store():
+    """Een CBS-maat via get_maat: de vaste zin noemt de titel uit de CBS-metadata, niet de kolomcode (#1715)."""
+    key = "cbs:85525NED:premisse"
+    rijen = [
+        {"Perioden": "2024SJ00", "TotaalIngeschrevenen_1": 378490},
+        {"Perioden": "2025SJ00", "TotaalIngeschrevenen_1": 367960},
+    ]
+    store.put(
+        key,
+        pd.DataFrame(rijen),
+        store.KeyMeta(
+            bron="cbs",
+            dataset="85525NED",
+            periodekolom="Perioden",
+            kolomtitels={"TotaalIngeschrevenen_1": "Totaal ingeschrevenen"},
+        ),
+    )
+    uit = {"data_key": key, "periodekolom": "Perioden", "waardekolom": "TotaalIngeschrevenen_1", "rijen": rijen}
+    zin = premisse_bij("Waarom nam het aantal hbo-studenten in voltijd toe?", [("get_maat", json.dumps(uit))])
+    assert zin is not None
+    assert "TotaalIngeschrevenen" not in zin
+    assert zin.startswith(
+        "De vraag gaat uit van een stijging, maar de waarde 'Totaal ingeschrevenen' daalde van 378.490"
+    )
